@@ -1,7 +1,6 @@
-// Packages the extension once per VS Code platform given (`node scripts/package.cjs web darwin-arm64 ...`): the `web`
-// package carries the workers the browser entry runs, each native package the binaries of its platform. Both entries
-// go into every package, as vsce requires each entry package.json declares. What goes in is listed here, handed to
-// vsce as its ignore file.
+// Packages each requested VS Code platform. Web packages contain browser workers; native packages also contain
+// platform binaries and the WebAssembly fallback workers. Both extension entries are always packaged, as vsce
+// requires declared entries. SHARED, WEB and NATIVE generate the vsce ignore file.
 const { execFileSync } = require('node:child_process');
 const { mkdirSync, writeFileSync } = require('node:fs');
 const { join, resolve } = require('node:path');
@@ -34,7 +33,6 @@ const SHARED = [
   'dist/preview.js',
   'dist/preview.wasm'
 ];
-const NATIVE = ['dist/bin/**'];
 const WEB = [
   'dist/lsp-web.js',
   'dist/lsp-web.wasm',
@@ -45,6 +43,7 @@ const WEB = [
   'dist/builder-web.js',
   'dist/builder-web.wasm'
 ];
+const NATIVE = ['dist/bin/**', 'dist/node-worker-scope.js', 'dist/setup.js', 'dist/setup.css', ...WEB];
 
 const PLATFORMS = ['web', ...Object.keys(RUST_TARGETS)];
 // `--binaries <folder>` takes each native platform's programs from `<folder>/<platform>` instead of building them.

@@ -1,3 +1,4 @@
+mod base_manifest;
 mod build;
 mod diagnostics;
 mod profile;
@@ -8,6 +9,7 @@ mod variables;
 
 use std::collections::BTreeMap;
 
+pub use base_manifest::BaseManifest;
 pub use build::{
     BuildMode, BuildSettings, DeploySettings, Format, Indentation, InstallerSettings,
     MultilineStringStyle,

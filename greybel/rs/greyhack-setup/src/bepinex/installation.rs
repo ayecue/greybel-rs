@@ -1,9 +1,7 @@
-use std::path::Path;
-
-use pelite::PeFile;
 use serde::Serialize;
 
 use super::BepInExMajor;
+use crate::assembly::Assembly;
 use crate::game::GameLayout;
 
 /// A BepInEx installation detected from the assemblies in `BepInEx/core`.
@@ -22,7 +20,7 @@ impl BepInExInstallation {
         if core.join("BepInEx.Unity.Mono.dll").is_file() {
             return Some(Self {
                 major: BepInExMajor::Beta,
-                version: Self::product_version(&core.join("BepInEx.Core.dll")),
+                version: Assembly::new(&core.join("BepInEx.Core.dll")).product_version(),
             });
         }
 
@@ -30,7 +28,7 @@ impl BepInExInstallation {
 
         stable_core.is_file().then(|| Self {
             major: BepInExMajor::Stable,
-            version: Self::product_version(&stable_core),
+            version: Assembly::new(&stable_core).product_version(),
         })
     }
 
@@ -44,24 +42,5 @@ impl BepInExInstallation {
         } else {
             format!("BepInEx {major} ({})", self.version)
         }
-    }
-
-    /// The `ProductVersion` of an assembly's version resource, up to a `+`.
-    fn product_version(assembly: &Path) -> String {
-        let Ok(bytes) = std::fs::read(assembly) else {
-            return String::new();
-        };
-        let version = PeFile::from_bytes(&bytes)
-            .ok()
-            .and_then(|file| file.resources().ok())
-            .and_then(|resources| resources.version_info().ok())
-            .and_then(|info| {
-                info.translation()
-                    .iter()
-                    .find_map(|&language| info.value(language, "ProductVersion"))
-            })
-            .unwrap_or_default();
-
-        version.split('+').next().unwrap_or_default().to_owned()
     }
 }

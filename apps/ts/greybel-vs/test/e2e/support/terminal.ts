@@ -2,9 +2,11 @@ import * as vscode from 'vscode';
 import { TerminalChannel } from 'greyhack-terminal-text';
 
 import type { Peer } from '../../../src/launcher';
+import { NodeWorkerFactory } from '../../../src/launcher/node-worker';
 import { ProcessLauncher } from '../../../src/launcher/process';
-import { WorkerLauncher } from '../../../src/launcher/worker';
+import { BrowserWorkerFactory, WorkerLauncher } from '../../../src/launcher/worker';
 import { TerminalPage } from '../../../src/runtime/terminal-page';
+import { RUNS_WEB_ASSEMBLY } from './programs';
 import { extensionUnderTest } from './webview';
 
 export class RecordedTerminal {
@@ -13,12 +15,17 @@ export class RecordedTerminal {
   readonly #peer: Peer;
 
   constructor() {
-    const context = { extensionUri: extensionUnderTest().extensionUri } as vscode.ExtensionContext;
+    const { extensionUri } = extensionUnderTest();
 
-    this.#peer =
-      vscode.env.uiKind === vscode.UIKind.Web
-        ? new WorkerLauncher(context, 'runtime-web').launch()
-        : new ProcessLauncher(context, 'greybel-runtime').launch();
+    if (vscode.env.uiKind === vscode.UIKind.Web) {
+      this.#peer = new WorkerLauncher(extensionUri, 'runtime-web', new BrowserWorkerFactory()).launch();
+    } else if (RUNS_WEB_ASSEMBLY) {
+      const scope = vscode.Uri.joinPath(extensionUri, 'dist', 'node-worker-scope.js');
+
+      this.#peer = new WorkerLauncher(extensionUri, 'runtime-web', new NodeWorkerFactory(scope)).launch();
+    } else {
+      this.#peer = new ProcessLauncher(extensionUri, 'greybel-runtime').launch();
+    }
 
     this.page = new TerminalPage(new TerminalChannel(this.#peer.transport), { show: () => undefined });
     this.page.terminal.outputEmitter.event((data) => this.written.push(data));

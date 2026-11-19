@@ -1,8 +1,9 @@
-import vscode, { ExtensionContext } from 'vscode';
+import vscode, { Uri } from 'vscode';
 import { MessageTargetDriver } from 'duplex-driver-worker';
 import { Output } from 'greybel-io-web';
 import { OutputBatch, ProgramChannel } from 'greybel-io-web/program';
 
+import { Feature } from './feature';
 import { createPreviewPage } from './preview/page';
 import type { TerminalLineLimits } from './project';
 import { WebviewTarget } from './webview/target';
@@ -11,15 +12,19 @@ export interface PreviewOutput {
   show(entries: Output[]): void;
 }
 
-export class Preview implements PreviewOutput {
-  readonly #context: ExtensionContext;
+export class Preview extends Feature implements PreviewOutput {
+  readonly #extensionUri: Uri;
   #panel: vscode.WebviewPanel | null = null;
   #channel: ProgramChannel | null = null;
   #lineLimits: TerminalLineLimits | undefined;
 
-  constructor(context: ExtensionContext) {
-    this.#context = context;
-    context.subscriptions.push(vscode.commands.registerCommand('greybel.preview', () => this.open()));
+  constructor(extensionUri: Uri) {
+    super();
+    this.#extensionUri = extensionUri;
+    this.own(
+      vscode.commands.registerCommand('greybel.preview', () => this.open()),
+      { dispose: () => this.#panel?.dispose() }
+    );
   }
 
   open(): void {
@@ -34,12 +39,12 @@ export class Preview implements PreviewOutput {
       },
       {
         enableScripts: true,
-        localResourceRoots: [this.#context.extensionUri],
+        localResourceRoots: [this.#extensionUri],
         retainContextWhenHidden: true
       }
     );
 
-    panel.webview.html = createPreviewPage(panel.webview, this.#context.extensionUri);
+    panel.webview.html = createPreviewPage(panel.webview, this.#extensionUri);
 
     const channel = new ProgramChannel(new MessageTargetDriver(new WebviewTarget(panel.webview)));
 

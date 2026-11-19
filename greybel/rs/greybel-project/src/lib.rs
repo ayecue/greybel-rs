@@ -7,8 +7,8 @@ mod manifest;
 mod project;
 
 pub use manifest::{
-    BuildMode, BuildSettings, DeploySettings, DiagnosticLevel, DiagnosticSettings, Format,
-    Indentation, InstallerSettings, LineLimits, Manifest, MultilineStringStyle, Profile,
+    BaseManifest, BuildMode, BuildSettings, DeploySettings, DiagnosticLevel, DiagnosticSettings,
+    Format, Indentation, InstallerSettings, LineLimits, Manifest, MultilineStringStyle, Profile,
     ProfileError, RunSettings, RunUser, SyntaxSettings, VariableFile, VariableSettings,
 };
 #[cfg(feature = "runtime")]

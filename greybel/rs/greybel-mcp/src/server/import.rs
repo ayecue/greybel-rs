@@ -84,12 +84,21 @@ impl Server {
             ingame_directory: ingame_directory.as_str().into(),
             port: self.options.port,
         };
-        let count = greybel_builder::import(&message, FsProvider::new)
-            .await
-            .map_err(|failure| ImportError::Import { failure })?;
+        let warning = std::cell::RefCell::new(None);
+        let count = greybel_builder::import(&message, FsProvider::new, &|notice| {
+            *warning.borrow_mut() = Some(format!(
+                " Grey Hack's message hook is version {}, and this Greybel uses {}; `greybel setup hook install` updates it.",
+                notice.version, notice.target_version
+            ));
+        })
+        .await
+        .map_err(|failure| ImportError::Import { failure })?;
 
         let noun = if count == 1 { "file" } else { "files" };
 
-        Ok(format!("Imported {count} {noun} into {ingame_directory}."))
+        Ok(format!(
+            "Imported {count} {noun} into {ingame_directory}.{}",
+            warning.into_inner().unwrap_or_default()
+        ))
     }
 }

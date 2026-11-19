@@ -2,8 +2,8 @@ import * as assert from 'assert';
 import * as vscode from 'vscode';
 
 import { editorWith, ENTRY, OUTPUT, waitForFiles } from './support/build';
-import { removeManifest } from './support/project';
-import { TIMEOUT, fixture } from './support/workspace';
+import { removeManifest, writeManifest } from './support/project';
+import { TIMEOUT, fixture, openFixture } from './support/workspace';
 
 describe('building and transforming in the builder', function () {
   this.timeout(TIMEOUT);
@@ -51,5 +51,31 @@ describe('building and transforming in the builder', function () {
     assert.deepStrictEqual(entries.sort(), ['entry.src', 'installer0.src', 'lib.src']);
 
     assert.ok(/import_code\("\/root\/[^"]*\/lib\.src"\)/.test(main), main);
+  });
+
+  it('should build on a change while watching, also once watching is turned off and on again', async () => {
+    const config = vscode.workspace.getConfiguration('greybel');
+    const lib = fixture('project/lib.src');
+    const text = await vscode.workspace.fs.readFile(lib);
+
+    await writeManifest({ entries: [ENTRY] });
+    await openFixture(ENTRY);
+
+    try {
+      await config.update('transpiler.watch', true, vscode.ConfigurationTarget.Workspace);
+      await config.update('transpiler.watch', false, vscode.ConfigurationTarget.Workspace);
+      await config.update('transpiler.watch', true, vscode.ConfigurationTarget.Workspace);
+      await vscode.workspace.fs.delete(fixture(OUTPUT), { recursive: true }).then(undefined, () => undefined);
+      await vscode.workspace.fs.writeFile(lib, text);
+
+      assert.deepStrictEqual((await waitForFiles(fixture(OUTPUT), 3)).sort(), [
+        'entry.src',
+        'installer0.src',
+        'lib.src'
+      ]);
+    } finally {
+      await config.update('transpiler.watch', undefined, vscode.ConfigurationTarget.Workspace);
+      await removeManifest();
+    }
   });
 });

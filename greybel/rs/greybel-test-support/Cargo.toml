@@ -19,6 +19,8 @@ greyhack = ["interpreter", "world", "dep:greyscript-intrinsics", "dep:greyhack-w
 world = ["dep:greyhack-world", "dep:greyhack-world-core", "dep:greyhack-world-economy", "dep:greyhack-world-effects", "dep:greyhack-world-libraries", "dep:greyhack-world-traces"]
 # Headless Grey Hack launched by greybel/dotnet/greyhack-test-support.
 game = ["dep:greyhack-message-hook-client", "dep:serde_json", "dep:tokio", "tokio/time"]
+# Mock message-hook plugin on a local port.
+message-hook = ["dep:greyhack-message-hook-client", "greyhack-message-hook-client/provider", "dep:duplex-core", "dep:duplex-driver-stdio", "dep:tokio", "duplex-test-support/tokio", "tokio/net", "tokio/sync", "tokio/macros"]
 # In-memory documents protocol editor.
 file-editor = ["dep:duplex-core", "dep:greybel-documents-host-provider"]
 # JSON language-client parameter builders.
@@ -38,6 +40,7 @@ node-depth = ["dep:greybel-core"]
 
 [dependencies]
 duplex-core = { workspace = true, optional = true }
+duplex-driver-stdio = { workspace = true, optional = true }
 duplex-test-support.workspace = true
 greybel-core = { workspace = true, optional = true }
 greybel-documents = { workspace = true, optional = true }

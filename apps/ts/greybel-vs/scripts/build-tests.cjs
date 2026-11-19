@@ -14,6 +14,7 @@ Promise.all([
     ...shared,
     entryPoints: [
       './test/e2e/language-client.test.ts',
+      './test/e2e/manifest.test.ts',
       './test/e2e/preview.test.ts',
       './test/e2e/api-reference.test.ts',
       './test/e2e/debug.test.ts',
@@ -32,7 +33,8 @@ Promise.all([
     entryPoints: ['./test/e2e/support/web.ts'],
     outfile: 'out/test/web/index.js',
     platform: 'browser',
-    plugins: [polyfillNode({ globals: { process: true } })]
+    // Stub worker_threads in web tests, which import but do not run the Node worker launcher.
+    plugins: [polyfillNode({ globals: { process: true }, polyfills: { worker_threads: 'empty' } })]
   })
 ]).catch((err) => {
   console.error('Failed building the tests', { err });

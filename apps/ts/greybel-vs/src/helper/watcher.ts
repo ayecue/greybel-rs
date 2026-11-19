@@ -74,53 +74,57 @@ class BuildDispatcher {
   }
 }
 
-export class Watcher {
-  #watcher: vscode.FileSystemWatcher | null;
-  #watch: boolean;
-  #buildCommand: () => Promise<void>;
+/** Debounces root-file builds while `greybel.transpiler.watch` is enabled. */
+export class Watcher implements vscode.Disposable {
+  readonly #buildCommand: () => Promise<void>;
   readonly #isSource: (uri: vscode.Uri) => Promise<boolean>;
-  #dispatcher: BuildDispatcher | null;
-  #changeCount: number;
+  readonly #settingListener: vscode.Disposable;
+  #fileWatcher: vscode.FileSystemWatcher | undefined;
+  #dispatcher: BuildDispatcher | undefined;
+  #changeCount = 0;
 
   /** Debounces `buildCommand` after changes to files accepted by `isSource`. */
   constructor(buildCommand: () => Promise<void>, isSource: (uri: vscode.Uri) => Promise<boolean>) {
-    this.#watcher = null;
-    this.#watch = false;
-    this.#dispatcher = null;
-    this.#changeCount = 0;
     this.#buildCommand = buildCommand;
     this.#isSource = isSource;
-
-    this.#followWatchSetting();
+    this.#settingListener = vscode.workspace.onDidChangeConfiguration((event) => {
+      if (!event.affectsConfiguration('greybel.transpiler.watch')) return;
+      this.#applySetting();
+    });
+    this.#applySetting();
   }
 
-  #followWatchSetting(): void {
-    const onConfigurationChange = (event: vscode.ConfigurationChangeEvent) => {
-      const watch = new Configuration().get('transpiler.watch');
-
-      if (watch && watch != this.#watch) {
-        this.#watch = true;
-        this.start();
-      } else if (!watch && watch != this.#watch) {
-        this.#watch = false;
-        this.dispose();
-      }
-    };
-
-    vscode.workspace.onDidChangeConfiguration(onConfigurationChange);
-    this.#watch = new Configuration().get('transpiler.watch');
+  dispose(): void {
+    this.#settingListener.dispose();
+    this.#stop();
   }
 
-  start(): this {
-    if (this.#watcher) return this;
-    if (!this.#watch) return this;
+  #applySetting(): void {
+    if (!new Configuration().get('transpiler.watch')) {
+      this.#stop();
 
-    this.#watcher = vscode.workspace.createFileSystemWatcher('**/*');
-    this.#watcher.onDidChange(this.#onDidChange.bind(this));
-    this.#watcher.onDidCreate(this.#onDidChange.bind(this));
-    this.#watcher.onDidDelete(this.#onDidChange.bind(this));
+      return;
+    }
 
-    return this;
+    this.#start();
+  }
+
+  #start(): void {
+    if (this.#fileWatcher !== undefined) return;
+
+    this.#fileWatcher = vscode.workspace.createFileSystemWatcher('**/*');
+    this.#fileWatcher.onDidChange((uri) => this.#onDidChange(uri));
+    this.#fileWatcher.onDidCreate((uri) => this.#onDidChange(uri));
+    this.#fileWatcher.onDidDelete((uri) => this.#onDidChange(uri));
+  }
+
+  /** Stops watching; a scheduled build is dropped. */
+  #stop(): void {
+    this.#fileWatcher?.dispose();
+    this.#fileWatcher = undefined;
+    this.#dispatcher?.dispose();
+    this.#dispatcher = undefined;
+    this.#changeCount = 0;
   }
 
   async #onDidChange(uri: vscode.Uri): Promise<void> {
@@ -134,25 +138,22 @@ export class Watcher {
     if (this.#dispatcher) {
       this.#dispatcher.run();
     } else if (this.#changeCount > 0) {
-      this.#dispatcher = new BuildDispatcher(this.#buildCommand);
-      this.#dispatcher.onStart(() => {
+      const dispatcher = new BuildDispatcher(this.#buildCommand);
+
+      this.#dispatcher = dispatcher;
+      dispatcher.onStart(() => {
         this.#changeCount = 0;
       });
-      this.#dispatcher.onFailure((error) => {
+      dispatcher.onFailure((error) => {
         console.error(`The build failed: ${error.message}`);
       });
-      this.#dispatcher.onCompletion(() => {
-        this.#dispatcher.dispose();
-        this.#dispatcher = null;
+      dispatcher.onCompletion(() => {
+        dispatcher.dispose();
+        if (this.#dispatcher !== dispatcher) return;
+        this.#dispatcher = undefined;
         this.#scheduleBuild();
       });
-      this.#dispatcher.run();
+      dispatcher.run();
     }
-  }
-
-  dispose(): void {
-    if (!this.#watcher) return;
-    this.#watcher.dispose();
-    this.#watcher = null;
   }
 }

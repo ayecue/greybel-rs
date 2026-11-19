@@ -11,6 +11,12 @@ export interface ProjectServer {
   sendRequest<R>(method: string, params: unknown): Promise<R>;
 }
 
+/** The `greybel.json` of a new project, from the language server's `custom/new-manifest`. */
+export interface NewManifest {
+  readonly text: string;
+  readonly entries: string[];
+}
+
 export class ProjectReader {
   readonly #server: Promise<ProjectServer>;
   readonly #settings: ProjectSettings;
@@ -36,6 +42,16 @@ export class ProjectReader {
     const uris = await server.sendRequest<string[]>('custom/imported-files', { uri: uri.toString() });
 
     return uris.map((value) => Uri.parse(value));
+  }
+
+  /**
+   * The `greybel.json` of a new project whose folder contains the files named `files`: with `entries`, or else the
+   * folder's main file or its only GreyScript file.
+   */
+  async getNewManifest(files: string[], entries: string[] | undefined): Promise<NewManifest> {
+    const server = await this.#server;
+
+    return server.sendRequest<NewManifest>('custom/new-manifest', { files, entries });
   }
 
   async getProfiles(uri: Uri): Promise<string[]> {

@@ -12,7 +12,7 @@ pub(in crate::server) struct PendingFetch {
 pub(in crate::server) struct FetchHandle {
     pub active: Vec<PendingFetch>,
     /// `custom/imported-files` requests responded to once their document's fetch completes.
-    pub imported_file_queries: Vec<(RequestId, Uri)>,
+    pub import_search_queries: Vec<(RequestId, Uri)>,
 }
 
 impl FetchHandle {

@@ -1,5 +1,6 @@
-import vscode, { ConfigurationTarget, ExtensionContext, Uri, WorkspaceFolder } from 'vscode';
+import vscode, { ConfigurationTarget, Uri, WorkspaceFolder } from 'vscode';
 
+import { Feature } from '../feature';
 import { SECTION } from '../settings';
 
 /** Project settings filename in a workspace folder. */
@@ -186,7 +187,7 @@ class BindingTable {
  * Synchronizes project settings between workspace folders and their `greybel.json`. Workspace/folder setting
  * changes update `greybel.json`; file edits update folder settings. `greybel.json` takes precedence at startup.
  */
-export class ProjectSettings {
+export class ProjectSettings extends Feature {
   readonly #bindings: BindingTable;
   /** Queued synchronization operations, serialized to prevent stale reads from overwriting newer writes. */
   #syncs: Promise<void> = Promise.resolve();
@@ -194,11 +195,13 @@ export class ProjectSettings {
   readonly #lastSync = new Map<string, JsonObject>();
 
   constructor(bindings: BindingTable) {
+    super();
     this.#bindings = bindings;
   }
 
-  static async load(context: ExtensionContext): Promise<ProjectSettings> {
-    const schemaUri = Uri.joinPath(context.extensionUri, 'schemas', 'greybel.schema.json');
+  /** Reads the schema of `greybel.json` shipped in the extension at `extensionUri`. */
+  static async load(extensionUri: Uri): Promise<ProjectSettings> {
+    const schemaUri = Uri.joinPath(extensionUri, 'schemas', 'greybel.schema.json');
     const schema = JSON.parse(new TextDecoder().decode(await vscode.workspace.fs.readFile(schemaUri))) as JsonObject;
 
     return new ProjectSettings(new BindingTable(schema));
@@ -220,8 +223,8 @@ export class ProjectSettings {
     return manifest;
   }
 
-  /** Starts continuous synchronization for every workspace folder's settings and `greybel.json`. */
-  start(context: ExtensionContext): void {
+  /** Starts continuous synchronization for every workspace folder's settings and `greybel.json`, until disposed. */
+  watch(): void {
     const watcher = vscode.workspace.createFileSystemWatcher(`**/${FILE_NAME}`);
     const onFile = (uri: Uri) => {
       const folder = vscode.workspace.getWorkspaceFolder(uri);
@@ -230,7 +233,7 @@ export class ProjectSettings {
       this.#sync(() => this.#toSettings(folder));
     };
 
-    context.subscriptions.push(
+    this.own(
       watcher,
       watcher.onDidCreate(onFile),
       watcher.onDidChange(onFile),

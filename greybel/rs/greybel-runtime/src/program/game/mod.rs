@@ -12,6 +12,7 @@ use files::GameFile;
 use futures_util::future::{Either, select};
 use greybel_documents::Uri;
 use greybel_io::{Echo, Key, PrintOptions};
+use greyhack_message_hook_client::protocol::PLUGIN_VERSION;
 use greyhack_message_hook_client::{
     Client, ClientOptions, Context, ContextBreakpoint, ContextOptions, GreybelNotification, Payload,
 };
@@ -19,7 +20,7 @@ use inspection::GameInspection;
 use keys::GameKey as _;
 
 use super::binary;
-use crate::protocol::{Exit, Launch, LaunchFailure, StopReason};
+use crate::protocol::{Exit, HookVersionNotice, Launch, LaunchFailure, StopReason};
 use crate::runtime::{CommandQueue, Host, Io, RuntimeState};
 use crate::uri::EditorUri as _;
 
@@ -65,11 +66,19 @@ impl<'r, H: Host> GameProgram<'r, H> {
         outcome
     }
 
-    /// Checks single-player mode, creates and runs a game context to exit, then disposes it.
+    /// Checks single-player mode and reports a hook of another version, creates and runs a game context to exit,
+    /// then disposes it.
     async fn start(&mut self, client: &Client, program_name: &str) -> Result<Exit, LaunchFailure> {
         let status = client.health_check().await.map_err(|error| {
             LaunchFailure::unreachable(format!("Grey Hack's message hook doesn't respond: {error}"))
         })?;
+
+        if status.plugin_version != PLUGIN_VERSION {
+            self.state.host.report_hook_version(&HookVersionNotice {
+                version: status.plugin_version.clone(),
+                target_version: PLUGIN_VERSION.into(),
+            });
+        }
 
         if !status.is_single_player {
             return Err(LaunchFailure::unreachable(

@@ -4,10 +4,11 @@ use std::rc::Rc;
 use greybel_documents::{AsyncResourceProvider, PathResolution};
 use greybel_interpreter::{Clock, Stdin, Stdout};
 
-use crate::protocol::{LaunchFailure, LogMessage, StopNotice};
+use crate::protocol::{HookVersionNotice, LaunchFailure, LogMessage, StopNotice};
 use crate::world::WorldFuture;
 
-/// Runtime resources and events: documents, standard I/O, clock, stop/logpoint reports, and world connections.
+/// Runtime resources and events: documents, standard I/O, clock, stop/logpoint/hook-version reports, and world
+/// connections.
 /// [`crate::EditorHost`] implements this interface for duplex editors.
 pub trait Host: 'static {
     /// Asynchronous document provider for programs.
@@ -27,6 +28,9 @@ pub trait Host: 'static {
 
     /// Reports an emitted logpoint.
     fn report_log(&self, message: &LogMessage<'_>);
+
+    /// Reports that Grey Hack's message hook has another version than the one whose messages this runtime implements.
+    fn report_hook_version(&self, notice: &HookVersionNotice<'_>);
 
     /// Returns the world a simulated launch of `seed` runs in, or the failure that refuses the launch. The default
     /// refuses with [`LaunchFailure::Unavailable`].

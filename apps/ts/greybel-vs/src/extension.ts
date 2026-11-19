@@ -1,62 +1,56 @@
-import vscode, { ExtensionContext } from 'vscode';
+import { ExtensionContext, Uri } from 'vscode';
 
-import { ApiReference } from './api-reference';
-import { BuildCommand } from './build';
-import { DebugController } from './debug';
+import { FeatureContainer } from './feature-container';
 import { ImportCommand } from './import';
 import { LanguageServer } from './language-client';
+import type { ProgramSuite } from './launcher';
+import { NativeProgramSuite } from './launcher/native-program-suite';
+import { NodeWorkerFactory } from './launcher/node-worker';
 import { ProcessLauncher } from './launcher/process';
-import { RuntimePeerLauncher } from './launcher/runtime';
-import { WorldProcess } from './launcher/world-process';
-import { NextErrorCommand } from './next-error';
-import { Preview } from './preview';
-import { ProjectReader } from './project';
-import { ProfilePicker } from './project/profile-picker';
-import { ProjectSettings } from './project/settings';
-import { Configuration } from './settings';
+import { WebAssemblyNotice } from './launcher/web-assembly-notice';
+import { WebAssemblyProgramSuite } from './launcher/web-assembly-program-suite';
 import { GameSetupCommand } from './setup';
-import { ShareCommand } from './share';
-import { SnippetCommand } from './snippets';
-import { TransformCommand } from './transform';
+import { UnavailableCommand } from './unavailable-command';
 
 export async function activate(context: ExtensionContext) {
-  const settings = await ProjectSettings.load(context);
-  const languageServer = new LanguageServer(context);
-  const projects = new ProjectReader(languageServer.start(), settings);
+  const { extensionUri } = context;
+  // The native programs in dist/bin can't run everywhere: Android refuses to run files in an app's own folders, and a
+  // folder can be mounted without permission to run programs. The WebAssembly programs then run in Node workers.
+  const startError = await new ProcessLauncher(extensionUri, 'greybel-builder').tryLaunch();
+  let programs: ProgramSuite;
 
-  settings.start(context);
-  new ProfilePicker(context, projects);
+  if (startError === undefined) {
+    programs = new NativeProgramSuite(extensionUri);
+  } else {
+    const workers = new NodeWorkerFactory(Uri.joinPath(extensionUri, 'dist', 'node-worker-scope.js'));
 
-  const preview = new Preview(context);
-  const world = new WorldProcess(
-    new ProcessLauncher(context, 'greyhack-world-server').getBinaryPath(),
-    new ProcessLauncher(context, 'greybel-runtime').getBinaryPath(),
-    () => {
-      const configuration = new Configuration();
+    programs = new WebAssemblyProgramSuite(extensionUri, workers, new LanguageServer(extensionUri, workers));
+  }
 
-      return {
-        port: configuration.get('world.port'),
-        idleTimeout: configuration.get('world.idleTimeout'),
-        folder: configuration.get('world.folder')
-      };
-    },
-    (reason) => void vscode.window.showWarningMessage(`The debug session uses a world of this window: ${reason}.`)
-  );
-  const runtimeLauncher = new RuntimePeerLauncher(world, (address) =>
-    new ProcessLauncher(context, 'greybel-runtime', address === undefined ? [] : ['--world', address]).launch()
-  );
-  const builderLauncher = new ProcessLauncher(context, 'greybel-builder');
+  const features = await FeatureContainer.create(extensionUri, programs);
 
-  new DebugController(context, runtimeLauncher, world, projects, preview);
-  new BuildCommand(context, builderLauncher, projects);
-  new TransformCommand(context, builderLauncher, projects);
-  new NextErrorCommand(context);
+  context.subscriptions.push(programs, features);
 
-  new ApiReference(context);
-  new SnippetCommand(context);
-  new ShareCommand(context, projects);
-  new ImportCommand(context, builderLauncher, projects);
-  new GameSetupCommand(context, new ProcessLauncher(context, 'greyhack-setup').getBinaryPath());
+  if (startError === undefined) {
+    context.subscriptions.push(
+      new ImportCommand(features.builderTasks, features.projects),
+      new GameSetupCommand(extensionUri, new ProcessLauncher(extensionUri, 'greyhack-setup').getBinaryPath())
+    );
+  } else {
+    const unavailableReason = `can't run on this system (${startError.message})`;
+
+    context.subscriptions.push(
+      new UnavailableCommand(
+        'greybel.import',
+        `Importing into Grey Hack needs greybel-builder, which ${unavailableReason}.`
+      ),
+      new UnavailableCommand(
+        'greybel.setupGame',
+        `Setting up Grey Hack needs greyhack-setup, which ${unavailableReason}.`
+      )
+    );
+    void new WebAssemblyNotice(context.globalState).show(startError.message);
+  }
 }
 
 export function deactivate() {}

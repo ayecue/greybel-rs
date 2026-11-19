@@ -57,10 +57,11 @@ pub enum SetupCommand {
 #[derive(Debug, Subcommand)]
 pub enum BepInExCommand {
     /// Install BepInEx, replacing any installed version; plugins and settings stay
+    #[group(required = true, multiple = false, args = ["bepinex", "zip"])]
     Install {
-        /// BepInEx version: 5 (stable, recommended) or 6 (beta)
+        /// BepInEx version to download: 5 (stable, recommended) or 6 (beta)
         #[arg(long)]
-        bepinex: BepInExMajor,
+        bepinex: Option<BepInExMajor>,
         /// Install from this BepInEx zip file instead of downloading
         #[arg(long, value_name = "FILE")]
         zip: Option<PathBuf>,
@@ -124,9 +125,10 @@ impl SetupCli {
                 return Ok(());
             }
             SetupCommand::Bepinex(BepInExCommand::Install { bepinex, zip }) => {
-                let source = match zip {
-                    Some(zip) => BepInExSource::Archive(zip.clone()),
-                    None => {
+                let source = match (zip, bepinex) {
+                    (Some(zip), _) => BepInExSource::Archive(zip.clone()),
+                    (None, None) => unreachable!("clap requires --bepinex or --zip"),
+                    (None, Some(bepinex)) => {
                         let release = setup.bepinex_release(*bepinex);
 
                         self.consent(

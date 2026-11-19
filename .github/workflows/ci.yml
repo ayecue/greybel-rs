@@ -34,6 +34,7 @@ jobs:
       dotnet: ${{ steps.impact.outputs.dotnet }}
       editor: ${{ steps.impact.outputs.editor }}
       reference: ${{ steps.impact.outputs.reference }}
+      home: ${{ steps.impact.outputs.home }}
       service: ${{ steps.impact.outputs.service }}
     steps:
       - uses: actions/checkout@v4
@@ -77,10 +78,12 @@ jobs:
             if [ "${{ github.event_name }}" = workflow_dispatch ]; then
               echo "editor=true"
               echo "reference=true"
+              echo "home=true"
               echo "service=true"
             else
               echo "editor=$(has '^ts/greybel-editor-web$')"
               echo "reference=$(has '^ts/greybel-api-reference-site$')"
+              echo "home=$(has '^ts/greybel-home-site$')"
               echo "service=$(has '^rs/greybel-editor-service$')"
             fi
           } >> "$GITHUB_OUTPUT"
@@ -172,6 +175,7 @@ jobs:
           path: |
             apps/ts/greybel-editor-web/dist
             apps/ts/greybel-api-reference-site/dist
+            apps/ts/greybel-home-site/dist
           retention-days: 7
 
   deploy:
@@ -180,11 +184,13 @@ jobs:
       !cancelled() && !contains(needs.*.result, 'failure')
       && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
       && (needs.changes.outputs.editor == 'true' || needs.changes.outputs.reference == 'true'
+          || needs.changes.outputs.home == 'true'
           || (needs.changes.outputs.service == 'true' && github.event_name != 'pull_request'))
     uses: ./.github/workflows/deploy.yml
     with:
       editor: ${{ needs.changes.outputs.editor == 'true' && needs.typescript.result == 'success' }}
       reference: ${{ needs.changes.outputs.reference == 'true' && needs.typescript.result == 'success' }}
+      home: ${{ needs.changes.outputs.home == 'true' && needs.typescript.result == 'success' }}
       service: ${{ needs.changes.outputs.service == 'true' && needs.rust.result == 'success' && github.event_name != 'pull_request' }}
     permissions:
       contents: read

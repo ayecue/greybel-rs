@@ -24,6 +24,9 @@ pub mod game;
 #[cfg(feature = "file-editor")]
 pub mod file_editor;
 
+#[cfg(feature = "message-hook")]
+pub mod message_hook;
+
 #[cfg(feature = "io")]
 pub mod io;
 

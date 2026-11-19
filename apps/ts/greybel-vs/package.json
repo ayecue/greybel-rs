@@ -16,7 +16,7 @@
   },
   "devDependencies": {
     "@types/mocha": "^10.0.10",
-    "@types/node": "^12.12.0",
+    "@types/node": "^22.20.5",
     "@types/vscode": "^1.90.0",
     "@typescript-eslint/eslint-plugin": "^5.27.1",
     "@typescript-eslint/parser": "^5.27.1",
@@ -39,6 +39,7 @@
     "events": "^3.3.0",
     "mocha": "^11.8.0",
     "ovsx": "^0.10.6",
+    "preact": "11.2.0",
     "source-map-support": "^0.5.12",
     "wasm-host": "^0.1.0"
   },
@@ -60,7 +61,7 @@
     "move:builder-web": "cp node_modules/greybel-builder-web/dist/index.js ./dist/builder-web.js && cp node_modules/greybel-builder-web/dist/greybel-builder-web.wasm ./dist/builder-web.wasm",
     "move:webviews": "cp node_modules/greyhack-terminal-web/dist/greyhack-terminal-web.wasm ./dist/preview.wasm && cp node_modules/greybel-api-reference-web/dist/greybel-api-reference-web.wasm ./dist/api-reference.wasm",
     "typecheck": "tsc -p ./ --noEmit && tsc -p test --noEmit",
-    "lint": "eslint ./src/**/*.ts",
+    "lint": "eslint ./src/**/*.ts ./src/**/*.tsx",
     "lint:fix": "eslint --fix ./src/**/*.ts",
     "watch": "tsc -watch -p ./",
     "compile:tests": "node scripts/build-tests.cjs",
@@ -211,6 +212,11 @@
         {
           "command": "greybel.import",
           "group": "z_commands"
+        },
+        {
+          "command": "greybel.createManifest",
+          "when": "explorerResourceIsFolder",
+          "group": "z_commands"
         }
       ],
       "commandPalette": [
@@ -346,6 +352,11 @@
         "command": "greybel.setupGame",
         "category": "Utility",
         "title": "Greybel: Set up Grey Hack"
+      },
+      {
+        "command": "greybel.createManifest",
+        "category": "Utility",
+        "title": "Greybel: Create greybel.json"
       },
       {
         "command": "greybel.buildRootFile",
@@ -958,11 +969,11 @@
     "greybel-io-web": "^0.1.0",
     "greybel-lsp-web": "^0.1.0",
     "greybel-runtime": "^0.1.0",
-    "greyhack-terminal-text": "^0.1.0",
     "greybel-runtime-web": "^0.1.0",
+    "greyhack-terminal-text": "^0.1.0",
+    "greyhack-terminal-web": "^0.1.0",
     "greyhack-world-operations": "^0.1.0",
     "greyhack-world-operations-web": "^0.1.0",
-    "greyhack-terminal-web": "^0.1.0",
     "greyscript-textmate": "^3.0.0",
     "vscode-languageclient": "^9.0.1"
   },

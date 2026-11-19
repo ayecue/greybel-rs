@@ -32,7 +32,7 @@ export class WorldProcess implements WorldHost<string> {
   readonly #runtime: string;
   readonly #settings: () => SharedWorldSettings;
   readonly #report: (reason: string) => void;
-  readonly #reported = new Set<string>();
+  readonly #reportHistory = new Set<string>();
   #own: OwnServer | undefined;
   /** Port of the last shared server used, for reset. */
   #sharedPort: number | undefined;
@@ -65,8 +65,8 @@ export class WorldProcess implements WorldHost<string> {
         return location.address;
       }
 
-      if (!this.#reported.has(location.reason)) {
-        this.#reported.add(location.reason);
+      if (!this.#reportHistory.has(location.reason)) {
+        this.#reportHistory.add(location.reason);
         this.#report(location.reason);
       }
     }

@@ -1,17 +1,41 @@
 mod query;
 
 use greybel_documents::Uri;
-use greybel_project::Manifest;
+use greybel_project::{BaseManifest, Manifest};
 
 pub(in crate::server) use self::query::ProjectTable;
 use self::query::{Progress, ProjectQuery};
-use crate::client_requests::{Project, ProjectRequest, ReadFile, ReadFileRequest};
-use crate::error::ResponseError;
+use crate::client_requests::{
+    NewManifestRequest, NewManifestResult, Project, ProjectRequest, ReadFile, ReadFileRequest,
+};
+use crate::error::{ResponseError, Result};
 use crate::message::{Message, Request, Response};
 use crate::server::Server;
 use crate::server::state::{Expectation, FileAccess};
 
 impl Server {
+    #[expect(
+        clippy::unused_self,
+        clippy::unnecessary_wraps,
+        reason = "the signature of a request route"
+    )]
+    pub(in crate::server) fn new_manifest(
+        &mut self,
+        NewManifestRequest { files, entries }: NewManifestRequest,
+    ) -> Result<NewManifestResult> {
+        let entries = entries.unwrap_or_else(|| {
+            BaseManifest::detect_entry(files.iter().map(String::as_str))
+                .into_iter()
+                .collect()
+        });
+        let manifest = BaseManifest::new(entries);
+
+        Ok(NewManifestResult {
+            text: manifest.text(),
+            entries: manifest.entries().to_vec(),
+        })
+    }
+
     pub(in crate::server) fn project(&mut self, request: Request) -> Option<Response> {
         let params = match request.params::<Project>() {
             Ok(params) => params,

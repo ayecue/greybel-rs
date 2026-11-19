@@ -1,21 +1,23 @@
-import vscode, { ConfigurationTarget, ExtensionContext, StatusBarAlignment, Uri } from 'vscode';
+import vscode, { ConfigurationTarget, StatusBarAlignment, Uri } from 'vscode';
 
 import { ProjectReader } from '.';
+import { Feature } from '../feature';
 
 const BASE = 'No profile';
 
 /** Status bar item for the active GreyScript document's build/run profile. */
-export class ProfilePicker {
+export class ProfilePicker extends Feature {
   readonly #projects: ProjectReader;
   readonly #item = vscode.window.createStatusBarItem('greybel.profile', StatusBarAlignment.Left);
 
-  constructor(context: ExtensionContext, projects: ProjectReader) {
+  constructor(projects: ProjectReader) {
+    super();
     this.#projects = projects;
     this.#item.name = 'Greybel profile';
     this.#item.command = 'greybel.selectProfile';
     this.#item.tooltip = 'The greybel.json profile used by builds and runs';
 
-    context.subscriptions.push(
+    this.own(
       this.#item,
       vscode.window.onDidChangeActiveTextEditor(() => this.#show()),
       vscode.workspace.onDidChangeConfiguration((event) => {

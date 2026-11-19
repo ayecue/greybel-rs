@@ -6,7 +6,7 @@ use greybel_documents::{PathResolution, Uri};
 use greybel_documents_fs_provider::FsProvider;
 use greybel_io::{BufferedStdout, Stdout};
 use greybel_io_terminal::TerminalStdin;
-use greybel_runtime::protocol::{LogMessage, StopNotice};
+use greybel_runtime::protocol::{HookVersionNotice, LogMessage, StopNotice};
 use greybel_runtime::{Controller, Host, Io, Runtime, WorldFuture};
 use greybel_runtime_world::WorldSource;
 use greyhack_terminal_text::LineSplitRule;
@@ -14,7 +14,7 @@ use scheduler::{Clock, TokioScheduler};
 use tokio::sync::mpsc::{self, UnboundedReceiver, UnboundedSender};
 
 use super::screen::RichTextScreen;
-use crate::report;
+use crate::report::{self, HookVersionWarning};
 
 /// Process-backed runtime host providing filesystem and memory documents, terminal I/O, and debugger stop delivery.
 pub struct TerminalHost {
@@ -96,5 +96,13 @@ impl Host for TerminalHost {
             ),
             None => eprintln!("{}", message.text),
         }
+    }
+
+    fn report_hook_version(&self, notice: &HookVersionNotice<'_>) {
+        HookVersionWarning {
+            version: &notice.version,
+            target_version: &notice.target_version,
+        }
+        .report();
     }
 }

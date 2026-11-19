@@ -1,9 +1,9 @@
 import { Transform } from 'greybel-builder';
-import vscode, { ExtensionContext, Range, TextEditor } from 'vscode';
+import vscode, { Range, TextEditor } from 'vscode';
 
 import { BuildFailureReporter } from './builder/error-message';
-import { BuilderTaskRunner } from './builder/task-runner';
-import type { Launcher } from './launcher';
+import type { BuilderTaskRunner } from './builder/task-runner';
+import { Feature } from './feature';
 import type { BuildMode, ProjectReader } from './project';
 
 enum TransformOutput {
@@ -11,16 +11,17 @@ enum TransformOutput {
   Clipboard
 }
 
-export class TransformCommand {
+export class TransformCommand extends Feature {
   readonly #projects: ProjectReader;
   readonly #tasks: BuilderTaskRunner;
   readonly #errors = new BuildFailureReporter();
 
-  constructor(context: ExtensionContext, launcher: Launcher, projects: ProjectReader) {
+  constructor(tasks: BuilderTaskRunner, projects: ProjectReader) {
+    super();
     this.#projects = projects;
-    this.#tasks = new BuilderTaskRunner(launcher);
+    this.#tasks = tasks;
 
-    context.subscriptions.push(
+    this.own(
       vscode.commands.registerTextEditorCommand('greybel.transform.clipboard', (editor) =>
         this.#transform(editor, undefined, TransformOutput.Clipboard)
       ),

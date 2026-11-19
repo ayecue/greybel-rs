@@ -41,15 +41,15 @@ impl Request for FileSearch {
 /// Client request for the files a document imports through `#include`, `#include type`, `#import` and `import_code`,
 /// directly or through other imported files, in the order they are imported. The document is not listed; missing
 /// files are skipped.
-pub enum ImportedFiles {}
+pub enum ImportSearch {}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ImportedFilesRequest {
+pub struct ImportSearchRequest {
     pub uri: String,
 }
 
-impl Request for ImportedFiles {
-    type Params = ImportedFilesRequest;
+impl Request for ImportSearch {
+    type Params = ImportSearchRequest;
     type Result = Vec<String>;
 
     const MESSAGE_DIRECTION: MessageDirection = MessageDirection::ClientToServer;
@@ -91,4 +91,30 @@ impl Request for Project {
 
     const MESSAGE_DIRECTION: MessageDirection = MessageDirection::ClientToServer;
     const METHOD: LspRequestMethod<'static> = LspRequestMethod::new("custom/project");
+}
+
+/// Request for a new greybel.json. Uses `entries` when provided, otherwise detects an entry from `files`.
+pub enum NewManifest {}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NewManifestRequest {
+    /// Names of the files in the project folder.
+    #[serde(default)]
+    pub files: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub entries: Option<Vec<String>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NewManifestResult {
+    pub text: String,
+    pub entries: Vec<String>,
+}
+
+impl Request for NewManifest {
+    type Params = NewManifestRequest;
+    type Result = NewManifestResult;
+
+    const MESSAGE_DIRECTION: MessageDirection = MessageDirection::ClientToServer;
+    const METHOD: LspRequestMethod<'static> = LspRequestMethod::new("custom/new-manifest");
 }

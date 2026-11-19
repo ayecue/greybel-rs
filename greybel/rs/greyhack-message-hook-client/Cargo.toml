@@ -33,7 +33,7 @@ duplex-core.workspace = true
 duplex-cs.workspace = true
 duplex-driver-stdio.workspace = true
 duplex-test-support = { workspace = true, features = ["tokio"] }
-greybel-test-support = { workspace = true, features = ["game"] }
+greybel-test-support = { workspace = true, features = ["game", "message-hook"] }
 greyhack-message-hook-client = { path = ".", features = ["provider"] }
 tokio = { workspace = true, features = ["rt-multi-thread"] }
 

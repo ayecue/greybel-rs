@@ -1,10 +1,12 @@
-import vscode, { ExtensionContext } from 'vscode';
+import vscode from 'vscode';
 
+import { Feature } from './feature';
 import { SNIPPETS } from './snippets.generated';
 
-export class SnippetCommand {
-  constructor(context: ExtensionContext) {
-    context.subscriptions.push(vscode.commands.registerCommand('greybel.snippets', () => this.#open()));
+export class SnippetCommand extends Feature {
+  constructor() {
+    super();
+    this.own(vscode.commands.registerCommand('greybel.snippets', () => this.#open()));
   }
 
   async #open(): Promise<void> {

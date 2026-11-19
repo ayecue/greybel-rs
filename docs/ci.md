@@ -32,7 +32,8 @@ CI deploys what its push reaches, or every site and the service when CI is run m
   `.github/scripts/upload-wasm.sh` uploads them brotli-compressed (`Content-Encoding: br`, `Content-Type:
   application/wasm`, cached for a year), skips files already uploaded and never deletes any, so pages built before
   still load theirs.
-- **The sites** go to Netlify with `netlify deploy`, without the `.wasm` files. Pushes to `main` deploy to
+- **The sites** (greybel-editor-web, greybel-api-reference-site and greybel-home-site, the page of
+  main.greyscript.org) go to Netlify with `netlify deploy`, without the `.wasm` files. Pushes to `main` deploy to
   production once approved (environment `netlify`, which also covers the `.wasm` upload); pull requests from this
   repository get a preview (`pr-<number>`, environment `netlify-preview`, no approval), linked in a pull request
   comment.

@@ -46,7 +46,7 @@ scheduler = { workspace = true, features = ["tokio"] }
 duplex-test-support = { workspace = true, features = ["tokio"] }
 duplex-ts.workspace = true
 greybel-documents-memory-provider.workspace = true
-greybel-test-support = { workspace = true, features = ["file-editor", "game", "terminal"] }
+greybel-test-support = { workspace = true, features = ["file-editor", "game", "message-hook", "terminal"] }
 tokio = { workspace = true, features = ["rt", "time"] }
 
 [[test]]

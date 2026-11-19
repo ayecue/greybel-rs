@@ -24,11 +24,13 @@ executable and its data folder.
 All three use the same steps (the `greyhack-setup` crate) and change nothing
 before you confirm:
 
-- **VS Code:** run **Greybel: Set up Grey Hack**. It shows the game's setup,
-  offers to complete it (BepInEx 5, the message hook, and the port from
-  `greybel.createIngame.port`) or a single step, lists the downloads and
-  changes for review, then applies them. An import, build or run that can't
-  reach the game offers the same command.
+- **VS Code:** run **Greybel: Set up Grey Hack**. It opens a page laid out
+  like the window below: the game's setup, with BepInEx, the message hook and
+  the port preselected to complete it (the port from
+  `greybel.createIngame.port`), then **Apply…** and review the changes. A port
+  change also updates `greybel.createIngame.port`. The page loads Preact from
+  `cdn.jsdelivr.net`. An import, build or run that can't reach the game offers
+  the same command.
 - **Window:** open `greyhack-setup` (`Grey Hack Setup.app` on macOS) from a
   `greyhack-setup-wizard` release, or run `make setup-wizard` in this
   repository. Choose BepInEx, the message hook and the port, then **Apply…**
@@ -38,6 +40,7 @@ before you confirm:
 ```sh
 greybel setup status
 greybel setup bepinex install --bepinex 5
+greybel setup bepinex install --zip BepInEx_macos_x64_5.4.23.6.zip
 greybel setup hook install
 greybel setup configure --port 7777
 ```
@@ -45,6 +48,10 @@ greybel setup configure --port 7777
 `hook install` installs the message hook of the release built from the same
 commit as the tool, whose messages it understands; `--release latest` or
 `--release <tag>` picks another release and `--assembly <file>` a local build.
+`status` and the setup page show the installed hook's version. A hook of
+another version than this Greybel's still connects, so runs, builds and imports
+continue with a warning (in VS Code with a **Set up Grey Hack** button, once
+per window); installing the message hook again updates it.
 Each download is confirmed in the terminal; `--yes` downloads without
 confirmation, and without a terminal nothing is downloaded. `--json` writes one
 JSON object per line (`progress`, then `status` or `done`, or `error`).

@@ -25,6 +25,21 @@ impl Report {
     }
 }
 
+/// A message hook of another version than the one this build implements, printed to stderr; the command continues.
+pub struct HookVersionWarning<'a> {
+    pub version: &'a str,
+    pub target_version: &'a str,
+}
+
+impl HookVersionWarning<'_> {
+    pub fn report(&self) {
+        eprintln!(
+            "Warning: Grey Hack's message hook is version {}, and this Greybel uses {}. Run `greybel setup hook install` to update it.",
+            self.version, self.target_version
+        );
+    }
+}
+
 /// Command failure, printed to stderr as `label: message`.
 #[derive(Debug)]
 pub struct Failure {

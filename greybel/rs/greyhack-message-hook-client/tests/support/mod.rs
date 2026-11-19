@@ -6,12 +6,10 @@ pub mod game;
 pub mod host;
 
 use std::borrow::Cow;
-use std::sync::Arc;
 use std::time::Duration;
 
-use duplex_core::{Bytes, Channel, ChannelOptions, FieldAccess, Message, Metadata, ValueRef};
-use duplex_driver_stdio::StreamDriver;
-use duplex_test_support::local::run_local;
+use duplex_core::{Bytes, FieldAccess, Message, Metadata, ValueRef};
+pub use greybel_test_support::message_hook::{Handler, MockMessageHook, Reply, reply};
 use greyhack_message_hook_client::protocol::provider::{
     AddResourceToBuildRpc, AddScriptToBuildRpc, AddedResourceToBuildRpc, AddedScriptToBuildRpc,
     BuildFinishedRpc, ContextBreakpointRpc, ContextStepRpc, CreateBuildRpc, CreateContextRpc,
@@ -23,71 +21,18 @@ use greyhack_message_hook_client::{
     Build, BuildState, Client, ClientOptions, Context, ContextOptions, GreybelNotification,
     Payload, ScriptType, StepMode,
 };
-use tokio::net::TcpListener;
-use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
+use tokio::sync::mpsc::UnboundedReceiver;
 
 pub const PID: i32 = 4242;
 
-/// Closure that sends a mock-plugin message on the provider channel.
-pub type Reply = Box<dyn FnOnce(&Channel<MessageHook, StreamDriver>)>;
-
-pub type Handler = Arc<dyn Fn(&MessageHookNotification) -> Vec<Reply> + Send + Sync>;
-
-/// Wraps `message` as a mock-plugin reply closure.
-pub fn reply<M: Message<Sender = MessageHook> + 'static>(message: M) -> Reply {
-    Box::new(move |channel| {
-        channel.send(&message).unwrap();
-    })
-}
-
-/// Starts a single-client provider on its own thread. Sends handler replies for every received message, forwards
-/// received messages to the returned stream, and closes after `close_after` messages or channel closure.
+/// Starts [`MockMessageHook`] and returns its port and received-message stream.
 pub fn mock_server(
     handler: Handler,
     close_after: Option<usize>,
 ) -> (u16, UnboundedReceiver<MessageHookNotification>) {
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let hook = MockMessageHook::start(handler, close_after);
 
-    listener.set_nonblocking(true).unwrap();
-
-    let port = listener.local_addr().unwrap().port();
-    let (tx, rx) = unbounded_channel();
-
-    std::thread::spawn(move || {
-        run_local(async move {
-            let listener = TcpListener::from_std(listener).unwrap();
-            let (socket, _) = listener.accept().await.unwrap();
-            let transport = StreamDriver::tcp(socket).unwrap();
-            let channel =
-                Channel::<MessageHook, StreamDriver>::new(&transport, ChannelOptions::default());
-            let (closing, mut closed) = unbounded_channel::<()>();
-            let seen = std::rc::Rc::new(std::cell::Cell::new(0));
-
-            MessageHookNotification::attach(&channel, {
-                let channel = channel.clone();
-
-                move |request| {
-                    for reply in handler(&request) {
-                        reply(&channel);
-                    }
-
-                    let _ = tx.send(request);
-
-                    seen.set(seen.get() + 1);
-                    if close_after == Some(seen.get()) {
-                        let _ = closing.send(());
-                    }
-                }
-            });
-
-            tokio::select! {
-                _ = closed.recv() => {}
-                _ = channel.close_event() => {}
-            }
-        });
-    });
-
-    (port, rx)
+    (hook.port, hook.messages)
 }
 
 pub fn options(port: u16) -> ClientOptions {

@@ -3,6 +3,7 @@
 mod build;
 mod execute;
 mod import;
+mod init;
 mod mcp;
 mod options;
 mod repl;
@@ -27,6 +28,8 @@ pub struct Cli {
 
 #[derive(Debug, Subcommand)]
 enum Command {
+    /// Creates a project's greybel.json with its schema and entry file.
+    Init(init::InitCommand),
     /// Transpiles GreyScript files with their imports, then writes installers and in-game builds.
     Build(build::BuildCommand),
     /// Copies files into Grey Hack without transformation.
@@ -86,6 +89,7 @@ impl Command {
     /// Runs the command; a failure is reported on stderr, except by `setup`, which reports its own.
     fn run(self) -> ExitCode {
         let result = match self {
+            Self::Init(command) => command.run(),
             Self::Build(command) => command.run(),
             Self::Import(command) => command.run(),
             Self::Execute(command) => command.run(),

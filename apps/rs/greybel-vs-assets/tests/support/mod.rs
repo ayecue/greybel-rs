@@ -1,4 +1,4 @@
-//! greybel-vs's folder and its package manifest, and what the tests read from the libraries' data.
+//! Paths and package metadata used by the asset tests.
 
 pub mod schema;
 pub mod settings;
@@ -13,6 +13,10 @@ pub fn greybel_vs() -> PathBuf {
 
 pub fn greybel_editor_web() -> PathBuf {
     Path::new(env!("APPS_TS")).join("greybel-editor-web")
+}
+
+pub fn greybel_api_reference_site() -> PathBuf {
+    Path::new(env!("APPS_TS")).join("greybel-api-reference-site")
 }
 
 pub fn package() -> Value {

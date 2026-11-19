@@ -1,39 +1,38 @@
-import { WorkerHost } from 'duplex-driver-worker';
-import { ClientChannel, LanguageServerConnection } from 'greybel-lsp-web';
-import { workspace, ExtensionContext, Uri } from 'vscode';
+import type { WorkerLike } from 'duplex-driver-worker';
+import { workspace, Disposable, FileSystemWatcher, Uri } from 'vscode';
 import { BaseLanguageClient, LanguageClientOptions, MessageTransports } from 'vscode-languageclient/lib/browser/main';
 
-import { globalFileSystem } from './helper/fs';
-import { WorkerLauncher } from './launcher/worker';
+import type { LanguageServerHost } from './launcher';
+import { LanguageServerWorker } from './language-server-worker';
+import { BrowserWorkerFactory, WorkerLauncher } from './launcher/worker';
 import { SECTION } from './settings';
 
 class WorkerLanguageClient extends BaseLanguageClient {
-  readonly #startWorker: () => Worker;
+  readonly #startWorker: () => WorkerLike;
 
-  constructor(id: string, name: string, clientOptions: LanguageClientOptions, startWorker: () => Worker) {
+  constructor(id: string, name: string, clientOptions: LanguageClientOptions, startWorker: () => WorkerLike) {
     super(id, name, clientOptions);
     this.#startWorker = startWorker;
   }
 
-  protected async createMessageTransports(_encoding: string): Promise<MessageTransports> {
-    const host = new WorkerHost(this.#startWorker(), { server: { channelClass: ClientChannel } });
-
-    void host.channels.server.closeEvent.then(() => host.close());
-
-    const { reader, writer } = new LanguageServerConnection(host.channels.server);
-
-    return { reader, writer };
+  protected createMessageTransports(_encoding: string): Promise<MessageTransports> {
+    return Promise.resolve(LanguageServerWorker.connect(this.#startWorker()));
   }
 }
 
-export class LanguageServer {
-  readonly #context: ExtensionContext;
+export class LanguageServer implements LanguageServerHost, Disposable {
+  readonly #extensionUri: Uri;
+  readonly #fileWatcher: FileSystemWatcher = workspace.createFileSystemWatcher('**/*');
   #client: BaseLanguageClient | undefined;
 
-  /** The client stops when the extension deactivates. */
-  constructor(context: ExtensionContext) {
-    this.#context = context;
-    context.subscriptions.push({ dispose: () => void this.#client?.stop() });
+  /** Runs lsp-web of the extension at `extensionUri` in a web worker. */
+  constructor(extensionUri: Uri) {
+    this.#extensionUri = extensionUri;
+  }
+
+  dispose(): void {
+    void this.#client?.stop();
+    this.#fileWatcher.dispose();
   }
 
   /** Starts the language server and resolves with its client when ready. */
@@ -51,7 +50,7 @@ export class LanguageServer {
       documentSelector: [{ language: 'greyscript' }],
       synchronize: {
         configurationSection: SECTION,
-        fileEvents: workspace.createFileSystemWatcher('**/*')
+        fileEvents: this.#fileWatcher
       },
       diagnosticCollectionName: 'greyscript',
       // The server validates all documents in this dialect (greybel-lsp's InitializationOptions).
@@ -69,18 +68,10 @@ export class LanguageServer {
       'greyscript-language-server',
       'GreyScript Language Server',
       clientOptions,
-      () => new WorkerLauncher(this.#context, 'lsp-web').start()
+      () => new WorkerLauncher(this.#extensionUri, 'lsp-web', new BrowserWorkerFactory()).start()
     );
 
-    client.onRequest('custom/read-file', async ({ uri }: { uri: string }) => {
-      return await globalFileSystem.readText(Uri.parse(uri), true);
-    });
-
-    client.onRequest('custom/find-files', async ({ include, exclude }: { include: string; exclude?: string }) => {
-      const fileUris = await workspace.findFiles(include, exclude);
-
-      return fileUris.map((uri) => uri.toString());
-    });
+    LanguageServerWorker.serveFiles(client);
 
     return client;
   }

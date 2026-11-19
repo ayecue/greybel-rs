@@ -1,23 +1,24 @@
 import { Import } from 'greybel-builder';
-import vscode, { ExtensionContext, Uri } from 'vscode';
+import vscode, { Uri } from 'vscode';
 
 import { BuildFailureReporter } from './builder/error-message';
-import { BuilderTaskRunner } from './builder/task-runner';
+import type { BuilderTaskRunner } from './builder/task-runner';
+import { Feature } from './feature';
 import { IngameDirectoryPicker } from './helper/get-ingame-directory';
-import type { Launcher } from './launcher';
 import type { ProjectReader } from './project';
 import { Configuration } from './settings';
 
-export class ImportCommand {
+export class ImportCommand extends Feature {
   readonly #projects: ProjectReader;
   readonly #tasks: BuilderTaskRunner;
   readonly #errors = new BuildFailureReporter();
 
-  constructor(context: ExtensionContext, launcher: Launcher, projects: ProjectReader) {
+  constructor(tasks: BuilderTaskRunner, projects: ProjectReader) {
+    super();
     this.#projects = projects;
-    this.#tasks = new BuilderTaskRunner(launcher);
+    this.#tasks = tasks;
 
-    context.subscriptions.push(vscode.commands.registerCommand('greybel.import', (uri?: Uri) => this.#import(uri)));
+    this.own(vscode.commands.registerCommand('greybel.import', (uri?: Uri) => this.#import(uri)));
   }
 
   async #import(uri: Uri | undefined = vscode.window.activeTextEditor?.document?.uri): Promise<void> {

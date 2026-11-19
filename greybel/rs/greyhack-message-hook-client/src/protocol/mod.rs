@@ -29,6 +29,9 @@ pub use greyhack::GreybelNotification;
 pub const DEFAULT_PORT: u16 = 7777;
 pub const DEFAULT_HOST: &str = "127.0.0.1";
 
+/// Version of the message hook whose messages this client implements; `StatusRpc::plugin_version` of a matching
+/// hook.
+pub const PLUGIN_VERSION: &str = env!("MESSAGE_HOOK_VERSION");
 /// Metadata tag for the protocol's Grey Hack version.
 pub const GAME_VERSION_TAG: &str = "game_version";
 /// Field tag for window-PID metadata.

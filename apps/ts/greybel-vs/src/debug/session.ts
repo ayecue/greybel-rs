@@ -19,6 +19,7 @@ import {
   EvaluationFailure,
   Exit,
   LaunchFailure,
+  HookVersionNotice,
   LogMessage,
   Pause,
   Scopes,
@@ -42,6 +43,7 @@ import type { ProjectReader, Project } from '../project';
 import { RuntimeConnection } from '../runtime/connection';
 import { ErrorReporter } from '../runtime/error-message';
 import { Configuration } from '../settings';
+import type { HookVersionWarning } from '../setup/hook-version-warning';
 import { GameSetupOffer } from '../setup/offer';
 
 const THREAD = 1;
@@ -75,14 +77,14 @@ export class RuntimeDebugSession extends LoggingDebugSession {
   #resolveConfigurationDeferrable!: () => void;
   #ended = false;
 
-  constructor(runtime: Peer, projects: ProjectReader, preview: Preview) {
+  constructor(runtime: Peer, projects: ProjectReader, preview: Preview, warning: HookVersionWarning) {
     super();
     this.#projects = projects;
     this.#preview = preview;
     this.setDebuggerLinesStartAt1(true);
     this.setDebuggerColumnsStartAt1(true);
 
-    this.#connection = new RuntimeConnection(runtime, new StopReporter(this), preview);
+    this.#connection = new RuntimeConnection(runtime, new RuntimeEventReporter(this, warning), preview);
     this.#configurationDeferrable = new Promise((resolve) => {
       this.#resolveConfigurationDeferrable = resolve;
     });
@@ -470,12 +472,14 @@ export class RuntimeDebugSession extends LoggingDebugSession {
   }
 }
 
-class StopReporter extends EditorRouter {
+class RuntimeEventReporter extends EditorRouter {
   readonly #session: RuntimeDebugSession;
+  readonly #warning: HookVersionWarning;
 
-  constructor(session: RuntimeDebugSession) {
+  constructor(session: RuntimeDebugSession, warning: HookVersionWarning) {
     super();
     this.#session = session;
+    this.#warning = warning;
   }
 
   override onStopNotice(message: StopNotice): void {
@@ -484,5 +488,9 @@ class StopReporter extends EditorRouter {
 
   override onLogMessage(message: LogMessage): void {
     this.#session.reportLog(message);
+  }
+
+  override onHookVersionNotice(notice: HookVersionNotice): void {
+    this.#warning.show(notice);
   }
 }

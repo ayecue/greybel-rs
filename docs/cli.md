@@ -37,6 +37,8 @@ In a terminal, commands print one line after their output when a newer version i
 
 All settings are optional. When a command names a file, Greybel looks for the nearest `greybel.json` in that file's folder or a parent folder. Without a file argument, discovery starts in the current folder. Without a configuration file, defaults apply and paths are relative to the current folder.
 
+`greybel init [FOLDER]` creates the folder's `greybel.json` (the current folder by default, created when missing). It holds the schema (`$schema`, hosted at `https://documentation.greyscript.org/greybel.schema.json` for editor completion), the entry and the default seed; other settings keep their defaults. `--entry FILE` names an entry, relative to the folder, and can be repeated; without one, `main.src` (or `main.gs`, `main.ms`) or the folder's only GreyScript file is the entry, and with neither `entries` stays empty. An existing `greybel.json` stays unless `--force` is given.
+
 A typical project is:
 
 ```json

@@ -10,7 +10,7 @@ use super::block_on;
 use super::options::{
     MessageHook, ProjectOptions, SourceOptions, Transpilation, VariableOptions, current_folder,
 };
-use crate::report::{Failure, Report};
+use crate::report::{Failure, HookVersionWarning, Report};
 
 /// Glob pattern metacharacters recognized within a path segment.
 const GLOB_CHARACTERS: &[char] = &['*', '?', '[', '{'];
@@ -96,8 +96,18 @@ impl BuildCommand {
             variables,
             self.create_ingame.then_some(self.message_hook.port),
         );
-        let result = block_on(greybel_builder::build(&message, FsProvider::new))
-            .map_err(|failure| Failure::build(&failure))?;
+        let result = block_on(greybel_builder::build(
+            &message,
+            FsProvider::new,
+            &|notice| {
+                HookVersionWarning {
+                    version: &notice.version,
+                    target_version: &notice.target_version,
+                }
+                .report();
+            },
+        ))
+        .map_err(|failure| Failure::build(&failure))?;
         let output = self.output_folder(&project)?;
 
         write(&output, &result.files)?;

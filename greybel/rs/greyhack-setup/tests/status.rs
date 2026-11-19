@@ -47,6 +47,48 @@ fn should_be_ready_once_bepinex_the_hook_and_the_port_are_set_up() {
 }
 
 #[test]
+fn should_report_a_hook_of_another_version_as_connecting() {
+    let folder = TemporaryFolder::new();
+    let game = folder.game();
+
+    folder.write("BepInEx/core/BepInEx.dll", "");
+    folder.copy_fixture("hook-1.2.6.dll", "BepInEx/plugins/GreyHackMessageHook5.dll");
+
+    let status = GameStatus::read(&game, Platform::Windows);
+
+    assert_eq!(status.hook_version.as_deref(), Some("1.2.6"));
+    assert_eq!(
+        status.readiness,
+        Readiness::OtherHookVersion {
+            version: "1.2.6".to_owned(),
+            target_version: MessageHook::VERSION,
+            port: 7777
+        }
+    );
+    assert_eq!(
+        status.readiness_text(),
+        format!(
+            "The message hook connects on port 7777, but it is version 1.2.6 and this Greybel uses {}. Install the message hook again to update it.",
+            MessageHook::VERSION
+        )
+    );
+}
+
+#[test]
+fn should_be_ready_with_a_hook_without_a_version() {
+    let folder = TemporaryFolder::new();
+    let game = folder.game();
+
+    folder.write("BepInEx/core/BepInEx.dll", "");
+    folder.write("BepInEx/plugins/GreyHackMessageHook5.dll", "");
+
+    let status = GameStatus::read(&game, Platform::Windows);
+
+    assert_eq!(status.hook_version, None);
+    assert_eq!(status.readiness, Readiness::Ready { port: 7777 });
+}
+
+#[test]
 fn should_name_the_hook_build_bepinex_needs() {
     let folder = TemporaryFolder::new();
     let game = folder.game();

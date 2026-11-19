@@ -1,5 +1,6 @@
-import vscode, { ExtensionContext, Uri } from 'vscode';
+import vscode, { Uri } from 'vscode';
 
+import { Feature } from './feature';
 import { JsonRequest } from './helper/request';
 import type { ProjectReader } from './project';
 
@@ -13,13 +14,14 @@ interface SharedWorkspace {
 }
 
 /** Shares a file with every file it imports, and the project's `greybel.json`, as a web editor link. */
-export class ShareCommand {
+export class ShareCommand extends Feature {
   readonly #projects: ProjectReader;
   readonly #request = new JsonRequest();
 
-  constructor(context: ExtensionContext, projects: ProjectReader) {
+  constructor(projects: ProjectReader) {
+    super();
     this.#projects = projects;
-    context.subscriptions.push(vscode.commands.registerCommand('greybel.share', (uri?: Uri) => this.#share(uri)));
+    this.own(vscode.commands.registerCommand('greybel.share', (uri?: Uri) => this.#share(uri)));
   }
 
   async #share(documentUri: Uri | undefined = vscode.window.activeTextEditor?.document?.uri): Promise<void> {
@@ -74,17 +76,17 @@ export class ShareCommand {
     return { entry: this.#toRelativePath(base, document), files };
   }
 
-  /** `folder` when it contains every file, otherwise the deepest folder containing them all. */
+  /** `folder` when it contains every file, otherwise the longest common folder of the files. */
   #findBase(uris: readonly Uri[], folder: Uri): Uri {
     if (uris.every((uri) => uri.path.startsWith(`${folder.path}/`))) return folder;
 
     const folders = uris.map((uri) => uri.path.split('/').slice(0, -1));
-    const common = folders.reduce((shared, segments) => {
+    const common = folders.reduce((prefix, segments) => {
       let length = 0;
 
-      while (length < shared.length && shared[length] === segments[length]) length++;
+      while (length < prefix.length && prefix[length] === segments[length]) length++;
 
-      return shared.slice(0, length);
+      return prefix.slice(0, length);
     });
 
     return uris[0]!.with({ path: common.join('/') || '/' });

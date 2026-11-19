@@ -1,6 +1,11 @@
 [project]
 kind = "library"
 
+# Launches against a mock message hook (the `game` feature).
+[tasks.message-hook]
+suite = "integration"
+run = "cargo nextest run -p greybel-runtime --features game -E 'test(/message_hook/)'"
+
 # The runtime in the game, headless.
 [tasks.game]
 suite = "game"

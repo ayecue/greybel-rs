@@ -3,7 +3,7 @@ use greybel_documents::PathResolution;
 use greybel_documents_host_provider::HostProvider;
 use greybel_documents_host_provider::protocol::Server;
 
-use crate::protocol::Builder;
+use crate::protocol::{Builder, HookVersionNotice};
 
 /// Builder and documents channels shared by request handlers and the build loop.
 pub(crate) struct BuilderState<D: Driver> {
@@ -21,5 +21,10 @@ impl<D: Driver> BuilderState<D> {
 
     pub(crate) fn provider(&self, resolution: PathResolution) -> HostProvider<D> {
         HostProvider::new(self.server.clone(), resolution)
+    }
+
+    /// Sends `notice` to the editor.
+    pub(crate) fn report(&self, notice: &HookVersionNotice<'_>) {
+        let _ = self.builder.send(notice);
     }
 }

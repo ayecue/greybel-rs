@@ -12,10 +12,11 @@ export interface GameStatus {
   readonly folder: string;
   readonly bepinex: BepInExInstallation | null;
   readonly hook: string | null;
+  readonly hookVersion: string | null;
   readonly port: number | null;
   readonly launchOption: string | null;
   readonly duplicateSteamApi: string | null;
-  readonly readiness: { readonly kind: 'noBepInEx' | 'noHook' | 'wrongHook' | 'ready' };
+  readonly readiness: { readonly kind: 'noBepInEx' | 'noHook' | 'wrongHook' | 'ready' | 'otherHookVersion' };
 }
 
 /** A BepInEx release greyhack-setup installs. */

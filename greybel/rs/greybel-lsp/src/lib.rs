@@ -9,8 +9,9 @@ mod settings;
 mod to_lsp;
 
 pub use client_requests::{
-    FileSearch, FindFilesRequest, ImportedFiles, ImportedFilesRequest, Project, ProjectRequest,
-    ProjectResult, ReadFile, ReadFileRequest,
+    FileSearch, FindFilesRequest, ImportSearch, ImportSearchRequest, NewManifest,
+    NewManifestRequest, NewManifestResult, Project, ProjectRequest, ProjectResult, ReadFile,
+    ReadFileRequest,
 };
 pub use error::{ResponseError, Result};
 pub use gen_lsp_types as types;

@@ -90,6 +90,10 @@ impl Project {
     pub fn read(&self, path: impl AsRef<Path>) -> String {
         std::fs::read_to_string(self.folder.join(path)).expect("reads the file")
     }
+
+    pub fn read_manifest(&self, path: impl AsRef<Path>) -> greybel_project::Manifest {
+        serde_json::from_str(&self.read(path)).expect("a manifest")
+    }
 }
 
 impl Drop for Project {

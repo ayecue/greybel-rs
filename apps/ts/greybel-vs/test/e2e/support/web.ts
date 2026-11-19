@@ -3,6 +3,7 @@ import 'mocha/mocha';
 export async function run(): Promise<void> {
   mocha.setup({ ui: 'bdd', reporter: undefined });
   await import('../language-client.test');
+  await import('../manifest.test');
   await import('../preview.test');
   await import('../api-reference.test');
   await import('../debug.test');

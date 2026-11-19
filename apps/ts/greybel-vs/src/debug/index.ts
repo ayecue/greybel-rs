@@ -1,24 +1,28 @@
-import vscode, { ExtensionContext, Uri, workspace } from 'vscode';
+import vscode, { Uri, workspace } from 'vscode';
 
+import { Feature } from '../feature';
 import type { RuntimeLauncher, WorldHost } from '../launcher';
 import type { Preview } from '../preview';
 import type { ProjectReader } from '../project';
 import { Configuration } from '../settings';
+import type { HookVersionWarning } from '../setup/hook-version-warning';
 import { RuntimeDebugSession, toUri } from './session';
 
-export class DebugController {
+export class DebugController extends Feature {
   readonly #projects: ProjectReader;
 
+  /** Uses `launcher` for debug runtimes; `world` is the per-window world reset by this controller. */
   constructor(
-    context: ExtensionContext,
     launcher: RuntimeLauncher,
     world: WorldHost<unknown>,
     projects: ProjectReader,
-    preview: Preview
+    preview: Preview,
+    warning: HookVersionWarning
   ) {
+    super();
     this.#projects = projects;
 
-    context.subscriptions.push(
+    this.own(
       vscode.commands.registerCommand('greybel.debug.runFileFromContext', (uri?: Uri) => this.#runFileFromContext(uri)),
       vscode.commands.registerCommand('greybel.debug.debugFileFromContext', (uri?: Uri) =>
         this.#debugFileFromContext(uri)
@@ -28,10 +32,9 @@ export class DebugController {
       vscode.commands.registerCommand('greybel.debug.getProgramName', () => this.#getProgramName()),
       vscode.debug.registerDebugAdapterDescriptorFactory(
         'greyscript',
-        new InlineDebugAdapterFactory(launcher, projects, preview)
+        new InlineDebugAdapterFactory(launcher, projects, preview, warning)
       ),
-      vscode.commands.registerCommand('greybel.resetWorld', () => world.reset()),
-      { dispose: () => world.dispose() }
+      vscode.commands.registerCommand('greybel.resetWorld', () => world.reset())
     );
   }
 
@@ -111,11 +114,13 @@ class InlineDebugAdapterFactory implements vscode.DebugAdapterDescriptorFactory 
   readonly #launcher: RuntimeLauncher;
   readonly #projects: ProjectReader;
   readonly #preview: Preview;
+  readonly #warning: HookVersionWarning;
 
-  constructor(launcher: RuntimeLauncher, projects: ProjectReader, preview: Preview) {
+  constructor(launcher: RuntimeLauncher, projects: ProjectReader, preview: Preview, warning: HookVersionWarning) {
     this.#launcher = launcher;
     this.#projects = projects;
     this.#preview = preview;
+    this.#warning = warning;
   }
 
   async createDebugAdapterDescriptor(session: vscode.DebugSession): Promise<vscode.DebugAdapterDescriptor> {
@@ -128,7 +133,7 @@ class InlineDebugAdapterFactory implements vscode.DebugAdapterDescriptorFactory 
     }
 
     return new vscode.DebugAdapterInlineImplementation(
-      new RuntimeDebugSession(await this.#launcher.launch(seed), this.#projects, this.#preview)
+      new RuntimeDebugSession(await this.#launcher.launch(seed), this.#projects, this.#preview, this.#warning)
     );
   }
 }

@@ -1,19 +1,21 @@
 import { WorkerHost } from 'duplex-driver-worker';
-import type { ExtensionContext } from 'vscode';
+import type { Uri } from 'vscode';
 
 import type { WorldHost } from '../launcher';
-import { WorkerLauncher } from './worker';
+import { WorkerLauncher, type WorkerFactory } from './worker';
 
 /**
  * Window greyhack-world-operations-web worker started on demand. Debug-session runtime workers connect world
- * channels to its ports and share its world.
+ * channels to its ports and share its world, which isn't saved.
  */
 export class WorldWorker implements WorldHost<MessagePort> {
-  readonly #context: ExtensionContext;
+  readonly #extensionUri: Uri;
+  readonly #factory: WorkerFactory;
   #current: { readonly host: WorkerHost<Record<string, never>>; readonly seed: string } | undefined;
 
-  constructor(context: ExtensionContext) {
-    this.#context = context;
+  constructor(extensionUri: Uri, factory: WorkerFactory) {
+    this.#extensionUri = extensionUri;
+    this.#factory = factory;
   }
 
   /** Starts the game server for `seed` if needed and returns a connection port. */
@@ -21,7 +23,7 @@ export class WorldWorker implements WorldHost<MessagePort> {
     if (this.#current?.seed !== seed) {
       this.reset();
 
-      const launcher = new WorkerLauncher(this.#context, 'world-web');
+      const launcher = new WorkerLauncher(this.#extensionUri, 'world-web', this.#factory);
 
       this.#current = { host: new WorkerHost(launcher.start({ seed }), {}), seed };
     }

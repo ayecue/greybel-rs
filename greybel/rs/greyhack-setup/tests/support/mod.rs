@@ -56,6 +56,22 @@ impl TemporaryFolder {
         full
     }
 
+    /// Copies the fixture `fixture` of tests/fixtures to `path` in this folder.
+    pub fn copy_fixture(&self, fixture: &str, path: &str) -> PathBuf {
+        let full = self.join(path);
+
+        std::fs::create_dir_all(full.parent().expect("a folder")).expect("the folder");
+        std::fs::copy(
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("tests/fixtures")
+                .join(fixture),
+            &full,
+        )
+        .expect("the fixture");
+
+        full
+    }
+
     /// A zip file `name` in this folder with the given files and contents.
     pub fn archive(&self, name: &str, files: &[(&str, &str)]) -> PathBuf {
         let path = self.join(name);

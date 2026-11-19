@@ -7,14 +7,16 @@ pub mod editor;
 pub mod game;
 pub mod requests;
 
+use std::cell::RefCell;
 use std::future::Future;
 use std::pin::{Pin, pin};
+use std::rc::Rc;
 use std::task::Poll;
 
-use duplex_core::{Channel, ChannelOptions, Exchange, Message};
+use duplex_core::{Channel, ChannelOptions, Exchange, Message, NextNotification};
 use duplex_test_support::future::poll;
 use duplex_test_support::{Memory, MemoryQueue};
-use editor::Editor;
+use editor::{Editor, EditorRouter, HookVersionNotice, HookVersionNoticeRef};
 use greybel_builder::Builder;
 use greybel_documents_host_provider::protocol::Editor as DocumentsEditor;
 use greybel_test_support::file_editor::FileEditor;
@@ -33,6 +35,8 @@ pub const LIBRARY: &str = "file:///project/lib.src";
 pub struct Harness {
     queue: MemoryQueue,
     pub editor: Channel<Editor, Memory>,
+    /// `(version, target_version)` of each message hook version the builder reported.
+    pub hook_versions: Rc<RefCell<Vec<(String, String)>>>,
     serve: Pin<Box<dyn Future<Output = ()>>>,
     _documents: Channel<DocumentsEditor, Memory>,
 }
@@ -44,11 +48,15 @@ impl Harness {
         let editor = Channel::new(&editor_transport, ChannelOptions::default());
         let documents = Channel::new(&editor_transport, ChannelOptions::default());
 
+        let hook_versions = Rc::default();
+
         FileEditor::serve(&documents, files);
+        HookVersionRecorder(Rc::clone(&hook_versions)).attach(&editor);
 
         Self {
             queue,
             editor,
+            hook_versions,
             serve,
             _documents: documents,
         }
@@ -97,5 +105,21 @@ impl Harness {
         }
 
         panic!("nothing happened within {RUN_TIME:?}");
+    }
+}
+
+/// Records the builder's message hook version notices.
+struct HookVersionRecorder(Rc<RefCell<Vec<(String, String)>>>);
+
+impl EditorRouter for HookVersionRecorder {
+    fn on_hook_version_notice(
+        &self,
+        message: HookVersionNoticeRef<'_>,
+        _next: NextNotification<HookVersionNotice<'static>>,
+    ) {
+        self.0.borrow_mut().push((
+            message.version.to_string(),
+            message.target_version.to_string(),
+        ));
     }
 }

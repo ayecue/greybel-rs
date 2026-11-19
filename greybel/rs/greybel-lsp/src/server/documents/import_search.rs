@@ -1,15 +1,15 @@
 use greybel_documents::Uri;
 use rustc_hash::FxHashSet;
 
-use crate::client_requests::ImportedFiles;
+use crate::client_requests::ImportSearch;
 use crate::error::ResponseError;
 use crate::message::{Message, Request, Response};
 use crate::server::Server;
 
 impl Server {
     /// Loads the document with its imports, then responds; a fetch through the client defers the response.
-    pub(in crate::server) fn imported_files(&mut self, request: Request) -> Option<Response> {
-        let params = match request.params::<ImportedFiles>() {
+    pub(in crate::server) fn import_search(&mut self, request: Request) -> Option<Response> {
+        let params = match request.params::<ImportSearch>() {
             Ok(params) => params,
             Err(error) => {
                 return Some(Response::error(
@@ -26,31 +26,31 @@ impl Server {
         };
 
         self.fetch_handle
-            .imported_file_queries
+            .import_search_queries
             .push((request.id, uri.clone()));
         self.load(&uri);
 
         None
     }
 
-    pub(in crate::server) fn respond_imported_files(&mut self) {
-        let queries = std::mem::take(&mut self.fetch_handle.imported_file_queries);
+    pub(in crate::server) fn respond_import_searches(&mut self) {
+        let queries = std::mem::take(&mut self.fetch_handle.import_search_queries);
 
         for (id, uri) in queries {
             if self.fetch_handle.is_loading(&uri) {
-                self.fetch_handle.imported_file_queries.push((id, uri));
+                self.fetch_handle.import_search_queries.push((id, uri));
 
                 continue;
             }
 
-            let uris = self.collect_imported_files(&uri);
+            let uris = self.collect_imports(&uri);
 
             self.outbound
-                .push(Message::Response(Response::ok::<ImportedFiles>(id, uris)));
+                .push(Message::Response(Response::ok::<ImportSearch>(id, uris)));
         }
     }
 
-    fn collect_imported_files(&self, entry: &Uri) -> Vec<String> {
+    fn collect_imports(&self, entry: &Uri) -> Vec<String> {
         let db = self.workspace.db();
         let Some(file) = self.workspace.file(entry) else {
             return Vec::new();

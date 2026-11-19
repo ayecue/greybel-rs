@@ -20,7 +20,7 @@ js-sys.workspace = true
 scheduler = { workspace = true, features = ["web"] }
 wasm-bindgen.workspace = true
 wasm-bindgen-futures.workspace = true
-web-sys = { workspace = true, features = ["Url", "UrlSearchParams", "WorkerGlobalScope", "WorkerLocation"] }
+web-sys = { workspace = true, features = ["Url", "UrlSearchParams"] }
 
 [lints]
 workspace = true

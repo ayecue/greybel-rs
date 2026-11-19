@@ -6,7 +6,7 @@ use greybel_documents_fs_provider::FsProvider;
 
 use super::block_on;
 use super::options::{MessageHook, ProjectOptions};
-use crate::report::{Failure, Report};
+use crate::report::{Failure, HookVersionWarning, Report};
 
 #[derive(Debug, Args)]
 pub struct ImportCommand {
@@ -57,8 +57,18 @@ impl ImportCommand {
             ingame_directory: ingame_directory.as_str().into(),
             port: self.message_hook.port,
         };
-        let count = block_on(greybel_builder::import(&message, FsProvider::new))
-            .map_err(|failure| Failure::build(&failure))?;
+        let count = block_on(greybel_builder::import(
+            &message,
+            FsProvider::new,
+            &|notice| {
+                HookVersionWarning {
+                    version: &notice.version,
+                    target_version: &notice.target_version,
+                }
+                .report();
+            },
+        ))
+        .map_err(|failure| Failure::build(&failure))?;
 
         self.report.progress(format!(
             "Import done. {count} files available in {ingame_directory}."

@@ -5,11 +5,16 @@ use greybel_documents::{AsyncResourceProvider, PathResolution, Uri};
 use greybel_transpiler::{TranspileError, TranspileOptions};
 
 use crate::deploy::deploy;
-use crate::protocol::{Build, BuildFailure, BuildResult, BuiltFile, SourceLocation, Transform};
+use crate::protocol::{
+    Build, BuildFailure, BuildResult, BuiltFile, HookVersionNotice, SourceLocation, Transform,
+};
 
+/// Builds `message`'s entries with files from the provider `files` returns; a deployment passes a message hook of
+/// another version to `report`.
 pub async fn build<P: AsyncResourceProvider>(
     message: &Build<'_>,
     files: impl FnOnce(PathResolution) -> P,
+    report: &dyn Fn(&HookVersionNotice<'_>),
 ) -> Result<BuildResult, BuildFailure> {
     let entries = message
         .entries
@@ -65,7 +70,7 @@ pub async fn build<P: AsyncResourceProvider>(
     };
 
     if let Some(port) = message.deploy_port {
-        deploy(port, &output).await?;
+        deploy(port, &output, report).await?;
     }
 
     Ok(BuildResult {

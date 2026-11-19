@@ -7,7 +7,7 @@ import {
   type Message,
   type MessageReader,
   type MessageWriter
-} from 'vscode-jsonrpc/browser.js';
+} from 'vscode-jsonrpc';
 
 import { ClientMessage, ClientRouter, type ClientChannel, type ServerMessage } from './client.generated.js';
 

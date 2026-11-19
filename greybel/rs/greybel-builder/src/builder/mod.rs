@@ -51,12 +51,22 @@ impl<D: Driver> Builder<D> {
             match task {
                 Task::Build(build, responder) => {
                     responder.settle(
-                        crate::build(&build, |resolution| self.state.provider(resolution)).await,
+                        crate::build(
+                            &build,
+                            |resolution| self.state.provider(resolution),
+                            &|notice| self.state.report(notice),
+                        )
+                        .await,
                     );
                 }
                 Task::Import(import, responder) => {
                     responder.settle(
-                        crate::import(&import, |resolution| self.state.provider(resolution)).await,
+                        crate::import(
+                            &import,
+                            |resolution| self.state.provider(resolution),
+                            &|notice| self.state.report(notice),
+                        )
+                        .await,
                     );
                 }
             }

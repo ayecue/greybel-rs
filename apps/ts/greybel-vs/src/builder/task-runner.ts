@@ -4,20 +4,36 @@ import {
   type BuildResult,
   EditorChannel,
   EditorRouter,
+  type HookVersionNotice,
   type Import,
   type Transform
 } from 'greybel-builder';
 
 import type { Launcher } from '../launcher';
+import type { HookVersionWarning } from '../setup/hook-version-warning';
 import { WorkspaceDocumentProvider } from '../workspace-document-provider';
 
-class SilentEditor extends EditorRouter {}
+class BuilderEditor extends EditorRouter {
+  readonly #warning: HookVersionWarning;
 
+  constructor(warning: HookVersionWarning) {
+    super();
+    this.#warning = warning;
+  }
+
+  override onHookVersionNotice(notice: HookVersionNotice): void {
+    this.#warning.show(notice);
+  }
+}
+
+/** Runs each build, import and transformation in a builder of its own. */
 export class BuilderTaskRunner {
   readonly #launcher: Launcher;
+  readonly #warning: HookVersionWarning;
 
-  constructor(launcher: Launcher) {
+  constructor(launcher: Launcher, warning: HookVersionWarning) {
     this.#launcher = launcher;
+    this.#warning = warning;
   }
 
   build(message: Build): Promise<BuildResult> {
@@ -34,7 +50,7 @@ export class BuilderTaskRunner {
 
   async #run<T>(task: (builder: EditorChannel) => Promise<T>): Promise<T> {
     const peer = this.#launcher.launch();
-    const builder = new EditorChannel(peer.transport).use(new SilentEditor());
+    const builder = new EditorChannel(peer.transport).use(new BuilderEditor(this.#warning));
 
     new DocumentsChannel(peer.transport).use(new WorkspaceDocumentProvider());
     try {

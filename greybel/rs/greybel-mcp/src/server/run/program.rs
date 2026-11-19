@@ -11,7 +11,9 @@ use std::time::Duration;
 use greybel_documents::{PathResolution, Uri};
 use greybel_documents_fs_provider::FsProvider;
 use greybel_io::{Echo, InputFuture, Key, PrintOptions, Stdin, Stdout, TextScreen};
-use greybel_runtime::protocol::{Environment, Exit, Launch, LaunchFailure, LogMessage, StopNotice};
+use greybel_runtime::protocol::{
+    Environment, Exit, HookVersionNotice, Launch, LaunchFailure, LogMessage, StopNotice,
+};
 use greybel_runtime::{Host, Io, LaunchWorld, Runtime, WorldFuture};
 use greybel_runtime_world::WorldSource;
 use greyhack_terminal_text::{LineLimits, LineSplitRule, plain_text};
@@ -156,6 +158,8 @@ impl Host for ProgramHost {
     fn report_stop(&self, _notice: &StopNotice) {}
 
     fn report_log(&self, _message: &LogMessage<'_>) {}
+
+    fn report_hook_version(&self, _notice: &HookVersionNotice<'_>) {}
 }
 
 /// Stdout that converts rich text to plain text in a `TextScreen`.

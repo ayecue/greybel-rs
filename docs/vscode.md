@@ -12,6 +12,8 @@ For command-line use, see the [CLI guide](cli.md). For the Grey Hack message hoo
 
 Desktop packages contain the required native binaries. The web extension runs the language server, builder, runtime, and mock world in WebAssembly workers. Importing into Grey Hack and the in-game run environment require the desktop extension.
 
+Where the native binaries can't run, the desktop extension runs the same WebAssembly programs in Node workers. Android (VSCodroid) refuses to run files in an app's own folders, and a folder can be mounted without permission to run programs. A notice names the reason once. As in the web extension, the mock world then belongs to the window and isn't saved, and importing into, setting up, and running in Grey Hack aren't available.
+
 ## Quick start
 
 1. Create `main.src`:
@@ -64,10 +66,11 @@ Open the Command Palette with `Ctrl+Shift+P` (`Cmd+Shift+P` on macOS). Most comm
 | **Greybel: Preview output** | Open the TextMesh Pro output preview. |
 | **Greybel: API documentation** | Open the searchable GreyScript API reference. |
 | **Greybel: Snippets** | Open a game script snippet in a new document. |
+| **Greybel: Create greybel.json** | Create a workspace folder's `greybel.json`, or that of the folder chosen in the explorer, with the schema, the entry and the default seed, and open it. The active GreyScript file of the folder is the entry; otherwise its main file or its only GreyScript file. Replacing an existing file asks first. |
 | **Greybel: Share** | Save the active file with every file it imports and the project's `greybel.json` through the editor service, and copy the web editor link. |
 | **Greybel: Select profile** | Select the active project's build/run profile. |
 | **Greybel: Reset the mock world** | Discard the mock world, including its saved state, and generate it again. |
-| **Greybel: Set up Grey Hack** | Install BepInEx, the message hook and its port in Grey Hack; see [Grey Hack integration](greyhack-integration.md#set-up). Desktop only. |
+| **Greybel: Set up Grey Hack** | Open the setup page, which installs BepInEx, the message hook and its port in Grey Hack; see [Grey Hack integration](greyhack-integration.md#set-up). Desktop only. |
 
 The editor's **Greybel: Transform** submenu contains **Transform**, **Uglify**, **Beautify**, and **Transform to clipboard**. **Greybel: Go to error** in the editor context menu selects the next error in the current file.
 

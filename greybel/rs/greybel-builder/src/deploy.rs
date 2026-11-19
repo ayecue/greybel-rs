@@ -7,11 +7,13 @@ use greybel_bundler::BuildOutput;
 #[cfg(feature = "game")]
 use greybel_bundler::Deployment;
 #[cfg(feature = "game")]
+use greyhack_message_hook_client::protocol::PLUGIN_VERSION;
+#[cfg(feature = "game")]
 use greyhack_message_hook_client::{
     BuildOutcome, BuildState, Client, ClientError, ClientOptions, ScriptType,
 };
 
-use crate::protocol::BuildFailure;
+use crate::protocol::{BuildFailure, HookVersionNotice};
 
 #[cfg(feature = "game")]
 #[derive(Debug, thiserror::Error)]
@@ -36,8 +38,13 @@ enum DeployFailure {
 const DEPLOY_TIMEOUT: Duration = Duration::from_secs(120);
 
 /// Deploys `output` through the message hook on `port`; returns `Unavailable` without the `game` feature. A file the
-/// game can't save fails before anything is written into the game.
-pub(crate) async fn deploy(port: u16, output: &BuildOutput) -> Result<(), BuildFailure> {
+/// game can't save fails before anything is written into the game. A hook of another version is passed to `report`
+/// and the deployment continues.
+pub(crate) async fn deploy(
+    port: u16,
+    output: &BuildOutput,
+    report: &dyn Fn(&HookVersionNotice<'_>),
+) -> Result<(), BuildFailure> {
     if let Some((file, length)) = output.find_oversized_file() {
         return Err(BuildFailure::invalid(format!(
             "{} has {} characters; Grey Hack saves at most {} per file.",
@@ -49,7 +56,7 @@ pub(crate) async fn deploy(port: u16, output: &BuildOutput) -> Result<(), BuildF
 
     #[cfg(feature = "game")]
     return output
-        .deploy(port)
+        .deploy(port, report)
         .await
         .map_err(|error| BuildFailure::Unreachable {
             message: error.to_string(),
@@ -57,7 +64,7 @@ pub(crate) async fn deploy(port: u16, output: &BuildOutput) -> Result<(), BuildF
 
     #[cfg(not(feature = "game"))]
     {
-        let _ = (port, output);
+        let _ = (port, output, report);
 
         Err(BuildFailure::Unavailable)
     }
@@ -85,19 +92,36 @@ impl std::fmt::Display for CharacterCount {
 /// Deploys a `BuildOutput` through Grey Hack's message hook.
 #[cfg(feature = "game")]
 trait GameDeployment {
-    /// Creates a build through the message hook on `port`, uploads files and scripts, optionally compiles, and waits
-    /// for completion.
-    async fn deploy(&self, port: u16) -> Result<(), DeployFailure>;
+    /// Checks the hook's version, creates a build through the message hook on `port`, uploads files and scripts,
+    /// optionally compiles, and waits for completion.
+    async fn deploy(
+        &self,
+        port: u16,
+        report: &dyn Fn(&HookVersionNotice<'_>),
+    ) -> Result<(), DeployFailure>;
 }
 
 #[cfg(feature = "game")]
 impl GameDeployment for BuildOutput {
-    async fn deploy(&self, port: u16) -> Result<(), DeployFailure> {
+    async fn deploy(
+        &self,
+        port: u16,
+        report: &dyn Fn(&HookVersionNotice<'_>),
+    ) -> Result<(), DeployFailure> {
         let client = Client::connect(ClientOptions::with_port(port))
             .await
             .map_err(|source| DeployFailure::Connect { port, source })?;
         let deployment = Deployment::new(self);
         let deploy_result = async {
+            let status = client.health_check().await?;
+
+            if status.plugin_version != PLUGIN_VERSION {
+                report(&HookVersionNotice {
+                    version: status.plugin_version.clone(),
+                    target_version: PLUGIN_VERSION.into(),
+                });
+            }
+
             let build = client
                 .create_build(
                     &deployment.directory,

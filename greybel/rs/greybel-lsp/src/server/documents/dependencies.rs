@@ -33,7 +33,7 @@ impl Server {
             }
         }
 
-        self.respond_imported_files();
+        self.respond_import_searches();
     }
 
     fn finish_fetch(&mut self, fetch: &mut PendingFetch) -> bool {

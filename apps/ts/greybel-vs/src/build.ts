@@ -1,29 +1,30 @@
-import vscode, { ExtensionContext, Uri } from 'vscode';
+import vscode, { Uri } from 'vscode';
 
 import { BuildFailureReporter } from './builder/error-message';
-import { BuilderTaskRunner } from './builder/task-runner';
+import type { BuilderTaskRunner } from './builder/task-runner';
+import { Feature } from './feature';
 import { IngameDirectoryPicker } from './helper/get-ingame-directory';
 import { Watcher } from './helper/watcher';
-import type { Launcher } from './launcher';
 import type { ProjectReader, Project } from './project';
 import { Configuration } from './settings';
 
-export class BuildCommand {
+export class BuildCommand extends Feature {
   readonly #projects: ProjectReader;
   readonly #tasks: BuilderTaskRunner;
   readonly #errors = new BuildFailureReporter();
 
-  constructor(context: ExtensionContext, launcher: Launcher, projects: ProjectReader) {
+  constructor(tasks: BuilderTaskRunner, projects: ProjectReader) {
+    super();
     this.#projects = projects;
-    this.#tasks = new BuilderTaskRunner(launcher);
+    this.#tasks = tasks;
 
-    context.subscriptions.push(
+    this.own(
       vscode.commands.registerCommand('greybel.buildFileFromContext', (uri?: Uri) => this.#buildFileFromContext(uri)),
       vscode.commands.registerCommand('greybel.buildRootFile', (uri?: Uri) => this.#buildRootFile(uri)),
       new Watcher(
         () => this.#buildRootFile(),
         (uri) => this.#isSource(uri)
-      ).start()
+      )
     );
   }
 

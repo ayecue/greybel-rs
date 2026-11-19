@@ -16,7 +16,9 @@ use greybel_io_web::{PageScreen, PageStdin, PageStdout};
 use greyscript_intrinsics::ServerConnection;
 use router::RunnerHandler;
 
-use crate::protocol::{LaunchFailure, LogMessage, Runner, RunnerRouter as _, StopNotice};
+use crate::protocol::{
+    HookVersionNotice, LaunchFailure, LogMessage, Runner, RunnerRouter as _, StopNotice,
+};
 use crate::runtime::{Host, Io, Runtime};
 use crate::world::{LaunchWorld, WorldFactory, WorldFuture};
 
@@ -121,6 +123,10 @@ impl<D: Driver> Host for EditorHost<D> {
 
     fn report_log(&self, message: &LogMessage<'_>) {
         let _ = self.runner.send(message);
+    }
+
+    fn report_hook_version(&self, notice: &HookVersionNotice<'_>) {
+        let _ = self.runner.send(notice);
     }
 
     fn close_event(&self) -> impl Future<Output = ()> + 'static {

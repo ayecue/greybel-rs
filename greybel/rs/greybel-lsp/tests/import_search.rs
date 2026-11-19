@@ -1,6 +1,6 @@
 //! Tests `custom/imported-files`: the files a document imports, read through the client.
 
-use greybel_lsp::ImportedFiles;
+use greybel_lsp::ImportSearch;
 use serde_json::json;
 
 use crate::support::{Client, uri};
@@ -21,7 +21,7 @@ fn should_list_the_files_a_document_imports_directly_and_through_others() {
         ("other.src", "print 1"),
     ]);
 
-    let files = client.request::<ImportedFiles>(json!({ "uri": uri("main.src") }));
+    let files = client.request::<ImportSearch>(json!({ "uri": uri("main.src") }));
 
     assert_eq!(
         files,
@@ -33,7 +33,7 @@ fn should_list_the_files_a_document_imports_directly_and_through_others() {
 fn should_list_nothing_for_a_document_without_imports() {
     let mut client = Client::started(&[("main.src", "print 1")]);
 
-    let files = client.request::<ImportedFiles>(json!({ "uri": uri("main.src") }));
+    let files = client.request::<ImportSearch>(json!({ "uri": uri("main.src") }));
 
     assert!(files.is_empty(), "{files:?}");
 }

@@ -89,7 +89,7 @@ impl Server {
             FsProvider::text,
         );
         let message = project.build(&[entry], variables, None);
-        let result = greybel_builder::build(&message, FsProvider::new)
+        let result = greybel_builder::build(&message, FsProvider::new, &|_| {})
             .await
             .map_err(|failure| BuildError::Build { failure })?;
         let files = result.files.iter().chain(&result.installer);

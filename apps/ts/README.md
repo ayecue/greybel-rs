@@ -7,6 +7,7 @@ This pnpm workspace contains the released TypeScript applications. Its `pnpm-wor
 | [`greybel-vs`](greybel-vs) | VS Code extension, packaged for desktop platforms with binaries from [`apps/rs`](../rs) and for the web with WebAssembly. |
 | [`greybel-editor-web`](greybel-editor-web) | CodeMirror web editor with language features, shared-world execution and debugging, transformation, API documentation, and project sharing. |
 | [`greybel-api-reference-site`](greybel-api-reference-site) | Standalone API reference and scripting guide. Use `?filter=` to filter the reference and `?tab=guide` to open the guide. |
+| [`greybel-home-site`](greybel-home-site) | The entry page of main.greyscript.org: links to the web editor, the API reference and the guide, and the latest GitHub release of each program, read in the browser. |
 
 ## Commands
 

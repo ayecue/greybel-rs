@@ -1,10 +1,11 @@
-import vscode, { DiagnosticSeverity, ExtensionContext, TextEditor } from 'vscode';
+import vscode, { DiagnosticSeverity, TextEditor } from 'vscode';
 
-export class NextErrorCommand {
-  constructor(context: ExtensionContext) {
-    context.subscriptions.push(
-      vscode.commands.registerTextEditorCommand('greybel.gotoError', (editor) => this.#goToNextError(editor))
-    );
+import { Feature } from './feature';
+
+export class NextErrorCommand extends Feature {
+  constructor() {
+    super();
+    this.own(vscode.commands.registerTextEditorCommand('greybel.gotoError', (editor) => this.#goToNextError(editor)));
   }
 
   #goToNextError(editor: TextEditor): void {

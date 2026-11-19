@@ -1663,6 +1663,7 @@ name = "greybel-test-support"
 version = "0.1.0"
 dependencies = [
  "duplex-core",
+ "duplex-driver-stdio",
  "duplex-test-support",
  "greybel-core",
  "greybel-documents",

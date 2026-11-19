@@ -27,6 +27,16 @@ const build = async () => {
         }, {})
       }
     });
+    // The scope NodeWorker runs web worker scripts in, on systems where the native programs can't run.
+    await esbuild.build({
+      entryPoints: ['./out/launcher/node-worker-scope.js'],
+      bundle: true,
+      outfile: 'dist/node-worker-scope.js',
+      minify: true,
+      target: 'ESNext',
+      platform: 'node',
+      format: 'cjs'
+    });
   } catch (err) {
     console.error('Failed building project', { err });
     process.exit(1);

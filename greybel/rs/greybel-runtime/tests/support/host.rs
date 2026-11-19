@@ -8,7 +8,9 @@ use std::rc::Rc;
 use greybel_documents::PathResolution;
 use greybel_documents_memory_provider::MemoryProvider;
 use greybel_interpreter::Clock;
-use greybel_runtime::protocol::{Environment, Launch, LaunchFailure, LogMessage, StopNotice};
+use greybel_runtime::protocol::{
+    Environment, HookVersionNotice, Launch, LaunchFailure, LogMessage, StopNotice,
+};
 use greybel_runtime::{Host, Io, LaunchWorld, WorldFuture};
 use greybel_runtime_world::LocalWorld;
 use greybel_test_support::io::{CapturedStdout, PrintLog, ScriptedStdin};
@@ -26,6 +28,8 @@ pub struct MemoryHost {
     input: Vec<&'static str>,
     stops: UnboundedSender<StopNotice>,
     logs: Rc<RefCell<Vec<String>>>,
+    /// `(version, target_version)` of each reported message hook version.
+    hook_versions: Rc<RefCell<Vec<(String, String)>>>,
     /// Generates a world for each simulated launch; without, such launches are unavailable.
     pub has_worlds: bool,
     /// World connections of the launches.
@@ -84,6 +88,13 @@ impl Host for MemoryHost {
     fn report_log(&self, message: &LogMessage<'_>) {
         self.logs.borrow_mut().push(message.text.to_string());
     }
+
+    fn report_hook_version(&self, notice: &HookVersionNotice<'_>) {
+        self.hook_versions.borrow_mut().push((
+            notice.version.to_string(),
+            notice.target_version.to_string(),
+        ));
+    }
 }
 
 /// Memory host plus handles to its captured output, stops, and logpoint messages.
@@ -92,6 +103,7 @@ pub struct Setup {
     pub printed: PrintLog,
     pub stops: UnboundedReceiver<StopNotice>,
     pub logs: Rc<RefCell<Vec<String>>>,
+    pub hook_versions: Rc<RefCell<Vec<(String, String)>>>,
     pub connections: Rc<RefCell<Vec<ServerConnection>>>,
 }
 
@@ -100,6 +112,7 @@ pub fn setup(code: &'static str, input: Vec<&'static str>) -> Setup {
     let (sender, stops) = mpsc::unbounded_channel();
     let printed = PrintLog::default();
     let logs = Rc::default();
+    let hook_versions = Rc::<RefCell<Vec<(String, String)>>>::default();
     let connections = Rc::<RefCell<Vec<ServerConnection>>>::default();
 
     Setup {
@@ -109,12 +122,14 @@ pub fn setup(code: &'static str, input: Vec<&'static str>) -> Setup {
             input,
             stops: sender,
             logs: Rc::clone(&logs),
+            hook_versions: Rc::clone(&hook_versions),
             has_worlds: true,
             connections: Rc::clone(&connections),
         },
         printed,
         stops,
         logs,
+        hook_versions,
         connections,
     }
 }

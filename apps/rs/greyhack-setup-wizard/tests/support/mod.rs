@@ -1,6 +1,7 @@
-//! A fake game for the window.
+//! A fake game for the window and the command line.
 
 use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use egui_kittest::Harness;
@@ -40,6 +41,17 @@ impl FakeGame {
 
     pub fn path(&self) -> &Path {
         &self.folder
+    }
+
+    /// Runs greyhack-setup with `args` and `--json` for this game.
+    pub fn run_setup(&self, args: &[&str]) -> Output {
+        Command::new(env!("CARGO_BIN_EXE_greyhack-setup"))
+            .args(args)
+            .arg("--game")
+            .arg(&self.folder)
+            .arg("--json")
+            .output()
+            .expect("greyhack-setup runs")
     }
 
     pub fn window(&self) -> Harness<'static, SetupWindow> {
