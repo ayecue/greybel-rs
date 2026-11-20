@@ -60,14 +60,13 @@ export class ErrorMessageStub {
 }
 
 /** A setup session on the extension's greyhack-setup, recording the events it sends to the page. */
-export class RecordedSession {
+export class SessionRecorder {
   readonly events: PanelEvent[] = [];
   readonly session = new SetupSession(
     new SetupTool(new ProcessLauncher(extensionUnderTest().extensionUri, 'greyhack-setup').getBinaryPath()),
     (event) => this.events.push(event)
   );
 
-  /** The events of `type`. */
   getEvents<T extends PanelEvent['type']>(type: T): Extract<PanelEvent, { type: T }>[] {
     return this.events.filter((event): event is Extract<PanelEvent, { type: T }> => event.type === type);
   }

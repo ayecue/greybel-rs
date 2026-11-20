@@ -7,6 +7,7 @@ pub mod project;
 
 use std::collections::{BTreeMap, HashMap, VecDeque};
 
+use greybel_documents::{FilePattern, Uri};
 use greybel_lsp::types::{self as lsp, Notification as _, Request as _};
 use greybel_lsp::{
     FileSearch, InitializationOptions, Message, Notification, ReadFile, Request, RequestId,
@@ -28,6 +29,12 @@ pub struct Client {
     pub options: InitializationOptions,
     /// Whether `initialize` reports `textDocument.definition.linkSupport`.
     pub definition_links: bool,
+    /// Whether `initialize` reports `workspace.didChangeWatchedFiles.dynamicRegistration`.
+    pub watcher_registration: bool,
+    /// The method and parameters of each `client/registerCapability` and `client/unregisterCapability` request.
+    pub registrations: Vec<(String, Value)>,
+    /// The `include` glob of each file search.
+    pub file_searches: Vec<String>,
     pub responds_to_reads: bool,
     /// Read-file requests queued while [`Client::responds_to_reads`] is false.
     pub pending_requests: Vec<Request>,
@@ -49,6 +56,9 @@ impl Client {
             settings: json!({}),
             options: InitializationOptions::default(),
             definition_links: false,
+            watcher_registration: false,
+            registrations: Vec::new(),
+            file_searches: Vec::new(),
             responds_to_reads: true,
             pending_requests: Vec::new(),
             requests: Vec::new(),
@@ -98,7 +108,10 @@ impl Client {
         let mut params = initialize_params(
             ROOT,
             &json!({
-                "workspace": { "configuration": true },
+                "workspace": {
+                    "configuration": true,
+                    "didChangeWatchedFiles": { "dynamicRegistration": self.watcher_registration }
+                },
                 "textDocument": {
                     "hover": { "contentFormat": ["markdown", "plaintext"] },
                     "definition": { "linkSupport": self.definition_links }
@@ -163,6 +176,13 @@ impl Client {
 
                 let method = request.method.as_str();
 
+                if method == lsp::RegistrationRequest::METHOD.as_str()
+                    || method == lsp::UnregistrationRequest::METHOD.as_str()
+                {
+                    self.registrations
+                        .push((request.method.clone(), request.params.clone()));
+                }
+
                 if method == ReadFile::METHOD.as_str() {
                     if !self.responds_to_reads {
                         self.pending_requests.push(request);
@@ -178,9 +198,9 @@ impl Client {
                         .params::<FileSearch>()
                         .expect("find-files parameters");
 
-                    assert!(params.include.starts_with("**/*."), "{}", params.include);
+                    self.file_searches.push(params.include.clone());
 
-                    json!(self.files.keys().collect::<Vec<_>>())
+                    json!(self.find(&params.include, params.exclude.as_deref()))
                 } else if method == lsp::ConfigurationRequest::METHOD.as_str() {
                     json!([self.settings.clone()])
                 } else {
@@ -193,6 +213,22 @@ impl Client {
                 }))
             }
         }
+    }
+
+    /// The files whose path from the root matches `include` and not `exclude`.
+    fn find(&self, include: &str, exclude: Option<&str>) -> Vec<&String> {
+        let pattern = FilePattern::new(include, exclude).expect("an include glob");
+        let root = [Uri::parse(ROOT).expect("the root URI")];
+
+        self.files
+            .keys()
+            .filter(|key| {
+                let uri = Uri::parse(key).expect("a file URI");
+
+                FilePattern::relative_to(&root, &uri)
+                    .is_some_and(|relative| pattern.includes_file(relative))
+            })
+            .collect()
     }
 
     fn read(&self, request: &Request) -> Message {

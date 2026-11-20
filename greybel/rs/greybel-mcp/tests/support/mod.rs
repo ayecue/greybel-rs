@@ -1,6 +1,7 @@
 //! In-memory MCP client for server tests.
 
 pub mod code;
+pub mod setup;
 
 use greybel_mcp::{Server, ServerOptions};
 use greybel_runtime_world::WorldSource;
@@ -17,6 +18,7 @@ pub fn options() -> ServerOptions {
         allow_game: false,
         port: 7777,
         world: WorldSource::Own,
+        release_check: None,
     }
 }
 
@@ -97,14 +99,17 @@ impl Client {
         }
     }
 
+    pub async fn call_result(&mut self, name: &str, arguments: Value) -> Value {
+        self.request(
+            "tools/call",
+            json!({ "name": name, "arguments": arguments }),
+        )
+        .await
+    }
+
     /// Calls tool `name` with `arguments` and returns its first text content and `isError` flag.
     pub async fn call(&mut self, name: &str, arguments: Value) -> (String, bool) {
-        let result = self
-            .request(
-                "tools/call",
-                json!({ "name": name, "arguments": arguments }),
-            )
-            .await;
+        let result = self.call_result(name, arguments).await;
         let text = result["content"][0]["text"]
             .as_str()
             .unwrap_or_default()

@@ -557,6 +557,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "text-mesh-raster"
+version = "0.1.0"
+dependencies = [
+ "png",
+ "text-mesh-core",
+ "text-mesh-font",
+ "text-mesh-test-support",
+ "text-mesh-webgl",
+]
+
+[[package]]
 name = "text-mesh-setup"
 version = "0.1.0"
 dependencies = [

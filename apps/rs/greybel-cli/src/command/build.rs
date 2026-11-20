@@ -10,7 +10,7 @@ use super::block_on;
 use super::options::{
     MessageHook, ProjectOptions, SourceOptions, Transpilation, VariableOptions, current_folder,
 };
-use crate::report::{Failure, HookVersionWarning, Report};
+use crate::report::{DeployLog, Failure, Report};
 
 /// Glob pattern metacharacters recognized within a path segment.
 const GLOB_CHARACTERS: &[char] = &['*', '?', '[', '{'];
@@ -99,13 +99,7 @@ impl BuildCommand {
         let result = block_on(greybel_builder::build(
             &message,
             FsProvider::new,
-            &|notice| {
-                HookVersionWarning {
-                    version: &notice.version,
-                    target_version: &notice.target_version,
-                }
-                .report();
-            },
+            &DeployLog::new(self.report),
         ))
         .map_err(|failure| Failure::build(&failure))?;
         let output = self.output_folder(&project)?;

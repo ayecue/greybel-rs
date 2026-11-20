@@ -100,6 +100,7 @@ namespace GreyHackMessageHook
 
             private WindowHandler codeEditorWindow = null;
             private WindowHandler terminalWindow = null;
+            private volatile bool isStopRequested = false;
 
             private PlayerClient client;
 
@@ -276,15 +277,61 @@ namespace GreyHackMessageHook
                 }
             }
 
+            /// <summary>Files saved per batch: the game saves a computer's entire file system for every file.</summary>
+            private const int FilesPerBatch = 5;
+
+            /// <summary>Pause between batches on an online server, so a build doesn't flood it.</summary>
+            private const int OnlineBatchPauseMs = 50;
+
             private async Task CreateResources()
             {
                 try
                 {
-                    foreach (var entity in Resources)
+                    int count = 0;
+
+                    for (int start = 0; start < Resources.Count; start += FilesPerBatch)
                     {
-                        string path = GetDestination() + entity.location;
-                        await EnsureFolder(PosixPath.GetDirectoryName(path));
-                        await codeEditorWindow.AddResource(entity.content, path);
+                        if (isStopRequested)
+                        {
+                            return;
+                        }
+
+                        if (start > 0 && !Util.Networking.IsSinglePlayer())
+                        {
+                            await Task.Delay(OnlineBatchPauseMs);
+                        }
+
+                        var batch = new List<KeyValuePair<string, string>>();
+
+                        for (
+                            int index = start;
+                            index < System.Math.Min(start + FilesPerBatch, Resources.Count);
+                            index++
+                        )
+                        {
+                            string path = GetDestination() + Resources[index].location;
+                            await EnsureFolder(PosixPath.GetDirectoryName(path));
+                            batch.Add(
+                                new KeyValuePair<string, string>(path, Resources[index].content)
+                            );
+                        }
+
+                        await codeEditorWindow.AddResources(
+                            batch,
+                            index =>
+                            {
+                                count++;
+                                Proxy.Publish(
+                                    ResponseFactory.CreateBuildProgress(
+                                        BuildId,
+                                        state,
+                                        count,
+                                        Resources.Count,
+                                        batch[index].Key
+                                    )
+                                );
+                            }
+                        );
                     }
                     state = BuildState.PostScript;
                 }
@@ -437,14 +484,49 @@ namespace GreyHackMessageHook
 
                 while (!IsDone())
                 {
+                    if (isStopRequested)
+                    {
+                        state = BuildState.Failure;
+                        errorMessage = "The build was stopped";
+                        break;
+                    }
+
+                    Proxy.Publish(
+                        ResponseFactory.CreateBuildProgress(
+                            BuildId,
+                            state,
+                            0,
+                            state == BuildState.EntityCreation ? Resources.Count : 0
+                        )
+                    );
+
                     foreach (var task in Process())
                     {
-                        await task;
+                        if (!await FrameWatchdog.Game.Run(task))
+                        {
+                            state = BuildState.Failure;
+                            errorMessage = FrameWatchdog.Game.StallMessage;
+                            Logger.LogError($"[Build {BuildId}] {errorMessage}");
+                        }
                     }
+                }
+
+                if (isStopRequested)
+                {
+                    await DisposeWindows();
                 }
             }
 
+            /// <summary>Stops a running build after its current step, and closes its windows.</summary>
             public async Task Dispose()
+            {
+                isStopRequested = true;
+
+                await DisposeWindows();
+            }
+
+            /// <summary>Closes the windows; a window a running step opens after it is closed at the run's end.</summary>
+            private async Task DisposeWindows()
             {
                 if (codeEditorWindow != null)
                 {

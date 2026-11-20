@@ -5,6 +5,9 @@ use crate::path;
 
 /// Directory containing the account database.
 pub const PASSWD_FOLDER: &str = "/etc";
+/// Permissions `/` and [`PASSWD_FOLDER`] get when the account database is created again
+/// (`Computer.GeneratePasswdFile`).
+pub const PASSWD_FOLDER_PERMISSIONS: &str = "drwxr-xr-x";
 /// Folders of every home folder besides [`TRASH_FOLDER`] (`FileSystem.GenerateHomeFolders`).
 const HOME_FOLDERS: [&str; 3] = ["Desktop", "Downloads", "Config"];
 /// Private trash folder of every home folder (`FileSystem.GenerateHomeFolders`).

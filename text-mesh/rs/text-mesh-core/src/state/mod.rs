@@ -32,11 +32,16 @@ struct FontStyleTable {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum Outcome {
     NoOutput,
-    Sprite { index: u32, color: Color },
+    Sprite {
+        index: u32,
+        color: Color,
+    },
     Position(Length),
     Space(f32),
     Layout(LayoutChange),
     Invalid,
+    /// A tag inside `<noparse>`, shown as written.
+    Literal,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -71,6 +76,7 @@ pub(crate) struct TextState<'a> {
     strikethroughs: FixedValueStack<Color>,
     highlights: FixedValueStack<Color>,
     size: f32,
+    size_over_cap: Option<f32>,
     sizes: FixedValueStack<f32>,
     character_spacing: f32,
     mono_spacing: f32,
@@ -115,6 +121,15 @@ impl<'a> TextState<'a> {
     const SPRITE: [i32; 2] = [NameHash::of("sprite"), NameHash::of_upper("sprite")];
     const TINT: [i32; 2] = [NameHash::of("tint"), NameHash::of_upper("tint")];
 
+    /// The requested `<size>` value when it exceeds `MAX_SIZE`.
+    pub(crate) fn take_size_over_cap(&mut self) -> Option<f32> {
+        self.size_over_cap.take()
+    }
+
+    pub(crate) const fn size_cap() -> f32 {
+        Self::MAX_SIZE
+    }
+
     pub(crate) fn new(component: TextComponent<'a>) -> Self {
         let color = component.color;
 
@@ -136,6 +151,7 @@ impl<'a> TextState<'a> {
             strikethroughs: FixedValueStack::with_capacity(16, color),
             highlights: FixedValueStack::growable(color),
             size: component.size,
+            size_over_cap: None,
             sizes: FixedValueStack::with_capacity(16, component.size),
             character_spacing: 0.0,
             mono_spacing: 0.0,
@@ -206,7 +222,7 @@ impl<'a> TextState<'a> {
         }
 
         if self.no_parsing {
-            return Outcome::Invalid;
+            return Outcome::Literal;
         }
 
         if tag.text[0] == u16::from(b'#') && matches!(tag.length, 4 | 5 | 7 | 9) {
@@ -766,6 +782,10 @@ impl<'a> TextState<'a> {
             Unit::FontUnits => base * value,
             Unit::Percentage => base * value / 100.0,
         };
+
+        if size > Self::MAX_SIZE {
+            self.size_over_cap = Some(size);
+        }
 
         self.size = size.min(Self::MAX_SIZE);
         self.sizes.add(self.size);

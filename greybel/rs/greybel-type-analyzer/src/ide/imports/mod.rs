@@ -81,6 +81,37 @@ impl<'w> Analyzer<'w> {
             })
     }
 
+    /// The module names `#import name from "path"` binds in `uri`, each with the file it imports. Destructuring
+    /// imports bind no module name.
+    #[must_use]
+    pub fn module_bindings(&self, uri: &Uri) -> Vec<(String, Uri)> {
+        let db = self.workspace().db();
+        let Some(file) = self.workspace().file(uri) else {
+            return Vec::new();
+        };
+        let Some(ast) = file.parse(db).ast() else {
+            return Vec::new();
+        };
+
+        file.imports(db)
+            .dependencies()
+            .filter_map(|import| {
+                let NodeKind::Import(node) = ast.kind(import.node) else {
+                    return None;
+                };
+
+                if ast.span(node.name).is_empty() {
+                    return None;
+                }
+
+                let name = ast.text(node.name)?;
+                let target = self.import_target(file, import)?;
+
+                Some((name.to_owned(), target.uri(db).clone()))
+            })
+            .collect()
+    }
+
     fn import_target(self, file: SourceFile, import: &Import) -> Option<SourceFile> {
         let db = self.workspace().db();
 

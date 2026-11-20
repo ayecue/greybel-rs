@@ -1,2 +1,7 @@
 [project]
 kind = "library"
+
+# The software-drawn terminal against Unity's captures (the `image` feature).
+[tasks.image]
+suite = "integration"
+run = "cargo nextest run -p greyhack-terminal-text --features image -E 'test(/^image::/)'"

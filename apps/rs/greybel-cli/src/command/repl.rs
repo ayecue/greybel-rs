@@ -62,7 +62,7 @@ impl ReplCommand {
         let world = self.world.source()?;
 
         report::exit(block_on(async move {
-            let (controller, mut stops) = TerminalHost::start(memory, world, split_rule);
+            let (controller, mut stops) = TerminalHost::start(memory, world, split_rule, None);
             let mut exit = pin!(controller.launch(launch));
 
             tokio::select! {

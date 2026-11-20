@@ -4,11 +4,14 @@ import {
   formatEcho,
   Key,
   KeyMap,
+  KeyPoll,
+  KeyPollResult,
   Output,
   PageRouter,
   ReadFailure,
   TextScreen,
   type OutputBatch as PageOutputBatch,
+  type PollKey,
   type ReadKey,
   type ReadLine
 } from 'greybel-io-web';
@@ -33,15 +36,32 @@ export class Terminal extends PageRouter {
   readonly #onText: (text: string) => void;
 
   #read: PendingRead | undefined;
+  /** Set by the program's first `poll_input` until its input ends; key presses count for polls only then. */
+  #isPolling = false;
+  readonly #keyPoll = new KeyPoll();
 
   readonly #onKeyDown = (event: KeyboardEvent) => {
-    if (this.#read === undefined) return;
+    if (this.#read === undefined) {
+      if (!this.#isPolling || !KeyPoll.accepts(event)) return;
+      event.preventDefault();
+      this.#keyPoll.keyDown(event);
+
+      return;
+    }
 
     const key = KeyMap.of(event);
 
     if (key === undefined) return;
     event.preventDefault();
     this.#read.key(key);
+  };
+
+  readonly #onKeyUp = (event: KeyboardEvent) => {
+    this.#keyPoll.keyUp(event);
+  };
+
+  readonly #onBlur = () => {
+    this.#keyPoll.release();
   };
 
   constructor(canvas: HTMLCanvasElement, onText: (text: string) => void, wasm: WasmLoader) {
@@ -57,6 +77,8 @@ export class Terminal extends PageRouter {
     }));
     canvas.tabIndex = 0;
     canvas.addEventListener('keydown', this.#onKeyDown);
+    canvas.addEventListener('keyup', this.#onKeyUp);
+    canvas.addEventListener('blur', this.#onBlur);
   }
 
   get isReading(): boolean {
@@ -99,6 +121,15 @@ export class Terminal extends PageRouter {
     return this.#readUntil((key, resolve) => resolve(key));
   }
 
+  override onPollKey(_message: PollKey): KeyPollResult {
+    if (!this.#isPolling) {
+      this.#isPolling = true;
+      this.#canvas.focus();
+    }
+
+    return new KeyPollResult({ key: this.#keyPoll.poll() });
+  }
+
   printLine(text: string): void {
     this.#print(text, { newLine: true, replace: false });
   }
@@ -107,8 +138,11 @@ export class Terminal extends PageRouter {
     this.#show([new Output.Clear()]);
   }
 
+  /** Cancels a pending read and ends key polling. */
   cancelRead(): void {
     this.#read?.cancel();
+    this.#isPolling = false;
+    this.#keyPoll.clear();
   }
 
   /** `undefined` splits long lines as the game does. */
@@ -119,6 +153,8 @@ export class Terminal extends PageRouter {
   close(): void {
     this.cancelRead();
     this.#canvas.removeEventListener('keydown', this.#onKeyDown);
+    this.#canvas.removeEventListener('keyup', this.#onKeyUp);
+    this.#canvas.removeEventListener('blur', this.#onBlur);
     void this.#screen.then(({ page, channel }) => {
       channel.close();
       page.close();

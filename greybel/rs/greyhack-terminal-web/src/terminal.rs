@@ -1,5 +1,6 @@
 use duplex_core::Bytes;
 use greybel_io::{Output, TextScreen};
+use greyhack_terminal_text::TerminalView;
 use greyhack_text_mesh_assets::{AtlasFile, TERMINAL_TEXT, TERMINAL_THEME};
 use text_mesh_core::LineSplitRule;
 use text_mesh_webgl::{MeshMaterial, Projection, SamplePattern, SdfUniforms};
@@ -8,10 +9,8 @@ use crate::protocol::terminal::{
     Atlas, Color, DistanceField, Frame, Image, Material, Mesh, Scene, TextureFailure, TextureSet,
     Vector2, Vector4, Viewport,
 };
-use crate::view::TerminalView;
 
-/// Worker terminal state containing a `TextScreen` and `TerminalView`. Draw scenes use Grey Hack's multisampling
-/// and anisotropic filtering settings.
+/// Worker terminal state containing a `TextScreen` and `TerminalView`.
 #[derive(Debug, Clone)]
 pub struct Terminal {
     screen: TextScreen,
@@ -25,9 +24,6 @@ impl Default for Terminal {
 }
 
 impl Terminal {
-    const ANISOTROPY: u8 = 16;
-    const SAMPLE_COUNT: u8 = 2;
-
     /// Creates an empty terminal whose initial viewport is 1 × 1.
     #[must_use]
     pub fn new() -> Self {
@@ -81,14 +77,14 @@ impl Terminal {
             width: screen_width.max(1.0) as u32,
             height: screen_height.max(1.0) as u32,
             projection: projection.matrix().to_vec(),
-            samples: SamplePattern::offsets(Self::SAMPLE_COUNT)
+            samples: SamplePattern::offsets(TerminalView::SAMPLE_COUNT)
                 .iter()
                 .map(|&[x, y]| Vector2 {
                     x: x * viewport.pixel_ratio,
                     y: -y * viewport.pixel_ratio,
                 })
                 .collect(),
-            anisotropy: Self::ANISOTROPY,
+            anisotropy: TerminalView::ANISOTROPY,
             background: Color {
                 r: background.r,
                 g: background.g,

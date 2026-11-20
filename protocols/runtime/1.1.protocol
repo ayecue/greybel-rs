@@ -5,7 +5,7 @@ use core 1.0;
 protocol Runtime = "greybel-runtime" {
     /// Runtime that executes and debugs the editor program.
     provider Runner {
-        /// Starts execution at `entry` and responds after the program exits. Keeps previously configured breakpoints.
+        /// Starts execution at `entry` and responds after the program exits. Retains configured breakpoints.
         message Launch {
             /// URI of the entry file.
             entry: string,
@@ -85,12 +85,11 @@ protocol Runtime = "greybel-runtime" {
             text: string,
             location?: SourceLocation,
         }
-        /// Reports that Grey Hack's message hook has another version than the one whose messages this runtime
-        /// implements; the program still runs.
+        /// Reports that Grey Hack's message hook version differs from the target version; the program continues.
         message HookVersionNotice {
             /// Version of the hook in the game.
             version: string,
-            /// Version whose messages this program implements.
+            /// Message-hook version this program targets.
             target_version: string,
         }
     }

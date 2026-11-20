@@ -10,4 +10,5 @@ pub mod protocol;
 
 pub use build::{build, transform};
 pub use builder::Builder;
+pub use deploy::{DeployObserver, GameFileLimit};
 pub use import::import;

@@ -174,3 +174,85 @@ fn should_rename_a_symbol_in_every_file() {
         assert!(invalid_failed, "{invalid}");
     });
 }
+
+#[test]
+fn should_list_and_apply_quick_fixes() {
+    let folder = project("fixes");
+    let file = path(&folder, "main.src");
+
+    std::fs::write(&file, "value = 1\nprint(valeu)\n").expect("writes");
+
+    run(async {
+        let mut client = Client::connect(options()).await;
+
+        let (fixes, _) = client
+            .call("quick_fixes", json!({ "path": file, "line": 2 }))
+            .await;
+        let number = fixes
+            .lines()
+            .find(|line| line.contains("Change to \"value\""))
+            .and_then(|line| line.split('.').next())
+            .unwrap_or_else(|| panic!("no fix to value:\n{fixes}"))
+            .to_owned();
+        let (apply_output, failed) = client
+            .call(
+                "apply_fix",
+                json!({ "path": file, "line": 2, "fix": number.parse::<u32>().expect("a number") }),
+            )
+            .await;
+
+        assert!(!failed, "{apply_output}");
+        assert_eq!(
+            std::fs::read_to_string(&file).expect("reads"),
+            "value = 1\nprint(value)\n",
+            "{fixes}\n{apply_output}"
+        );
+    });
+}
+
+#[test]
+fn should_resolve_names_through_module_imports_and_skip_the_build_output() {
+    let folder = project("modules");
+
+    std::fs::write(
+        folder.join("main.src"),
+        "#import game from \"game.src\"\nupdate = function\n  game.shoot(1)\nend function\n",
+    )
+    .expect("writes");
+    std::fs::write(
+        folder.join("game.src"),
+        "export shoot = function(x)\n  return x\nend function\n",
+    )
+    .expect("writes");
+    std::fs::create_dir_all(folder.join("build")).expect("creates the folder");
+    std::fs::write(
+        folder.join("build/main.src"),
+        "shoot = function(x)\nend function\n",
+    )
+    .expect("writes");
+
+    let root = folder.display().to_string();
+
+    run(async {
+        let mut client = Client::connect(options()).await;
+
+        let (found, _) = client
+            .call("find_symbol", json!({ "query": "shoot", "path": root }))
+            .await;
+        let (callers, failed) = client
+            .call(
+                "call_hierarchy",
+                json!({ "symbol": "game.shoot", "path": root, "direction": "callers" }),
+            )
+            .await;
+
+        assert!(!found.contains("build"), "{found}");
+        assert!(found.contains("game.src:1:8"), "{found}");
+        assert!(!failed, "{callers}");
+        assert!(
+            callers.contains("Called by:\n  function update at ")
+                && callers.contains("main.src:3:8"),
+            "{callers}"
+        );
+    });
+}

@@ -34,7 +34,7 @@ esbuild
 
 const { version: PREACT_VERSION } = require('preact/package.json');
 
-/** Imports of preact, preact/hooks and preact/jsx-runtime load jsDelivr's ES modules of the installed version. */
+/** Resolves Preact imports to jsDelivr ES modules at the installed version. */
 const preactFromJsDelivr = {
   name: 'preact-from-jsdelivr',
   setup(build) {
@@ -45,7 +45,6 @@ const preactFromJsDelivr = {
   }
 };
 
-/** The setup page's module script (src/setup/webview/main.tsx), with its style sheet. */
 esbuild
   .build({
     entryPoints: { setup: './src/setup/webview/main.tsx' },

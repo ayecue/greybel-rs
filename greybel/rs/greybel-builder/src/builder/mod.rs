@@ -54,7 +54,7 @@ impl<D: Driver> Builder<D> {
                         crate::build(
                             &build,
                             |resolution| self.state.provider(resolution),
-                            &|notice| self.state.report(notice),
+                            &*self.state,
                         )
                         .await,
                     );
@@ -64,7 +64,7 @@ impl<D: Driver> Builder<D> {
                         crate::import(
                             &import,
                             |resolution| self.state.provider(resolution),
-                            &|notice| self.state.report(notice),
+                            &*self.state,
                         )
                         .await,
                     );

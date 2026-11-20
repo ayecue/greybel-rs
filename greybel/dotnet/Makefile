@@ -22,7 +22,7 @@ CONTRACTS = ../contracts
 # The duplex protocol of the messages, whose tags say what converting to the game's messages needs (game network
 # fields, game message ids, pids). A game update that only adds messages is a new minor: set PROTOCOL_VERSION to it,
 # and greyhack-util keeps the order of the minor before.
-PROTOCOL_VERSION ?= 1.0
+PROTOCOL_VERSION ?= 1.1
 PROTOCOL = $(abspath ../../protocols/greyhack)/$(PROTOCOL_VERSION).protocol
 
 .PHONY: all

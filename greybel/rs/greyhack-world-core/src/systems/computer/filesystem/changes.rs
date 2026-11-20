@@ -2,6 +2,7 @@
 
 use std::rc::Rc;
 
+use greyhack_behaviour::PermissionSet;
 use greyhack_world_modules::Dep;
 
 use crate::storage::nodes::NodeSpec;
@@ -83,6 +84,22 @@ impl FileChangesService {
     /// Returns any database write error.
     pub async fn save_node(&self, node: &Node) -> Result<()> {
         self.node_rows.save_node(node).await
+    }
+
+    /// Sets the permissions of `nodes` without checking the owner or protection (`Fichero.SetPermisos`).
+    ///
+    /// # Errors
+    ///
+    /// Returns any database write error.
+    pub async fn set_permissions(&self, nodes: &[&Node], permissions: PermissionSet) -> Result<()> {
+        for node in nodes {
+            let mut node = (*node).clone();
+
+            node.permissions = permissions;
+            self.node_rows.save_node(&node).await?;
+        }
+
+        Ok(())
     }
 
     /// Deletes `node` and its descendants. Returns false for the root folder.

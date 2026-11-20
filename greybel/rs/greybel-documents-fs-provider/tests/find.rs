@@ -1,6 +1,7 @@
 //! Tests glob matching within the provider's source folders.
 
 use greybel_documents::Uri;
+use greybel_documents_fs_provider::FsProvider;
 
 use crate::support::find::{project, provider, uris};
 
@@ -58,4 +59,22 @@ fn should_not_enter_a_symbolic_link_to_a_folder() {
     let found = provider(&folder).find("**/*.gs", None);
 
     assert_eq!(found, uris(&folder, &["lib/util.gs"]));
+}
+
+#[test]
+fn should_find_the_files_below_a_folder_by_their_path_from_the_workspace_folder() {
+    let folder = project();
+    let provider = provider(&folder);
+    let below = |path: &str| {
+        provider.find_below(
+            &FsProvider::uri(&folder.path().join(path)),
+            "lib/**/*.{src,gs}",
+            Some("**/{node_modules,.*}/**"),
+        )
+    };
+
+    assert_eq!(
+        [below("lib"), below("lib/util.gs"), below("node_modules")],
+        [uris(&folder, &["lib/util.gs"]), Vec::new(), Vec::new()]
+    );
 }

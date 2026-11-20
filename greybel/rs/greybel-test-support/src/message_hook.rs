@@ -14,7 +14,7 @@ use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
 /// Closure that sends a mock-plugin message on the provider channel.
 pub type Reply = Box<dyn FnOnce(&Channel<MessageHook, StreamDriver>)>;
 
-/// Replies of the mock plugin to each received message.
+/// Maps each received notification to mock-plugin replies.
 pub type Handler = Arc<dyn Fn(&MessageHookNotification) -> Vec<Reply> + Send + Sync>;
 
 /// Wraps `message` as a mock-plugin reply closure.

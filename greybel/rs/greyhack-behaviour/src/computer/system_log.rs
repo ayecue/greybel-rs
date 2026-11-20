@@ -15,9 +15,10 @@ pub const SYSTEM_LOG_FOLDER: &str = "/var";
 pub const SYSTEM_LOG_NAME: &str = "system.log";
 
 /// Permissions of a system log that `PlayerUtils.WriteLog` creates.
-pub const SYSTEM_LOG_PERMISSIONS: &str = "-rwxr-x---";
+pub const SYSTEM_LOG_PERMISSIONS: &str = "-rwxr-xr-x";
 
-/// Permissions of the `/var` folder that `PlayerUtils.WriteLog` creates.
+/// Permissions of the `/var` folder that `PlayerUtils.WriteLog` creates, and that it gives `/` and `/var` when it
+/// creates the system log.
 pub const SYSTEM_LOG_FOLDER_PERMISSIONS: &str = "drwxr-xr-x";
 
 /// ID the system log entries name the player by (`GreyInterpreter.GetPlayerID`, the MD5 of the player's Steam ID

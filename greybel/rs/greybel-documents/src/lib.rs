@@ -1,4 +1,5 @@
 mod error;
+mod file_pattern;
 mod graph;
 mod import;
 mod options;
@@ -7,6 +8,7 @@ mod store;
 mod workspace;
 
 pub use error::{DocumentError, Result};
+pub use file_pattern::FilePattern;
 pub use graph::{Cycle, Edge, Module, ModuleGraph, ModuleId};
 pub use import::{Import, ImportContainer, ImportKind};
 pub use options::{DocumentOptions, NativeImportMode};

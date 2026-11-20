@@ -27,8 +27,29 @@ impl ClientFileTable {
         self.uris = uris;
     }
 
+    pub(in crate::server) fn insert(&mut self, uri: Uri) {
+        self.uris.insert(uri);
+    }
+
     pub(in crate::server) fn remove(&mut self, uri: &Uri) {
         self.uris.remove(uri);
+    }
+
+    /// Removes the files below the folder `uri` and returns them.
+    pub(in crate::server) fn remove_below(&mut self, uri: &Uri) -> Vec<Uri> {
+        let prefix = format!("{}/", uri.to_string().trim_end_matches('/'));
+        let below: Vec<Uri> = self
+            .uris
+            .iter()
+            .filter(|file| file.to_string().starts_with(&prefix))
+            .cloned()
+            .collect();
+
+        for file in &below {
+            self.uris.remove(file);
+        }
+
+        below
     }
 
     pub(in crate::server) fn read(&mut self, uri: &Uri, outbound: &mut Outbound) {

@@ -1,12 +1,15 @@
+use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::io::{self, BufRead, Write};
 use std::path::{Path, PathBuf};
 use std::pin::pin;
+use std::rc::Rc;
 use std::sync::Arc;
 
 use clap::{Args, ValueEnum};
 use greybel_documents::Uri;
 use greybel_documents_fs_provider::FsProvider;
+use greybel_io::TextScreen;
 use greybel_project::{Place, Project};
 use greybel_runtime::protocol::{Exit, Launch, LaunchFailure, SourceBreakpoint};
 use greybel_runtime_world::WorldSource;
@@ -14,8 +17,8 @@ use greyhack_terminal_text::LineSplitRule;
 
 use super::block_on;
 use super::options::{
-    MessageHook, ProjectOptions, Simulation, SourceOptions, VariableOptions, WorldOptions,
-    current_folder,
+    MessageHook, ProjectOptions, ScreenshotOptions, Simulation, SourceOptions, VariableOptions,
+    WorldOptions, current_folder,
 };
 use crate::report::{self, Failure, Report};
 use crate::terminal::{Debugger, RichTextScreen, TerminalHost};
@@ -65,6 +68,8 @@ pub struct ExecuteCommand {
     program_name: Option<String>,
     #[command(flatten)]
     sources: SourceOptions,
+    #[command(flatten)]
+    screenshot: ScreenshotOptions,
 }
 
 /// Program execution environment.
@@ -81,8 +86,18 @@ impl ExecuteCommand {
     pub fn run(self) -> Result<(), Failure> {
         let (launch, split_rule) = self.launch()?;
         let breakpoints = self.breakpoints().map_err(Failure::input)?;
+        let capture = self.screenshot.capture();
+        let exit = run(
+            launch,
+            &breakpoints,
+            self.world.source()?,
+            split_rule,
+            capture.clone(),
+        );
 
-        report::exit(run(launch, &breakpoints, self.world.source()?, split_rule))
+        self.screenshot.write(capture.as_ref(), split_rule)?;
+
+        report::exit(exit)
     }
 
     /// The launch and how its output splits long lines.
@@ -181,9 +196,11 @@ fn run(
     breakpoints: &BTreeMap<String, Vec<SourceBreakpoint>>,
     world: WorldSource,
     split_rule: LineSplitRule,
+    capture: Option<Rc<RefCell<TextScreen>>>,
 ) -> Result<Exit, LaunchFailure> {
     block_on(async move {
-        let (controller, mut stops) = TerminalHost::start(Arc::default(), world, split_rule);
+        let (controller, mut stops) =
+            TerminalHost::start(Arc::default(), world, split_rule, capture);
 
         for (uri, breakpoints) in breakpoints {
             controller.set_breakpoints(uri, breakpoints);

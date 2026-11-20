@@ -120,3 +120,8 @@ pub fn layout_changes(text: &str) -> Vec<LayoutChange> {
         })
         .collect()
 }
+
+/// The tags `text` [`TextComponent::inspect`] reports.
+pub fn issues(text: &str) -> Vec<text_mesh_core::TagIssue> {
+    component().inspect(text).issues
+}

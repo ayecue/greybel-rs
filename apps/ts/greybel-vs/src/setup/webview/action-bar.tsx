@@ -7,7 +7,6 @@ export interface LogLine {
   readonly isFailure: boolean;
 }
 
-/** The bottom bar: the log of the last run, its state or what stops the changes, and **Apply…**. */
 export function ActionBar({
   result,
   log,
@@ -63,7 +62,6 @@ function describeResult(result: SetupPlanResult | null): string {
   }
 }
 
-/** The review of the changes before they are applied. */
 export function ReviewDialog({
   plan,
   result,

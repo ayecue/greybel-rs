@@ -12,7 +12,7 @@ interface PortUsage {
   readonly isInUse: boolean;
 }
 
-/** The setup page: the layout of greyhack-setup's window, with the extension running greyhack-setup. */
+/** Mirrors the greyhack-setup window; the extension executes setup actions. */
 export function SetupPage({ channel }: { channel: PageChannel }) {
   const [state, setState] = useState<SetupState | null>(null);
   const [form, setForm] = useState<SetupForm | null>(null);

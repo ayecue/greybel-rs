@@ -24,4 +24,8 @@ pub trait Stdout {
     fn flush(&self) {}
 
     fn flush_if_due(&self) {}
+
+    /// Reports that Grey Hack's output limit discarded the oldest `excess_units` UTF-16 units of a batch before
+    /// it reached the terminal.
+    fn report_output_limit(&self, _discarded_units: usize) {}
 }

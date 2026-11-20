@@ -3,16 +3,17 @@
 use greybel_bundler::{BuildOutput, Destination, OutputFile};
 use greybel_documents::{AsyncResourceProvider, PathResolution};
 
+use crate::DeployObserver;
 use crate::build::uri;
 use crate::deploy::deploy;
-use crate::protocol::{BuildFailure, HookVersionNotice, Import};
+use crate::protocol::{BuildFailure, Import};
 
-/// Reads `message`'s files from the provider returned by `files`, deploys them unchanged, and returns their count. A
-/// message hook of another version is passed to `report`.
+/// Reads `message`'s files from the provider returned by `files`, deploys them unchanged, and returns their count.
+/// The deployment reports its progress and a message hook of another version to `observer`.
 pub async fn import<P: AsyncResourceProvider>(
     message: &Import<'_>,
     files: impl FnOnce(PathResolution) -> P,
-    report: &dyn Fn(&HookVersionNotice<'_>),
+    observer: &dyn DeployObserver,
 ) -> Result<u32, BuildFailure> {
     let root = uri(&message.root)?;
     let provider = files(PathResolution::new(Vec::<String>::new()));
@@ -43,7 +44,7 @@ pub async fn import<P: AsyncResourceProvider>(
         auto_compile: None,
     };
 
-    deploy(message.port, &output, report).await?;
+    deploy(message.port, &output, observer).await?;
 
     Ok(count)
 }

@@ -59,8 +59,8 @@ pub use computer::filesystem::limits::{
     check_target_name, file_size_mb, stored_file_size_mb,
 };
 pub use computer::filesystem::paths::{
-    BASH_PATH, DOWNLOADS_PATH, PASSWD_FOLDER, PASSWD_NAME, PASSWD_PATH, WEBSITE_PATH,
-    bank_config_path, home_folders, mail_config_path,
+    BASH_PATH, DOWNLOADS_PATH, PASSWD_FOLDER, PASSWD_FOLDER_PERMISSIONS, PASSWD_NAME, PASSWD_PATH,
+    WEBSITE_PATH, bank_config_path, home_folders, mail_config_path,
 };
 pub use computer::filesystem::timestamps::{template_timestamp, timestamp_hash};
 pub use computer::firewall::{FirewallRule, firewall_allows};

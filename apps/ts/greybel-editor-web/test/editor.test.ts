@@ -115,6 +115,26 @@ describe('the editor', () => {
     await expect.poll(() => editor.getTerminalText()).toContain('hi Ada');
   });
 
+  it('should give poll_input the key pressed, and a held key on every poll, as the game does', async () => {
+    const editor = await EditorPage.open(
+      'print("ready")\nkey = ""\nwhile key != "q"\n  key = poll_input\n  if key != "" then print("got " + key)\n  wait(0.3)\nend while'
+    );
+    const { page } = editor;
+    const count = async (text: string) => (await editor.getTerminalText()).split(text).length - 1;
+
+    await page.locator('button.run').click();
+    await expect.poll(() => editor.getTerminalText()).toContain('ready');
+    await page.keyboard.press('w');
+    await expect.poll(() => editor.getTerminalText()).toContain('got w');
+    await page.keyboard.down('a');
+    await expect.poll(() => count('got a'), { timeout: 10_000 }).toBeGreaterThanOrEqual(3);
+    await page.keyboard.up('a');
+    await page.keyboard.press('q');
+    await expect.poll(() => editor.getTerminalText()).toContain('got q');
+
+    expect(await count('got w')).toBe(1);
+  });
+
   it('should stop at a breakpoint and run code where it stopped', async () => {
     const editor = await EditorPage.open('x = 21\ny = x * 2\nprint(y)');
     const { page } = editor;

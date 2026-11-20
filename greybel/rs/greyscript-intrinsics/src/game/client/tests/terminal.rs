@@ -61,3 +61,14 @@ fn should_count_the_batch_in_utf16_units() {
     assert_eq!(text.encode_utf16().count(), 160_000 + 1);
     assert!(text.starts_with(&"é".repeat(60_000)));
 }
+
+#[test]
+fn should_report_the_units_the_limit_discards() {
+    let (output, sent, _) = output();
+
+    output.print(&"a".repeat(100_000), PrintOptions::default());
+    output.print(&"b".repeat(100_000), PrintOptions::default());
+    output.print("c", PrintOptions::default());
+
+    assert_eq!(*sent.1.borrow(), [40_000, 1]);
+}

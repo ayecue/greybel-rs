@@ -3,7 +3,6 @@ import { SetupPlan } from '../plan';
 import { Card, PathLabel } from './controls';
 import type { PageChannel } from './page-channel';
 
-/** The game's folder and status, with the readiness and Steam's launch option. */
 export function GameCard({ state, channel }: { state: SetupState; channel: PageChannel }) {
   const status = state.report?.status;
   const controls = (

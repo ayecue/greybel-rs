@@ -167,3 +167,46 @@ fn should_run_programs_of_separate_processes_in_the_shared_world() {
     assert_eq!(read.stdout(), "from the writer\n");
     assert!(worlds.join("worlds.json").exists(), "the world is saved");
 }
+
+#[test]
+fn should_save_a_screenshot_of_the_terminal_window() {
+    let project = Project::new(&[("main.src", "print(\"<color=#FF0000>red</color>\")")]);
+
+    let run = project.run(
+        &[
+            "execute",
+            "main.src",
+            "--screenshot",
+            "out.png",
+            "--window-width",
+            "300",
+            "--window-height",
+            "100",
+        ],
+        "",
+    );
+    let png = std::fs::read(project.path("out.png")).expect("the screenshot");
+
+    assert!(run.success(), "{run:?}");
+    assert_eq!(
+        (
+            &png[..8],
+            u32::from_be_bytes(png[16..20].try_into().expect("width")),
+            u32::from_be_bytes(png[20..24].try_into().expect("height")),
+        ),
+        (&b"\x89PNG\r\n\x1a\n"[..], 300, 100)
+    );
+}
+
+#[test]
+fn should_warn_when_output_limit_discards_characters() {
+    let project = Project::new(&[("main.src", "print(\"a\" * 100000)\nprint(\"b\" * 70000)")]);
+
+    let run = project.run(&["execute", "main.src"], "");
+
+    assert!(
+        run.stderr()
+            .contains("Grey Hack discards the oldest 10000 characters of output"),
+        "{run:?}"
+    );
+}

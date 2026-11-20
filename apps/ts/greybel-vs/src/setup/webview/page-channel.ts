@@ -6,7 +6,7 @@ interface VsCodeApi {
 
 declare function acquireVsCodeApi(): VsCodeApi;
 
-/** The setup page's messages with the extension. */
+/** Relays messages between the setup page and the extension. */
 export class PageChannel {
   readonly #api = acquireVsCodeApi();
 

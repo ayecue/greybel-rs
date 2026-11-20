@@ -1,8 +1,8 @@
 //! Computer accounts, passwords, groups, and `/etc/passwd` management.
 
 use greyhack_behaviour::{
-    GUEST_USER, PASSWD_FOLDER, PASSWD_PATH, PermissionSet, ROOT_USER, check_account_capacity,
-    check_account_name,
+    GUEST_USER, PASSWD_FOLDER, PASSWD_FOLDER_PERMISSIONS, PASSWD_PATH, PermissionSet, ROOT_USER,
+    check_account_capacity, check_account_name,
 };
 
 use crate::systems::UserService as UsersService;
@@ -222,7 +222,8 @@ impl UsersService {
     }
 
     /// Writes one `name:md5` line per user to `/etc/passwd`. Creates missing or binary files;
-    /// `recreate` always replaces the file.
+    /// `recreate` always replaces the file. Creating the file sets the permissions of `/` and `/etc` to
+    /// `drwxr-xr-x` (`Computer.GeneratePasswdFile`).
     ///
     /// # Errors
     ///
@@ -256,6 +257,13 @@ impl UsersService {
                     }
                 };
 
+                self.files
+                    .changes
+                    .set_permissions(
+                        &[&root, &etc],
+                        PermissionSet::parse(PASSWD_FOLDER_PERMISSIONS).expect("valid permissions"),
+                    )
+                    .await?;
                 self.files
                     .changes
                     .add_node(&etc, &User::passwd_file_draft())

@@ -1395,6 +1395,7 @@ dependencies = [
 name = "greybel-documents"
 version = "0.1.1"
 dependencies = [
+ "globset",
  "greybel-core",
  "greybel-documents-memory-provider",
  "greybel-test-support",
@@ -1408,7 +1409,6 @@ dependencies = [
 name = "greybel-documents-fs-provider"
 version = "0.1.1"
 dependencies = [
- "globset",
  "greybel-documents",
  "greybel-test-support",
 ]
@@ -1539,6 +1539,7 @@ dependencies = [
 name = "greybel-mcp"
 version = "0.1.1"
 dependencies = [
+ "base64 0.22.1",
  "greybel-api-reference",
  "greybel-builder",
  "greybel-core",
@@ -1549,6 +1550,7 @@ dependencies = [
  "greybel-runtime",
  "greybel-runtime-world",
  "greybel-type-analyzer",
+ "greyhack-setup",
  "greyhack-terminal-text",
  "greyscript-intrinsics",
  "rmcp",
@@ -1787,9 +1789,14 @@ dependencies = [
  "duplex-ts",
  "greybel-test-support",
  "greyhack-text-mesh-assets",
+ "png",
+ "serde",
+ "serde_json",
  "text-mesh-ansi",
  "text-mesh-core",
  "text-mesh-layout",
+ "text-mesh-raster",
+ "text-mesh-webgl",
  "tokio",
 ]
 
@@ -1805,6 +1812,7 @@ dependencies = [
  "greybel-io",
  "greybel-io-web",
  "greybel-test-support",
+ "greyhack-terminal-text",
  "greyhack-text-mesh-assets",
  "png",
  "serde_json",
@@ -4457,6 +4465,16 @@ dependencies = [
  "text-mesh-core",
  "text-mesh-font",
  "unicode-general-category",
+]
+
+[[package]]
+name = "text-mesh-raster"
+version = "0.1.0"
+dependencies = [
+ "png",
+ "text-mesh-core",
+ "text-mesh-font",
+ "text-mesh-webgl",
 ]
 
 [[package]]

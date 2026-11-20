@@ -13,7 +13,6 @@ doctest = false
 
 [dependencies]
 greybel-documents.workspace = true
-globset.workspace = true
 
 [dev-dependencies]
 greybel-test-support.workspace = true

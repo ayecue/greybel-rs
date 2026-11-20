@@ -8,6 +8,8 @@ pub(in crate::server) struct ClientSupport {
     pub configuration: bool,
     pub markdown: bool,
     pub definition_links: bool,
+    /// The client accepts `workspace/didChangeWatchedFiles` registrations.
+    pub watcher_registration: bool,
 }
 
 impl ClientSupport {
@@ -29,6 +31,12 @@ impl ClientSupport {
                 .as_ref()
                 .and_then(|text_document| text_document.definition.as_ref())
                 .and_then(|definition| definition.link_support)
+                .unwrap_or(false),
+            watcher_registration: capabilities
+                .workspace
+                .as_ref()
+                .and_then(|workspace| workspace.did_change_watched_files)
+                .and_then(|watched_files| watched_files.dynamic_registration)
                 .unwrap_or(false),
         }
     }

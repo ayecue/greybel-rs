@@ -9,6 +9,14 @@ export class BuildFailureReporter {
   readonly #errors = new ErrorReporter();
 
   show(error: unknown): void {
+    if (error instanceof vscode.CancellationError) {
+      vscode.window.showInformationMessage(
+        'Stopped the import into Grey Hack. Files the game created before stay in the game.'
+      );
+
+      return;
+    }
+
     const failure = error instanceof ChannelError ? error.failure : undefined;
 
     if (failure instanceof BuildFailure.Invalid) {

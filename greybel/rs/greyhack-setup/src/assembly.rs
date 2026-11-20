@@ -21,10 +21,11 @@ impl<'a> Assembly<'a> {
             .ok()
             .and_then(|file| file.resources().ok())
             .and_then(|resources| resources.version_info().ok())
-            .and_then(|info| {
-                info.translation()
+            .and_then(|version_info| {
+                version_info
+                    .translation()
                     .iter()
-                    .find_map(|&language| info.value(language, "ProductVersion"))
+                    .find_map(|&language| version_info.value(language, "ProductVersion"))
             })
             .unwrap_or_default();
 

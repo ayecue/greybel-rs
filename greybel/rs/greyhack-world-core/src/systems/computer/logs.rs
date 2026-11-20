@@ -41,7 +41,8 @@ impl LogsService {
     }
 
     /// Appends an entry to the system log of `computer`, creating `/var` and `/var/system.log` when they are
-    /// missing, and dates the log from the entry (`PlayerUtils.WriteLog`, `Archivo.SetContenido`).
+    /// missing, and dates the log from the entry (`PlayerUtils.WriteLog`, `Archivo.SetContenido`). Creating the log
+    /// sets the permissions of `/` and `/var` to `drwxr-xr-x`.
     ///
     /// # Errors
     ///
@@ -69,6 +70,14 @@ impl LogsService {
         let mut log = match current {
             Some(log) => log,
             None => {
+                self.changes
+                    .set_permissions(
+                        &[&root, &var],
+                        PermissionSet::parse(SYSTEM_LOG_FOLDER_PERMISSIONS)
+                            .expect("valid permissions"),
+                    )
+                    .await?;
+
                 let mut data = FileData::binary(FileData::binary_size(SYSTEM_LOG_NAME, false));
 
                 data.kind = FileKind::SystemLog;

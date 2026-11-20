@@ -115,3 +115,37 @@ fn should_build_with_the_settings_of_a_profile() {
 
     let _ = std::fs::remove_dir_all(&folder);
 }
+
+#[test]
+fn should_warn_about_files_longer_than_the_game_saves() {
+    let folder = std::env::temp_dir().join(format!("greybel-mcp-size-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+
+    std::fs::create_dir_all(&folder).expect("creates the folder");
+    std::fs::write(
+        folder.join("main.src"),
+        format!("print(\"{}\")", "a".repeat(170_000)),
+    )
+    .expect("writes");
+    std::fs::write(
+        folder.join("greybel.json"),
+        r#"{ "build": { "installer": { "active": false } } }"#,
+    )
+    .expect("writes");
+
+    run(async {
+        let mut client = Client::connect(options()).await;
+
+        let (text, _) = client
+            .call(
+                "build",
+                json!({ "path": folder.join("main.src").display().to_string(), "output": folder.join("out").display().to_string() }),
+            )
+            .await;
+
+        assert!(
+            text.starts_with("Warning: main.src has 170,009 characters; Grey Hack saves at most 160,000 per file."),
+            "{text}"
+        );
+    });
+}

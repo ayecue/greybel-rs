@@ -1,7 +1,7 @@
 import * as assert from 'assert';
 import * as vscode from 'vscode';
 
-import { TIMEOUT, diagnosticsOf, hoverAt, openFixture } from './support/workspace';
+import { TIMEOUT, diagnosticsOf, fixture, hoverAt, openFixture, waitFor } from './support/workspace';
 
 describe('language client', function () {
   this.timeout(TIMEOUT);
@@ -28,4 +28,72 @@ describe('language client', function () {
       `hover: ${JSON.stringify(hover)}`
     );
   });
+
+  it('should read a file created after the start, through the watcher the server registers', async () => {
+    const main = fixture('watched.src');
+    const library = fixture('watched-lib.src');
+    const codesOf = (uri: vscode.Uri) =>
+      vscode.languages
+        .getDiagnostics(uri)
+        .map(({ code }) => (typeof code === 'object' ? String(code.value) : String(code)));
+
+    await vscode.workspace.fs.writeFile(main, Buffer.from('#include "watched-lib.src"\nprint later\n'));
+
+    try {
+      await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(main));
+      await waitFor(
+        'the missing include',
+        () => codesOf(main).includes('missing-import'),
+        () => codesOf(main).join(', ')
+      );
+      await vscode.workspace.fs.writeFile(library, Buffer.from('later = 1\n'));
+      await waitFor(
+        'no problems once the include exists',
+        () => codesOf(main).length === 0,
+        () => codesOf(main).join(', ')
+      );
+    } finally {
+      await vscode.commands.executeCommand('workbench.action.closeActiveEditor');
+      await vscode.workspace.fs.delete(main);
+      await vscode.workspace.fs.delete(library).then(undefined, () => undefined);
+    }
+  });
+
+  for (const transfer of ['moved', 'copied'] as const) {
+    it(`should read the files of a folder ${transfer} into the workspace`, async () => {
+      const main = fixture(`${transfer}.src`);
+      const staging = fixture(`.${transfer}-staging`);
+      const folder = fixture(`${transfer}-folder`);
+      const codesOf = (uri: vscode.Uri) =>
+        vscode.languages
+          .getDiagnostics(uri)
+          .map(({ code }) => (typeof code === 'object' ? String(code.value) : String(code)));
+
+      await vscode.workspace.fs.writeFile(vscode.Uri.joinPath(staging, 'lib.src'), Buffer.from('later = 1\n'));
+      await vscode.workspace.fs.writeFile(main, Buffer.from(`#include "${transfer}-folder/lib.src"\nprint later\n`));
+
+      try {
+        await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(main));
+        await waitFor(
+          'the missing include',
+          () => codesOf(main).includes('missing-import'),
+          () => codesOf(main).join(', ')
+        );
+
+        if (transfer === 'moved') await vscode.workspace.fs.rename(staging, folder);
+        else await vscode.workspace.fs.copy(staging, folder);
+
+        await waitFor(
+          `no problems once the folder is ${transfer}`,
+          () => codesOf(main).length === 0,
+          () => codesOf(main).join(', ')
+        );
+      } finally {
+        await vscode.commands.executeCommand('workbench.action.closeActiveEditor');
+        for (const uri of [main, staging, folder]) {
+          await vscode.workspace.fs.delete(uri, { recursive: true }).then(undefined, () => undefined);
+        }
+      }
+    });
+  }
 });

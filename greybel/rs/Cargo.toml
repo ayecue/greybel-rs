@@ -40,6 +40,7 @@ greybel-test-support = { path = "greybel-test-support" }
 greybel-transpiler = { path = "greybel-transpiler" }
 greybel-type-analyzer = { path = "greybel-type-analyzer" }
 greyhack-message-hook-client = { path = "greyhack-message-hook-client" }
+greyhack-setup = { path = "greyhack-setup" }
 greyhack-terminal-text = { path = "greyhack-terminal-text" }
 greyhack-terminal-web = { path = "greyhack-terminal-web" }
 greyhack-test-support-client = { path = "greyhack-test-support-client" }
@@ -98,6 +99,7 @@ text-mesh-font = { path = "../../text-mesh/rs/text-mesh-font" }
 text-mesh-font-builder = { path = "../../text-mesh/rs/text-mesh-font-builder" }
 text-mesh-html = { path = "../../text-mesh/rs/text-mesh-html" }
 text-mesh-layout = { path = "../../text-mesh/rs/text-mesh-layout" }
+text-mesh-raster = { path = "../../text-mesh/rs/text-mesh-raster" }
 text-mesh-test-support = { path = "../../text-mesh/rs/text-mesh-test-support" }
 text-mesh-unity = { path = "../../text-mesh/rs/text-mesh-unity" }
 text-mesh-webgl = { path = "../../text-mesh/rs/text-mesh-webgl" }

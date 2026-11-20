@@ -1,7 +1,6 @@
-/** The repository whose GitHub releases the page lists. */
 export const REPOSITORY = 'ayecue/greybel-rs';
 
-/** A GitHub release, as GitHub's API returns it with the HTML media type. */
+/** GitHub API release with HTML release notes. */
 export interface GitHubRelease {
   readonly tag_name: string;
   readonly html_url: string;
@@ -12,7 +11,7 @@ export interface GitHubRelease {
   readonly body_html?: string;
 }
 
-/** A released program: its releases are tagged `<tagPrefix>/v<version>`. */
+/** Product with releases tagged `<tagPrefix>/v<version>`. */
 export interface Product {
   readonly tagPrefix: string;
   readonly title: string;
@@ -67,7 +66,7 @@ export const PRODUCTS: readonly Product[] = [
   }
 ];
 
-/** The newest GitHub release of each product, read once per browser session. */
+/** Loads and caches GitHub releases for one browser session. */
 export class ReleaseFeed {
   static readonly #CACHE_KEY = 'greybel-home-site:releases';
   static readonly #CACHE_TIME = 10 * 60 * 1000;

@@ -16,7 +16,10 @@ use std::task::Poll;
 use duplex_core::{Channel, ChannelOptions, Exchange, Message, NextNotification};
 use duplex_test_support::future::poll;
 use duplex_test_support::{Memory, MemoryQueue};
-use editor::{Editor, EditorRouter, HookVersionNotice, HookVersionNoticeRef};
+use editor::{
+    DeployProgress, DeployProgressRef, DeployStage, Editor, EditorRouter, HookVersionNotice,
+    HookVersionNoticeRef,
+};
 use greybel_builder::Builder;
 use greybel_documents_host_provider::protocol::Editor as DocumentsEditor;
 use greybel_test_support::file_editor::FileEditor;
@@ -37,6 +40,8 @@ pub struct Harness {
     pub editor: Channel<Editor, Memory>,
     /// `(version, target_version)` of each message hook version the builder reported.
     pub hook_versions: Rc<RefCell<Vec<(String, String)>>>,
+    /// Each deployment progress report of the builder, in order.
+    pub progress: Rc<RefCell<Vec<ProgressReport>>>,
     serve: Pin<Box<dyn Future<Output = ()>>>,
     _documents: Channel<DocumentsEditor, Memory>,
 }
@@ -49,14 +54,20 @@ impl Harness {
         let documents = Channel::new(&editor_transport, ChannelOptions::default());
 
         let hook_versions = Rc::default();
+        let progress = Rc::default();
 
         FileEditor::serve(&documents, files);
-        HookVersionRecorder(Rc::clone(&hook_versions)).attach(&editor);
+        EditorRecorder {
+            hook_versions: Rc::clone(&hook_versions),
+            progress: Rc::clone(&progress),
+        }
+        .attach(&editor);
 
         Self {
             queue,
             editor,
             hook_versions,
+            progress,
             serve,
             _documents: documents,
         }
@@ -108,18 +119,42 @@ impl Harness {
     }
 }
 
-/// Records the builder's message hook version notices.
-struct HookVersionRecorder(Rc<RefCell<Vec<(String, String)>>>);
+/// A deployment progress report: stage, files done, files of the stage, and the path of the last file created.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProgressReport {
+    pub stage: DeployStage,
+    pub done: u32,
+    pub total: u32,
+    pub path: Option<String>,
+}
 
-impl EditorRouter for HookVersionRecorder {
+struct EditorRecorder {
+    hook_versions: Rc<RefCell<Vec<(String, String)>>>,
+    progress: Rc<RefCell<Vec<ProgressReport>>>,
+}
+
+impl EditorRouter for EditorRecorder {
     fn on_hook_version_notice(
         &self,
         message: HookVersionNoticeRef<'_>,
         _next: NextNotification<HookVersionNotice<'static>>,
     ) {
-        self.0.borrow_mut().push((
+        self.hook_versions.borrow_mut().push((
             message.version.to_string(),
             message.target_version.to_string(),
         ));
+    }
+
+    fn on_deploy_progress(
+        &self,
+        message: DeployProgressRef<'_>,
+        _next: NextNotification<DeployProgress<'static>>,
+    ) {
+        self.progress.borrow_mut().push(ProgressReport {
+            stage: message.stage,
+            done: message.done,
+            total: message.total,
+            path: message.path.map(ToOwned::to_owned),
+        });
     }
 }

@@ -7,7 +7,7 @@ import type { PageRequest } from '../../src/setup/messages';
 import { SetupPanel } from '../../src/setup/panel';
 import { SetupTool } from '../../src/setup/tool';
 import { RUNS_WEB_ASSEMBLY } from './support/programs';
-import { ErrorMessageStub, FakeGame, RecordedSession } from './support/setup';
+import { ErrorMessageStub, FakeGame, SessionRecorder } from './support/setup';
 import { extensionUnderTest } from './support/webview';
 import { TIMEOUT, waitFor } from './support/workspace';
 
@@ -37,28 +37,28 @@ describe('setting up Grey Hack', function () {
     if (vscode.env.uiKind === vscode.UIKind.Web || RUNS_WEB_ASSEMBLY) this.skip();
 
     const game = new FakeGame(['BepInEx/core/BepInEx.dll', 'BepInEx/plugins/GreyHackMessageHook5.dll']);
-    const recorded = new RecordedSession();
+    const recorder = new SessionRecorder();
 
     try {
-      await recorded.session.receive({ type: 'ready' });
+      await recorder.session.receive({ type: 'ready' });
 
-      assert.strictEqual(recorded.state.report?.status.hook, 'GreyHackMessageHook5');
+      assert.strictEqual(recorder.state.report?.status.hook, 'GreyHackMessageHook5');
       assert.strictEqual(
-        recorded.state.report?.readinessText,
+        recorder.state.report?.readinessText,
         'Setup is done. The message hook connects on port 7777.'
       );
 
-      await recorded.session.receive({
+      await recorder.session.receive({
         type: 'apply',
         form: { bepinex: { kind: 'retain' }, hook: { kind: 'remove' }, port: '7777', removeSteamApi: false }
       });
 
-      assert.deepStrictEqual(recorded.getEvents('failure'), []);
+      assert.deepStrictEqual(recorder.getEvents('failure'), []);
       assert.ok(
-        recorded.getEvents('completion')[0]?.message.startsWith("Not ready: the message hook isn't installed."),
-        JSON.stringify(recorded.events)
+        recorder.getEvents('completion')[0]?.message.startsWith("Not ready: the message hook isn't installed."),
+        JSON.stringify(recorder.events)
       );
-      assert.strictEqual(recorded.state.report?.status.hook, null);
+      assert.strictEqual(recorder.state.report?.status.hook, null);
       assert.ok(!existsSync(game.path('BepInEx/plugins/GreyHackMessageHook5.dll')));
     } finally {
       game.remove();
@@ -69,20 +69,20 @@ describe('setting up Grey Hack', function () {
     if (vscode.env.uiKind === vscode.UIKind.Web || RUNS_WEB_ASSEMBLY) this.skip();
 
     const game = new FakeGame(['BepInEx/core/BepInEx.dll', 'BepInEx/plugins/GreyHackMessageHook5.dll']);
-    const recorded = new RecordedSession();
+    const recorder = new SessionRecorder();
     const config = () => vscode.workspace.getConfiguration('greybel');
 
     try {
-      await recorded.session.receive({ type: 'ready' });
-      await recorded.session.receive({
+      await recorder.session.receive({ type: 'ready' });
+      await recorder.session.receive({
         type: 'apply',
         form: { bepinex: { kind: 'retain' }, hook: { kind: 'retain' }, port: '7788', removeSteamApi: false }
       });
 
-      assert.deepStrictEqual(recorded.getEvents('failure'), []);
-      assert.strictEqual(recorded.state.report?.status.port, 7788);
+      assert.deepStrictEqual(recorder.getEvents('failure'), []);
+      assert.strictEqual(recorder.state.report?.status.port, 7788);
       assert.strictEqual(config().get('createIngame.port'), 7788);
-      assert.strictEqual(recorded.state.settingPort, 7788);
+      assert.strictEqual(recorder.state.settingPort, 7788);
     } finally {
       await config().update('createIngame.port', undefined, vscode.ConfigurationTarget.Global);
       game.remove();
@@ -93,19 +93,19 @@ describe('setting up Grey Hack', function () {
     if (vscode.env.uiKind === vscode.UIKind.Web || RUNS_WEB_ASSEMBLY) this.skip();
 
     const game = new FakeGame([]);
-    const recorded = new RecordedSession();
+    const recorder = new SessionRecorder();
 
     try {
-      await recorded.session.receive({ type: 'ready' });
-      await recorded.session.receive({
+      await recorder.session.receive({ type: 'ready' });
+      await recorder.session.receive({
         type: 'apply',
         form: { bepinex: { kind: 'remove' }, hook: { kind: 'release' }, port: '7777', removeSteamApi: false }
       });
 
-      assert.deepStrictEqual(recorded.getEvents('failure'), [
+      assert.deepStrictEqual(recorder.getEvents('failure'), [
         { type: 'failure', message: "The message hook needs BepInEx, which won't be installed." }
       ]);
-      assert.deepStrictEqual(recorded.getEvents('progress'), []);
+      assert.deepStrictEqual(recorder.getEvents('progress'), []);
     } finally {
       game.remove();
     }

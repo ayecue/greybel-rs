@@ -8,8 +8,12 @@ use crate::message::{Message, Notification, Request, RequestId};
 pub(in crate::server) enum Expectation {
     Configuration,
     FileSearch,
+    /// A [`crate::FileSearch`] below a created folder; the files it finds are added to the workspace files.
+    FolderSearch,
     Read(Uri),
     ProjectFile(Uri),
+    /// A `client/registerCapability` or `client/unregisterCapability` request; its response carries nothing.
+    Registration,
 }
 
 #[derive(Debug, Default)]

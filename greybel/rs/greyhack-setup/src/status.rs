@@ -1,8 +1,9 @@
 use std::path::PathBuf;
 
 use serde::Serialize;
+use serde_json::{Value, json};
 
-use crate::bepinex::{BepInExInstallation, BepInExLauncher, BepInExMajor};
+use crate::bepinex::{BepInExInstallation, BepInExLauncher, BepInExMajor, BepInExRelease};
 use crate::game::GameLayout;
 use crate::hook::{HookConfig, HookInstaller, MessageHook};
 use crate::platform::Platform;
@@ -106,6 +107,26 @@ impl GameStatus {
             duplicate_steam_api,
             readiness,
         }
+    }
+
+    /// Returns JSON containing `status`, `readinessText`, `bepinexReleases` for `platform`, and `hookRelease`.
+    #[must_use]
+    pub fn report(&self, platform: Platform) -> Value {
+        let releases: Vec<Value> = BepInExMajor::ALL
+            .into_iter()
+            .map(|major| {
+                let release = BepInExRelease::of(major, platform);
+
+                json!({ "major": major, "version": release.version, "url": release.url })
+            })
+            .collect();
+
+        json!({
+            "status": self,
+            "readinessText": self.readiness_text(),
+            "bepinexReleases": releases,
+            "hookRelease": MessageHook::release_tag(),
+        })
     }
 
     /// One sentence on whether the setup is done.

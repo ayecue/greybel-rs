@@ -1,4 +1,4 @@
-import { workspace, Disposable, FileSystemWatcher, Uri } from 'vscode';
+import { Disposable, Uri } from 'vscode';
 import { LanguageClient, LanguageClientOptions, ServerOptions, TransportKind } from 'vscode-languageclient/node';
 
 import type { LanguageServerHost } from './launcher';
@@ -10,7 +10,6 @@ import { SECTION } from './settings';
 export class LanguageServer implements LanguageServerHost, Disposable {
   readonly #extensionUri: Uri;
   readonly #workers: WorkerFactory | undefined;
-  readonly #fileWatcher: FileSystemWatcher = workspace.createFileSystemWatcher('**/*');
   #client: LanguageClient | undefined;
 
   /** Runs the native greybel-lsp of the extension at `extensionUri`, or its WebAssembly build in workers of `workers`. */
@@ -21,7 +20,6 @@ export class LanguageServer implements LanguageServerHost, Disposable {
 
   dispose(): void {
     void this.#client?.stop();
-    this.#fileWatcher.dispose();
   }
 
   /** Starts the language server and resolves with its client when ready. */
@@ -41,8 +39,7 @@ export class LanguageServer implements LanguageServerHost, Disposable {
     const clientOptions: LanguageClientOptions = {
       documentSelector: [{ scheme: 'file', language: 'greyscript' }],
       synchronize: {
-        configurationSection: SECTION,
-        fileEvents: this.#fileWatcher
+        configurationSection: SECTION
       },
       diagnosticCollectionName: 'greyscript',
       // The server validates all documents in this dialect (greybel-lsp's InitializationOptions).

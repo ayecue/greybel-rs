@@ -93,6 +93,17 @@ namespace GreyHackMessageHook
             );
         }
 
+        public static Message CreateBuildProgress(
+            string buildId,
+            BuildManager.BuildState state,
+            int done = 0,
+            int total = 0,
+            string location = ""
+        )
+        {
+            return new BuildProgressRpc(buildId, (int)state, done, total, location);
+        }
+
         public static Message CreateBuildCompletion(
             string buildId,
             BuildManager.BuildState state,

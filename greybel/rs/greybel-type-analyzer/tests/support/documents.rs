@@ -44,6 +44,42 @@ pub fn module_import() -> Workspace<Database> {
     )
 }
 
+/// `/main.src` importing `/game.src`, which exports `shoot` and calls it from `handle_input`.
+pub fn exported_module() -> Workspace<Database> {
+    load(
+        Dialect::Greybel,
+        &[
+            (
+                "/main.src",
+                "#import game from \"game.src\"\nupdate = function\n  game.shoot(1)\nend function\ngame.shoot(2)",
+            ),
+            (
+                "/game.src",
+                "export shoot = function(x)\n  return x\nend function\nexport handle_input = function\n  shoot(3)\nend function",
+            ),
+        ],
+    )
+}
+
+/// `/main.src` and `/tool.src`, neither imported by the other, both importing `/lib.src`.
+pub fn shared_library() -> Workspace<Database> {
+    let provider: MemoryProvider = [
+        (
+            "/main.src",
+            "#import lib from \"lib.src\"\nrun = function\n  lib.format(1)\nend function",
+        ),
+        ("/tool.src", "#import lib from \"lib.src\"\nlib.format(2)"),
+        (
+            "/lib.src",
+            "export format = function(x)\n  return x\nend function",
+        ),
+    ]
+    .into_iter()
+    .collect();
+
+    super::workspace::load(Dialect::Greybel, &provider, &["/main.src", "/tool.src"])
+}
+
 pub fn dependency() -> Workspace<Database> {
     load(
         Dialect::Greybel,

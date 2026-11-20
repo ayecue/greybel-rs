@@ -1,5 +1,6 @@
 use std::rc::Rc;
 
+use greybel_interpreter::{Key, Side};
 use greybel_test_support::future::block_on;
 use greyhack_behaviour::{DeviceKind, FirewallRule, LanFailure};
 use greyhack_world::{PlayerOptions, World};
@@ -8,7 +9,7 @@ use scheduler::ManualClock;
 
 use crate::support::network::{SERVICE_SEED, first_remote_service, literal};
 use crate::support::scripts::{run_code, run_code_in, run_game_with_io, run_on_host};
-use crate::support::semantics::{PollStdin, world_with_player_router_at_origin};
+use crate::support::semantics::{KeySequenceStdin, PollStdin, world_with_player_router_at_origin};
 use crate::support::{change_computer, read_computer, read_router, read_routers, world_options};
 
 #[test]
@@ -475,6 +476,23 @@ fn should_throttle_poll_input_to_one_key_per_interval() {
 
     assert_eq!(error, None);
     assert_eq!(output, "a\na\n");
+}
+
+#[test]
+fn should_name_enter_and_skip_modifier_keys_in_poll_input() {
+    let world = block_on(World::new(&PlayerOptions::default())).expect("a world");
+    let clock = Rc::new(ManualClock::advance_on_sleep());
+    let code = "for i in range(1, 4)\n  print \"[\" + poll_input + \"]\"\n  wait(0.3)\nend for";
+    let stdin = KeySequenceStdin {
+        keys: std::cell::RefCell::new(
+            [Key::Enter, Key::Shift(Side::Left), Key::Up, Key::Char(' ')].into(),
+        ),
+    };
+
+    let (output, error, _) = run_game_with_io(code, world, true, Rc::new(stdin), clock);
+
+    assert_eq!(error, None);
+    assert_eq!(output, "[Enter]\n[]\n[UpArrow]\n[ ]");
 }
 
 #[test]

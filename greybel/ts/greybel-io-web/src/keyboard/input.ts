@@ -1,9 +1,25 @@
 import { PageRouter } from '../page.generated.js';
-import { Key } from '../protocol.generated.js';
+import { Key, KeyPollResult } from '../protocol.generated.js';
 import { KeyMap } from './key-map.js';
+import { KeyPoll } from './key-poll.js';
 
 export class KeyboardInput extends PageRouter {
   readonly #target: EventTarget;
+  /** Created by the first poll. */
+  #keyPoll: KeyPoll | undefined;
+  #isReading = false;
+
+  readonly #onPollKeyDown = (event: Event) => {
+    const keyEvent = event as KeyboardEvent;
+
+    if (this.#isReading || !KeyPoll.accepts(keyEvent)) return;
+    event.preventDefault();
+    this.#keyPoll?.keyDown(keyEvent);
+  };
+
+  readonly #onPollKeyUp = (event: Event) => {
+    this.#keyPoll?.keyUp(event as KeyboardEvent);
+  };
 
   constructor(target: EventTarget) {
     super();
@@ -26,7 +42,20 @@ export class KeyboardInput extends PageRouter {
     });
   }
 
+  /** Tracks key presses from the first poll on; see `KeyPoll`. */
+  override onPollKey(): KeyPollResult {
+    if (this.#keyPoll === undefined) {
+      this.#keyPoll = new KeyPoll();
+      this.#target.addEventListener('keydown', this.#onPollKeyDown);
+      this.#target.addEventListener('keyup', this.#onPollKeyUp);
+    }
+
+    return new KeyPollResult({ key: this.#keyPoll.poll() });
+  }
+
   #readUntil<T>(until: (key: Key) => T | undefined): Promise<T> {
+    this.#isReading = true;
+
     return new Promise((resolve) => {
       const listener = (event: Event) => {
         const key = KeyMap.of(event as KeyboardEvent);
@@ -38,6 +67,7 @@ export class KeyboardInput extends PageRouter {
 
         if (value === undefined) return;
         this.#target.removeEventListener('keydown', listener);
+        this.#isReading = false;
         resolve(value);
       };
 

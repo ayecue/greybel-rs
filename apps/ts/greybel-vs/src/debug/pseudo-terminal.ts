@@ -27,6 +27,11 @@ export default class PseudoTerminal {
   #active = true;
   #lineCount: number;
 
+  /** Raw input typed into the terminal. */
+  get onInput(): vscode.Event<string> {
+    return this.#input.event;
+  }
+
   static getActiveTerminal(): PseudoTerminal {
     return this.activeTerminal;
   }

@@ -5,7 +5,6 @@ import { createSetupPage } from './page';
 import { SetupSession } from './session';
 import type { SetupTool } from './tool';
 
-/** The `Grey Hack Setup` webview: the setup page and its session. */
 export class SetupPanel implements vscode.Disposable {
   static readonly TITLE = 'Grey Hack Setup';
 

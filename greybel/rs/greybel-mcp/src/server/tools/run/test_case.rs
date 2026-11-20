@@ -1,0 +1,167 @@
+use std::fmt::Write as _;
+use std::time::Duration;
+
+use greybel_runtime::protocol::Exit;
+use schemars::JsonSchema;
+use serde::Deserialize;
+
+use crate::server::program::Outcome;
+use crate::server::request::KeyInput;
+
+/// One run of `run_tests` and what its terminal and exit must be.
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct TestCase {
+    /// Name shown in the results; defaults to its number.
+    pub name: Option<String>,
+    /// Program `params`; defaults to the project values.
+    pub params: Option<Vec<String>>,
+    /// Ordered program input lines.
+    #[serde(default)]
+    pub input: Vec<String>,
+    /// Key presses for `poll_input` and any-key `user_input` in simulated runs. As in Grey Hack, `poll_input` returns
+    /// the last key pressed since the previous poll, else the key still down, and polls at most once per 250 ms.
+    #[serde(default)]
+    pub keys: Vec<KeyInput>,
+    /// The complete terminal text at exit. Trailing spaces of each line and empty lines at the end are ignored.
+    pub expected_output: Option<String>,
+    /// Texts the terminal must contain at exit.
+    #[serde(default)]
+    pub contains: Vec<String>,
+    /// Texts the terminal must not contain at exit.
+    #[serde(default)]
+    pub excludes: Vec<String>,
+    /// How the program must end: `completion` (default), `crash`, or `any`.
+    #[serde(default)]
+    pub expected_exit: ExitExpectation,
+}
+
+#[derive(Debug, Clone, Copy, Default, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum ExitExpectation {
+    #[default]
+    Completion,
+    Crash,
+    Any,
+}
+
+/// Test case label, failure messages, and terminal text.
+pub struct CaseResult {
+    label: String,
+    problems: Vec<String>,
+    screen: String,
+}
+
+impl TestCase {
+    /// Most terminal characters shown for a failing case.
+    const SCREEN_LIMIT: usize = 4000;
+
+    /// Checks the case's run, the `index`th case, against its expectations.
+    pub fn check(&self, index: usize, outcome: &Outcome, timeout: Duration) -> CaseResult {
+        let label = match &self.name {
+            Some(name) => format!("{} \"{name}\"", index + 1),
+            None => (index + 1).to_string(),
+        };
+        let mut problems = Vec::new();
+        let exit_matches = matches!(
+            (self.expected_exit, &outcome.exit),
+            (ExitExpectation::Any, Ok(_))
+                | (ExitExpectation::Completion, Ok(Exit::Completion))
+                | (ExitExpectation::Crash, Ok(Exit::Crash { .. }))
+        );
+
+        if !exit_matches {
+            problems.push(match outcome.summary(timeout) {
+                Ok(summary) => summary,
+                Err(failure) => format!("The program didn't start: {failure}"),
+            });
+        }
+
+        if let Some(reference) = &self.expected_output {
+            problems.extend(Self::difference(reference, &outcome.screen));
+        }
+
+        for text in &self.contains {
+            if !outcome.screen.contains(text.as_str()) {
+                problems.push(format!("The terminal doesn't contain {text:?}."));
+            }
+        }
+
+        for text in &self.excludes {
+            if outcome.screen.contains(text.as_str()) {
+                problems.push(format!("The terminal contains {text:?}."));
+            }
+        }
+
+        CaseResult {
+            label,
+            problems,
+            screen: outcome.screen.clone(),
+        }
+    }
+
+    /// `N of M cases passed.`, then a line per case and, for failing ones, why and their terminal text.
+    pub fn summary(results: &[CaseResult]) -> String {
+        let pass_count = results
+            .iter()
+            .filter(|result| result.problems.is_empty())
+            .count();
+        let mut text = format!("{pass_count} of {} cases passed.\n", results.len());
+
+        for result in results {
+            if result.problems.is_empty() {
+                let _ = write!(text, "\nPASS {}", result.label);
+
+                continue;
+            }
+
+            let _ = write!(text, "\nFAIL {}", result.label);
+
+            for problem in &result.problems {
+                let _ = write!(text, "\n  {}", problem.replace('\n', "\n  "));
+            }
+
+            let screen: String = result.screen.chars().take(Self::SCREEN_LIMIT).collect();
+            let cut = if result.screen.chars().count() > Self::SCREEN_LIMIT {
+                "\n  ..."
+            } else {
+                ""
+            };
+
+            let _ = write!(
+                text,
+                "\n  Terminal:\n  {}{cut}",
+                screen.trim_end().replace('\n', "\n  ")
+            );
+        }
+
+        text
+    }
+
+    /// The first line where `actual` differs from `reference`, both without trailing spaces and final empty lines.
+    fn difference(reference: &str, actual: &str) -> Option<String> {
+        let lines = |text: &str| -> Vec<String> {
+            let mut lines: Vec<String> = text
+                .lines()
+                .map(|line| line.trim_end().to_owned())
+                .collect();
+
+            while lines.last().is_some_and(String::is_empty) {
+                lines.pop();
+            }
+
+            lines
+        };
+        let (reference, actual) = (lines(reference), lines(actual));
+        let line = (0..reference.len().max(actual.len()))
+            .find(|&index| reference.get(index) != actual.get(index))?;
+        let show =
+            |line: Option<&String>| line.map_or("no line".to_owned(), |line| format!("{line:?}"));
+
+        Some(format!(
+            "The output differs at line {}: expected {}, got {}.",
+            line + 1,
+            show(reference.get(line)),
+            show(actual.get(line))
+        ))
+    }
+}

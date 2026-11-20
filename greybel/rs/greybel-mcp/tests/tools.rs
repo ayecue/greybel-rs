@@ -26,6 +26,7 @@ fn should_list_the_game_tools_only_when_allowed() {
             "document_symbols",
             "find_references",
             "find_symbol",
+            "game_setup_status",
             "rename",
             "run",
             "transform",
@@ -33,13 +34,20 @@ fn should_list_the_game_tools_only_when_allowed() {
             assert!(names.iter().any(|candidate| candidate == name), "{names:?}");
         }
 
+        for name in ["import_into_game", "game_setup"] {
+            assert!(
+                !names.iter().any(|candidate| candidate == name),
+                "{names:?}"
+            );
+            assert!(
+                game_names.iter().any(|candidate| candidate == name),
+                "{game_names:?}"
+            );
+        }
+
         assert!(
-            !names.iter().any(|name| name == "import_into_game"),
+            !names.iter().any(|name| name == "update_check"),
             "{names:?}"
-        );
-        assert!(
-            game_names.iter().any(|name| name == "import_into_game"),
-            "{game_names:?}"
         );
     });
 }

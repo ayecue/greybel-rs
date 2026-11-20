@@ -4,7 +4,8 @@ mod feed;
 mod install;
 mod reminder;
 
-use greyhack_setup::Downloader;
+use greybel_mcp::{ReleaseCheck, ReleaseStatus};
+use greyhack_setup::{Downloader, SetupResult};
 
 use self::feed::LatestRelease;
 pub use self::feed::ReleaseFeed;
@@ -13,6 +14,7 @@ pub use self::reminder::UpdateReminder;
 use crate::report::Failure;
 
 /// This program's version, and the newest release.
+#[derive(Debug)]
 pub struct UpdateCheck;
 
 impl UpdateCheck {
@@ -20,10 +22,24 @@ impl UpdateCheck {
     pub const VERSION: &'static str = env!("CARGO_PKG_VERSION");
 
     pub fn latest() -> Result<LatestRelease, Failure> {
+        Self::read_latest().map_err(|error| Failure::new("Update error", error))
+    }
+
+    fn read_latest() -> SetupResult<LatestRelease> {
         let downloader = Downloader::with_user_agent(std::env::temp_dir(), Self::USER_AGENT);
 
-        ReleaseFeed::new()
-            .latest(&downloader)
-            .map_err(|error| Failure::new("Update error", error))
+        ReleaseFeed::new().latest(&downloader)
+    }
+}
+
+impl ReleaseCheck for UpdateCheck {
+    fn check(&self) -> Result<ReleaseStatus, String> {
+        let latest = Self::read_latest().map_err(|error| error.to_string())?;
+
+        Ok(ReleaseStatus {
+            current: Self::VERSION.to_owned(),
+            has_update: latest.is_newer_than(Self::VERSION),
+            newest: latest.version,
+        })
     }
 }

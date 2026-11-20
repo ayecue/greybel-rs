@@ -1,6 +1,7 @@
 import { Import } from 'greybel-builder';
 import vscode, { Uri } from 'vscode';
 
+import { DeployProgressReport } from './builder/deploy-progress-report';
 import { BuildFailureReporter } from './builder/error-message';
 import type { BuilderTaskRunner } from './builder/task-runner';
 import { Feature } from './feature';
@@ -41,13 +42,21 @@ export class ImportCommand extends Feature {
     try {
       const project = await this.#projects.read(files[0]!);
       const picker = new IngameDirectoryPicker(config);
-      const count = await this.#tasks.import(
-        new Import({
-          root: root.toString(),
-          files: files.map((file) => file.toString()),
-          ingameDirectory: (await picker.get(project.manifest.build.ingameDirectory)).path,
-          port: config.get('createIngame.port')
-        })
+      const ingameDirectory = (await picker.get(project.manifest.build.ingameDirectory)).path;
+      const message = new Import({
+        root: root.toString(),
+        files: files.map((file) => file.toString()),
+        ingameDirectory,
+        port: config.get('createIngame.port')
+      });
+      const count = await vscode.window.withProgress(
+        {
+          location: vscode.ProgressLocation.Notification,
+          title: `Importing ${files.length} ${files.length === 1 ? 'file' : 'files'} into Grey Hack at ${ingameDirectory}`,
+          cancellable: true
+        },
+        (progress, cancellation) =>
+          this.#tasks.import(message, { cancellation, report: new DeployProgressReport(progress) })
       );
 
       vscode.window.showInformationMessage(`Imported ${count} ${count === 1 ? 'file' : 'files'} into Grey Hack.`);

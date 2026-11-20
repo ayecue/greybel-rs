@@ -2,9 +2,11 @@ mod client_files;
 mod dependencies;
 mod diagnostics;
 mod document_table;
+mod file_watcher;
 mod import_search;
 mod sync;
 mod workspace;
 
 pub(in crate::server) use client_files::ClientFileTable;
 pub(in crate::server) use document_table::DocumentTable;
+pub(in crate::server) use file_watcher::FileWatcher;

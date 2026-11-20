@@ -1,6 +1,7 @@
 //! Command-line options shared by multiple commands. Supplied options override the project's `greybel.json`;
 //! unspecified settings use its defaults.
 
+mod screenshot;
 mod transpilation;
 mod variables;
 mod world;
@@ -12,6 +13,7 @@ use greybel_documents::Uri;
 use greybel_documents_fs_provider::FsProvider;
 use greybel_project::{LineLimits, Manifest, Project, RunUser};
 use greyhack_message_hook_client::protocol::DEFAULT_PORT;
+pub use screenshot::ScreenshotOptions;
 pub use transpilation::Transpilation;
 pub use variables::VariableOptions;
 pub use world::WorldOptions;

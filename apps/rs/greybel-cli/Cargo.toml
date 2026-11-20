@@ -25,7 +25,7 @@ greybel-project = { workspace = true, features = ["builder", "runtime"] }
 greybel-runtime = { workspace = true, features = ["game"] }
 greyhack-message-hook-client.workspace = true
 greyhack-setup = { workspace = true, features = ["cli"] }
-greyhack-terminal-text.workspace = true
+greyhack-terminal-text = { workspace = true, features = ["image"] }
 greybel-runtime-world.workspace = true
 greyhack-world-host.workspace = true
 greyscript-intrinsics.workspace = true

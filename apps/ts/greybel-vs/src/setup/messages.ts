@@ -1,7 +1,7 @@
 import type { SetupForm } from './plan';
 import type { StatusReport } from './tool';
 
-/** A file the page's file buttons choose. */
+/** File kind selected by a setup-page button. */
 export type FileTarget = 'bepinexZip' | 'hookAssembly';
 
 /** A message of the setup page to the extension. */

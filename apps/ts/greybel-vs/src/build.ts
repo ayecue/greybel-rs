@@ -1,5 +1,6 @@
 import vscode, { Uri } from 'vscode';
 
+import { DeployProgressReport } from './builder/deploy-progress-report';
 import { BuildFailureReporter } from './builder/error-message';
 import type { BuilderTaskRunner } from './builder/task-runner';
 import { Feature } from './feature';
@@ -41,9 +42,22 @@ export class BuildCommand extends Feature {
       const project = await this.#projects.read(target);
       const picker = new IngameDirectoryPicker(config);
       const ingameDirectory = (await picker.get(project.manifest.build.ingameDirectory)).path;
-      const result = await this.#tasks.build(
-        project.createBuild([target], ingameDirectory, deploy ? config.get('createIngame.port') : undefined)
+      const message = project.createBuild(
+        [target],
+        ingameDirectory,
+        deploy ? config.get('createIngame.port') : undefined
       );
+      const result = deploy
+        ? await vscode.window.withProgress(
+            {
+              location: vscode.ProgressLocation.Notification,
+              title: `Building and importing into Grey Hack at ${ingameDirectory}`,
+              cancellable: true
+            },
+            (progress, cancellation) =>
+              this.#tasks.build(message, { cancellation, report: new DeployProgressReport(progress) })
+          )
+        : await this.#tasks.build(message);
       const output = project.getOutput(target);
 
       try {

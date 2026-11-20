@@ -1,8 +1,11 @@
 //! Tests the call hierarchy.
 
 use greybel_core::Position;
+use greybel_type_analyzer::Analyzer;
 
-use crate::support::call_hierarchy::{incoming, list_callers_in, outgoing, prepared};
+use crate::support::call_hierarchy::{incoming, list_callers_in, outgoing, prepared, summary};
+use crate::support::documents::{exported_module, shared_library};
+use crate::support::uri;
 
 #[test]
 fn should_prepare_the_function_at_its_name_or_a_reference() {
@@ -50,5 +53,38 @@ fn should_list_the_functions_a_function_calls() {
     assert_eq!(
         outgoing(Position::new(4, 2)),
         [("helper".to_owned(), vec![(5, 7), (6, 7)])]
+    );
+}
+
+#[test]
+fn should_list_the_callers_of_an_exported_function_in_importing_files() {
+    let workspace = exported_module();
+
+    let callers =
+        summary(Analyzer::new(&workspace).incoming_calls(&uri("/game.src"), Position::new(1, 8)));
+
+    assert_eq!(
+        callers,
+        [
+            ("handle_input".to_owned(), vec![(5, 3)]),
+            ("update".to_owned(), vec![(3, 8)]),
+            ("/main.src".to_owned(), vec![(5, 6)]),
+        ]
+    );
+}
+
+#[test]
+fn should_list_the_callers_of_every_program_that_imports_the_function() {
+    let workspace = shared_library();
+
+    let callers =
+        summary(Analyzer::new(&workspace).incoming_calls(&uri("/lib.src"), Position::new(1, 8)));
+
+    assert_eq!(
+        callers,
+        [
+            ("run".to_owned(), vec![(3, 7)]),
+            ("/tool.src".to_owned(), vec![(2, 5)]),
+        ]
     );
 }

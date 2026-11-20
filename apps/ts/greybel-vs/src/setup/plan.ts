@@ -128,7 +128,7 @@ export class SetupPlan {
         changes.push({ kind: 'removeHook' });
         break;
       default:
-        if (!this.#willHaveBepInEx(form.bepinex)) {
+        if (!this.#hasBepInExAfter(form.bepinex)) {
           return problem("The message hook needs BepInEx, which won't be installed.");
         }
 
@@ -217,7 +217,7 @@ export class SetupPlan {
     }
   }
 
-  #willHaveBepInEx(choice: BepInExChoice): boolean {
+  #hasBepInExAfter(choice: BepInExChoice): boolean {
     return choice.kind === 'retain' ? this.#report.status.bepinex !== null : choice.kind !== 'remove';
   }
 }

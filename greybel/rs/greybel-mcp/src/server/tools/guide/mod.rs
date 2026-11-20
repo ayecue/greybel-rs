@@ -1,0 +1,167 @@
+//! Implements `guide_search` and `guide_read` for the scripting guide of the API reference.
+
+mod book;
+
+use std::fmt::Write as _;
+
+use book::{GuideBook, Section};
+use rmcp::handler::server::wrapper::Parameters;
+use rmcp::{tool, tool_router};
+use schemars::JsonSchema;
+use serde::Deserialize;
+
+use crate::server::Server;
+use crate::server::request::into_tool_contents;
+
+#[derive(Debug, thiserror::Error)]
+enum GuideError {
+    #[error("The guide has no chapter \"{0}\"; guide_read without a chapter lists them.")]
+    UnknownChapter(String),
+    #[error(
+        "The chapter \"{chapter}\" has no section \"{section}\"; read the chapter to see its sections."
+    )]
+    UnknownSection { chapter: String, section: String },
+}
+
+into_tool_contents!(GuideError);
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct GuideSearchRequest {
+    /// Words to find, ignoring case, such as `destructuring for loop` or `overflow firewall`; a section matches when
+    /// it contains every word.
+    pub query: String,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct GuideReadRequest {
+    /// Chapter id or title, such as `functions` or `Syntax features`; without it, the chapters and their sections
+    /// are listed.
+    pub chapter: Option<String>,
+    /// Section heading of the chapter, such as `Destructuring`; without it, the entire chapter is returned.
+    pub section: Option<String>,
+}
+
+impl GuideSearchRequest {
+    const RESULT_LIMIT: usize = 10;
+    const SNIPPET_LIMIT: usize = 160;
+}
+
+#[tool_router(router = guide_router, vis = "pub(in crate::server)")]
+impl Server {
+    #[tool(
+        description = "Searches the GreyScript scripting guide: the language (values, operators, control flow, functions, classes, errors), Greybel's syntax features (classes, destructuring, templates, optional chaining, types), documentation comments, how programs get arguments and input, exploits and Greybel's tools. Returns matching sections to read with guide_read."
+    )]
+    async fn guide_search(&self, Parameters(params): Parameters<GuideSearchRequest>) -> String {
+        let words: Vec<String> = params
+            .query
+            .split_whitespace()
+            .map(str::to_lowercase)
+            .collect();
+        let book = GuideBook::new();
+        let mut matches: Vec<(usize, Section<'_>)> = book
+            .sections()
+            .filter_map(|section| {
+                let text = section.markdown.to_lowercase();
+                let heading = section.heading.to_lowercase();
+                let counts: Option<Vec<usize>> = words
+                    .iter()
+                    .map(|word| {
+                        let count = text.matches(word.as_str()).count();
+
+                        (count > 0)
+                            .then_some(count + 5 * usize::from(heading.contains(word.as_str())))
+                    })
+                    .collect();
+
+                counts.map(|counts| (counts.iter().sum(), section))
+            })
+            .collect();
+
+        if words.is_empty() || matches.is_empty() {
+            return "No guide section contains every word; try fewer or other words.".to_owned();
+        }
+
+        matches.sort_by_key(|(score, _)| std::cmp::Reverse(*score));
+
+        let mut text = String::new();
+
+        for (_, section) in matches.iter().take(GuideSearchRequest::RESULT_LIMIT) {
+            let snippet = section
+                .markdown
+                .lines()
+                .map(str::trim)
+                .find(|line| {
+                    !line.starts_with('#') && line.to_lowercase().contains(words[0].as_str())
+                })
+                .unwrap_or_default();
+            let snippet: String = snippet
+                .chars()
+                .take(GuideSearchRequest::SNIPPET_LIMIT)
+                .collect();
+
+            let _ = writeln!(
+                text,
+                "{} > {}: {snippet}",
+                section.chapter.id, section.heading
+            );
+        }
+
+        if matches.len() > GuideSearchRequest::RESULT_LIMIT {
+            let _ = writeln!(
+                text,
+                "... and {} more sections.",
+                matches.len() - GuideSearchRequest::RESULT_LIMIT
+            );
+        }
+
+        text
+    }
+
+    #[tool(
+        description = "Reads the GreyScript scripting guide as Markdown: a chapter, one section of it, or, without a chapter, the list of chapters and their sections."
+    )]
+    async fn guide_read(
+        &self,
+        Parameters(params): Parameters<GuideReadRequest>,
+    ) -> Result<String, GuideError> {
+        let book = GuideBook::new();
+        let Some(name) = params.chapter else {
+            let mut text = String::new();
+
+            for chapter in book.chapters {
+                let sections: Vec<&str> = chapter
+                    .sections()
+                    .iter()
+                    .map(|section| section.heading)
+                    .filter(|heading| *heading != chapter.id && *heading != chapter.title())
+                    .collect();
+
+                let _ = writeln!(
+                    text,
+                    "{} ({}): {}",
+                    chapter.id,
+                    chapter.title(),
+                    sections.join(", ")
+                );
+            }
+
+            return Ok(text);
+        };
+        let chapter = book
+            .chapter(&name)
+            .ok_or_else(|| GuideError::UnknownChapter(name.clone()))?;
+
+        match params.section {
+            None => Ok(chapter.markdown.to_owned()),
+            Some(section) => chapter
+                .sections()
+                .into_iter()
+                .find(|candidate| candidate.heading.eq_ignore_ascii_case(&section))
+                .map(|section_match| section_match.markdown.to_owned())
+                .ok_or(GuideError::UnknownSection {
+                    chapter: chapter.id.to_owned(),
+                    section,
+                }),
+        }
+    }
+}

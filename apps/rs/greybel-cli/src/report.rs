@@ -1,9 +1,12 @@
 //! Command reporting: progress on stdout unless silenced, and failures on stderr.
 
+use std::cell::Cell;
 use std::fmt::Display;
+use std::io::{IsTerminal as _, Write as _};
 
 use clap::Args;
-use greybel_builder::protocol::BuildFailure;
+use greybel_builder::DeployObserver;
+use greybel_builder::protocol::{BuildFailure, DeployProgress, DeployStage, HookVersionNotice};
 use greybel_documents::Uri;
 use greybel_documents_fs_provider::FsProvider;
 use greybel_runtime::protocol::{Exit, LaunchFailure};
@@ -25,7 +28,65 @@ impl Report {
     }
 }
 
-/// A message hook of another version than the one this build implements, printed to stderr; the command continues.
+/// Progress of a deployment into Grey Hack on stdout unless silenced. A terminal shows one line that each report
+/// rewrites, cleared when this is dropped; other output gets a line per stage.
+pub struct DeployLog {
+    report: Report,
+    is_terminal: bool,
+    stage: Cell<Option<DeployStage>>,
+}
+
+impl DeployLog {
+    pub fn new(report: Report) -> Self {
+        Self {
+            report,
+            is_terminal: std::io::stdout().is_terminal(),
+            stage: Cell::new(None),
+        }
+    }
+}
+
+impl DeployObserver for DeployLog {
+    fn on_hook_version(&self, notice: &HookVersionNotice<'_>) {
+        if self.is_terminal && self.stage.get().is_some() {
+            print!("\r\x1b[2K");
+        }
+
+        HookVersionWarning {
+            version: &notice.version,
+            target_version: &notice.target_version,
+        }
+        .report();
+    }
+
+    fn on_progress(&self, progress: &DeployProgress<'_>) {
+        if self.report.silent {
+            return;
+        }
+
+        let is_new_stage = self.stage.replace(Some(progress.stage)) != Some(progress.stage);
+
+        if self.is_terminal {
+            print!("\r\x1b[2K{progress}");
+
+            let _ = std::io::stdout().flush();
+        } else if is_new_stage {
+            println!("{progress}");
+        }
+    }
+}
+
+impl Drop for DeployLog {
+    fn drop(&mut self) {
+        if self.is_terminal && self.stage.get().is_some() {
+            print!("\r\x1b[2K");
+
+            let _ = std::io::stdout().flush();
+        }
+    }
+}
+
+/// Warning that Grey Hack's message hook version differs from this build's target version.
 pub struct HookVersionWarning<'a> {
     pub version: &'a str,
     pub target_version: &'a str,

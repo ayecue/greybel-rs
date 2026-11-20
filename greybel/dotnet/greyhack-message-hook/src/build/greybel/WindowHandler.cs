@@ -494,6 +494,87 @@ namespace GreyHackMessageHook
             return tcs.Task;
         }
 
+        /// <summary>
+        /// Saves <paramref name="files"/> (game path and content) through the CodeEditor with every request sent at
+        /// once, and calls <paramref name="onSave"/> with each file's index as its response arrives. The server runs a
+        /// player's messages in arrival order (<see cref="PlayerServerEx.ReceiveData"/> in single player), so the
+        /// n-th response belongs to the n-th file. Each response may take up to the request timeout.
+        /// </summary>
+        public async Task AddResources(
+            IReadOnlyList<KeyValuePair<string, string>> files,
+            System.Action<int> onSave
+        )
+        {
+            if (disposed)
+                throw new System.Exception("WindowHandler is disposed");
+            if (closed)
+                throw new System.Exception("WindowHandler is closed");
+
+            var responses = new SemaphoreSlim(0);
+            string failure = null;
+            MessageReceivedEventHandler listener = candidate =>
+            {
+                if (!IsDeliveredTo(candidate, window.GetPID()))
+                    return;
+
+                switch (candidate)
+                {
+                    case CloseConnectionClientRpc closeConnection:
+                        failure = closeConnection.Message;
+                        responses.Release();
+                        break;
+                    case ShowNotificationClientRpc _:
+                    case SuccessWindowClientRpc _:
+                        responses.Release();
+                        break;
+                }
+            };
+
+            Proxy.RegisterMessageListener(listener);
+            try
+            {
+                ThreadingHelper.Instance.StartSyncInvoke(() =>
+                {
+                    foreach (var file in files)
+                    {
+                        ModifyFileServerRpc request = new ModifyFileServerRpc(
+                            PosixPath.GetDirectoryName(file.Key),
+                            PosixPath.GetFileName(file.Key),
+                            StringCompressor.Zip(file.Value),
+                            3,
+                            window.GetPID()
+                        );
+                        client.SendData(
+                            Proxy.Converter.Encode(request).ToGameMessage<MessageServer>()
+                        );
+                    }
+                });
+
+                for (int index = 0; index < files.Count; index++)
+                {
+                    if (!await responses.WaitAsync(RequestTimeoutMs))
+                    {
+                        throw new System.Exception(
+                            $"Grey Hack didn't confirm saving {files[index].Key} within {RequestTimeoutMs / 1000} seconds"
+                        );
+                    }
+
+                    if (failure != null)
+                    {
+                        throw new System.Exception(
+                            $"Failed to add resource {files[index].Key}: {failure}"
+                        );
+                    }
+
+                    onSave(index);
+                }
+            }
+            finally
+            {
+                Proxy.UnregisterMessageListener(listener);
+            }
+        }
+
         public Task<string> BuildScript(
             string scriptContent,
             string fileName,

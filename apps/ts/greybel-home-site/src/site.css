@@ -73,7 +73,7 @@ section {
   gap: 16px;
 }
 
-/* Opened release notes lengthen their card only. */
+/* Prevents open release notes from stretching other cards. */
 .products {
   align-items: start;
 }

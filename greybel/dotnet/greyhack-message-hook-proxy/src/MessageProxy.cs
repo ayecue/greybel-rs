@@ -56,9 +56,16 @@ public sealed class MessageProxy : IDisposable
                 }
                 catch (ChannelException error)
                 {
-                    log.LogInfo(
-                        "Proxy - " + message.GetMessageType().Name + " isn't sent: " + error.Message
-                    );
+                    // A client of an older protocol minor version doesn't receive newer messages.
+                    if (error.Kind != ChannelExceptionKind.Unavailable)
+                    {
+                        log.LogInfo(
+                            "Proxy - "
+                                + message.GetMessageType().Name
+                                + " isn't sent: "
+                                + error.Message
+                        );
+                    }
                 }
             }
         });
@@ -66,12 +73,14 @@ public sealed class MessageProxy : IDisposable
 
     private void Accept(StreamDriver driver)
     {
-        var channel = new MessageHookChannel(driver.Transport, new GameRouter(this));
+        var router = new GameRouter(this);
+        var channel = new MessageHookChannel(driver.Transport, router);
         channels.Add(channel);
         channel.OnClose += reason =>
         {
             channels.Remove(channel);
             log.LogInfo("Proxy - a channel closed as " + reason);
+            router.DisposeBuilds();
         };
     }
 
@@ -108,15 +117,42 @@ public sealed class MessageProxy : IDisposable
         log.LogInfo("Proxy - stopped");
     }
 
+    /// <summary>
+    /// Forwards a channel's messages to the game and records the builds it created and hasn't disposed, which
+    /// <see cref="DisposeBuilds"/> disposes once the channel closes.
+    /// </summary>
     private sealed class GameRouter : MessageHookRouter
     {
         private readonly MessageProxy proxy;
+        private readonly HashSet<string> builds = new HashSet<string>();
 
         public GameRouter(MessageProxy proxy)
         {
             this.proxy = proxy;
         }
 
-        public override void Notify(Message message) => proxy.Receive(message);
+        public override void Notify(Message message)
+        {
+            switch (message)
+            {
+                case CreateBuildRpc create:
+                    builds.Add(create.BuildId);
+                    break;
+                case DisposeBuildRpc dispose:
+                    builds.Remove(dispose.BuildId);
+                    break;
+            }
+            proxy.Receive(message);
+        }
+
+        public void DisposeBuilds()
+        {
+            foreach (string build in builds)
+            {
+                proxy.log.LogInfo("Proxy - disposing build " + build + " of the closed channel");
+                proxy.Receive(new DisposeBuildRpc(build));
+            }
+            builds.Clear();
+        }
     }
 }

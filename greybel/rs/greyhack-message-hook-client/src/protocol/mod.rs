@@ -6,7 +6,7 @@ mod payload;
 mod recipient;
 mod window;
 
-pub use build::{BuildState, ScriptType};
+pub use build::{BuildProgress, BuildState, ScriptType};
 pub use context::{ContextBreakpoint, DebugEntry, DebugFrame, DebugValue, StackItem, StepMode};
 use duplex_core::{Metadata, Tag};
 pub use payload::Payload;
@@ -29,8 +29,7 @@ pub use greyhack::GreybelNotification;
 pub const DEFAULT_PORT: u16 = 7777;
 pub const DEFAULT_HOST: &str = "127.0.0.1";
 
-/// Version of the message hook whose messages this client implements; `StatusRpc::plugin_version` of a matching
-/// hook.
+/// Message-hook version implemented by this client.
 pub const PLUGIN_VERSION: &str = env!("MESSAGE_HOOK_VERSION");
 /// Metadata tag for the protocol's Grey Hack version.
 pub const GAME_VERSION_TAG: &str = "game_version";

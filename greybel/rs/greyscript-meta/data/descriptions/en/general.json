@@ -2722,7 +2722,7 @@
     ]
   },
   "poll_input": {
-    "description": "Returns pending terminal input as a `string`, or an empty `string` when no input is available. Calls made within 250 milliseconds of the previous poll also return an empty `string`. Use during SSH encryption raises a runtime error.",
+    "description": "Returns the key pressed on the terminal as a `string` without pausing execution. If several keys were pressed since the previous call, only the last one is returned. If no key was pressed but one is still held down, that key is returned, so holding a key returns it on every call. Otherwise, an empty `string` is returned. Letters, digits and symbols return the character itself and the space bar returns `\" \"`; other keys return their name, such as `Enter`, `UpArrow`, `Escape` or `F1`. Modifier keys and Ctrl, Alt or Cmd combinations are ignored. Calls within 250 milliseconds of the previous call return an empty `string`. Use during SSH encryption raises a runtime error.",
     "example": [
       "input = poll_input",
       "if input != \"\" then print(input)"

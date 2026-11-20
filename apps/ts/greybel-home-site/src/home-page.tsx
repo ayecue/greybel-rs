@@ -34,16 +34,16 @@ const RESOURCES: readonly Resource[] = [
 ];
 
 type ReleaseState =
-  | { readonly kind: 'loading' }
-  | { readonly kind: 'loaded'; readonly releases: readonly ProductRelease[] }
+  | { readonly kind: 'request' }
+  | { readonly kind: 'ready'; readonly releases: readonly ProductRelease[] }
   | { readonly kind: 'failure'; readonly message: string };
 
 export function HomePage({ feed }: { feed: ReleaseFeed }) {
-  const [state, setState] = useState<ReleaseState>({ kind: 'loading' });
+  const [state, setState] = useState<ReleaseState>({ kind: 'request' });
 
   useEffect(() => {
     feed.load().then(
-      (releases) => setState({ kind: 'loaded', releases }),
+      (releases) => setState({ kind: 'ready', releases }),
       (error: unknown) => setState({ kind: 'failure', message: error instanceof Error ? error.message : String(error) })
     );
   }, [feed]);
@@ -84,9 +84,9 @@ export function HomePage({ feed }: { feed: ReleaseFeed }) {
 }
 
 function ReleaseList({ state }: { state: ReleaseState }) {
-  if (state.kind === 'loading') return <p class="note">Reading the latest releases from GitHub…</p>;
+  if (state.kind === 'request') return <p class="note">Reading the latest releases from GitHub…</p>;
 
-  const releases = state.kind === 'loaded' ? state.releases : [];
+  const releases = state.kind === 'ready' ? state.releases : [];
 
   return (
     <>

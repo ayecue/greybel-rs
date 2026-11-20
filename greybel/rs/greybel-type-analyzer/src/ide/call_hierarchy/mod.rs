@@ -6,7 +6,7 @@ pub use types::{CallHierarchyCall, CallHierarchyItem};
 
 use crate::analysis::Analysis;
 use crate::analyzer::Analyzer;
-use crate::ide::SymbolKind;
+use crate::ide::{Context, SymbolKind};
 use crate::model::{DocumentIndex, Site};
 use crate::types::FunctionRef;
 
@@ -25,16 +25,44 @@ impl<'w> Analyzer<'w> {
             .collect()
     }
 
+    /// Callers of the function at `position`, merged over every program the file is part of.
     #[must_use]
     pub fn incoming_calls(&self, uri: &Uri, position: Position) -> Vec<CallHierarchyCall> {
-        let Some((analysis, function)) = self.function_at(uri, position) else {
-            return Vec::new();
-        };
+        let calls = self
+            .functions_at(uri, position)
+            .into_iter()
+            .map(|(analysis, function)| self.incoming_calls_in(analysis, function, uri, position));
+
+        Self::merge(calls)
+    }
+
+    /// Functions the function at `position` calls, merged over every program the file is part of.
+    #[must_use]
+    pub fn outgoing_calls(&self, uri: &Uri, position: Position) -> Vec<CallHierarchyCall> {
+        let calls = self
+            .functions_at(uri, position)
+            .into_iter()
+            .map(|(analysis, function)| self.outgoing_calls_in(analysis, function));
+
+        Self::merge(calls)
+    }
+
+    fn incoming_calls_in(
+        self,
+        analysis: &Analysis,
+        function: Site,
+        uri: &Uri,
+        position: Position,
+    ) -> Vec<CallHierarchyCall> {
         let Some(variable) = self.assigned_variable(analysis, function) else {
             return Vec::new();
         };
         let references = analysis.references();
-        let slots = references.slots(variable).to_vec();
+        let mut slots = references.slots(variable).to_vec();
+
+        if let Some(ast) = self.document_ast(analysis, variable.document) {
+            Context::add_export_member_slots(ast, analysis, variable, &mut slots);
+        }
 
         if slots.is_empty() {
             return self.member_incoming_calls(analysis, uri, position);
@@ -54,7 +82,7 @@ impl<'w> Analyzer<'w> {
                 continue;
             };
 
-            if Self::is_address(ast, site.node) {
+            if ast.span(site.node).is_empty() || Self::is_address(ast, site.node) {
                 continue;
             }
 
@@ -69,11 +97,7 @@ impl<'w> Analyzer<'w> {
         self.calls(analysis, calls)
     }
 
-    #[must_use]
-    pub fn outgoing_calls(&self, uri: &Uri, position: Position) -> Vec<CallHierarchyCall> {
-        let Some((analysis, function)) = self.function_at(uri, position) else {
-            return Vec::new();
-        };
+    fn outgoing_calls_in(self, analysis: &Analysis, function: Site) -> Vec<CallHierarchyCall> {
         let Some(ast) = self.document_ast(analysis, function.document) else {
             return Vec::new();
         };
@@ -169,10 +193,56 @@ impl<'w> Analyzer<'w> {
         self.calls(analysis, calls)
     }
 
+    /// Calls of every program in `programs`, one call per function with the call sites of all programs.
+    fn merge(programs: impl Iterator<Item = Vec<CallHierarchyCall>>) -> Vec<CallHierarchyCall> {
+        let mut calls: Vec<CallHierarchyCall> = Vec::new();
+
+        for call in programs.flatten() {
+            let Some(entry) = calls.iter_mut().find(|entry| entry.item == call.item) else {
+                calls.push(call);
+
+                continue;
+            };
+
+            for range in call.ranges {
+                if !entry.ranges.contains(&range) {
+                    entry.ranges.push(range);
+                }
+            }
+        }
+
+        calls
+    }
+
+    /// The function at `position` in each program the file is part of.
+    fn functions_at(self, uri: &Uri, position: Position) -> Vec<(&'w Analysis, Site)> {
+        let Some((file, ast, offset)) = self.locate(uri, position) else {
+            return Vec::new();
+        };
+
+        self.entry_analyses(file)
+            .into_iter()
+            .filter_map(|(_, analysis, document)| {
+                Self::function_in(ast, analysis, document, offset)
+            })
+            .collect()
+    }
+
     fn function_at(self, uri: &Uri, position: Position) -> Option<(&'w Analysis, Site)> {
         let (file, ast, offset) = self.locate(uri, position)?;
         let (analysis, document) = self.entry_analysis(file)?;
 
+        Self::function_in(ast, analysis, document, offset)
+    }
+
+    /// The function `offset` names in `document` of `analysis`: the function assigned to the variable there, or the
+    /// function a reference there calls.
+    fn function_in(
+        ast: &Ast,
+        analysis: &'w Analysis,
+        document: DocumentIndex,
+        offset: u32,
+    ) -> Option<(&'w Analysis, Site)> {
         for node in ast.path_at(offset).into_iter().rev() {
             if let NodeKind::Assignment(assignment) = ast.kind(node) {
                 let variable = ast.span(assignment.variable);

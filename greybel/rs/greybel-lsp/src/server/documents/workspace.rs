@@ -1,7 +1,7 @@
 use gen_lsp_types as lsp;
 #[cfg(not(target_family = "wasm"))]
 use greybel_documents::ResourceProvider;
-use greybel_documents::Uri;
+use greybel_documents::{FilePattern, Uri};
 use rustc_hash::FxHashSet;
 
 use crate::client_requests::{FileSearch, FindFilesRequest};
@@ -10,7 +10,10 @@ use crate::server::Server;
 use crate::server::state::{Expectation, FileAccess};
 
 impl Server {
+    /// Registers the file watcher and searches the workspace folders for files of the file pattern.
     pub(in crate::server) fn find_files(&mut self) {
+        self.watch_files();
+
         let exclude = &self.settings.type_analyzer.exclude;
         let params = FindFilesRequest {
             include: self.settings.file_pattern(),
@@ -73,39 +76,143 @@ impl Server {
         self.execute_all();
     }
 
+    /// Reads changed files the workspace stores. A created file of the file pattern outside excluded folders is added
+    /// and read on its own, without searching the workspace folders again. Any other created path outside excluded
+    /// folders is searched as a folder, such as one moved into the workspace, whose files are reported only as the
+    /// folder; a deleted folder removes the files below it.
     pub(in crate::server) fn did_change_watched_files(
         &mut self,
         params: lsp::DidChangeWatchedFilesParams,
     ) {
-        let mut created = false;
+        let Some(pattern) = self.file_pattern() else {
+            return;
+        };
+        let mut created_files = Vec::new();
+        let mut created_folders = Vec::new();
 
         for change in params.changes {
             let Some(uri) = Uri::try_from_lsp(&change.uri) else {
                 continue;
             };
-            let is_stored = !self.documents.is_open(&uri) && self.workspace.file(&uri).is_some();
 
             match change.kind {
-                lsp::FileChangeType::Created | lsp::FileChangeType::Changed => {
-                    created |= change.kind == lsp::FileChangeType::Created;
-                    if is_stored {
-                        self.read_file(&uri);
+                lsp::FileChangeType::Created if pattern.includes_uri(&self.folders, &uri) => {
+                    created_files.push(uri);
+                }
+                lsp::FileChangeType::Created => {
+                    if pattern.searchable_folder(&self.folders, &uri).is_some() {
+                        created_folders.push(uri);
+                    } else {
+                        self.read_stored_file(&uri);
                     }
                 }
+                lsp::FileChangeType::Changed => self.read_stored_file(&uri),
                 lsp::FileChangeType::Deleted => {
+                    let below = self.files.remove_below(&uri);
+
                     self.files.remove(&uri);
-                    if is_stored {
-                        self.workspace.remove_file(&uri);
+
+                    for file in std::iter::once(uri).chain(below) {
+                        if !self.documents.is_open(&file) && self.workspace.file(&file).is_some() {
+                            self.workspace.remove_file(&file);
+                        }
                     }
                 }
                 lsp::FileChangeType::Custom(_) => {}
             }
         }
 
-        if created {
-            self.find_files();
+        for uri in &created_files {
+            if self.files.contains(uri) {
+                self.read_stored_file(uri);
+            }
+        }
+
+        self.add_files(created_files);
+
+        for folder in created_folders {
+            self.search_folder(&pattern, &folder);
         }
 
         self.reload_open_documents();
+    }
+
+    /// Adds the files of `uris` the workspace files don't contain and reads each one no open document has.
+    pub(in crate::server) fn add_files(&mut self, uris: Vec<Uri>) {
+        for uri in uris {
+            if self.files.contains(&uri) {
+                continue;
+            }
+
+            self.files.insert(uri.clone());
+
+            if !self.documents.is_open(&uri) {
+                self.read_file(&uri);
+            }
+        }
+    }
+
+    /// Reads `uri` again when the workspace stores it and no open document has it.
+    fn read_stored_file(&mut self, uri: &Uri) {
+        if !self.documents.is_open(uri) && self.workspace.file(uri).is_some() {
+            self.read_file(uri);
+        }
+    }
+
+    /// The file pattern and the exclude glob of the settings; `None` when the file pattern isn't a valid glob.
+    fn file_pattern(&self) -> Option<FilePattern> {
+        let exclude = &self.settings.type_analyzer.exclude;
+
+        FilePattern::new(
+            &self.settings.file_pattern(),
+            (!exclude.is_empty()).then_some(exclude.as_str()),
+        )
+    }
+
+    /// Searches the files of the file pattern below `folder`; a path that isn't a folder has none.
+    fn search_folder(&mut self, pattern: &FilePattern, folder: &Uri) {
+        let exclude = &self.settings.type_analyzer.exclude;
+        let exclude = (!exclude.is_empty()).then(|| exclude.clone());
+
+        match &self.access {
+            FileAccess::Client(_) => {
+                let Some(relative) = pattern.searchable_folder(&self.folders, folder) else {
+                    return;
+                };
+                let params = FindFilesRequest {
+                    include: format!(
+                        "{}/{}",
+                        GlobText::escape(relative),
+                        self.settings.file_pattern()
+                    ),
+                    exclude,
+                };
+
+                self.outbound
+                    .request::<FileSearch>(params, Expectation::FolderSearch);
+            }
+            #[cfg(not(target_family = "wasm"))]
+            FileAccess::Local(provider) => {
+                let uris =
+                    provider.find_below(folder, &self.settings.file_pattern(), exclude.as_deref());
+
+                self.add_files(uris);
+            }
+        }
+    }
+}
+
+/// Glob syntax of a literal path.
+struct GlobText;
+
+impl GlobText {
+    /// `path` with each glob metacharacter as a one-character class, such as `[[]` for `[`.
+    fn escape(path: &str) -> String {
+        path.chars()
+            .map(|char| match char {
+                '*' | '?' | '[' | ']' | '{' | '}' => format!("[{char}]"),
+                _ => char.to_string(),
+            })
+            .collect()
     }
 }

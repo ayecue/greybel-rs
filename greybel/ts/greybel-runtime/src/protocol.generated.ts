@@ -1032,7 +1032,7 @@ export enum RuntimePeer {
   Editor = 0,
   Runner = 1
 }
-/** Starts execution at `entry` and responds after the program exits. Keeps previously configured breakpoints. */
+/** Starts execution at `entry` and responds after the program exits. Retains configured breakpoints. */
 export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResponse<Exit, LaunchFailure>> {
   static readonly id = 0;
   static readonly since = 0;
@@ -1787,10 +1787,7 @@ export namespace LogMessage {
     location?: SourceLocation;
   }
 }
-/**
-* Reports that Grey Hack's message hook has another version than the one whose messages this runtime
-* implements; the program still runs.
-*/
+/** Reports that Grey Hack's message hook version differs from the target version; the program continues. */
 export class HookVersionNotice extends Message<RuntimePeer.Runner, HookVersionNotice.Fields> {
   static readonly id = 2;
   static readonly since = 1;
@@ -1812,7 +1809,7 @@ export class HookVersionNotice extends Message<RuntimePeer.Runner, HookVersionNo
   get version(): string {
     return this[BODY].version;
   }
-  /** Version whose messages this program implements. */
+  /** Message-hook version this program targets. */
   get targetVersion(): string {
     return this[BODY].targetVersion;
   }

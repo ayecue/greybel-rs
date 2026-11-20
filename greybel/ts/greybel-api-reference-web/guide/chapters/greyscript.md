@@ -37,6 +37,8 @@ wait 0.5
 print time - started >= 0.5 // 1
 ```
 
+[poll_input](#GENERAL_POLL_INPUT) returns the key pressed on the terminal without pausing, so a loop can read keys while it draws. If several keys were pressed since the previous call, only the last one is returned; if none was pressed but one is still held down, that key is returned, so holding a key returns it on every call. Calls within 250 ms of the previous call return an empty string.
+
 [yield](#GENERAL_YIELD) yields execution until the host's next execution cycle. Use host-provided timing functions rather than busy loops when a delay is required.
 
 ## Terminal output
@@ -55,6 +57,12 @@ end for
 ```
 
 [clear_screen](#GENERAL_CLEAR_SCREEN) clears the terminal and drops what the batch holds, so a line printed just before it never shows.
+
+The terminal has three limits, counted in UTF-16 units (the length of a C# string), tags included:
+
+- A batch keeps at most 160,000 characters. When a program prints more between two sends, the game drops the oldest characters of the batch, so the start of the output never shows. Print less per frame or [wait](#GENERAL_WAIT) between large prints.
+- A line longer than 256 characters stays whole when its visible text is at most 256 characters and its tags take at most 2,048. Otherwise it is cut into lines of 900 characters when tags make up more than half of it and take at most 2,048, else of 180. The cut can fall inside a tag, which then shows as text.
+- `<size>` draws at most 60 pixels; larger sizes draw at 60.
 
 [print](#GENERAL_PRINT), [exit](#GENERAL_EXIT) and the prompt of [user_input](#GENERAL_USER_INPUT) accept TextMeshPro rich-text tags such as `<color=red>`, `<b>` and `<size=80%>`. [format_columns](#GENERAL_FORMAT_COLUMNS) aligns text in columns by its characters, so tags inside would break the alignment: format the plain text first and add the tags afterwards.
 

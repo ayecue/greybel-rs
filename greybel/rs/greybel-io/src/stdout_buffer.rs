@@ -107,6 +107,10 @@ impl<S: Screen, W: Clock> Stdout for BufferedStdout<S, W> {
             self.flush();
         }
     }
+
+    fn report_output_limit(&self, excess_units: usize) {
+        self.screen.report_output_limit(excess_units);
+    }
 }
 
 impl<S: Screen, W: Clock> Drop for BufferedStdout<S, W> {

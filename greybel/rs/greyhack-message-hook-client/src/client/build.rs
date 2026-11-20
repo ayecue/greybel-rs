@@ -8,7 +8,7 @@ use crate::protocol::greyhack::{
     BuildStateServerRpc, CreateBuildRpc, DisposeBuildRpc, DisposedBuildRpc, Greybel,
     PerformBuildRpc,
 };
-use crate::protocol::{BuildState, GreybelNotification, Payload, ScriptType};
+use crate::protocol::{BuildProgress, BuildState, GreybelNotification, Payload, ScriptType};
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum BuildOutcome {
@@ -155,20 +155,48 @@ impl Build {
         &self,
         timeout: Option<Duration>,
     ) -> Result<BuildOutcome, ClientError> {
+        self.perform_and_track(timeout, |_| {}).await
+    }
+
+    /// Performs the build and waits up to `timeout` for its end, passing each progress report of the message hook
+    /// to `progress`. An older message hook reports no progress.
+    pub async fn perform_and_track(
+        &self,
+        timeout: Option<Duration>,
+        mut progress: impl FnMut(BuildProgress),
+    ) -> Result<BuildOutcome, ClientError> {
         let id = self.build_id.clone();
         let mut subscription = self.client.subscribe(move |n| {
             matches!(
                 n,
-                GreybelNotification::BuildFinishedRpc(_) | GreybelNotification::DisposedBuildRpc(_)
+                GreybelNotification::BuildFinishedRpc(_)
+                    | GreybelNotification::DisposedBuildRpc(_)
+                    | GreybelNotification::BuildProgressRpc(_)
             ) && n.belongs_to_build(&id)
         });
 
         self.perform().await?;
 
-        match subscription.next_message(timeout).await? {
-            GreybelNotification::BuildFinishedRpc(m) => Ok(BuildOutcome::Completion(m)),
-            GreybelNotification::DisposedBuildRpc(m) => Ok(BuildOutcome::Disposal(m)),
-            other => Err(ClientError::UnexpectedResponse(other.name())),
+        let outcome = async {
+            loop {
+                match subscription.next_message(None).await? {
+                    GreybelNotification::BuildProgressRpc(m) => progress(BuildProgress::from(&m)),
+                    GreybelNotification::BuildFinishedRpc(m) => {
+                        return Ok(BuildOutcome::Completion(m));
+                    }
+                    GreybelNotification::DisposedBuildRpc(m) => {
+                        return Ok(BuildOutcome::Disposal(m));
+                    }
+                    other => return Err(ClientError::UnexpectedResponse(other.name())),
+                }
+            }
+        };
+
+        match timeout {
+            Some(limit) => tokio::time::timeout(limit, outcome)
+                .await
+                .map_err(|_| ClientError::Timeout(limit))?,
+            None => outcome.await,
         }
     }
 

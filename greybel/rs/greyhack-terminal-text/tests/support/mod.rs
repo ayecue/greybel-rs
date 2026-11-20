@@ -2,8 +2,12 @@
 
 #![allow(dead_code)]
 
+#[cfg(feature = "image")]
+pub mod image;
+pub mod report;
 pub mod terminal;
 pub mod ts;
+pub mod view;
 
 use std::future::Future;
 use std::pin::Pin;

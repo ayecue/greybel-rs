@@ -35,9 +35,16 @@ impl<'a> TextComponent<'a> {
 
     #[must_use]
     pub fn parse(&self, text: &str) -> Text {
+        self.inspect(text).text
+    }
+
+    /// Parses `text` like [`Self::parse`] and reports tags rendered literally and size-cap violations.
+    #[must_use]
+    pub fn inspect(&self, text: &str) -> TextInspection {
         let characters = Preprocessor::run(text, self.assets);
         let mut state = TextState::new(*self);
         let mut runs = RunBuilder::default();
+        let mut issues = Vec::new();
         let mut index = 0;
 
         while index < characters.len() {
@@ -46,7 +53,19 @@ impl<'a> TextComponent<'a> {
             if character == '<'
                 && let Some(tag) = ScannedTag::scan(&characters, index + 1)
             {
-                match state.apply(&tag) {
+                let outcome = state.apply(&tag);
+
+                if let Some(size) = state.take_size_over_cap() {
+                    issues.push(TagIssue {
+                        tag: characters[index..=tag.end].iter().collect(),
+                        kind: TagIssueKind::SizeOverCap {
+                            size,
+                            cap: TextState::size_cap(),
+                        },
+                    });
+                }
+
+                match outcome {
                     Outcome::NoOutput => {
                         index = tag.end + 1;
                         continue;
@@ -74,7 +93,11 @@ impl<'a> TextComponent<'a> {
                         index = tag.end + 1;
                         continue;
                     }
-                    Outcome::Invalid => {}
+                    Outcome::Invalid => issues.push(TagIssue {
+                        tag: characters[index..=tag.end].iter().collect(),
+                        kind: TagIssueKind::Literal,
+                    }),
+                    Outcome::Literal => {}
                 }
             }
 
@@ -89,10 +112,36 @@ impl<'a> TextComponent<'a> {
             index += 1;
         }
 
-        Text {
-            runs: runs.finish(),
+        TextInspection {
+            text: Text {
+                runs: runs.finish(),
+            },
+            issues,
         }
     }
+}
+
+/// Parsed text and the tags TextMesh Pro shows as text or changes, in source order.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct TextInspection {
+    pub text: Text,
+    pub issues: Vec<TagIssue>,
+}
+
+/// A tag TextMesh Pro shows as text or applies differently than written.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TagIssue {
+    /// The tag as written, `<` to `>`.
+    pub tag: String,
+    pub kind: TagIssueKind,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum TagIssueKind {
+    /// TextMesh Pro rejects the tag (unknown name, mixed case or invalid value) and shows it as text.
+    Literal,
+    /// A `<size>` above Grey Hack's cap: `size` is drawn at `cap`.
+    SizeOverCap { size: f32, cap: f32 },
 }
 
 #[derive(Debug, Clone, PartialEq)]

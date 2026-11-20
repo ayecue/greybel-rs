@@ -1,5 +1,5 @@
 import type { WorkerLike } from 'duplex-driver-worker';
-import { workspace, Disposable, FileSystemWatcher, Uri } from 'vscode';
+import { Disposable, Uri } from 'vscode';
 import { BaseLanguageClient, LanguageClientOptions, MessageTransports } from 'vscode-languageclient/lib/browser/main';
 
 import type { LanguageServerHost } from './launcher';
@@ -22,7 +22,6 @@ class WorkerLanguageClient extends BaseLanguageClient {
 
 export class LanguageServer implements LanguageServerHost, Disposable {
   readonly #extensionUri: Uri;
-  readonly #fileWatcher: FileSystemWatcher = workspace.createFileSystemWatcher('**/*');
   #client: BaseLanguageClient | undefined;
 
   /** Runs lsp-web of the extension at `extensionUri` in a web worker. */
@@ -32,7 +31,6 @@ export class LanguageServer implements LanguageServerHost, Disposable {
 
   dispose(): void {
     void this.#client?.stop();
-    this.#fileWatcher.dispose();
   }
 
   /** Starts the language server and resolves with its client when ready. */
@@ -49,8 +47,7 @@ export class LanguageServer implements LanguageServerHost, Disposable {
     const clientOptions: LanguageClientOptions = {
       documentSelector: [{ language: 'greyscript' }],
       synchronize: {
-        configurationSection: SECTION,
-        fileEvents: this.#fileWatcher
+        configurationSection: SECTION
       },
       diagnosticCollectionName: 'greyscript',
       // The server validates all documents in this dialect (greybel-lsp's InitializationOptions).

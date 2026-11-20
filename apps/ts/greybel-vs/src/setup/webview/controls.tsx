@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact';
 
-/** A titled section; `controls` are aligned right of the title. */
+/** Section with optional `controls` beside its title. */
 export function Card({
   title,
   controls,
@@ -21,7 +21,7 @@ export function Card({
   );
 }
 
-/** A radio option of `group`; `controls` follow it in a column so they line up. */
+/** Radio option; `children` follow its label in a column aligned across options. */
 export function Option({
   group,
   label,

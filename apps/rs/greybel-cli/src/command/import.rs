@@ -6,7 +6,7 @@ use greybel_documents_fs_provider::FsProvider;
 
 use super::block_on;
 use super::options::{MessageHook, ProjectOptions};
-use crate::report::{Failure, HookVersionWarning, Report};
+use crate::report::{DeployLog, Failure, Report};
 
 #[derive(Debug, Args)]
 pub struct ImportCommand {
@@ -60,13 +60,7 @@ impl ImportCommand {
         let count = block_on(greybel_builder::import(
             &message,
             FsProvider::new,
-            &|notice| {
-                HookVersionWarning {
-                    version: &notice.version,
-                    target_version: &notice.target_version,
-                }
-                .report();
-            },
+            &DeployLog::new(self.report),
         ))
         .map_err(|failure| Failure::build(&failure))?;
 

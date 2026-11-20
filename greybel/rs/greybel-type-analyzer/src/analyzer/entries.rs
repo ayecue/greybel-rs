@@ -62,7 +62,7 @@ impl<'w> Analyzer<'w> {
         entries
     }
 
-    pub(super) fn entry_analyses(
+    pub(crate) fn entry_analyses(
         self,
         file: SourceFile,
     ) -> Vec<(SourceFile, &'w Analysis, DocumentIndex)> {

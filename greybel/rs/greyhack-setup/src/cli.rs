@@ -8,7 +8,7 @@ use std::process::ExitCode;
 use clap::{Args, Subcommand};
 use serde_json::{Value, json};
 
-use crate::bepinex::{BepInExMajor, BepInExRelease};
+use crate::bepinex::BepInExMajor;
 use crate::game::GameLocator;
 use crate::hook::{HookRelease, MessageHook};
 use crate::{
@@ -263,24 +263,13 @@ impl Output {
         }
     }
 
-    /// The status, with what a download would fetch: the BepInEx archives for this platform and the hook's tag.
+    /// [`GameStatus::report`] as the event `kind`.
     fn status_event(kind: &str, status: &GameStatus, platform: Platform) -> Value {
-        let releases: Vec<Value> = BepInExMajor::ALL
-            .into_iter()
-            .map(|major| {
-                let release = BepInExRelease::of(major, platform);
+        let mut event = status.report(platform);
 
-                json!({ "major": major, "version": release.version, "url": release.url })
-            })
-            .collect();
+        event["type"] = kind.into();
 
-        json!({
-            "type": kind,
-            "status": status,
-            "readinessText": status.readiness_text(),
-            "bepinexReleases": releases,
-            "hookRelease": MessageHook::release_tag(),
-        })
+        event
     }
 
     fn status_text(status: &GameStatus) -> String {

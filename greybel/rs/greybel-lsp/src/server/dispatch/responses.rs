@@ -33,6 +33,11 @@ impl Server {
                     uris.iter().filter_map(|uri| Uri::parse(uri).ok()).collect(),
                 );
             }
+            Expectation::FolderSearch => {
+                let uris = response.result::<FileSearch>().unwrap_or_default();
+
+                self.add_files(uris.iter().filter_map(|uri| Uri::parse(uri).ok()).collect());
+            }
             Expectation::Read(uri) => {
                 let content = response.result::<ReadFile>().flatten();
 
@@ -43,6 +48,7 @@ impl Server {
 
                 self.handle_project_file(&uri, content.as_ref());
             }
+            Expectation::Registration => {}
         }
     }
 }

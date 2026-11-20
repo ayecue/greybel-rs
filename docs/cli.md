@@ -227,9 +227,12 @@ greybel execute src/main.src --seed demo --params alpha beta
 greybel execute src/main.src --interactive
 greybel execute src/main.src --debug --break src/main.src:12
 greybel execute src/main.src --env-type in-game
+greybel execute src/main.src --screenshot terminal.png --window-width 1000 --window-height 600
 ```
 
 With no file, the first project entry runs. `--params` / `-p` supplies the program's `params`; `--interactive` / `-i` instead prompts for one whitespace-separated line of parameters. `--program-name` changes the default `myprogram` binary name.
+
+`--screenshot FILE` saves the terminal window at the end of the run as a PNG, drawn with Grey Hack's fonts, colors and TextMesh Pro rendering; `--window-width` and `--window-height` set the window, 1000 × 600 pixels by default, which shows the end of the output. When a program prints more than 160,000 characters between two terminal updates, Grey Hack discards the oldest of them; simulated runs then print a warning with the number discarded.
 
 ### Mock and shared worlds
 
@@ -301,14 +304,20 @@ Configure an MCP client to launch this as a **stdio** server:
 greybel mcp
 ```
 
-The server exposes `api_search`, `api_reference`, `check`, `transform`, `build`, and `run`. These tools use `greybel.json` where applicable, and build, transform, and run requests can select a project profile.
+The server exposes `api_search`, `api_reference`, `guide_search`, `guide_read`, `check`, `quick_fixes`, `apply_fix`, `transform`, `build`, `run`, `run_tests`, `run_programs`, `debug`, `repl_start`, `repl_evaluate`, `repl_end`, and `world`. These tools use `greybel.json` where applicable, and build, transform, and run requests can select a project profile. `build` warns about output files longer than the 160,000 characters Grey Hack saves per file.
 
-For navigating a project's code it also exposes `document_symbols`, `find_symbol`, `find_references`, `describe`, `call_hierarchy`, and `rename`. They analyse every script of the project (the folder of the nearest `greybel.json`, else the given folder) as the language server does. Symbols are addressed by name path, such as `App.utils.format` or `main.count` for a local of `main`, or by `path`, `line`, and `column`; an ambiguous name returns the matching name paths. `rename` writes the changed files unless `dry_run` is set. The server uses its process working directory for standalone code and relative paths.
+`run` returns the final terminal as plain text and notes rich-text tags Grey Hack would show as text (such as `<colr=red>`) or change (a `<size>` above 60). With `report` it adds each line's styles (colors, sizes, sprites, positions and layout tags, compared with plain terminal text) and layout notes: wrapping, text past the window's edges, glyphs drawn over others, long lines Grey Hack splits, and lines scrolled out of view. With `screenshot` it adds a PNG of the terminal window at the end of the run, drawn in software with Grey Hack's fonts, colors and TextMesh Pro rendering, as the VS Code and web terminals draw it. `window_width` and `window_height` set the window, 1000 × 600 pixels by default; the window shows the end of the output. Simulated runs also note when Grey Hack's output limit discarded output: it sends at most 160,000 characters between two terminal updates.
 
-Game access is disabled by default. To permit in-game `run` requests and add the `import_into_game` tool, start it with:
+`run`, `run_tests`, `run_programs` and `debug` take `keys` for `poll_input` and any-key `user_input`: key names as `poll_input` returns them (`w`, `UpArrow`, `Space`), each pressed at an optional `at_seconds` after the program starts and kept down for an optional `duration_seconds`. As in Grey Hack, a poll returns the last key pressed since the previous poll, else the key still down. `run_tests` runs a program once per case, with the case's `params` and input, and checks its terminal text (`expected_output`, `contains`, `excludes`) and exit (`completion`, `crash` or `any`). `run_programs` starts from 2 to 8 programs, each with an optional start delay, in one simulated world, so they see each other's files and services. `debug` stops at `breakpoints` (with optional `condition` and `hit_condition`) and `debugger` statements and reports each stop's call stack, variables and `watch` expressions. `repl_start` runs code or a file and returns a session in which `repl_evaluate` runs statements or evaluates expressions, keeping variables until `repl_end`; code that ends in an expression returns its value. `world` describes the simulated world of a seed: the player's computer and the networks generated so far, a network's router, firewall, ports, services and devices (`ip`), or a computer's users, ports, processes and files (`ip` and `lan_ip`). `guide_search` and `guide_read` search and read the scripting guide of the API reference. `quick_fixes` lists the analyzer's fixes for a file or line and `apply_fix` applies one by its number.
+
+For navigating a project's code it also exposes `document_symbols`, `find_symbol`, `find_references`, `describe`, `call_hierarchy`, and `rename`. They analyse every script of the project (the folder of the nearest `greybel.json`, else the given folder) except the build output folder, as the language server does. Symbols are addressed by name path, such as `App.utils.format`, `main.count` for a local of `main`, or `game.shoot` for `shoot` exported by the file `#import game from "game.src"` imports, or by `path`, `line`, and `column`; an ambiguous name returns the matching name paths. `rename` writes the changed files unless `dry_run` is set. The server uses its process working directory for standalone code and relative paths.
+
+`game_setup_status` reports Grey Hack's setup as `greybel setup status --json` does, changing nothing: BepInEx, the message hook and its version, the port, whether the hook connects, and the Steam launch option. `update_check` reports whether a newer `greybel` is released; the agent then asks to run `greybel update` and restart the server, as the server can't replace itself while it runs.
+
+Game access is disabled by default. To permit in-game `run` requests and add the `import_into_game` and `game_setup` tools, start it with:
 
 ```sh
 greybel mcp --allow-game --port 7777
 ```
 
-Only enable `--allow-game` for a client that should be allowed to execute programs and import files in Grey Hack. In-game MCP execution also requires single-player and the message hook.
+`game_setup` makes one change per call: `install_bepinex` (with `bepinex` 5 or 6), `remove_bepinex`, `install_hook`, `remove_hook`, `set_port` (with `port`) or `remove_duplicate_steam_api`, optionally for the game folder `game`, and returns the new status. Only enable `--allow-game` for a client that should be allowed to execute programs, import files and change the setup of Grey Hack. In-game MCP execution also requires single-player and the message hook. A message hook of another version than this Greybel's adds a warning to `run` and `import_into_game` results.

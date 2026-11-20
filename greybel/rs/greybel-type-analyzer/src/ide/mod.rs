@@ -152,6 +152,69 @@ impl<'a> Context<'a> {
             })
     }
 
+    /// [`Self::referenced_slots`], plus the `module.exports` member slots when the node is the variable of an
+    /// `export` statement, so the references include the member accesses of importing files.
+    pub(crate) fn referenced_slots_with_exports(&self) -> Option<(NodeId, Vec<SlotId>)> {
+        let (node, slots) = self.referenced_slots()?;
+        let mut slots = slots.to_vec();
+
+        Self::add_export_member_slots(
+            self.ast,
+            self.analysis,
+            Site {
+                document: self.document,
+                node,
+            },
+            &mut slots,
+        );
+
+        Some((node, slots))
+    }
+
+    /// Adds the slots of the `module.exports.<name>` member that an `export` statement assigns from the variable
+    /// at `variable`.
+    pub(crate) fn add_export_member_slots(
+        ast: &Ast,
+        analysis: &Analysis,
+        variable: Site,
+        slots: &mut Vec<SlotId>,
+    ) {
+        let member = ast.body().iter().find_map(|&statement| {
+            let NodeKind::Export(export) = ast.kind(statement) else {
+                return None;
+            };
+            let NodeKind::Assignment(assignment) = ast.kind(export.assignment) else {
+                return None;
+            };
+
+            if assignment.variable != variable.node {
+                return None;
+            }
+
+            let &exports_assignment = ast.list(export.statements).last()?;
+            let NodeKind::Assignment(exports_assignment) = ast.kind(exports_assignment) else {
+                return None;
+            };
+            let NodeKind::Member(member) = ast.kind(exports_assignment.variable) else {
+                return None;
+            };
+
+            Some([exports_assignment.variable, member.identifier])
+        });
+        let references = analysis.references();
+
+        for node in member.into_iter().flatten() {
+            for &slot in references.slots(Site {
+                document: variable.document,
+                node,
+            }) {
+                if !slots.contains(&slot) {
+                    slots.push(slot);
+                }
+            }
+        }
+    }
+
     pub(crate) fn singleton_entry_slots(&self) -> Vec<SlotId> {
         let types = self.analysis.types();
         let model = self.analysis.model();

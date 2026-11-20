@@ -6,9 +6,9 @@ use scheduler::ManualClock;
 
 use super::super::TerminalOutput;
 
-/// The texts the terminal was sent, one for each print.
+/// The texts the terminal was sent, one for each print, and the UTF-16 units the output limit discarded.
 #[derive(Default)]
-pub struct SentTexts(pub RefCell<Vec<String>>);
+pub struct SentTexts(pub RefCell<Vec<String>>, pub RefCell<Vec<usize>>);
 
 impl Stdout for SentTexts {
     fn print(&self, text: &str, _options: PrintOptions) {
@@ -16,6 +16,10 @@ impl Stdout for SentTexts {
     }
 
     fn clear(&self) {}
+
+    fn report_output_limit(&self, excess_units: usize) {
+        self.1.borrow_mut().push(excess_units);
+    }
 }
 
 pub fn output() -> (TerminalOutput, Rc<SentTexts>, ManualClock) {

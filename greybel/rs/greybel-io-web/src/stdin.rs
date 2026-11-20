@@ -6,7 +6,7 @@ use duplex_core::{Channel, Driver, Error};
 use duplex_driver_web::PostMessage;
 use greybel_io::{Echo, InputFuture, Key, ReadFailure, Stdin, Stdout};
 
-use crate::protocol::{Program, ReadKey, ReadLine};
+use crate::protocol::{PollKey, Program, ReadKey, ReadLine};
 
 pub struct PageStdin<D: Driver = PostMessage> {
     channel: Channel<Program, D>,
@@ -50,6 +50,20 @@ impl<D: Driver> Stdin for PageStdin<D> {
             let response = response.map_err(|error| input_error(error.with_failure()))?;
 
             response.await.map_err(input_error)
+        })
+    }
+
+    /// Requests the page's key for a poll: the key pressed since the previous poll, else the key still down. A page
+    /// without key polling (io 1.0) returns no key.
+    fn try_read_key(&self, _prompt: &str) -> InputFuture<Option<Key>> {
+        let response = self.channel.send(&PollKey {});
+
+        Box::pin(async move {
+            let Ok(response) = response else {
+                return Ok(None);
+            };
+
+            Ok(response.await.ok().and_then(|result| result.key))
         })
     }
 }

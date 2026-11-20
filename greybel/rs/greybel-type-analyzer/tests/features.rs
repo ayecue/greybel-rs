@@ -728,3 +728,82 @@ fn should_hover_type_names_in_code_and_comments() {
     assert_eq!(text(at[4]).as_deref(), Some("type Id = list<number>"));
     assert_eq!(text(at[5]).as_deref(), Some(repo));
 }
+
+#[test]
+fn should_list_exports_enums_types_and_switch_assignments_as_document_symbols() {
+    let source = "export shoot = function(x)\n  hit = x\nend function\nenum Color\n  Red\n  Green\nend enum\ntype Point\n  x: number\nend type\nswitch 1\n  case 1\n    picked = 1\nend switch";
+    let workspace = with_document(Dialect::Greybel, source);
+
+    let symbols = Analyzer::new(&workspace).document_symbols(&uri(PATH));
+
+    let symbol_tree: Vec<(String, SymbolKind, Vec<String>)> = symbols
+        .iter()
+        .map(|symbol| {
+            let children = symbol
+                .children
+                .iter()
+                .map(|child| child.name.clone())
+                .collect();
+
+            (symbol.name.clone(), symbol.kind, children)
+        })
+        .collect();
+
+    assert_eq!(
+        symbol_tree,
+        [
+            (
+                "shoot".to_owned(),
+                SymbolKind::Function,
+                vec!["hit".to_owned()]
+            ),
+            (
+                "Color".to_owned(),
+                SymbolKind::Enum,
+                vec!["Red".to_owned(), "Green".to_owned()]
+            ),
+            ("Point".to_owned(), SymbolKind::Type, vec!["x".to_owned()]),
+            ("picked".to_owned(), SymbolKind::Variable, Vec::new()),
+        ]
+    );
+}
+
+#[test]
+fn should_find_the_member_accesses_of_importing_files_from_an_export() {
+    let workspace = crate::support::documents::exported_module();
+    let analyzer = Analyzer::new(&workspace);
+
+    let places = |path: &str, position: Position| -> Vec<(String, u32, u32)> {
+        analyzer
+            .references(&uri(path), position)
+            .into_iter()
+            .map(|location| {
+                (
+                    location
+                        .uri
+                        .to_string()
+                        .rsplit('/')
+                        .next()
+                        .unwrap_or_default()
+                        .to_owned(),
+                    location.range.start.line,
+                    location.range.start.character,
+                )
+            })
+            .collect()
+    };
+    let expected = [
+        ("game.src".to_owned(), 1, 8),
+        ("game.src".to_owned(), 5, 3),
+        ("main.src".to_owned(), 3, 8),
+        ("main.src".to_owned(), 5, 6),
+    ];
+
+    assert_eq!(
+        (
+            places("/game.src", Position::new(1, 8)),
+            places("/main.src", Position::new(5, 6))
+        ),
+        (expected.to_vec(), expected.to_vec())
+    );
+}

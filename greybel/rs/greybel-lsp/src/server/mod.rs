@@ -13,7 +13,7 @@ use greybel_documents_fs_provider::FsProvider;
 use greybel_type_analyzer::{Analyzer, Database};
 use rustc_hash::FxHashMap;
 
-use self::documents::{ClientFileTable, DocumentTable};
+use self::documents::{ClientFileTable, DocumentTable, FileWatcher};
 use self::project::ProjectTable;
 use self::session::ClientSupport;
 use self::state::{FetchHandle, FileAccess, Outbound};
@@ -38,6 +38,7 @@ pub struct Server {
     workspace: Workspace<Database>,
     documents: DocumentTable,
     files: ClientFileTable,
+    file_watcher: FileWatcher,
     fetch_handle: FetchHandle,
     projects: ProjectTable,
     outbound: Outbound,
@@ -71,6 +72,7 @@ impl Server {
             folders: Vec::new(),
             documents: DocumentTable::default(),
             files: ClientFileTable::default(),
+            file_watcher: FileWatcher::default(),
             fetch_handle: FetchHandle::default(),
             projects: ProjectTable::default(),
             outbound: Outbound::default(),

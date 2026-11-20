@@ -12,6 +12,7 @@ autotests = false
 doctest = false
 
 [dependencies]
+base64.workspace = true
 scheduler = { workspace = true, features = ["tokio"] }
 greybel-api-reference.workspace = true
 greybel-builder = { workspace = true, features = ["game"] }
@@ -22,16 +23,19 @@ greybel-io.workspace = true
 greybel-project = { workspace = true, features = ["builder", "runtime"] }
 greybel-runtime = { workspace = true, features = ["game"] }
 greybel-type-analyzer.workspace = true
-greyhack-terminal-text.workspace = true
+greyhack-terminal-text = { workspace = true, features = ["image"] }
 greybel-runtime-world.workspace = true
+greyhack-setup.workspace = true
 greyscript-intrinsics.workspace = true
 rmcp.workspace = true
 schemars.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 thiserror.workspace = true
 tokio = { workspace = true, features = ["rt", "sync", "time", "macros"] }
 
 [dev-dependencies]
+base64.workspace = true
 serde_json.workspace = true
 tokio = { workspace = true, features = ["rt", "io-util", "macros"] }
 

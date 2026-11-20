@@ -12,4 +12,4 @@ pub use stdin::{InputFuture, Stdin};
 pub use stdout::Stdout;
 pub use stdout_buffer::{BufferedStdout, DEFAULT_CAPACITY, DEFAULT_INTERVAL};
 pub use text_screen::{LineCursor, TextScreen};
-pub use types::{Echo, Key, Output, OutputRef, PrintOptions, ReadFailure, Side};
+pub use types::{Echo, Key, KeyPollResult, Output, OutputRef, PrintOptions, ReadFailure, Side};

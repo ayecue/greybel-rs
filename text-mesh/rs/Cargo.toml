@@ -17,6 +17,7 @@ text-mesh-font = { path = "text-mesh-font" }
 text-mesh-font-builder = { path = "text-mesh-font-builder" }
 text-mesh-html = { path = "text-mesh-html" }
 text-mesh-layout = { path = "text-mesh-layout" }
+text-mesh-raster = { path = "text-mesh-raster" }
 text-mesh-setup = { path = "text-mesh-setup" }
 text-mesh-test-support = { path = "text-mesh-test-support" }
 text-mesh-unity = { path = "text-mesh-unity" }

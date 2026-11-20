@@ -1,6 +1,6 @@
 import { GameSetupOffer } from './offer';
 
-/** Warns once per window and version pair that Grey Hack's message hook has another version than this Greybel's. */
+/** Shows one warning per window and message-hook version pair. */
 export class HookVersionWarning {
   readonly #noticeKeys = new Set<string>();
 

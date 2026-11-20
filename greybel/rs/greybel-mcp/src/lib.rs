@@ -4,7 +4,7 @@
 mod server;
 
 use rmcp::ServiceExt as _;
-pub use server::{Server, ServerOptions};
+pub use server::{ReleaseCheck, ReleaseStatus, Server, ServerOptions};
 
 #[derive(Debug, thiserror::Error)]
 pub enum ServeError {

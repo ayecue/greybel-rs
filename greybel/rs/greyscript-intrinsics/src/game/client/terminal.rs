@@ -101,6 +101,7 @@ impl Stdout for TerminalOutput {
             .iter()
             .map(|line| line.encode_utf16().count())
             .sum();
+        let total = characters;
 
         while characters > MAX_CHARACTERS && !batch.lines.is_empty() {
             let excess = characters - MAX_CHARACTERS;
@@ -126,6 +127,14 @@ impl Stdout for TerminalOutput {
                 characters -= length;
                 batch.lines.remove(0);
             }
+        }
+
+        drop(batch);
+
+        let excess_units = total - characters;
+
+        if excess_units > 0 {
+            self.stdout.report_output_limit(excess_units);
         }
     }
 

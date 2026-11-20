@@ -1,12 +1,22 @@
 import { ChannelError } from 'duplex-core';
-import { Key, Output, PageRouter, ReadFailure, type OutputBatch, type ReadKey, type ReadLine } from 'greybel-io-web';
+import {
+  Key,
+  KeyPoll,
+  KeyPollResult,
+  Output,
+  PageRouter,
+  ReadFailure,
+  type OutputBatch,
+  type ReadKey,
+  type ReadLine
+} from 'greybel-io-web';
 import { LineLimits, Render, RichText, type TerminalChannel } from 'greyhack-terminal-text';
-import { EventEmitter } from 'vscode';
+import { type Disposable, EventEmitter } from 'vscode';
 
 import PseudoTerminal from '../debug/pseudo-terminal';
 import type { PreviewOutput } from '../preview';
 import type { TerminalLineLimits } from '../project';
-import { toKey } from './terminal-keys';
+import { toKey, toKeys } from './terminal-keys';
 
 export class TerminalPage extends PageRouter {
   readonly terminal: PseudoTerminal;
@@ -17,6 +27,13 @@ export class TerminalPage extends PageRouter {
   #printQueue: Promise<void> = Promise.resolve();
   #isOver = false;
   #lineLimits: LineLimits | undefined;
+  #isReading = false;
+  /**
+   * Key presses typed while no read is pending, from the program's first `poll_input` on. The terminal reports no
+   * key-ups, so each typed key counts as a press; a key that stays down repeats through the keyboard's auto-repeat.
+   */
+  #keyPoll: KeyPoll | undefined;
+  #keyListener: Disposable | undefined;
 
   constructor(channel: TerminalChannel, preview: PreviewOutput) {
     super();
@@ -35,7 +52,11 @@ export class TerminalPage extends PageRouter {
   override async onReadLine(message: ReadLine): Promise<string> {
     await this.#showPrompt(message.prompt);
 
+    this.#isReading = true;
+
     const line = await this.terminal.waitForInput(this.#endEvent.event, message.prompt, message.echo);
+
+    this.#isReading = false;
 
     if (this.#isOver) throw ChannelError.fail(ReadFailure.Cancellation);
 
@@ -45,11 +66,30 @@ export class TerminalPage extends PageRouter {
   override async onReadKey(message: ReadKey): Promise<Key> {
     await this.#showPrompt(message.prompt);
 
+    this.#isReading = true;
+
     const input = await this.terminal.waitForKeyPress(this.#endEvent.event);
+
+    this.#isReading = false;
 
     if (this.#isOver || input === '') throw ChannelError.fail(ReadFailure.Cancellation);
 
     return toKey(input);
+  }
+
+  override onPollKey(): KeyPollResult {
+    if (this.#keyPoll === undefined) {
+      const keyPoll = new KeyPoll();
+
+      this.#keyPoll = keyPoll;
+      this.#keyListener = this.terminal.onInput((input) => {
+        if (this.#isReading) return;
+        for (const key of toKeys(input)) keyPoll.press(key);
+      });
+      this.terminal.focus();
+    }
+
+    return new KeyPollResult({ key: this.#keyPoll.poll() });
   }
 
   /** `undefined` splits long lines as the game does. */
@@ -62,6 +102,7 @@ export class TerminalPage extends PageRouter {
   }
 
   end(): void {
+    this.#keyListener?.dispose();
     this.#isOver = true;
     this.#endEvent.fire();
   }

@@ -135,11 +135,96 @@ async fn should_create_a_missing_log_with_the_first_entry() {
 
     assert_eq!(log.owner, "root");
     assert_eq!(log.group, "root");
-    assert_eq!(log.permissions.as_str(), "-rwxr-x---");
+    assert_eq!(log.permissions.as_str(), "-rwxr-xr-x");
     assert_eq!(log.data().unwrap().kind, FileKind::SystemLog);
     assert!(log.data().unwrap().is_binary());
     assert_eq!(log_of(&world, player).await.content_log.len(), 1);
     assert_eq!(log.timestamp, parse_date(FIRST));
+}
+
+/// Creating the log gives `/` and `/var` the permissions `drwxr-xr-x`, whatever they had (`PlayerUtils.WriteLog`
+/// since Grey Hack 0.9.7398).
+#[tokio::test]
+async fn should_open_the_root_and_var_folders_when_it_creates_the_log() {
+    // Arrange
+    let world = world_at(FIRST).await;
+    let player = world.handle.player();
+    let files = &world.modules.core.files;
+    let log = files
+        .lookup
+        .file(player, SYSTEM_LOG_PATH, false)
+        .await
+        .unwrap()
+        .unwrap();
+    let root = files.lookup.root(player).await.unwrap().unwrap();
+    let var = files
+        .lookup
+        .folder(player, "/var", false)
+        .await
+        .unwrap()
+        .unwrap();
+    let closed = PermissionSet::parse("drwx------").unwrap();
+
+    files.changes.remove_node(&log).await.unwrap();
+    files
+        .changes
+        .set_permissions(&[&root, &var], closed)
+        .await
+        .unwrap();
+
+    // Act
+    world
+        .modules
+        .core
+        .computers
+        .logs
+        .write_log(player, &write(LogAction::Open, "1.2.3.4"))
+        .await
+        .unwrap();
+
+    // Assert
+    let root = files.lookup.root(player).await.unwrap().unwrap();
+    let var = files
+        .lookup
+        .folder(player, "/var", false)
+        .await
+        .unwrap()
+        .unwrap();
+
+    assert_eq!(root.permissions.as_str(), "drwxr-xr-x");
+    assert_eq!(var.permissions.as_str(), "drwxr-xr-x");
+}
+
+/// Writing to an existing log leaves the permissions of `/` and `/var` as they are.
+#[tokio::test]
+async fn should_leave_the_folder_permissions_when_the_log_exists() {
+    // Arrange
+    let world = world_at(FIRST).await;
+    let player = world.handle.player();
+    let files = &world.modules.core.files;
+    let root = files.lookup.root(player).await.unwrap().unwrap();
+    let closed = PermissionSet::parse("drwx------").unwrap();
+
+    files
+        .changes
+        .set_permissions(&[&root], closed)
+        .await
+        .unwrap();
+
+    // Act
+    world
+        .modules
+        .core
+        .computers
+        .logs
+        .write_log(player, &write(LogAction::Open, "1.2.3.4"))
+        .await
+        .unwrap();
+
+    // Assert
+    let root = files.lookup.root(player).await.unwrap().unwrap();
+
+    assert_eq!(root.permissions.as_str(), "drwx------");
 }
 
 /// A computer without `/var` gets it with the log, as a root-owned folder others can read.

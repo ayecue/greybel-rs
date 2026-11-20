@@ -31,16 +31,16 @@ function release(tag: string, draft = false, notes = ''): GitHubRelease {
 
 let server: Promise<PreviewServer> | undefined;
 
-/** The site built for the tests (`vite build --mode test`), served once for every test. */
-function served(): Promise<PreviewServer> {
+/** Starts the test build's preview server once for all tests. */
+function startPreviewServer(): Promise<PreviewServer> {
   server ??= preview({ root: ROOT, mode: 'test', logLevel: 'warn', preview: { port: 0, open: false } });
 
   return server;
 }
 
-/** The site, with GitHub's release list answered by `status` and `releases`. */
+/** Opens the test site with GitHub's release endpoint stubbed by `status` and `releases`. */
 export async function openSite(status = 200, releases: readonly GitHubRelease[] = RELEASES): Promise<Page> {
-  const url = (await served()).resolvedUrls?.local[0];
+  const url = (await startPreviewServer()).resolvedUrls?.local[0];
 
   if (url === undefined) throw new Error('the preview server has no address');
 

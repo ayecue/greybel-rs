@@ -43,7 +43,7 @@ impl FakeGame {
         &self.folder
     }
 
-    /// Runs greyhack-setup with `args` and `--json` for this game.
+    /// Runs greyhack-setup with `--json` against this game.
     pub fn run_setup(&self, args: &[&str]) -> Output {
         Command::new(env!("CARGO_BIN_EXE_greyhack-setup"))
             .args(args)

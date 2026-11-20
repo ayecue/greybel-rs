@@ -52,6 +52,56 @@ impl WorldSource {
         }
     }
 
+    /// Creates `count` launches in a shared world. Uses a single in-process world for local launches and as fallback
+    /// when the shared server cannot be used; passes the fallback reason to `report`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`LaunchFailure::Unreachable`] when the world server at an address can't be reached.
+    pub async fn launch_shared_worlds(
+        &self,
+        seed: &str,
+        clock: Rc<dyn Clock>,
+        count: usize,
+        report: impl FnOnce(&SharedWorldFailure),
+    ) -> Result<Vec<LaunchWorld>, LaunchFailure> {
+        let mut worlds = Vec::with_capacity(count);
+
+        match self {
+            Self::Address(_) => {
+                for _ in 0..count {
+                    worlds.push(self.launch_world(seed, Rc::clone(&clock), |_| {}).await?);
+                }
+            }
+            Self::Own => return Ok(Self::own_connections(seed, clock, count).await),
+            Self::Machine(world) => {
+                for _ in 0..count {
+                    match world.connect(seed).await {
+                        Ok(connection) => worlds.push(Self::guard(connection)),
+                        Err(failure) => {
+                            report(&failure);
+
+                            return Ok(Self::own_connections(seed, clock, count).await);
+                        }
+                    }
+                }
+            }
+        }
+
+        Ok(worlds)
+    }
+
+    async fn own_connections(seed: &str, clock: Rc<dyn Clock>, count: usize) -> Vec<LaunchWorld> {
+        let world = Rc::new(LocalWorld::generate(seed, clock).await);
+
+        (0..count)
+            .map(|_| LaunchWorld {
+                connection: world.connect_on_tokio(),
+                guard: Some(Box::new(Rc::clone(&world))),
+            })
+            .collect()
+    }
+
     /// World of `connection`, which closes when the launch ends.
     fn guard(connection: ServerConnection) -> LaunchWorld {
         LaunchWorld {

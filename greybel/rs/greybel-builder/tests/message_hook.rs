@@ -18,14 +18,14 @@ fn should_report_a_message_hook_of_another_version_while_importing() {
         port: hook.port,
     };
 
-    let imported = run_local(async { harness.request_on_io(&import).await });
+    let import_result = run_local(async { harness.request_on_io(&import).await });
 
     assert!(
         matches!(
-            &imported,
+            &import_result,
             Err(Error::Failure(BuildFailure::Unreachable { .. }))
         ),
-        "{imported:?}"
+        "{import_result:?}"
     );
 
     let hook_versions = harness.hook_versions.borrow();

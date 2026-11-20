@@ -1,10 +1,11 @@
+use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 use std::sync::Arc;
 
 use greybel_documents::{PathResolution, Uri};
 use greybel_documents_fs_provider::FsProvider;
-use greybel_io::{BufferedStdout, Stdout};
+use greybel_io::{BufferedStdout, Stdout, TextScreen};
 use greybel_io_terminal::TerminalStdin;
 use greybel_runtime::protocol::{HookVersionNotice, LogMessage, StopNotice};
 use greybel_runtime::{Controller, Host, Io, Runtime, WorldFuture};
@@ -24,16 +25,18 @@ pub struct TerminalHost {
     scheduler: TokioScheduler,
     world: Rc<WorldSource>,
     split_rule: LineSplitRule,
+    capture: Option<Rc<RefCell<TextScreen>>>,
 }
 
 impl TerminalHost {
     /// Starts a terminal runtime on the current `LocalSet` and returns its controller and debugger stop receiver.
     /// Programs read `memory` before the filesystem, find their world through `world`, and split long output lines by
-    /// `split_rule`.
+    /// `split_rule`; `capture` records the printed rich text.
     pub fn start(
         memory: Arc<BTreeMap<Uri, String>>,
         world: WorldSource,
         split_rule: LineSplitRule,
+        capture: Option<Rc<RefCell<TextScreen>>>,
     ) -> (Controller<Self>, UnboundedReceiver<StopNotice>) {
         let (stops, receiver) = mpsc::unbounded_channel();
         let (runtime, controller) = Runtime::with_host(Self {
@@ -42,6 +45,7 @@ impl TerminalHost {
             scheduler: TokioScheduler::new(),
             world: Rc::new(world),
             split_rule,
+            capture,
         });
 
         tokio::task::spawn_local(runtime.serve());
@@ -59,7 +63,7 @@ impl Host for TerminalHost {
 
     fn io(&self) -> Io {
         let stdout: Rc<dyn Stdout> = Rc::new(BufferedStdout::new(
-            RichTextScreen::new(self.split_rule),
+            RichTextScreen::new(self.split_rule, self.capture.clone()),
             self.clock(),
         ));
         let stdin = Rc::new(TerminalStdin::new(Rc::clone(&stdout)));

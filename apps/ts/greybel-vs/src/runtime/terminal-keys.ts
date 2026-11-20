@@ -33,6 +33,13 @@ const SEQUENCES: ReadonlyMap<string, () => Key> = new Map([
   ['\b', () => new Key.Backspace()]
 ]);
 
+/** The keys of typed `input`: one escape sequence, or one key per character. */
+export function toKeys(input: string): Key[] {
+  if (SEQUENCES.has(input)) return [toKey(input)];
+
+  return [...input].map(toKey);
+}
+
 export function toKey(input: string): Key {
   const key = SEQUENCES.get(input);
 

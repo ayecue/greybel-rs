@@ -86,6 +86,7 @@ impl Export {
         statements.push(assignment);
 
         let exports = Self::exports(parser, at);
+        let name_span = parser.stream.nodes.get(variable).span;
         let name = match &parser.stream.nodes.get(variable).kind {
             NodeKind::Identifier(identifier) => identifier.name,
             _ => unreachable!("the variable is an identifier"),
@@ -95,7 +96,7 @@ impl Export {
                 name,
                 kind: IdentifierKind::Property,
             },
-            at,
+            name_span,
         );
         let target = parser.alloc(
             Member {
@@ -103,9 +104,9 @@ impl Export {
                 identifier: key,
                 optional: false,
             },
-            at,
+            name_span,
         );
-        let value = parser.stream.nodes.clone_subtree(variable);
+        let value = parser.alloc(parser.stream.nodes.get(variable).kind.clone(), at);
         let reference = parser.alloc(
             Unary {
                 operator: UnaryOp::AddressOf,

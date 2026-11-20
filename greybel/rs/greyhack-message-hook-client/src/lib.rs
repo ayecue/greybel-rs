@@ -24,6 +24,6 @@ pub use client::{
     Filter, RuntimeState, Subscription,
 };
 pub use protocol::{
-    BuildState, ContextBreakpoint, DebugEntry, DebugFrame, DebugValue, GreybelNotification,
-    Payload, ScriptType, StackItem, StepMode,
+    BuildProgress, BuildState, ContextBreakpoint, DebugEntry, DebugFrame, DebugValue,
+    GreybelNotification, Payload, ScriptType, StackItem, StepMode,
 };

@@ -4,8 +4,10 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use greyhack_message_hook_client::protocol::provider::CreateContextRpc;
-use greyhack_message_hook_client::{BuildOutcome, BuildState};
+use greyhack_message_hook_client::protocol::provider::{
+    CreateContextRpc, DisposeBuildRpc, PerformBuildRpc,
+};
+use greyhack_message_hook_client::{BuildOutcome, BuildState, ClientError};
 use serde_json::Value;
 
 use crate::support::host::{Host, game_status, is, values};
@@ -67,6 +69,66 @@ async fn should_dispose_a_finished_build() {
     client.shutdown().await;
 
     assert!(disposed.dispose_success);
+}
+
+#[tokio::test]
+async fn should_dispose_the_builds_of_a_closed_connection() {
+    let (_host, client, mut rx) = Host::connected(
+        env!("CARGO_TARGET_TMPDIR"),
+        Arc::new(build_replies::<Value, Value>),
+    )
+    .await;
+    let build = prepared_build(&client).await;
+    let id = build.id().to_owned();
+
+    client.shutdown().await;
+
+    let disposal = tokio::time::timeout(Duration::from_secs(10), async {
+        loop {
+            let message = rx.recv().await.expect("the proxy disposes the build");
+
+            if is::<DisposeBuildRpc>(&message) {
+                return message;
+            }
+        }
+    })
+    .await
+    .expect("the proxy disposes the build in time");
+
+    assert_eq!(
+        values::<DisposeBuildRpc>(&disposal)["build_id"],
+        id.as_str()
+    );
+}
+
+#[tokio::test]
+async fn should_end_the_wait_for_a_build_when_the_game_closes_the_connection() {
+    let (host, client, _rx) = Host::connected(
+        env!("CARGO_TARGET_TMPDIR"),
+        Arc::new(|message: &Value| {
+            if is::<PerformBuildRpc>(message) {
+                Vec::new()
+            } else {
+                build_replies::<Value, Value>(message)
+            }
+        }),
+    )
+    .await;
+    let build = prepared_build(&client).await;
+    let wait = tokio::spawn(async move { build.perform_and_wait(None).await });
+
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    drop(host);
+
+    let outcome = tokio::time::timeout(Duration::from_secs(10), wait)
+        .await
+        .expect("the wait ends once the connection closes")
+        .unwrap();
+
+    assert!(
+        matches!(outcome, Err(ClientError::Disconnect)),
+        "{outcome:?}"
+    );
 }
 
 #[tokio::test]

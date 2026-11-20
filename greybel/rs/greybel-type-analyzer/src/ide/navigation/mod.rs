@@ -84,18 +84,22 @@ impl<'w> Analyzer<'w> {
                 }
 
                 let Some((_, slots)) =
-                    Context::new(ast, analysis, document, offset).referenced_slots()
+                    Context::new(ast, analysis, document, offset).referenced_slots_with_exports()
                 else {
                     continue;
                 };
+                let slots = slots.as_slice();
 
                 analysis_list.push(analysis);
 
                 let references = analysis.references();
 
-                locations.extend(
-                    self.locations(analysis, references.find_referring_sites(slots).collect()),
-                );
+                let sites = references
+                    .find_referring_sites(slots)
+                    .filter(|&site| !self.is_generated(analysis, site))
+                    .collect();
+
+                locations.extend(self.locations(analysis, sites));
 
                 let definitions = slots
                     .iter()
@@ -110,6 +114,16 @@ impl<'w> Analyzer<'w> {
         }
 
         Self::sort_locations(locations)
+    }
+
+    /// Whether `site` is code the parser generates, such as the `@name` of an `export` statement's
+    /// `module.exports` assignment; it has an empty span.
+    pub(crate) fn is_generated(self, analysis: &Analysis, site: Site) -> bool {
+        analysis
+            .documents()
+            .get(site.document as usize)
+            .and_then(|file| file.parse(self.workspace().db()).ast())
+            .is_some_and(|ast| ast.span(site.node).is_empty())
     }
 
     fn site_location(self, analysis: &Analysis, site: Site) -> Option<(SourceFile, u32)> {

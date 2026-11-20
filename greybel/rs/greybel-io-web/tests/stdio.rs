@@ -5,8 +5,10 @@ use std::rc::Rc;
 
 use duplex_core::Driver;
 use duplex_test_support::Memory;
-use greybel_io::{DEFAULT_INTERVAL, Echo, Key, NullIo, PrintOptions, Screen, Stdin, Stdout};
-use greybel_io_web::protocol::{Page, ReadKey, ReadLine};
+use greybel_io::{
+    DEFAULT_INTERVAL, Echo, Key, KeyPollResult, NullIo, PrintOptions, Screen, Stdin, Stdout,
+};
+use greybel_io_web::protocol::{Page, PollKey, ReadKey, ReadLine};
 use greybel_io_web::{PageScreen, PageStdin, PageStdout};
 use greybel_test_support::future::ready_output;
 use greybel_test_support::io::{Recorder, line, print};
@@ -98,6 +100,42 @@ fn should_read_keys_through_the_page() {
     let key = ready_output(key).ok();
 
     assert_eq!(key, Some(Key::Up));
+}
+
+#[test]
+fn should_poll_keys_through_the_page() {
+    let (page, program, queue) = Memory::connected_pair::<Page>();
+    let keys = std::cell::RefCell::new(vec![Key::Char('w')]);
+
+    page.handle(move |_: PollKey, response, _next| {
+        response.respond(KeyPollResult {
+            key: keys.borrow_mut().pop(),
+        });
+    });
+
+    let stdin = PageStdin::new(&program, Rc::new(NullIo));
+    let first = stdin.try_read_key("");
+    let second = stdin.try_read_key("");
+
+    queue.deliver();
+
+    assert_eq!(
+        (ready_output(first).ok(), ready_output(second).ok()),
+        (Some(Some(Key::Char('w'))), Some(None))
+    );
+}
+
+#[test]
+fn should_poll_no_key_from_a_page_without_key_polling() {
+    let (page, program, queue) = Memory::connected_pair::<Page>();
+
+    TerminalRecorder::serve(&page);
+
+    let key = PageStdin::new(&program, Rc::new(NullIo)).try_read_key("");
+
+    queue.deliver();
+
+    assert_eq!(ready_output(key).ok(), Some(None));
 }
 
 #[test]

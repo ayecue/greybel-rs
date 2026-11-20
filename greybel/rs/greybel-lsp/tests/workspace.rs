@@ -1,4 +1,4 @@
-//! Tests client-hosted workspace files, includes, imports, and later file creation.
+//! Tests client-hosted workspace files, includes, imports, later file creation, and the file watcher.
 
 use greybel_lsp::types::Request as _;
 use greybel_lsp::{FileSearch, ReadFile};
@@ -114,19 +114,134 @@ fn should_check_a_library_of_a_root_file_inside_it() {
 }
 
 #[test]
-fn should_take_a_created_file_only_once_the_client_lists_it() {
-    let mut client = client_missing_the_library();
+fn should_read_a_created_file_without_searching_the_workspace_again() {
+    let mut client = project();
+
+    client
+        .files
+        .insert(uri("tools/new.src"), "x = 1\n".to_owned());
+    client.requests.clear();
+    client.notify_value(
+        "workspace/didChangeWatchedFiles",
+        json!({ "changes": [{ "uri": uri("tools/new.src"), "type": 1 }] }),
+    );
+
+    assert_eq!(client.requests, [ReadFile::METHOD.as_str()]);
+}
+
+#[test]
+fn should_ignore_created_paths_in_excluded_folders() {
+    let mut client = project();
 
     client.requests.clear();
     client.notify_value(
         "workspace/didChangeWatchedFiles",
-        json!({ "changes": [{ "uri": uri("node_modules/lib.src"), "type": 1 }] }),
+        json!({ "changes": [
+            { "uri": uri("node_modules/lib.src"), "type": 1 },
+            { "uri": uri("node_modules/pkg"), "type": 1 },
+            { "uri": uri(".git/hooks/x.src"), "type": 1 }
+        ] }),
+    );
+
+    assert!(client.requests.is_empty(), "{:?}", client.requests);
+}
+
+#[test]
+fn should_search_a_created_folder_for_its_files() {
+    let mut client = project();
+
+    client
+        .files
+        .insert(uri("tools/moved/a.src"), "x = 1\n".to_owned());
+    client
+        .files
+        .insert(uri("tools/moved/notes.txt"), String::new());
+    client.requests.clear();
+    client.notify_value(
+        "workspace/didChangeWatchedFiles",
+        json!({ "changes": [{ "uri": uri("tools/moved"), "type": 1 }] }),
     );
 
     assert_eq!(
+        client.file_searches.last().map(String::as_str),
+        Some("tools/moved/**/*.{src,gs,ms}")
+    );
+    assert_eq!(
         client.requests,
-        [FileSearch::METHOD.as_str()],
-        "the client lists the workspace's files again, without the excluded one"
+        [FileSearch::METHOD.as_str(), ReadFile::METHOD.as_str()]
+    );
+}
+
+#[test]
+fn should_drop_the_files_of_a_deleted_folder() {
+    let mut client = project();
+
+    client.open("main.src", MAIN);
+    client.files.remove(&uri("lib/greet.src"));
+    client.notify_value(
+        "workspace/didChangeWatchedFiles",
+        json!({ "changes": [{ "uri": uri("lib"), "type": 3 }] }),
+    );
+
+    assert_eq!(
+        client.codes("main.src"),
+        ["missing-import", "unresolved-reference"]
+    );
+}
+
+#[test]
+fn should_register_a_watcher_for_the_file_pattern_and_replace_it_when_it_changes() {
+    let mut client = Client::new(&[]);
+
+    client.watcher_registration = true;
+    client.initialize();
+    client.notify_value(
+        "workspace/didChangeConfiguration",
+        json!({ "settings": { "greybel": { "fileExtensions": "src" } } }),
+    );
+
+    let watcher = json!({
+        "id": "greybel-file-watcher",
+        "method": "workspace/didChangeWatchedFiles",
+    });
+    let registration = |glob: &str| {
+        json!({ "registrations": [{
+            "id": "greybel-file-watcher",
+            "method": "workspace/didChangeWatchedFiles",
+            "registerOptions": { "watchers": [
+                { "globPattern": glob, "kind": 2 },
+                { "globPattern": "**/*", "kind": 5 }
+            ] }
+        }] })
+    };
+
+    assert_eq!(
+        client.registrations,
+        [
+            (
+                "client/registerCapability".to_owned(),
+                registration("**/*.{src,gs,ms}")
+            ),
+            (
+                "client/unregisterCapability".to_owned(),
+                json!({ "unregisterations": [watcher] })
+            ),
+            (
+                "client/registerCapability".to_owned(),
+                registration("**/*.src")
+            ),
+        ]
+    );
+}
+
+#[test]
+fn should_register_no_watcher_without_dynamic_registration() {
+    let client = project();
+
+    assert!(
+        client.registrations.is_empty(),
+        "{:?}",
+        client.registrations
     );
 }
 

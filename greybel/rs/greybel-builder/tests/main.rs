@@ -3,5 +3,6 @@ mod builder;
 mod game;
 #[cfg(feature = "game")]
 mod message_hook;
+mod progress;
 mod support;
 mod ts;

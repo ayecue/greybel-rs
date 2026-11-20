@@ -244,6 +244,17 @@
       ]
     },
     {
+      "name": "BuildProgressRpc",
+      "id": 1105,
+      "fields": [
+        { "name": "buildID", "fieldType": "System.String" },
+        { "name": "state", "fieldType": "System.Int32" },
+        { "name": "done", "fieldType": "System.Int32" },
+        { "name": "total", "fieldType": "System.Int32" },
+        { "name": "location", "fieldType": "System.String" }
+      ]
+    },
+    {
       "name": "DisposedBuildRpc",
       "id": 1110,
       "fields": [

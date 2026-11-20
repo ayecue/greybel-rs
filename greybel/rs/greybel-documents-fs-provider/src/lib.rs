@@ -3,8 +3,9 @@ use std::io;
 use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
-use globset::{GlobBuilder, GlobMatcher};
-use greybel_documents::{AsyncResourceProvider, PathResolution, ResourceProvider, Uri};
+use greybel_documents::{
+    AsyncResourceProvider, FilePattern, PathResolution, ResourceProvider, Uri,
+};
 
 #[derive(Debug, Clone, Default)]
 pub struct FsProvider {
@@ -91,14 +92,13 @@ impl FsProvider {
 
     #[must_use]
     pub fn find(&self, include: &str, exclude: Option<&str>) -> Vec<Uri> {
-        let Some(include) = Self::matcher(include) else {
+        let Some(pattern) = FilePattern::new(include, exclude) else {
             return Vec::new();
         };
-        let exclude = exclude.and_then(Self::matcher);
         let mut files = Vec::new();
 
         for folder in self.resolution.folders().iter().filter_map(Self::path) {
-            Self::walk(&folder, &folder, &include, exclude.as_ref(), &mut files);
+            Self::walk(&folder, &folder, &pattern, &mut files);
         }
 
         files.sort();
@@ -107,40 +107,54 @@ impl FsProvider {
         files
     }
 
-    fn matcher(pattern: &str) -> Option<GlobMatcher> {
-        GlobBuilder::new(pattern)
-            .literal_separator(true)
-            .build()
-            .ok()
-            .map(|glob| glob.compile_matcher())
+    /// Returns the sorted files below `directory`, a folder in one of the resolution's folders, that match
+    /// `include` relative to that folder and not `exclude`; nothing when `directory` isn't a folder.
+    #[must_use]
+    pub fn find_below(&self, directory: &Uri, include: &str, exclude: Option<&str>) -> Vec<Uri> {
+        let (Some(pattern), Some(directory)) =
+            (FilePattern::new(include, exclude), Self::path(directory))
+        else {
+            return Vec::new();
+        };
+        let Some(folder) = self
+            .resolution
+            .folders()
+            .iter()
+            .filter_map(Self::path)
+            .find(|folder| directory.starts_with(folder))
+        else {
+            return Vec::new();
+        };
+        let mut files = Vec::new();
+
+        Self::walk(&folder, &directory, &pattern, &mut files);
+        files.sort();
+
+        files
     }
 
-    fn walk(
-        folder: &Path,
-        directory: &Path,
-        include: &GlobMatcher,
-        exclude: Option<&GlobMatcher>,
-        files: &mut Vec<Uri>,
-    ) {
+    /// Collects the files below `directory` that `pattern` includes. Folders reached through a symbolic link are
+    /// skipped; the entry type comes from the folder listing, so only symbolic links cost another `stat`.
+    fn walk(folder: &Path, directory: &Path, pattern: &FilePattern, files: &mut Vec<Uri>) {
         let Ok(entries) = std::fs::read_dir(directory) else {
             return;
         };
 
         for entry in entries.flatten() {
+            let Ok(kind) = entry.file_type() else {
+                continue;
+            };
             let path = entry.path();
             let Ok(relative) = path.strip_prefix(folder) else {
                 continue;
             };
             let relative = relative.to_string_lossy().replace('\\', "/");
-            let is_excluded = |path: &str| exclude.is_some_and(|exclude| exclude.is_match(path));
 
-            if path.is_dir() {
-                let link = entry.file_type().is_ok_and(|kind| kind.is_symlink());
-
-                if !link && !is_excluded(&relative) && !is_excluded(&format!("{relative}/")) {
-                    Self::walk(folder, &path, include, exclude, files);
+            if kind.is_dir() {
+                if !pattern.excludes_folder(&relative) {
+                    Self::walk(folder, &path, pattern, files);
                 }
-            } else if include.is_match(&relative) && !is_excluded(&relative) {
+            } else if (!kind.is_symlink() || !path.is_dir()) && pattern.includes_file(&relative) {
                 files.push(Self::uri(&path));
             }
         }
