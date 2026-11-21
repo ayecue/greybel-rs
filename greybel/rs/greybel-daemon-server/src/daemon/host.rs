@@ -1,0 +1,85 @@
+use std::rc::Weak;
+
+use duplex_core::{NextMessage, NextNotification, PendingConnection, Responder};
+use scheduler::Scheduler as _;
+
+use super::{Daemon, Platform};
+use crate::protocol::host::{
+    DaemonHost, HostCredentials, HostRefusal, HostRouter, Shutdown, Update, UpdateFailure,
+    UpdateResult,
+};
+
+/// Handles the daemon-host messages of one connection.
+pub(super) struct HostHandler<P: Platform> {
+    daemon: Weak<Daemon<P>>,
+    connection: u64,
+}
+
+impl<P: Platform> HostHandler<P> {
+    pub(super) const fn new(daemon: Weak<Daemon<P>>, connection: u64) -> Self {
+        Self { daemon, connection }
+    }
+}
+
+impl<P: Platform> HostRouter for HostHandler<P> {
+    fn on_connect(
+        &self,
+        credentials: HostCredentials,
+        connection_request: PendingConnection<DaemonHost>,
+    ) {
+        let Some(daemon) = self.daemon.upgrade() else {
+            return;
+        };
+
+        if daemon
+            .platform
+            .connection_policy()
+            .admits(&credentials.token)
+        {
+            connection_request.accept(daemon.updates().describe());
+        } else {
+            connection_request.deny(HostRefusal::InvalidToken);
+        }
+    }
+
+    fn on_update(
+        &self,
+        message: Update,
+        responder: Responder<UpdateResult, UpdateFailure>,
+        _next: NextMessage<Update>,
+    ) {
+        if let Some(daemon) = self.daemon.upgrade() {
+            let version = message.version.map(|version| version.into_owned());
+            let requirement = message
+                .requirement
+                .map(|requirement| requirement.into_owned());
+
+            let connection = self.connection;
+
+            daemon.platform.scheduler().spawn(Box::pin(async move {
+                match daemon
+                    .updates()
+                    .update(version.as_deref(), requirement.as_deref(), message.force)
+                    .await
+                {
+                    Ok(result) => {
+                        let is_replacement = result.is_replacement;
+
+                        responder.respond(result);
+
+                        if is_replacement {
+                            daemon.updates().stop_after_response(connection).await;
+                        }
+                    }
+                    Err(failure) => responder.fail(failure),
+                }
+            }));
+        }
+    }
+
+    fn on_shutdown(&self, _message: Shutdown, _next: NextNotification<Shutdown>) {
+        if let Some(daemon) = self.daemon.upgrade() {
+            daemon.request_shutdown();
+        }
+    }
+}

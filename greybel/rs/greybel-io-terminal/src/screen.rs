@@ -30,10 +30,10 @@ impl<W: Write> TerminalScreen<W> {
         if options.replace {
             match self.cursor.get() {
                 LineCursor::Blank => {}
-                LineCursor::InLine => erase_line(out)?,
+                LineCursor::InLine => Self::erase_line(out)?,
                 LineCursor::BelowLine => {
                     MoveToPreviousLine(1).write_ansi(out)?;
-                    erase_line(out)?;
+                    Self::erase_line(out)?;
                 }
             }
         }
@@ -68,12 +68,13 @@ impl<W: Write> TerminalScreen<W> {
 
         out
     }
-}
 
-fn erase_line(out: &mut String) -> fmt::Result {
-    Clear(ClearType::CurrentLine).write_ansi(out)?;
+    /// Erases the cursor's line and moves the cursor to its start.
+    fn erase_line(out: &mut String) -> fmt::Result {
+        Clear(ClearType::CurrentLine).write_ansi(out)?;
 
-    MoveToColumn(0).write_ansi(out)
+        MoveToColumn(0).write_ansi(out)
+    }
 }
 
 impl Default for TerminalScreen {

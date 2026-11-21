@@ -1,5 +1,7 @@
 /** The parts of greybel-project's `Manifest` the page uses, as `custom/project` returns it. */
 export interface Manifest {
+  /** Relative to the folder of `greybel.json`. */
+  readonly entries: readonly string[];
   readonly extensions: readonly string[];
   readonly strictMode: boolean;
   /** Features not listed are on. */
@@ -25,6 +27,10 @@ export interface BuildSettings {
   readonly disableNamespacesOptimization: boolean;
   readonly excludedNamespaces: readonly string[];
   readonly multilineStrings: 'Replace' | 'Concatenation' | 'Join';
+  readonly outputName: string | null;
+  readonly ingameDirectory: string;
+  readonly autoCompile: boolean;
+  readonly installer: { readonly active: boolean; readonly maxChars: number; readonly allowImport: boolean };
 }
 
 export interface RunSettings {

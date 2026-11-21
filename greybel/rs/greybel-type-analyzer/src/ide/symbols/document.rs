@@ -202,9 +202,7 @@ impl DocumentSymbol {
         })
     }
 
-    /// The symbol of `assignment`, spanning `statement`: a function with its body's symbols, a variable or a
-    /// property.
-    fn assignment(
+    fn assignment_symbol(
         ast: &Ast,
         statement: NodeId,
         assignment: NodeId,
@@ -262,8 +260,7 @@ impl DocumentSymbol {
         })
     }
 
-    /// The symbol of a `type` statement with its members.
-    fn type_statement(ast: &Ast, statement: NodeId, declaration: &TypeStatement) -> Self {
+    fn type_statement_symbol(ast: &Ast, statement: NodeId, declaration: &TypeStatement) -> Self {
         let range = |span| ast.lines().range(span, ColumnSettings::default());
         let children = match &declaration.body {
             TypeBody::Alias(_) => Vec::new(),
@@ -296,13 +293,18 @@ impl DocumentSymbol {
         for &statement in body {
             match ast.kind(statement) {
                 NodeKind::Assignment(_) => {
-                    symbols.extend(Self::assignment(ast, statement, statement, None));
+                    symbols.extend(Self::assignment_symbol(ast, statement, statement, None));
                 }
                 NodeKind::Export(export) => {
-                    symbols.extend(Self::assignment(ast, statement, export.assignment, None));
+                    symbols.extend(Self::assignment_symbol(
+                        ast,
+                        statement,
+                        export.assignment,
+                        None,
+                    ));
                 }
                 NodeKind::Enum(declaration) => {
-                    symbols.extend(Self::assignment(
+                    symbols.extend(Self::assignment_symbol(
                         ast,
                         statement,
                         declaration.assignment,
@@ -310,7 +312,7 @@ impl DocumentSymbol {
                     ));
                 }
                 NodeKind::TypeStatement(declaration) => {
-                    symbols.push(Self::type_statement(ast, statement, declaration));
+                    symbols.push(Self::type_statement_symbol(ast, statement, declaration));
                 }
                 NodeKind::If(statement) => {
                     for &clause in ast.list(statement.clauses) {

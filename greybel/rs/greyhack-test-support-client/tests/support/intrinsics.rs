@@ -4,12 +4,12 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use greybel_interpreter::{InputFuture, InterpreterOptions, Key, Stdin, Stdout};
+use greybel_test_support::editor::io::MarkedStdout;
 use greybel_test_support::future::block_on;
 use greybel_test_support::greyhack::{
     run_in, run_on_host_at, run_on_host_at_async, run_on_host_at_with_loaded_options,
 };
 use greybel_test_support::interpreter::{constant_clock, constant_clock_options};
-use greybel_test_support::io::MarkedStdout;
 use greyhack_behaviour::{AlarmConfig, CompanyAlign, JobRole, NpcSchedule, WorkPerformance};
 use greyhack_test_support_client::protocol::test_support::{MailSnapshot, NetworkSnapshot};
 use greyhack_world::{DatabaseOpen, PlayerOptions, World};

@@ -1,6 +1,6 @@
 //! Game test-support client and player-network fixture setup.
 
-use greybel_test_support::game::Game;
+use greybel_test_support::game::headless::Game;
 use greyhack_test_support_client::protocol::test_support::{
     FixtureNetworkReply, FixtureService, FixtureTarget, FixtureTargetReply, LanNodeKind,
     NetworkSnapshot,

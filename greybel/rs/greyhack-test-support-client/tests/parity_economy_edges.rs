@@ -1,4 +1,4 @@
-use greybel_test_support::game::Game;
+use greybel_test_support::game::headless::Game;
 use greyhack_behaviour::Reward;
 
 use crate::support::game::{setup_player, test_client};

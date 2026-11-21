@@ -1,8 +1,8 @@
 import type { SetupState } from '../messages';
 import { SetupPlan, type BepInExChoice, type HookChoice, type SetupForm } from '../plan';
 import type { StatusReport } from '../tool';
-import { Card, Note, Option, PathLabel } from './controls';
-import type { PageChannel } from './page-channel';
+import { Note, Option, Pane, PathLabel } from './controls';
+import type { SetupChannel } from './setup-channel';
 
 interface ChoiceCardInput {
   report: StatusReport;
@@ -18,13 +18,13 @@ export function BepInExCard({
   onChange,
   platform,
   channel
-}: ChoiceCardInput & { platform: string; channel: PageChannel }) {
+}: ChoiceCardInput & { platform: string; channel: SetupChannel }) {
   const { status } = report;
   const select = (bepinex: BepInExChoice) => onChange({ ...form, bepinex });
   const zip = form.bepinex.kind === 'zip' ? form.bepinex.file : null;
 
   return (
-    <Card title="BepInEx">
+    <Pane title="BepInEx">
       {status.bepinex === null ? null : (
         <Option
           group="bepinex"
@@ -75,7 +75,7 @@ export function BepInExCard({
       {status.bepinex === null ? null : (
         <Note>Installing or removing BepInEx doesn't change its plugins and settings.</Note>
       )}
-    </Card>
+    </Pane>
   );
 }
 
@@ -86,13 +86,13 @@ export function HookCard({
   onChange,
   isPortInUse,
   channel
-}: ChoiceCardInput & { isPortInUse: boolean; channel: PageChannel }) {
+}: ChoiceCardInput & { isPortInUse: boolean; channel: SetupChannel }) {
   const { status } = report;
   const select = (hook: HookChoice) => onChange({ ...form, hook });
   const file = form.hook.kind === 'file' ? form.hook.file : null;
 
   return (
-    <Card title="Message hook">
+    <Pane title="Message hook">
       {status.hook === null ? null : (
         <Option
           group="hook"
@@ -147,7 +147,7 @@ export function HookCard({
         <span class="note">The message hook listens on it; applying also sets greybel.createIngame.port.</span>
       </div>
       {isPortInUse ? <p class="warning">Port {form.port.trim()} is already used on this computer.</p> : null}
-    </Card>
+    </Pane>
   );
 }
 
@@ -162,7 +162,7 @@ export function SteamLibraryCard({
   if (file == null) return null;
 
   return (
-    <Card title="Steam library">
+    <Pane title="Steam library">
       <label class="option">
         <input
           type="checkbox"
@@ -173,7 +173,7 @@ export function SteamLibraryCard({
         Remove the duplicate libsteam_api.dylib
       </label>
       <Note>{file} crashes Grey Hack under BepInEx, because Steam's library is then found twice.</Note>
-    </Card>
+    </Pane>
   );
 }
 

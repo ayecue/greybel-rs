@@ -112,6 +112,7 @@ Protocols may require encryption, authenticated identities, or signed batches. C
 A client sends its core and protocol versions and protocol fingerprint in `Open`. A provider serves its major and older majors reachable through migrations.
 
 - Refuse incompatible majors or fingerprints as `VersionMismatch`, and unsupported minors as `UnsupportedVersion`.
+- A refused client reports the provider's version and majors from the `Refuse` frame, and which side is older, so its user knows whether to update the provider or the client.
 - `Ack` selects the client's major and the older minor, includes its fingerprint, and reports deprecation.
 - Clients reject an `Ack` they cannot speak as `VersionMismatch`.
 - Providers migrate older-major traffic up on receipt and down on send.

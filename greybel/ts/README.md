@@ -48,6 +48,9 @@ cargo test -p <crate>                 # check generated files
 UPDATE_TS=1 cargo test -p <crate>     # rewrite generated files
 ```
 
+From the repository root, `cargo reman generate --since HEAD` rewrites the generated files of every changed crate and
+its dependents, then rebuilds the packages that read them and greybel-vs's `dist/bin`.
+
 For the grammars, use `greyscript-meta` or `miniscript-meta`; see
 [`greyscript-textmate`](greyscript-textmate/README.md) and
 [`miniscript-textmate`](miniscript-textmate/README.md).

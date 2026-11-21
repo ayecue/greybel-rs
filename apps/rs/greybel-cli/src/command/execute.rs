@@ -1,27 +1,23 @@
-use std::cell::RefCell;
 use std::collections::BTreeMap;
-use std::io::{self, BufRead, Write};
+use std::io;
 use std::path::{Path, PathBuf};
 use std::pin::pin;
-use std::rc::Rc;
 use std::sync::Arc;
 
 use clap::{Args, ValueEnum};
 use greybel_documents::Uri;
 use greybel_documents_fs_provider::FsProvider;
-use greybel_io::TextScreen;
 use greybel_project::{Place, Project};
 use greybel_runtime::protocol::{Exit, Launch, LaunchFailure, SourceBreakpoint};
-use greybel_runtime_world::WorldSource;
 use greyhack_terminal_text::LineSplitRule;
 
-use super::block_on;
+use super::CommandRuntime;
 use super::options::{
     MessageHook, ProjectOptions, ScreenshotOptions, Simulation, SourceOptions, VariableOptions,
-    WorldOptions, current_folder,
+    WorldOptions,
 };
-use crate::report::{self, Failure, Report};
-use crate::terminal::{Debugger, RichTextScreen, TerminalHost};
+use crate::report::{Failure, Report};
+use crate::terminal::{Debugger, RichTextScreen, TerminalLine, TerminalRuntime, TerminalSetup};
 
 #[derive(Debug, Args)]
 pub struct ExecuteCommand {
@@ -83,25 +79,27 @@ enum EnvironmentType {
 }
 
 impl ExecuteCommand {
-    pub fn run(self) -> Result<(), Failure> {
-        let (launch, split_rule) = self.launch()?;
+    pub fn run(self, runtime: &CommandRuntime) -> Result<(), Failure> {
+        let (launch, root, split_rule) = self.launch()?;
         let breakpoints = self.breakpoints().map_err(Failure::input)?;
         let capture = self.screenshot.capture();
-        let exit = run(
-            launch,
-            &breakpoints,
-            self.world.source()?,
+        let setup = TerminalSetup {
+            launcher: self.world.launcher()?,
+            world: self.world.runtime_world()?,
+            memory: Arc::default(),
+            root,
             split_rule,
-            capture.clone(),
-        );
+            capture: capture.clone(),
+        };
+        let exit = Self::run_program(runtime, launch, &breakpoints, setup);
 
         self.screenshot.write(capture.as_ref(), split_rule)?;
 
-        report::exit(exit)
+        Failure::of_exit(exit)
     }
 
-    /// The launch and how its output splits long lines.
-    fn launch(&self) -> Result<(Launch<'static>, LineSplitRule), Failure> {
+    /// The launch, its project folder, and how its output splits long lines.
+    fn launch(&self) -> Result<(Launch<'static>, Uri, LineSplitRule), Failure> {
         let (mut project, entry) = self.entry()?;
         let manifest = &mut project.manifest;
 
@@ -113,7 +111,9 @@ impl ExecuteCommand {
         }
 
         if self.interactive {
-            manifest.run.params = read_params().map_err(Failure::input)?;
+            manifest.run.params = TerminalLine::new("Params: ")
+                .read_words()
+                .map_err(|error| Failure::input(ParameterError::Read(error)))?;
         } else if let Some(params) = &self.params {
             manifest.run.params.clone_from(params);
         }
@@ -135,8 +135,15 @@ impl ExecuteCommand {
             self.debug || !self.breakpoints.is_empty(),
         );
 
+        let root = project.root.clone().unwrap_or_else(|| {
+            FsProvider::path(&entry)
+                .and_then(|path| path.parent().map(FsProvider::uri))
+                .unwrap_or_else(|| entry.clone())
+        });
+
         Ok((
             launch,
+            root,
             RichTextScreen::split_rule_of(project.manifest.run.line_limits.as_ref()),
         ))
     }
@@ -145,7 +152,10 @@ impl ExecuteCommand {
     fn entry(&self) -> Result<(Project, Uri), Failure> {
         let Some(filepath) = &self.filepath else {
             let project = self.project.current_project()?;
-            let entry = project.entries(&current_folder()).into_iter().next();
+            let entry = project
+                .entries(&FsProvider::current_folder())
+                .into_iter()
+                .next();
 
             return entry.map(|entry| (project, entry)).ok_or_else(|| {
                 Failure::input("Name the file to run, or the entries of greybel.json.")
@@ -189,33 +199,37 @@ impl ExecuteCommand {
 
         Ok(breakpoints)
     }
-}
 
-fn run(
-    launch: Launch<'static>,
-    breakpoints: &BTreeMap<String, Vec<SourceBreakpoint>>,
-    world: WorldSource,
-    split_rule: LineSplitRule,
-    capture: Option<Rc<RefCell<TextScreen>>>,
-) -> Result<Exit, LaunchFailure> {
-    block_on(async move {
-        let (controller, mut stops) =
-            TerminalHost::start(Arc::default(), world, split_rule, capture);
+    /// Runs `launch` on `command_runtime` in the runtime of `setup` with `breakpoints`, serving the debugger at each
+    /// stop.
+    fn run_program(
+        command_runtime: &CommandRuntime,
+        launch: Launch<'static>,
+        breakpoints: &BTreeMap<String, Vec<SourceBreakpoint>>,
+        setup: TerminalSetup,
+    ) -> Result<Exit, LaunchFailure> {
+        command_runtime.block_on(async move {
+            let (runtime, mut stops) = TerminalRuntime::start(setup, &launch.environment)
+                .await
+                .map_err(|error| LaunchFailure::Unreachable {
+                    message: error.to_string(),
+                })?;
 
-        for (uri, breakpoints) in breakpoints {
-            controller.set_breakpoints(uri, breakpoints);
-        }
-
-        let debugger = Debugger::new(&controller);
-        let mut exit = pin!(controller.launch(launch));
-
-        loop {
-            tokio::select! {
-                exit = &mut exit => return exit,
-                Some(notice) = stops.recv() => debugger.serve(&notice).await,
+            for (uri, breakpoints) in breakpoints {
+                runtime.set_breakpoints(uri, breakpoints).await;
             }
-        }
-    })
+
+            let debugger = Debugger::new(&runtime);
+            let mut exit = pin!(runtime.launch(&launch));
+
+            loop {
+                tokio::select! {
+                    exit = &mut exit => return exit,
+                    Some(notice) = stops.recv() => debugger.serve(&notice).await,
+                }
+            }
+        })
+    }
 }
 
 /// Invalid breakpoint option error.
@@ -230,19 +244,4 @@ enum BreakpointError {
 enum ParameterError {
     #[error("{0}")]
     Read(#[source] io::Error),
-}
-
-/// Read one terminal line and split it into whitespace-separated program parameters.
-fn read_params() -> Result<Vec<String>, ParameterError> {
-    print!("Params: ");
-
-    let _ = io::stdout().flush();
-    let mut line = String::new();
-
-    io::stdin()
-        .lock()
-        .read_line(&mut line)
-        .map_err(ParameterError::Read)?;
-
-    Ok(line.split_whitespace().map(ToOwned::to_owned).collect())
 }

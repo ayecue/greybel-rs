@@ -1,6 +1,6 @@
 //! Debug libraries: their challenges, patches and lockouts.
 
-use greybel_test_support::game::Game;
+use greybel_test_support::game::headless::Game;
 use greyhack_behaviour::{SECONDS_PER_DAY, add_month, add_months, date_parts, parse_date};
 
 use crate::support::game::{

@@ -1,18 +1,18 @@
-//! Serves one builder protocol session on stdin/stdout. Exits on protocol closure or stdin EOF.
+//! The `greybel-builder` program: serves one builder protocol session on stdin/stdout, as a task of the daemon or for
+//! one editor. Ends on protocol closure, stdin EOF, or when the daemon stops it.
 
-use duplex_driver_stdio::StreamDriver;
-use greybel_builder::Builder;
-use tokio::task::LocalSet;
+use std::process::ExitCode;
 
-fn main() {
-    let runtime = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()
-        .expect("Tokio's runtime builds");
+use clap::Parser;
+use greybel_builder::BuilderProgram;
 
-    LocalSet::new().block_on(&runtime, async {
-        let transport = StreamDriver::stdio();
+#[derive(Parser)]
+#[command(name = "greybel-builder")]
+struct GreybelBuilder {
+    #[command(flatten)]
+    program: BuilderProgram,
+}
 
-        Builder::new(&transport).serve().await;
-    });
+fn main() -> ExitCode {
+    GreybelBuilder::parse().program.run()
 }

@@ -14,7 +14,14 @@ doctest = false
 [dependencies]
 greybel-io.workspace = true
 duplex-core.workspace = true
-duplex-driver-web.workspace = true
+duplex-driver-web = { workspace = true, optional = true }
+
+[features]
+default = ["program"]
+# The io protocol's types and channels only, for the pages that show a program's terminal.
+protocol = []
+# The program side: stdout and stdin that reach the page over the protocol.
+program = ["protocol", "dep:duplex-driver-web"]
 
 [dev-dependencies]
 duplex-test-support.workspace = true

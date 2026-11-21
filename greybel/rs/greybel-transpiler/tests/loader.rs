@@ -2,7 +2,7 @@
 
 use greybel_documents::ModuleGraph;
 use greybel_documents_fs_provider::FsProvider;
-use greybel_test_support::documents::{CallRecorder, graph_outline};
+use greybel_test_support::editor::documents::{CallRecorder, graph_outline};
 use greybel_test_support::future::block_on;
 use greybel_transpiler::TranspileOptions;
 

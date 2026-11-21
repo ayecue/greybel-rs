@@ -2,7 +2,7 @@
 //! own computer rebooting (`GreyInterpreter.exitBashReboot`), as `MainClass` handles it with
 //! `HelperScript.CloseRemotePrograms`. The game's terminals and the simulated network's are compared by output and logs.
 
-use greybel_test_support::game::Game;
+use greybel_test_support::game::headless::Game;
 
 use crate::support::game::{join_fixture, setup_player, ssh_network, test_client};
 use crate::support::parity_logs::{compare_typed_logs, connect};

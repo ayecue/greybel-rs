@@ -49,6 +49,12 @@ impl<D: Driver> Transport<D> {
         WeakTransport(Rc::downgrade(&self.0))
     }
 
+    /// Whether the transport has a channel with id `channel` in which its side has `role`.
+    #[must_use]
+    pub fn has_channel(&self, channel: u32, role: crate::definition::Role) -> bool {
+        self.0.has_endpoint(channel, role)
+    }
+
     /// Closes every channel with `reason` and does not notify the remote peer.
     pub fn close_all(&self, reason: ErrorCode) {
         for endpoint in self.0.endpoints() {

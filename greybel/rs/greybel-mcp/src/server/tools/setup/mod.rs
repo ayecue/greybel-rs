@@ -11,7 +11,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 
 use crate::server::Server;
-use crate::server::request::into_tool_contents;
+use crate::server::request::{OptionalText, into_tool_contents};
 
 #[derive(Debug, thiserror::Error)]
 enum SetupToolError {
@@ -32,6 +32,7 @@ into_tool_contents!(SetupToolError);
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct SetupStatusRequest {
     /// Grey Hack's folder; defaults to GREY_HACK_PATH, then the Steam libraries.
+    #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub game: Option<String>,
 }
 
@@ -55,6 +56,8 @@ pub enum SetupAction {
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct GameSetupRequest {
+    /// The change to make: `install_bepinex`, `remove_bepinex`, `install_hook`, `remove_hook`, `set_port` or
+    /// `remove_duplicate_steam_api`.
     pub action: SetupAction,
     /// BepInEx version: 5 (stable, recommended) or 6 (beta). Needed by `install_bepinex`; `install_hook` defaults to
     /// the installed one.
@@ -62,6 +65,7 @@ pub struct GameSetupRequest {
     /// Port for `set_port`, from 1 to 65535; the hook's default is 7777.
     pub port: Option<u16>,
     /// Grey Hack's folder; defaults to GREY_HACK_PATH, then the Steam libraries.
+    #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub game: Option<String>,
 }
 

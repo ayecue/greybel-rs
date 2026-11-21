@@ -773,7 +773,7 @@ fn should_find_the_member_accesses_of_importing_files_from_an_export() {
     let workspace = crate::support::documents::exported_module();
     let analyzer = Analyzer::new(&workspace);
 
-    let places = |path: &str, position: Position| -> Vec<(String, u32, u32)> {
+    let references_at = |path: &str, position: Position| -> Vec<(String, u32, u32)> {
         analyzer
             .references(&uri(path), position)
             .into_iter()
@@ -792,7 +792,7 @@ fn should_find_the_member_accesses_of_importing_files_from_an_export() {
             })
             .collect()
     };
-    let expected = [
+    let sites = [
         ("game.src".to_owned(), 1, 8),
         ("game.src".to_owned(), 5, 3),
         ("main.src".to_owned(), 3, 8),
@@ -801,9 +801,9 @@ fn should_find_the_member_accesses_of_importing_files_from_an_export() {
 
     assert_eq!(
         (
-            places("/game.src", Position::new(1, 8)),
-            places("/main.src", Position::new(5, 6))
+            references_at("/game.src", Position::new(1, 8)),
+            references_at("/main.src", Position::new(5, 6))
         ),
-        (expected.to_vec(), expected.to_vec())
+        (sites.to_vec(), sites.to_vec())
     );
 }

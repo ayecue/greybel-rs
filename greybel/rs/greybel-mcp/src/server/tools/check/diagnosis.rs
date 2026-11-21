@@ -4,7 +4,7 @@ use greybel_documents::{PathResolution, Uri, Workspace};
 use greybel_documents_fs_provider::FsProvider;
 use greybel_type_analyzer::{Analyzer, Database, Diagnostic, DiagnosticOptions, Dialect, Severity};
 
-use crate::server::request::{Location, RequestError, RequestProject, Source};
+use crate::server::request::{Location, RequestError, RequestProject, SourceDocument};
 
 /// A source's workspace and the files checked: the entry first, then its imports sorted by URI.
 pub struct Diagnosis {
@@ -21,7 +21,7 @@ pub struct Problem {
 
 impl Diagnosis {
     /// Loads `source` and all imported files.
-    pub fn new(source: Source) -> Result<Self, RequestError> {
+    pub fn new(source: SourceDocument) -> Result<Self, RequestError> {
         let (entry, memory) = source.documents();
         let project = RequestProject::open(&entry, None)?;
         let provider = FsProvider::new(PathResolution::new(project.manifest.extensions.clone()))

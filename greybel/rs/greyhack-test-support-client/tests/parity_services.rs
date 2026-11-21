@@ -1,6 +1,6 @@
 //! Service installation and configuration failures.
 
-use greybel_test_support::game::Game;
+use greybel_test_support::game::headless::Game;
 use greyhack_behaviour::{LibraryKind, Reward};
 
 use crate::support::game::{

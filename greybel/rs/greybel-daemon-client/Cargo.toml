@@ -1,0 +1,37 @@
+[package]
+name = "greybel-daemon-client"
+description = "Client of the Greybel daemon: connects to it or starts it, starts and controls programs as its tasks, and reports for a program the daemon supervises"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+autotests = false
+
+[lib]
+doctest = false
+
+[dependencies]
+duplex-core.workspace = true
+futures-channel.workspace = true
+greybel-daemon-server = { workspace = true, features = ["protocol"] }
+
+js-sys = { workspace = true, optional = true }
+wasm-bindgen = { workspace = true, optional = true }
+web-sys = { workspace = true, optional = true, features = ["EventTarget", "MessageEvent"] }
+
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+duplex-driver-stdio.workspace = true
+greybel-daemon-server = { workspace = true, features = ["launch"] }
+thiserror.workspace = true
+tokio = { workspace = true, features = ["rt", "net", "process", "io-util", "time"] }
+
+[dev-dependencies]
+duplex-test-support.workspace = true
+
+[features]
+# `WorkerParameterTable` and `TaskReporter::from_parameters`, for programs that run as web workers.
+web = ["dep:js-sys", "dep:wasm-bindgen", "dep:web-sys"]
+
+[lints]
+workspace = true

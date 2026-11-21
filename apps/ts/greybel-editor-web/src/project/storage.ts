@@ -58,8 +58,29 @@ export class ProjectStorage {
     return ProjectContent.decode(text, this.#paths);
   }
 
+  /** A project too large for local storage isn't stored; a local folder's project is also in `FolderStore`. */
   store(content: ProjectContent): void {
-    this.#storage.setItem(STORAGE_KEY, content.encode());
+    try {
+      this.#storage.setItem(STORAGE_KEY, content.encode());
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'QuotaExceededError')) throw error;
+      console.warn('greybel-editor-web: the project is too large for local storage');
+    }
+  }
+
+  /** Whether the page's link carries a project, which then replaces the stored one. */
+  get isLinked(): boolean {
+    const parameters = new URLSearchParams(this.#location.search);
+
+    return parameters.has(CODE_PARAMETER) || parameters.has(ID_PARAMETER);
+  }
+
+  /** Removes the project of the page's link from the URL, so a reload shows the stored project. */
+  unlink(): void {
+    const url = new URL(this.#location.href);
+
+    url.search = '';
+    history.replaceState(null, '', url);
   }
 
   /** greybel-js link format: Base64 of the URI-encoded text. */

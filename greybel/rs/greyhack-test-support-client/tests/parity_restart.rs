@@ -1,7 +1,7 @@
 //! Restarting the player's computer (`ComputerIntrinsics.reboot`, the game's client starting it again): the saved
 //! Wi-Fi network it connects to again, and the safe-mode terminal.
 
-use greybel_test_support::game::Game;
+use greybel_test_support::game::headless::Game;
 use greyhack_behaviour::SAFE_MODE_TERMINAL;
 
 use crate::support::game::{join_fixture, router_ssh_network, setup_player, test_client};

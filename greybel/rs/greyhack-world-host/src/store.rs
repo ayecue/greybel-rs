@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use greybel_data_manager::DataManager;
 use greyhack_world::{DatabaseOpen, PlayerOptions, World};
 use greyhack_world_core::{Database, WorldError};
 use greyhack_world_operations::WorldServer;
@@ -134,21 +135,9 @@ impl WorldStore {
         Self { folder }
     }
 
-    /// `greybel/worlds` in the user's data folder: Application Support on macOS, `%APPDATA%` on Windows, and
-    /// `$XDG_DATA_HOME` or `~/.local/share` elsewhere.
+    /// The worlds folder of the user's data folder.
     pub(crate) fn default_folder() -> Option<PathBuf> {
-        let home = || std::env::var_os("HOME").map(PathBuf::from);
-        let data = if cfg!(target_os = "macos") {
-            home().map(|home| home.join("Library/Application Support"))
-        } else if cfg!(windows) {
-            std::env::var_os("APPDATA").map(PathBuf::from)
-        } else {
-            std::env::var_os("XDG_DATA_HOME")
-                .map(PathBuf::from)
-                .or_else(|| home().map(|home| home.join(".local/share")))
-        };
-
-        data.map(|data| data.join("greybel").join("worlds"))
+        DataManager::user().map(|manager| manager.worlds_folder())
     }
 
     /// Opens the saved world of `seed`, generating and saving it when the folder has none. A world whose layout this

@@ -1,5 +1,5 @@
 use duplex_cs::Module;
-use greybel_test_support::protocols::{csharp, major};
+use greybel_test_support::definition::protocols::{csharp, major};
 
 #[test]
 fn should_generate_the_test_support_protocol_for_the_plugin() {

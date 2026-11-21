@@ -102,7 +102,17 @@ impl<D: Driver> HostProvider<D> {
 }
 
 impl<D: Driver> AsyncResourceProvider for HostProvider<D> {
+    /// Resolves relative paths, including paths from evaluated code, against the base folder because editor documents
+    /// have no current folder. URIs and absolute paths are returned unchanged.
     async fn resolve(&self, target: &str) -> io::Result<Uri> {
+        if let Some(folder) = self.resolution.folders().first()
+            && !target.contains(':')
+            && !target.starts_with('/')
+            && let Ok(uri) = folder.join_path(&[target])
+        {
+            return Ok(uri);
+        }
+
         Uri::from_path_or_uri(target)
             .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error))
     }

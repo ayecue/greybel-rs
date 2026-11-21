@@ -14,7 +14,7 @@ import { LineLimits, Render, RichText, type TerminalChannel } from 'greyhack-ter
 import { type Disposable, EventEmitter } from 'vscode';
 
 import PseudoTerminal from '../debug/pseudo-terminal';
-import type { PreviewOutput } from '../preview';
+import type { PreviewOutput } from '../preview/source-list';
 import type { TerminalLineLimits } from '../project';
 import { toKey, toKeys } from './terminal-keys';
 

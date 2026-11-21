@@ -35,7 +35,7 @@ fn should_skip_releases() {
         KeyModifiers::NONE,
         KeyEventKind::Release,
     );
-    let pressed = press(release);
+    let pressed = Press::of_event(release);
 
     assert!(pressed.is_none());
 }
@@ -47,7 +47,7 @@ fn should_interrupt_on_ctrl_c() {
         KeyModifiers::CONTROL,
         KeyEventKind::Press,
     );
-    let pressed = press(ctrl_c);
+    let pressed = Press::of_event(ctrl_c);
 
     assert!(matches!(pressed, Some(Press::Interrupt)));
 }

@@ -10,7 +10,7 @@ use greybel_interpreter::{
 
 use super::test_api::interpreter_for_code;
 use super::{run_to_end, runtime_error};
-use crate::io::PrintLog;
+use crate::editor::io::PrintLog;
 
 /// Appends the rendered argument to the host [`PrintLog`], if available.
 #[native]

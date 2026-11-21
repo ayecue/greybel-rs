@@ -13,33 +13,63 @@ doctest = false
 
 [dependencies]
 duplex-core.workspace = true
-greybel-bundler.workspace = true
-greybel-core.workspace = true
-greybel-documents.workspace = true
-greybel-documents-host-provider.workspace = true
-greybel-transpiler.workspace = true
-fastrand.workspace = true
-futures-util.workspace = true
-thiserror.workspace = true
-tokio = { workspace = true, features = ["sync"] }
+greybel-source-map = { workspace = true, features = ["serde"] }
+serde.workspace = true
+serde_json.workspace = true
+greybel-bundler = { workspace = true, optional = true }
+greybel-core = { workspace = true, optional = true }
+greybel-documents = { workspace = true, optional = true }
+greybel-documents-host-provider = { workspace = true, optional = true, features = ["program"] }
+greybel-transpiler = { workspace = true, optional = true }
+fastrand = { workspace = true, optional = true }
+futures-util = { workspace = true, optional = true }
+thiserror = { workspace = true, optional = true }
+tokio = { workspace = true, optional = true, features = ["sync"] }
 greyhack-message-hook-client = { workspace = true, optional = true }
 
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+clap = { workspace = true, optional = true }
+duplex-driver-stdio = { workspace = true, optional = true }
+greybel-daemon-client = { workspace = true, optional = true }
+tokio = { workspace = true, optional = true, features = ["sync", "rt", "macros"] }
+
 [features]
+default = ["program"]
+# The builder protocol's types and channels, and the source-map index of a build's output folder, for the editors
+# that request builds.
+protocol = []
+# The builder that serves the protocol.
+program = [
+    "protocol",
+    "dep:greybel-bundler",
+    "dep:greybel-core",
+    "dep:greybel-documents",
+    "dep:greybel-documents-host-provider",
+    "dep:greybel-transpiler",
+    "dep:fastrand",
+    "dep:futures-util",
+    "dep:thiserror",
+    "dep:tokio",
+    "dep:clap",
+    "dep:duplex-driver-stdio",
+    "dep:greybel-daemon-client",
+]
 # Enables build and import deployment through Grey Hack's message-hook plugin on native targets.
-game = ["dep:greyhack-message-hook-client"]
+game = ["program", "dep:greyhack-message-hook-client"]
 # Runs integration tests against headless Grey Hack via greybel/dotnet/greyhack-test-support. Requires
 # GREY_HACK_PATH, the .NET SDK, and a logged-in Steam session. Kept separate so other crates can enable `game`
 # without enabling these tests.
 game-tests = ["game"]
 
 [dev-dependencies]
+greybel-daemon-client.workspace = true
 duplex-driver-stdio.workspace = true
 duplex-test-support = { workspace = true, features = ["tokio"] }
 duplex-ts.workspace = true
-greybel-io-web.workspace = true
+greybel-io-web = { workspace = true, features = ["program"] }
 greybel-runtime = { workspace = true, features = ["game"] }
 greybel-test-support = { workspace = true, features = ["file-editor", "game", "message-hook", "terminal"] }
-tokio = { workspace = true, features = ["rt", "time"] }
+tokio = { workspace = true, features = ["rt", "time", "macros"] }
 
 [[test]]
 name = "main"

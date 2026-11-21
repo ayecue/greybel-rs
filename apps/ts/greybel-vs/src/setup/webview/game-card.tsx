@@ -1,23 +1,23 @@
 import type { SetupState } from '../messages';
 import { SetupPlan } from '../plan';
-import { Card, PathLabel } from './controls';
-import type { PageChannel } from './page-channel';
+import { Icon, IconButton, Pane, PathLabel } from './controls';
+import type { SetupChannel } from './setup-channel';
 
-export function GameCard({ state, channel }: { state: SetupState; channel: PageChannel }) {
+export function GameCard({ state, channel }: { state: SetupState; channel: SetupChannel }) {
   const status = state.report?.status;
-  const controls = (
+  const actions = (
     <>
-      <button class="secondary" onClick={() => channel.post({ type: 'locate' })}>
-        Search again
-      </button>
-      <button class="secondary" onClick={() => channel.post({ type: 'chooseFolder' })}>
-        Choose folder…
-      </button>
+      <IconButton icon="search" label="Search for Grey Hack again" onClick={() => channel.post({ type: 'locate' })} />
+      <IconButton
+        icon="folder-opened"
+        label="Choose the game's folder…"
+        onClick={() => channel.post({ type: 'chooseFolder' })}
+      />
     </>
   );
 
   return (
-    <Card title="Game" controls={controls}>
+    <Pane title="Game" actions={actions}>
       <dl class="status">
         <dt>Folder</dt>
         <dd>{status === undefined ? 'Not found' : <PathLabel path={status.folder} />}</dd>
@@ -42,7 +42,8 @@ export function GameCard({ state, channel }: { state: SetupState; channel: PageC
       </dl>
       {state.locateFailure === null ? null : <p class="failure">{state.locateFailure}</p>}
       {state.report === null ? null : (
-        <p class={status?.readiness.kind === 'ready' ? 'readiness success' : 'readiness warning'}>
+        <p class="readiness">
+          {status?.readiness.kind === 'ready' ? <Icon name="pass-filled" /> : <Icon name="warning" />}
           {state.report.readinessText}
         </p>
       )}
@@ -51,15 +52,14 @@ export function GameCard({ state, channel }: { state: SetupState; channel: PageC
           <p>Start the game from Steam with this launch option (Properties, Launch Options):</p>
           <div class="launch-option">
             <code>{status.launchOption}</code>
-            <button
-              class="secondary small"
+            <IconButton
+              icon="copy"
+              label="Copy the launch option"
               onClick={() => channel.post({ type: 'copy', text: status.launchOption ?? '' })}
-            >
-              Copy
-            </button>
+            />
           </div>
         </>
       )}
-    </Card>
+    </Pane>
   );
 }

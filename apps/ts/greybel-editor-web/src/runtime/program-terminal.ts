@@ -1,11 +1,12 @@
 import type { SourceLocation, StopNotice } from 'greybel-runtime';
 
+import type { PageDaemon } from '../daemon.js';
 import type { PathResolver } from '../project/paths.js';
 import { DebugState } from './debug-state.js';
 import type { WasmLoader } from '../wasm.js';
 import { RuntimeSession } from './session.js';
 import { Terminal } from './terminal.js';
-import type { WorldWorker } from './world.js';
+import type { WorldService } from './world.js';
 
 export type ProgramState = 'idle' | 'running' | 'stopped';
 
@@ -41,20 +42,21 @@ export class ProgramTerminal {
 
   #session: RuntimeSession;
   readonly #listener: ProgramTerminalListener;
-  readonly #wasm: WasmLoader;
+  readonly #daemon: PageDaemon;
   readonly #paths: PathResolver;
 
   /** Throws when the canvas cannot be drawn. */
   constructor(
     name: string,
-    world: WorldWorker,
+    world: WorldService,
     listener: ProgramTerminalListener,
     wasm: WasmLoader,
+    daemon: PageDaemon,
     paths: PathResolver
   ) {
     this.name = name;
     this.#listener = listener;
-    this.#wasm = wasm;
+    this.#daemon = daemon;
     this.#paths = paths;
     this.canvas = document.createElement('canvas');
     this.canvas.className = 'terminal';
@@ -74,7 +76,7 @@ export class ProgramTerminal {
     return this.#session;
   }
 
-  reconnect(world: WorldWorker): void {
+  reconnect(world: WorldService): void {
     this.terminal.cancelRead();
     this.#session.close();
     this.#session = this.#open(world);
@@ -109,7 +111,7 @@ export class ProgramTerminal {
     this.canvas.remove();
   }
 
-  #open(world: WorldWorker): RuntimeSession {
+  #open(world: WorldService): RuntimeSession {
     const session: RuntimeSession = new RuntimeSession(
       this.terminal,
       {
@@ -121,8 +123,8 @@ export class ProgramTerminal {
           this.debug.addEntry('log', `${at}${message.text}`);
         }
       },
-      world.open(),
-      this.#wasm,
+      world,
+      this.#daemon,
       this.#paths
     );
 

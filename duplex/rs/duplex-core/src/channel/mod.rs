@@ -20,7 +20,7 @@ pub use close::CloseFuture;
 pub(crate) use connection::VersionTable;
 pub use connection::{
     ConnectionActive, ConnectionEnd, ConnectionFailure, ConnectionInit, ConnectionState, Health,
-    PendingConnection,
+    PendingConnection, VersionConflict, VersionRefusal, VersionSubject,
 };
 pub use exchange::{
     IncomingExchange, IncomingStream, ItemWriter, OutgoingExchange, PendingResponse, Responder,

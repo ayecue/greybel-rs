@@ -3,10 +3,10 @@
 use std::rc::Rc;
 
 use greybel_interpreter::{DebugControl, InterpreterOptions, RunResult};
+use greybel_test_support::editor::io::PrintLog;
 use greybel_test_support::future::block_on;
 use greybel_test_support::interpreter::CodeInterpreter;
 use greybel_test_support::interpreter::test_api::interpreter_with;
-use greybel_test_support::io::PrintLog;
 
 pub const PROGRAM: &str =
     "f = function(x)\n  y = x * 2\n  return y\nend function\na = 1\nb = f(a)\nprint b\nprint a + b";

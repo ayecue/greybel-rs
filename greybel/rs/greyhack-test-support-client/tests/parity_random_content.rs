@@ -5,7 +5,7 @@
 //! its permissions and size, how a chat log or document is written, how many a computer holds, and which
 //! computers hold none.
 
-use greybel_test_support::game::Game;
+use greybel_test_support::game::headless::Game;
 
 use crate::support::game::{empty_network, join_fixture, setup_player, test_client};
 use crate::support::parity_random_content::{game_computers, simulated_computers};

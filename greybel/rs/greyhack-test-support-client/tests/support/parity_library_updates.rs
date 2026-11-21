@@ -1,6 +1,6 @@
 //! Helpers of the library update parity tests.
 
-use greybel_test_support::game::Game;
+use greybel_test_support::game::headless::Game;
 use greyhack_test_support_client::protocol::test_support::NetworkSnapshot;
 use greyhack_test_support_client::{GuildSetup, TestClient};
 

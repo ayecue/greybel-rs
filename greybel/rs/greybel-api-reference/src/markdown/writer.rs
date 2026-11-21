@@ -1,0 +1,207 @@
+use std::fmt::Write as _;
+
+use crate::protocol::{
+    Argument, Block, Link, Member, MemberKind, Section, Span, Style, TableCell, Token, TypeText,
+};
+
+impl Section {
+    /// Serializes a section's name, base type, description, example, and members as Markdown, fencing examples with
+    /// `language`.
+    #[must_use]
+    pub fn markdown(&self, language: &str) -> String {
+        MarkdownWriter::new(language).section(self)
+    }
+}
+
+impl Member {
+    /// Formats a member function or value signature, for example
+    /// `replace(pattern: string, newValue: string = ""): string`.
+    #[must_use]
+    pub fn signature(&self) -> String {
+        match &self.kind {
+            MemberKind::Function {
+                arguments, returns, ..
+            } => {
+                let arguments = arguments
+                    .iter()
+                    .map(Argument::text)
+                    .collect::<Vec<_>>()
+                    .join(", ");
+
+                format!(
+                    "{}({arguments}): {}",
+                    self.name,
+                    TypeText::union_text(returns)
+                )
+            }
+            MemberKind::Value { r#type } => format!("{}: {}", self.name, r#type.to_text()),
+        }
+    }
+
+    /// Serializes `owner`'s member as Markdown with its signature, known return values, tags, description, and example,
+    /// using `language` for the example fence.
+    #[must_use]
+    pub fn markdown(&self, owner: &str, language: &str) -> String {
+        MarkdownWriter::new(language).member(owner, self)
+    }
+}
+
+impl Argument {
+    fn text(&self) -> String {
+        let mut text = self.name.clone();
+
+        if self.optional && self.default.is_none() {
+            text.push('?');
+        }
+
+        if !self.types.is_empty() {
+            let _ = write!(text, ": {}", TypeText::union_text(&self.types));
+        }
+
+        if let Some(default) = &self.default {
+            let _ = write!(text, " = {}", default.to_text());
+        }
+
+        text
+    }
+}
+
+/// Writes sections and members as Markdown, fencing GreyScript examples with `language`.
+struct MarkdownWriter<'a> {
+    text: String,
+    language: &'a str,
+}
+
+impl<'a> MarkdownWriter<'a> {
+    const fn new(language: &'a str) -> Self {
+        Self {
+            text: String::new(),
+            language,
+        }
+    }
+
+    fn section(mut self, section: &Section) -> String {
+        let _ = writeln!(self.text, "# {}", section.name);
+
+        if let Some(extends) = &section.extends {
+            let _ = writeln!(self.text, "\nExtends `{extends}`.");
+        }
+
+        self.description(&section.description, &section.example);
+
+        for member in &section.members {
+            self.text.push('\n');
+            self.text
+                .push_str(&member.markdown(&section.name, self.language));
+        }
+
+        self.text
+    }
+
+    fn member(mut self, owner: &str, member: &Member) -> String {
+        let _ = writeln!(self.text, "## `{owner}.{}`", member.signature());
+
+        if let MemberKind::Function {
+            return_variations, ..
+        } = &member.kind
+            && !return_variations.is_empty()
+        {
+            let variations = return_variations
+                .iter()
+                .map(|literal| format!("`{}`", literal.to_text()))
+                .collect::<Vec<_>>()
+                .join(", ");
+
+            let _ = writeln!(self.text, "\nKnown return values: {variations}.");
+        }
+
+        if !member.tags.is_empty() {
+            let _ = writeln!(self.text, "\nTags: {}.", member.tags.join(", "));
+        }
+
+        self.description(&member.description, &member.example);
+
+        self.text
+    }
+
+    /// Appends description blocks, then the example in a fence of `language`.
+    fn description(&mut self, description: &[Block], example: &[Token]) {
+        for block in description {
+            self.text.push('\n');
+            self.block(block);
+        }
+
+        if !example.is_empty() {
+            let _ = writeln!(
+                self.text,
+                "\n```{}\n{}\n```",
+                self.language,
+                Self::code(example)
+            );
+        }
+    }
+
+    fn block(&mut self, block: &Block) {
+        match block {
+            Block::Paragraph { spans } => {
+                let _ = writeln!(self.text, "{}", Self::spans(spans));
+            }
+            Block::List { items } => {
+                for item in items {
+                    let _ = writeln!(self.text, "- {}", Self::spans(&item.spans));
+                }
+            }
+            Block::Heading { level, spans } => {
+                let marks = "#".repeat(usize::from(*level));
+
+                let _ = writeln!(self.text, "{marks} {}", Self::spans(spans));
+            }
+            Block::Table { head, rows } => {
+                let _ = writeln!(self.text, "{}", Self::table_row(head));
+                let _ = writeln!(self.text, "|{}", " --- |".repeat(head.len()));
+
+                for row in rows {
+                    let _ = writeln!(self.text, "{}", Self::table_row(&row.cells));
+                }
+            }
+            Block::Code { tokens, language } => {
+                let fence = language.as_deref().unwrap_or(self.language);
+
+                let _ = writeln!(self.text, "```{fence}\n{}\n```", Self::code(tokens));
+            }
+        }
+    }
+
+    /// A Markdown table row of `cells`, with pipes escaped.
+    fn table_row(cells: &[TableCell]) -> String {
+        cells.iter().fold("|".to_owned(), |mut text, cell| {
+            let _ = write!(text, " {} |", Self::spans(&cell.spans).replace('|', "\\|"));
+
+            text
+        })
+    }
+
+    fn code(tokens: &[Token]) -> String {
+        let code: String = tokens.iter().map(|token| token.text.as_str()).collect();
+
+        code.trim_end().to_owned()
+    }
+
+    fn spans(spans: &[Span]) -> String {
+        spans.iter().map(Self::span).collect()
+    }
+
+    fn span(span: &Span) -> String {
+        let text = match span.style {
+            Style::Plain => span.text.clone(),
+            Style::Emphasis => format!("*{}*", span.text),
+            Style::Strong => format!("**{}**", span.text),
+            Style::Code => format!("`{}`", span.text),
+        };
+
+        match &span.link {
+            Some(Link::Web { url }) => format!("[{text}]({url})"),
+            Some(Link::Type { .. } | Link::Member { .. } | Link::Page { .. }) | None => text,
+        }
+    }
+}

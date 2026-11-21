@@ -5,7 +5,7 @@ use greybel_documents::{
     Cycle, DependencyResolver, DocumentOptions, ImportKind, ModuleGraph, NativeImportMode,
     Resolution, ResourceRequest, Workspace,
 };
-use greybel_test_support::documents::graph_outline;
+use greybel_test_support::editor::documents::graph_outline;
 use greybel_test_support::future::block_on;
 
 use crate::support::{

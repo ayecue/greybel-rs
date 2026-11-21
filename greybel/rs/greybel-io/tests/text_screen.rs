@@ -67,3 +67,15 @@ fn should_replace_only_the_last_of_several_lines() {
 
     assert_eq!(screen.lines(), ["a", "c", ""]);
 }
+
+#[test]
+fn should_remove_the_oldest_lines_over_a_limit() {
+    let mut screen = TextScreen::default();
+
+    print(&mut screen, "a\nb\nc\nd", false);
+
+    assert_eq!(screen.remove_lines_over(2), 3);
+    assert_eq!(screen.lines(), ["d", ""]);
+    assert_eq!(screen.remove_lines_over(0), 1);
+    assert_eq!(screen.lines(), [""]);
+}

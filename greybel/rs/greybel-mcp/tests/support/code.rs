@@ -44,3 +44,19 @@ pub fn project(name: &str) -> PathBuf {
 pub fn path(folder: &Path, file: &str) -> String {
     folder.join(file).display().to_string()
 }
+
+/// A project folder `name` with `files`, each a path and its text.
+pub fn project_with(name: &str, files: &[(&str, &str)]) -> PathBuf {
+    let folder =
+        std::env::temp_dir().join(format!("greybel-mcp-project-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+
+    for (path, text) in files {
+        let file = folder.join(path);
+
+        std::fs::create_dir_all(file.parent().expect("a folder")).expect("creates the folder");
+        std::fs::write(file, text).expect("writes");
+    }
+
+    folder
+}

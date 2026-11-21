@@ -1,46 +1,65 @@
-import { WorkerHost } from 'duplex-driver-worker';
-import worldScript from 'greyhack-world-operations-web/dist/index.js?url';
-import worldWasm from 'greyhack-world-operations-web/dist/greyhack-world-operations-web.wasm?url';
+import type { ServiceUse } from 'greybel-daemon-client/web';
+import { WorldServiceDescription } from 'greybel-runtime-client';
 
-import type { WasmLoader } from '../wasm.js';
+import type { PageDaemon } from '../daemon.js';
 
-/** All terminals share this world until it is reset. */
-export class WorldWorker {
-  readonly #wasm: WasmLoader;
+/** All terminals share the world server of the seed that the page's daemon runs, until it is reset. */
+export class WorldService {
+  readonly #daemon: PageDaemon;
+  readonly #description = new WorldServiceDescription({ idleTimeout: 0 });
 
-  #host: Promise<WorkerHost<Record<string, never>>>;
   #seed: string;
 
-  constructor(seed: string, wasm: WasmLoader) {
-    this.#wasm = wasm;
+  constructor(seed: string, daemon: PageDaemon) {
+    this.#daemon = daemon;
     this.#seed = seed;
-    this.#host = this.#start(seed);
   }
 
   get seed(): string {
     return this.#seed;
   }
 
-  async open(): Promise<MessagePort> {
-    return (await this.#host).open();
+  /** The world server of the seed for a runtime task, which connects to it on the world channel. */
+  createServiceUse(): ServiceUse {
+    return this.#description.serviceUseOf(this.#seed);
   }
 
-  /** Running programs lose access to the previous world. */
-  reset(seed: string): void {
-    this.close();
+  /**
+   * Generates the world of `seed` again through its world server, interrupting the programs running in it; for
+   * another seed than the current one, stops the current world server and the next program runs in `seed`'s world.
+   */
+  async reset(seed: string): Promise<void> {
+    const previous = this.#seed;
+
     this.#seed = seed;
-    this.#host = this.#start(seed);
+
+    if (seed !== previous) {
+      await this.#stop(previous);
+
+      return;
+    }
+
+    const session = await this.#daemon.connect();
+
+    try {
+      await this.#description.reset(session, seed);
+    } finally {
+      session.close();
+    }
   }
 
-  close(): void {
-    void this.#host.then((host) => host.close());
+  /** Stops the world server of the seed. */
+  close(): Promise<void> {
+    return this.#stop(this.#seed);
   }
 
-  async #start(seed: string): Promise<WorkerHost<Record<string, never>>> {
-    const url = new URL(worldScript, location.href);
+  async #stop(seed: string): Promise<void> {
+    const session = await this.#daemon.connect();
 
-    url.searchParams.set('seed', seed);
-
-    return new WorkerHost(await this.#wasm.startWorker('world', url, worldWasm), {});
+    try {
+      await this.#description.stop(session, seed);
+    } finally {
+      session.close();
+    }
   }
 }

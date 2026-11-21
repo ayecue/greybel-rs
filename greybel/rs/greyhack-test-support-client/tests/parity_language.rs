@@ -1,6 +1,6 @@
 //! The language and core functions: expressions, semantics and runtime errors.
 
-use greybel_test_support::game::Game;
+use greybel_test_support::game::headless::Game;
 
 use crate::support::game::{setup_player, test_client};
 use crate::support::parity::{compare_in_real_time, game_outcomes, intrinsics_outcomes};

@@ -45,10 +45,20 @@ describe('building and transforming in the builder', function () {
     await vscode.commands.executeCommand('greybel.buildFileFromContext', fixture(ENTRY));
 
     const output = fixture(`${OUTPUT}`);
-    const entries = await waitForFiles(output, 3);
-    const main = new TextDecoder().decode(await vscode.workspace.fs.readFile(vscode.Uri.joinPath(output, 'entry.src')));
+    const entries = await waitForFiles(output, 4);
+    const read = async (name: string) =>
+      new TextDecoder().decode(await vscode.workspace.fs.readFile(vscode.Uri.joinPath(output, name)));
+    const main = await read('entry.src');
+    const sourceMaps = JSON.parse(await read('.greybel-source-maps.json')) as {
+      files: Record<string, { sources: string[] }>;
+    };
 
-    assert.deepStrictEqual(entries.sort(), ['entry.src', 'installer0.src', 'lib.src']);
+    assert.deepStrictEqual(entries.sort(), ['.greybel-source-maps.json', 'entry.src', 'installer0.src', 'lib.src']);
+    assert.deepStrictEqual(Object.keys(sourceMaps.files).sort(), ['entry.src', 'lib.src']);
+    assert.ok(
+      sourceMaps.files['lib.src'].sources.some((source) => source.endsWith('/lib.src')),
+      JSON.stringify(sourceMaps.files['lib.src'])
+    );
 
     assert.ok(/import_code\("\/root\/[^"]*\/lib\.src"\)/.test(main), main);
   });
@@ -68,7 +78,8 @@ describe('building and transforming in the builder', function () {
       await vscode.workspace.fs.delete(fixture(OUTPUT), { recursive: true }).then(undefined, () => undefined);
       await vscode.workspace.fs.writeFile(lib, text);
 
-      assert.deepStrictEqual((await waitForFiles(fixture(OUTPUT), 3)).sort(), [
+      assert.deepStrictEqual((await waitForFiles(fixture(OUTPUT), 4)).sort(), [
+        '.greybel-source-maps.json',
         'entry.src',
         'installer0.src',
         'lib.src'

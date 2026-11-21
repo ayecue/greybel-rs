@@ -10,7 +10,6 @@ use crate::server::Server;
 use crate::server::state::{Expectation, FileAccess};
 
 impl Server {
-    /// Registers the file watcher and searches the workspace folders for files of the file pattern.
     pub(in crate::server) fn find_files(&mut self) {
         self.watch_files();
 
@@ -96,17 +95,19 @@ impl Server {
             };
 
             match change.kind {
-                lsp::FileChangeType::Created if pattern.includes_uri(&self.folders, &uri) => {
+                lsp::FileChangeType::Created
+                    if pattern.includes_uri(&self.folders, &uri) && !self.is_local_folder(&uri) =>
+                {
                     created_files.push(uri);
                 }
                 lsp::FileChangeType::Created => {
                     if pattern.searchable_folder(&self.folders, &uri).is_some() {
                         created_folders.push(uri);
                     } else {
-                        self.read_stored_file(&uri);
+                        self.read_workspace_file(&uri);
                     }
                 }
-                lsp::FileChangeType::Changed => self.read_stored_file(&uri),
+                lsp::FileChangeType::Changed => self.read_workspace_file(&uri),
                 lsp::FileChangeType::Deleted => {
                     let below = self.files.remove_below(&uri);
 
@@ -124,7 +125,7 @@ impl Server {
 
         for uri in &created_files {
             if self.files.contains(uri) {
-                self.read_stored_file(uri);
+                self.read_workspace_file(uri);
             }
         }
 
@@ -137,7 +138,6 @@ impl Server {
         self.reload_open_documents();
     }
 
-    /// Adds the files of `uris` the workspace files don't contain and reads each one no open document has.
     pub(in crate::server) fn add_files(&mut self, uris: Vec<Uri>) {
         for uri in uris {
             if self.files.contains(&uri) {
@@ -152,8 +152,7 @@ impl Server {
         }
     }
 
-    /// Reads `uri` again when the workspace stores it and no open document has it.
-    fn read_stored_file(&mut self, uri: &Uri) {
+    fn read_workspace_file(&mut self, uri: &Uri) {
         if !self.documents.is_open(uri) && self.workspace.file(uri).is_some() {
             self.read_file(uri);
         }
@@ -170,6 +169,16 @@ impl Server {
     }
 
     /// Searches the files of the file pattern below `folder`; a path that isn't a folder has none.
+    /// Whether `uri` is a folder of the server's file system, such as a folder named like a script; files the client
+    /// reads are taken for what their name says.
+    fn is_local_folder(&self, uri: &Uri) -> bool {
+        match &self.access {
+            FileAccess::Client(_) => false,
+            #[cfg(not(target_family = "wasm"))]
+            FileAccess::Local(_) => std::path::Path::new(&uri.fs_path()).is_dir(),
+        }
+    }
+
     fn search_folder(&mut self, pattern: &FilePattern, folder: &Uri) {
         let exclude = &self.settings.type_analyzer.exclude;
         let exclude = (!exclude.is_empty()).then(|| exclude.clone());

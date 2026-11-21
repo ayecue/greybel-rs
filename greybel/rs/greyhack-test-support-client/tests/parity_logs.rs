@@ -1,7 +1,7 @@
 //! System logs: what connections, logins, deletions, net sessions and exploits write to `/var/system.log` on the
 //! computers they reach, and the date of the log, in the game and in the simulated network.
 
-use greybel_test_support::game::Game;
+use greybel_test_support::game::headless::Game;
 use greyhack_behaviour::Reward;
 
 use crate::support::game::{join_fixture, setup_player, ssh_network, test_client};

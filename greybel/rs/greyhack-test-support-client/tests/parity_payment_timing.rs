@@ -4,7 +4,7 @@
 //! copy runs what its routines have due when its clock gets there, and both are compared by money, network and payments.
 
 use greybel_test_support::future::block_on;
-use greybel_test_support::game::Game;
+use greybel_test_support::game::headless::Game;
 
 use crate::support::game::{setup_player, test_client};
 use crate::support::intrinsics::snapshot_world;

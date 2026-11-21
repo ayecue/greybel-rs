@@ -8,7 +8,7 @@
 //! draw names and words from the game's own lists (`use_game_word_lists`), because every draw after a name depends on
 //! the length of the word drawn.
 
-use greybel_test_support::game::Game;
+use greybel_test_support::game::headless::Game;
 use greyhack_behaviour::{MissionKind, WorldSeed, mission_for_group};
 use greyhack_world::{PlayerOptions, World};
 use greyhack_world_missions::mission_json;

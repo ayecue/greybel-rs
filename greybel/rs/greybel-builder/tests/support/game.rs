@@ -12,9 +12,9 @@ use duplex_test_support::local::run_local;
 use greybel_documents_host_provider::protocol::Editor as DocumentsEditor;
 use greybel_io_web::protocol::Page;
 use greybel_runtime::Runtime;
-use greybel_test_support::file_editor::FileEditor;
-use greybel_test_support::game::{Game, RUN_TIME};
-use greybel_test_support::terminal::TerminalRecorder;
+use greybel_test_support::editor::files::FileEditor;
+use greybel_test_support::editor::terminal::TerminalRecorder;
+use greybel_test_support::game::headless::{Game, RUN_TIME};
 
 use super::MAIN;
 use super::requests::EXTENSIONS;

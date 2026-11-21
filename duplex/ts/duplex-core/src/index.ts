@@ -9,6 +9,7 @@ export { ConnectionStateKind, type ConnectionState } from './channel/connection/
 export { Health } from './channel/connection/health.js';
 export { ConnectionActive } from './channel/connection/active.js';
 export { ConnectionEnd, ConnectionFailure } from './channel/connection/end.js';
+export { VersionConflict, VersionRefusal, VersionSubject } from './channel/connection/version-refusal.js';
 export { ConnectionInit } from './channel/connection/init.js';
 export { IncomingStream, ResponseStream, ResponseWriter, StreamWriter } from './channel/streams/index.js';
 export { Capabilities, Driver, type Receiver } from './driver/index.js';

@@ -2,7 +2,7 @@
 //! file there, with and without the player owning the company (`ActiveTraceSystem.StartActiveTrace`,
 //! `PassiveTrace.AddPassiveTrace`, `ActiveTraceSystem.IsTraceProtectedByCompanyOwnership`).
 
-use greybel_test_support::game::Game;
+use greybel_test_support::game::headless::Game;
 use greyhack_test_support_client::GuildSetup;
 
 use crate::support::game::{join_fixture, setup_player, ssh_network_of_kind, test_client};

@@ -109,7 +109,7 @@ greybel build src/main.src --output-filename app.src
 
 The first argument is a file or glob; quote globs so Greybel, rather than the shell, expands them. With no file, every configured entry is built. `--output-filename` (`build.outputName`) is valid only for a single entry.
 
-By default, output goes under `build/` in the project folder. A positional output folder is a base folder, so `greybel build src/main.src dist` writes to `dist/build/` unless `build.output` says otherwise. `--disable-build-folder` writes directly into the base folder. Unless that option is used, Greybel removes the previous configured build-output folder before writing; use a dedicated output folder.
+By default, output goes under `build/` in the project folder. A positional output folder is a base folder, so `greybel build src/main.src dist` writes to `dist/build/` unless `build.output` says otherwise. `--disable-build-folder` writes directly into the base folder. Unless that option is used, Greybel removes the previous configured build-output folder before writing; use a dedicated output folder. The output folder also gets `.greybel-source-maps.json`, the source map of each built file; the MCP `source_position` tool reads it to translate a line the game reports in a built file back to its source, and importing a build into the game leaves it out.
 
 There is no separate `greybel transform` subcommand. A build transforms each file **and resolves its dependencies**. Standalone transformation without resolving `#include`, `#import`, or `import_code` is available as the editor's transform operation and the MCP `transform` tool.
 
@@ -238,23 +238,26 @@ With no file, the first project entry runs. `--params` / `-p` supplies the progr
 
 The default `--env-type mock` generates a local simulated Grey Hack world. `--seed` / `-s` changes the default `test` seed; the same seed generates the same world. The mock world approximates Grey Hack; use an in-game run when exact game behavior matters. The local root shell is available as `get_shell("root", "test")`. Programs run as the player's user `test`; `--user root` or `run.user: "Root"` in `greybel.json` runs them as `root`, as after `sudo -s` in the game.
 
-`execute`, `repl` and `mcp` run programs in the world server that the commands and VS Code windows of the machine share, on port 41740 of `127.0.0.1`. When none runs there, the command starts one for its seed in the background; it shuts down after 600 seconds without connections. When the running server has another seed, the program gets a world of its own and the command says so.
+`execute`, `repl` and `mcp` run programs in the world server of their seed that the machine's daemon runs, which the commands and VS Code windows of the machine share (see [Daemon and tasks](#daemon-and-tasks)). The command starts the daemon (`greybel-daemon`, beside `greybel`) when none runs on port 41741 of `127.0.0.1`. The daemon starts the program's runtime (`greybel-runtime`) and one world server per seed (`greyhack-world-server`) when a program first asks for it; a world server shuts down after 600 seconds without connections, and the daemon starts it again for the next program.
 
 | Option | Effect |
 |---|---|
-| `--world-port PORT` | Uses the shared server on another port. |
-| `--world-idle-timeout SECONDS` | Sets how long a server the command starts stays up without connections; `0` keeps it running. |
-| `--own-world` | Runs each program in a world of its own, which is discarded afterwards. The `GREYBEL_OWN_WORLD` environment variable does the same. |
+| `--daemon-port PORT` | Uses the daemon on another port. The `GREYBEL_DAEMON_PORT` environment variable does the same. |
+| `--daemon-idle-timeout SECONDS` | Sets how long a daemon the command starts stays up without connections and tasks; `0` keeps it running. The `GREYBEL_DAEMON_IDLE_TIMEOUT` environment variable does the same. |
+| `--daemon-auto-update` | Updates a daemon older than this `greybel` to the newest compatible release when the command connects to it, unless runs or builds use it. The `GREYBEL_DAEMON_AUTO_UPDATE` environment variable does the same. |
+| `--world-idle-timeout SECONDS` | Sets how long a world server started for the command stays up without connections; `0` keeps it running. |
+| `--own-world` | Runs each program in a world server of its own, which the daemon keeps in memory and stops when the program ends. The `GREYBEL_OWN_WORLD` environment variable does the same. |
 | `--world ADDRESS` | Uses the world server at `ADDRESS` instead. |
-| `--worlds FOLDER` | Sets the folder in which a server the command starts saves its worlds. The `GREYBEL_WORLDS` environment variable does the same. |
+| `--worlds FOLDER` | Sets the folder in which a world server started for the command saves its worlds. The `GREYBEL_WORLDS` environment variable does the same. |
 
 World servers save the world of each seed, so it continues where it stopped when a server starts again. The worlds are kept in `greybel/worlds` in the user's data folder (`~/Library/Application Support` on macOS, `%APPDATA%` on Windows, `$XDG_DATA_HOME` or `~/.local/share` elsewhere), listed by seed in its `worlds.json`. While one server uses a seed's saved world, a second server of the same seed runs its world in memory only.
 
 `worlds.json` records the database layout of each saved world: the schema version of each part of the world and a hash of its tables. A world saved by an older Greybel version is migrated when its parts have newer versions with migrations. A world whose tables changed without a version step is renamed with an `.outdated` suffix and generated again, as is a world that fails to load (`.unreadable`). A world saved by a newer Greybel version is not changed; the server runs a world in memory instead.
 
 ```sh
-greybel world reset                 # generate the shared world again; running programs are interrupted
-greybel world serve --seed test     # serve a world yourself; see --help for --port, --idle-timeout, --memory
+greybel world reset --seed test     # generate the seed's world again; running programs are interrupted
+greybel world locate --seed test    # the address of the seed's world server, which the daemon starts if absent
+greyhack-world-server --seed test   # serve a world yourself; see --help for --port, --idle-timeout, --memory
 ```
 
 A run compiles the program and its dependencies into a binary in its user's home folder, normally `~/myprogram`, so `program_path` and `launch(program_path)` work. In the game this binary exists only for the run.
@@ -266,6 +269,32 @@ A run compiles the program and its dependencies into a binary in its user's home
 ### Terminal debugger
 
 `--debug` / `-d` stops at `debugger` statements and breakpoints. Each `--break FILE:LINE` adds a breakpoint and implies debug mode. At a stop, enter `help` for commands. Common commands are `continue`, `next`, `step`, `out`, `stack`, `vars`, and `terminate`; any other input is evaluated as code in the current frame.
+
+## Daemon and tasks
+
+`greybel-daemon` runs the daemon of the machine on port 41741 of `127.0.0.1` (`--port PORT`); commands, the MCP server and VS Code start it themselves when they need it, and ask it for every runtime, builder and world server they use. It writes a token to `greybel/daemon/<port>.token` in the user's data folder, which only the user can read, and accepts only connections that open with it, so other users of the machine can't make it start programs. It starts programs of its program folder, greybel's own folder by default (`--programs FOLDER`), as tasks, each in a process group of its own (a job object on Windows), so stopping a task ends the processes its program started; records their progress, state, output, log and exit; passes the protocol of a task's program to the app that controls the task; and ends a task when that app disconnects, unless the task is detached. It stops after 600 seconds without connections and running tasks (`--idle-timeout SECONDS`, `0` keeps it running).
+
+A task can name a version of greybel to run its program from. The daemon then starts the program of that version in `greybel/toolchains` of the user's data folder (`--toolchains FOLDER`, `GREYBEL_TOOLCHAINS`), uses the newest installed version that meets the task's requirement instead, or installs the version from the release feed, checking its SHA-256. Versions without a use for 30 days are removed, except the newest, the daemon's own and those of running tasks. A version, as greybel's release archive, contains `greybel` and the programs the daemon starts for it and for editors: `greybel-daemon`, `greybel-runtime`, `greybel-builder`, `greyhack-world-server` and `greybel-lsp`. `greybel update` replaces all of them; when one can't be replaced, it restores the previous ones.
+
+`greybel toolchain` manages the versions through the daemon of `--daemon-port`, starting it when none runs. `remove` refuses a version a running task's program or the daemon itself is from.
+
+```sh
+greybel ps               # running tasks; --all also lists the 50 most recent ended ones
+greybel stop 3           # end task 3 and the programs it started
+greybel daemon stop      # end every task and stop the daemon
+greybel daemon update    # replace the daemon with the newest release's (--version V for another, --force to stop running tasks)
+```
+
+A daemon of another version than a command refuses its connection with the versions of both, for example *"The Greybel daemon on port 41741 (greybel 0.3.0): The provider is at version 1.0 which does not satisfy the client requirement of 2.x. Please update the provider."* `greybel daemon update` replaces an older daemon on the same port with the daemon of the newest release, which it installs in `greybel/toolchains`; `--daemon-auto-update` makes commands do the same. An update stops world servers, which save their worlds, and refuses while runs, builds or debug sessions use the daemon unless `--force` stops them. Daemons from this release on accept these requests whatever their version, so any later `greybel` can update or stop them.
+
+```sh
+greybel toolchain list                         # installed versions, newest first
+greybel toolchain install 0.4.1                # or `latest`
+greybel toolchain path 0.4.0 --requirement ^0.4  # program of 0.4.0, or the newest installed 0.4.x
+greybel toolchain remove 0.4.1
+```
+
+The daemon is the only program that writes the store: all four commands go through it, and `path` looks the version up without installing it. A version installed another way gets a record of its use the first time the daemon starts a program from it.
 
 ## Import files without building
 
@@ -304,20 +333,47 @@ Configure an MCP client to launch this as a **stdio** server:
 greybel mcp
 ```
 
-The server exposes `api_search`, `api_reference`, `guide_search`, `guide_read`, `check`, `quick_fixes`, `apply_fix`, `transform`, `build`, `run`, `run_tests`, `run_programs`, `debug`, `repl_start`, `repl_evaluate`, `repl_end`, and `world`. These tools use `greybel.json` where applicable, and build, transform, and run requests can select a project profile. `build` warns about output files longer than the 160,000 characters Grey Hack saves per file.
+The server exposes `api_search`, `api_reference`, `guide_search`, `guide_read`, `check`, `quick_fixes`, `apply_fix`, `transform`, `build`, `run`, `run_tests`, `run_programs`, `debug`, the `session_*` tools, and `world`. These tools use `greybel.json` where applicable, and build, transform, and run requests can select a project profile. Tools that take a program accept GreyScript in `code`, a file in `path`, or a `project` folder with `entry` naming one of its `entries` (optional when there is one), exactly one of them; `build` with a `project` and no `entry` builds every entry. An empty or blank optional text field, such as `"path": ""` or `"profile": ""`, counts as absent, since clients and models often send those for fields they don't use. `build` warns about output files longer than the 160,000 characters Grey Hack saves per file. `source_position` translates a line of a built file, given by its output-folder or in-game path, back to the source file and line.
 
 `run` returns the final terminal as plain text and notes rich-text tags Grey Hack would show as text (such as `<colr=red>`) or change (a `<size>` above 60). With `report` it adds each line's styles (colors, sizes, sprites, positions and layout tags, compared with plain terminal text) and layout notes: wrapping, text past the window's edges, glyphs drawn over others, long lines Grey Hack splits, and lines scrolled out of view. With `screenshot` it adds a PNG of the terminal window at the end of the run, drawn in software with Grey Hack's fonts, colors and TextMesh Pro rendering, as the VS Code and web terminals draw it. `window_width` and `window_height` set the window, 1000 × 600 pixels by default; the window shows the end of the output. Simulated runs also note when Grey Hack's output limit discarded output: it sends at most 160,000 characters between two terminal updates.
 
-`run`, `run_tests`, `run_programs` and `debug` take `keys` for `poll_input` and any-key `user_input`: key names as `poll_input` returns them (`w`, `UpArrow`, `Space`), each pressed at an optional `at_seconds` after the program starts and kept down for an optional `duration_seconds`. As in Grey Hack, a poll returns the last key pressed since the previous poll, else the key still down. `run_tests` runs a program once per case, with the case's `params` and input, and checks its terminal text (`expected_output`, `contains`, `excludes`) and exit (`completion`, `crash` or `any`). `run_programs` starts from 2 to 8 programs, each with an optional start delay, in one simulated world, so they see each other's files and services. `debug` stops at `breakpoints` (with optional `condition` and `hit_condition`) and `debugger` statements and reports each stop's call stack, variables and `watch` expressions. `repl_start` runs code or a file and returns a session in which `repl_evaluate` runs statements or evaluates expressions, keeping variables until `repl_end`; code that ends in an expression returns its value. `world` describes the simulated world of a seed: the player's computer and the networks generated so far, a network's router, firewall, ports, services and devices (`ip`), or a computer's users, ports, processes and files (`ip` and `lan_ip`). `guide_search` and `guide_read` search and read the scripting guide of the API reference. `quick_fixes` lists the analyzer's fixes for a file or line and `apply_fix` applies one by its number.
+`run`, `run_tests`, `run_programs` and `debug` take `keys` for `poll_input` and any-key `user_input`: key names as `poll_input` returns them (`w`, `UpArrow`, `Space`), each pressed at an optional `at_seconds` after the program starts and kept down for an optional `duration_seconds`. As in Grey Hack, a poll returns the last key pressed since the previous poll, else the key still down. `run_tests` runs a program once per case, with the case's `params` and input, and checks its terminal text (`expected_output`, `contains`, `excludes`) and exit (`completion`, `crash` or `any`). `run_programs` starts from 2 to 8 programs, each with an optional start delay, in one simulated world, so they see each other's files and services. `debug` stops at `breakpoints` (with optional `condition` and `hit_condition`) and `debugger` statements and reports each stop's call stack, variables and `watch` expressions. `world` describes the simulated world of a seed: the player's computer and the networks generated so far, a network's router, firewall, ports, services and devices (`ip`), or a computer's users, ports, processes and files (`ip` and `lan_ip`). `guide_search` and `guide_read` search and read the scripting guide of the API reference. `quick_fixes` lists the analyzer's fixes for a file or line and `apply_fix` applies one by its number.
+
+Sessions run a program across several calls, so its input can be given as it asks for it. `session_start` takes `kind` `run` (the default), `debug` (also stops at `breakpoints` and `debugger` statements) or `repl` (runs the code to its end and stops there), and returns the session's state: running, waiting for a line or key after a prompt, stopped with the location, calls, variables and `watch` values, or ended with the terminal. `session_input` answers a waiting `user_input` with a `line` or `key`, or queues it for the next read or `poll_input`; `session_wait` lets the program run on; `session_pause`, `session_step` (`over`, `into`, `out`) and `session_continue` control a debug session; `session_evaluate` runs code where the program is stopped and returns a final expression's value; `session_breakpoints` replaces the breakpoints; `session_screen` returns the terminal with `report` and `screenshot`; `session_end` terminates the program. Each call returns after `wait_seconds` (3 by default) unless the program stops, waits or ends first, with the output printed since the previous call. With `prompt_user`, the server asks the client's user for the program's input through MCP elicitation when the client supports it. Sessions and runs of one seed share its world, so programs running at the same time see each other's files and services. `group` on `session_start` names a group of sessions, and `all_entries` with a `project` starts each of its entries in one group named after the project folder; `session_wait`, `session_pause` and `session_end` accept `group`, `session_wait` with `until_output` waits until a session prints a text, such as a server's ready message, and `session_list` lists the sessions with their kind, group, program and state. Up to 8 sessions run at once, and a session no call reaches for 10 minutes ends.
+
+`debug` and `session_start` take `in_game` like `run`, to debug or explore in the game's own interpreter.
 
 For navigating a project's code it also exposes `document_symbols`, `find_symbol`, `find_references`, `describe`, `call_hierarchy`, and `rename`. They analyse every script of the project (the folder of the nearest `greybel.json`, else the given folder) except the build output folder, as the language server does. Symbols are addressed by name path, such as `App.utils.format`, `main.count` for a local of `main`, or `game.shoot` for `shoot` exported by the file `#import game from "game.src"` imports, or by `path`, `line`, and `column`; an ambiguous name returns the matching name paths. `rename` writes the changed files unless `dry_run` is set. The server uses its process working directory for standalone code and relative paths.
 
 `game_setup_status` reports Grey Hack's setup as `greybel setup status --json` does, changing nothing: BepInEx, the message hook and its version, the port, whether the hook connects, and the Steam launch option. `update_check` reports whether a newer `greybel` is released; the agent then asks to run `greybel update` and restart the server, as the server can't replace itself while it runs.
 
-Game access is disabled by default. To permit in-game `run` requests and add the `import_into_game` and `game_setup` tools, start it with:
+Game access is disabled by default. To permit in-game `run`, `debug` and session requests and add the `import_into_game` and `game_setup` tools, start it with:
 
 ```sh
 greybel mcp --allow-game --port 7777
 ```
 
 `game_setup` makes one change per call: `install_bepinex` (with `bepinex` 5 or 6), `remove_bepinex`, `install_hook`, `remove_hook`, `set_port` (with `port`) or `remove_duplicate_steam_api`, optionally for the game folder `game`, and returns the new status. Only enable `--allow-game` for a client that should be allowed to execute programs, import files and change the setup of Grey Hack. In-game MCP execution also requires single-player and the message hook. A message hook of another version than this Greybel's adds a warning to `run` and `import_into_game` results.
+
+### Skills
+
+The server bundles six [Agent Skills](https://agentskills.io) that show an agent which tools to use for a task, in which order, and the pitfalls of each:
+
+| Skill | For |
+|---|---|
+| `greyscript-coder` | Writing and changing code: API and guide lookups, `check` and quick fixes, trying code |
+| `greyscript-reviewer` | Reviewing code without changing it: diagnostics, navigation, verifying API use |
+| `greyscript-qa` | Testing and debugging in the simulated world: `run_tests`, `run_programs`, `debug`, sessions, `keys`, rich-text output |
+| `greyscript-architect` | Project structure: `greybel.json`, the import forms, multi-program designs, refactoring, builds |
+| `greyhack-assistant` | Answering questions about the player's game by running read-only queries in it, setting it up and importing into it |
+| `greyhack-qa` | Testing in the real game and comparing it with the simulation |
+
+Clients that support the MCP Skills extension list them through `skills/list`; every client can read them as `skill://<name>/SKILL.md` resources. For agents that read skills from a folder, write them with:
+
+```sh
+greybel skill install            # .agents/skills of the current folder
+greybel skill install --global   # ~/.agents/skills, for every project
+greybel skill install --dir FOLDER
+```
+
+Each `SKILL.md` records `generator: greybel` in its metadata. Installing again, such as after `greybel update`, replaces those folders; a folder of the same name that greybel didn't write is replaced only with `--force`.

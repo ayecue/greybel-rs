@@ -9,7 +9,9 @@ use std::time::Duration;
 
 use duplex_core::{Channel, ChannelOptions};
 use duplex_driver_stdio::StreamDriver;
-use greybel_runtime::{ServerCommand, SharedWorld};
+use greybel_daemon_client::{DaemonClient, DaemonCommand};
+use greybel_daemon_server::{DaemonAccess, NativeDaemon, NativeOptions};
+use greybel_runtime_client::{WorldServerCommand, WorldService, WorldServiceFailure};
 use greybel_test_support::interpreter::{inline, snapshot_options};
 use greyhack_world::PlayerOptions;
 use greyscript_intrinsics::{GreyHackInterpreter, ServerConnection};
@@ -108,17 +110,66 @@ pub fn worlds_folder(name: &str) -> PathBuf {
     folder
 }
 
-/// Shared world server on an unused port, saving worlds in `worlds`, started from this package's program and stopped
-/// after `idle_timeout`.
-pub fn shared_world(idle_timeout: Duration, worlds: &Path) -> SharedWorld {
-    SharedWorld::new(
-        unused_port(),
-        idle_timeout,
-        ServerCommand::new(
-            env!("CARGO_BIN_EXE_greyhack-world-server"),
-            ["--worlds".into(), worlds.as_os_str().to_owned()],
+/// The world servers of a daemon on an unused port, served on this test's `LocalSet`, that start this package's
+/// program for each seed, saving worlds in `worlds` and stopping after `idle_timeout`.
+pub async fn shared_world(idle_timeout: Duration, worlds: &Path) -> WorldService {
+    let port = unused_port();
+    let access = DaemonAccess {
+        port,
+        token_file: std::env::temp_dir().join(format!(
+            "greyhack-world-server-test-{}-{port}.token",
+            std::process::id()
+        )),
+    };
+    let program = PathBuf::from(env!("CARGO_BIN_EXE_greyhack-world-server"));
+    let options = NativeOptions {
+        access: access.clone(),
+        idle_timeout: None,
+        program_folder: program.parent().expect("the program's folder").to_owned(),
+        toolchains: None,
+        version: "test".to_owned(),
+    };
+
+    tokio::task::spawn_local(async move {
+        let _ = NativeDaemon::serve(options).await;
+    });
+
+    while DaemonClient::connect(&access).await.is_err() {
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+
+    WorldService::new(
+        access,
+        DaemonCommand::new(
+            "greybel-daemon-is-running",
+            Vec::<String>::new(),
+            Duration::ZERO,
         ),
+        WorldServerCommand::new(&program, Vec::<String>::new())
+            .with_worlds(Some(worlds.to_owned())),
+        idle_timeout,
     )
+}
+
+/// Connects to the world server of `seed` of `world`, which its daemon starts unless it runs.
+pub async fn connect(
+    world: &WorldService,
+    seed: &str,
+) -> Result<ServerConnection, WorldServiceFailure> {
+    let address = world.endpoint(seed).await?;
+    let stream =
+        TcpStream::connect(&address)
+            .await
+            .map_err(|_| WorldServiceFailure::Unresponsive {
+                address: address.clone(),
+            })?;
+    let transport =
+        StreamDriver::tcp(stream).map_err(|_| WorldServiceFailure::Unresponsive { address })?;
+
+    Ok(ServerConnection::new(Channel::new(
+        &transport,
+        ChannelOptions::default(),
+    )))
 }
 
 /// Runs `code` as the default player through `server` and returns its printed output.

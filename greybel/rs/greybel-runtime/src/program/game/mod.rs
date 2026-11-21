@@ -11,7 +11,7 @@ use std::rc::Rc;
 use files::GameFile;
 use futures_util::future::{Either, select};
 use greybel_documents::Uri;
-use greybel_io::{Echo, Key, PrintOptions};
+use greybel_io::{Echo, Io, Key, PrintOptions};
 use greyhack_message_hook_client::protocol::PLUGIN_VERSION;
 use greyhack_message_hook_client::{
     Client, ClientOptions, Context, ContextBreakpoint, ContextOptions, GreybelNotification, Payload,
@@ -21,7 +21,7 @@ use keys::GameKey as _;
 
 use super::binary;
 use crate::protocol::{Exit, HookVersionNotice, Launch, LaunchFailure, StopReason};
-use crate::runtime::{CommandQueue, Host, Io, RuntimeState};
+use crate::runtime::{CommandQueue, Host, RuntimeState};
 use crate::uri::EditorUri as _;
 
 /// State of one Grey Hack message-hook launch.

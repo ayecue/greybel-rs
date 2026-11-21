@@ -1,0 +1,37 @@
+{
+  "name": "greybel-daemon-client",
+  "version": "0.1.0",
+  "description": "Client of the Greybel daemon: its protocol, connecting to the machine's daemon with its token, and (`greybel-daemon-client/web`) hosting the daemon in a web worker",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./web": {
+      "source": "./src/web.ts",
+      "types": "./dist/web.d.ts",
+      "default": "./dist/web.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "duplex-core": "^0.1.0",
+    "duplex-driver-stdio": "^0.1.0",
+    "duplex-driver-worker": "^0.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2"
+  }
+}

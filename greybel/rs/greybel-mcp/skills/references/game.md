@@ -1,0 +1,23 @@
+# The real game
+
+Greybel reaches a running Grey Hack through the message hook, a BepInEx plugin installed in the game. Only single-player works.
+
+## Setup
+
+1. `game_setup_status` (always available, changes nothing) returns JSON: the game folder, BepInEx, the hook and its version, the port, `readinessText` (whether the hook connects, or what's missing), the Steam launch option macOS and Linux need, and the releases an installation would download. `game` names the game folder when it isn't found through `GREY_HACK_PATH` or the Steam libraries.
+2. `game_setup` makes one change per call with `action`: `install_bepinex` (with `bepinex` 5, recommended, or 6), `install_hook`, `set_port` (with `port`; the hook's default is 7777), `remove_bepinex`, `remove_hook` or `remove_duplicate_steam_api`. Downloads are checked against pinned hashes.
+3. The user restarts Grey Hack afterwards, and on macOS and Linux sets the Steam launch option the status names. Then `game_setup_status` again: `readinessText` says whether it connects.
+
+Ask the user before installing or removing anything: it changes their game folder. `game_setup` exists only on a server started with `greybel mcp --allow-game`; without it, guide the user through `greybel setup` in a terminal instead.
+
+## Running and importing
+
+- `run` with `in_game: true` builds the program and runs it in the game's single-player terminal, with the same `params` and `input` as a simulated run, and returns its ending and terminal text. The game must be running with a single-player save loaded.
+- `debug` and `session_start` take `in_game: true` as well: breakpoints, stepping and `repl` sessions then work in the game's own interpreter, and a session answers the game's `user_input` prompts as they come.
+- `import_into_game` copies a file or folder unchanged into the game's file system under `ingame_directory` (default `/root/`). To put a built program into the game, `build` it with `output` first and import that folder.
+
+Both need `--allow-game`. A result notes when the installed hook's version differs from the one this Greybel targets; running `game_setup` with `install_hook` updates it.
+
+## Updates
+
+`update_check` reports whether a newer Greybel release exists. The user updates with `greybel update` in a terminal and restarts the MCP server; the server can't update itself.

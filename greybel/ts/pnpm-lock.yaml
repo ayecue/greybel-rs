@@ -82,6 +82,24 @@ importers:
 
   greybel-builder-web: {}
 
+  greybel-daemon-client:
+    dependencies:
+      duplex-core:
+        specifier: link:../../../duplex/ts/duplex-core
+        version: link:../../../duplex/ts/duplex-core
+      duplex-driver-stdio:
+        specifier: link:../../../duplex/ts/duplex-driver-stdio
+        version: link:../../../duplex/ts/duplex-driver-stdio
+      duplex-driver-worker:
+        specifier: link:../../../duplex/ts/duplex-driver-worker
+        version: link:../../../duplex/ts/duplex-driver-worker
+    devDependencies:
+      '@types/node':
+        specifier: ^24.19.2
+        version: 24.19.2
+
+  greybel-daemon-web: {}
+
   greybel-documents-host-provider:
     dependencies:
       duplex-core:
@@ -145,6 +163,19 @@ importers:
       greybel-io-web:
         specifier: workspace:*
         version: link:../greybel-io-web
+
+  greybel-runtime-client:
+    dependencies:
+      duplex-core:
+        specifier: link:../../../duplex/ts/duplex-core
+        version: link:../../../duplex/ts/duplex-core
+      greybel-daemon-client:
+        specifier: workspace:^
+        version: link:../greybel-daemon-client
+    devDependencies:
+      '@types/node':
+        specifier: ^24.19.2
+        version: 24.19.2
 
   greybel-runtime-web: {}
 

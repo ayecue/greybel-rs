@@ -12,11 +12,11 @@ autotests = false
 doctest = false
 
 [dependencies]
-greybel-builder = { workspace = true, optional = true }
+greybel-builder = { workspace = true, optional = true, features = ["protocol"] }
 greybel-bundler.workspace = true
 greybel-core.workspace = true
 greybel-documents.workspace = true
-greybel-runtime = { workspace = true, optional = true }
+greybel-runtime = { workspace = true, optional = true, features = ["protocol"] }
 greybel-type-analyzer.workspace = true
 schemars.workspace = true
 serde.workspace = true

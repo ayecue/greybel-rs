@@ -39,8 +39,8 @@ namespace GreyHackMessageHook
                         Logger.Log("PlayerServerEx - Received message: " + line);
                         RawMessage message = RawMessage.Parse(line);
 
-                        // Game messages run on this thread in arrival order, as the game's own ReceiveData runs
-                        // them: run in parallel, saves of one computer wait for each other's lock in 100 ms steps.
+                        // Process game messages synchronously in arrival order; asynchronous processing makes saves
+                        // contend for the computer lock in 100 ms intervals.
                         if (!Proxy.Converter.IsExtension(message, Role.Client))
                         {
                             ProcessReceivedData(message, server);

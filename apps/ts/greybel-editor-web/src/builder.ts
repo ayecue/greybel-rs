@@ -1,8 +1,12 @@
 import { ChannelError } from 'duplex-core';
-import { WorkerHost } from 'duplex-driver-worker';
+import { ChannelRole, type DaemonSession, relayOf } from 'greybel-daemon-client/web';
 import { EditorChannel as DocumentsChannel, MemoryEditor } from 'greybel-documents-host-provider';
 import {
+  AutoCompile,
+  Build,
   BuildFailure,
+  Builds,
+  type BuildResult,
   EditorChannel,
   EditorRouter,
   MultilineStringStyle,
@@ -10,63 +14,109 @@ import {
   TranspileMode,
   TranspileSettings
 } from 'greybel-builder';
-import builderScript from 'greybel-builder-web/dist/index.js?url';
-import builderWasm from 'greybel-builder-web/dist/greybel-builder-web.wasm?url';
 
+import type { PageDaemon } from './daemon.js';
+import type { Project } from './project.js';
 import type { ResolvedSettings } from './project/manifest.js';
-import type { WasmLoader } from './wasm.js';
 
 class SilentEditor extends EditorRouter {}
 
+/** The builder task of the page's daemon, which the page's builds and transformations share. */
+interface BuilderConnection {
+  readonly session: DaemonSession;
+  readonly builder: EditorChannel;
+}
+
 export class Builder {
-  readonly #host: Promise<WorkerHost<{ builder: EditorChannel }>>;
+  readonly #connection: Promise<BuilderConnection>;
+  /** The files the builder reads, by URI. */
+  readonly #documents = new MemoryEditor();
 
-  constructor(wasm: WasmLoader) {
-    this.#host = wasm.startWorker('transformer', builderScript, builderWasm).then((worker) => {
-      const host = new WorkerHost(worker, {
-        builder: { channelClass: EditorChannel, routers: [new SilentEditor()] }
+  constructor(daemon: PageDaemon) {
+    this.#connection = daemon
+      .start({
+        program: 'greybel-builder',
+        kind: 'build',
+        title: 'Web editor builder',
+        relays: [relayOf(Builds.channel, ChannelRole.Provider), relayOf('greybel-documents', ChannelRole.Client)]
+      })
+      .then((session) => {
+        new DocumentsChannel(session.transport).use(this.#documents);
+
+        return { session, builder: new EditorChannel(session.transport).use(new SilentEditor()) };
       });
-
-      new DocumentsChannel(host.transport).use(new MemoryEditor());
-
-      return host;
-    });
   }
 
   async transform(code: string, settings: ResolvedSettings): Promise<string> {
-    const { build, strictMode } = settings.manifest;
-    const host = await this.#host;
+    const { builder } = await this.#connection;
 
-    return host.channels.builder.send(
-      new Transform({
-        code,
-        transpile: new TranspileSettings({
-          mode: this.#createTranspileMode(settings),
-          obfuscation: build.obfuscation,
-          strictMode,
-          variables: { ...settings.buildVariables },
-          excludedNames: [...build.excludedNamespaces],
-          disabledSyntax: settings.disabledSyntax,
-          multilineStrings: MultilineStringStyle[build.multilineStrings]
-        })
+    return builder.send(new Transform({ code, transpile: this.#createTranspileSettings(settings) }));
+  }
+
+  /**
+   * Builds `entries` of `project` (relative project paths) with `settings` of the root `greybel.json`, as
+   * `greybel build` does. Output paths are relative to the entries' common folder.
+   */
+  async build(project: Project, entries: readonly string[], settings: ResolvedSettings): Promise<BuildResult> {
+    const { build, extensions } = settings.manifest;
+    const { builder } = await this.#connection;
+
+    this.#documents.files.clear();
+    for (const [uri, code] of project.documents) this.#documents.files.set(uri, code);
+
+    return builder.send(
+      new Build({
+        entries: entries.map((entry) => project.paths.toUri(entry)),
+        root: project.paths.rootUri,
+        extensions: [...extensions],
+        transpile: this.#createTranspileSettings(settings),
+        ingameDirectory: build.ingameDirectory,
+        outputName: build.outputName ?? undefined,
+        autoCompile: build.autoCompile ? new AutoCompile({ allowImport: build.installer.allowImport }) : undefined,
+        installerLength: build.installer.active ? build.installer.maxChars : undefined
       })
     );
   }
 
   close(): void {
-    void this.#host.then((host) => host.close());
+    this.#connection.then(
+      ({ session }) => session.close(),
+      () => undefined
+    );
   }
 
-  describeFailure(error: unknown): string {
+  /** `operation` names what failed, such as `Build` or `Transform`. */
+  describeFailure(error: unknown, operation: string): string {
     const failure = error instanceof ChannelError ? (error.failure as unknown) : undefined;
 
     if (failure instanceof BuildFailure.Invalid) {
       const at = failure.location ? ` at line ${failure.location.line}, character ${failure.location.character}` : '';
 
-      return `Transform error: ${failure.message}${at}`;
+      const path = failure.location?.uri ? this.#getPath(failure.location.uri) : undefined;
+      const file = path === undefined ? '' : ` in ${path}`;
+
+      return `${operation} error${file}: ${failure.message}${at}`;
     }
 
     return error instanceof Error ? error.message : String(error);
+  }
+
+  #getPath(uri: string): string | undefined {
+    return URL.canParse(uri) ? decodeURIComponent(new URL(uri).pathname.slice(1)) : undefined;
+  }
+
+  #createTranspileSettings(settings: ResolvedSettings): TranspileSettings {
+    const { build, strictMode } = settings.manifest;
+
+    return new TranspileSettings({
+      mode: this.#createTranspileMode(settings),
+      obfuscation: build.obfuscation,
+      strictMode,
+      variables: { ...settings.buildVariables },
+      excludedNames: [...build.excludedNamespaces],
+      disabledSyntax: settings.disabledSyntax,
+      multilineStrings: MultilineStringStyle[build.multilineStrings]
+    });
   }
 
   #createTranspileMode({ manifest }: ResolvedSettings): TranspileMode {

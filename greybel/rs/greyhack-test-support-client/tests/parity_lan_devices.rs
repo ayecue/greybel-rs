@@ -2,7 +2,7 @@
 //! The game draws them from a generator seeded with the network's seed and Greybel from its own, so the draws
 //! themselves differ and the tests compare what the rule fixes.
 
-use greybel_test_support::game::Game;
+use greybel_test_support::game::headless::Game;
 
 use crate::support::game::{setup_player, test_client};
 use crate::support::parity_lan_devices::{KINDS, Rules, game_networks, greybel_networks};

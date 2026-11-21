@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use greybel_test_support::future::block_on;
-use greybel_test_support::game::Game;
+use greybel_test_support::game::headless::Game;
 use greybel_test_support::interpreter::constant_clock_options;
 use greyhack_test_support_client::TestClient;
 use greyhack_test_support_client::protocol::test_support::{

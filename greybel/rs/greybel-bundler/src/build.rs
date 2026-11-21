@@ -114,6 +114,7 @@ impl Build {
                     source: output.target,
                     path,
                     code: output.code,
+                    source_map: output.source_map,
                 };
 
                 match files.iter_mut().find(|entry| entry.path == file.path) {

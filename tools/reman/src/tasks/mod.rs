@@ -16,10 +16,12 @@ pub use run::RunOptions;
 use crate::language::Language;
 use crate::repository::Repository;
 
-/// Suites of `reman install`, `reman lint` and `reman format`, and of `reman test` without suites.
+/// Suites of `reman install`, `reman lint` and `reman format`, of `reman test` without suites, and of
+/// `reman generate`: the `generate` tasks, such as rewriting generated sources, then the builds that read them.
 pub const INSTALL: &str = "install";
 pub const LINT: &str = "lint";
 pub const TESTS: [&str; 2] = ["unit", "integration"];
+pub const GENERATE: [&str; 2] = ["generate", "build"];
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Mode {

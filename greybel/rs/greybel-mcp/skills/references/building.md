@@ -1,0 +1,44 @@
+# Projects, imports and builds
+
+## `greybel.json`
+
+A project is the folder of a `greybel.json`. `entries` lists its programs, `extensions` the suffixes an import may leave out (`src`, `gs`, `ms`), and `build`, `run`, `diagnostics`, `syntax`, `strictMode` and `profiles` the settings of the tools. `greybel init` in a terminal creates a minimal one. Read the `tools` chapter of the guide for every setting.
+
+## Splitting code over files
+
+| Form | What it does | When to use it |
+|---|---|---|
+| `#include "lib/version.src"` | Inserts the file at this point; it shares the including file's scope | Constants and helpers that belong to the including file |
+| `#import util from "lib/util.src"` | Runs the file once as a module and binds `util` to what it exports (`export twice = function(n)`, or `module.exports = {...}`) | Libraries with their own scope and a public interface |
+| `#include type "lib/types.src"` | Reads only type declarations, for the analyzer | Sharing types without code |
+| `import_code("lib/extra.src")` | Grey Hack's own import: the file stays a separate file in the game and its definitions join the importing program | Files the game must keep separate, such as to stay under its file size limit |
+
+`#include` and `#import` are Greybel's: a build puts their code into the built file. Paths are relative to the importing file, or absolute from the project folder. In the game, a file imported with `import_code` can't import another one with `import_code`; a build moves nested imports into the entry file. The `greybel` and `greyscript` chapters of the guide cover the details.
+
+## Grey Hack's file size limit
+
+Grey Hack saves at most 160,000 characters per file. `build` warns about every output file above it. Split a large program over `import_code` files, or build with `mode: "uglify"`.
+
+## `build`
+
+`build` with the entry `path`, or a `project` (with `entry` for one of its `entries`, without for all of them), builds it and what it imports for the game. Without `output`, it returns the built files' code (`--- main.src`, then its code, per file); with `output`, it writes them into that folder together with `.greybel-source-maps.json`, the source map of each built file.
+
+- `mode`: `default` (source without comments), `uglify` (minified, shortest output) or `beautify` (formatted); defaults to the project's.
+- `installer` (default on): adds installer scripts that recreate the build's files in the game, for a build too large to paste in one file.
+- `ingame_directory` (default `/root/`): the in-game folder the built files and their `import_code` paths assume.
+
+A build writes Greybel's syntax features as plain GreyScript, so the output compiles in Grey Hack.
+
+## Positions in built files
+
+The game names lines of the built files, such as `error at line 1234` of `/root/main.src`, and those lines differ from the source once `#include`, `#import` or syntax features are built. `source_position` with the built `file` (its path in the output folder or in the game) and the `line` returns the source file and line it came from, with the line's code:
+
+```json
+{ "file": "/root/main.src", "line": 1234, "output": "build" }
+```
+
+`output` defaults to the folder of a local `file`, else the project's `build.output`. `import_into_game` leaves `.greybel-source-maps.json` out. Positions from `run`, `debug` and sessions already name source lines, also in the game; only the game reports no column, so in-game locations end in `:1`.
+
+## `transform`
+
+`transform` rewrites `code` with one of the same three modes, without resolving imports. Use it to format or minify a snippet; use `build` for programs.

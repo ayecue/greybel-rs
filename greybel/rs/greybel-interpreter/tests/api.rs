@@ -3,6 +3,7 @@
 use std::rc::Rc;
 
 use greybel_interpreter::{Api, InterpreterOptions, Native, NativeDefault, ValueType, natives};
+use greybel_test_support::editor::io::{Recorder, ScriptedStdin};
 use greybel_test_support::future::block_on;
 use greybel_test_support::interpreter::natives::{
     IO, add, append, async_list, deferred, deferred_exit, error_message, failure, first, greet,
@@ -10,7 +11,6 @@ use greybel_test_support::interpreter::natives::{
 };
 use greybel_test_support::interpreter::test_api::{interpreter_for_code, interpreter_with};
 use greybel_test_support::interpreter::{inline, run_to_end};
-use greybel_test_support::io::{Recorder, ScriptedStdin};
 
 #[test]
 fn should_fill_in_a_default_number_argument() {

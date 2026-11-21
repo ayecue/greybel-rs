@@ -2,6 +2,7 @@ import { FrameKind, type ErrorCode } from '../../definition.generated.js';
 import { ChannelError } from '../../errors.js';
 import type { Session } from '../../migration/session.js';
 import type { ConnectionContext } from './context.js';
+import type { VersionRefusal } from './version-refusal.js';
 import { ConnectionStateKind, type ConnectionHandler } from './state.js';
 
 export class ConnectionFailure implements ConnectionHandler {
@@ -9,7 +10,9 @@ export class ConnectionFailure implements ConnectionHandler {
 
   constructor(
     readonly reason: ErrorCode,
-    readonly refusal: unknown
+    readonly refusal: unknown,
+    /** The provider's and the client's versions when the provider refused the client's version. */
+    readonly versionRefusal?: VersionRefusal
   ) {}
 
   getActiveRoute(): { connection: number; session: Session } | undefined {

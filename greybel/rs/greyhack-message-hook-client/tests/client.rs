@@ -75,6 +75,48 @@ async fn should_send_an_added_resource_of_a_build() {
 }
 
 #[tokio::test]
+async fn should_send_resources_in_order_and_count_each_response() {
+    let (client, mut rx) = connected(Arc::new(build_handler), None).await;
+    let build = create_build(&client).await;
+    let files: Vec<(String, String)> = (1..=40)
+        .map(|index| (format!("lib/f{index}.src"), format!("print {index}")))
+        .collect();
+    let mut counts = Vec::new();
+
+    build
+        .add_resources(
+            files
+                .iter()
+                .map(|(location, code)| (location.as_str(), code.as_str())),
+            8,
+            |count| counts.push(count),
+        )
+        .await
+        .unwrap();
+
+    let requests = received(&mut rx, 41).await;
+
+    client.shutdown().await;
+
+    let locations: Vec<&str> = requests[1..]
+        .iter()
+        .map(|request| match request {
+            MessageHookNotification::AddResourceToBuildRpc(added) => &*added.location,
+            other => panic!("expected AddResourceToBuild, got {other:?}"),
+        })
+        .collect();
+
+    assert_eq!(
+        locations,
+        files
+            .iter()
+            .map(|(location, _)| location.as_str())
+            .collect::<Vec<_>>()
+    );
+    assert_eq!(counts, (1..=40).collect::<Vec<u32>>());
+}
+
+#[tokio::test]
 async fn should_finish_a_performed_build() {
     let (client, _rx) = connected(Arc::new(build_handler), None).await;
     let build = prepared_build(&client).await;

@@ -24,10 +24,10 @@ use editor::{
 use greybel_documents_host_provider::protocol::Editor as DocumentsEditor;
 use greybel_io_web::protocol::Page;
 use greybel_runtime::{EditorHost, Runtime};
-use greybel_runtime_world::LocalWorldFactory;
-use greybel_test_support::file_editor::FileEditor;
-use greybel_test_support::game::RUN_TIME;
-use greybel_test_support::terminal::TerminalRecorder;
+use greybel_test_support::editor::files::FileEditor;
+use greybel_test_support::editor::terminal::TerminalRecorder;
+use greybel_test_support::game::headless::RUN_TIME;
+use greybel_test_support::world::local::LocalWorldFactory;
 
 /// Duplex response future returned when the editor sends message `M`.
 type Pending<M> = <<M as Message>::Exchange as Exchange>::Handle;

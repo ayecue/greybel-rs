@@ -125,6 +125,49 @@ impl Build {
         .map(drop)
     }
 
+    /// Adds `files` (location and content) with up to `in_flight` requests sent before their responses arrive;
+    /// the hook handles one connection's messages in arrival order. Calls `on_response` with the count of added files
+    /// after each response.
+    pub async fn add_resources<'a>(
+        &self,
+        files: impl IntoIterator<Item = (&'a str, &'a str)>,
+        in_flight: usize,
+        mut on_response: impl FnMut(u32),
+    ) -> Result<(), ClientError> {
+        let id = self.build_id.clone();
+        let mut responses = self.client.subscribe(move |n| {
+            matches!(n, GreybelNotification::AddedResourceToBuildRpc(_)) && n.belongs_to_build(&id)
+        });
+        let timeout = Some(self.client.request_timeout());
+        let mut request_count = 0_u32;
+        let mut response_count = 0_u32;
+
+        for (location, content) in files {
+            if (request_count - response_count) as usize >= in_flight.max(1) {
+                responses.next_message(timeout).await?;
+                response_count += 1;
+                on_response(response_count);
+            }
+
+            self.client
+                .send(&AddResourceToBuildRpc {
+                    build_id: self.build_id.clone().into(),
+                    location: location.to_owned().into(),
+                    zip_content: Bytes::from_text(content),
+                })
+                .await?;
+            request_count += 1;
+        }
+
+        while response_count < request_count {
+            responses.next_message(timeout).await?;
+            response_count += 1;
+            on_response(response_count);
+        }
+
+        Ok(())
+    }
+
     pub async fn add_script(
         &self,
         script_type: ScriptType,
@@ -158,8 +201,8 @@ impl Build {
         self.perform_and_track(timeout, |_| {}).await
     }
 
-    /// Performs the build and waits up to `timeout` for its end, passing each progress report of the message hook
-    /// to `progress`. An older message hook reports no progress.
+    /// Performs the build, passes each message-hook progress report to `progress`, and waits up to `timeout` for
+    /// completion or disposal. Older message hooks do not report progress.
     pub async fn perform_and_track(
         &self,
         timeout: Option<Duration>,

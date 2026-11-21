@@ -1,4 +1,5 @@
 use greybel_documents::Uri;
+use greybel_source_map::SourceMap;
 
 use crate::destination::Destination;
 use crate::options::AutoCompile;
@@ -8,6 +9,8 @@ pub struct OutputFile {
     pub source: Uri,
     pub path: String,
     pub code: String,
+    /// The source file and line of each line of `code`; empty for a file imported unchanged.
+    pub source_map: SourceMap,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -28,7 +31,9 @@ impl BuildOutput {
         self.files.iter().find(|file| file.path == path)
     }
 
-    pub(crate) fn upload_directory(&self) -> &str {
+    /// The in-game folder the files are written to: the resources folder of an auto-compiled build.
+    #[must_use]
+    pub fn upload_directory(&self) -> &str {
         if self.auto_compile.is_some() {
             &self.destination.resources
         } else {

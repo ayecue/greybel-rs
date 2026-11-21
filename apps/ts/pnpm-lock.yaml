@@ -18,6 +18,9 @@ overrides:
   greybel-documents-host-provider: link:../../greybel/ts/greybel-documents-host-provider
   greybel-io-web: link:../../greybel/ts/greybel-io-web
   greybel-lsp-web: link:../../greybel/ts/greybel-lsp-web
+  greybel-daemon-client: link:../../greybel/ts/greybel-daemon-client
+  greybel-runtime-client: link:../../greybel/ts/greybel-runtime-client
+  greybel-daemon-web: link:../../greybel/ts/greybel-daemon-web
   greybel-runtime: link:../../greybel/ts/greybel-runtime
   greybel-runtime-web: link:../../greybel/ts/greybel-runtime-web
   greyhack-terminal-text: link:../../greybel/ts/greyhack-terminal-text
@@ -106,6 +109,9 @@ importers:
       duplex-driver-worker:
         specifier: link:../../../duplex/ts/duplex-driver-worker
         version: link:../../../duplex/ts/duplex-driver-worker
+      fflate:
+        specifier: ^0.8.3
+        version: 0.8.3
       greybel-api-reference-web:
         specifier: link:../../../greybel/ts/greybel-api-reference-web
         version: link:../../../greybel/ts/greybel-api-reference-web
@@ -115,6 +121,12 @@ importers:
       greybel-builder-web:
         specifier: link:../../../greybel/ts/greybel-builder-web
         version: link:../../../greybel/ts/greybel-builder-web
+      greybel-daemon-client:
+        specifier: link:../../../greybel/ts/greybel-daemon-client
+        version: link:../../../greybel/ts/greybel-daemon-client
+      greybel-daemon-web:
+        specifier: link:../../../greybel/ts/greybel-daemon-web
+        version: link:../../../greybel/ts/greybel-daemon-web
       greybel-documents-host-provider:
         specifier: link:../../../greybel/ts/greybel-documents-host-provider
         version: link:../../../greybel/ts/greybel-documents-host-provider
@@ -127,6 +139,9 @@ importers:
       greybel-runtime:
         specifier: link:../../../greybel/ts/greybel-runtime
         version: link:../../../greybel/ts/greybel-runtime
+      greybel-runtime-client:
+        specifier: link:../../../greybel/ts/greybel-runtime-client
+        version: link:../../../greybel/ts/greybel-runtime-client
       greybel-runtime-web:
         specifier: link:../../../greybel/ts/greybel-runtime-web
         version: link:../../../greybel/ts/greybel-runtime-web
@@ -204,6 +219,12 @@ importers:
       greybel-builder-web:
         specifier: link:../../../greybel/ts/greybel-builder-web
         version: link:../../../greybel/ts/greybel-builder-web
+      greybel-daemon-client:
+        specifier: link:../../../greybel/ts/greybel-daemon-client
+        version: link:../../../greybel/ts/greybel-daemon-client
+      greybel-daemon-web:
+        specifier: link:../../../greybel/ts/greybel-daemon-web
+        version: link:../../../greybel/ts/greybel-daemon-web
       greybel-documents-host-provider:
         specifier: link:../../../greybel/ts/greybel-documents-host-provider
         version: link:../../../greybel/ts/greybel-documents-host-provider
@@ -216,6 +237,9 @@ importers:
       greybel-runtime:
         specifier: link:../../../greybel/ts/greybel-runtime
         version: link:../../../greybel/ts/greybel-runtime
+      greybel-runtime-client:
+        specifier: link:../../../greybel/ts/greybel-runtime-client
+        version: link:../../../greybel/ts/greybel-runtime-client
       greybel-runtime-web:
         specifier: link:../../../greybel/ts/greybel-runtime-web
         version: link:../../../greybel/ts/greybel-runtime-web
@@ -253,6 +277,9 @@ importers:
       '@typescript-eslint/parser':
         specifier: ^5.27.1
         version: 5.62.0(eslint@8.57.1(supports-color@8.1.1))(supports-color@8.1.1)(typescript@7.0.2)
+      '@vscode/codicons':
+        specifier: ^0.0.36
+        version: 0.0.36
       '@vscode/test-cli':
         specifier: ^0.0.15
         version: 0.0.15
@@ -1408,6 +1435,9 @@ packages:
   '@vitest/spy@5.1.0':
     resolution: {integrity: sha512-2DPO5OMHWKrBngC+fCmTQqemNF0gidRhp3lxbBmRhW+M1XJrfgPpqNqWVevXtn2f2ufD5ZaR1B6B641aAlcX5A==}
 
+  '@vscode/codicons@0.0.36':
+    resolution: {integrity: sha512-wsNOvNMMJ2BY8rC2N2MNBG7yOowV3ov8KlvUE/AiVUlHKTfWsw3OgAOQduX7h0Un6GssKD3aoTVH+TF3DSQwKQ==}
+
   '@vscode/debugadapter@1.68.0':
     resolution: {integrity: sha512-D6gk5Fw2y4FV8oYmltoXpj+VAZexxJFopN/mcZ6YcgzQE9dgq2L45Aj3GLxScJOD6GeLILcxJIaA8l3v11esGg==}
     engines: {node: '>=14'}
@@ -2338,6 +2368,9 @@ packages:
     peerDependenciesMeta:
       picomatch:
         optional: true
+
+  fflate@0.8.3:
+    resolution: {integrity: sha512-tbZNuJrLwGUp3zshBtdy4W+ORxZuIh8a5ilyIEQDC5rY1f3U20JMry0Ll3WBzU58EZKsEuJFXhb5gwv8CsPvgA==}
 
   file-entry-cache@11.1.5:
     resolution: {integrity: sha512-+PFTHITI08JIGhnNpGNI8T8inUpgZfk3GNEqfT9R2zZV2iFXg3CvqzSl/uEhs7TSGujYRELEANyDvS8Fj7+S7Q==}
@@ -5108,6 +5141,8 @@ snapshots:
 
   '@vitest/spy@5.1.0': {}
 
+  '@vscode/codicons@0.0.36': {}
+
   '@vscode/debugadapter@1.68.0':
     dependencies:
       '@vscode/debugprotocol': 1.68.0
@@ -6263,6 +6298,8 @@ snapshots:
   fdir@6.5.0(picomatch@4.0.7):
     optionalDependencies:
       picomatch: 4.0.7
+
+  fflate@0.8.3: {}
 
   file-entry-cache@11.1.5:
     dependencies:

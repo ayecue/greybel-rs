@@ -2,10 +2,9 @@ import { Key } from '../protocol.generated.js';
 import { KeyMap } from './key-map.js';
 
 /**
- * Key state for `poll_input` as Grey Hack's terminal tracks it (`Terminal.UpdatePollInput`,
- * `AppLauncher.SetPendingInput`): the key that is down and the key pressed since the previous poll. A poll returns the
- * latest press, else the key still down, so a key that stays down repeats on every poll and presses between polls
- * don't stack up.
+ * State for `poll_input`, matching `Terminal.UpdatePollInput` and `AppLauncher.SetPendingInput`: the current key and
+ * latest press. A poll returns the latest press, else the current key; a key that stays down repeats, and presses
+ * between polls are not queued.
  */
 export class KeyPoll {
   #downKey: { readonly code: string; readonly key: Key } | undefined;

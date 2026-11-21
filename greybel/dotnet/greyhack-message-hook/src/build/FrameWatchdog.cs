@@ -10,8 +10,8 @@ using BepInEx.Unity.Mono;
 namespace GreyHackMessageHook
 {
     /// <summary>
-    /// Detects a frozen game: every poll it queues a probe on the game's main thread, and reports a stall once no
-    /// probe has run for <see cref="Limit"/>. Build steps run on the main thread, so a stalled main thread stalls them.
+    /// Queues a main-thread probe on each poll and reports a stall when no probe runs for <see cref="Limit"/>. Build
+    /// steps stall with the main thread.
     /// </summary>
     public sealed class FrameWatchdog
     {
@@ -25,7 +25,7 @@ namespace GreyHackMessageHook
         private readonly Action<Action> invokeOnMainThread;
         private readonly Func<long> ticks;
         private readonly TimeSpan pollInterval;
-        private long lastProbe;
+        private long lastProbeTicks;
 
         public FrameWatchdog(
             Action<Action> invokeOnMainThread,
@@ -38,7 +38,7 @@ namespace GreyHackMessageHook
             this.ticks = ticks;
             this.pollInterval = pollInterval;
             Limit = limit;
-            lastProbe = ticks();
+            lastProbeTicks = ticks();
         }
 
         public TimeSpan Limit { get; }
@@ -49,11 +49,11 @@ namespace GreyHackMessageHook
         /// <summary>Completes once the main thread runs no probe for <see cref="Limit"/>, or when cancelled.</summary>
         public async Task WaitForStall(CancellationToken cancellation)
         {
-            Interlocked.Exchange(ref lastProbe, ticks());
+            Interlocked.Exchange(ref lastProbeTicks, ticks());
 
             while (!cancellation.IsCancellationRequested)
             {
-                invokeOnMainThread(() => Interlocked.Exchange(ref lastProbe, ticks()));
+                invokeOnMainThread(() => Interlocked.Exchange(ref lastProbeTicks, ticks()));
 
                 try
                 {
@@ -64,7 +64,7 @@ namespace GreyHackMessageHook
                     return;
                 }
 
-                if (ticks() - Interlocked.Read(ref lastProbe) > Limit.Ticks)
+                if (ticks() - Interlocked.Read(ref lastProbeTicks) > Limit.Ticks)
                 {
                     return;
                 }

@@ -33,7 +33,7 @@ impl<'w> Analyzer<'w> {
             .into_iter()
             .map(|(analysis, function)| self.incoming_calls_in(analysis, function, uri, position));
 
-        Self::merge(calls)
+        Self::merge_program_calls(calls)
     }
 
     /// Functions the function at `position` calls, merged over every program the file is part of.
@@ -44,7 +44,7 @@ impl<'w> Analyzer<'w> {
             .into_iter()
             .map(|(analysis, function)| self.outgoing_calls_in(analysis, function));
 
-        Self::merge(calls)
+        Self::merge_program_calls(calls)
     }
 
     fn incoming_calls_in(
@@ -194,7 +194,9 @@ impl<'w> Analyzer<'w> {
     }
 
     /// Calls of every program in `programs`, one call per function with the call sites of all programs.
-    fn merge(programs: impl Iterator<Item = Vec<CallHierarchyCall>>) -> Vec<CallHierarchyCall> {
+    fn merge_program_calls(
+        programs: impl Iterator<Item = Vec<CallHierarchyCall>>,
+    ) -> Vec<CallHierarchyCall> {
         let mut calls: Vec<CallHierarchyCall> = Vec::new();
 
         for call in programs.flatten() {

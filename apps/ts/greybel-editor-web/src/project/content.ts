@@ -31,6 +31,19 @@ export class ProjectContent {
     );
   }
 
+  /**
+   * The project of a folder's `files`: the entry is the first of `entries` in its `greybel.json`, else `main.src`,
+   * else the first script.
+   */
+  static fromFolder(files: ReadonlyMap<string, string>): ProjectContent {
+    const scripts = [...files.keys()].filter((path) => path !== MANIFEST_PATH).sort();
+    const entry = [ProjectContent.#readManifestEntry(files.get(MANIFEST_PATH)), DEFAULT_PATH, scripts[0]].find(
+      (path) => path !== undefined && files.has(path) && path !== MANIFEST_PATH
+    );
+
+    return new ProjectContent(entry ?? DEFAULT_PATH, files);
+  }
+
   get isSingleFile(): boolean {
     return this.files.size === 1 && this.entry === DEFAULT_PATH && this.files.has(DEFAULT_PATH);
   }
@@ -46,6 +59,19 @@ export class ProjectContent {
     };
 
     return JSON.stringify(document);
+  }
+
+  static #readManifestEntry(text: string | undefined): string | undefined {
+    if (text === undefined) return undefined;
+
+    try {
+      const entries = (JSON.parse(text) as { entries?: unknown }).entries;
+      const entry = Array.isArray(entries) ? (entries[0] as unknown) : undefined;
+
+      return typeof entry === 'string' ? entry.replace(/^\.?\//, '') : undefined;
+    } catch {
+      return undefined;
+    }
   }
 
   static #parseDocument(text: string, paths: PathResolver): ProjectContent | undefined {

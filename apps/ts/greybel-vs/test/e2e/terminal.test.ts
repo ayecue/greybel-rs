@@ -9,8 +9,8 @@ describe("the program's terminal", function () {
 
   let terminal: RecordedTerminal;
 
-  beforeEach(() => {
-    terminal = new RecordedTerminal();
+  beforeEach(async () => {
+    terminal = await RecordedTerminal.start();
   });
 
   afterEach(() => {

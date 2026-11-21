@@ -12,7 +12,7 @@ use crate::protocol::{
     Block, Documentation as DocumentationPeer, DocumentationRouter, Overview, Reference, Render,
     Search, SearchResult, Section,
 };
-use crate::section::SectionWriter;
+use crate::reference::ApiReference;
 
 /// A queued reference request whose response sections follow the reader's stream credit.
 type ReferenceRequest = (Reference, StreamResponder<Overview, (), Section>);
@@ -49,10 +49,10 @@ impl<D: Driver> Documentation<D> {
                     Either::Left((None, _)) | Either::Right(_) => return,
                 }
             };
-            let writer = SectionWriter::new();
-            let mut items = responder.start(Overview::new());
+            let reference = ApiReference::instance();
+            let mut items = responder.start(reference.overview().clone());
 
-            if items.send_all(writer.sections()).await.is_ok() {
+            if items.send_all(reference.sections()).await.is_ok() {
                 items.finish();
             }
         }
@@ -78,7 +78,7 @@ impl DocumentationRouter for DocumentationHandler {
         responder: Responder<SearchResult>,
         _next: NextMessage<Search<'static>>,
     ) {
-        responder.respond(SearchResult::of(&message));
+        responder.respond(ApiReference::instance().search(&message));
     }
 
     fn on_render(
@@ -87,6 +87,6 @@ impl DocumentationRouter for DocumentationHandler {
         responder: Responder<Vec<Block>>,
         _next: NextMessage<Render<'static>>,
     ) {
-        responder.respond(SectionWriter::new().blocks(&message.markdown));
+        responder.respond(ApiReference::instance().render(&message));
     }
 }

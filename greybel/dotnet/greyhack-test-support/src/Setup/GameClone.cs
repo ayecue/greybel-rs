@@ -30,7 +30,7 @@ internal static class GameClone
     {
         if (Directory.Exists(clone))
         {
-            if (IsCurrent(source, clone))
+            if (HasSameAssembly(source, clone))
             {
                 return;
             }
@@ -44,8 +44,7 @@ internal static class GameClone
         }
     }
 
-    /// <summary>Whether <paramref name="clone"/> has the same game assembly as <paramref name="source"/>.</summary>
-    public static bool IsCurrent(string source, string clone)
+    public static bool HasSameAssembly(string source, string clone)
     {
         foreach (string path in AssemblyPaths)
         {

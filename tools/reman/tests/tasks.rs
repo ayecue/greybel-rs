@@ -43,7 +43,7 @@ fn should_run_a_workspace_task_for_every_package() {
     let fixture = workspace();
 
     // Act
-    let commands = commands(&fixture.repository(), Mode::Run, "unit", None);
+    let commands = commands(&fixture.repository(), Mode::Run, &["unit"], None);
 
     // Assert
     assert_eq!(
@@ -58,7 +58,7 @@ fn should_select_the_affected_packages_of_a_workspace_task() {
     let fixture = workspace();
 
     // Act
-    let commands = commands(&fixture.repository(), Mode::Run, "unit", Some(&["core"]));
+    let commands = commands(&fixture.repository(), Mode::Run, &["unit"], Some(&["core"]));
 
     // Assert
     assert_eq!(
@@ -73,7 +73,12 @@ fn should_skip_a_project_task_when_the_project_is_unaffected() {
     let fixture = workspace();
 
     // Act
-    let commands = commands(&fixture.repository(), Mode::Run, "unit", Some(&["other"]));
+    let commands = commands(
+        &fixture.repository(),
+        Mode::Run,
+        &["unit"],
+        Some(&["other"]),
+    );
 
     // Assert
     assert_eq!(commands, ["rs: nextest -p other"]);
@@ -85,8 +90,28 @@ fn should_run_a_fix_after_the_tasks_it_names() {
     let fixture = workspace();
 
     // Act
-    let commands = commands(&fixture.repository(), Mode::Fix, "lint", None);
+    let commands = commands(&fixture.repository(), Mode::Fix, &["lint"], None);
 
     // Assert
     assert_eq!(commands, ["rs: fmt --all", ": padding --fix"]);
+}
+
+#[test]
+fn should_generate_before_the_builds_that_read_the_generated_files() {
+    // Arrange
+    let fixture = workspace();
+
+    // Act
+    let commands = commands(
+        &fixture.repository(),
+        Mode::Run,
+        &reman::tasks::GENERATE,
+        Some(&["core"]),
+    );
+
+    // Assert
+    assert_eq!(
+        commands,
+        ["rs: bindings -p app -p core", "rs: build -p app -p core"]
+    );
 }

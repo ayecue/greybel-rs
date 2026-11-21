@@ -9,7 +9,7 @@ use std::borrow::Cow;
 use std::time::Duration;
 
 use duplex_core::{Bytes, FieldAccess, Message, Metadata, ValueRef};
-pub use greybel_test_support::message_hook::{Handler, MockMessageHook, Reply, reply};
+pub use greybel_test_support::game::message_hook::{Handler, MockMessageHook, Reply};
 use greyhack_message_hook_client::protocol::provider::{
     AddResourceToBuildRpc, AddScriptToBuildRpc, AddedResourceToBuildRpc, AddedScriptToBuildRpc,
     BuildFinishedRpc, ContextBreakpointRpc, ContextStepRpc, CreateBuildRpc, CreateContextRpc,
@@ -115,7 +115,7 @@ impl Outgoing for Reply {
     where
         M: Message<Sender = MessageHook> + Metadata + FieldAccess + 'static,
     {
-        reply(message)
+        MockMessageHook::reply(message)
     }
 }
 
@@ -131,7 +131,7 @@ pub fn status_rpc() -> StatusRpc<'static> {
 }
 
 pub fn status() -> Reply {
-    reply(status_rpc())
+    MockMessageHook::reply(status_rpc())
 }
 
 /// Generates successful responses for build creation, resource/script addition, execution, and disposal.
@@ -175,7 +175,7 @@ pub fn build_handler(request: &MessageHookNotification) -> Vec<Reply> {
     let mut replies = Vec::new();
 
     if request.is::<CreateBuildRpc>() {
-        replies.push(reply(CreatedBuildRpc {
+        replies.push(MockMessageHook::reply(CreatedBuildRpc {
             build_id: "other".into(),
         }));
     }
@@ -206,11 +206,11 @@ pub async fn prepared_build(client: &Client) -> Build {
 pub fn eager_context_handler(request: &MessageHookNotification) -> Vec<Reply> {
     match request {
         MessageHookNotification::CreateContextRpc(r) => vec![
-            reply(CreatedContextRpc {
+            MockMessageHook::reply(CreatedContextRpc {
                 context_id: r.context_id.clone(),
                 terminal_pid: PID,
             }),
-            reply(PrintSentClientRpc {
+            MockMessageHook::reply(PrintSentClientRpc {
                 zip_output: Bytes::from_text("at once"),
                 replace_text: false,
                 window_pid: PID,

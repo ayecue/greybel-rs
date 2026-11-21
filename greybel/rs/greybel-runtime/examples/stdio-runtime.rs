@@ -1,25 +1,22 @@
-//! Serves one editor runtime over stdin/stdout, for the TypeScript `greybel-runtime` package's tests: what the app
-//! `greybel-runtime-stdio` serves, without its terminal renderer, and with a world generated for each launch instead of a
-//! shared one.
+//! Serves one editor runtime as the app `greybel-runtime-stdio` does, without its terminal renderer, for tests: the
+//! daemon's clients' tests start it as `greybel-runtime` with `--world <endpoint>`; the TypeScript `greybel-runtime`
+//! package's tests start it without, and it generates a world for each launch.
 
+use std::process::ExitCode;
 use std::rc::Rc;
 
-use duplex_driver_stdio::StreamDriver;
-use greybel_runtime::Runtime;
-use greybel_runtime_world::LocalWorldFactory;
-use tokio::task::LocalSet;
+use clap::Parser;
+use greybel_runtime::{RuntimeProgram, RuntimeServices};
+use greybel_test_support::world::local::LocalWorldFactory;
 
-fn main() {
-    let runtime = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()
-        .expect("Tokio's runtime builds");
+#[derive(Parser)]
+struct ExampleRuntime {
+    #[command(flatten)]
+    program: RuntimeProgram,
+}
 
-    LocalSet::new().block_on(&runtime, async {
-        let transport = StreamDriver::stdio();
-
-        Runtime::with_world_factory(&transport, Rc::new(LocalWorldFactory))
-            .serve()
-            .await;
-    });
+fn main() -> ExitCode {
+    ExampleRuntime::parse()
+        .program
+        .run(RuntimeServices::default().with_worlds(Rc::new(LocalWorldFactory)))
 }

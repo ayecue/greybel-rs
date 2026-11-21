@@ -7,15 +7,13 @@ use super::aliases::LocalAliasManager;
 use crate::binary::{BinaryReader, BinaryWriter};
 use crate::channel::Bundle;
 use crate::connection_id::ConnectionId;
-use crate::definition::{ErrorCode, Role};
+use crate::definition::{ErrorCode, FrameKind, Role};
 use crate::error::Error;
 use crate::frame::{BatchWriter, CORE_MAJOR, FrameEncoder, LAST_FRAME, Route};
 
 const MAX_BATCH_BYTES: usize = 64 * 1024;
 const MAX_BUFFERED_BYTES: usize = 16 * 1024 * 1024;
 const MIN_FRAGMENT_BYTES: usize = 16 * 1024;
-/// Reserves bytes before outbox frames for a batch header and slice key so a single-slice batch can reuse the
-/// outbox buffer.
 const RESERVED_HEADER_BYTES: usize = 16;
 
 struct Run {
@@ -28,11 +26,10 @@ struct Run {
 struct Outbox {
     from: Role,
     channel: u32,
-    /// Empty-outbox frame offset after the driver prefix, batch header, and slice key.
     head: usize,
     frames: BinaryWriter,
     unsent_start: usize,
-    next_piece_start: Option<usize>,
+    next_fragment_start: Option<usize>,
     runs: VecDeque<Run>,
     ready: bool,
 }
@@ -50,7 +47,7 @@ impl Outbox {
             head,
             frames,
             unsent_start: head,
-            next_piece_start: None,
+            next_fragment_start: None,
             runs: VecDeque::new(),
             ready: false,
         }
@@ -90,15 +87,15 @@ impl Outbox {
             frames: self.frames.as_slice(),
             outbox,
             share_left: share,
-            piece_size: share.max(MIN_FRAGMENT_BYTES),
+            fragment_size: share.max(MIN_FRAGMENT_BYTES),
             has_frames: false,
             slices,
         };
         let mut runs = self.runs.iter().take_while(|run| run.bundle == bundle);
 
-        if let Some(piece_start) = self.next_piece_start {
+        if let Some(fragment_start) = self.next_fragment_start {
             if let Some(run) = runs.next() {
-                planner.next_piece(run, self.unsent_start, piece_start);
+                planner.next_fragment(run, self.unsent_start, fragment_start);
             }
 
             return;
@@ -122,12 +119,26 @@ impl Outbox {
         Some(at + 1 + reader.position() + length)
     }
 
+    fn fragment_content(frames: &[u8], at: usize) -> Option<(usize, bool)> {
+        if frames[at] & !LAST_FRAME != FrameKind::Fragment.byte() {
+            return Some((at, true));
+        }
+
+        let mut reader = BinaryReader::new(&frames[at + 1..]);
+
+        reader.length().ok()?;
+
+        let ends_at = at + 1 + reader.position();
+
+        Some((ends_at + 1, *frames.get(ends_at)? != 0))
+    }
+
     fn commit_fragment(&mut self, to: usize, ends: bool) {
         if ends {
-            self.next_piece_start = None;
+            self.next_fragment_start = None;
             self.take(to);
         } else {
-            self.next_piece_start = Some(to);
+            self.next_fragment_start = Some(to);
         }
     }
 
@@ -151,8 +162,8 @@ impl Outbox {
                 run.last -= trim_len;
             }
 
-            if let Some(piece_start) = &mut self.next_piece_start {
-                *piece_start -= trim_len;
+            if let Some(fragment_start) = &mut self.next_fragment_start {
+                *fragment_start -= trim_len;
             }
 
             self.unsent_start = self.head;
@@ -163,7 +174,7 @@ impl Outbox {
     fn is_all(&self, slice: &PlannedSlice) -> bool {
         slice.start == self.unsent_start
             && slice.end == self.frames.len()
-            && self.next_piece_start.is_none()
+            && self.next_fragment_start.is_none()
     }
 
     /// Returns the common run bundle, or `None` if no runs exist or bundles differ.
@@ -182,13 +193,19 @@ struct PlannedSlice {
     connection: Option<ConnectionId>,
     start: usize,
     end: usize,
-    piece: Piece,
+    content: SliceContent,
 }
 
 #[derive(Clone, Copy)]
-enum Piece {
-    Frames { last: usize },
-    Fragment { ends: bool },
+enum SliceContent {
+    Frames {
+        last: usize,
+    },
+    Fragment {
+        ends: bool,
+        ends_frame: bool,
+        skip: usize,
+    },
 }
 
 impl PlannedSlice {
@@ -204,7 +221,7 @@ impl PlannedSlice {
             connection,
             start,
             end,
-            piece: Piece::Frames { last },
+            content: SliceContent::Frames { last },
         }
     }
 
@@ -212,15 +229,23 @@ impl PlannedSlice {
         outbox: usize,
         connection: Option<ConnectionId>,
         start: usize,
+        content_start: usize,
         end: usize,
-        ends: bool,
+        frame_end: usize,
+        frame_ends: bool,
     ) -> Self {
+        let ends_frame = end == frame_end;
+
         Self {
             outbox,
             connection,
             start,
             end,
-            piece: Piece::Fragment { ends },
+            content: SliceContent::Fragment {
+                ends: ends_frame && frame_ends,
+                ends_frame,
+                skip: content_start - start,
+            },
         }
     }
 }
@@ -229,7 +254,7 @@ struct Planner<'a> {
     frames: &'a [u8],
     outbox: usize,
     share_left: usize,
-    piece_size: usize,
+    fragment_size: usize,
     has_frames: bool,
     slices: &'a mut Vec<PlannedSlice>,
 }
@@ -265,25 +290,36 @@ impl Planner<'_> {
 
             let first = !self.has_frames && last.is_none();
 
-            if size > self.piece_size && (first || self.share_left >= MIN_FRAGMENT_BYTES) {
+            if size > self.fragment_size && (first || self.share_left >= MIN_FRAGMENT_BYTES) {
                 if let Some(last) = last {
                     self.push(run, start, end, last);
                 }
 
-                let piece = if first {
-                    self.piece_size
+                let fragment_size = if first {
+                    self.fragment_size
                 } else {
                     self.share_left
                 };
-                let fragment =
-                    PlannedSlice::fragment(self.outbox, run.connection, end, end + piece, false);
+                let Some((content_start, frame_ends)) = Outbox::fragment_content(self.frames, end)
+                else {
+                    return false;
+                };
+                let fragment = PlannedSlice::fragment(
+                    self.outbox,
+                    run.connection,
+                    end,
+                    content_start,
+                    (content_start + fragment_size).min(frame_end),
+                    frame_end,
+                    frame_ends,
+                );
 
                 self.slices.push(fragment);
 
                 return false;
             }
 
-            if first && size <= self.piece_size {
+            if first && size <= self.fragment_size {
                 self.share_left = 0;
                 last = Some(end);
                 end = frame_end;
@@ -299,17 +335,21 @@ impl Planner<'_> {
         end == run.end && self.share_left > 0
     }
 
-    fn next_piece(&mut self, run: &Run, frame_start: usize, piece_start: usize) {
+    fn next_fragment(&mut self, run: &Run, frame_start: usize, fragment_start: usize) {
         let Some(frame_end) = Outbox::frame_end(self.frames, frame_start, run.end) else {
             return;
         };
-        let piece_end = (piece_start + self.piece_size).min(frame_end);
+        let Some((_, frame_ends)) = Outbox::fragment_content(self.frames, frame_start) else {
+            return;
+        };
         let fragment = PlannedSlice::fragment(
             self.outbox,
             run.connection,
-            piece_start,
-            piece_end,
-            piece_end == frame_end,
+            fragment_start,
+            fragment_start,
+            (fragment_start + self.fragment_size).min(frame_end),
+            frame_end,
+            frame_ends,
         );
 
         self.slices.push(fragment);
@@ -334,8 +374,8 @@ pub(crate) struct FlushState {
     single_outbox: Option<(usize, Bundle)>,
     bundles: Vec<Bundle>,
     order: FxHashMap<Bundle, usize>,
-    fronts: FxHashMap<Bundle, Vec<usize>>,
-    rank: Vec<usize>,
+    multi_outboxes: FxHashMap<Bundle, Vec<usize>>,
+    ready_order: Vec<usize>,
     next: usize,
 }
 
@@ -429,11 +469,11 @@ impl OutboxContainer {
         }
 
         flush.order.clear();
-        flush.fronts.clear();
-        flush.rank.clear();
-        flush.rank.resize(self.outboxes.len(), usize::MAX);
-        for (rank, &index) in self.ready.iter().enumerate() {
-            flush.rank[index] = rank;
+        flush.multi_outboxes.clear();
+        flush.ready_order.clear();
+        flush.ready_order.resize(self.outboxes.len(), usize::MAX);
+        for (ready_position, &index) in self.ready.iter().enumerate() {
+            flush.ready_order[index] = ready_position;
 
             let outbox = &self.outboxes[index];
 
@@ -444,8 +484,12 @@ impl OutboxContainer {
                 }
             }
 
-            if let Some(front) = outbox.runs.front() {
-                flush.fronts.entry(front.bundle).or_default().push(index);
+            if let Some(head_run) = outbox.runs.front() {
+                flush
+                    .multi_outboxes
+                    .entry(head_run.bundle)
+                    .or_default()
+                    .push(index);
             }
         }
     }
@@ -454,10 +498,10 @@ impl OutboxContainer {
     pub(super) fn take_next(
         &mut self,
         flush: &mut FlushState,
-        batch: &mut BinaryWriter,
+        writer: &mut BinaryWriter,
     ) -> NextBatch {
         if let Some((index, bundle)) = flush.single_outbox.take() {
-            return self.take(bundle, &[index], batch);
+            return self.take(bundle, &[index], writer);
         }
 
         loop {
@@ -468,27 +512,31 @@ impl OutboxContainer {
 
             flush.next += 1;
 
-            let Some(mut sharers) = flush.fronts.remove(&bundle) else {
+            let Some(mut outboxes) = flush.multi_outboxes.remove(&bundle) else {
                 continue;
             };
 
-            sharers.sort_unstable_by_key(|&index| {
-                flush.rank.get(index).copied().unwrap_or(usize::MAX)
+            outboxes.sort_unstable_by_key(|&index| {
+                flush.ready_order.get(index).copied().unwrap_or(usize::MAX)
             });
 
-            let batch_start = self.take(bundle, &sharers, batch);
+            let batch_start = self.take(bundle, &outboxes, writer);
 
-            for index in sharers {
-                let Some(front) = self.outboxes[index].runs.front() else {
+            for index in outboxes {
+                let Some(head_run) = self.outboxes[index].runs.front() else {
                     continue;
                 };
 
                 if flush
                     .order
-                    .get(&front.bundle)
+                    .get(&head_run.bundle)
                     .is_some_and(|&order| order > at)
                 {
-                    flush.fronts.entry(front.bundle).or_default().push(index);
+                    flush
+                        .multi_outboxes
+                        .entry(head_run.bundle)
+                        .or_default()
+                        .push(index);
                 }
             }
 
@@ -508,32 +556,34 @@ impl OutboxContainer {
         });
     }
 
-    fn take(&mut self, bundle: Bundle, sharers: &[usize], batch: &mut BinaryWriter) -> NextBatch {
-        let share = MAX_BATCH_BYTES / sharers.len();
+    fn take(&mut self, bundle: Bundle, outboxes: &[usize], writer: &mut BinaryWriter) -> NextBatch {
+        let share = MAX_BATCH_BYTES / outboxes.len();
         let mut slices = std::mem::take(&mut self.slices);
 
         slices.clear();
-        for &index in sharers {
+        for &index in outboxes {
             self.outboxes[index].plan(bundle, share, &mut slices, index);
         }
 
-        let outcome = self.write_batch(&slices, batch);
+        let batch_offset = self.write_batch(&slices, writer);
 
         for slice in &slices {
             self.pending_bytes -= slice.end - slice.start;
 
             let outbox = &mut self.outboxes[slice.outbox];
 
-            match slice.piece {
-                Piece::Frames { .. } => outbox.take(slice.end),
-                Piece::Fragment { ends } => outbox.commit_fragment(slice.end, ends),
+            match slice.content {
+                SliceContent::Frames { .. } => outbox.take(slice.end),
+                SliceContent::Fragment { ends_frame, .. } => {
+                    outbox.commit_fragment(slice.end, ends_frame);
+                }
             }
         }
 
         self.slices = slices;
         self.aliases.reclaim_aliases();
 
-        match outcome {
+        match batch_offset {
             Ok(start) => NextBatch::Ready { start },
             Err(_) => NextBatch::Failed,
         }
@@ -576,27 +626,29 @@ impl OutboxContainer {
     fn write_batch(
         &mut self,
         slices: &[PlannedSlice],
-        batch: &mut BinaryWriter,
+        writer: &mut BinaryWriter,
     ) -> Result<usize, Error> {
         if let [slice] = slices
-            && let Piece::Frames { last } = slice.piece
+            && let SliceContent::Frames { last } = slice.content
             && self.outboxes[slice.outbox].is_all(slice)
         {
-            return self.write_in_place(slice, last, batch);
+            return self.write_in_place(slice, last, writer);
         }
 
         let count = u32::try_from(slices.len()).expect("fewer than 2^32 slices");
         let mut writer =
-            BatchWriter::with_reserved_prefix(batch, self.capacity, CORE_MAJOR, count)?;
+            BatchWriter::with_reserved_prefix(writer, self.capacity, CORE_MAJOR, count)?;
 
         for slice in slices {
             let outbox = &self.outboxes[slice.outbox];
             let key = self.aliases.key(outbox.route(slice.connection));
             let frames = &outbox.frames.as_slice()[slice.start..slice.end];
 
-            match slice.piece {
-                Piece::Frames { last } => writer.slice(key, frames, last - slice.start)?,
-                Piece::Fragment { ends } => writer.fragment(key, frames, ends)?,
+            match slice.content {
+                SliceContent::Frames { last } => writer.slice(key, frames, last - slice.start)?,
+                SliceContent::Fragment { ends, skip, .. } => {
+                    writer.fragment(key, &frames[skip..], ends)?;
+                }
             }
         }
 
@@ -609,7 +661,7 @@ impl OutboxContainer {
         &mut self,
         slice: &PlannedSlice,
         last: usize,
-        batch: &mut BinaryWriter,
+        writer: &mut BinaryWriter,
     ) -> Result<usize, Error> {
         let outbox = &mut self.outboxes[slice.outbox];
         let key = self.aliases.key(outbox.route(slice.connection));
@@ -632,9 +684,9 @@ impl OutboxContainer {
         frames.truncate(slice.end - length_bytes);
         frames[start..slice.start].copy_from_slice(self.header.as_slice());
 
-        let spare = std::mem::take(batch.bytes_mut());
+        let spare = std::mem::take(writer.bytes_mut());
 
-        *batch.bytes_mut() = std::mem::replace(frames, spare);
+        *writer.bytes_mut() = std::mem::replace(frames, spare);
 
         Ok(start)
     }

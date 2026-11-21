@@ -1,6 +1,6 @@
 //! metaxploit: libraries, net sessions, overflows and their requirements, reverse shells and sniffers.
 
-use greybel_test_support::game::Game;
+use greybel_test_support::game::headless::Game;
 use greyhack_behaviour::{Requirement, Reward};
 use greyhack_test_support_client::protocol::test_support::LanNodeKind;
 

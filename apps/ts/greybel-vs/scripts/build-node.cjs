@@ -1,6 +1,12 @@
 const esbuild = require('esbuild');
 const dotenv = require('dotenv');
+const { readFileSync } = require('node:fs');
+const { resolve } = require('node:path');
 const envObj = dotenv.config().parsed;
+// The greybel version the extension runs from the toolchain store: greybel-cli's, released together with it.
+const toolchainVersion = readFileSync(resolve(__dirname, '../../../rs/greybel-cli/Cargo.toml'), 'utf8').match(
+  /^version = "([^"]+)"/m
+)[1];
 
 const build = async () => {
   try {
@@ -21,6 +27,7 @@ const build = async () => {
       external: ['vscode'],
       define: {
         'process.env.NODE_ENV': '"production"',
+        'process.env.GREYBEL_TOOLCHAIN_VERSION': JSON.stringify(toolchainVersion),
         ...Object.entries(envObj).reduce((result, [key, value]) => {
           result[`process.env.${key}`] = JSON.stringify(process.env[key] ?? value);
           return result;
@@ -29,7 +36,7 @@ const build = async () => {
     });
     // The scope NodeWorker runs web worker scripts in, on systems where the native programs can't run.
     await esbuild.build({
-      entryPoints: ['./out/launcher/node-worker-scope.js'],
+      entryPoints: ['./out/launcher/web-assembly/node-worker-scope.js'],
       bundle: true,
       outfile: 'dist/node-worker-scope.js',
       minify: true,

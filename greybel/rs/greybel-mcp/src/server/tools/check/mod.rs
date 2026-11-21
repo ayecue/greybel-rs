@@ -9,7 +9,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 
 use crate::server::Server;
-use crate::server::request::{RequestError, Source, into_tool_contents};
+use crate::server::request::{ProgramSelection, RequestError, into_tool_contents};
 
 #[derive(Debug, thiserror::Error)]
 enum CheckError {
@@ -21,10 +21,9 @@ into_tool_contents!(CheckError);
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct CheckRequest {
-    /// GreyScript source with imports resolved from the current folder.
-    pub code: Option<String>,
-    /// GreyScript file path; imported files are checked too.
-    pub path: Option<String>,
+    /// The program: `code`, `path`, or `project` with `entry`.
+    #[serde(flatten)]
+    pub source: ProgramSelection,
 }
 
 #[tool_router(router = check_router, vis = "pub(in crate::server)")]
@@ -36,7 +35,7 @@ impl Server {
         &self,
         Parameters(params): Parameters<CheckRequest>,
     ) -> Result<String, CheckError> {
-        let problems = Diagnosis::new(Source::of(params.code, params.path)?)?.problems();
+        let problems = Diagnosis::new(params.source.source()?)?.problems();
 
         if problems.is_empty() {
             return Ok("No problems found.".to_owned());

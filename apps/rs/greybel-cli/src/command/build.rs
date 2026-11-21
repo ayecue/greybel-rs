@@ -1,4 +1,5 @@
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 
 use clap::Args;
 use greybel_builder::protocol::BuiltFile;
@@ -6,9 +7,9 @@ use greybel_documents::Uri;
 use greybel_documents_fs_provider::FsProvider;
 use greybel_project::Project;
 
-use super::block_on;
+use super::CommandRuntime;
 use super::options::{
-    MessageHook, ProjectOptions, SourceOptions, Transpilation, VariableOptions, current_folder,
+    DaemonOptions, MessageHook, ProjectOptions, SourceOptions, Transpilation, VariableOptions,
 };
 use crate::report::{DeployLog, Failure, Report};
 
@@ -66,11 +67,13 @@ pub struct BuildCommand {
     )]
     output_filename: Option<String>,
     #[command(flatten)]
+    daemon: DaemonOptions,
+    #[command(flatten)]
     report: Report,
 }
 
 impl BuildCommand {
-    pub fn run(self) -> Result<(), Failure> {
+    pub fn run(self, runtime: &CommandRuntime) -> Result<(), Failure> {
         let (project, entries) = self.entries()?;
 
         if entries.is_empty() {
@@ -96,16 +99,28 @@ impl BuildCommand {
             variables,
             self.create_ingame.then_some(self.message_hook.port),
         );
-        let result = block_on(greybel_builder::build(
-            &message,
-            FsProvider::new,
-            &DeployLog::new(self.report),
-        ))
-        .map_err(|failure| Failure::build(&failure))?;
+        let root = project
+            .root
+            .clone()
+            .unwrap_or_else(FsProvider::current_folder);
+        let result = runtime.block_on(async {
+            let builder = self
+                .daemon
+                .start_builder(root, Rc::new(DeployLog::new(self.report)))
+                .await?;
+
+            builder
+                .build(&message)
+                .await
+                .map_err(|failure| Failure::build(&failure))
+        })?;
         let output = self.output_folder(&project)?;
 
-        write(&output, &result.files)?;
-        write(&output, &result.installer)?;
+        let folder = BuildOutputFolder(&output);
+
+        folder.write(&result.files)?;
+        folder.write(&result.installer)?;
+        folder.write(result.source_map_index.as_slice())?;
 
         if self.create_ingame {
             self.report.progress(format!(
@@ -125,11 +140,11 @@ impl BuildCommand {
     fn entries(&self) -> Result<(Project, Vec<Uri>), Failure> {
         let Some(pattern) = &self.filepath else {
             let project = self.project.current_project()?;
-            let entries = project.entries(&current_folder());
+            let entries = project.entries(&FsProvider::current_folder());
 
             return Ok((project, entries));
         };
-        let entries = entries(pattern);
+        let entries = EntryPattern(pattern).files();
         let project = match entries.first() {
             Some(entry) => self.project.project_of(entry)?,
             None => Project::default(),
@@ -206,48 +221,58 @@ impl BuildCommand {
     }
 }
 
-/// File `pattern` names, or the files it matches when a segment of it is a glob pattern, sorted.
-fn entries(pattern: &str) -> Vec<Uri> {
-    let path = Path::new(pattern);
-    let glob_start = path.components().position(|component| {
-        component
-            .as_os_str()
-            .to_string_lossy()
-            .contains(GLOB_CHARACTERS)
-    });
-    let Some(glob_start) = glob_start else {
-        return if path.is_file() {
-            vec![FsProvider::uri(path)]
-        } else {
-            Vec::new()
-        };
-    };
-    let folder: PathBuf = path.components().take(glob_start).collect();
-    let glob = path
-        .components()
-        .skip(glob_start)
-        .map(|component| component.as_os_str().to_string_lossy().into_owned())
-        .collect::<Vec<_>>()
-        .join("/");
+/// The entries a command names: a file, or a pattern with a glob segment.
+struct EntryPattern<'a>(&'a str);
 
-    FsProvider::find_in(&folder, &glob)
+impl EntryPattern<'_> {
+    /// The file the pattern names, or the files it matches when a segment of it is a glob pattern, sorted.
+    fn files(&self) -> Vec<Uri> {
+        let path = Path::new(self.0);
+        let glob_start = path.components().position(|component| {
+            component
+                .as_os_str()
+                .to_string_lossy()
+                .contains(GLOB_CHARACTERS)
+        });
+        let Some(glob_start) = glob_start else {
+            return if path.is_file() {
+                vec![FsProvider::uri(path)]
+            } else {
+                Vec::new()
+            };
+        };
+        let folder: PathBuf = path.components().take(glob_start).collect();
+        let glob = path
+            .components()
+            .skip(glob_start)
+            .map(|component| component.as_os_str().to_string_lossy().into_owned())
+            .collect::<Vec<_>>()
+            .join("/");
+
+        FsProvider::find_in(&folder, &glob)
+    }
 }
 
-/// Write each built file to `output` using its build-relative path.
-fn write(output: &Path, files: &[BuiltFile]) -> Result<(), Failure> {
-    for file in files {
-        let path = output.join(&file.path);
+/// The folder a build writes its files to.
+struct BuildOutputFolder<'a>(&'a Path);
 
-        path.parent()
-            .map_or(Ok(()), std::fs::create_dir_all)
-            .and_then(|()| std::fs::write(&path, &file.code))
-            .map_err(|error| {
-                Failure::new(
-                    "Output error",
-                    format!("Can't write {}: {error}", path.display()),
-                )
-            })?;
+impl BuildOutputFolder<'_> {
+    /// Writes each built file at its build-relative path.
+    fn write(&self, files: &[BuiltFile]) -> Result<(), Failure> {
+        for file in files {
+            let path = self.0.join(&file.path);
+
+            path.parent()
+                .map_or(Ok(()), std::fs::create_dir_all)
+                .and_then(|()| std::fs::write(&path, &file.code))
+                .map_err(|error| {
+                    Failure::new(
+                        "Output error",
+                        format!("Can't write {}: {error}", path.display()),
+                    )
+                })?;
+        }
+
+        Ok(())
     }
-
-    Ok(())
 }

@@ -12,15 +12,15 @@ crate-type = ["cdylib", "rlib"]
 doctest = false
 
 [dependencies]
+greybel-daemon-client = { workspace = true, features = ["web"] }
 duplex-driver-web.workspace = true
 futures-util.workspace = true
 greyhack-world.workspace = true
+greyhack-world-host = { workspace = true, default-features = false, features = ["host"] }
 greyhack-world-operations.workspace = true
-js-sys.workspace = true
 scheduler = { workspace = true, features = ["web"] }
 wasm-bindgen.workspace = true
 wasm-bindgen-futures.workspace = true
-web-sys = { workspace = true, features = ["Url", "UrlSearchParams"] }
 
 [lints]
 workspace = true

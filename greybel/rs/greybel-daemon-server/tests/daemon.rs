@@ -1,0 +1,179 @@
+use std::time::Duration;
+
+use greybel_daemon_client::{DaemonClient, RequestFailure};
+use greybel_daemon_server::protocol::client::{
+    StartFailure, Stdio, TaskEnd, TaskProgress, Workspace,
+};
+
+use crate::support::daemon::{TestDaemon, run_local};
+
+#[test]
+fn should_record_what_a_program_reports_and_stop_it_on_request() {
+    run_local(async {
+        let daemon = TestDaemon::start(None).await;
+        let client = daemon.client().await;
+        let task = client
+            .start(&TestDaemon::start_message(
+                "task-reporter",
+                &[],
+                Stdio::Protocol,
+                Vec::new(),
+                true,
+            ))
+            .await
+            .expect("starts the task");
+        let reported = TestDaemon::wait_for(&client, task.id, |task| !task.log.is_empty()).await;
+
+        client.stop(task.id).await.expect("stops the task");
+
+        let ended = TestDaemon::wait_for(&client, task.id, |task| task.end.is_some()).await;
+
+        assert_eq!(
+            (
+                reported.progress,
+                reported.state.as_deref(),
+                reported.output.as_deref(),
+                reported.log,
+                ended.end,
+            ),
+            (
+                Some(TaskProgress {
+                    text: "Creating files".to_owned(),
+                    current: Some(2),
+                    total: Some(5),
+                }),
+                Some("waits for the stop"),
+                Some("hello"),
+                vec!["reported".to_owned()],
+                Some(TaskEnd::Termination {
+                    reason: "it was stopped".to_owned(),
+                }),
+            )
+        );
+    });
+}
+
+#[test]
+fn should_kill_a_program_that_ignores_the_stop_request() {
+    run_local(async {
+        let daemon = TestDaemon::start(None).await;
+        let client = daemon.client().await;
+        let task = client
+            .start(&TestDaemon::start_message(
+                "task-reporter",
+                &["ignore-stop"],
+                Stdio::Protocol,
+                Vec::new(),
+                true,
+            ))
+            .await
+            .expect("starts the task");
+
+        TestDaemon::wait_for(&client, task.id, |task| task.state.is_some()).await;
+        client.stop(task.id).await.expect("stops the task");
+
+        let ended = TestDaemon::wait_for(&client, task.id, |task| task.end.is_some()).await;
+
+        assert_eq!(
+            (ended.end, ended.pid),
+            (
+                Some(TaskEnd::Termination {
+                    reason: "it was stopped".to_owned(),
+                }),
+                None
+            )
+        );
+    });
+}
+
+#[test]
+fn should_refuse_a_program_outside_the_program_folder() {
+    run_local(async {
+        let daemon = TestDaemon::start(None).await;
+        let client = daemon.client().await;
+        let refusal = client
+            .start(&TestDaemon::start_message(
+                "sh",
+                &[],
+                Stdio::Text,
+                Vec::new(),
+                true,
+            ))
+            .await;
+
+        assert!(
+            matches!(
+                refusal,
+                Err(RequestFailure::Refusal(StartFailure::UnknownProgram { ref program, .. })) if program == "sh"
+            ),
+            "{refusal:?}"
+        );
+    });
+}
+
+#[test]
+fn should_record_the_exit_of_a_text_program_with_its_output() {
+    run_local(async {
+        let daemon = TestDaemon::start(None).await;
+        let client = daemon.client().await;
+        let task = client
+            .start(&TestDaemon::start_message(
+                "relayed-calculator",
+                &[],
+                Stdio::Text,
+                Vec::new(),
+                true,
+            ))
+            .await
+            .expect("starts the task");
+        let ended = TestDaemon::wait_for(&client, task.id, |task| task.end.is_some()).await;
+
+        assert_eq!(ended.end, Some(TaskEnd::Exit { code: Some(0) }));
+    });
+}
+
+#[test]
+fn should_list_the_workspaces_of_open_connections() {
+    run_local(async {
+        let daemon = TestDaemon::start(None).await;
+        let editor = daemon.client().await;
+        let workspace = Workspace {
+            folder: "/projects/viper".to_owned(),
+            name: "viper".to_owned(),
+            client: "VS Code".to_owned(),
+        };
+
+        editor.open_workspace(workspace.clone());
+
+        let other = daemon.client().await;
+        let open = other.workspaces().await.expect("lists the workspaces");
+
+        editor
+            .channel()
+            .close(duplex_core::ErrorCode::ClosedChannel);
+        tokio::time::sleep(Duration::from_millis(100)).await;
+
+        let closed = other.workspaces().await.expect("lists the workspaces");
+
+        assert_eq!((open, closed), (vec![workspace], Vec::new()));
+    });
+}
+
+#[test]
+fn should_stop_after_the_idle_timeout_without_connections_or_tasks() {
+    run_local(async {
+        let daemon = TestDaemon::start(Some(Duration::from_millis(300))).await;
+        let client = daemon.client().await;
+
+        tokio::time::sleep(Duration::from_millis(500)).await;
+
+        let while_connected = DaemonClient::connect(&daemon.access).await.is_ok();
+
+        drop(client);
+        tokio::time::sleep(Duration::from_millis(800)).await;
+
+        let after_idle = DaemonClient::connect(&daemon.access).await.is_ok();
+
+        assert_eq!((while_connected, after_idle), (true, false));
+    });
+}

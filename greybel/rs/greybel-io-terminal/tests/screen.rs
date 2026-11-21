@@ -1,5 +1,5 @@
 use greybel_io::Output;
-use greybel_test_support::io::print;
+use greybel_test_support::editor::io::print;
 
 use crate::support::screen::{CLEAR, ERASE_LINE, PREVIOUS_LINE, screen_text};
 

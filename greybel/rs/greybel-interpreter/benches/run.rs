@@ -8,8 +8,8 @@ use std::rc::Rc;
 use criterion::{Criterion, criterion_group, criterion_main};
 use greybel_documents::{AsyncResourceProvider, Uri};
 use greybel_interpreter::{Interpreter, InterpreterOptions, Param, RunResult, Value, Vm};
+use greybel_test_support::editor::io::PrintLog;
 use greybel_test_support::future::block_on;
-use greybel_test_support::io::PrintLog;
 
 const PROGRAMS: &[&str] = &[
     "fib",

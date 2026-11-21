@@ -1,6 +1,6 @@
 //! Mail accounts and their messages.
 
-use greybel_test_support::game::Game;
+use greybel_test_support::game::headless::Game;
 
 use crate::support::game::{join_fixture, setup_player, smtp_network, test_client};
 use crate::support::parity::{compare_in_real_time, compare_interactive_action, compare_labeled};

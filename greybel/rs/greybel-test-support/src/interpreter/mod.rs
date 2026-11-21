@@ -14,8 +14,8 @@ use greybel_interpreter::{
 };
 use scheduler::ManualClock;
 
+use crate::editor::io::{CapturedStdout, MarkedStdout, PrintLog};
 use crate::future::block_on;
-use crate::io::{CapturedStdout, MarkedStdout, PrintLog};
 
 /// Creates a zero-fixed manual clock with immediate sleeps, making `time`, `wait`, and world time deterministic.
 #[must_use]

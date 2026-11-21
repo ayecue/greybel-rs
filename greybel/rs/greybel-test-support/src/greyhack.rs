@@ -11,8 +11,8 @@ use greyhack_world_operations::WorldServer;
 use greyscript_intrinsics::protocol::Program;
 use greyscript_intrinsics::{GreyHackError, GreyHackInterpreter, ServerConnection};
 
+use crate::editor::io::MarkedStdout;
 use crate::interpreter::{constant_clock, inline};
-use crate::io::MarkedStdout;
 
 /// Host-run output, runtime error, and final world state.
 pub struct HostRun {

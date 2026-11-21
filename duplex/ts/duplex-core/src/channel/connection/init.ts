@@ -14,6 +14,7 @@ import { CORE, VersionNumber } from '../../protocol/index.js';
 import { ConnectionActive } from './active.js';
 import { ConnectionContext, type Ack } from './context.js';
 import { ConnectionEnd, ConnectionFailure } from './end.js';
+import { VersionRefusal } from './version-refusal.js';
 import { ConnectionStateKind, OpenOutcomeKind, type ConnectionHandler, type OpenOutcome } from './state.js';
 
 export class ConnectionInit implements ConnectionHandler {
@@ -61,7 +62,15 @@ export class ConnectionInit implements ConnectionHandler {
           }
         }
 
-        return ConnectionInit.enterFailure(control.reason, refusal, context);
+        const versionRefusal = VersionRefusal.of(
+          control.reason,
+          control.core,
+          control.protocol,
+          control.majors,
+          context.flavour.version
+        );
+
+        return ConnectionInit.enterFailure(control.reason, refusal, context, undefined, versionRefusal);
       }
 
       default:
@@ -133,9 +142,10 @@ export class ConnectionInit implements ConnectionHandler {
     reason: ErrorCode,
     refusal: unknown,
     context: ConnectionContext,
-    connectionToClose?: number
+    connectionToClose?: number,
+    versionRefusal?: VersionRefusal
   ): void {
-    const failure = context.enter(new ConnectionFailure(reason, refusal));
+    const failure = context.enter(new ConnectionFailure(reason, refusal, versionRefusal));
 
     if (connectionToClose !== undefined) context.post({ kind: FrameKind.Close, reason }, connectionToClose);
     context.listener.onEnd(undefined, reason);

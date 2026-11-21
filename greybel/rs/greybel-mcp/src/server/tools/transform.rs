@@ -1,6 +1,9 @@
 //! Implements standalone code transpilation for `transform`.
 
+use std::rc::Rc;
+
 use greybel_builder::protocol::{BuildFailure, Transform};
+use greybel_documents_fs_provider::FsProvider;
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::{tool, tool_router};
 use schemars::JsonSchema;
@@ -8,7 +11,7 @@ use serde::Deserialize;
 
 use crate::server::Server;
 use crate::server::request::{
-    BuildFailureText, OutputMode, RequestError, RequestProject, into_tool_contents,
+    BuildFailureText, OptionalText, OutputMode, RequestError, RequestProject, into_tool_contents,
 };
 
 #[derive(Debug, thiserror::Error)]
@@ -38,6 +41,7 @@ pub struct TransformRequest {
     /// Names preserved during uglification; defaults to the project setting.
     pub excluded_names: Option<Vec<String>>,
     /// Current-folder `greybel.json` profile for build settings; defaults to base settings.
+    #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub profile: Option<String>,
 }
 
@@ -51,7 +55,7 @@ impl Server {
         Parameters(params): Parameters<TransformRequest>,
     ) -> Result<String, TransformError> {
         let mut project = RequestProject::open(
-            &RequestProject::current_folder()
+            &FsProvider::current_folder()
                 .join_path(&["code.src"])
                 .map_err(|error| TransformError::CodePath {
                     source: Box::new(error),
@@ -73,10 +77,17 @@ impl Server {
 
         let variables = project.build_variables();
 
-        greybel_builder::transform(&Transform {
-            code: params.code.into(),
-            transpile: project.transpile_settings(variables),
-        })
-        .map_err(|failure| TransformError::Transform { failure })
+        let builder = self
+            .start_builder(project.folder(), Rc::new(()))
+            .await
+            .map_err(|failure| TransformError::Transform { failure })?;
+
+        builder
+            .transform(&Transform {
+                code: params.code.into(),
+                transpile: project.transpile_settings(variables),
+            })
+            .await
+            .map_err(|failure| TransformError::Transform { failure })
     }
 }

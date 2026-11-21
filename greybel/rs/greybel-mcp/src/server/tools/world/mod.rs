@@ -13,7 +13,8 @@ use serde::Deserialize;
 use crate::server::Server;
 use crate::server::program::Program;
 use crate::server::request::{
-    LaunchFailureText, RequestError, RequestProject, Source, into_tool_contents,
+    LaunchFailureText, OptionalText, RequestError, RequestProject, SourceDocument,
+    into_tool_contents,
 };
 
 #[derive(Debug, thiserror::Error)]
@@ -31,11 +32,14 @@ into_tool_contents!(WorldError);
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct WorldRequest {
     /// Simulated-world seed text; defaults to the project setting of the current folder, `test`.
+    #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub seed: Option<String>,
     /// Public IP of a network to describe: its router, firewall rules, ports with their services and versions,
     /// and devices. Without it, the world's overview: the player's computer and the first networks.
+    #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub ip: Option<String>,
     /// LAN IP of a computer in the network `ip` to describe: its users, ports, processes and files.
+    #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub lan_ip: Option<String>,
     /// Maximum number of networks or files to list: default 30, range 1–500.
     pub limit: Option<u32>,
@@ -66,7 +70,7 @@ impl Server {
             .limit
             .unwrap_or(WorldRequest::DEFAULT_LIMIT)
             .clamp(1, WorldRequest::MAX_LIMIT);
-        let source = Source::Code(WorldRequest::INSPECTOR.to_owned()).documents();
+        let source = SourceDocument::Code(WorldRequest::INSPECTOR.to_owned()).documents();
         let mut project = RequestProject::open(&source.0, None)?;
 
         project.set_run(
@@ -88,7 +92,7 @@ impl Server {
             false,
         );
         let timeout = Program::MAX_TIMEOUT;
-        let outcome = program.run(&self.options.world, timeout).await;
+        let outcome = program.run(&self.runtime, timeout).await;
 
         let summary = outcome
             .summary(timeout)

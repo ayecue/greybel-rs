@@ -33,9 +33,12 @@ impl<D: Driver> Stdin for PageStdin<D> {
         });
 
         Box::pin(async move {
-            let response = response.map_err(|error| input_error(error.with_failure()))?;
+            let response =
+                response.map_err(|error| io::Error::from(InputError(error.with_failure())))?;
 
-            response.await.map_err(input_error)
+            response
+                .await
+                .map_err(|error| io::Error::from(InputError(error)))
         })
     }
 
@@ -47,9 +50,12 @@ impl<D: Driver> Stdin for PageStdin<D> {
         });
 
         Box::pin(async move {
-            let response = response.map_err(|error| input_error(error.with_failure()))?;
+            let response =
+                response.map_err(|error| io::Error::from(InputError(error.with_failure())))?;
 
-            response.await.map_err(input_error)
+            response
+                .await
+                .map_err(|error| io::Error::from(InputError(error)))
         })
     }
 
@@ -70,16 +76,21 @@ impl<D: Driver> Stdin for PageStdin<D> {
 
 const CANCEL_MESSAGE: &str = "the input was cancelled";
 
-fn input_error(error: Error<ReadFailure>) -> io::Error {
-    match error {
-        Error::Failure(ReadFailure::Cancellation) => {
-            io::Error::new(io::ErrorKind::Interrupted, CANCEL_MESSAGE)
+/// A failed read of the page's input.
+struct InputError(Error<ReadFailure>);
+
+impl From<InputError> for io::Error {
+    fn from(InputError(error): InputError) -> Self {
+        match error {
+            Error::Failure(ReadFailure::Cancellation) => {
+                Self::new(io::ErrorKind::Interrupted, CANCEL_MESSAGE)
+            }
+            Error::Rejection(code) => Self::new(io::ErrorKind::Interrupted, code.message()),
+            Error::ChannelEnd(code) => Self::new(io::ErrorKind::BrokenPipe, code.message()),
+            Error::Encode(_) | Error::Decode(_) | Error::Invalid(_) => {
+                Self::new(io::ErrorKind::InvalidData, error)
+            }
+            Error::Unavailable => Self::new(io::ErrorKind::Unsupported, error),
         }
-        Error::Rejection(code) => io::Error::new(io::ErrorKind::Interrupted, code.message()),
-        Error::ChannelEnd(code) => io::Error::new(io::ErrorKind::BrokenPipe, code.message()),
-        Error::Encode(_) | Error::Decode(_) | Error::Invalid(_) => {
-            io::Error::new(io::ErrorKind::InvalidData, error)
-        }
-        Error::Unavailable => io::Error::new(io::ErrorKind::Unsupported, error),
     }
 }

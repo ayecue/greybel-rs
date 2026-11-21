@@ -1,14 +1,14 @@
 //! Command-line options shared by multiple commands. Supplied options override the project's `greybel.json`;
 //! unspecified settings use its defaults.
 
+mod daemon;
 mod screenshot;
 mod transpilation;
 mod variables;
 mod world;
 
-use std::path::Path;
-
 use clap::Args;
+pub use daemon::DaemonOptions;
 use greybel_documents::Uri;
 use greybel_documents_fs_provider::FsProvider;
 use greybel_project::{LineLimits, Manifest, Project, RunUser};
@@ -98,11 +98,6 @@ impl Simulation {
     }
 }
 
-/// Current folder, which files without a `greybel.json` are relative to.
-pub fn current_folder() -> Uri {
-    FsProvider::uri(Path::new("."))
-}
-
 /// Project settings selection: base `greybel.json` settings or one profile's settings.
 #[derive(Debug, Clone, Default, Args)]
 pub struct ProjectOptions {
@@ -122,7 +117,7 @@ impl ProjectOptions {
 
     /// Project of the current folder.
     pub fn current_project(&self) -> Result<Project, Failure> {
-        let location = current_folder()
+        let location = FsProvider::current_folder()
             .join_path(&[Project::FILE_NAME])
             .map_err(Failure::input)?;
 

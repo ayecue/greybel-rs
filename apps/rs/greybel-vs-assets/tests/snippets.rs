@@ -1,4 +1,4 @@
-//! The game's scripts as greybel-vs's snippets, in `src/snippets.generated.ts`.
+//! The game's scripts as greybel-vs's snippets, in `src/commands/snippets.generated.ts`.
 
 use greyhack_world_assets::Script;
 
@@ -6,7 +6,7 @@ use crate::support::{assert_up_to_date, greybel_vs};
 
 #[test]
 fn should_give_greybel_vs_the_games_scripts_as_snippets() {
-    let path = greybel_vs().join("src/snippets.generated.ts");
+    let path = greybel_vs().join("src/commands/snippets.generated.ts");
     let entries: Vec<String> = Script::all()
         .iter()
         .map(|script| {

@@ -187,6 +187,7 @@ names another commit is not listed.
 | `cargo reman lint` | Runs lint `run` commands. |
 | `cargo reman format` | Runs lint `fix` commands. |
 | `cargo reman test [SUITE...]` | Runs `unit` and `integration` by default, including `game` when explicitly requested. |
+| `cargo reman generate` | Runs the `generate` suite, then `build`: rewrites generated files such as protocol bindings, then rebuilds the packages and programs that read them. With `--since`, only for changed packages and their dependents. |
 | `cargo reman run <SUITE>...` | Runs any named suites. |
 
 All task commands accept repeatable `--task KEY` and `--language LANGUAGE`

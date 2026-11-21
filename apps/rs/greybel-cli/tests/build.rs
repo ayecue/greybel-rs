@@ -31,6 +31,12 @@ fn should_build_a_file_with_what_it_imports_into_a_build_folder() {
             .read("out/build/lib/util.src")
             .contains("greet=function(name)")
     );
+    assert!(
+        project
+            .read("out/build/.greybel-source-maps.json")
+            .contains("lib/util.src"),
+        "the build writes the source maps of its files"
+    );
 }
 
 #[test]

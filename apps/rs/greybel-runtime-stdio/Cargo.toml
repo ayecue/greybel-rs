@@ -1,6 +1,6 @@
 [package]
 name = "greybel-runtime-stdio"
-description = "Stdio greybel-runtime binary for one editor, with terminal rendering and optional shared TCP world"
+description = "Stdio binary `greybel-runtime` for one editor, with terminal rendering, in the world server the Greybel daemon gives it"
 version = "0.1.1"
 edition.workspace = true
 license.workspace = true
@@ -13,11 +13,9 @@ path = "src/main.rs"
 
 [dependencies]
 clap.workspace = true
-duplex-driver-stdio.workspace = true
 greybel-runtime = { workspace = true, features = ["game"] }
 greyhack-terminal-text.workspace = true
-thiserror.workspace = true
-tokio = { workspace = true, features = ["rt", "macros"] }
+tokio = { workspace = true, features = ["rt"] }
 
 [lints]
 workspace = true

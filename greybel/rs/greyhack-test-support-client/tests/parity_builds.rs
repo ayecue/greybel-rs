@@ -1,6 +1,6 @@
 //! What the game compiles: syntax it accepts, compiler errors and the imports of a build.
 
-use greybel_test_support::game::Game;
+use greybel_test_support::game::headless::Game;
 
 use crate::support::game::{setup_player, test_client};
 use crate::support::parity::{Outcome, game_outcomes, intrinsics_outcomes};

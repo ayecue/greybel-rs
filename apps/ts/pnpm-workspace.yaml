@@ -17,6 +17,9 @@ overrides:
   greybel-documents-host-provider: link:../../greybel/ts/greybel-documents-host-provider
   greybel-io-web: link:../../greybel/ts/greybel-io-web
   greybel-lsp-web: link:../../greybel/ts/greybel-lsp-web
+  greybel-daemon-client: link:../../greybel/ts/greybel-daemon-client
+  greybel-runtime-client: link:../../greybel/ts/greybel-runtime-client
+  greybel-daemon-web: link:../../greybel/ts/greybel-daemon-web
   greybel-runtime: link:../../greybel/ts/greybel-runtime
   greybel-runtime-web: link:../../greybel/ts/greybel-runtime-web
   greyhack-terminal-text: link:../../greybel/ts/greyhack-terminal-text

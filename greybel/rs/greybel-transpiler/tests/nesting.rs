@@ -1,6 +1,6 @@
 //! Tests that parser-depth-limit code transpiles in every mode without stack overflow on native and wasm targets.
 
-use greybel_test_support::node_depth::{
+use greybel_test_support::definition::node_depth::{
     CHAIN_LENGTH, assert_no_failures, operator_chains, programs_at_max_depth,
 };
 use greybel_transpiler::{BeautifyOptions, BuildMode, TranspileOptions, Transpiler, UglifyOptions};

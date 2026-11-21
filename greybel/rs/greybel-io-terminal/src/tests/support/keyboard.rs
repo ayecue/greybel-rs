@@ -12,7 +12,7 @@ pub fn event(code: KeyCode, modifiers: KeyModifiers, kind: KeyEventKind) -> KeyE
 }
 
 pub fn key(code: KeyCode) -> Option<Key> {
-    match press(event(code, KeyModifiers::NONE, KeyEventKind::Press)) {
+    match Press::of_event(event(code, KeyModifiers::NONE, KeyEventKind::Press)) {
         Some(Press::Key(key)) => Some(key),
         _ => None,
     }

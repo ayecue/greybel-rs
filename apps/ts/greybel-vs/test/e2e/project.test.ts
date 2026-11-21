@@ -65,9 +65,9 @@ describe("the project's greybel.json", function () {
 
     await vscode.commands.executeCommand('greybel.buildFileFromContext', fixture(ENTRY));
 
-    const entries = await waitForFiles(fixture('dist'), 2);
+    const entries = await waitForFiles(fixture('dist'), 3);
 
-    assert.deepStrictEqual(entries.sort(), ['entry.src', 'lib.src']);
+    assert.deepStrictEqual(entries.sort(), ['.greybel-source-maps.json', 'entry.src', 'lib.src']);
   });
 
   it('should build with the settings of the selected profile', async () => {
@@ -81,9 +81,9 @@ describe("the project's greybel.json", function () {
     try {
       await vscode.commands.executeCommand('greybel.buildFileFromContext', fixture(ENTRY));
 
-      const entries = await waitForFiles(fixture('release'), 2);
+      const entries = await waitForFiles(fixture('release'), 3);
 
-      assert.deepStrictEqual(entries.sort(), ['entry.src', 'lib.src']);
+      assert.deepStrictEqual(entries.sort(), ['.greybel-source-maps.json', 'entry.src', 'lib.src']);
       assert.deepStrictEqual(((await readManifest()) as { profiles?: unknown }).profiles, {
         release: { build: { output: 'release' } }
       });

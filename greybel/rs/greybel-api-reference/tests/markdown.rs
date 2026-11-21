@@ -1,12 +1,13 @@
 //! Tests direct reference generation and Markdown serialization.
 
+use greybel_api_reference::ApiReference;
 use greybel_api_reference::protocol::Search;
-use greybel_api_reference::{reference, search};
 
 #[test]
 fn should_read_the_same_sections_the_search_finds() {
-    let (overview, sections) = reference();
-    let matches = search(&Search {
+    let reference = ApiReference::instance();
+    let (overview, sections) = (reference.overview(), reference.sections());
+    let matches = reference.search(&Search {
         query: "shell.host".into(),
         excluded_tags: Vec::new().into(),
     });
@@ -28,7 +29,7 @@ fn should_read_the_same_sections_the_search_finds() {
 
 #[test]
 fn should_write_a_section_as_markdown() {
-    let (_, sections) = reference();
+    let sections = ApiReference::instance().sections();
     let shell = sections
         .iter()
         .find(|section| section.name == "shell")
@@ -42,7 +43,7 @@ fn should_write_a_section_as_markdown() {
 
 #[test]
 fn should_include_reverse_shell_removal_in_the_metaxploit_reference() {
-    let (_, sections) = reference();
+    let sections = ApiReference::instance().sections();
     let metaxploit = sections
         .iter()
         .find(|section| section.name == "metaxploit")

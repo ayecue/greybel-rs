@@ -2,7 +2,7 @@
 //! shop's downloads and the exploit shop show of a version released, in the game and in a copy of it.
 
 use greybel_test_support::future::block_on;
-use greybel_test_support::game::Game;
+use greybel_test_support::game::headless::Game;
 use greyhack_behaviour::{LibraryKind, Reward, ServiceId};
 use greyhack_test_support_client::protocol::test_support::LanNodeKind;
 use greyhack_world::World;

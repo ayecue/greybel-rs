@@ -1,6 +1,6 @@
 //! Snapshots the bundled container; differences are listed in `PORTING.md`.
 
-use greybel_test_support::meta::snapshot_parts;
+use greybel_test_support::definition::meta::snapshot_parts;
 
 #[test]
 fn should_dump_the_container() {

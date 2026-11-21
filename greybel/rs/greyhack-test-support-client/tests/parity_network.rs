@@ -1,6 +1,6 @@
 //! Networks: the player's network, reaching addresses and services, routers, ports, DNS, FTP and network sessions.
 
-use greybel_test_support::game::Game;
+use greybel_test_support::game::headless::Game;
 use greyhack_behaviour::{Reward, WorldSeed};
 use greyhack_test_support_client::GuildSetup;
 use greyhack_test_support_client::protocol::test_support::{

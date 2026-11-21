@@ -121,7 +121,6 @@ fn should_report_each_stage_and_file_of_an_import() {
             [
                 DeployStage::Upload,
                 DeployStage::Allocation,
-                DeployStage::PreScript,
                 DeployStage::FileCreation,
                 DeployStage::Cleanup,
             ]

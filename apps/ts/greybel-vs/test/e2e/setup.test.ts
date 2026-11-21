@@ -2,10 +2,8 @@ import * as assert from 'assert';
 import { existsSync } from 'fs';
 import * as vscode from 'vscode';
 
-import { ProcessLauncher } from '../../src/launcher/process';
-import type { PageRequest } from '../../src/setup/messages';
-import { SetupPanel } from '../../src/setup/panel';
-import { SetupTool } from '../../src/setup/tool';
+import type { ControlCenterRequest } from '../../src/control-center/messages';
+import { createControlCenterPage } from '../../src/control-center/page';
 import { RUNS_WEB_ASSEMBLY } from './support/programs';
 import { ErrorMessageStub, FakeGame, SessionRecorder } from './support/setup';
 import { extensionUnderTest } from './support/webview';
@@ -14,22 +12,23 @@ import { TIMEOUT, waitFor } from './support/workspace';
 describe('setting up Grey Hack', function () {
   this.timeout(TIMEOUT);
 
-  it('should load the setup page with Preact from jsDelivr', async function () {
+  it('should load the control center with Preact from jsDelivr', async function () {
     if (vscode.env.uiKind === vscode.UIKind.Web || RUNS_WEB_ASSEMBLY) this.skip();
 
     const { extensionUri } = extensionUnderTest();
-    const setup = new SetupPanel(
-      extensionUri,
-      new SetupTool(new ProcessLauncher(extensionUri, 'greyhack-setup').getBinaryPath())
-    );
-    const requests: PageRequest[] = [];
+    const panel = vscode.window.createWebviewPanel('greybelControlCenterTest', 'Greybel', vscode.ViewColumn.Active, {
+      enableScripts: true,
+      localResourceRoots: [vscode.Uri.joinPath(extensionUri, 'dist')]
+    });
+    const requests: ControlCenterRequest[] = [];
 
-    setup.panel.webview.onDidReceiveMessage((request: PageRequest) => requests.push(request));
+    panel.webview.onDidReceiveMessage((request: ControlCenterRequest) => requests.push(request));
+    panel.webview.html = createControlCenterPage(panel.webview, extensionUri);
 
     try {
       await waitFor('the page to load', () => requests.some((request) => request.type === 'ready'));
     } finally {
-      setup.dispose();
+      panel.dispose();
     }
   });
 
@@ -111,7 +110,7 @@ describe('setting up Grey Hack', function () {
     }
   });
 
-  it("should show why it is unavailable where greyhack-setup can't run", async function () {
+  it("should show why it is unavailable where greybel can't run", async function () {
     if (!RUNS_WEB_ASSEMBLY) this.skip();
 
     const window = new ErrorMessageStub();
@@ -121,7 +120,7 @@ describe('setting up Grey Hack', function () {
       await waitFor('the error message', () => window.errors.length === 1);
 
       assert.ok(
-        /^Setting up Grey Hack needs greyhack-setup, which can't run on this system \(.+\)\.$/.test(window.errors[0]!),
+        /^Setting up Grey Hack needs greybel, which can't run on this system \(.+\)\.$/.test(window.errors[0]!),
         window.errors[0]
       );
     } finally {

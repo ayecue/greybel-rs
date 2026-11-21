@@ -1,4 +1,4 @@
-use super::{ConnectionContext, ConnectionHandler, ConnectionState};
+use super::{ConnectionContext, ConnectionHandler, ConnectionState, VersionRefusal};
 use crate::connection_id::ConnectionId;
 use crate::definition::ErrorCode;
 use crate::error::Error;
@@ -9,6 +9,7 @@ use crate::protocol::Protocol;
 pub struct ConnectionFailure<Pr: Protocol> {
     pub(crate) reason: ErrorCode,
     pub(crate) refusal: Option<Pr::Refusal>,
+    pub(crate) version_refusal: Option<VersionRefusal>,
 }
 
 impl<Pr: Protocol> Clone for ConnectionFailure<Pr> {
@@ -16,6 +17,7 @@ impl<Pr: Protocol> Clone for ConnectionFailure<Pr> {
         Self {
             reason: self.reason,
             refusal: self.refusal.clone(),
+            version_refusal: self.version_refusal.clone(),
         }
     }
 }
@@ -31,6 +33,12 @@ impl<Pr: Protocol> ConnectionFailure<Pr> {
     /// Returns the provider refusal payload, if supplied.
     pub fn refusal(&self) -> Option<&Pr::Refusal> {
         self.refusal.as_ref()
+    }
+
+    #[must_use]
+    /// Returns the provider's and the client's versions when the provider refused the client's version.
+    pub fn version_refusal(&self) -> Option<&VersionRefusal> {
+        self.version_refusal.as_ref()
     }
 }
 

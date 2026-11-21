@@ -20,11 +20,11 @@ describe('KeyPoll', () => {
     keyPoll.keyDown(down);
     keyPoll.keyDown({ ...down, repeat: true });
 
-    const held = [keyPoll.poll(), keyPoll.poll()];
+    const repeatPolls = [keyPoll.poll(), keyPoll.poll()];
 
     keyPoll.keyUp(keyEvent('d', 'KeyD'));
 
-    expect([...held, keyPoll.poll()]).toStrictEqual([
+    expect([...repeatPolls, keyPoll.poll()]).toStrictEqual([
       new Key.Char({ value: 'd' }),
       new Key.Char({ value: 'd' }),
       undefined

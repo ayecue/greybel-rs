@@ -1,6 +1,6 @@
 //! Tests running and debugging in headless Grey Hack through the editor-facing runtime protocol.
 
-use greybel_test_support::game::RUN_TIME;
+use greybel_test_support::game::headless::RUN_TIME;
 
 use crate::support::editor::{
     Continue, Evaluate, Exit, Scopes, SetVariable, SourceBreakpoint, StackTrace, StepMode,

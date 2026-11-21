@@ -6,12 +6,13 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 
 use crate::server::program::Outcome;
-use crate::server::request::KeyInput;
+use crate::server::request::{KeyInput, OptionalText};
 
 /// One run of `run_tests` and what its terminal and exit must be.
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct TestCase {
     /// Name shown in the results; defaults to its number.
+    #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub name: Option<String>,
     /// Program `params`; defaults to the project values.
     pub params: Option<Vec<String>>,

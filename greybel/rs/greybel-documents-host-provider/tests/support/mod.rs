@@ -9,7 +9,7 @@ use duplex_test_support::{Memory, MemoryQueue};
 use greybel_documents::{PathResolution, Uri};
 use greybel_documents_host_provider::HostProvider;
 use greybel_documents_host_provider::protocol::{Editor, ReadFile};
-use greybel_test_support::file_editor::FileEditor;
+use greybel_test_support::editor::files::FileEditor;
 
 /// Host provider connected to an editor serving `files`, retaining the editor channel for the harness lifetime.
 pub struct Connected {

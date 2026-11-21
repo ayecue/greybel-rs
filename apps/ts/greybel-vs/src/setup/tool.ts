@@ -1,6 +1,8 @@
 import { spawn } from 'child_process';
 import { createInterface } from 'readline';
 
+import type { GreybelProgram } from '../launcher/greybel-program';
+
 /** A game's BepInEx installation: major version 5 or 6 and product version. */
 export interface BepInExInstallation {
   readonly major: number;
@@ -39,12 +41,12 @@ interface SetupEvent extends Partial<StatusReport> {
   readonly message?: string;
 }
 
-/** Runs the extension's greyhack-setup binary with `--json`. */
+/** Runs `greybel setup` with `--json`. */
 export class SetupTool {
-  readonly #binary: string;
+  readonly #program: GreybelProgram;
 
-  constructor(binary: string) {
-    this.#binary = binary;
+  constructor(program: GreybelProgram) {
+    this.#program = program;
   }
 
   /** The status of the game in `folder`, or of the one greyhack-setup finds. */
@@ -58,8 +60,8 @@ export class SetupTool {
    */
   run(args: readonly string[], folder: string | undefined, progress: (message: string) => void): Promise<StatusReport> {
     const child = spawn(
-      this.#binary,
-      [...args, '--json', '--yes', ...(folder === undefined ? [] : ['--game', folder])],
+      this.#program.path,
+      ['setup', ...args, '--json', '--yes', ...(folder === undefined ? [] : ['--game', folder])],
       { stdio: ['ignore', 'pipe', 'pipe'] }
     );
     let report: StatusReport | undefined;
@@ -68,7 +70,11 @@ export class SetupTool {
 
     child.stderr.on('data', (chunk: Buffer) => (errorOutput += chunk.toString()));
     createInterface({ input: child.stdout }).on('line', (line) => {
-      if (!line.startsWith('{')) return;
+      if (!line.startsWith('{')) {
+        errorOutput += `${line}\n`;
+
+        return;
+      }
 
       const event = JSON.parse(line) as SetupEvent;
 
@@ -88,7 +94,7 @@ export class SetupTool {
       child.on('error', reject);
       child.on('close', (code) => {
         if (report === undefined || code !== 0) {
-          reject(new Error(failure ?? (errorOutput.trim() || `greyhack-setup exited with code ${code}`)));
+          reject(new Error(failure ?? (errorOutput.trim() || `greybel setup exited with code ${code}`)));
 
           return;
         }

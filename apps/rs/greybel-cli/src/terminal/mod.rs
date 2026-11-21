@@ -2,8 +2,10 @@
 
 mod debugger;
 mod host;
+mod line;
 mod screen;
 
 pub use debugger::Debugger;
-pub use host::TerminalHost;
+pub use host::{TerminalRuntime, TerminalSetup};
+pub use line::TerminalLine;
 pub use screen::RichTextScreen;

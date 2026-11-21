@@ -11,7 +11,8 @@ use greybel_documents::PathResolution;
 use greybel_documents_host_provider::HostProvider;
 use greybel_documents_host_provider::protocol::Server;
 use greybel_interpreter::{Clock, Stdout};
-use greybel_io_web::protocol::Program;
+use greybel_io::Io;
+use greybel_io_web::protocol::{Program, ProgramStart};
 use greybel_io_web::{PageScreen, PageStdin, PageStdout};
 use greyscript_intrinsics::ServerConnection;
 use router::RunnerHandler;
@@ -19,7 +20,7 @@ use router::RunnerHandler;
 use crate::protocol::{
     HookVersionNotice, LaunchFailure, LogMessage, Runner, RunnerRouter as _, StopNotice,
 };
-use crate::runtime::{Host, Io, Runtime};
+use crate::runtime::{Host, Runtime};
 use crate::world::{LaunchWorld, WorldFactory, WorldFuture};
 
 /// Runtime host backed by the remote editor. Supplies editor documents, page stdin/stdout, and stop/logpoint
@@ -89,6 +90,7 @@ impl<D: Driver> Host for EditorHost<D> {
             self.program.driver().scheduler().clone(),
         ));
         let stdin = Rc::new(PageStdin::new(&self.program, Rc::clone(&stdout)));
+        let _ = self.program.send(&ProgramStart {});
 
         Io { stdout, stdin }
     }

@@ -1,3 +1,5 @@
+mod server;
+
 use std::collections::BTreeMap;
 use std::io;
 use std::path::{Component, Path, PathBuf};
@@ -6,6 +8,8 @@ use std::sync::Arc;
 use greybel_documents::{
     AsyncResourceProvider, FilePattern, PathResolution, ResourceProvider, Uri,
 };
+
+pub use server::DocumentServer;
 
 #[derive(Debug, Clone, Default)]
 pub struct FsProvider {
@@ -37,6 +41,12 @@ impl FsProvider {
     #[must_use]
     pub fn uri(path: &Path) -> Uri {
         Uri::file(&Self::absolute(path).to_string_lossy())
+    }
+
+    /// The folder the process runs in.
+    #[must_use]
+    pub fn current_folder() -> Uri {
+        Self::uri(Path::new("."))
     }
 
     #[must_use]

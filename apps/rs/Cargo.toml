@@ -15,7 +15,7 @@ rust-version = "1.93"
 repository = "https://github.com/ayecue/greybel-rs"
 
 [workspace.dependencies]
-greybel-builder = { path = "../../greybel/rs/greybel-builder" }
+greybel-builder = { path = "../../greybel/rs/greybel-builder", default-features = false }
 greybel-core = { path = "../../greybel/rs/greybel-core" }
 greybel-documents = { path = "../../greybel/rs/greybel-documents" }
 greybel-documents-fs-provider = { path = "../../greybel/rs/greybel-documents-fs-provider" }
@@ -23,16 +23,20 @@ greybel-io = { path = "../../greybel/rs/greybel-io" }
 greybel-io-terminal = { path = "../../greybel/rs/greybel-io-terminal" }
 greybel-lsp = { path = "../../greybel/rs/greybel-lsp" }
 greybel-mcp = { path = "../../greybel/rs/greybel-mcp" }
+greybel-daemon-client = { path = "../../greybel/rs/greybel-daemon-client" }
+greybel-daemon-server = { path = "../../greybel/rs/greybel-daemon-server", default-features = false }
+greybel-toolchain = { path = "../../greybel/rs/greybel-toolchain" }
 greyhack-setup = { path = "../../greybel/rs/greyhack-setup" }
 greybel-project = { path = "../../greybel/rs/greybel-project" }
-greybel-runtime = { path = "../../greybel/rs/greybel-runtime" }
-greybel-runtime-world = { path = "../../greybel/rs/greybel-runtime-world" }
+greybel-runtime = { path = "../../greybel/rs/greybel-runtime", default-features = false }
+greybel-runtime-client = { path = "../../greybel/rs/greybel-runtime-client" }
+greybel-builder-client = { path = "../../greybel/rs/greybel-builder-client" }
 greybel-test-support = { path = "../../greybel/rs/greybel-test-support" }
 greyhack-message-hook-client = { path = "../../greybel/rs/greyhack-message-hook-client" }
 greyhack-terminal-text = { path = "../../greybel/rs/greyhack-terminal-text" }
 greyhack-world = { path = "../../greybel/rs/greyhack-world" }
 greyhack-world-core = { path = "../../greybel/rs/greyhack-world-core" }
-greyhack-world-host = { path = "../../greybel/rs/greyhack-world-host" }
+greyhack-world-host = { path = "../../greybel/rs/greyhack-world-host", default-features = false }
 greyhack-world-operations = { path = "../../greybel/rs/greyhack-world-operations" }
 greyscript-intrinsics = { path = "../../greybel/rs/greyscript-intrinsics" }
 

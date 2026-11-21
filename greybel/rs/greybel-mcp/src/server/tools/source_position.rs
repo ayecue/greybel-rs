@@ -1,0 +1,168 @@
+//! Implements `source_position`: translates a line of a built file, such as one the game names in an error, back to
+//! the source file and line it came from, with the build's `.greybel-source-maps.json`.
+
+use std::path::{Path, PathBuf};
+
+use greybel_builder::SourceMapIndex;
+use greybel_documents::Uri;
+use greybel_documents_fs_provider::FsProvider;
+use greybel_project::Project;
+use rmcp::handler::server::wrapper::Parameters;
+use rmcp::{tool, tool_router};
+use schemars::JsonSchema;
+use serde::Deserialize;
+
+use crate::server::Server;
+use crate::server::request::{OptionalText, into_tool_contents};
+
+#[derive(Debug, thiserror::Error)]
+enum SourcePositionError {
+    #[error(
+        "No `{}` was found for {file}: build with `build` and `output`, or give the build's `output` folder.",
+        SourceMapIndex::FILE_NAME
+    )]
+    NoIndex { file: String },
+    #[error("Can't read {}: {source}", path.display())]
+    Read {
+        path: PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
+    #[error("The build in {} has no file {file}; its files are {}.", folder.display(), files.join(", "))]
+    UnknownFile {
+        folder: PathBuf,
+        file: String,
+        files: Vec<String>,
+    },
+}
+
+into_tool_contents!(SourcePositionError);
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct SourcePositionRequest {
+    /// The built file: its path, such as `build/main.src`, or its in-game path, such as `/root/main.src`.
+    pub file: String,
+    /// One-based line of the built file, such as the line of a game error.
+    pub line: u32,
+    /// Output folder of the build, with its `.greybel-source-maps.json`. Defaults to the folder of a local `file` or
+    /// one above it, else the `build.output` folder of the project in the current folder.
+    #[serde(default, deserialize_with = "OptionalText::deserialize")]
+    pub output: Option<String>,
+}
+
+/// A build's source map index and the output folder it is in.
+struct OutputFolder {
+    folder: PathBuf,
+    index: SourceMapIndex,
+}
+
+#[tool_router(router = source_position_router, vis = "pub(in crate::server)")]
+impl Server {
+    #[tool(
+        description = "Translates a line of a built file back to the source file and line it came from, with the source map `build` writes into its `output` folder. Use it for positions the game reports in built or imported programs, such as `error at line 1234` of `/root/main.src`; positions of `run`, `debug` and sessions already name source lines. The map is per line, so a line of uglified code names the source line its first statement came from."
+    )]
+    async fn source_position(
+        &self,
+        Parameters(params): Parameters<SourcePositionRequest>,
+    ) -> Result<String, SourcePositionError> {
+        let output = OutputFolder::find(&params.file, params.output.as_deref())?;
+        let file = output.file_path(&params.file)?;
+
+        let Some(location) = output.index.locate(&file, params.line) else {
+            return Ok(format!(
+                "Line {} of {file} has no source line: Greybel generated it, such as an import header or a \
+                 lowered syntax feature, or the file has fewer lines.",
+                params.line
+            ));
+        };
+        let source = Uri::parse(location.source).map_or_else(
+            |_| location.source.to_owned(),
+            |uri| FsProvider::display_path(&uri),
+        );
+        let text = Uri::parse(location.source)
+            .ok()
+            .and_then(|uri| FsProvider::text(&uri))
+            .and_then(|text| {
+                text.lines()
+                    .nth(location.line.saturating_sub(1) as usize)
+                    .map(str::to_owned)
+            });
+        let mut reply = format!(
+            "Line {} of {file} comes from {source}:{}.",
+            params.line, location.line
+        );
+
+        if let Some(text) = text {
+            reply.push_str("\n\n");
+            reply.push_str(text.trim_end());
+        }
+
+        Ok(reply)
+    }
+}
+
+impl OutputFolder {
+    /// The output folder of `output`, else of a local `file` or above it, else of the current project's build.
+    fn find(file: &str, output: Option<&str>) -> Result<Self, SourcePositionError> {
+        let candidates: Vec<PathBuf> = match output {
+            Some(output) => vec![PathBuf::from(output)],
+            None => {
+                let mut candidates: Vec<PathBuf> = Path::new(file)
+                    .parent()
+                    .filter(|_| Path::new(file).is_file())
+                    .map(|folder| folder.ancestors().map(Path::to_owned).collect())
+                    .unwrap_or_default();
+
+                candidates.extend(Self::project_output());
+
+                candidates
+            }
+        };
+
+        for folder in candidates {
+            if let Some(index) =
+                SourceMapIndex::read_from(&folder).map_err(|source| SourcePositionError::Read {
+                    path: folder.join(SourceMapIndex::FILE_NAME),
+                    source,
+                })?
+            {
+                return Ok(Self { folder, index });
+            }
+        }
+
+        Err(SourcePositionError::NoIndex {
+            file: file.to_owned(),
+        })
+    }
+
+    /// The `build.output` folder of the project of the current folder.
+    fn project_output() -> Option<PathBuf> {
+        let current = FsProvider::current_folder()
+            .join_path(&[Project::FILE_NAME])
+            .ok()?;
+        let project = Project::discover(&current, FsProvider::text).ok()?;
+        let root = project.root?;
+
+        Some(PathBuf::from(root.fs_path()).join(&project.manifest.build.output))
+    }
+
+    /// The path in the index of `file`: an in-game path, a path in the output folder, or a local path below it.
+    fn file_path(&self, file: &str) -> Result<String, SourcePositionError> {
+        let canonical =
+            |path: &Path| std::fs::canonicalize(path).unwrap_or_else(|_| path.to_owned());
+        let relative = canonical(Path::new(file))
+            .strip_prefix(canonical(&self.folder))
+            .ok()
+            .map(|path| path.to_string_lossy().replace('\\', "/"));
+        let path = relative.as_deref().unwrap_or(file);
+
+        self.index
+            .file_path(path)
+            .map(str::to_owned)
+            .ok_or_else(|| SourcePositionError::UnknownFile {
+                folder: self.folder.clone(),
+                file: file.to_owned(),
+                files: self.index.files.keys().cloned().collect(),
+            })
+    }
+}

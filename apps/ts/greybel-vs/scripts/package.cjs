@@ -1,11 +1,9 @@
-// Packages each requested VS Code platform. Web packages contain browser workers; native packages also contain
-// platform binaries and the WebAssembly fallback workers. Both extension entries are always packaged, as vsce
-// requires declared entries. SHARED, WEB and NATIVE generate the vsce ignore file.
+// Packages the one universal extension for every VS Code platform and VS Code for the Web: JavaScript and the
+// WebAssembly programs, no native ones. The desktop extension runs the greybel program of the toolchain store,
+// which it downloads when the user agrees. SHARED, WEB and DESKTOP generate the vsce ignore file.
 const { execFileSync } = require('node:child_process');
-const { mkdirSync, writeFileSync } = require('node:fs');
+const { mkdirSync, readdirSync, writeFileSync } = require('node:fs');
 const { join, resolve } = require('node:path');
-
-const { RUST_TARGETS, buildBinaries, copyBinaries } = require('./build-binaries.cjs');
 
 const ROOT = resolve(__dirname, '..');
 const VSCE = require.resolve('@vscode/vsce/vsce');
@@ -31,9 +29,14 @@ const SHARED = [
   'dist/api-reference.js',
   'dist/api-reference.wasm',
   'dist/preview.js',
-  'dist/preview.wasm'
+  'dist/preview.wasm',
+  'dist/control-center.js',
+  'dist/control-center.css',
+  'dist/codicon.ttf'
 ];
 const WEB = [
+  'dist/daemon-web.js',
+  'dist/daemon-web.wasm',
   'dist/lsp-web.js',
   'dist/lsp-web.wasm',
   'dist/runtime-web.js',
@@ -43,49 +46,38 @@ const WEB = [
   'dist/builder-web.js',
   'dist/builder-web.wasm'
 ];
-const NATIVE = ['dist/bin/**', 'dist/node-worker-scope.js', 'dist/setup.js', 'dist/setup.css', ...WEB];
+const DESKTOP = ['dist/node-worker-scope.js'];
+/** Files of dist the package leaves out: the toolchain's programs of development builds. */
+const DEVELOPMENT = ['dist/bin'];
 
-const PLATFORMS = ['web', ...Object.keys(RUST_TARGETS)];
-// `--binaries <folder>` takes each native platform's programs from `<folder>/<platform>` instead of building them.
-const args = process.argv.slice(2);
-const binariesIndex = args.indexOf('--binaries');
-const binaries = binariesIndex === -1 ? undefined : args[binariesIndex + 1];
-const targets =
-  binariesIndex === -1 ? args : args.filter((_, index) => index !== binariesIndex && index !== binariesIndex + 1);
-if (targets.length === 0 || targets.some((target) => !PLATFORMS.includes(target))) {
-  throw new Error(`Name the platforms to package: ${PLATFORMS.join(', ')}`);
+const packaged = new Set([...SHARED, ...WEB, ...DESKTOP, ...DEVELOPMENT]);
+const unlisted = readdirSync(join(ROOT, 'dist'))
+  .map((file) => `dist/${file}`)
+  .filter((file) => !packaged.has(file) && !file.endsWith('.map'));
+
+if (unlisted.length > 0) {
+  throw new Error(`dist has files no list of scripts/package.cjs names: ${unlisted.join(', ')}`);
 }
 
-for (const target of targets) {
-  const web = target === 'web';
-  if (!web && binaries !== undefined) {
-    copyBinaries(resolve(binaries, target), target);
-  } else if (!web) {
-    buildBinaries({ target });
+const ignoreFile = join(ROOT, 'out', 'package', 'universal.vscodeignore');
+mkdirSync(join(ROOT, 'out', 'package'), { recursive: true });
+writeFileSync(ignoreFile, ['**', ...[...SHARED, ...WEB, ...DESKTOP].map((file) => `!${file}`)].join('\n'));
+
+execFileSync(
+  process.execPath,
+  [
+    VSCE,
+    'package',
+    '--no-dependencies',
+    '--ignoreFile',
+    ignoreFile,
+    '--baseContentUrl',
+    CONTENT_URL,
+    '--baseImagesUrl',
+    IMAGES_URL
+  ],
+  {
+    cwd: ROOT,
+    stdio: 'inherit'
   }
-
-  const ignoreFile = join(ROOT, 'out', 'package', `${target}.vscodeignore`);
-  mkdirSync(join(ROOT, 'out', 'package'), { recursive: true });
-  writeFileSync(ignoreFile, ['**', ...[...SHARED, ...(web ? WEB : NATIVE)].map((file) => `!${file}`)].join('\n'));
-
-  execFileSync(
-    process.execPath,
-    [
-      VSCE,
-      'package',
-      '--no-dependencies',
-      '--target',
-      target,
-      '--ignoreFile',
-      ignoreFile,
-      '--baseContentUrl',
-      CONTENT_URL,
-      '--baseImagesUrl',
-      IMAGES_URL
-    ],
-    {
-      cwd: ROOT,
-      stdio: 'inherit'
-    }
-  );
-}
+);

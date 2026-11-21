@@ -62,14 +62,14 @@ describe('language client', function () {
   for (const transfer of ['moved', 'copied'] as const) {
     it(`should read the files of a folder ${transfer} into the workspace`, async () => {
       const main = fixture(`${transfer}.src`);
-      const staging = fixture(`.${transfer}-staging`);
+      const sourceFolder = fixture(`.${transfer}-staging`);
       const folder = fixture(`${transfer}-folder`);
       const codesOf = (uri: vscode.Uri) =>
         vscode.languages
           .getDiagnostics(uri)
           .map(({ code }) => (typeof code === 'object' ? String(code.value) : String(code)));
 
-      await vscode.workspace.fs.writeFile(vscode.Uri.joinPath(staging, 'lib.src'), Buffer.from('later = 1\n'));
+      await vscode.workspace.fs.writeFile(vscode.Uri.joinPath(sourceFolder, 'lib.src'), Buffer.from('later = 1\n'));
       await vscode.workspace.fs.writeFile(main, Buffer.from(`#include "${transfer}-folder/lib.src"\nprint later\n`));
 
       try {
@@ -80,8 +80,8 @@ describe('language client', function () {
           () => codesOf(main).join(', ')
         );
 
-        if (transfer === 'moved') await vscode.workspace.fs.rename(staging, folder);
-        else await vscode.workspace.fs.copy(staging, folder);
+        if (transfer === 'moved') await vscode.workspace.fs.rename(sourceFolder, folder);
+        else await vscode.workspace.fs.copy(sourceFolder, folder);
 
         await waitFor(
           `no problems once the folder is ${transfer}`,
@@ -90,7 +90,7 @@ describe('language client', function () {
         );
       } finally {
         await vscode.commands.executeCommand('workbench.action.closeActiveEditor');
-        for (const uri of [main, staging, folder]) {
+        for (const uri of [main, sourceFolder, folder]) {
           await vscode.workspace.fs.delete(uri, { recursive: true }).then(undefined, () => undefined);
         }
       }

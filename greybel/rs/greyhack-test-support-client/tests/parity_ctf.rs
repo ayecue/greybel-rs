@@ -1,6 +1,6 @@
 //! CTF events and their accounts.
 
-use greybel_test_support::game::Game;
+use greybel_test_support::game::headless::Game;
 
 use crate::support::game::{join_fixture, setup_player, smtp_network, test_client};
 use crate::support::parity::{compare_in, compare_labeled, snapshot_outcomes};

@@ -1,3 +1,4 @@
+mod io;
 mod null_io;
 mod screen;
 mod stdin;
@@ -6,6 +7,7 @@ mod stdout_buffer;
 mod text_screen;
 mod types;
 
+pub use io::Io;
 pub use null_io::NullIo;
 pub use screen::Screen;
 pub use stdin::{InputFuture, Stdin};

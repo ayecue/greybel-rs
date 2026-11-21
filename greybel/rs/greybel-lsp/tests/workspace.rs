@@ -1,6 +1,6 @@
-//! Tests client-hosted workspace files, includes, imports, later file creation, and the file watcher.
+//! Tests workspace files, includes, imports, later file creation, and the file watcher.
 
-use greybel_lsp::types::Request as _;
+use greybel_lsp::types::{self as lsp, Request as _};
 use greybel_lsp::{FileSearch, ReadFile};
 use serde_json::json;
 
@@ -256,4 +256,38 @@ fn should_ignore_a_change_to_a_file_outside_the_workspace_files() {
     );
 
     assert!(client.requests.is_empty(), "{:?}", client.requests);
+}
+
+#[test]
+fn should_search_a_created_folder_named_like_a_script() {
+    let folder = std::env::temp_dir().join(format!("greybel-lsp-script-folder-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+
+    std::fs::create_dir_all(folder.join("lib.src")).expect("creates the folders");
+
+    let mut client = Client::local(&folder);
+
+    std::fs::write(
+        folder.join("lib.src/a.src"),
+        "moved_helper = function\nend function\n",
+    )
+    .expect("writes");
+    client.notify_value(
+        "workspace/didChangeWatchedFiles",
+        json!({ "changes": [{ "uri": format!("{}/lib.src", client.root), "type": 1 }] }),
+    );
+
+    let symbols = client
+        .request_value(
+            lsp::WorkspaceSymbolRequest::METHOD.as_str(),
+            json!({ "query": "moved_helper" }),
+        )
+        .expect("symbols");
+
+    std::fs::remove_dir_all(&folder).expect("removes the folders");
+
+    assert_eq!(
+        symbols[0]["location"]["uri"],
+        format!("{}/lib.src/a.src", client.root)
+    );
 }

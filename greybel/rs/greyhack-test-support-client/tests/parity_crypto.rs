@@ -1,6 +1,6 @@
 //! crypto: Wi-Fi captures and cracking, and SMTP user lists.
 
-use greybel_test_support::game::Game;
+use greybel_test_support::game::headless::Game;
 use greyhack_test_support_client::protocol::test_support::LanNodeKind;
 
 use crate::support::game::{

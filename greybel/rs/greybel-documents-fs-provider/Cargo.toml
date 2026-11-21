@@ -12,7 +12,9 @@ autotests = false
 doctest = false
 
 [dependencies]
+duplex-core.workspace = true
 greybel-documents.workspace = true
+greybel-documents-host-provider = { workspace = true, features = ["protocol"] }
 
 [dev-dependencies]
 greybel-test-support.workspace = true

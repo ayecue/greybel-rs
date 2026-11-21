@@ -51,3 +51,33 @@ fn should_list_the_game_tools_only_when_allowed() {
         );
     });
 }
+
+#[test]
+fn should_describe_every_field_of_every_tool() {
+    run(async {
+        let mut client = Client::connect(ServerOptions {
+            allow_game: true,
+            ..options()
+        })
+        .await;
+        let mut undescribed = Vec::new();
+
+        for tool in client.tools().await {
+            let name = tool["name"].as_str().expect("a name");
+            let schema = &tool["inputSchema"];
+            let nested = schema["$defs"].as_object().into_iter().flatten();
+
+            for (owner, object) in std::iter::once((name.to_owned(), schema))
+                .chain(nested.map(|(type_name, object)| (format!("{name}/{type_name}"), object)))
+            {
+                for (field, property) in object["properties"].as_object().into_iter().flatten() {
+                    if property["description"].as_str().is_none_or(str::is_empty) {
+                        undescribed.push(format!("{owner}.{field}"));
+                    }
+                }
+            }
+        }
+
+        assert!(undescribed.is_empty(), "{undescribed:?}");
+    });
+}

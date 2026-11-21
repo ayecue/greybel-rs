@@ -1,0 +1,88 @@
+use core 1.0;
+
+/// Administers a machine's Greybel daemon across versions: describes it, updates it and stops it. It is the one
+/// protocol of the daemon that never gets another major version, so a client of any version reaches a daemon of any
+/// version on the same connection as the daemon protocol, even when their daemon protocols don't match. Like the
+/// daemon protocol, a client opens with the token of the daemon's token file.
+protocol DaemonHost = "greybel-daemon-host" {
+    open HostCredentials;
+    ack DaemonDescription;
+    refuse HostRefusal;
+
+    /// Daemon.
+    provider Host {
+        /// Replaces the daemon with the daemon of another version of greybel on the same port: the newest release that
+        /// meets `requirement`, else `version`, else the newest release. The daemon installs that version, stops its
+        /// tasks and services, starts the new daemon and responds once it listens; a daemon already at that version
+        /// responds without a replacement. Running tasks other than services refuse the update unless `force` stops
+        /// them.
+        message Update {
+            version?: string(1..=64),
+            requirement?: string(..=64),
+            force: bool,
+        } -> Result<UpdateResult, UpdateFailure>
+        /// Terminates every task and stops the daemon.
+        message Shutdown {}
+    }
+
+    /// App or administrator connected to the daemon.
+    client Admin {}
+}
+
+/// What a client opens a connection with.
+struct HostCredentials {
+    /// Content of the daemon's token file.
+    token: string(..=128),
+}
+
+enum HostRefusal {
+    /// The token isn't the daemon's.
+    InvalidToken,
+}
+
+/// Daemon description sent when a client connects.
+struct DaemonDescription {
+    /// Version of greybel the daemon is from.
+    version: string,
+    /// Process id of the daemon.
+    pid: u32,
+    /// Major versions of the daemon protocol the daemon accepts.
+    daemon_majors: list<u16>,
+    /// Running tasks that aren't services, which an update stops only with `force`.
+    tasks: list<TaskSummary>,
+}
+
+/// A running task, as an update reports it.
+struct TaskSummary {
+    id: u64,
+    /// What the task does, such as `Run main.src`.
+    title: string,
+}
+
+struct UpdateResult {
+    /// Version of greybel of the daemon now listening.
+    version: string,
+    /// Process id of the daemon now listening.
+    pid: u32,
+    /// Whether a new daemon replaced the previous one; false when the daemon already was at the version.
+    is_replacement: bool,
+}
+
+union UpdateFailure {
+    /// Tasks run; `force` stops them.
+    Busy {
+        tasks: list<TaskSummary>,
+    },
+    /// No version meeting the request could be installed.
+    Toolchain {
+        message: string,
+    },
+    /// The new daemon didn't start; the previous one continues.
+    Replacement {
+        message: string,
+    },
+    /// This daemon can't be updated, such as a daemon in a web worker, which is part of its page.
+    Unavailable {
+        message: string,
+    },
+}

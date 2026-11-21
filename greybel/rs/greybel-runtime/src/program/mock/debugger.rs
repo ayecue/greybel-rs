@@ -12,7 +12,8 @@ use crate::runtime::{Command, Host};
 
 impl<H: Host> MockProgram<'_, H> {
     /// Serves debugger commands at stopped `location`. Returns `None` to resume and `Some(Exit)` on termination;
-    /// passing breakpoints resume without a stop report.
+    /// passing breakpoints resume without a stop report. The output printed before the stop and by an evaluation is
+    /// flushed before the stop notice and the evaluation's response, so the editor has it first.
     pub(super) async fn serve_stop(
         &mut self,
         game: &mut MockGame<H>,
@@ -21,6 +22,7 @@ impl<H: Host> MockProgram<'_, H> {
         let reason = self.stop_reason(game, location.as_ref()).await?;
         let state = self.state;
 
+        game.vm().stdout().flush();
         state.host.report_stop(&StopNotice {
             reason,
             location: location.as_ref().map(SourceLocation::from),
@@ -57,6 +59,7 @@ impl<H: Host> MockProgram<'_, H> {
                 Some(Command::Evaluate(code, reply)) => {
                     let evaluation = self.evaluate(game, &code).await;
 
+                    game.vm().stdout().flush();
                     reply(
                         evaluation
                             .map(|pin| pin.map(|pin| inspection.evaluation(game.vm(), pin, &code))),

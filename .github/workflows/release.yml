@@ -63,13 +63,12 @@ jobs:
             echo "$key-version=$(jq -r --arg id "$id" '.[] | select(.id == $id) | .version' "$RUNNER_TEMP/publications.json")" >> "$GITHUB_OUTPUT"
           done
 
-  # greybel-cli, greybel-lsp, greyhack-setup-wizard and the programs greybel-vs runs, for every native VS Code
-  # platform.
+  # greybel-cli, greybel-lsp and greyhack-setup-wizard for every native platform. greybel-vs carries no native
+  # programs: it downloads greybel-cli's release from Spaces into the toolchain store.
   native:
     needs: publish
     if: >-
-      needs.publish.outputs.vs != '' || needs.publish.outputs.cli != '' || needs.publish.outputs.lsp != ''
-      || needs.publish.outputs.wizard != ''
+      needs.publish.outputs.cli != '' || needs.publish.outputs.lsp != '' || needs.publish.outputs.wizard != ''
     strategy:
       fail-fast: false
       matrix:
@@ -115,34 +114,35 @@ jobs:
           }
           release="../../target/${{ matrix.target }}/release"
           mkdir -p ../../out/bin ../../out/setup
-          build -p greybel-cli -p greybel-lsp-stdio -p greybel-runtime-stdio -p greyhack-world-server -p greybel-builder-stdio
-          for program in greybel greybel-lsp greybel-runtime greyhack-world-server greybel-builder; do
+          # greybel builds alone: built together, it gets the program features its protocol crates have in the others.
+          build -p greybel-cli
+          build -p greybel-daemon -p greybel-runtime-stdio -p greybel-builder-stdio -p greyhack-world-server \
+            -p greybel-lsp-stdio
+          for program in greybel greybel-daemon greybel-runtime greybel-builder greyhack-world-server greybel-lsp; do
             cp "$release/${program}${{ matrix.exe }}" ../../out/bin/
           done
-          # greyhack-setup without its window for the VS Code extension; built alone, since --no-default-features
-          # applies to every package named.
-          build -p greyhack-setup-wizard --no-default-features
-          cp "$release/greyhack-setup${{ matrix.exe }}" ../../out/bin/
-          # Window build for the greyhack-setup-wizard release; musl builds omit the window, since static binaries
-          # can't load its system libraries.
-          if [ -n "${{ needs.publish.outputs.wizard }}" ] && [ "${{ !endsWith(matrix.target, '-musl') }}" = true ]; then
-            build -p greyhack-setup-wizard
+          if [ -n "${{ needs.publish.outputs.wizard }}" ]; then
+            # The window build; musl builds omit the window, since static binaries can't load its system libraries.
+            if [ "${{ !endsWith(matrix.target, '-musl') }}" = true ]; then
+              build -p greyhack-setup-wizard
+            else
+              build -p greyhack-setup-wizard --no-default-features
+            fi
+            cp "$release/greyhack-setup${{ matrix.exe }}" ../../out/setup/
           fi
-          cp "$release/greyhack-setup${{ matrix.exe }}" ../../out/setup/
-      - if: needs.publish.outputs.vs != ''
-        uses: actions/upload-artifact@v4
-        with:
-          name: native-${{ matrix.platform }}
-          path: out/bin
-          retention-days: 7
+      # greybel's archive is its toolchain: the CLI with the programs the daemon starts for it and for editors.
       - name: Attach greybel and greybel-lsp
         run: |
           pack() {
-            local tag=$1 version=$2 program=$3
+            local tag=$1 version=$2 name=$3
+            shift 3
             [ -n "$tag" ] || return 0
-            local name="$program-$version-${{ matrix.target }}"
+            name="$name-$version-${{ matrix.target }}"
             mkdir -p "out/pack/$name"
-            cp "out/bin/${program}${{ matrix.exe }}" LICENSE "out/pack/$name/"
+            cp LICENSE "out/pack/$name/"
+            for program in "$@"; do
+              cp "out/bin/${program}${{ matrix.exe }}" "out/pack/$name/"
+            done
             if [ -n "${{ matrix.exe }}" ]; then
               (cd out/pack && 7z a -tzip -bso0 "../$name.zip" "$name")
               gh release upload "$tag" "out/$name.zip" --clobber
@@ -151,8 +151,15 @@ jobs:
               gh release upload "$tag" "out/$name.tar.gz" --clobber
             fi
           }
-          pack "${{ needs.publish.outputs.cli }}" "${{ needs.publish.outputs.cli-version }}" greybel
-          pack "${{ needs.publish.outputs.lsp }}" "${{ needs.publish.outputs.lsp-version }}" greybel-lsp
+          pack "${{ needs.publish.outputs.cli }}" "${{ needs.publish.outputs.cli-version }}" greybel \
+            greybel greybel-daemon greybel-runtime greybel-builder greyhack-world-server greybel-lsp
+          # The daemon alone, which VS Code starts first and which installs the toolchain's archive.
+          if [ -n "${{ needs.publish.outputs.cli }}" ]; then
+            daemon="out/greybel-daemon-${{ needs.publish.outputs.cli-version }}-${{ matrix.target }}${{ matrix.exe }}"
+            cp "out/bin/greybel-daemon${{ matrix.exe }}" "$daemon"
+            gh release upload "${{ needs.publish.outputs.cli }}" "$daemon" --clobber
+          fi
+          pack "${{ needs.publish.outputs.lsp }}" "${{ needs.publish.outputs.lsp-version }}" greybel-lsp greybel-lsp
       - name: Attach greyhack-setup-wizard
         if: needs.publish.outputs.wizard != ''
         run: |
@@ -161,8 +168,9 @@ jobs:
           gh release upload "${{ needs.publish.outputs.wizard }}" out/wizard/* --clobber
           echo "attached $archive"
 
+  # One universal VSIX for every platform and VS Code for the Web.
   vscode:
-    needs: [publish, native]
+    needs: publish
     if: needs.publish.outputs.vs != ''
     runs-on: ubuntu-24.04
     steps:
@@ -175,20 +183,10 @@ jobs:
           node: 'true'
       - name: Build every workspace's packages
         run: cargo reman run build --language typescript
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: native-*
-          path: out/native
-      - name: Package the web extension and one per native platform
+      - name: Package the extension
         working-directory: apps/ts/greybel-vs
         run: |
-          platforms=()
-          for folder in ../../../out/native/native-*; do
-            platform=${folder##*/native-}
-            mv "$folder" "../../../out/native/$platform"
-            platforms+=("$platform")
-          done
-          node scripts/package.cjs web "${platforms[@]}" --binaries ../../../out/native
+          node scripts/package.cjs
           ls -l ./*.vsix
       - name: Attach the extension files
         working-directory: apps/ts/greybel-vs
@@ -199,10 +197,11 @@ jobs:
           path: apps/ts/greybel-vs/*.vsix
           retention-days: 7
 
-  # The VSIX files vscode packaged, to the Visual Studio Marketplace and Open VSX, once approved.
+  # The VSIX vscode packaged, to the Visual Studio Marketplace and Open VSX, once approved. After finish, which
+  # uploads greybel-cli's release to Spaces, where the extension downloads the greybel version it is built for.
   marketplaces:
-    needs: [publish, vscode]
-    if: needs.publish.outputs.vs != ''
+    needs: [publish, vscode, finish]
+    if: needs.publish.outputs.vs != '' && needs.finish.result == 'success'
     runs-on: ubuntu-24.04
     environment: marketplaces
     steps:

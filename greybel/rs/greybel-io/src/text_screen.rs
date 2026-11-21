@@ -86,6 +86,15 @@ impl TextScreen {
         *self = Self::default();
     }
 
+    /// Removes the oldest lines so that at most `limit` remain, at least the current one; returns how many it removed.
+    pub fn remove_lines_over(&mut self, limit: usize) -> usize {
+        let count = self.lines.len().saturating_sub(limit.max(1));
+
+        self.lines.drain(..count);
+
+        count
+    }
+
     fn erase_line(&mut self) {
         match self.cursor {
             LineCursor::Blank => return,

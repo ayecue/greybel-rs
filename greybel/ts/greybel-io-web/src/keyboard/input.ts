@@ -5,7 +5,6 @@ import { KeyPoll } from './key-poll.js';
 
 export class KeyboardInput extends PageRouter {
   readonly #target: EventTarget;
-  /** Created by the first poll. */
   #keyPoll: KeyPoll | undefined;
   #isReading = false;
 

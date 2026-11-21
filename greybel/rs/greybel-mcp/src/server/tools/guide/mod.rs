@@ -11,7 +11,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 
 use crate::server::Server;
-use crate::server::request::into_tool_contents;
+use crate::server::request::{OptionalText, into_tool_contents};
 
 #[derive(Debug, thiserror::Error)]
 enum GuideError {
@@ -36,8 +36,10 @@ pub struct GuideSearchRequest {
 pub struct GuideReadRequest {
     /// Chapter id or title, such as `functions` or `Syntax features`; without it, the chapters and their sections
     /// are listed.
+    #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub chapter: Option<String>,
     /// Section heading of the chapter, such as `Destructuring`; without it, the entire chapter is returned.
+    #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub section: Option<String>,
 }
 

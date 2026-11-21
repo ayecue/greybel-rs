@@ -113,18 +113,40 @@ impl<D: Driver> Transport<D> {
     ///
     /// Panics if the transport already has a `P` protocol channel.
     pub fn spawn<P: Peer>(&self, spawn: impl FnOnce(Port)) -> Relay<D> {
+        self.spawn_channel(
+            <P::Protocol as Protocol>::CHANNEL_ID,
+            P::ROLE,
+            <P::Remote as Peer>::ROLE,
+            spawn,
+        )
+    }
+
+    /// Spawns the channel with id `channel` in which this transport's side has `role` and its peer `remote`, and
+    /// passes its port to `spawn`. A relay between two transports joins the ports of two such channels, the second
+    /// with the roles swapped, without knowing their protocol.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the transport already has a channel with id `channel` and role `role`.
+    pub fn spawn_channel(
+        &self,
+        channel: u32,
+        role: Role,
+        remote: Role,
+        spawn: impl FnOnce(Port),
+    ) -> Relay<D> {
         let (here, there) = Port::pair();
         let link = Rc::new(RelayLink {
             transport: self.0.weak(),
-            channel: <P::Protocol as Protocol>::CHANNEL_ID,
-            role: P::ROLE,
-            remote: <P::Remote as Peer>::ROLE,
+            channel,
+            role,
+            remote,
             bundle: Cell::new(Bundle::Common),
             connection: Cell::new(None),
         });
         let mut handle = None;
 
-        self.0.attach(link.channel, P::ROLE, |id| {
+        self.0.attach(link.channel, role, |id| {
             handle = Some(id);
 
             Rc::new(Forward {

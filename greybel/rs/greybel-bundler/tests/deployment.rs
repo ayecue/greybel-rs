@@ -23,18 +23,6 @@ fn should_list_files_with_their_ingame_paths() {
 }
 
 #[test]
-fn should_create_the_folders_before_the_files() {
-    let output = build(options());
-    let deployment = Deployment::new(&output);
-
-    assert!(
-        deployment
-            .pre_script
-            .contains("filePaths = [\"/main.src\",\"/lib/tool.src\"]")
-    );
-}
-
-#[test]
 fn should_compile_the_entries_after_the_files_with_auto_compile() {
     let output = build(auto_compiled(true));
 
@@ -55,16 +43,13 @@ fn should_compile_the_entries_after_the_files_with_auto_compile() {
 }
 
 #[test]
-fn should_parse_the_deployment_scripts_as_greyscript() {
+fn should_parse_the_deployment_script_as_greyscript() {
     let output = build(auto_compiled(false));
 
     let deployment = Deployment::new(&output);
 
     assert_eq!(
-        (
-            parse_errors(&deployment.pre_script),
-            parse_errors(deployment.post_script.as_deref().unwrap_or(""))
-        ),
-        (None, None)
+        parse_errors(deployment.post_script.as_deref().unwrap_or("")),
+        None
     );
 }

@@ -6,7 +6,7 @@
 //! how many of the zero-day kind each account has, that a second login adds nothing and that a mail sent to an
 //! account nobody used yet comes after the mails generated for it.
 
-use greybel_test_support::game::Game;
+use greybel_test_support::game::headless::Game;
 
 use crate::support::game::{setup_player, test_client};
 use crate::support::parity::compare_in_on_waiting_clock;

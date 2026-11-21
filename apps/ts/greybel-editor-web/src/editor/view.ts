@@ -99,6 +99,26 @@ export class ProjectEditor {
     this.#options.onTabsChange();
   }
 
+  /** Replaces the code of `path`, also in its open tab, as one undoable change. */
+  replace(path: string, code: string): void {
+    const project = this.#options.project;
+
+    if (!project.has(path)) return;
+    if (path === this.#path) {
+      this.view.dispatch({ changes: { from: 0, to: this.view.state.doc.length, insert: code } });
+
+      return;
+    }
+
+    const state = this.#states.get(path);
+
+    if (state !== undefined) {
+      this.#states.set(path, state.update({ changes: { from: 0, to: state.doc.length, insert: code } }).state);
+    }
+
+    project.write(path, code);
+  }
+
   /** Returns an error message on failure. */
   rename(from: string, to: string): string | undefined {
     const problem = this.#options.project.rename(from, to);

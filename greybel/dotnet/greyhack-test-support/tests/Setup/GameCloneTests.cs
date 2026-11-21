@@ -29,7 +29,7 @@ public class GameCloneTests
     }
 
     [Fact]
-    public void ShouldKeepACloneOfTheSameGame()
+    public void ShouldReuseCloneWhenAssemblyMatches()
     {
         using var folder = new TemporaryFolder();
         string source = folder.GetPath("game");

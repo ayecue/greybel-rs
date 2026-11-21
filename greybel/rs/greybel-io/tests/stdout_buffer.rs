@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use greybel_io::{Output, Stdout, *};
-use greybel_test_support::io::line;
+use greybel_test_support::editor::io::line;
 
 use crate::support::stdout_buffer::{batches, print, stdout};
 

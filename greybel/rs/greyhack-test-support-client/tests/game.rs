@@ -1,4 +1,4 @@
-use greybel_test_support::game::Game;
+use greybel_test_support::game::headless::Game;
 use greyhack_behaviour::Requirement;
 
 use crate::support::game::{join_network, kernel_content, setup_player, test_client};

@@ -12,42 +12,69 @@ autotests = false
 doctest = false
 
 [dependencies]
-scheduler.workspace = true
 duplex-core.workspace = true
-greybel-core.workspace = true
-greybel-documents.workspace = true
-greybel-documents-host-provider.workspace = true
-greybel-interpreter.workspace = true
-greybel-io.workspace = true
-greybel-io-web.workspace = true
-greybel-source-map.workspace = true
-greybel-transpiler.workspace = true
-greyscript-intrinsics.workspace = true
-greyhack-behaviour.workspace = true
-futures-util.workspace = true
-thiserror.workspace = true
-tokio = { workspace = true, features = ["sync"] }
+scheduler = { workspace = true, optional = true }
+greybel-core = { workspace = true, optional = true }
+greybel-documents = { workspace = true, optional = true }
+greybel-documents-host-provider = { workspace = true, optional = true, features = ["program"] }
+greybel-interpreter = { workspace = true, optional = true }
+greybel-io = { workspace = true, optional = true }
+greybel-io-web = { workspace = true, optional = true, features = ["program"] }
+greybel-source-map = { workspace = true, optional = true }
+greybel-transpiler = { workspace = true, optional = true }
+greyscript-intrinsics = { workspace = true, optional = true }
+greyhack-behaviour = { workspace = true, optional = true }
+futures-util = { workspace = true, optional = true }
+thiserror = { workspace = true, optional = true }
+tokio = { workspace = true, optional = true, features = ["sync"] }
 greyhack-message-hook-client = { workspace = true, optional = true }
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
-duplex-driver-stdio.workspace = true
-tokio = { workspace = true, features = ["net", "time", "process", "io-util"] }
+clap = { workspace = true, optional = true }
+duplex-driver-stdio = { workspace = true, optional = true }
+greybel-daemon-client = { workspace = true, optional = true }
+scheduler = { workspace = true, optional = true, features = ["tokio"] }
+tokio = { workspace = true, optional = true, features = ["net", "time", "process", "io-util", "rt"] }
 
 [features]
+default = ["program"]
+# The runtime protocol's types and channels only, for the editors that control a runtime.
+protocol = []
+# The runtime that serves the protocol.
+program = [
+    "protocol",
+    "dep:scheduler",
+    "dep:greybel-core",
+    "dep:greybel-documents",
+    "dep:greybel-documents-host-provider",
+    "dep:greybel-interpreter",
+    "dep:greybel-io",
+    "dep:greybel-io-web",
+    "dep:greybel-source-map",
+    "dep:greybel-transpiler",
+    "dep:greyscript-intrinsics",
+    "dep:greyhack-behaviour",
+    "dep:futures-util",
+    "dep:thiserror",
+    "dep:tokio",
+    "dep:duplex-driver-stdio",
+    "dep:clap",
+    "dep:greybel-daemon-client",
+]
 # Runs programs in Grey Hack, through its message hook plugin: native only.
-game = ["dep:greyhack-message-hook-client", "tokio/time"]
+game = ["program", "dep:greyhack-message-hook-client", "tokio/time"]
 # Tests against Grey Hack itself, run headless by greybel/dotnet/greyhack-test-support: they need the game installed
 # (GREY_HACK_PATH), the .NET SDK and Steam logged in. A feature of its own, as other crates of the workspace turn on `game`.
 game-tests = ["game"]
 
 [dev-dependencies]
-greybel-runtime-world.workspace = true
+greybel-daemon-client.workspace = true
 scheduler = { workspace = true, features = ["tokio"] }
 duplex-test-support = { workspace = true, features = ["tokio"] }
 duplex-ts.workspace = true
 greybel-documents-memory-provider.workspace = true
-greybel-test-support = { workspace = true, features = ["file-editor", "game", "message-hook", "terminal"] }
-tokio = { workspace = true, features = ["rt", "time"] }
+greybel-test-support = { workspace = true, features = ["file-editor", "game", "message-hook", "runtime-world", "terminal"] }
+tokio = { workspace = true, features = ["rt", "time", "macros"] }
 
 [[test]]
 name = "main"

@@ -1,6 +1,6 @@
-//! Runs scripts in headless Grey Hack using [`greybel_test_support::game`].
+//! Runs scripts in headless Grey Hack using [`greybel_test_support::game::headless`].
 
-use greybel_test_support::game::RUN_TIME;
+use greybel_test_support::game::headless::RUN_TIME;
 use greyhack_message_hook_client::protocol::greyhack::{
     ContextBreakpointRpc, DisposedContextRpc, FinishedContextRpc,
 };

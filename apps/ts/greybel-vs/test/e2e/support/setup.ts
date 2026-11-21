@@ -3,7 +3,7 @@ import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 import * as vscode from 'vscode';
 
-import { ProcessLauncher } from '../../../src/launcher/process';
+import { GreybelProgram } from '../../../src/launcher/greybel-program';
 import type { PanelEvent, SetupState } from '../../../src/setup/messages';
 import { SetupSession } from '../../../src/setup/session';
 import { SetupTool } from '../../../src/setup/tool';
@@ -63,7 +63,7 @@ export class ErrorMessageStub {
 export class SessionRecorder {
   readonly events: PanelEvent[] = [];
   readonly session = new SetupSession(
-    new SetupTool(new ProcessLauncher(extensionUnderTest().extensionUri, 'greyhack-setup').getBinaryPath()),
+    new SetupTool(GreybelProgram.ofExtension(extensionUnderTest().extensionUri)),
     (event) => this.events.push(event)
   );
 

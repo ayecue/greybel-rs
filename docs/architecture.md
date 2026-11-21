@@ -21,9 +21,10 @@ Rust uses Cargo workspace dependencies, TypeScript uses pnpm links, and .NET use
 |---|---|
 | `apps/rs/greybel-cli` | `greybel` command-line build, import, execution, REPL, web UI, and MCP commands. |
 | `apps/rs/greybel-lsp-stdio` | `greybel-lsp` language server over standard input and output. |
-| `apps/rs/greybel-runtime-stdio` | Runtime and debugger service used by the VS Code extension. |
-| `apps/rs/greybel-builder-stdio` | Builder and import service used by the VS Code extension. |
-| `apps/rs/greyhack-world-server` | Shared Grey Hack world server over TCP. |
+| `apps/rs/greybel-daemon` | `greybel-daemon`: the machine's daemon, which starts the runtimes, builders and world servers of every client and relays their protocols. |
+| `apps/rs/greybel-runtime-stdio` | `greybel-runtime`: runtime and debugger, a task of the daemon. |
+| `apps/rs/greybel-builder-stdio` | `greybel-builder`: builder and importer, a task of the daemon. |
+| `apps/rs/greyhack-world-server` | `greyhack-world-server`: Grey Hack world server over TCP, a service of the daemon per seed. |
 | `apps/ts/greybel-vs` | Desktop and web VS Code extension. |
 | `apps/ts/greybel-editor-web` | Browser editor. |
 | `apps/ts/greybel-api-reference-site` | API reference and scripting guide. |
@@ -46,6 +47,8 @@ The main Rust libraries live in `greybel/rs`.
 | Static analysis | `greybel-type-analyzer` | Types, diagnostics, completion, hover, signatures, definitions, and references. |
 | Language services | `greybel-lsp`, `greybel-mcp` | LSP request handling and MCP tools. |
 | Build services | `greybel-builder` | Editor builds, imports, transformations, and optional in-game deployment. |
+| Daemon | `greybel-daemon-server`, `greybel-daemon-client`, `greybel-daemon-web`, `greybel-toolchain` | The daemon over a platform (machine: loopback port, token, processes, toolchain store; web: a worker whose host starts program workers), connecting to it, programs reporting to it, and toolchain versions. |
+| Program clients | `greybel-runtime-client`, `greybel-builder-client` | The editor side of a runtime or builder the daemon starts, on their protocols only: runs, debugging, terminals, builds, world service descriptions. |
 | Browser services | `greybel-lsp-web`, `greybel-runtime-web`, `greybel-builder-web` | WebAssembly workers and their TypeScript clients. |
 | Input and output | `greybel-io`, `greybel-io-terminal`, `greybel-io-web` | Program input, output batching, terminal I/O, and browser I/O. |
 | API reference | `greybel-api-reference`, `greybel-api-reference-web` | Searchable API sections, Markdown descriptions, links, and highlighted examples. |

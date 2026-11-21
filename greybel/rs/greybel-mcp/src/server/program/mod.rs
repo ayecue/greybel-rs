@@ -1,9 +1,13 @@
 //! Programs the tools run: their runtime host, captured terminal, debugger stops and outcome.
 
-mod host;
+mod environment;
+mod input;
+mod inspection;
 mod outcome;
+mod report;
 mod run;
 mod screen;
+mod stop_report;
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -11,18 +15,22 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
-use greybel_documents::Uri;
-use greybel_io::Key;
+pub use environment::RuntimeEnvironment;
+use greybel_documents::{PathResolution, Uri};
+use greybel_documents_fs_provider::FsProvider;
+use greybel_io::{Io, Key};
 use greybel_project::Place;
 use greybel_runtime::protocol::{Environment, Launch, LaunchFailure};
-use greybel_runtime::{LaunchWorld, Runtime};
-use greybel_runtime_world::WorldSource;
+use greybel_runtime_client::RuntimeClient;
 use greyhack_terminal_text::{LineLimits, LineSplitRule};
-pub use host::ProgramHost;
+pub use input::{InputKind, InputReply, InputRequest, ProgramInput};
+pub use inspection::TerminalInspection;
 pub use outcome::Outcome;
-pub use run::{ProgramEvent, ProgramRun};
-use scheduler::TokioScheduler;
-use screen::ScreenCapture;
+use report::ProgramReport;
+pub use run::{ProgramEvent, ProgramRun, ProgramRuntime};
+pub use screen::{ScreenCapture, ScreenPosition};
+use screen::{ScreenStdin, ScreenStdout};
+pub use stop_report::StopReport;
 
 use crate::server::request::RequestProject;
 
@@ -44,6 +52,9 @@ pub struct Program {
     pub keys: Vec<KeyPress>,
     /// How the captured output splits long lines.
     pub split_rule: LineSplitRule,
+    /// Reads past the preset input wait for a response to the request [`ProgramRun::next_event`] returns instead of
+    /// ending.
+    pub is_interactive: bool,
 }
 
 impl Program {
@@ -87,6 +98,7 @@ impl Program {
             memory,
             input,
             keys: Vec::new(),
+            is_interactive: false,
             split_rule: Self::split_rule_of(project.manifest.run.line_limits.as_ref()),
         }
     }
@@ -94,6 +106,14 @@ impl Program {
     #[must_use]
     pub fn with_keys(mut self, keys: Vec<KeyPress>) -> Self {
         self.keys = keys;
+
+        self
+    }
+
+    /// Makes reads past the preset input wait for a response instead of ending as cancelled input.
+    #[must_use]
+    pub const fn with_interactive_input(mut self) -> Self {
+        self.is_interactive = true;
 
         self
     }
@@ -106,61 +126,102 @@ impl Program {
         }
     }
 
-    /// The world a simulated launch runs in, from `source`; `None` for an in-game launch.
-    pub async fn world(&self, source: &WorldSource) -> Result<Option<LaunchWorld>, LaunchFailure> {
-        let Some(seed) = self.seed() else {
-            return Ok(None);
-        };
-
-        source
-            .launch_world(seed, Rc::new(TokioScheduler::new()), |failure| {
-                eprintln!("the run uses a world of its own: {failure}");
-            })
-            .await
-            .map(Some)
-    }
-
-    /// Launches the program in `world` on the current `LocalSet`.
-    pub fn start(self, world: Option<LaunchWorld>) -> ProgramRun {
+    /// Requests the program's runtime from `source`: the machine's daemon starts it with the world server of the
+    /// launch's seed. It reads the program's files, the in-memory ones first, and shows its terminal on a
+    /// [`ScreenCapture`].
+    ///
+    /// # Errors
+    ///
+    /// Returns [`LaunchFailure::Unreachable`] when the runtime couldn't start.
+    pub async fn start_runtime(
+        &self,
+        source: &RuntimeEnvironment,
+    ) -> Result<ProgramRuntime, LaunchFailure> {
         let screen = Rc::new(RefCell::new(ScreenCapture::new(self.split_rule)));
         let hook_version_warning = Rc::new(RefCell::new(None));
-        let input = Rc::new(RefCell::new(self.input.into()));
-        let keys = Rc::new(RefCell::new(self.keys.into()));
-        let (stops, stop_receiver) = tokio::sync::mpsc::unbounded_channel();
-        let host = ProgramHost {
-            memory: Arc::new(self.memory),
-            screen: Rc::clone(&screen),
-            input: Rc::clone(&input),
-            keys,
-            world: RefCell::new(world),
-            hook_version_warning: Rc::clone(&hook_version_warning),
-            stops,
+        let (requests, input_requests) = if self.is_interactive {
+            let (requests, receiver) = tokio::sync::mpsc::unbounded_channel();
+
+            (Some(requests), Some(receiver))
+        } else {
+            (None, None)
         };
-        let (runtime, controller) = Runtime::with_host(host);
+        let input = Rc::new(ProgramInput::new(
+            self.input.clone(),
+            self.keys.clone(),
+            requests,
+        ));
+        let (stops, stop_receiver) = tokio::sync::mpsc::unbounded_channel();
+        let io = Io {
+            stdout: Rc::new(ScreenStdout {
+                screen: Rc::clone(&screen),
+            }),
+            stdin: Rc::new(ScreenStdin {
+                screen: Rc::clone(&screen),
+                input: Rc::clone(&input),
+                down_key: RefCell::new(None),
+            }),
+        };
+        let runtime = RuntimeClient::start(
+            &source.launcher,
+            &source.world,
+            self.seed(),
+            io,
+            self.documents(),
+            Rc::new(ProgramReport {
+                input: Rc::clone(&input),
+                stops,
+                hook_version_warning: Rc::clone(&hook_version_warning),
+            }),
+        )
+        .await
+        .map_err(|error| LaunchFailure::Unreachable {
+            message: error.to_string(),
+        })?;
 
-        tokio::task::spawn_local(runtime.serve());
-
-        let exit = Box::pin(controller.launch(self.launch));
-
-        ProgramRun {
-            controller,
-            exit,
+        Ok(ProgramRuntime {
+            runtime,
             stops: stop_receiver,
             screen,
             input,
+            input_requests,
             hook_version_warning,
-        }
+        })
     }
 
-    /// Runs in a world of `source` until exit or `timeout`, resuming at debugger stops. The world generates before
-    /// the timeout starts, so the timeout bounds only program execution.
-    pub async fn run(self, source: &WorldSource, timeout: Duration) -> Outcome {
-        match self.world(source).await {
-            Ok(world) => {
-                self.start(world)
-                    .finish(tokio::time::Instant::now() + timeout)
-                    .await
-            }
+    /// Starts the program's runtime from `source` and launches the program.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`LaunchFailure::Unreachable`] when the runtime couldn't start.
+    pub async fn start(self, source: &RuntimeEnvironment) -> Result<ProgramRun, LaunchFailure> {
+        let runtime = self.start_runtime(source).await?;
+
+        Ok(runtime.launch(&self.launch))
+    }
+
+    /// The program's files: the in-memory ones, else on disk, with the project folder the runtime finds files in.
+    fn documents(&self) -> FsProvider {
+        let folder = self
+            .launch
+            .root
+            .as_deref()
+            .and_then(|root| Uri::parse(root).ok())
+            .or_else(|| {
+                Uri::parse(&self.launch.entry)
+                    .ok()
+                    .and_then(|entry| entry.dirname().ok())
+            });
+
+        FsProvider::new(PathResolution::new(Vec::<String>::new()).with_folders(folder))
+            .with_memory(Arc::new(self.memory.clone()))
+    }
+
+    /// Runs in the world of its seed until exit or `timeout`, resuming at debugger stops. The runtime and the world
+    /// start before the timeout starts, so the timeout bounds only program execution.
+    pub async fn run(self, source: &RuntimeEnvironment, timeout: Duration) -> Outcome {
+        match self.start(source).await {
+            Ok(run) => run.finish(tokio::time::Instant::now() + timeout).await,
             Err(failure) => Outcome::of_launch_failure(failure),
         }
     }

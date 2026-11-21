@@ -10,15 +10,15 @@ autotests = false
 
 [dependencies]
 clap.workspace = true
-greyhack-world-host.workspace = true
-thiserror.workspace = true
-tokio = { workspace = true, features = ["rt"] }
+greyhack-world-host = { workspace = true, features = ["program"] }
 
 [dev-dependencies]
 duplex-core.workspace = true
 duplex-driver-stdio.workspace = true
 duplex-test-support = { workspace = true, features = ["tokio"] }
-greybel-runtime.workspace = true
+greybel-daemon-client.workspace = true
+greybel-daemon-server = { workspace = true, features = ["program"] }
+greybel-runtime-client.workspace = true
 greybel-test-support = { workspace = true, features = ["interpreter"] }
 greyhack-world.workspace = true
 greyscript-intrinsics.workspace = true

@@ -3,7 +3,7 @@
 use std::fmt::Write as _;
 
 use greybel_core::{Position, Range};
-use greybel_test_support::node_depth::{
+use greybel_test_support::definition::node_depth::{
     CHAIN_LENGTH, MAX_ACCEPTED_DEPTH, operator_chains, programs_at_max_depth,
 };
 use greybel_type_analyzer::{Analyzer, DiagnosticKind, Dialect, InlayHintOptions};

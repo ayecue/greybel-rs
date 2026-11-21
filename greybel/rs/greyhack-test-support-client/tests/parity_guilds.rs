@@ -1,7 +1,7 @@
 //! Guilds and CrownShield: what the game's overflow, flood and vehicle lookup do against a network a guild protects,
 //! with the guild, its company and its CrownShield made with the game's own types.
 
-use greybel_test_support::game::Game;
+use greybel_test_support::game::headless::Game;
 use greyhack_behaviour::{Reward, WorldSeed, license_plate};
 use greyhack_test_support_client::GuildSetup;
 use greyhack_test_support_client::protocol::test_support::LanNodeKind;

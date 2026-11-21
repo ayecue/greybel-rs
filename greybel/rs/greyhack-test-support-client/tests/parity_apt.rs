@@ -1,6 +1,6 @@
 //! apt: the official and a custom repository.
 
-use greybel_test_support::game::Game;
+use greybel_test_support::game::headless::Game;
 use greyhack_behaviour::{APT_CACHE_PATH, APT_SOURCES_PATH, Reward, ServiceId};
 use greyhack_test_support_client::protocol::test_support::LanNodeKind;
 

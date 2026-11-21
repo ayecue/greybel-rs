@@ -167,6 +167,9 @@ impl Command {
 
                 args.run(repository, Mode::Run, &suites)?;
             }
+            Command::Generate(options) => {
+                options.run(repository, Mode::Run, &tasks::GENERATE.map(str::to_owned))?;
+            }
             Command::Run { suites, args } => args.run(repository, Mode::Run, &suites)?,
         }
 

@@ -29,6 +29,15 @@ select = { all = "--all", each = "-p {name}" }
 [languages.rust.tasks.unit]
 suite = "unit"
 run = "nextest {packages}"
+
+[languages.rust.tasks.build]
+suite = "build"
+run = "build {packages}"
+after = ["bindings"]
+
+[languages.rust.tasks.bindings]
+suite = "generate"
+run = "bindings {packages}"
 "#;
 
 /// A workspace `rs` where `app` uses `core`, beside `other`; `app` has a task of its own.
@@ -62,7 +71,7 @@ pub fn step(label: &str, command: &str) -> Step {
 pub fn commands(
     repository: &Repository,
     mode: Mode,
-    suite: &str,
+    suites: &[&str],
     changes: Option<&[&str]>,
 ) -> Vec<String> {
     let changes = changes.map(|names| {
@@ -73,7 +82,10 @@ pub fn commands(
             &[reman::language::Scope::Normal, reman::language::Scope::Dev],
         )
     });
-    let suites = [suite.to_owned()];
+    let suites = suites
+        .iter()
+        .map(|suite| (*suite).to_owned())
+        .collect::<Vec<_>>();
     let selection = Selection {
         mode,
         suites: &suites,

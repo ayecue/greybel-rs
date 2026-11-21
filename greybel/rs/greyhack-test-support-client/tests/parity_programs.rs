@@ -1,6 +1,6 @@
 //! Programs: launching, a failing launched program, terminal output, input, terminals and the shells they hold.
 
-use greybel_test_support::game::Game;
+use greybel_test_support::game::headless::Game;
 
 use crate::support::game::{
     devices_above, join_fixture, routed_ssh_network, setup_player, ssh_network, test_client,

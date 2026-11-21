@@ -12,6 +12,31 @@ impl TypeText {
         Self { parts }
     }
 
+    /// Formats type syntax such as `list<map<string,number>>`.
+    #[must_use]
+    pub fn to_text(&self) -> String {
+        self.parts
+            .iter()
+            .map(|part| match part {
+                TypePart::Text { text } => text.as_str(),
+                TypePart::Name { name } => name.as_str(),
+            })
+            .collect()
+    }
+
+    /// Joins union alternatives as `a | b`; an empty type list becomes `null`.
+    pub(crate) fn union_text(types: &[Self]) -> String {
+        if types.is_empty() {
+            return "null".to_owned();
+        }
+
+        types
+            .iter()
+            .map(Self::to_text)
+            .collect::<Vec<_>>()
+            .join(" | ")
+    }
+
     fn write(type_meta: &TypeMeta, parts: &mut Vec<TypePart>) {
         match type_meta {
             TypeMeta::Name(name) => parts.push(TypePart::Name { name: name.clone() }),
@@ -42,6 +67,17 @@ impl TypeText {
         parts.push(TypePart::Text {
             text: text.to_owned(),
         });
+    }
+}
+
+impl Literal {
+    /// Formats a GreyScript literal, doubling quotes inside strings.
+    #[must_use]
+    pub fn to_text(&self) -> String {
+        match self {
+            Self::String { value } => format!("\"{}\"", value.replace('"', "\"\"")),
+            Self::Number { value } => value.to_string(),
+        }
     }
 }
 

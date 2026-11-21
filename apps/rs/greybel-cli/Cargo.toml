@@ -14,33 +14,35 @@ path = "src/main.rs"
 
 [dependencies]
 scheduler = { workspace = true, features = ["tokio"] }
-greybel-builder = { workspace = true, features = ["game"] }
+greybel-builder = { workspace = true, features = ["protocol"] }
 greybel-core.workspace = true
 greybel-documents.workspace = true
 greybel-documents-fs-provider.workspace = true
 greybel-io.workspace = true
 greybel-io-terminal.workspace = true
 greybel-mcp.workspace = true
+greybel-toolchain.workspace = true
+greybel-builder-client.workspace = true
+greybel-daemon-client.workspace = true
+greybel-daemon-server = { workspace = true, features = ["protocol"] }
+greybel-runtime-client.workspace = true
 greybel-project = { workspace = true, features = ["builder", "runtime"] }
-greybel-runtime = { workspace = true, features = ["game"] }
+greybel-runtime = { workspace = true, features = ["protocol"] }
 greyhack-message-hook-client.workspace = true
 greyhack-setup = { workspace = true, features = ["cli"] }
 greyhack-terminal-text = { workspace = true, features = ["image"] }
-greybel-runtime-world.workspace = true
-greyhack-world-host.workspace = true
-greyscript-intrinsics.workspace = true
 clap.workspace = true
 crossterm.workspace = true
-flate2.workspace = true
 self-replace.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-tar.workspace = true
 thiserror.workspace = true
 tokio = { workspace = true, features = ["rt", "macros", "sync"] }
-zip.workspace = true
 
 [dev-dependencies]
+flate2.workspace = true
+tar.workspace = true
+zip.workspace = true
 sha2.workspace = true
 duplex-driver-stdio.workspace = true
 greyhack-world.workspace = true

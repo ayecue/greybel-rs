@@ -1,11 +1,12 @@
 use std::path::PathBuf;
+use std::rc::Rc;
 
 use clap::Args;
 use greybel_builder::protocol::Import;
 use greybel_documents_fs_provider::FsProvider;
 
-use super::block_on;
-use super::options::{MessageHook, ProjectOptions};
+use super::CommandRuntime;
+use super::options::{DaemonOptions, MessageHook, ProjectOptions};
 use crate::report::{DeployLog, Failure, Report};
 
 #[derive(Debug, Args)]
@@ -20,11 +21,13 @@ pub struct ImportCommand {
     #[command(flatten)]
     message_hook: MessageHook,
     #[command(flatten)]
+    daemon: DaemonOptions,
+    #[command(flatten)]
     report: Report,
 }
 
 impl ImportCommand {
-    pub fn run(self) -> Result<(), Failure> {
+    pub fn run(self, runtime: &CommandRuntime) -> Result<(), Failure> {
         let files = FsProvider::files(&self.targetpath);
 
         if files.is_empty() {
@@ -57,12 +60,18 @@ impl ImportCommand {
             ingame_directory: ingame_directory.as_str().into(),
             port: self.message_hook.port,
         };
-        let count = block_on(greybel_builder::import(
-            &message,
-            FsProvider::new,
-            &DeployLog::new(self.report),
-        ))
-        .map_err(|failure| Failure::build(&failure))?;
+        let root = FsProvider::uri(target.parent().unwrap_or(&target));
+        let count = runtime.block_on(async {
+            let builder = self
+                .daemon
+                .start_builder(root, Rc::new(DeployLog::new(self.report)))
+                .await?;
+
+            builder
+                .import(&message)
+                .await
+                .map_err(|failure| Failure::build(&failure))
+        })?;
 
         self.report.progress(format!(
             "Import done. {count} files available in {ingame_directory}."

@@ -1,6 +1,6 @@
 //! Snapshots the TypeScript package's test inputs; differences are listed in `PORTING.md`.
 
-use greybel_test_support::meta::snapshot_parts;
+use greybel_test_support::definition::meta::snapshot_parts;
 use meta_utils::TypeMeta;
 use serde_json::json;
 use support::cases::{Case, inputs, outcome};

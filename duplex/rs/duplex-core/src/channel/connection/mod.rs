@@ -6,6 +6,7 @@ mod init;
 mod negotiation;
 mod pending_connection;
 mod state;
+mod version_refusal;
 mod versions;
 
 use std::rc::Rc;
@@ -19,6 +20,7 @@ pub(crate) use pending_connection::OpenOutcome;
 pub use pending_connection::PendingConnection;
 pub(crate) use state::ConnectionHandler;
 pub use state::ConnectionState;
+pub use version_refusal::{VersionConflict, VersionRefusal, VersionSubject};
 pub(crate) use versions::VersionTable;
 
 use crate::channel::HealthCheck;

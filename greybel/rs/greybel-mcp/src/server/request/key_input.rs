@@ -29,7 +29,7 @@ impl KeyInput {
         let mut presses = inputs
             .iter()
             .map(|input| {
-                let key = Self::key(&input.key)
+                let key = Self::key_of(&input.key)
                     .ok_or_else(|| RequestError::UnknownKey(input.key.clone()))?;
 
                 Ok(KeyPress {
@@ -53,7 +53,8 @@ impl KeyInput {
         })
     }
 
-    fn key(name: &str) -> Option<Key> {
+    /// Parses `name` as a character or a key name such as `UpArrow`, `Space` or `F1`.
+    pub fn key_of(name: &str) -> Option<Key> {
         let mut chars = name.chars();
 
         if let (Some(char), None) = (chars.next(), chars.next()) {

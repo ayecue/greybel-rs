@@ -495,10 +495,10 @@ namespace GreyHackMessageHook
         }
 
         /// <summary>
-        /// Saves <paramref name="files"/> (game path and content) through the CodeEditor with every request sent at
-        /// once, and calls <paramref name="onSave"/> with each file's index as its response arrives. The server runs a
-        /// player's messages in arrival order (<see cref="PlayerServerEx.ReceiveData"/> in single player), so the
-        /// n-th response belongs to the n-th file. Each response may take up to the request timeout.
+        /// Sends all <paramref name="files"/> to CodeEditor before awaiting responses, then invokes
+        /// <paramref name="onSave"/> with each file index. Responses arrive in request order
+        /// (<see cref="PlayerServerEx.ReceiveData"/> in single player), so response n belongs to file n; each wait has
+        /// the request timeout.
         /// </summary>
         public async Task AddResources(
             IReadOnlyList<KeyValuePair<string, string>> files,

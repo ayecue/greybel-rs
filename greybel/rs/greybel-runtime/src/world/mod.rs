@@ -1,8 +1,6 @@
 //! Worlds that simulated launches run in.
 
 #[cfg(not(target_family = "wasm"))]
-pub(crate) mod machine;
-#[cfg(not(target_family = "wasm"))]
 pub(crate) mod tcp;
 
 use std::any::Any;
@@ -35,8 +33,7 @@ impl LaunchWorld {
     }
 }
 
-/// Creates a launch world from its seed using scheduler `S`. Greybel's in-process implementation is
-/// `greybel_runtime_world::LocalWorldFactory`.
+/// Creates a launch world from its seed using scheduler `S`, such as a world generated in process for tests.
 pub trait WorldFactory<S> {
     fn create(
         &self,

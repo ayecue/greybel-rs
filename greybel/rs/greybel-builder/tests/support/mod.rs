@@ -22,8 +22,8 @@ use editor::{
 };
 use greybel_builder::Builder;
 use greybel_documents_host_provider::protocol::Editor as DocumentsEditor;
-use greybel_test_support::file_editor::FileEditor;
-use greybel_test_support::game::RUN_TIME;
+use greybel_test_support::editor::files::FileEditor;
+use greybel_test_support::game::headless::RUN_TIME;
 
 /// Response future returned when the editor sends a message of type `M`.
 type Pending<M> = <<M as Message>::Exchange as Exchange>::Handle;

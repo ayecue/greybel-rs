@@ -16,7 +16,7 @@ use super::{
     CodeInterpreter, INLINE, constant_clock, inline, interpreter_with_api, run_to_end,
     runtime_error_of, with_captured_stdout,
 };
-use crate::io::PrintLog;
+use crate::editor::io::PrintLog;
 
 fn environment() -> HashMap<String, String> {
     HashMap::from([("test".to_owned(), "123".to_owned())])

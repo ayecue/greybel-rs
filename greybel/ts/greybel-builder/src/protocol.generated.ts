@@ -412,6 +412,16 @@ export class BuildResult {
       name: "installer",
       property: "installer",
       tags: []
+    },
+    {
+      name: "source_map_index",
+      property: "sourceMapIndex",
+      tags: []
+    },
+    {
+      name: "oversized_files",
+      property: "oversizedFiles",
+      tags: []
     }
   ];
   protected readonly [BODY]: BuildResult.Fields;
@@ -428,6 +438,17 @@ export class BuildResult {
   get installer(): BuiltFile[] {
     return this[BODY].installer;
   }
+  /** `.greybel-source-maps.json`, the source maps of `files`, written into the output folder with them. */
+  get sourceMapIndex(): BuiltFile | undefined {
+    return this[BODY].sourceMapIndex;
+  }
+  /**
+  * Why Grey Hack can't save each file of `files` that is longer than its per-file character limit; importing or
+  * deploying such a file fails.
+  */
+  get oversizedFiles(): string[] | undefined {
+    return this[BODY].oversizedFiles;
+  }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
     writer.string(body.root);
@@ -441,6 +462,19 @@ export class BuildResult {
     for (const item3 of items2) {
       item3.write(writer);
     }
+    if (writer.minor >= 1) {
+      writer.byte((body.sourceMapIndex !== undefined ? 1 : 0) | (body.oversizedFiles !== undefined ? 2 : 0));
+      if (body.sourceMapIndex !== undefined) {
+        body.sourceMapIndex.write(writer);
+      }
+      if (body.oversizedFiles !== undefined) {
+        const items4 = body.oversizedFiles;
+        writer.length(items4.length);
+        for (const item5 of items4) {
+          writer.string(item5);
+        }
+      }
+    }
   }
   static read(reader: BinaryReader): BuildResult {
     const fieldRoot = reader.string();
@@ -452,10 +486,28 @@ export class BuildResult {
     for (let count1 = reader.length(); count1 > 0; count1--) {
       fieldInstaller.push(BuiltFile.read(reader));
     }
+    let fieldSourceMapIndex: BuiltFile | undefined = undefined;
+    let fieldOversizedFiles: string[] | undefined = undefined;
+    if (reader.minor >= 1) {
+      const flags2 = reader.flags(3);
+      const value3 = (flags2 & 1) !== 0 ? BuiltFile.read(reader) : undefined;
+      fieldSourceMapIndex = value3;
+      let value4: string[] | undefined = undefined;
+      if ((flags2 & 2) !== 0) {
+        const value5: string[] = [];
+        for (let count6 = reader.length(); count6 > 0; count6--) {
+          value5.push(reader.string());
+        }
+        value4 = value5;
+      }
+      fieldOversizedFiles = value4;
+    }
     return new BuildResult({
       root: fieldRoot,
       files: fieldFiles,
-      installer: fieldInstaller
+      installer: fieldInstaller,
+      sourceMapIndex: fieldSourceMapIndex,
+      oversizedFiles: fieldOversizedFiles
     });
   }
 }
@@ -464,6 +516,8 @@ export namespace BuildResult {
     root: string;
     files: BuiltFile[];
     installer: BuiltFile[];
+    sourceMapIndex?: BuiltFile;
+    oversizedFiles?: string[];
   }
 }
 /** Path and contents of a generated file. */
@@ -669,6 +723,90 @@ export namespace SourceLocation {
     uri: string;
     line: number;
     character: number;
+  }
+}
+/** The game that runs Grey Hack's message hook. */
+export class GameSession {
+  static readonly tags: ReadonlyArray<Tag> = [];
+  static readonly fields: ReadonlyArray<FieldTagContainer> = [
+    {
+      name: "hook_version",
+      property: "hookVersion",
+      tags: []
+    },
+    {
+      name: "target_hook_version",
+      property: "targetHookVersion",
+      tags: []
+    },
+    {
+      name: "game_version",
+      property: "gameVersion",
+      tags: []
+    },
+    {
+      name: "has_player",
+      property: "hasPlayer",
+      tags: []
+    },
+    {
+      name: "is_single_player",
+      property: "isSinglePlayer",
+      tags: []
+    }
+  ];
+  protected readonly [BODY]: GameSession.Fields;
+  constructor(body: GameSession.Fields) {
+    this[BODY] = body;
+  }
+  /** Version of the message hook in the game. */
+  get hookVersion(): string {
+    return this[BODY].hookVersion;
+  }
+  /** Message-hook version this program targets. */
+  get targetHookVersion(): string {
+    return this[BODY].targetHookVersion;
+  }
+  get gameVersion(): string {
+    return this[BODY].gameVersion;
+  }
+  /** A player is in a single-player or online session, not on the title screen. */
+  get hasPlayer(): boolean {
+    return this[BODY].hasPlayer;
+  }
+  get isSinglePlayer(): boolean {
+    return this[BODY].isSinglePlayer;
+  }
+  write(writer: BinaryWriter): void {
+    const body = this[BODY];
+    writer.byte((body.hasPlayer ? 1 : 0) | (body.isSinglePlayer ? 2 : 0));
+    writer.string(body.hookVersion);
+    writer.string(body.targetHookVersion);
+    writer.string(body.gameVersion);
+  }
+  static read(reader: BinaryReader): GameSession {
+    const flags0 = reader.flags(3);
+    const fieldHookVersion = reader.string();
+    const fieldTargetHookVersion = reader.string();
+    const fieldGameVersion = reader.string();
+    const fieldHasPlayer = (flags0 & 1) !== 0;
+    const fieldIsSinglePlayer = (flags0 & 2) !== 0;
+    return new GameSession({
+      hookVersion: fieldHookVersion,
+      targetHookVersion: fieldTargetHookVersion,
+      gameVersion: fieldGameVersion,
+      hasPlayer: fieldHasPlayer,
+      isSinglePlayer: fieldIsSinglePlayer
+    });
+  }
+}
+export namespace GameSession {
+  export interface Fields {
+    hookVersion: string;
+    targetHookVersion: string;
+    gameVersion: string;
+    hasPlayer: boolean;
+    isSinglePlayer: boolean;
   }
 }
 /** Peer role IDs for `Builds`. */
@@ -1017,6 +1155,56 @@ export namespace Transform {
   }
 }
 /**
+* Requests the running game's state from Grey Hack's message hook on local `port`. Fails with `Unreachable` when
+* nothing responds.
+*/
+export class CheckGame extends Message<BuildsPeer.Editor, CheckGame.Fields, ValueResponse<GameSession, BuildFailure>> {
+  static readonly id = 3;
+  static readonly since = 1;
+  static readonly sender = BuildsPeer.Editor;
+  constructor(body: CheckGame.Fields) {
+    super(body);
+  }
+  static override readonly limit = 16777216;
+  static override readonly tags: ReadonlyArray<Tag> = [];
+  static override readonly fields: ReadonlyArray<FieldTagContainer> = [{
+    name: "port",
+    property: "port",
+    tags: []
+  }];
+  get port(): number {
+    return this[BODY].port;
+  }
+  override write(writer: BinaryWriter): void {
+    const body = this[BODY];
+    writer.u16(body.port);
+  }
+  static read(reader: BinaryReader): CheckGame {
+    const fieldPort = reader.u16();
+    return new CheckGame({ port: fieldPort });
+  }
+  static override readonly responds = true;
+  static writeResponseEnd(writer: BinaryWriter, value: GameSession): void {
+    value.write(writer);
+  }
+  static readResponseEnd(reader: BinaryReader): GameSession {
+    const value = GameSession.read(reader);
+    return value;
+  }
+  static writeFailure(writer: BinaryWriter, value: BuildFailure): void {
+    value.write(writer);
+  }
+  static readFailure(reader: BinaryReader): BuildFailure {
+    const value = BuildFailure.read(reader);
+    return value;
+  }
+}
+export namespace CheckGame {
+  export interface Fields {
+    port: number;
+  }
+}
+/**
 * Reports during a deployment or import that Grey Hack's message hook version differs from the target version;
 * the operation continues.
 */
@@ -1160,12 +1348,13 @@ export const Builds = {
     major: 1,
     minor: 0
   },
-  versions: [{ fingerprint: 3183191813 }, { fingerprint: 535253281 }],
+  versions: [{ fingerprint: 3183191813 }, { fingerprint: 4188758090 }],
   peers: [BuildsPeer.Editor, BuildsPeer.Builder],
   messages: [[HookVersionNotice, DeployProgress], [
     Build,
     Import,
-    Transform
+    Transform,
+    CheckGame
   ]],
   tags: [],
   requiredCapabilities: Capabilities.PERSISTENT

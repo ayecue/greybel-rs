@@ -203,7 +203,7 @@ fn should_run_programs_in_one_world() {
 }
 
 #[test]
-fn should_give_key_presses_to_poll_input_as_grey_hack_does() {
+fn should_match_grey_hack_poll_input_key_semantics() {
     run(async {
         let mut client = Client::connect(options()).await;
 
@@ -236,6 +236,45 @@ fn should_give_key_presses_to_poll_input_as_grey_hack_does() {
         assert_eq!(
             unknown,
             "Unknown key name \"Hyper\"; see the description of `keys`."
+        );
+    });
+}
+
+#[test]
+fn should_treat_blank_optional_fields_as_absent_and_report_source_in_path() {
+    run(async {
+        let mut client = Client::connect(options()).await;
+        let mut texts = Vec::new();
+
+        for arguments in [
+            json!({ "code": "print 1", "path": "", "profile": "", "seed": " " }),
+            json!({ "code": "print 1", "path": "main.src" }),
+            json!({ "code": "", "path": null }),
+            json!({ "path": "print(\"hi\")\nprint(\"there\")" }),
+        ] {
+            texts.push(client.call("run", arguments).await);
+        }
+
+        assert_eq!(
+            texts,
+            [
+                ("The program completed.\n\nTerminal:\n1\n".to_owned(), false),
+                (
+                    "Provide exactly one of `code` (GreyScript source), `path` (a file) or `project` (a folder with greybel.json); `code` and `path` were given."
+                        .to_owned(),
+                    true
+                ),
+                (
+                    "Provide exactly one of `code` (GreyScript source), `path` (a file) or `project` (a folder with greybel.json); none was given."
+                        .to_owned(),
+                    true
+                ),
+                (
+                    "There is no file at `print(\"hi\")…`. Source code goes in `code`; `path` names a file."
+                        .to_owned(),
+                    true
+                ),
+            ]
         );
     });
 }

@@ -47,7 +47,7 @@ const preactFromJsDelivr = {
 
 esbuild
   .build({
-    entryPoints: { setup: './src/setup/webview/main.tsx' },
+    entryPoints: { 'control-center': './src/control-center/webview/main.tsx' },
     bundle: true,
     outdir: 'dist',
     format: 'esm',
@@ -57,9 +57,11 @@ esbuild
     sourcemap: false,
     jsx: 'automatic',
     jsxImportSource: 'preact',
+    loader: { '.ttf': 'file' },
+    assetNames: '[name]',
     plugins: [preactFromJsDelivr]
   })
   .catch((err) => {
-    console.error('Failed building the setup page', { err });
+    console.error('Failed building the control center', { err });
     process.exit(1);
   });

@@ -20,6 +20,13 @@ protocol Io = "greybel-io" {
         } -> Result<Key, ReadFailure>
         /// Returns the key pressed since the previous poll, else the key still down, without waiting (`poll_input`).
         message PollKey {} -> KeyPollResult
+        /// Reports that Grey Hack's output limit discarded the oldest `excess_units` UTF-16 units of a batch before it
+        /// reached the terminal.
+        message OutputLimit {
+            excess_units: u64,
+        }
+        /// Reports that the program starts running, after its world is ready; key press times count from here.
+        message ProgramStart {}
     }
 
     client Program {}

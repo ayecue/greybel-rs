@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use duplex_test_support::local::run_local;
-use greybel_test_support::game::Game;
+use greybel_test_support::game::headless::Game;
 
 use super::editor::{SourceBreakpoint, Variable, Variables};
 use super::runtime::breakpoints_request;

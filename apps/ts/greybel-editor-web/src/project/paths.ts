@@ -49,6 +49,11 @@ export class PathResolver {
     return text.trim().replaceAll('\\', '/');
   }
 
+  /** Whether a file of a local folder belongs to the project: scripts, `greybel.json` and `#envar` files. */
+  isProjectFile(path: string): boolean {
+    return /\.(src|gs|ms|env)$/.test(path) || this.isManifest(path);
+  }
+
   /** Also matches the `greybel.json` of a nested folder. */
   isManifest(path: string): boolean {
     return path === MANIFEST_PATH || path.endsWith(`/${MANIFEST_PATH}`);

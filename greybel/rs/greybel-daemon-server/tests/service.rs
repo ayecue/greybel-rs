@@ -1,0 +1,247 @@
+use duplex_core::{Channel, ChannelOptions};
+use greybel_daemon_client::{ConnectFailure, DaemonClient, RequestFailure};
+use greybel_daemon_server::DaemonAccess;
+use greybel_daemon_server::protocol::client::{
+    ChannelRole, Client, DaemonCredentials, RelayChannel, ServiceConnectionFailure, ServiceScope,
+    ServiceStopFailure, ServiceUse, StartFailure, Stdio, TaskInfo,
+};
+use tokio::net::TcpStream;
+
+use crate::support::daemon::{TestDaemon, run_local};
+
+#[test]
+fn should_start_a_service_once_for_concurrent_requests_and_give_the_address_it_reports() {
+    run_local(async {
+        let daemon = TestDaemon::start(None).await;
+        let first = daemon.client().await;
+        let second = daemon.client().await;
+        let task =
+            TestDaemon::start_message("address-service", &[], Stdio::Text, Vec::new(), false).task;
+        let (first_info, second_info) = tokio::join!(
+            first.service("world:test", task.clone()),
+            second.service("world:test", task.clone())
+        );
+        let first_info = first_info.expect("starts the service");
+        let second_info = second_info.expect("shares the service");
+        let listed = TestDaemon::wait_for(&first, first_info.task, |_| true).await;
+
+        assert_eq!(first_info, second_info);
+        assert!(
+            first_info
+                .endpoint
+                .as_deref()
+                .is_some_and(|address| address.starts_with("127.0.0.1:")),
+            "{:?}",
+            first_info.endpoint
+        );
+        assert_eq!(
+            (listed.service.as_deref(), listed.description.detached),
+            (Some("world:test"), true)
+        );
+
+        first
+            .stop(first_info.task)
+            .await
+            .expect("stops the service");
+        TestDaemon::wait_for(&first, first_info.task, |task| task.end.is_some()).await;
+
+        let restarted = first
+            .service("world:test", task)
+            .await
+            .expect("starts it again");
+
+        assert_ne!(restarted.task, first_info.task);
+        first.stop(restarted.task).await.expect("stops the service");
+    });
+}
+
+#[test]
+fn should_stop_a_service_by_key_and_start_it_again_on_the_next_request() {
+    run_local(async {
+        let daemon = TestDaemon::start(None).await;
+        let client = daemon.client().await;
+        let task =
+            TestDaemon::start_message("address-service", &[], Stdio::Text, Vec::new(), false).task;
+        let first = client
+            .service("world:stop", task.clone())
+            .await
+            .expect("starts the service");
+        let stopped = client
+            .stop_service("world:stop")
+            .await
+            .expect("stops the service");
+
+        TestDaemon::wait_for(&client, first.task, |task| task.end.is_some()).await;
+
+        let unknown = client.stop_service("world:stop").await;
+        let restarted = client
+            .service("world:stop", task)
+            .await
+            .expect("starts it again");
+
+        assert_eq!(stopped.id, first.task);
+        assert!(
+            matches!(
+                unknown,
+                Err(RequestFailure::Refusal(ServiceStopFailure::UnknownService))
+            ),
+            "{unknown:?}"
+        );
+        assert_ne!(restarted.task, first.task);
+        client
+            .stop_service("world:stop")
+            .await
+            .expect("stops the service");
+    });
+}
+
+#[test]
+fn should_report_a_service_that_ends_before_it_is_ready() {
+    run_local(async {
+        let daemon = TestDaemon::start(None).await;
+        let client = daemon.client().await;
+        let task =
+            TestDaemon::start_message("address-service", &["quit"], Stdio::Text, Vec::new(), false)
+                .task;
+        let failure = client.service("world:quit", task).await;
+
+        assert!(
+            matches!(
+                &failure,
+                Err(RequestFailure::Refusal(StartFailure::Service { message }))
+                    if message.starts_with("it ended before it was ready")
+            ),
+            "{failure:?}"
+        );
+    });
+}
+
+#[test]
+fn should_refuse_a_connection_without_the_daemons_token() {
+    run_local(async {
+        let daemon = TestDaemon::start(None).await;
+        let stream = TcpStream::connect(("127.0.0.1", daemon.access.port))
+            .await
+            .expect("connects");
+        let transport = duplex_driver_stdio::StreamDriver::tcp(stream).expect("a transport");
+        let channel = Channel::<Client, _>::open(
+            &transport,
+            ChannelOptions::default(),
+            &DaemonCredentials {
+                token: "guess".to_owned(),
+            },
+        )
+        .expect("opens");
+        let refused = channel.close_event().await;
+        let other_file = DaemonClient::connect(&DaemonAccess {
+            port: daemon.access.port,
+            token_file: daemon.access.token_file.with_extension("other"),
+        })
+        .await;
+
+        assert_eq!(refused, duplex_core::ErrorCode::Denial);
+        assert!(
+            matches!(other_file, Err(ConnectFailure::Token { .. })),
+            "{:?}",
+            other_file.err()
+        );
+    });
+}
+
+#[test]
+fn should_start_the_services_of_a_task_first_and_pass_their_endpoints() {
+    run_local(async {
+        let daemon = TestDaemon::start(None).await;
+        let client = daemon.client().await;
+        let service =
+            TestDaemon::start_message("address-service", &[], Stdio::Text, Vec::new(), false).task;
+        let mut start =
+            TestDaemon::start_message("address-service", &["task"], Stdio::Text, Vec::new(), false);
+
+        start.services = vec![ServiceUse {
+            key: "world:test".to_owned(),
+            task: service.clone(),
+            channel: 1,
+            endpoint_argument: Some("--world".to_owned()),
+            scope: ServiceScope::Shared,
+        }]
+        .into();
+
+        let task = client.start(&start).await.expect("starts the task");
+        let address = client
+            .service("world:test", service)
+            .await
+            .expect("the service runs")
+            .endpoint
+            .expect("the service reported its endpoint");
+
+        assert_eq!(task.description.arguments, ["task", "--world", &address]);
+
+        let _ = client.stop(task.id).await;
+    });
+}
+
+#[test]
+fn should_stop_a_service_of_a_task_alone_when_the_task_ends() {
+    run_local(async {
+        let daemon = TestDaemon::start(None).await;
+        let client = daemon.client().await;
+        let service =
+            TestDaemon::start_message("address-service", &[], Stdio::Text, Vec::new(), false).task;
+        let mut start =
+            TestDaemon::start_message("address-service", &["task"], Stdio::Text, Vec::new(), false);
+
+        start.services = vec![ServiceUse {
+            key: "world:private".to_owned(),
+            task: service,
+            channel: 1,
+            endpoint_argument: Some("--world".to_owned()),
+            scope: ServiceScope::Task,
+        }]
+        .into();
+
+        let task = client.start(&start).await.expect("starts the task");
+        let services = |tasks: &[TaskInfo]| {
+            tasks
+                .iter()
+                .filter(|info| info.id != task.id && info.description.program == "address-service")
+                .map(|info| info.end.is_some())
+                .collect::<Vec<_>>()
+        };
+        let running = services(&client.list().await.expect("lists the tasks"));
+
+        client.stop(task.id).await.expect("stops the task");
+        TestDaemon::wait_for(&client, task.id, |info| info.end.is_some()).await;
+
+        let mut ended = Vec::new();
+
+        for _ in 0..100 {
+            ended = services(&client.list().await.expect("lists the tasks"));
+
+            if ended.iter().all(|is_ended| *is_ended) {
+                break;
+            }
+
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+
+        assert_eq!((running, ended), (vec![false], vec![true]));
+        assert!(
+            matches!(
+                client
+                    .connect_service(
+                        "world:private",
+                        &[RelayChannel {
+                            channel: 1,
+                            program_role: ChannelRole::Provider,
+                        }],
+                    )
+                    .await,
+                Err(RequestFailure::Refusal(
+                    ServiceConnectionFailure::UnknownService
+                ))
+            ),
+            "a service of a task alone isn't shared"
+        );
+    });
+}

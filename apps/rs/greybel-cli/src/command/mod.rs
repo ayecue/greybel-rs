@@ -1,21 +1,25 @@
 //! greybel-js-compatible CLI subcommands.
 
 mod build;
+mod daemon;
 mod execute;
 mod import;
 mod init;
 mod mcp;
 mod options;
 mod repl;
+mod runtime;
+mod skill;
+mod toolchain;
 mod ui;
 mod update;
 mod world;
 
-use std::future::Future;
 use std::process::ExitCode;
 
 use clap::{CommandFactory as _, Parser, Subcommand};
-use tokio::task::LocalSet;
+
+pub use runtime::CommandRuntime;
 
 use crate::update::UpdateReminder;
 
@@ -42,8 +46,18 @@ enum Command {
     Ui(ui::UiCommand),
     /// Exposes greybel tools to models over the Model Context Protocol on stdin/stdout.
     Mcp(mcp::McpCommand),
+    /// Installs Agent Skills that show agents how to use the MCP tools.
+    Skill(skill::SkillCommand),
     /// Serves or resets the simulated world shared by commands and editors on this machine.
     World(world::WorldCommand),
+    /// Serves or stops the daemon that starts and supervises the programs of Greybel's apps on this machine.
+    Daemon(daemon::DaemonCommand),
+    /// Lists the tasks of the daemon: builds, runs and other programs of Greybel's apps.
+    Ps(daemon::TaskListCommand),
+    /// Ends a task of the daemon.
+    Stop(daemon::TaskStopCommand),
+    /// Lists, installs and removes the versions of greybel that the daemon starts programs from.
+    Toolchain(toolchain::ToolchainCommand),
     /// Sets up Grey Hack for the message hook: BepInEx, the hook plugin and its port.
     Setup(greyhack_setup::cli::SetupCli),
     /// Updates greybel to its newest release.
@@ -51,8 +65,8 @@ enum Command {
 }
 
 impl Cli {
-    /// Runs the selected command and reports failures; without a command, prints help.
-    pub fn run(self) -> ExitCode {
+    /// Runs the selected command on `runtime` and reports failures; without a command, prints help.
+    pub fn run(self, runtime: &CommandRuntime) -> ExitCode {
         let Some(command) = self.command else {
             return match Self::command().print_help() {
                 Ok(()) => ExitCode::SUCCESS,
@@ -69,7 +83,7 @@ impl Cli {
             reminder.refresh();
         }
 
-        let code = command.run();
+        let code = command.run(runtime);
 
         if let Some(notice) = reminder.as_ref().and_then(UpdateReminder::notice) {
             eprintln!("{notice}");
@@ -80,23 +94,32 @@ impl Cli {
 }
 
 impl Command {
-    /// Whether the command reminds of a newer greybel: not `mcp`, whose output a model reads, nor `update` and the
-    /// `world` server.
+    /// Whether the command reminds of a newer greybel: not `mcp`, whose output a model reads, nor `update`, `world`
+    /// and `daemon`.
     fn reminds_of_updates(&self) -> bool {
-        !matches!(self, Self::Mcp(_) | Self::Update(_) | Self::World(_))
+        !matches!(
+            self,
+            Self::Mcp(_) | Self::Update(_) | Self::World(_) | Self::Daemon(_)
+        )
     }
 
-    /// Runs the command; a failure is reported on stderr, except by `setup`, which reports its own.
-    fn run(self) -> ExitCode {
+    /// Runs the command, with `runtime` for the futures it awaits; a failure is reported on stderr, except by `setup`,
+    /// which reports its own.
+    fn run(self, runtime: &CommandRuntime) -> ExitCode {
         let result = match self {
             Self::Init(command) => command.run(),
-            Self::Build(command) => command.run(),
-            Self::Import(command) => command.run(),
-            Self::Execute(command) => command.run(),
-            Self::Repl(command) => command.run(),
+            Self::Build(command) => command.run(runtime),
+            Self::Import(command) => command.run(runtime),
+            Self::Execute(command) => command.run(runtime),
+            Self::Repl(command) => command.run(runtime),
             Self::Ui(command) => command.run(),
-            Self::Mcp(command) => command.run(),
-            Self::World(command) => command.run(),
+            Self::Mcp(command) => command.run(runtime),
+            Self::Skill(command) => command.run(),
+            Self::World(command) => command.run(runtime),
+            Self::Daemon(command) => command.run(runtime),
+            Self::Ps(command) => command.run(runtime),
+            Self::Stop(command) => command.run(runtime),
+            Self::Toolchain(command) => command.run(runtime),
             Self::Setup(arguments) => return arguments.run(),
             Self::Update(command) => command.run(),
         };
@@ -110,14 +133,4 @@ impl Command {
             }
         }
     }
-}
-
-/// Executes `future` on a current-thread Tokio runtime with reactor and timer support for Grey Hack's message hook.
-fn block_on<F: Future>(future: F) -> F::Output {
-    let runtime = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()
-        .expect("Tokio's runtime builds");
-
-    LocalSet::new().block_on(&runtime, future)
 }

@@ -12,17 +12,18 @@ use futures_util::future::{Either, select};
 use greybel_core::SyntaxFeatures;
 use greybel_documents::{AsyncResourceProvider, Uri};
 use greybel_interpreter::{InterpreterError, InterpreterOptions, Param, Pin, RunResult, Value, Vm};
+use greybel_io::Io;
 use greyhack_behaviour::{ROOT_USER, path};
 use greyscript_intrinsics::protocol::ClientEnd;
 use greyscript_intrinsics::{GreyHackInterpreter, ServerConnection};
 
 use super::binary;
 use crate::protocol::{Exit, Launch, LaunchFailure, RunUser, SourceLocation, StopReason};
-use crate::runtime::{CommandQueue, Host, Io, RuntimeState};
+use crate::runtime::{CommandQueue, Host, RuntimeState};
 use crate::uri::EditorUri as _;
 use crate::world::LaunchWorld;
 
-/// Username matching `greyhack_world::PlayerOptions::default().user`; `greybel-runtime-world` tests rely on this match.
+/// Username matching `greyhack_world::PlayerOptions::default().user`.
 pub const PLAYER_USER: &str = "test";
 
 const WORLD_DISCONNECT: &str =

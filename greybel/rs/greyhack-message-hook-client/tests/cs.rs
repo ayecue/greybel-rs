@@ -2,7 +2,7 @@
 //! `cargo test -p greyhack-message-hook-client --test main cs::` to regenerate them.
 
 use duplex_cs::Module;
-use greybel_test_support::protocols::{csharp, major};
+use greybel_test_support::definition::protocols::{csharp, major};
 
 #[test]
 fn should_generate_the_protocol_for_the_plugin() {

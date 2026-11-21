@@ -9,7 +9,6 @@ use crate::server::state::Expectation;
 /// a glob match and, for a path outside excluded folders, one attempt to list it as a folder.
 #[derive(Debug, Default)]
 pub(in crate::server) struct FileWatcher {
-    /// The glob of the current registration.
     pattern: Option<String>,
 }
 

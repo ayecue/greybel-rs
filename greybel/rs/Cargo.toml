@@ -13,27 +13,33 @@ repository = "https://github.com/ayecue/greybel-rs"
 greybel-api-reference = { path = "greybel-api-reference" }
 greybel-api-reference-web = { path = "greybel-api-reference-web" }
 greybel-bundler = { path = "greybel-bundler" }
-greybel-builder = { path = "greybel-builder" }
+greybel-builder = { path = "greybel-builder", default-features = false }
 greybel-builder-web = { path = "greybel-builder-web" }
 greybel-core = { path = "greybel-core" }
 greybel-core-macros = { path = "greybel-core-macros" }
 greybel-documents = { path = "greybel-documents" }
 greybel-documents-fs-provider = { path = "greybel-documents-fs-provider" }
-greybel-documents-host-provider = { path = "greybel-documents-host-provider" }
+greybel-documents-host-provider = { path = "greybel-documents-host-provider", default-features = false }
 greybel-documents-memory-provider = { path = "greybel-documents-memory-provider" }
 greybel-interpreter = { path = "greybel-interpreter" }
 greybel-interpreter-macros = { path = "greybel-interpreter-macros" }
 greybel-io = { path = "greybel-io" }
 greybel-io-terminal = { path = "greybel-io-terminal" }
-greybel-io-web = { path = "greybel-io-web" }
+greybel-io-web = { path = "greybel-io-web", default-features = false }
 greybel-lsp = { path = "greybel-lsp" }
 greybel-mcp = { path = "greybel-mcp" }
+greybel-daemon-client = { path = "greybel-daemon-client" }
+greybel-daemon-web = { path = "greybel-daemon-web" }
+greybel-daemon-server = { path = "greybel-daemon-server", default-features = false }
+greybel-runtime-client = { path = "greybel-runtime-client" }
+greybel-builder-client = { path = "greybel-builder-client" }
+greybel-data-manager = { path = "greybel-data-manager" }
+greybel-toolchain = { path = "greybel-toolchain" }
 greybel-project = { path = "greybel-project" }
 greybel-lsp-web = { path = "greybel-lsp-web" }
 greybel-ms-intrinsics = { path = "greybel-ms-intrinsics" }
-greybel-runtime = { path = "greybel-runtime" }
+greybel-runtime = { path = "greybel-runtime", default-features = false }
 greybel-runtime-web = { path = "greybel-runtime-web" }
-greybel-runtime-world = { path = "greybel-runtime-world" }
 greybel-symbols = { path = "greybel-symbols" }
 greybel-source-map = { path = "greybel-source-map" }
 greybel-test-support = { path = "greybel-test-support" }
@@ -74,7 +80,7 @@ greyhack-world-libraries = { path = "greyhack-world-libraries" }
 greyhack-world-missions = { path = "greyhack-world-missions" }
 greyhack-world-modules = { path = "greyhack-world-modules" }
 greyhack-world-npcs = { path = "greyhack-world-npcs" }
-greyhack-world-host = { path = "greyhack-world-host" }
+greyhack-world-host = { path = "greyhack-world-host", default-features = false }
 greyhack-world-operations = { path = "greyhack-world-operations" }
 greyhack-world-player = { path = "greyhack-world-player" }
 greyhack-world-programs = { path = "greyhack-world-programs" }
@@ -111,6 +117,7 @@ criterion = { version = "0.7", default-features = false, features = ["cargo_benc
 crossterm = { version = "0.29", default-features = false, features = ["events", "windows"] }
 fastrand = "2"
 flate2 = "1"
+futures-channel = { version = "0.3", default-features = false, features = ["alloc"] }
 futures-core = { version = "0.3", default-features = false }
 futures-util = { version = "0.3", default-features = false }
 gen-lsp-types = "0.11"
@@ -129,15 +136,18 @@ quote = "1"
 rand_core = "0.10"
 rand_xoshiro = "0.8"
 rapidhash = { version = "4", default-features = false }
-rmcp = { version = "3.8", default-features = false, features = ["server", "macros", "transport-io", "local"] }
+rmcp = { version = "3.11", default-features = false, features = ["server", "macros", "transport-io", "local", "elicitation"] }
 rustc-hash = "2"
 smallvec = "1.16"
 salsa = { version = "0.28", default-features = false, features = ["macros", "inventory", "accumulator"] }
 schemars = "1"
+semver = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 str_indices = "0.4"
 syn = "2"
+rustix = "1"
+tar = { version = "0.4", default-features = false }
 thiserror = "2"
 ureq = { version = "3.5", default-features = false, features = ["rustls", "gzip"] }
 tokio = "1"
@@ -149,6 +159,7 @@ wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"
 wasm-bindgen-test = "0.3"
 web-sys = "0.3"
+windows-sys = "0.61"
 
 # Keep local line tables, omitting other debug info and all dependency debug info.
 [profile.dev]

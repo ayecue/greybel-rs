@@ -1,71 +1,72 @@
 //! Options for selecting the world used by simulated programs.
 
-use std::ffi::OsString;
 use std::path::PathBuf;
 use std::time::Duration;
 
 use clap::Args;
-use greybel_runtime::{DEFAULT_IDLE_TIMEOUT, DEFAULT_PORT, ServerCommand, SharedWorld};
-use greybel_runtime_world::WorldSource;
+use greybel_daemon_client::ProgramLauncher;
+use greybel_runtime_client::{
+    DEFAULT_IDLE_TIMEOUT, RuntimeWorld, WorldServerCommand, WorldService,
+};
 
+use super::DaemonOptions;
 use crate::report::Failure;
 
 /// World server options of commands that run programs in the simulated world.
 #[derive(Debug, Clone, Args)]
 pub struct WorldOptions {
-    /// Address of a world server to run programs in, instead of the world server shared on this machine.
+    /// Address of a world server to run programs in, instead of the seed's world server of this machine's daemon.
     #[arg(long, value_name = "ADDRESS")]
     pub world: Option<String>,
-    /// Run each program in a world of its own instead of the world server shared on this machine. `--world` takes
-    /// precedence.
+    /// Run programs in a world server of their own, which the daemon stores in memory, instead of the seed's world
+    /// server shared with other commands and editors. `--world` takes precedence.
     #[arg(long, env = "GREYBEL_OWN_WORLD")]
     pub own_world: bool,
-    /// Port of the world server shared on this machine. When none runs there, the command starts one, which other
-    /// commands and editors use too.
-    #[arg(long, value_name = "PORT", default_value_t = DEFAULT_PORT)]
-    pub world_port: u16,
-    /// Seconds without connections before a shared server started by this command stops; 0 disables the timeout.
+    #[command(flatten)]
+    pub daemon: DaemonOptions,
+    /// Seconds without connections before a world server started for this command stops; 0 disables the timeout.
     #[arg(long, value_name = "SECONDS", default_value_t = DEFAULT_IDLE_TIMEOUT.as_secs())]
     pub world_idle_timeout: u64,
-    /// Folder where a shared server started by this command saves each seed's world [default: `greybel/worlds` in
+    /// Folder where a world server started for this command saves each seed's world [default: `greybel/worlds` in
     /// the user's data folder].
     #[arg(long, value_name = "FOLDER", env = "GREYBEL_WORLDS")]
     pub worlds: Option<PathBuf>,
 }
 
 impl WorldOptions {
-    /// Returns the selected world source; shared servers are started with `greybel world serve`.
-    pub fn source(&self) -> Result<WorldSource, Failure> {
+    /// The world of the runtimes the command starts: the seed's world server of this machine's daemon unless
+    /// `--world` or `--own-world` selects another server.
+    pub fn runtime_world(&self) -> Result<RuntimeWorld, Failure> {
         if let Some(address) = &self.world {
-            return Ok(WorldSource::Address(address.clone()));
+            return Ok(RuntimeWorld::Address(address.clone()));
         }
 
-        if self.own_world {
-            return Ok(WorldSource::Own);
-        }
+        let service = self.world_service()?;
 
-        let program = std::env::current_exe().map_err(|error| {
-            Failure::new(
-                "World error",
-                format!("greybel can't find its program file: {error}"),
-            )
-        })?;
-
-        Ok(WorldSource::Machine(SharedWorld::new(
-            self.world_port,
-            Duration::from_secs(self.world_idle_timeout),
-            ServerCommand::new(program, self.serve_arguments()),
-        )))
+        Ok(if self.own_world {
+            RuntimeWorld::Private(service)
+        } else {
+            RuntimeWorld::Service(service)
+        })
     }
 
-    /// Arguments of `greybel` that start a world server, before its port, seed and idle timeout.
-    fn serve_arguments(&self) -> Vec<OsString> {
-        let mut arguments = vec!["world".into(), "serve".into()];
+    pub fn launcher(&self) -> Result<ProgramLauncher, Failure> {
+        self.daemon.launcher()
+    }
 
-        if let Some(worlds) = &self.worlds {
-            arguments.extend(["--worlds".into(), worlds.clone().into_os_string()]);
-        }
+    /// The world servers of this machine's daemon, `greyhack-world-server` beside this program.
+    pub fn world_service(&self) -> Result<WorldService, Failure> {
+        let server = DaemonOptions::program_folder()?.join(format!(
+            "greyhack-world-server{}",
+            std::env::consts::EXE_SUFFIX
+        ));
+        let (access, daemon) = self.daemon.access()?;
 
-        arguments
+        Ok(WorldService::new(
+            access,
+            daemon,
+            WorldServerCommand::new(server, Vec::<String>::new()).with_worlds(self.worlds.clone()),
+            Duration::from_secs(self.world_idle_timeout),
+        ))
     }
 }

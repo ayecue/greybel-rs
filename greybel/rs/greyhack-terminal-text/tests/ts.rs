@@ -2,7 +2,7 @@
 //! `cargo test -p greyhack-terminal-text` to regenerate it.
 
 use duplex_ts::{Module, Role};
-use greybel_test_support::protocols::{PROTOCOL, major};
+use greybel_test_support::definition::protocols::{PROTOCOL, major};
 
 use crate::support::ts::terminal_text;
 

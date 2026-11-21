@@ -1,7 +1,10 @@
 mod build;
+mod dependencies;
 mod execute;
 mod import;
 mod init;
 mod repl;
+mod skill;
 mod support;
+mod toolchain;
 mod update;

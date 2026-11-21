@@ -13,7 +13,7 @@ use greybel_lsp::{
     FileSearch, InitializationOptions, Message, Notification, ReadFile, Request, RequestId,
     Response, Server,
 };
-use greybel_test_support::lsp::{did_open_params, initialize_params};
+use greybel_test_support::editor::lsp::{did_open_params, initialize_params};
 use serde_json::{Value, json};
 
 pub const ROOT: &str = "file:///My%20Project%23%C3%A9";
@@ -24,6 +24,8 @@ pub fn uri(path: &str) -> String {
 
 pub struct Client {
     pub server: Server,
+    /// The workspace folder's URI, [`ROOT`] unless the server reads a folder of the disk.
+    pub root: String,
     pub files: BTreeMap<String, String>,
     pub settings: Value,
     pub options: InitializationOptions,
@@ -49,6 +51,7 @@ impl Client {
     pub fn new(files: &[(&str, &str)]) -> Self {
         Self {
             server: Server::new(),
+            root: ROOT.to_owned(),
             files: files
                 .iter()
                 .map(|(path, text)| (uri(path), (*text).to_owned()))
@@ -67,6 +70,17 @@ impl Client {
             responses: HashMap::new(),
             next_id: 0,
         }
+    }
+
+    /// Creates an initialized client of a server that reads the files of `folder` from the disk itself.
+    pub fn local(folder: &std::path::Path) -> Self {
+        let mut client = Self::new(&[]);
+
+        client.server = Server::with_local_files();
+        client.root = Uri::file(&folder.to_string_lossy()).to_string();
+        client.initialize();
+
+        client
     }
 
     pub fn started(files: &[(&str, &str)]) -> Self {
@@ -106,7 +120,7 @@ impl Client {
     /// Sends `initialize` with the client's options and, on success, sends the `initialized` notification.
     pub fn try_initialize(&mut self) -> Result<Value, greybel_lsp::ResponseError> {
         let mut params = initialize_params(
-            ROOT,
+            &self.root,
             &json!({
                 "workspace": {
                     "configuration": true,

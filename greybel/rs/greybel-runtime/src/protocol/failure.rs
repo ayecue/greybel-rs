@@ -2,6 +2,7 @@ use std::fmt;
 
 use super::{EvaluationFailure, LaunchFailure};
 
+#[cfg(feature = "program")]
 impl LaunchFailure {
     /// Creates an `Invalid` launch failure containing `message` but no source location.
     pub(crate) fn invalid(message: impl Into<String>) -> Self {
@@ -35,6 +36,7 @@ impl fmt::Display for LaunchFailure {
     }
 }
 
+#[cfg(feature = "program")]
 impl EvaluationFailure {
     /// Creates a `CodeError` evaluation failure containing `message`.
     pub(crate) fn from_message(message: impl Into<String>) -> Self {

@@ -1,6 +1,6 @@
 //! Traffic credential, driver, and throttle faults.
 
-use greybel_test_support::game::Game;
+use greybel_test_support::game::headless::Game;
 
 use crate::support::game::{join_fixture, police_workstation, setup_player, test_client};
 use crate::support::parity::{compare_in_on_waiting_clock, compare_labeled};

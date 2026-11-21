@@ -67,6 +67,14 @@ packages = "library"
 suite = "integration"
 run = "cargo nextest run {packages} --no-tests=warn --test '*'"
 
+# `cargo reman generate`: every crate's checked-in TypeScript and C# bindings and TextMate grammar data, rewritten by
+# its generator tests (`tests/ts.rs`, `tests/cs.rs`, `tests/textmate.rs`). Fixture snapshots (UPDATE_FIXTURES) stay a
+# deliberate step.
+[languages.rust.tasks.bindings]
+suite = "generate"
+run = "cargo nextest run {packages} --no-tests=pass --test '*' -E 'test(/^(ts|cs|textmate)::/)'"
+env = { UPDATE_TS = "1", UPDATE_CS = "1" }
+
 [languages.typescript]
 select = { all = "-r", each = "--filter {name}" }
 
@@ -84,6 +92,7 @@ fix = "pnpm format"
 [languages.typescript.tasks.build]
 suite = "build"
 run = "pnpm {packages} run --if-present build"
+after = ["bindings", "assets"]
 
 # Each package's vitest suite.
 [languages.typescript.tasks.unit]

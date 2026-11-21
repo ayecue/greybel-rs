@@ -4,8 +4,8 @@ import { EditorChannel, type EditorRouter } from 'greybel-runtime';
 import { TerminalChannel } from 'greyhack-terminal-text';
 
 import type { Peer } from '../launcher';
-import type { PreviewOutput } from '../preview';
-import { WorkspaceDocumentProvider } from '../workspace-document-provider';
+import type { PreviewOutput } from '../preview/source-list';
+import { WorkspaceDocumentProvider } from '../workspace/document-provider';
 import { TerminalPage } from './terminal-page';
 
 export class RuntimeConnection {

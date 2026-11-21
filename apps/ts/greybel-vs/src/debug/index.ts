@@ -1,6 +1,7 @@
 import vscode, { Uri, workspace } from 'vscode';
 
 import { Feature } from '../feature';
+import type { JobList } from '../jobs/job-list';
 import type { RuntimeLauncher, WorldHost } from '../launcher';
 import type { Preview } from '../preview';
 import type { ProjectReader } from '../project';
@@ -11,13 +12,17 @@ import { RuntimeDebugSession, toUri } from './session';
 export class DebugController extends Feature {
   readonly #projects: ProjectReader;
 
-  /** Uses `launcher` for debug runtimes; `world` is the per-window world reset by this controller. */
+  /**
+   * Uses `launcher` for debug runtimes; `world` is the per-window world reset by this controller. Each session's
+   * program is a job of `jobs`.
+   */
   constructor(
     launcher: RuntimeLauncher,
-    world: WorldHost<unknown>,
+    world: WorldHost,
     projects: ProjectReader,
     preview: Preview,
-    warning: HookVersionWarning
+    warning: HookVersionWarning,
+    jobs: JobList
   ) {
     super();
     this.#projects = projects;
@@ -32,9 +37,15 @@ export class DebugController extends Feature {
       vscode.commands.registerCommand('greybel.debug.getProgramName', () => this.#getProgramName()),
       vscode.debug.registerDebugAdapterDescriptorFactory(
         'greyscript',
-        new InlineDebugAdapterFactory(launcher, projects, preview, warning)
+        new InlineDebugAdapterFactory(launcher, projects, preview, warning, jobs)
       ),
-      vscode.commands.registerCommand('greybel.resetWorld', () => world.reset())
+      vscode.commands.registerCommand('greybel.resetWorld', () =>
+        world.reset().catch((error: unknown) => {
+          vscode.window.showErrorMessage(
+            `The mock world wasn't reset: ${error instanceof Error ? error.message : String(error)}`
+          );
+        })
+      )
     );
   }
 
@@ -115,12 +126,20 @@ class InlineDebugAdapterFactory implements vscode.DebugAdapterDescriptorFactory 
   readonly #projects: ProjectReader;
   readonly #preview: Preview;
   readonly #warning: HookVersionWarning;
+  readonly #jobs: JobList;
 
-  constructor(launcher: RuntimeLauncher, projects: ProjectReader, preview: Preview, warning: HookVersionWarning) {
+  constructor(
+    launcher: RuntimeLauncher,
+    projects: ProjectReader,
+    preview: Preview,
+    warning: HookVersionWarning,
+    jobs: JobList
+  ) {
     this.#launcher = launcher;
     this.#projects = projects;
     this.#preview = preview;
     this.#warning = warning;
+    this.#jobs = jobs;
   }
 
   async createDebugAdapterDescriptor(session: vscode.DebugSession): Promise<vscode.DebugAdapterDescriptor> {
@@ -133,7 +152,13 @@ class InlineDebugAdapterFactory implements vscode.DebugAdapterDescriptorFactory 
     }
 
     return new vscode.DebugAdapterInlineImplementation(
-      new RuntimeDebugSession(await this.#launcher.launch(seed), this.#projects, this.#preview, this.#warning)
+      new RuntimeDebugSession(
+        await this.#launcher.launch(seed),
+        this.#projects,
+        this.#preview,
+        this.#warning,
+        this.#jobs
+      )
     );
   }
 }

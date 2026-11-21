@@ -17,7 +17,7 @@ pub struct UiCommand {
 impl UiCommand {
     /// Open the web editor in the system browser.
     pub fn run(self) -> Result<(), Failure> {
-        match browser(&self.url).status() {
+        match Self::browser(&self.url).status() {
             Ok(status) if status.success() => Ok(()),
             _ => Err(Failure::new(
                 "Can't open a browser",
@@ -25,27 +25,27 @@ impl UiCommand {
             )),
         }
     }
-}
 
-/// Construct the platform-specific command that opens `url` in the system browser.
-fn browser(url: &str) -> Command {
-    if cfg!(target_os = "macos") {
-        let mut command = Command::new("open");
+    /// The platform-specific command that opens `url` in the system browser.
+    fn browser(url: &str) -> Command {
+        if cfg!(target_os = "macos") {
+            let mut command = Command::new("open");
 
-        command.arg(url);
+            command.arg(url);
 
-        command
-    } else if cfg!(windows) {
-        let mut command = Command::new("cmd");
+            command
+        } else if cfg!(windows) {
+            let mut command = Command::new("cmd");
 
-        command.args(["/C", "start", "", url]);
+            command.args(["/C", "start", "", url]);
 
-        command
-    } else {
-        let mut command = Command::new("xdg-open");
+            command
+        } else {
+            let mut command = Command::new("xdg-open");
 
-        command.arg(url);
+            command.arg(url);
 
-        command
+            command
+        }
     }
 }

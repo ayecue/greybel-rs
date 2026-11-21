@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using HarmonyLib;
 
@@ -280,7 +281,7 @@ namespace GreyHackMessageHook
             /// <summary>Files saved per batch: the game saves a computer's entire file system for every file.</summary>
             private const int FilesPerBatch = 5;
 
-            /// <summary>Pause between batches on an online server, so a build doesn't flood it.</summary>
+            /// <summary>Delay between file batches on online servers to limit the request rate.</summary>
             private const int OnlineBatchPauseMs = 50;
 
             private async Task CreateResources()
@@ -479,6 +480,19 @@ namespace GreyHackMessageHook
                     return;
                 }
 
+                await RunGate.WaitAsync();
+                try
+                {
+                    await RunSteps();
+                }
+                finally
+                {
+                    RunGate.Release();
+                }
+            }
+
+            private async Task RunSteps()
+            {
                 state = BuildState.Allocation;
                 Logger.Log($"[Build {BuildId}] Starting build process");
 
@@ -525,7 +539,10 @@ namespace GreyHackMessageHook
                 await DisposeWindows();
             }
 
-            /// <summary>Closes the windows; a window a running step opens after it is closed at the run's end.</summary>
+            /// <summary>
+            /// Closes current windows; <see cref="RunSteps"/> closes windows opened by an active step when the build
+            /// stops.
+            /// </summary>
             private async Task DisposeWindows()
             {
                 if (codeEditorWindow != null)
@@ -541,6 +558,11 @@ namespace GreyHackMessageHook
                 }
             }
         }
+
+        /// <summary>
+        /// Serializes builds so a replacement opens windows only after the previous build closes its own.
+        /// </summary>
+        private static readonly SemaphoreSlim RunGate = new SemaphoreSlim(1, 1);
 
         private static Dictionary<string, BuildProcess> buildRegistry =
             new Dictionary<string, BuildProcess>();

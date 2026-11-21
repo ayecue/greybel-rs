@@ -1,0 +1,89 @@
+[package]
+name = "greybel-daemon-server"
+description = "The Greybel daemon that starts, supervises, relays and stops the programs of Greybel's apps, and its protocols"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+autotests = false
+
+[lib]
+doctest = false
+
+[dependencies]
+greybel-data-manager.workspace = true
+duplex-core.workspace = true
+futures-channel = { workspace = true, optional = true }
+futures-util = { workspace = true, optional = true, features = ["alloc"] }
+scheduler = { workspace = true, optional = true }
+
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+clap = { workspace = true, optional = true, features = ["env"] }
+duplex-driver-stdio = { workspace = true, optional = true }
+duplex-tokio = { workspace = true, optional = true }
+greybel-toolchain = { workspace = true, optional = true }
+thiserror = { workspace = true, optional = true }
+tokio = { workspace = true, optional = true, features = ["rt", "macros", "net", "process", "io-std", "io-util", "sync", "time"] }
+
+[target.'cfg(target_family = "wasm")'.dependencies]
+duplex-driver-web = { workspace = true, optional = true }
+js-sys = { workspace = true, optional = true }
+wasm-bindgen = { workspace = true, optional = true }
+web-sys = { workspace = true, optional = true, features = ["EventTarget", "MessageChannel", "MessageEvent", "MessagePort"] }
+
+[target.'cfg(unix)'.dependencies]
+rustix = { workspace = true, optional = true, features = ["process"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, optional = true, features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects"] }
+
+[features]
+default = ["program"]
+# The daemon and task protocols' types and channels, and where a machine's daemon listens, for its clients and
+# programs.
+protocol = []
+# The daemon.
+program = [
+    "protocol",
+    "dep:futures-channel",
+    "dep:futures-util",
+    "dep:scheduler",
+    "dep:duplex-driver-stdio",
+    "dep:duplex-tokio",
+    "dep:greybel-toolchain",
+    "dep:thiserror",
+    "dep:tokio",
+    "dep:clap",
+    "launch",
+    "dep:rustix",
+    "dep:windows-sys",
+]
+# Starting a daemon process (`DaemonProcess`), for clients and for the daemon an update replaces.
+launch = ["protocol", "dep:tokio"]
+# The daemon in a web worker (`WebDaemon`), on wasm targets.
+web = [
+    "program",
+    "scheduler/web",
+    "dep:duplex-driver-web",
+    "dep:js-sys",
+    "dep:wasm-bindgen",
+    "dep:web-sys",
+]
+
+[dev-dependencies]
+duplex-ts.workspace = true
+duplex-test-support.workspace = true
+greybel-builder = { workspace = true, features = ["program"] }
+greybel-daemon-client.workspace = true
+greybel-test-support.workspace = true
+greybel-toolchain.workspace = true
+scheduler = { workspace = true, features = ["tokio"] }
+tokio = { workspace = true, features = ["rt", "macros", "net", "process", "io-std", "io-util", "sync", "time"] }
+
+[[test]]
+name = "main"
+path = "tests/main.rs"
+
+[lints]
+workspace = true

@@ -2,6 +2,7 @@
 
 use std::fmt::Write as _;
 
+use greybel_api_reference::ApiReference;
 use greybel_api_reference::protocol::Search;
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::{tool, tool_router};
@@ -42,7 +43,7 @@ impl Server {
         description = "Finds types and members of the GreyScript API whose names contain the query. Read one with api_reference."
     )]
     async fn api_search(&self, Parameters(params): Parameters<ApiSearchRequest>) -> String {
-        let result = greybel_api_reference::search(&Search {
+        let result = ApiReference::instance().search(&Search {
             query: params.query.into(),
             excluded_tags: Vec::new().into(),
         });
@@ -70,7 +71,7 @@ impl Server {
         &self,
         Parameters(params): Parameters<ApiReferenceRequest>,
     ) -> Result<String, ApiError> {
-        let (_, sections) = greybel_api_reference::reference();
+        let sections = ApiReference::instance().sections();
         let (owner, member) = match params.name.split_once('.') {
             Some((owner, member)) => (owner, Some(member)),
             None => (params.name.as_str(), None),

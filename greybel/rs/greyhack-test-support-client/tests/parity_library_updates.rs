@@ -1,7 +1,7 @@
 //! Library updates a network's administrator reports (`Persona.UpdateReportedNetworks`), which the game applies to the
 //! network's routers and computers as it restores them (`FileSystem.ApplyReportedLibUpdates`).
 
-use greybel_test_support::game::Game;
+use greybel_test_support::game::headless::Game;
 
 use crate::support::game::{
     join_fixture, old_ssh_network, router_update_network, setup_player, test_client,

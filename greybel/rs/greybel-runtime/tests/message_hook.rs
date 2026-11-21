@@ -2,7 +2,7 @@
 
 use greybel_runtime::Runtime;
 use greybel_runtime::protocol::{Environment, Launch, LaunchFailure};
-use greybel_test_support::message_hook::MockMessageHook;
+use greybel_test_support::game::message_hook::MockMessageHook;
 
 use crate::support::host::{launch, run, setup};
 

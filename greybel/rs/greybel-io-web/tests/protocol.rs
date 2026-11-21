@@ -3,7 +3,7 @@ use std::borrow::Cow;
 use duplex_test_support::binary::{bytes, decode};
 use greybel_io::{Echo, Key, Output};
 use greybel_io_web::protocol::{OutputBatch, ReadKey, ReadLine};
-use greybel_test_support::io::print;
+use greybel_test_support::editor::io::print;
 
 use crate::support::{fixture, keys};
 

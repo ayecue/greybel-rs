@@ -1,6 +1,6 @@
 [package]
 name = "greybel-builder-stdio"
-description = "Stdio binary `greybel-builder` for one editor-driven GreyScript build session"
+description = "Stdio binary `greybel-builder` for one GreyScript build session, as a task of the Greybel daemon"
 version = "0.1.1"
 edition.workspace = true
 license.workspace = true
@@ -12,9 +12,8 @@ name = "greybel-builder"
 path = "src/main.rs"
 
 [dependencies]
-duplex-driver-stdio.workspace = true
+clap.workspace = true
 greybel-builder = { workspace = true, features = ["game"] }
-tokio = { workspace = true, features = ["rt", "macros"] }
 
 [lints]
 workspace = true

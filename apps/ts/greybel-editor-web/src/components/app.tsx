@@ -4,10 +4,12 @@ import { Builder } from '../builder.js';
 import { LanguageServer } from '../editor/language-server.js';
 import { ProjectEditor } from '../editor/view.js';
 import { Project } from '../project.js';
+import type { LocalFolder } from '../files/local-folder.js';
 import type { ProjectContent } from '../project/content.js';
 import { ProjectSettings } from '../project/settings.js';
 import { useServices } from './services.js';
 import { ExecutePanel } from './execute-panel.js';
+import { FolderControls } from './folder-controls.js';
 import { FileList } from './file-list.js';
 import { WasmStatus } from './wasm-status.js';
 import { TabBar } from './tab-bar.js';
@@ -31,9 +33,13 @@ interface Notice {
 
 export interface AppConfiguration {
   readonly content: ProjectContent;
+  /** The local folder `content` was read from. */
+  readonly folder: LocalFolder | undefined;
+  /** Replaces the project with `content`, opened from `folder` or without one. */
+  readonly onOpen: (content: ProjectContent, folder: LocalFolder | undefined) => void;
 }
 
-export function App({ content }: AppConfiguration) {
+export function App({ content, folder, onOpen }: AppConfiguration) {
   const editorRef = useRef<HTMLDivElement>(null);
   const breakpointChanges = useRef<((path: string, lines: number[]) => void) | undefined>(undefined);
   const services = useServices();
@@ -46,7 +52,7 @@ export function App({ content }: AppConfiguration) {
   const [link, setLink] = useState<string>();
   const [isReferenceOpen, setReferenceOpen] = useState(false);
   const [hasSaveRequest, setSaveRequest] = useState(false);
-  const builder = useMemo(() => new Builder(services.wasm), []);
+  const builder = useMemo(() => new Builder(services.daemon), []);
 
   const notify = (text: string) => {
     const id = Date.now() + Math.random();
@@ -110,6 +116,7 @@ export function App({ content }: AppConfiguration) {
         <button type="button" class="share" onClick={() => setLink(storage.createShareLink(project.content))}>
           Share
         </button>
+        <FolderControls project={project} editor={editor} folder={folder} onOpen={onOpen} onNotice={notify} />
         {storage.canSave && (
           <button type="button" class="save" disabled={hasSaveRequest} onClick={() => void save()}>
             Save
@@ -160,7 +167,7 @@ export function App({ content }: AppConfiguration) {
       {editor && settings && <Splitter name="panels" axis="y" side="after" min={120} />}
       {editor && settings && (
         <div class="panels">
-          <TransformPanel builder={builder} editor={editor} settings={settings} onFailure={notify} />
+          <TransformPanel builder={builder} editor={editor} project={project} settings={settings} onFailure={notify} />
           <Splitter name="transform" axis="x" side="before" min={200} />
           <ExecutePanel
             editor={editor}

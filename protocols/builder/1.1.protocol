@@ -41,6 +41,11 @@ protocol Builds = "greybel-builder" {
             code: string,
             transpile: TranspileSettings,
         } -> Result<string, BuildFailure>
+        /// Requests the running game's state from Grey Hack's message hook on local `port`. Fails with `Unreachable` when
+        /// nothing responds.
+        message CheckGame {
+            port: u16,
+        } -> Result<GameSession, BuildFailure>
     }
 
     /// Editor that requests builds and transformations.
@@ -138,6 +143,11 @@ struct BuildResult {
     root: string,
     files: list<BuiltFile>,
     installer: list<BuiltFile>,
+    /// `.greybel-source-maps.json`, the source maps of `files`, written into the output folder with them.
+    source_map_index?: BuiltFile,
+    /// Why Grey Hack can't save each file of `files` that is longer than its per-file character limit; importing or
+    /// deploying such a file fails.
+    oversized_files?: list<string>,
 }
 
 /// Path and contents of a generated file.
@@ -166,4 +176,16 @@ struct SourceLocation {
     uri: string,
     line: u32,
     character: u32,
+}
+
+/// The game that runs Grey Hack's message hook.
+struct GameSession {
+    /// Version of the message hook in the game.
+    hook_version: string,
+    /// Message-hook version this program targets.
+    target_hook_version: string,
+    game_version: string,
+    /// A player is in a single-player or online session, not on the title screen.
+    has_player: bool,
+    is_single_player: bool,
 }

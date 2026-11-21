@@ -1,35 +1,103 @@
 use std::cell::RefCell;
-use std::collections::VecDeque;
-use std::io;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use greybel_io::{Echo, InputFuture, Key, PrintOptions, Stdin, Stdout, TextScreen};
 use greyhack_terminal_text::{LineSplitRule, plain_text};
+use tokio::sync::Notify;
 
 use super::KeyPress;
+use super::input::{InputKind, InputReply, ProgramInput};
 
-/// Plain-text and rich-text terminal buffers.
+/// Plain-text and rich-text terminal buffers of at most [`Self::LINE_LIMIT`] lines each.
 pub struct ScreenCapture {
     pub plain: TextScreen,
     pub rich: TextScreen,
     split_rule: LineSplitRule,
     pub excess_units: usize,
+    /// The number of lines removed from the start of `plain` to stay within the limit.
+    pub line_offset: usize,
+    /// Counts clears and line replacements, after which earlier positions no longer address the text.
+    revision: u64,
+    changes: Option<Arc<Notify>>,
+}
+
+/// The end of the plain text at one moment, from which [`ScreenCapture::text_after`] returns what followed.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ScreenPosition {
+    revision: u64,
+    /// Line number counted from the first line ever printed, removed ones included.
+    line: usize,
+    /// Byte offset in that line.
+    column: usize,
 }
 
 impl ScreenCapture {
+    pub const LINE_LIMIT: usize = 10_000;
+
     pub fn new(split_rule: LineSplitRule) -> Self {
         Self {
             plain: TextScreen::default(),
             rich: TextScreen::default(),
             split_rule,
             excess_units: 0,
+            line_offset: 0,
+            revision: 0,
+            changes: None,
         }
     }
 
+    /// Notifies `changes` of every print and clear.
+    pub fn notify_changes_to(&mut self, changes: Arc<Notify>) {
+        self.changes = Some(changes);
+    }
+
+    pub fn end(&self) -> ScreenPosition {
+        let lines = self.plain.lines();
+
+        ScreenPosition {
+            revision: self.revision,
+            line: self.line_offset + lines.len() - 1,
+            column: lines.last().map_or(0, String::len),
+        }
+    }
+
+    /// The plain text printed after `position`, from the first line still there when lines after it were removed;
+    /// `None` when the terminal was cleared or a line was replaced since.
+    pub fn text_after(&self, position: ScreenPosition) -> Option<String> {
+        if position.revision != self.revision {
+            return None;
+        }
+
+        let lines = self.plain.lines();
+        let (index, column) = match position.line.checked_sub(self.line_offset) {
+            Some(index) => (index, position.column),
+            None => (0, 0),
+        };
+        let mut text = lines.get(index)?.get(column..)?.to_owned();
+
+        for line in &lines[index + 1..] {
+            text.push('\n');
+            text.push_str(line);
+        }
+
+        Some(text)
+    }
+
+    /// The number of lines printed after `position` that were removed from the start of `plain`.
+    pub const fn line_gap_after(&self, position: ScreenPosition) -> usize {
+        self.line_offset.saturating_sub(position.line)
+    }
+
     fn print(&mut self, text: &str, options: PrintOptions) {
+        if options.replace {
+            self.revision += 1;
+        }
+
         self.plain
             .print(&plain_text(text, self.split_rule), options);
         self.rich.print(text, options);
+        self.limit_lines();
     }
 
     /// Appends typed input unchanged and ends the line.
@@ -41,11 +109,26 @@ impl ScreenCapture {
 
         self.plain.print(text, options);
         self.rich.print(text, options);
+        self.limit_lines();
     }
 
     fn clear(&mut self) {
         self.plain.clear();
         self.rich.clear();
+        self.revision += 1;
+        self.notify();
+    }
+
+    fn limit_lines(&mut self) {
+        self.line_offset += self.plain.remove_lines_over(Self::LINE_LIMIT);
+        self.rich.remove_lines_over(Self::LINE_LIMIT);
+        self.notify();
+    }
+
+    fn notify(&self) {
+        if let Some(changes) = &self.changes {
+            changes.notify_waiters();
+        }
     }
 }
 
@@ -67,82 +150,108 @@ impl Stdout for ScreenStdout {
     }
 }
 
-/// Stdin backed by preloaded lines and timed key presses that echoes prompts and supplied lines to the screen.
+/// Stdin reading [`ProgramInput`] that echoes prompts and lines to the screen.
 pub struct ScreenStdin {
     pub screen: Rc<RefCell<ScreenCapture>>,
-    pub lines: Rc<RefCell<VecDeque<String>>>,
-    pub keys: Rc<RefCell<VecDeque<KeyPress>>>,
+    pub input: Rc<ProgramInput>,
     /// The key the latest poll returned; it stays down for its `duration`.
     pub down_key: RefCell<Option<KeyPress>>,
-    /// Program start; key press times count from it.
-    pub start: tokio::time::Instant,
 }
 
 impl ScreenStdin {
-    /// Prints `prompt` and removes the next preloaded line. Exhaustion returns `UnexpectedEof`, which the program's
-    /// input intrinsic converts to an empty line.
-    fn next_line(&self, prompt: &str) -> io::Result<String> {
+    fn print_prompt(&self, prompt: &str) {
         self.screen
             .borrow_mut()
             .print(prompt, PrintOptions::OPEN_LINE);
+    }
 
-        self.lines.borrow_mut().pop_front().ok_or_else(|| {
-            io::Error::new(
-                io::ErrorKind::UnexpectedEof,
-                "The program reads more input than it was given.",
-            )
-        })
+    /// What the terminal shows of a typed `line`.
+    fn echo_text(line: &str, echo: Echo) -> String {
+        match echo {
+            Echo::Visible => line.to_owned(),
+            Echo::Masked => "*".repeat(line.chars().count()),
+            Echo::Hidden => String::new(),
+        }
     }
 }
 
 impl Stdin for ScreenStdin {
+    /// The next preset line; past them, the line an interactive session responds with, or an empty line.
     fn read_line(&self, prompt: &str, echo: Echo) -> InputFuture<String> {
-        let line = self.next_line(prompt).inspect(|line| {
-            let echo = match echo {
-                Echo::Visible => line.clone(),
-                Echo::Masked => "*".repeat(line.chars().count()),
-                Echo::Hidden => String::new(),
-            };
+        self.print_prompt(prompt);
 
-            self.screen.borrow_mut().print_echo(&echo);
-        });
+        if let Some(line) = self.input.next_line() {
+            self.screen
+                .borrow_mut()
+                .print_echo(&Self::echo_text(&line, echo));
 
-        Box::pin(std::future::ready(line))
-    }
+            return Box::pin(std::future::ready(Ok(line)));
+        }
 
-    /// The next key press, waiting for its time; without key presses, the first character of the next line.
-    fn read_key(&self, prompt: &str) -> InputFuture<Key> {
-        let Some(press) = self.keys.borrow_mut().pop_front() else {
-            let key = self
-                .next_line(prompt)
-                .map(|line| line.chars().next().map_or(Key::Enter, Key::Char));
-
-            return Box::pin(std::future::ready(key));
+        let Some(response) = self.input.request(prompt, InputKind::Line(echo)) else {
+            return Box::pin(std::future::ready(Err(ProgramInput::exhaustion())));
         };
-
-        self.screen
-            .borrow_mut()
-            .print(prompt, PrintOptions::OPEN_LINE);
-
-        let time = self.start + press.at;
+        let screen = Rc::clone(&self.screen);
 
         Box::pin(async move {
-            tokio::time::sleep_until(time).await;
+            let line = match response
+                .await
+                .unwrap_or_else(|_| Err(ProgramInput::exhaustion()))?
+            {
+                InputReply::Line(line) => line,
+                InputReply::Key(Key::Char(char)) => char.to_string(),
+                InputReply::Key(_) => String::new(),
+            };
 
-            Ok(press.key)
+            screen
+                .borrow_mut()
+                .print_echo(&Self::echo_text(&line, echo));
+
+            Ok(line)
         })
     }
 
-    /// As Grey Hack's terminal: the last key pressed since the previous poll, else the key still down.
-    fn try_read_key(&self, _prompt: &str) -> InputFuture<Option<Key>> {
-        let mut keys = self.keys.borrow_mut();
-        let mut down_key = self.down_key.borrow_mut();
-        let elapsed = self.start.elapsed();
-        let mut latest_press = None;
+    /// The next key press, waiting for its time; past them, the key an interactive session responds with, else the
+    /// first character of the next line.
+    fn read_key(&self, prompt: &str) -> InputFuture<Key> {
+        self.print_prompt(prompt);
 
-        while keys.front().is_some_and(|press| press.at <= elapsed) {
-            latest_press = keys.pop_front();
+        if let Some(press) = self.input.next_key() {
+            let time = self.input.start() + press.at;
+
+            return Box::pin(async move {
+                tokio::time::sleep_until(time).await;
+
+                Ok(press.key)
+            });
         }
+
+        if let Some(line) = self.input.next_line() {
+            let key = line.chars().next().map_or(Key::Enter, Key::Char);
+
+            return Box::pin(std::future::ready(Ok(key)));
+        }
+
+        let Some(response) = self.input.request(prompt, InputKind::Key) else {
+            return Box::pin(std::future::ready(Err(ProgramInput::exhaustion())));
+        };
+
+        Box::pin(async move {
+            match response
+                .await
+                .unwrap_or_else(|_| Err(ProgramInput::exhaustion()))?
+            {
+                InputReply::Key(key) => Ok(key),
+                InputReply::Line(line) => Ok(line.chars().next().map_or(Key::Enter, Key::Char)),
+            }
+        })
+    }
+
+    /// Matches Grey Hack's terminal: returns the latest key press since the previous poll, or the key that remains down.
+    fn try_read_key(&self, _prompt: &str) -> InputFuture<Option<Key>> {
+        let mut down_key = self.down_key.borrow_mut();
+        let elapsed = self.input.start().elapsed();
+        let latest_press = self.input.drain_due_keys(elapsed).pop();
 
         if latest_press.is_some() {
             *down_key = latest_press;

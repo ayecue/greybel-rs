@@ -1,0 +1,29 @@
+# API reference and scripting guide
+
+GreyScript is Grey Hack's dialect of MiniScript. Its API (shells, computers, files, networks, libraries, crypto, mail) is large and differs from other languages, so look up every function, method and property before using it instead of guessing names, arguments or return values.
+
+## API
+
+1. `api_search` with part of a name, such as `{"query": "scan"}`, lists the matching types and members as `type.member`.
+2. `api_reference` with a type (`{"name": "shell"}`) or member (`{"name": "shell.host_computer"}`) returns its signature, description, return values including error strings, and examples.
+
+Global functions such as `get_shell`, `print` or `user_input` are members of `general`: `{"name": "general.get_shell"}`. Many API calls return `null` or an error string instead of failing, so check results with `typeof` or `isa` before using them; the reference lists what each call can return.
+
+## Guide
+
+`guide_read` without arguments lists the chapters and their sections. `guide_search` with words, such as `{"query": "destructuring for loop"}`, returns the sections containing all of them; read one with `guide_read` and `chapter` plus `section`.
+
+| Chapter id | Read it for |
+|---|---|
+| `syntax`, `values`, `type-conversion`, `operators`, `variables`, `control-flow`, `functions`, `classes` | The language itself |
+| `errors` | Runtime errors, reads that give `null`, interpreter quirks: read it before debugging surprising behaviour |
+| `greybel` | `#include`, `#import`, `#envar`, `#if`, the `debugger` statement |
+| `syntax-features` | Greybel's syntax features (templates, `let`/`const`, destructuring, `switch`, classes, types) and turning them off |
+| `documentation-comments` | `@param`, `@return`, `@type` comments for the type analyzer, and `// @ignore` |
+| `greyscript` | `params`, `user_input`, `poll_input`, `wait`, terminal output and its limits, `launch`, `import_code`, file permissions |
+| `exploits` | `overflow`, libraries, zero-days and firewalls |
+| `tools` | `greybel.json`, profiles, the CLI, VS Code and this MCP server |
+
+## Greybel syntax and Grey Hack
+
+Greybel accepts syntax Grey Hack's compiler doesn't (the `syntax-features` chapter, plus `#include`, `#import`, `+=` and `&`). `build` writes it as plain GreyScript, so built programs run in the game, but source pasted directly into the game's code editor must not use it. When the user's code must compile in the game unchanged, or `greybel.json` sets `strictMode: true`, write plain GreyScript only; `check` reports what strict mode rejects.

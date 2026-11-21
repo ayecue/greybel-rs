@@ -744,6 +744,55 @@ export class PollKey extends Message<IoPeer.Program, object, ValueResponse<KeyPo
     return value;
   }
 }
+/**
+* Reports that Grey Hack's output limit discarded the oldest `excess_units` UTF-16 units of a batch before it
+* reached the terminal.
+*/
+export class OutputLimit extends Message<IoPeer.Program, OutputLimit.Fields> {
+  static readonly id = 4;
+  static readonly since = 1;
+  static readonly sender = IoPeer.Program;
+  constructor(body: OutputLimit.Fields) {
+    super(body);
+  }
+  static override readonly tags: ReadonlyArray<Tag> = [];
+  static override readonly fields: ReadonlyArray<FieldTagContainer> = [{
+    name: "excess_units",
+    property: "excessUnits",
+    tags: []
+  }];
+  get excessUnits(): bigint {
+    return this[BODY].excessUnits;
+  }
+  override write(writer: BinaryWriter): void {
+    const body = this[BODY];
+    writer.u64(body.excessUnits);
+  }
+  static read(reader: BinaryReader): OutputLimit {
+    const fieldExcessUnits = reader.u64();
+    return new OutputLimit({ excessUnits: fieldExcessUnits });
+  }
+}
+export namespace OutputLimit {
+  export interface Fields {
+    excessUnits: bigint;
+  }
+}
+/** Reports that the program starts running, after its world is ready; key press times count from here. */
+export class ProgramStart extends Message<IoPeer.Program, object> {
+  static readonly id = 5;
+  static readonly since = 1;
+  static readonly sender = IoPeer.Program;
+  constructor() {
+    super({});
+  }
+  static override readonly tags: ReadonlyArray<Tag> = [];
+  static override readonly fields: ReadonlyArray<FieldTagContainer> = [];
+  override write(writer: BinaryWriter): void {}
+  static read(reader: BinaryReader): ProgramStart {
+    return new ProgramStart();
+  }
+}
 /** Exposes worker-program stdin and stdout through the host page. */
 export const Io = {
   channel: "greybel-io",
@@ -756,13 +805,15 @@ export const Io = {
     major: 1,
     minor: 0
   },
-  versions: [{ fingerprint: 4241247061 }, { fingerprint: 1069879823 }],
+  versions: [{ fingerprint: 4241247061 }, { fingerprint: 713506692 }],
   peers: [IoPeer.Program, IoPeer.Page],
   messages: [[], [
     OutputBatch,
     ReadLine,
     ReadKey,
-    PollKey
+    PollKey,
+    OutputLimit,
+    ProgramStart
   ]],
   tags: []
 } as const;

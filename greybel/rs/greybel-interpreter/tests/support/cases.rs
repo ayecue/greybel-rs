@@ -10,12 +10,12 @@ use greybel_interpreter::bytecode::Op;
 use greybel_interpreter::{
     InterpreterError, InterpreterOptions, Param, RunResult, RuntimeError, Scheduler, Value, Vm,
 };
+use greybel_test_support::editor::io::PrintLog;
 use greybel_test_support::future::block_on;
 use greybel_test_support::interpreter::test_api::{
     interpreter_for_code, interpreter_with, program_for_code, run_code,
 };
 use greybel_test_support::interpreter::{CodeInterpreter, run_to_end};
-use greybel_test_support::io::PrintLog;
 
 pub fn error(code: &str) -> String {
     run_code(code).1.expect("fails").to_string()

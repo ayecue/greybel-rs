@@ -2,7 +2,7 @@
 //! `cargo test -p greybel-lsp-web` to regenerate them.
 
 use duplex_ts::{Module, Role};
-use greybel_test_support::protocols::{PROTOCOL, major, typescript};
+use greybel_test_support::definition::protocols::{PROTOCOL, major, typescript};
 
 #[test]
 fn should_generate_the_protocol() {

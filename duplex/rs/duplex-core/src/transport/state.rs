@@ -100,6 +100,10 @@ impl<D: Driver> TransportState<D> {
         self.endpoints.attach(channel, role, endpoint)
     }
 
+    pub(crate) fn has_endpoint(&self, channel: u32, role: Role) -> bool {
+        self.endpoints.find(channel, role).is_some()
+    }
+
     pub(crate) fn detach(&self, handle: EndpointId) {
         self.endpoints.detach(handle);
     }

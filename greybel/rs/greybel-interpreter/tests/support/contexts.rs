@@ -4,9 +4,9 @@ use greybel_interpreter::{
     ArgContainer, ContextEntry, ContextExit, Native, NativeFuture, NativeOutput, NativeParam, Pin,
     Value, Vm,
 };
+use greybel_test_support::editor::io::PrintLog;
 use greybel_test_support::interpreter::test_api::{interpreter_for_code, program_for_code};
 use greybel_test_support::interpreter::{CodeInterpreter, run_to_end};
-use greybel_test_support::io::PrintLog;
 
 static CODE: &[NativeParam] = &[NativeParam::new("code")];
 

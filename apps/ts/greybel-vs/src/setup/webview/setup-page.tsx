@@ -4,16 +4,17 @@ import type { PanelEvent, SetupState } from '../messages';
 import { SetupPlan, type SetupForm } from '../plan';
 import { ActionBar, ReviewDialog, type LogLine } from './action-bar';
 import { BepInExCard, HookCard, SteamLibraryCard, getPortToCheck } from './choice-cards';
+import { IconButton } from './controls';
 import { GameCard } from './game-card';
-import type { PageChannel } from './page-channel';
+import type { SetupChannel } from './setup-channel';
 
 interface PortUsage {
   readonly port: number;
   readonly isInUse: boolean;
 }
 
-/** Mirrors the greyhack-setup window; the extension executes setup actions. */
-export function SetupPage({ channel }: { channel: PageChannel }) {
+/** Mirrors the greyhack-setup window; the extension executes setup actions. `onClose` returns to the control center. */
+export function SetupPage({ channel, onClose }: { channel: SetupChannel; onClose: () => void }) {
   const [state, setState] = useState<SetupState | null>(null);
   const [form, setForm] = useState<SetupForm | null>(null);
   const [log, setLog] = useState<readonly LogLine[]>([]);
@@ -88,9 +89,10 @@ export function SetupPage({ channel }: { channel: PageChannel }) {
   return (
     <div class="page">
       <header class="page-header">
+        <IconButton icon="arrow-left" label="Back to the control center" onClick={onClose} />
         <h1>Grey Hack Setup</h1>
-        <p class="note">Installs the message hook, the BepInEx plugin that connects Greybel to Grey Hack.</p>
       </header>
+      <p class="note intro">Installs the message hook, the BepInEx plugin that connects Greybel to Grey Hack.</p>
       <main>
         {state === null ? <p class="note">Searching for Grey Hack…</p> : <GameCard state={state} channel={channel} />}
         {state === null || report === null || form === null ? null : (

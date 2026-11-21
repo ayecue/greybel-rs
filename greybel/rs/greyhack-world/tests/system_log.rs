@@ -145,7 +145,7 @@ async fn should_create_a_missing_log_with_the_first_entry() {
 /// Creating the log gives `/` and `/var` the permissions `drwxr-xr-x`, whatever they had (`PlayerUtils.WriteLog`
 /// since Grey Hack 0.9.7398).
 #[tokio::test]
-async fn should_open_the_root_and_var_folders_when_it_creates_the_log() {
+async fn should_set_root_and_var_permissions_on_log_creation() {
     // Arrange
     let world = world_at(FIRST).await;
     let player = world.handle.player();
@@ -163,12 +163,12 @@ async fn should_open_the_root_and_var_folders_when_it_creates_the_log() {
         .await
         .unwrap()
         .unwrap();
-    let closed = PermissionSet::parse("drwx------").unwrap();
+    let owner_only = PermissionSet::parse("drwx------").unwrap();
 
     files.changes.remove_node(&log).await.unwrap();
     files
         .changes
-        .set_permissions(&[&root, &var], closed)
+        .set_permissions(&[&root, &var], owner_only)
         .await
         .unwrap();
 
@@ -195,19 +195,18 @@ async fn should_open_the_root_and_var_folders_when_it_creates_the_log() {
     assert_eq!(var.permissions.as_str(), "drwxr-xr-x");
 }
 
-/// Writing to an existing log leaves the permissions of `/` and `/var` as they are.
 #[tokio::test]
-async fn should_leave_the_folder_permissions_when_the_log_exists() {
+async fn should_preserve_folder_permissions_when_log_exists() {
     // Arrange
     let world = world_at(FIRST).await;
     let player = world.handle.player();
     let files = &world.modules.core.files;
     let root = files.lookup.root(player).await.unwrap().unwrap();
-    let closed = PermissionSet::parse("drwx------").unwrap();
+    let owner_only = PermissionSet::parse("drwx------").unwrap();
 
     files
         .changes
-        .set_permissions(&[&root], closed)
+        .set_permissions(&[&root], owner_only)
         .await
         .unwrap();
 

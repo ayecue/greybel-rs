@@ -1,5 +1,5 @@
 use crate::output::BuildOutput;
-use crate::scripts::{AUTO_COMPILE, FOLDERS, GreyScriptText};
+use crate::scripts::{AUTO_COMPILE, GreyScriptText};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DeploymentFile {
@@ -13,22 +13,12 @@ pub struct Deployment {
     pub resources: String,
     pub auto_compile: bool,
     pub files: Vec<DeploymentFile>,
-    pub pre_script: String,
     pub post_script: Option<String>,
 }
 
 impl Deployment {
     #[must_use]
     pub fn new(output: &BuildOutput) -> Self {
-        let paths: Vec<String> = output
-            .files
-            .iter()
-            .map(|file| format!("/{}", file.path))
-            .collect();
-        let pre_script = FOLDERS.render(&[(
-            "FILE_PATHS",
-            &GreyScriptText::list(paths.iter().map(String::as_str)),
-        )]);
         let post_script = output.auto_compile.map(|auto_compile| {
             let roots: Vec<String> = output
                 .entries
@@ -59,13 +49,11 @@ impl Deployment {
             files: output
                 .files
                 .iter()
-                .zip(paths)
-                .map(|(file, path)| DeploymentFile {
-                    path,
+                .map(|file| DeploymentFile {
+                    path: format!("/{}", file.path),
                     code: file.code.clone(),
                 })
                 .collect(),
-            pre_script,
             post_script,
         }
     }

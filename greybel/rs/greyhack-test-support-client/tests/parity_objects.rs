@@ -1,6 +1,6 @@
 //! Game objects: methods called detached, shared method names, and object identity.
 
-use greybel_test_support::game::Game;
+use greybel_test_support::game::headless::Game;
 use greyhack_behaviour::Reward;
 
 use crate::support::game::{ftp_network, join_fixture, setup_player, smtp_network, test_client};

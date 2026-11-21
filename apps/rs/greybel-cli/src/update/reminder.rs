@@ -2,11 +2,11 @@ use std::io::IsTerminal;
 use std::path::PathBuf;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use greybel_toolchain::{ReleaseFeed, ReleaseVersion};
 use greyhack_setup::{Downloader, Platform};
 use serde::{Deserialize, Serialize};
 
 use super::UpdateCheck;
-use super::feed::ReleaseFeed;
 
 /// Displays a daily update notice in terminals. Reads the cached release version and refreshes it on a background
 /// thread when the previous check is older than one day.
@@ -78,8 +78,7 @@ impl UpdateReminder {
     pub fn notice(&self) -> Option<String> {
         let version = self.read().version?;
 
-        (super::feed::ReleaseVersion::compare(&version, UpdateCheck::VERSION)
-            == std::cmp::Ordering::Greater)
+        (ReleaseVersion::compare(&version, UpdateCheck::VERSION) == std::cmp::Ordering::Greater)
             .then(|| {
                 format!(
                     "greybel {version} is available (this is {}): run `greybel update`.",

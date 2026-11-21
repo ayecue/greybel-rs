@@ -18,7 +18,7 @@ pub struct CodeProject {
 
 impl CodeProject {
     pub fn open(path: Option<&str>) -> Result<Self, CodeError> {
-        let current = RequestProject::current_folder();
+        let current = FsProvider::current_folder();
         let folder = match path.map(Path::new) {
             Some(path) if path.is_dir() => FsProvider::uri(path),
             Some(path) if path.is_file() => FsProvider::uri(path)

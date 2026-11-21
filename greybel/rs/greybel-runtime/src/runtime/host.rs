@@ -2,7 +2,8 @@ use std::future::{Future, pending};
 use std::rc::Rc;
 
 use greybel_documents::{AsyncResourceProvider, PathResolution};
-use greybel_interpreter::{Clock, Stdin, Stdout};
+use greybel_interpreter::Clock;
+use greybel_io::Io;
 
 use crate::protocol::{HookVersionNotice, LaunchFailure, LogMessage, StopNotice};
 use crate::world::WorldFuture;
@@ -43,10 +44,4 @@ pub trait Host: 'static {
     fn close_event(&self) -> impl Future<Output = ()> + 'static {
         pending()
     }
-}
-
-/// Program stdout and stdin.
-pub struct Io {
-    pub stdout: Rc<dyn Stdout>,
-    pub stdin: Rc<dyn Stdin>,
 }

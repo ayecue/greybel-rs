@@ -5,7 +5,6 @@ use clap::Args;
 use greybel_documents_fs_provider::FsProvider;
 use greybel_project::{Project, VariableFile, VariableSettings};
 
-use super::current_folder;
 use crate::report::Failure;
 
 /// Values `#envar` reads, from `NAME=value` files and assignments on the command line, as greybel-js reads them,
@@ -28,7 +27,8 @@ impl VariableOptions {
         project: &Project,
         variables: &VariableSettings,
     ) -> Result<BTreeMap<String, String>, Failure> {
-        let mut values = project.read_variables(&current_folder(), variables, FsProvider::text);
+        let mut values =
+            project.read_variables(&FsProvider::current_folder(), variables, FsProvider::text);
 
         for file in &self.files {
             let content = std::fs::read_to_string(file).map_err(|error| {

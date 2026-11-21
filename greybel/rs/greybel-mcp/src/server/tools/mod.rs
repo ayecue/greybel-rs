@@ -7,12 +7,13 @@ mod code;
 mod debug;
 mod guide;
 mod import;
-mod repl;
 mod run;
+mod session;
 mod setup;
+mod source_position;
 mod transform;
 mod update;
 mod world;
 
-pub use repl::ReplTable;
+pub use session::SessionTable;
 pub use update::{ReleaseCheck, ReleaseStatus};

@@ -20,6 +20,7 @@
     "@types/vscode": "^1.90.0",
     "@typescript-eslint/eslint-plugin": "^5.27.1",
     "@typescript-eslint/parser": "^5.27.1",
+    "@vscode/codicons": "^0.0.36",
     "@vscode/test-cli": "^0.0.15",
     "@vscode/test-electron": "^3.1.0",
     "@vscode/test-web": "^0.0.81",
@@ -53,9 +54,10 @@
     "compile:webviews": "node scripts/build-webviews.cjs",
     "build:binaries": "node scripts/build-binaries.cjs",
     "package": "node scripts/package.cjs",
-    "move": "pnpm run move:grammar && pnpm run move:lsp-web && pnpm run move:runtime-web && pnpm run move:world-web && pnpm run move:builder-web && pnpm run move:webviews",
+    "move": "pnpm run move:grammar && pnpm run move:lsp-web && pnpm run move:daemon-web && pnpm run move:runtime-web && pnpm run move:world-web && pnpm run move:builder-web && pnpm run move:webviews",
     "move:grammar": "cp node_modules/greyscript-textmate/dist/greyscript.tmLanguage.json node_modules/greyscript-textmate/dist/greyscript-signature.tmLanguage.json node_modules/greyscript-textmate/dist/greyscriptLanguageConfig.json ./dist/",
     "move:lsp-web": "cp node_modules/greybel-lsp-web/dist/worker.js ./dist/lsp-web.js && cp node_modules/greybel-lsp-web/dist/greybel-lsp-web.wasm ./dist/lsp-web.wasm",
+    "move:daemon-web": "cp node_modules/greybel-daemon-web/dist/index.js ./dist/daemon-web.js && cp node_modules/greybel-daemon-web/dist/greybel-daemon-web.wasm ./dist/daemon-web.wasm",
     "move:runtime-web": "cp node_modules/greybel-runtime-web/dist/index.js ./dist/runtime-web.js && cp node_modules/greybel-runtime-web/dist/greybel-runtime-web.wasm ./dist/runtime-web.wasm",
     "move:world-web": "cp node_modules/greyhack-world-operations-web/dist/index.js ./dist/world-web.js && cp node_modules/greyhack-world-operations-web/dist/greyhack-world-operations-web.wasm ./dist/world-web.wasm",
     "move:builder-web": "cp node_modules/greybel-builder-web/dist/index.js ./dist/builder-web.js && cp node_modules/greybel-builder-web/dist/greybel-builder-web.wasm ./dist/builder-web.wasm",
@@ -225,6 +227,10 @@
           "when": "!isWeb"
         },
         {
+          "command": "greybel.installToolchain",
+          "when": "!isWeb"
+        },
+        {
           "command": "greybel.debug.debugFileFromContext",
           "when": "resourceLangId == greyscript"
         },
@@ -344,6 +350,11 @@
         "title": "Greybel: Go to error"
       },
       {
+        "command": "greybel.daemon.update",
+        "category": "Utility",
+        "title": "Greybel: Update the daemon"
+      },
+      {
         "command": "greybel.resetWorld",
         "category": "Debug",
         "title": "Greybel: Reset the mock world"
@@ -352,6 +363,11 @@
         "command": "greybel.setupGame",
         "category": "Utility",
         "title": "Greybel: Set up Grey Hack"
+      },
+      {
+        "command": "greybel.installToolchain",
+        "category": "Utility",
+        "title": "Greybel: Install the native programs"
       },
       {
         "command": "greybel.createManifest",
@@ -676,18 +692,23 @@
             "minimum": 0,
             "description": "With greybel.interpreter.lineLimits.textPerLine: also cuts lines whose tags take more than this many characters. Empty for no limit."
           },
-          "greybel.world.port": {
+          "greybel.daemon.port": {
             "type": "integer",
-            "default": 41740,
+            "default": 41741,
             "minimum": 0,
             "maximum": 65535,
-            "description": "Port of the world server that the windows and greybel commands of this machine share. When none runs there, the first debug session starts it. 0 starts a world server for this window."
+            "description": "Port of this machine's Greybel daemon, which runs one world server per seed that the windows and greybel commands share. When none runs there, the first debug session starts it. 0 starts a world server for this window instead."
+          },
+          "greybel.daemon.autoUpdate": {
+            "type": "boolean",
+            "default": false,
+            "markdownDescription": "Update this machine's Greybel daemon to the extension's version of greybel when it is older, once no runs or builds use it. Off, connecting to an older daemon fails and offers **Greybel: Update the daemon**."
           },
           "greybel.world.idleTimeout": {
             "type": "integer",
             "default": 600,
             "minimum": 0,
-            "description": "Seconds without connections after which a shared world server this window starts stops. 0 never stops it."
+            "description": "Seconds without connections after which a world server started for this window's debug sessions stops. 0 never stops it."
           },
           "greybel.world.folder": {
             "type": "string",
@@ -952,7 +973,26 @@
           "AskForProgramName": "greybel.debug.getProgramName"
         }
       }
-    ]
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "greybel",
+          "title": "Greybel",
+          "icon": "icons/activitybar.svg"
+        }
+      ]
+    },
+    "views": {
+      "greybel": [
+        {
+          "type": "webview",
+          "id": "greybel.controlCenter",
+          "name": "Control center",
+          "icon": "icons/activitybar.svg"
+        }
+      ]
+    }
   },
   "dependencies": {
     "@vscode/debugadapter": "^1.68.0",
@@ -965,6 +1005,9 @@
     "greybel-api-reference-web": "^0.1.0",
     "greybel-builder": "^0.1.0",
     "greybel-builder-web": "^0.1.0",
+    "greybel-daemon-client": "^0.1.0",
+    "greybel-runtime-client": "^0.1.0",
+    "greybel-daemon-web": "^0.1.0",
     "greybel-documents-host-provider": "^0.1.0",
     "greybel-io-web": "^0.1.0",
     "greybel-lsp-web": "^0.1.0",

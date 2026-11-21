@@ -1,4 +1,4 @@
-use support::{ANY_SIZE, FRAGMENT, OTHER, ROUTE, batches, pass, payloads_of, write};
+use support::{ANY_SIZE, FRAGMENT, OTHER, ROUTE, batches, frames_of, pass, payloads_of, write};
 
 #[path = "support/outbox.rs"]
 mod support;
@@ -118,6 +118,39 @@ fn should_share_batches_with_other_channels_while_a_frame_goes_in_fragments() {
 
     all.extend(rest);
     assert_eq!(payloads_of(&all, ROUTE.channel), [large]);
+}
+
+#[test]
+fn should_split_a_forwarded_fragment_into_fragments_of_its_bytes() {
+    let mut sender = OutboxContainer::default();
+    let frame: Vec<u8> = (0..=u8::MAX).cycle().take(300_000).collect();
+
+    write(&mut sender, ROUTE, Bundle::Common, &frame);
+
+    let forwarded = frames_of(&batches(&mut sender), ROUTE.channel);
+
+    assert!(forwarded.iter().all(|(kind, _)| *kind == FRAGMENT));
+
+    let mut relay = OutboxContainer::default();
+
+    for (kind, payload) in &forwarded {
+        relay
+            .write(ROUTE, Bundle::Common, 0, ANY_SIZE, |frames| {
+                frames.raw(*kind, payload)
+            })
+            .expect("the write fits the transport's buffer");
+        write(&mut relay, OTHER, Bundle::Common, &[9; 100]);
+    }
+
+    let relayed = batches(&mut relay);
+
+    assert!(
+        frames_of(&relayed, ROUTE.channel)
+            .iter()
+            .all(|(kind, payload)| *kind == FRAGMENT && payload[1] != FRAGMENT)
+    );
+    assert_eq!(payloads_of(&relayed, ROUTE.channel), [frame]);
+    assert_eq!(payloads_of(&relayed, OTHER.channel).len(), forwarded.len());
 }
 
 #[test]

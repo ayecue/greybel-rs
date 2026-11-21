@@ -1,4 +1,4 @@
-use greybel_test_support::game::Game;
+use greybel_test_support::game::headless::Game;
 use greyhack_behaviour::LibraryKind;
 
 use crate::support::game::{join_fixture, setup_player, ssh_network_of_kind, test_client};

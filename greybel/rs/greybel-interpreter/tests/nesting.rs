@@ -3,7 +3,7 @@
 use greybel_core::{Dialect, ParserOptions};
 use greybel_documents::{DocumentOptions, Uri, Workspace};
 use greybel_interpreter::{CompileOptions, Program};
-use greybel_test_support::node_depth::{
+use greybel_test_support::definition::node_depth::{
     CHAIN_LENGTH, assert_no_failures, operator_chains, programs_at_max_depth,
 };
 

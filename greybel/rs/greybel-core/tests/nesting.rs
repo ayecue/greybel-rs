@@ -3,7 +3,7 @@
 
 use greybel_core::highlight::Highlighter;
 use greybel_core::{Dialect, ErrorCode, MAX_NODE_DEPTH, Parser};
-use greybel_test_support::node_depth::{
+use greybel_test_support::definition::node_depth::{
     CHAIN_LENGTH, assert_no_failures, nested_programs, operator_chains, programs_at_max_depth,
 };
 

@@ -12,7 +12,7 @@ use std::rc::Rc;
 pub(crate) use command::{Command, CommandQueue, Reply};
 pub use controller::Controller;
 use futures_util::future::{Either, select};
-pub use host::{Host, Io};
+pub use host::Host;
 pub(crate) use state::RuntimeState;
 use tokio::sync::mpsc;
 pub use yielder::Yielder;

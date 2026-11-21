@@ -2,7 +2,7 @@
 //! greyhack-world-router`.
 
 use duplex_ts::Module;
-use greybel_test_support::protocols::{major, typescript};
+use greybel_test_support::definition::protocols::{major, typescript};
 
 #[test]
 fn should_generate_the_protocol() {

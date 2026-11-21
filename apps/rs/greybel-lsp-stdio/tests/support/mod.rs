@@ -11,7 +11,7 @@ use std::{fs, thread};
 
 use greybel_lsp::Uri;
 use greybel_test_support::TempFolder;
-use greybel_test_support::lsp::{did_open_params, initialize_params};
+use greybel_test_support::editor::lsp::{did_open_params, initialize_params};
 use serde_json::{Value, json};
 
 /// On-disk test project deleted on drop.

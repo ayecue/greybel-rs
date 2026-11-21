@@ -1,0 +1,105 @@
+use std::cell::RefCell;
+use std::path::PathBuf;
+
+use duplex_test_support::TempFolder;
+use duplex_test_support::future::block_on;
+
+use super::*;
+
+const PORT: u16 = 41799;
+
+fn denial(access: &DaemonAccess) -> ConnectFailure {
+    ConnectFailure::Denial {
+        port: PORT,
+        token_file: access.token_file.clone(),
+    }
+}
+
+async fn connected() -> Result<(), ConnectFailure> {
+    Ok(())
+}
+
+fn access_with_token(folder: &TempFolder) -> DaemonAccess {
+    DaemonAccess {
+        port: PORT,
+        token_file: folder.path().join("daemon.token"),
+    }
+}
+
+#[test]
+fn should_open_again_with_the_token_of_a_daemon_that_replaced_the_previous_one() {
+    let folder = TempFolder::new("greybel-token", [("daemon.token", "old\n")]);
+    let access = access_with_token(&folder);
+    let tokens = RefCell::new(Vec::new());
+    let opened = block_on(
+        TokenHandshake::new(&access).open(connected, |(), token: String| {
+            tokens.borrow_mut().push(token.clone());
+
+            let result = if token == "old" {
+                std::fs::write(&access.token_file, "new").expect("the token file is written");
+
+                Err(denial(&access))
+            } else {
+                Ok(token)
+            };
+
+            async move { result }
+        }),
+    );
+
+    assert_eq!(opened.ok().as_deref(), Some("new"));
+    assert_eq!(*tokens.borrow(), ["old", "new"]);
+}
+
+#[test]
+fn should_report_a_denial_once_when_the_token_is_unchanged() {
+    let folder = TempFolder::new("greybel-token", [("daemon.token", "same")]);
+    let access = access_with_token(&folder);
+    let attempts = RefCell::new(0);
+    let opened: Result<(), ConnectFailure> =
+        block_on(TokenHandshake::new(&access).open(connected, |(), _| {
+            *attempts.borrow_mut() += 1;
+
+            let result = Err(denial(&access));
+
+            async move { result }
+        }));
+
+    assert!(
+        matches!(opened, Err(ConnectFailure::Denial { .. })),
+        "{opened:?}"
+    );
+    assert_eq!(*attempts.borrow(), 1);
+}
+
+#[test]
+fn should_report_a_token_file_that_cannot_be_read() {
+    let access = DaemonAccess {
+        port: PORT,
+        token_file: PathBuf::from("/nonexistent/greybel/daemon.token"),
+    };
+    let opened: Result<(), ConnectFailure> =
+        block_on(TokenHandshake::new(&access).open(connected, |(), _| async { Ok(()) }));
+
+    assert!(
+        matches!(opened, Err(ConnectFailure::Token { .. })),
+        "{opened:?}"
+    );
+}
+
+#[test]
+fn should_report_a_port_without_a_daemon_before_reading_the_token_file() {
+    let access = DaemonAccess {
+        port: PORT,
+        token_file: PathBuf::from("/nonexistent/greybel/daemon.token"),
+    };
+    let opened: Result<(), ConnectFailure> = block_on(TokenHandshake::new(&access).open(
+        || async { Err(ConnectFailure::Absent { port: PORT }) },
+        |(), _| async { Ok(()) },
+    ));
+
+    assert!(
+        matches!(opened, Err(ConnectFailure::Absent { .. })),
+        "{opened:?}"
+    );
+}

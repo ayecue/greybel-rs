@@ -15,6 +15,7 @@ doctest = false
 greybel-io.workspace = true
 crossterm.workspace = true
 scheduler.workspace = true
+tokio = { workspace = true, features = ["sync"] }
 
 [dev-dependencies]
 greybel-test-support = { workspace = true, features = ["io"] }

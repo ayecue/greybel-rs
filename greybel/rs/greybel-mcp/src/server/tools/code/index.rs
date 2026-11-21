@@ -157,8 +157,8 @@ impl SymbolIndex {
         }
     }
 
-    /// The symbol `name` names through a module binding: its first segment is a module name, the remainder a name
-    /// path in the imported file. Bindings in `file` only, when given.
+    /// Resolves `name` through a module binding: the first segment is the module name and the remainder is a name
+    /// path in the imported file. Only bindings in `file` apply when it is supplied.
     fn resolve_in_module(&self, name: &str, file: Option<&Uri>) -> Option<&IndexedSymbol> {
         let (module, remainder) = name.split_once('.')?;
         let targets: Vec<&Uri> = self

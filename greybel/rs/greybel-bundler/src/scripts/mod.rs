@@ -1,9 +1,7 @@
 mod auto_compile;
-mod folders;
 mod header;
 
 pub(crate) use auto_compile::AUTO_COMPILE;
-pub(crate) use folders::FOLDERS;
 pub(crate) use header::HEADER;
 
 #[derive(Debug, Clone, Copy)]

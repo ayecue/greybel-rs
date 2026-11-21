@@ -138,7 +138,7 @@ fn should_run_programs_of_separate_processes_in_the_world_of_a_game_server() {
 
 /// Verifies that programs in separate `greybel` processes share the world server the first one starts.
 #[test]
-fn should_run_programs_of_separate_processes_in_the_shared_world() {
+fn should_run_programs_of_separate_processes_as_daemon_tasks_in_the_shared_world() {
     let port = std::net::TcpListener::bind(("127.0.0.1", 0))
         .and_then(|listener| listener.local_addr())
         .expect("a free port is found")
@@ -155,7 +155,14 @@ fn should_run_programs_of_separate_processes_in_the_shared_world() {
         ),
     ]);
     let worlds = project.path("worlds");
-    let options = ["--world-port", &port, "--world-idle-timeout", "2"];
+    let options = [
+        "--daemon-port",
+        &port,
+        "--daemon-idle-timeout",
+        "4",
+        "--world-idle-timeout",
+        "2",
+    ];
 
     let write =
         project.run_in_machine_world(&[&["execute", "write.src"][..], &options].concat(), &worlds);
@@ -166,6 +173,20 @@ fn should_run_programs_of_separate_processes_in_the_shared_world() {
     assert!(read.success(), "{read:?}");
     assert_eq!(read.stdout(), "from the writer\n");
     assert!(worlds.join("worlds.json").exists(), "the world is saved");
+
+    let tasks = project.run_in_machine_world(&["ps", "--all", "--port", &port], &worlds);
+    let stopped = project.run_in_machine_world(&["daemon", "stop", "--port", &port], &worlds);
+
+    assert_eq!(
+        tasks.stdout().matches("greybel run").count(),
+        2,
+        "the daemon ran both runtimes: {tasks:?}"
+    );
+    assert!(
+        tasks.stdout().contains("World of seed \"test\""),
+        "{tasks:?}"
+    );
+    assert!(stopped.success(), "{stopped:?}");
 }
 
 #[test]

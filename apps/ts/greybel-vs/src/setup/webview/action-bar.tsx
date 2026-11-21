@@ -26,7 +26,7 @@ export function ActionBar({
   }, [log]);
 
   return (
-    <footer class="actions">
+    <footer class="setup-footer">
       {log.length === 0 ? null : (
         <div class="log" ref={logElement} role="log">
           {log.map((line, index) => (
@@ -40,7 +40,7 @@ export function ActionBar({
         <span class={!isInProgress && result?.kind === 'problem' ? 'summary failure' : 'summary'} role="status">
           {isInProgress ? 'Applying the changes…' : describeResult(result)}
         </span>
-        <button disabled={!canApply} onClick={onReview}>
+        <button class="apply" disabled={!canApply} onClick={onReview}>
           Apply…
         </button>
       </div>

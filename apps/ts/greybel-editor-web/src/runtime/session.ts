@@ -1,5 +1,5 @@
 import { ChannelError } from 'duplex-core';
-import { WorkerHost } from 'duplex-driver-worker';
+import { ChannelRole, type DaemonSession, relayOf } from 'greybel-daemon-client/web';
 import { EditorChannel as DocumentsChannel, MemoryEditor } from 'greybel-documents-host-provider';
 import { PageChannel } from 'greybel-io-web';
 import {
@@ -15,6 +15,7 @@ import {
   MultilineStringStyle,
   Pause,
   RunUser,
+  Runtime,
   Scopes,
   SetBreakpoints,
   SetVariable,
@@ -32,20 +33,23 @@ import {
   type StopNotice,
   type Variable
 } from 'greybel-runtime';
-import runtimeScript from 'greybel-runtime-web/dist/index.js?url';
-import runtimeWasm from 'greybel-runtime-web/dist/greybel-runtime-web.wasm?url';
 import { LineLimits, Render, RichText, TerminalChannel } from 'greyhack-terminal-text';
-import { World } from 'greyhack-world-operations';
 
+import type { PageDaemon } from '../daemon.js';
 import type { ResolvedSettings, TerminalLineLimits } from '../project/manifest.js';
 import type { PathResolver } from '../project/paths.js';
-import type { WasmLoader } from '../wasm.js';
 import type { Terminal } from './terminal.js';
+import type { WorldService } from './world.js';
 
 const ANSI_COLOR = /\x1b\[[\d;]*m/g;
 
+/** Protocols the runtime uses besides its own. */
+const DOCUMENTS = 'greybel-documents';
+const TERMINAL_TEXT = 'greybel-terminal-text';
+const IO = 'greybel-io';
+
 interface RuntimeConnection {
-  readonly host: WorkerHost<Record<string, never>>;
+  readonly session: DaemonSession;
   readonly runtime: EditorChannel;
   readonly text: TerminalChannel;
 }
@@ -87,25 +91,34 @@ export class RuntimeSession {
   constructor(
     terminal: Terminal,
     listener: SessionListener,
-    world: Promise<MessagePort>,
-    wasm: WasmLoader,
+    world: WorldService,
+    daemon: PageDaemon,
     paths: PathResolver
   ) {
     this.#paths = paths;
-    this.#channels = Promise.all([wasm.startWorker('runtime', runtimeScript, runtimeWasm), world]).then(
-      ([worker, port]) => {
-        const host = new WorkerHost<Record<string, never>>(worker, {}, { ports: [{ protocol: World, port }] });
-
-        new PageChannel(host.transport).use(terminal);
-        new DocumentsChannel(host.transport).use(this.#documents);
+    this.#channels = daemon
+      .start({
+        program: 'greybel-runtime',
+        kind: 'run',
+        title: 'Web editor terminal',
+        services: [world.createServiceUse()],
+        relays: [
+          relayOf(Runtime.channel, ChannelRole.Provider),
+          relayOf(TERMINAL_TEXT, ChannelRole.Provider),
+          relayOf(IO, ChannelRole.Client),
+          relayOf(DOCUMENTS, ChannelRole.Client)
+        ]
+      })
+      .then((session) => {
+        new PageChannel(session.transport).use(terminal);
+        new DocumentsChannel(session.transport).use(this.#documents);
 
         return {
-          host,
-          runtime: new EditorChannel(host.transport).use(new ListenerRouter(listener)),
-          text: new TerminalChannel(host.transport)
+          session,
+          runtime: new EditorChannel(session.transport).use(new ListenerRouter(listener)),
+          text: new TerminalChannel(session.transport)
         };
-      }
-    );
+      });
   }
 
   async run(options: RunOptions): Promise<Exit> {
@@ -200,7 +213,10 @@ export class RuntimeSession {
   }
 
   close(): void {
-    void this.#channels.then(({ host }) => host.close());
+    this.#channels.then(
+      ({ session }) => session.close(),
+      () => undefined
+    );
   }
 
   describeLocation(location: SourceLocation): string {

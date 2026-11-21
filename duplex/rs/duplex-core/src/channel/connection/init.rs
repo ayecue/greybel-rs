@@ -1,7 +1,7 @@
 use super::pending_connection::OpenOutcome;
 use super::{
     ConnectionActive, ConnectionContext, ConnectionFailure, ConnectionHandler, ConnectionState,
-    Effect, NegotiatedOpen, Side,
+    Effect, NegotiatedOpen, Side, VersionRefusal,
 };
 use crate::binary::{BinaryDecode, BinaryEncode};
 use crate::connection_id::ConnectionId;
@@ -87,7 +87,7 @@ impl ConnectionInit {
             Err(reason) => {
                 context.post(Control::Close { reason }, Some(connection));
 
-                Self::fail(reason, None, context)
+                Self::fail(reason, None, None, context)
             }
         }
     }
@@ -95,6 +95,7 @@ impl ConnectionInit {
     fn fail<Pr: Protocol>(
         reason: ErrorCode,
         refusal: Option<Pr::Refusal>,
+        version_refusal: Option<VersionRefusal>,
         context: &mut ConnectionContext<Pr>,
     ) -> ConnectionState<Pr> {
         context.emit(Effect::End {
@@ -103,7 +104,14 @@ impl ConnectionInit {
         });
         context.emit(Effect::Close(reason));
 
-        context.enter(ConnectionFailure { reason, refusal }.into())
+        context.enter(
+            ConnectionFailure {
+                reason,
+                refusal,
+                version_refusal,
+            }
+            .into(),
+        )
     }
 }
 
@@ -172,16 +180,20 @@ impl<Pr: Protocol> ConnectionHandler<Pr> for ConnectionInit {
             Control::Refuse {
                 id,
                 reason,
+                core,
+                protocol,
+                majors,
                 payload,
-                ..
             } if id == self.id => {
                 let refusal = if reason == ErrorCode::Denial {
                     Pr::Refusal::from_bytes(&payload).ok()
                 } else {
                     None
                 };
+                let version_refusal =
+                    VersionRefusal::of(reason, core, protocol, &majors, context.versions.version);
 
-                Self::fail(reason, refusal, context)
+                Self::fail(reason, refusal, version_refusal, context)
             }
             _ => self.into(),
         }
@@ -194,7 +206,7 @@ impl<Pr: Protocol> ConnectionHandler<Pr> for ConnectionInit {
 
         context.missed_checks += 1;
         if context.missed_checks > health_check.close_threshold {
-            return Self::fail(ErrorCode::Timeout, None, context);
+            return Self::fail(ErrorCode::Timeout, None, None, context);
         }
 
         self.open(context);

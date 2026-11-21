@@ -10,9 +10,9 @@ use greybel_io::{
 };
 use greybel_io_web::protocol::{Page, PollKey, ReadKey, ReadLine};
 use greybel_io_web::{PageScreen, PageStdin, PageStdout};
+use greybel_test_support::editor::io::{Recorder, line, print};
+use greybel_test_support::editor::terminal::TerminalRecorder;
 use greybel_test_support::future::ready_output;
-use greybel_test_support::io::{Recorder, line, print};
-use greybel_test_support::terminal::TerminalRecorder;
 
 #[test]
 fn should_send_output_batches_to_the_page() {

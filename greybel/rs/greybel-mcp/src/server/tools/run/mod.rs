@@ -1,7 +1,6 @@
 //! Implements `run` in a simulated Grey Hack world or in-game when enabled, `run_tests` for checking a program's
 //! output over several cases, and `run_programs` for programs that share one world.
 
-mod inspection;
 mod program_group;
 mod test_case;
 
@@ -9,7 +8,6 @@ use std::collections::BTreeMap;
 
 use greybel_project::Place;
 use greybel_runtime::protocol::LaunchFailure;
-use inspection::TerminalInspection;
 use program_group::ProgramGroup;
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::{CallToolResult, ContentBlock};
@@ -19,19 +17,16 @@ use serde::Deserialize;
 use test_case::TestCase;
 
 use crate::server::Server;
-use crate::server::program::Program;
+use crate::server::program::{Program, TerminalInspection};
 use crate::server::request::{
-    KeyInput, LaunchFailureText, RequestError, RequestProject, Source, into_tool_contents,
+    KeyInput, LaunchFailureText, OptionalText, ProgramSelection, RequestError, RequestProject,
+    into_tool_contents,
 };
 
 #[derive(Debug, thiserror::Error)]
 enum RunError {
     #[error(transparent)]
     Request(#[from] RequestError),
-    #[error(
-        "This server doesn't run programs in the game; that needs a server started with `greybel mcp --allow-game`."
-    )]
-    GameAccess,
     #[error("{}", LaunchFailureText(failure))]
     Launch { failure: LaunchFailure },
     #[error("Provide from 1 to {} cases.", TestRunRequest::CASE_LIMIT)]
@@ -47,10 +42,9 @@ into_tool_contents!(RunError);
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct RunRequest {
-    /// GreyScript source to run, with imports resolved from the current folder.
-    pub code: Option<String>,
-    /// Path of the GreyScript file to run.
-    pub path: Option<String>,
+    /// The program: `code`, `path`, or `project` with `entry`.
+    #[serde(flatten)]
+    pub source: ProgramSelection,
     /// Program `params`; defaults to the project values.
     pub params: Option<Vec<String>>,
     /// Ordered program input lines. Exhausted input returns empty lines, matching cancelled game input.
@@ -61,6 +55,7 @@ pub struct RunRequest {
     #[serde(default)]
     pub keys: Vec<KeyInput>,
     /// Simulated-world seed text; identical seeds produce identical worlds. Defaults to the project setting, `test`.
+    #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub seed: Option<String>,
     /// Named `#envar` values that override project values.
     #[serde(default)]
@@ -71,6 +66,7 @@ pub struct RunRequest {
     #[serde(default)]
     pub in_game: bool,
     /// Project `greybel.json` profile for build and run settings; defaults to base settings.
+    #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub profile: Option<String>,
     /// Adds a report of the final terminal: each line's styles (colors, sizes, sprites, positions, layout tags)
     /// and notes on wrapping, text past the window's edges, overlapping glyphs, long lines Grey Hack split and
@@ -90,13 +86,13 @@ pub struct RunRequest {
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct TestRunRequest {
-    /// GreyScript source to test, with imports resolved from the current folder.
-    pub code: Option<String>,
-    /// Path of the GreyScript file to test.
-    pub path: Option<String>,
+    /// The program: `code`, `path`, or `project` with `entry`.
+    #[serde(flatten)]
+    pub source: ProgramSelection,
     /// The cases, each a run of the program with its own `params` and input: from 1 to 50.
     pub cases: Vec<TestCase>,
     /// Simulated-world seed text for every case; defaults to the project setting, `test`.
+    #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub seed: Option<String>,
     /// Named `#envar` values that override project values.
     #[serde(default)]
@@ -104,6 +100,7 @@ pub struct TestRunRequest {
     /// Execution timeout of each case in seconds: default 10, maximum 120.
     pub timeout_seconds: Option<f64>,
     /// Project `greybel.json` profile for build and run settings; defaults to base settings.
+    #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub profile: Option<String>,
 }
 
@@ -113,6 +110,7 @@ pub struct ProgramGroupRunRequest {
     /// such as files or services.
     pub programs: Vec<GroupProgram>,
     /// Simulated-world seed text; defaults to the project setting, `test`.
+    #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub seed: Option<String>,
     /// Named `#envar` values that override project values.
     #[serde(default)]
@@ -121,6 +119,7 @@ pub struct ProgramGroupRunRequest {
     /// terminated: default 10, maximum 120.
     pub timeout_seconds: Option<f64>,
     /// Project `greybel.json` profile for build and run settings; defaults to base settings.
+    #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub profile: Option<String>,
 }
 
@@ -128,11 +127,11 @@ pub struct ProgramGroupRunRequest {
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct GroupProgram {
     /// Name shown in the results; defaults to its number.
+    #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub name: Option<String>,
-    /// GreyScript source to run, with imports resolved from the current folder.
-    pub code: Option<String>,
-    /// Path of the GreyScript file to run.
-    pub path: Option<String>,
+    /// The program: `code`, `path`, or `project` with `entry`.
+    #[serde(flatten)]
+    pub source: ProgramSelection,
     /// Program `params`; defaults to the project values.
     pub params: Option<Vec<String>>,
     /// Ordered program input lines.
@@ -163,19 +162,9 @@ impl Server {
         &self,
         Parameters(params): Parameters<RunRequest>,
     ) -> Result<CallToolResult, RunError> {
-        let source = Source::of(params.code, params.path)?.documents();
+        let source = params.source.source()?.documents();
         let mut project = RequestProject::open(&source.0, params.profile.as_deref())?;
-        let place = if params.in_game {
-            if !self.options.allow_game {
-                return Err(RunError::GameAccess);
-            }
-
-            Place::Game {
-                port: self.options.port,
-            }
-        } else {
-            Place::Simulation
-        };
+        let place = self.place(params.in_game)?;
 
         project.set_run(params.seed, params.params);
 
@@ -198,7 +187,7 @@ impl Server {
             width,
             height,
         };
-        let outcome = program.run(&self.options.world, timeout).await;
+        let outcome = program.run(&self.runtime, timeout).await;
         let summary = outcome
             .summary(timeout)
             .map_err(|failure| RunError::Launch {
@@ -227,7 +216,7 @@ impl Server {
             return Err(RunError::CaseCount);
         }
 
-        let source = Source::of(params.code, params.path)?.documents();
+        let source = params.source.source()?.documents();
         let mut project = RequestProject::open(&source.0, params.profile.as_deref())?;
 
         project.set_run(params.seed, None);
@@ -249,7 +238,7 @@ impl Server {
                 false,
             )
             .with_keys(KeyInput::key_presses(&case.keys)?);
-            let outcome = program.run(&self.options.world, timeout).await;
+            let outcome = program.run(&self.runtime, timeout).await;
 
             results.push(case.check(index, &outcome, timeout));
         }
@@ -273,7 +262,7 @@ impl Server {
         let mut group = ProgramGroup::default();
 
         for program in params.programs {
-            let source = Source::of(program.code, program.path)?.documents();
+            let source = program.source.source()?.documents();
             let mut project = RequestProject::open(&source.0, params.profile.as_deref())?;
 
             project.set_run(params.seed.clone(), program.params);
@@ -295,7 +284,7 @@ impl Server {
         let timeout = Program::timeout_of(params.timeout_seconds);
 
         group
-            .run(&self.options.world, timeout)
+            .run(&self.runtime, timeout)
             .await
             .map_err(|failure| RunError::Launch { failure })
     }

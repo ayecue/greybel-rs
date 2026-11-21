@@ -4,7 +4,7 @@
 //! game's state makes the same changes, and both are compared by money, network, administrator and payments.
 
 use greybel_test_support::future::block_on;
-use greybel_test_support::game::Game;
+use greybel_test_support::game::headless::Game;
 
 use crate::support::game::{setup_player, test_client};
 use crate::support::intrinsics::snapshot_world;

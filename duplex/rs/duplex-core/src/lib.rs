@@ -29,7 +29,8 @@ pub use channel::{
     ConnectionFailure, ConnectionInit, ConnectionState, DEFAULT_MAX_MESSAGE, DEFAULT_STREAM_WINDOW,
     Health, HealthCheck, HealthChecks, HookId, IncomingStream, ItemWriter, Limits, NextMessage,
     NextNotification, PendingConnection, PendingResponse, Responder, ResponseStream, SendOptions,
-    StreamResponder, StreamWriter, TransportFlavour,
+    StreamResponder, StreamWriter, TransportFlavour, VersionConflict, VersionRefusal,
+    VersionSubject,
 };
 pub use connection_id::ConnectionId;
 pub use definition::{CORE, ErrorCode, Requirement, Role, Version, Violation};

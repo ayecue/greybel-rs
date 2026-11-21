@@ -37,8 +37,10 @@ import {
 } from 'greybel-runtime';
 import vscode, { Uri } from 'vscode';
 
+import type { JobList } from '../jobs/job-list';
 import type { Peer } from '../launcher';
 import type { Preview } from '../preview';
+import type { PreviewSource } from '../preview/source-list';
 import type { ProjectReader, Project } from '../project';
 import { RuntimeConnection } from '../runtime/connection';
 import { ErrorReporter } from '../runtime/error-message';
@@ -71,20 +73,27 @@ export class RuntimeDebugSession extends LoggingDebugSession {
   readonly #connection: RuntimeConnection;
   readonly #projects: ProjectReader;
   readonly #preview: Preview;
+  /** The preview's source of the session's program, from its launch on. */
+  #previewSource: PreviewSource | undefined;
   readonly #errors = new ErrorReporter();
+  readonly #jobs: JobList;
   readonly #configurationDeferrable: Promise<void>;
 
   #resolveConfigurationDeferrable!: () => void;
   #ended = false;
 
-  constructor(runtime: Peer, projects: ProjectReader, preview: Preview, warning: HookVersionWarning) {
+  /** Records the session's program as a job of `jobs`. */
+  constructor(runtime: Peer, projects: ProjectReader, preview: Preview, warning: HookVersionWarning, jobs: JobList) {
     super();
     this.#projects = projects;
     this.#preview = preview;
+    this.#jobs = jobs;
     this.setDebuggerLinesStartAt1(true);
     this.setDebuggerColumnsStartAt1(true);
 
-    this.#connection = new RuntimeConnection(runtime, new RuntimeEventReporter(this, warning), preview);
+    this.#connection = new RuntimeConnection(runtime, new RuntimeEventReporter(this, warning), {
+      show: (entries) => this.#previewSource?.show(entries)
+    });
     this.#configurationDeferrable = new Promise((resolve) => {
       this.#resolveConfigurationDeferrable = resolve;
     });
@@ -143,10 +152,17 @@ export class RuntimeDebugSession extends LoggingDebugSession {
       config.get('interpreter.environmentType') === 'In-Game' ? config.get('interpreter.port') : undefined
     );
 
-    this.#preview.clear();
-    this.#preview.setLineLimits(project.getLineLimits());
+    const name = vscode.workspace.asRelativePath(entry);
+
+    this.#previewSource = this.#preview.createSource(name, project.getLineLimits());
     this.#connection.page.setLineLimits(project.getLineLimits());
     this.sendResponse(response);
+
+    const job = this.#jobs.start({
+      kind: args.noDebug ? 'run' : 'debug',
+      title: `${args.noDebug ? 'Running' : 'Debugging'} ${name}`
+    });
+    const stop = job.cancellation.onCancellationRequested(() => void this.#connection.runtime.send(new Terminate()));
 
     try {
       const exit = await this.#connection.runtime.send(
@@ -157,8 +173,13 @@ export class RuntimeDebugSession extends LoggingDebugSession {
       );
 
       this.#report(exit, config);
+      if (exit instanceof Exit.Crash) job.finish('failure', exit.message);
+      else job.finish(exit instanceof Exit.Termination ? 'cancellation' : 'success');
     } catch (error) {
-      this.#reportLaunchFailure(error, config);
+      job.finish('failure', this.#reportLaunchFailure(error, config));
+    } finally {
+      this.#previewSource.end();
+      stop.dispose();
     }
 
     this.#ended = true;
@@ -426,7 +447,8 @@ export class RuntimeDebugSession extends LoggingDebugSession {
     this.#errors.show(exit.message, exit.stack[0]);
   }
 
-  #reportLaunchFailure(error: unknown, config: Configuration): void {
+  /** Shows why the program didn't start, and returns the text. */
+  #reportLaunchFailure(error: unknown, config: Configuration): string {
     const failure = error instanceof ChannelError ? error.failure : undefined;
     let message: string;
     let location: SourceLocation | undefined;
@@ -445,14 +467,16 @@ export class RuntimeDebugSession extends LoggingDebugSession {
     }
 
     this.#connection.page.printError(`Could not start the program: ${message}`);
-    if (config.get('interpreter.silenceErrorPopups')) return;
+    if (config.get('interpreter.silenceErrorPopups')) return message;
     if (failure instanceof LaunchFailure.Unreachable) {
       void GameSetupOffer.show(message);
 
-      return;
+      return message;
     }
 
     this.#errors.show(message, location);
+
+    return message;
   }
 
   #toSource(uri: string): Source {

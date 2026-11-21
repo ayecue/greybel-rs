@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
 use clap::Args;
-use greybel_mcp::ServerOptions;
+use greybel_mcp::{RuntimeEnvironment, Server, ServerOptions};
 
-use super::block_on;
+use super::CommandRuntime;
 use super::options::{MessageHook, WorldOptions};
 use crate::report::Failure;
 use crate::update::UpdateCheck;
@@ -22,14 +22,19 @@ pub struct McpCommand {
 
 impl McpCommand {
     /// Serves Greybel tools over MCP on stdin/stdout until the client disconnects.
-    pub fn run(self) -> Result<(), Failure> {
+    pub fn run(self, runtime: &CommandRuntime) -> Result<(), Failure> {
         let options = ServerOptions {
             allow_game: self.allow_game,
             port: self.message_hook.port,
-            world: self.world.source()?,
+            runtime: RuntimeEnvironment {
+                launcher: self.world.launcher()?,
+                world: self.world.runtime_world()?,
+            },
             release_check: Some(Arc::new(UpdateCheck)),
         };
 
-        block_on(greybel_mcp::serve(options)).map_err(|message| Failure::new("MCP error", message))
+        runtime
+            .block_on(Server::new(options).serve_stdio())
+            .map_err(|message| Failure::new("MCP error", message))
     }
 }

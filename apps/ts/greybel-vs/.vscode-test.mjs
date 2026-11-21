@@ -49,8 +49,12 @@ export default defineConfig([
   {
     ...shared,
     label: 'desktop',
-    // Isolate test world saves from the developer's saved worlds.
-    env: { GREYBEL_WORLDS: mkdtempSync(join(tmpdir(), 'greybel-worlds-')) }
+    // Isolate test world saves and the test daemon's token from the developer's.
+    env: {
+      GREYBEL_WORLDS: mkdtempSync(join(tmpdir(), 'greybel-worlds-')),
+      // A fixed folder, so a later run can use the test daemon an earlier run left until its idle timeout.
+      GREYBEL_DAEMON_FOLDER: join(tmpdir(), 'greybel-vs-test-daemon')
+    }
   },
   {
     ...shared,

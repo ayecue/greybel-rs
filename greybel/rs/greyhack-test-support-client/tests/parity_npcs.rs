@@ -1,6 +1,6 @@
 //! NPCs: network administrators, rented servers' administrators, lateness and forced logins.
 
-use greybel_test_support::game::Game;
+use greybel_test_support::game::headless::Game;
 use greyhack_behaviour::{Reward, SECONDS_PER_DAY, day_of_year, is_weekend, parse_date};
 use greyhack_test_support_client::protocol::test_support::LanNodeKind;
 

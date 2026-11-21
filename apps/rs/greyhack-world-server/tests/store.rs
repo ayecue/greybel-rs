@@ -4,10 +4,9 @@ use std::process::Stdio;
 use std::time::Duration;
 
 use duplex_test_support::local::run_local;
-use greybel_runtime::SharedWorld;
 
 use crate::support::store::{READ, WRITE, change_formats, databases, files_with_suffix};
-use crate::support::{GameServerProcess, run, shared_world, worlds_folder};
+use crate::support::{GameServerProcess, connect, run, shared_world, worlds_folder};
 
 #[test]
 fn should_keep_the_world_of_a_seed_for_the_next_server() {
@@ -40,28 +39,26 @@ fn should_keep_the_world_of_a_seed_for_the_next_server() {
 #[test]
 fn should_start_the_saved_world_over_on_reset() {
     let folder = worlds_folder("reset");
-    let world = shared_world(Duration::from_secs(2), &folder);
 
     run_local(async {
-        let port = world
-            .address()
-            .rsplit(':')
-            .next()
-            .and_then(|port| port.parse().ok())
-            .expect("a port");
+        let world = shared_world(Duration::from_secs(2), &folder).await;
 
         run(
-            &world.connect("test").await.expect("the server starts"),
+            &connect(&world, "test").await.expect("the server starts"),
             WRITE,
         )
         .await;
 
         let before = databases(&folder);
 
-        SharedWorld::reset(port).await.expect("the world resets");
+        world.reset("test").await.expect("the world resets");
 
         assert_eq!(
-            run(&world.connect("test").await.expect("the server runs"), READ).await,
+            run(
+                &connect(&world, "test").await.expect("the server runs"),
+                READ
+            )
+            .await,
             "0"
         );
 

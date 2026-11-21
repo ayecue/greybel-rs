@@ -1,0 +1,19 @@
+[package]
+name = "greybel-daemon"
+description = "The machine's Greybel daemon: starts and supervises runtimes, builders and world servers for Greybel's apps"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "greybel-daemon"
+path = "src/main.rs"
+
+[dependencies]
+clap.workspace = true
+greybel-daemon-server = { workspace = true, features = ["program"] }
+
+[lints]
+workspace = true

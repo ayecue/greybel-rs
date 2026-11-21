@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 use greybel_source_map::{Location, SourceMap};
-use greybel_test_support::game::Game;
+use greybel_test_support::game::headless::Game;
 use greyhack_message_hook_client::protocol::game_version;
 use greyhack_message_hook_client::{
     BuildOutcome, BuildState, ContextBreakpoint, DebugEntry, DebugFrame, Evaluation,

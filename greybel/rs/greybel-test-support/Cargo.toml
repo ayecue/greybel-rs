@@ -15,6 +15,10 @@ doctest = false
 interpreter = ["io", "dep:scheduler", "dep:greybel-core", "dep:greybel-documents", "dep:greybel-documents-fs-provider", "dep:greybel-documents-memory-provider", "dep:greybel-interpreter", "dep:indexmap"]
 # Program execution through the Grey Hack host.
 greyhack = ["interpreter", "world", "dep:greyscript-intrinsics", "dep:greyhack-world-operations", "dep:duplex-core", "duplex-test-support/tokio"]
+# A world generated in process for runtimes under test (`LocalWorld`).
+runtime-world = ["world", "dep:duplex-core", "dep:futures-util", "dep:greybel-interpreter", "dep:greybel-runtime", "dep:greyscript-intrinsics", "dep:greyhack-world-operations", "dep:scheduler"]
+# The daemon and its programs, built from the workspace's examples (`TestPrograms`).
+programs = ["dep:greybel-daemon-client", "dep:greybel-daemon-server", "dep:serde_json"]
 # Test-world generation, persistence, and inspection.
 world = ["dep:greyhack-world", "dep:greyhack-world-core", "dep:greyhack-world-economy", "dep:greyhack-world-effects", "dep:greyhack-world-libraries", "dep:greyhack-world-traces"]
 # Headless Grey Hack launched by greybel/dotnet/greyhack-test-support.
@@ -45,11 +49,15 @@ duplex-test-support.workspace = true
 greybel-core = { workspace = true, optional = true }
 greybel-documents = { workspace = true, optional = true }
 greybel-documents-fs-provider = { workspace = true, optional = true }
-greybel-documents-host-provider = { workspace = true, optional = true }
+greybel-documents-host-provider = { workspace = true, optional = true, features = ["protocol"] }
 greybel-documents-memory-provider = { workspace = true, optional = true }
 greybel-interpreter = { workspace = true, optional = true }
+greybel-runtime = { workspace = true, optional = true, features = ["program"] }
+greybel-daemon-client = { workspace = true, optional = true }
+greybel-daemon-server = { workspace = true, optional = true, features = ["protocol"] }
+futures-util = { workspace = true, optional = true }
 greybel-io = { workspace = true, optional = true }
-greybel-io-web = { workspace = true, optional = true }
+greybel-io-web = { workspace = true, optional = true, features = ["protocol"] }
 greyhack-message-hook-client = { workspace = true, optional = true }
 greyscript-intrinsics = { workspace = true, optional = true }
 greyhack-world = { workspace = true, optional = true }

@@ -79,6 +79,8 @@ pub enum Command {
         #[command(flatten)]
         args: TaskOptions,
     },
+    /// Executes the `generate` and `build` suites: rewrites generated files, then rebuilds what reads them.
+    Generate(TaskOptions),
     /// Executes tasks from arbitrary suites.
     Run {
         #[arg(required = true)]

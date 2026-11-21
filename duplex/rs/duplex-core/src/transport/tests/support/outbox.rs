@@ -134,3 +134,29 @@ pub fn pass(outboxes: &mut OutboxContainer) -> Vec<Vec<u8>> {
 
     batches
 }
+
+/// Returns the frames of `channel` in `batches`, including `Fragment` frames, in relay order.
+pub fn frames_of(batches: &[Vec<u8>], channel: u32) -> Vec<(u8, Vec<u8>)> {
+    let mut frames = Vec::new();
+
+    for batch in batches {
+        for slice in BatchReader::new(batch).expect("the batch reads") {
+            let slice = slice.expect("the slice reads");
+            let SliceKey::NoAlias(route) = slice.key else {
+                continue;
+            };
+
+            if route.channel != channel {
+                continue;
+            }
+
+            let mut reader = FrameReader::new(batch, slice.frames);
+
+            while let Some(raw) = reader.raw().expect("the frames read") {
+                frames.push((raw.kind, batch[raw.payload].to_vec()));
+            }
+        }
+    }
+
+    frames
+}

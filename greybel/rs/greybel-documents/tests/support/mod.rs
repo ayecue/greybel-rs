@@ -8,7 +8,7 @@ use greybel_documents::{
     ResourceResponse, SourceFile, Uri, Workspace,
 };
 use greybel_documents_memory_provider::MemoryProvider;
-use greybel_test_support::documents::CallRecorder;
+use greybel_test_support::editor::documents::CallRecorder;
 
 pub fn uri(path: &str) -> Uri {
     MemoryProvider::uri(path)

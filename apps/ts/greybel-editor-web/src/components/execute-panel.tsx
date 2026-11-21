@@ -6,7 +6,7 @@ import { MANIFEST_PATH } from '../project/content.js';
 import { DEFAULT_SEED } from '../project/manifest.js';
 import type { ProjectSettings } from '../project/settings.js';
 import { ProgramTerminal } from '../runtime/program-terminal.js';
-import { WorldWorker } from '../runtime/world.js';
+import { WorldService } from '../runtime/world.js';
 import { DebugPanel } from './debug/panel.js';
 import { useServices } from './services.js';
 import { usePartChanges } from './wasm-status.js';
@@ -23,7 +23,7 @@ export interface ExecutePanelConfiguration {
 }
 
 interface TerminalTable {
-  readonly world: WorldWorker;
+  readonly world: WorldService;
   readonly list: ProgramTerminal[];
   count: number;
 }
@@ -32,10 +32,15 @@ export function ExecutePanel({ editor, project, settings, breakpointChanges, onF
   const containerRef = useRef<HTMLDivElement>(null);
   const terminalsRef = useRef<TerminalTable | undefined>(undefined);
   const [current, setCurrent] = useState<ProgramTerminal>();
+  /**
+   * Whether the terminals' runtimes use the world of greybel.json's seed: not before greybel.json is read, nor while
+   * the world is generated again.
+   */
+  const [isWorldReady, setWorldReady] = useState(false);
   const currentRef = useRef<ProgramTerminal | undefined>(undefined);
   const [, refresh] = useReducer((count: number) => count + 1, 0);
-  const { wasm } = useServices();
-  const isRuntimeReady = wasm.isReady('language server', 'runtime', 'world', 'terminal');
+  const { wasm, daemon } = useServices();
+  const isRuntimeReady = wasm.isReady('language server', 'daemon', 'runtime', 'world', 'terminal');
 
   usePartChanges();
 
@@ -69,6 +74,7 @@ export function ExecutePanel({ editor, project, settings, breakpointChanges, onF
           onStop: (target) => selectTerminal(target)
         },
         wasm,
+        daemon,
         project.paths
       );
     } catch (error) {
@@ -99,16 +105,23 @@ export function ExecutePanel({ editor, project, settings, breakpointChanges, onF
   };
 
   useEffect(() => {
-    terminalsRef.current = { world: new WorldWorker(DEFAULT_SEED, wasm), list: [], count: 0 };
+    terminalsRef.current = { world: new WorldService(DEFAULT_SEED, daemon), list: [], count: 0 };
     addTerminal();
-    void settings.ready.then(() => {
+    void settings.ready.then(async () => {
       const terminals = terminalsRef.current;
       const seed = settings.current?.manifest.run.seed ?? DEFAULT_SEED;
 
-      if (terminals === undefined || terminals.world.seed === seed) return;
-      if (terminals.list.some((terminal) => terminal.state !== 'idle')) return;
-      terminals.world.reset(seed);
-      for (const terminal of terminals.list) terminal.reconnect(terminals.world);
+      try {
+        if (terminals === undefined || terminals.world.seed === seed) return;
+
+        await terminals.world.reset(seed);
+
+        for (const terminal of terminals.list) terminal.reconnect(terminals.world);
+      } catch (error) {
+        onFailure(`The world of seed "${seed}" can't start: ${error instanceof Error ? error.message : String(error)}`);
+      } finally {
+        setWorldReady(true);
+      }
     });
     breakpointChanges.current = (path, lines) => {
       for (const terminal of terminalsRef.current?.list ?? []) {
@@ -135,7 +148,7 @@ export function ExecutePanel({ editor, project, settings, breakpointChanges, onF
       unsubscribeProject();
       breakpointChanges.current = undefined;
       for (const terminal of terminalsRef.current?.list ?? []) terminal.close();
-      terminalsRef.current?.world.close();
+      terminalsRef.current?.world.close().catch(() => undefined);
       terminalsRef.current = undefined;
     };
   }, [editor]);
@@ -203,7 +216,18 @@ export function ExecutePanel({ editor, project, settings, breakpointChanges, onF
       return;
     }
 
-    terminals.world.reset(seed);
+    setWorldReady(false);
+
+    try {
+      await terminals.world.reset(seed);
+    } catch (error) {
+      onFailure(`The world wasn't reset: ${error instanceof Error ? error.message : String(error)}`);
+
+      return;
+    } finally {
+      setWorldReady(true);
+    }
+
     for (const terminal of terminals.list) {
       if (terminal.state !== 'idle') terminal.terminal.printLine('The program was stopped: the world was reset.');
       terminal.reconnect(terminals.world);
@@ -234,7 +258,7 @@ export function ExecutePanel({ editor, project, settings, breakpointChanges, onF
         <button
           type="button"
           class="run"
-          disabled={!current || state !== 'idle' || !isRuntimeReady}
+          disabled={!current || state !== 'idle' || !isRuntimeReady || !isWorldReady}
           title={isRuntimeReady ? undefined : WAIT_TITLE}
           onClick={() => void run(false)}
         >
@@ -243,7 +267,7 @@ export function ExecutePanel({ editor, project, settings, breakpointChanges, onF
         <button
           type="button"
           class="debug"
-          disabled={!current || state !== 'idle' || !isRuntimeReady}
+          disabled={!current || state !== 'idle' || !isRuntimeReady || !isWorldReady}
           title={isRuntimeReady ? undefined : WAIT_TITLE}
           onClick={() => void run(true)}
         >
@@ -323,7 +347,7 @@ export function ExecutePanel({ editor, project, settings, breakpointChanges, onF
         <button
           type="button"
           class="reset-world"
-          disabled={!isRuntimeReady}
+          disabled={!isRuntimeReady || !isWorldReady}
           onClick={() => void resetWorld()}
           title="Generates a new world from run.seed in greybel.json; the programs running in the old one stop"
         >

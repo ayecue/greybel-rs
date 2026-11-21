@@ -12,7 +12,7 @@ use std::time::Duration;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use duplex_core::{FieldAccess, Message, Metadata, Tag, ValueRef};
-use greybel_test_support::game::{port, start_tool};
+use greybel_test_support::game::headless::{port, start_tool};
 use greyhack_message_hook_client::protocol::provider::{HealthCheckRpc, MessageHook};
 use greyhack_message_hook_client::{Client, ClientOptions};
 use serde_json::{Map, Value, json};
