@@ -119,8 +119,8 @@ pub struct Version {
 
 impl Version {
     fn encode(self, bytes: &mut Vec<u8>) {
-        Slice::varuint(bytes, u64::from(self.major));
-        Slice::varuint(bytes, u64::from(self.minor));
+        Slice::write_varuint(bytes, u64::from(self.major));
+        Slice::write_varuint(bytes, u64::from(self.minor));
     }
 }
 
@@ -143,7 +143,7 @@ impl Slice {
     pub fn encode_slices(core: u8, slices: &[(Key, Self)]) -> Vec<u8> {
         let mut bytes = vec![core];
 
-        Self::varuint(&mut bytes, slices.len() as u64);
+        Self::write_varuint(&mut bytes, slices.len() as u64);
         for (index, (key, slice)) in slices.iter().enumerate() {
             match *key {
                 Key::Unaliased => {
@@ -151,16 +151,16 @@ impl Slice {
                     slice.encode_route(&mut bytes);
                 }
                 Key::Announced(alias) => {
-                    Self::varuint(&mut bytes, u64::from(alias * 2 - 1));
+                    Self::write_varuint(&mut bytes, u64::from(alias * 2 - 1));
                     slice.encode_route(&mut bytes);
                 }
-                Key::Aliased(alias) => Self::varuint(&mut bytes, u64::from(alias * 2)),
+                Key::Aliased(alias) => Self::write_varuint(&mut bytes, u64::from(alias * 2)),
             }
 
             let frames = slice.encode_frames();
 
             if index + 1 < slices.len() {
-                Self::varuint(&mut bytes, frames.len() as u64);
+                Self::write_varuint(&mut bytes, frames.len() as u64);
             }
 
             bytes.extend_from_slice(&frames);
@@ -185,7 +185,7 @@ impl Slice {
                 bytes.push(kind | LAST_FRAME);
             } else {
                 bytes.push(kind);
-                Self::varuint(&mut bytes, payload.len() as u64);
+                Self::write_varuint(&mut bytes, payload.len() as u64);
             }
 
             bytes.extend_from_slice(&payload);
@@ -194,7 +194,7 @@ impl Slice {
         bytes
     }
 
-    pub fn varuint(bytes: &mut Vec<u8>, mut value: u64) {
+    pub fn write_varuint(bytes: &mut Vec<u8>, mut value: u64) {
         while value >= u64::from(CONTINUATION) {
             bytes.push((value.to_le_bytes()[0] & PAYLOAD) | CONTINUATION);
             value >>= 7;
@@ -214,12 +214,12 @@ impl AliasTable {
 
     pub fn read_with_keys(&mut self, bytes: &[u8]) -> Vec<(Key, Slice)> {
         let mut reader = Reader { bytes, position: 0 };
-        let core = reader.byte();
-        let count = reader.varuint_length();
+        let core = reader.read_byte();
+        let count = reader.read_varuint_length();
 
         (0..count)
             .map(|index| {
-                let key = reader.varuint_u32();
+                let key = reader.read_varuint_u32();
                 let (key, route) = match key {
                     0 => (Key::Unaliased, reader.route()),
                     key if key % 2 == 1 => {
@@ -243,7 +243,7 @@ impl AliasTable {
                 let length = if index + 1 == count {
                     bytes.len() - reader.position
                 } else {
-                    reader.varuint_length()
+                    reader.read_varuint_length()
                 };
                 let frames = Frame::decode_all(&bytes[reader.position..reader.position + length]);
 
@@ -272,9 +272,9 @@ impl Frame {
         let mut frames = Vec::new();
 
         while reader.position < bytes.len() {
-            let kind = reader.byte();
+            let kind = reader.read_byte();
             let length = if kind & LAST_FRAME == 0 {
-                reader.varuint_length()
+                reader.read_varuint_length()
             } else {
                 bytes.len() - reader.position
             };
@@ -295,90 +295,90 @@ impl Frame {
 
         match kind {
             0 => {
-                let key = reader.varuint_u32();
-                let id = (key & 1 == 1).then(|| reader.varuint_u32());
+                let key = reader.read_varuint_u32();
+                let id = (key & 1 == 1).then(|| reader.read_varuint_u32());
 
                 Self::Message {
                     type_id: key >> 1,
                     id,
-                    body: reader.tail().to_vec(),
+                    body: reader.read_tail().to_vec(),
                 }
             }
             1 => Self::ResponseEnd {
-                id: reader.varuint_u32(),
-                body: reader.tail().to_vec(),
+                id: reader.read_varuint_u32(),
+                body: reader.read_tail().to_vec(),
             },
             2 => Self::Failure {
-                id: reader.varuint_u32(),
-                code: reader.varuint_u32(),
-                body: reader.tail().to_vec(),
+                id: reader.read_varuint_u32(),
+                code: reader.read_varuint_u32(),
+                body: reader.read_tail().to_vec(),
             },
             4 => Self::Listen,
             5 => Self::Open {
-                id: reader.fixed32(),
-                core: reader.version(),
-                protocol: reader.version(),
-                fingerprint: reader.fixed32(),
-                payload: reader.tail().to_vec(),
+                id: reader.read_fixed32(),
+                core: reader.read_version(),
+                protocol: reader.read_version(),
+                fingerprint: reader.read_fixed32(),
+                payload: reader.read_tail().to_vec(),
             },
             6 => {
-                let deprecated = reader.byte() & DEPRECATION != 0;
+                let deprecated = reader.read_byte() & DEPRECATION != 0;
 
                 Self::Ack {
-                    id: reader.fixed32(),
-                    connection: reader.fixed32(),
-                    core: reader.version(),
-                    protocol: reader.version(),
-                    fingerprint: reader.fixed32(),
-                    deprecation: deprecated.then(|| reader.text()),
-                    payload: reader.tail().to_vec(),
+                    id: reader.read_fixed32(),
+                    connection: reader.read_fixed32(),
+                    core: reader.read_version(),
+                    protocol: reader.read_version(),
+                    fingerprint: reader.read_fixed32(),
+                    deprecation: deprecated.then(|| reader.read_text()),
+                    payload: reader.read_tail().to_vec(),
                 }
             }
             7 => Self::Refuse {
-                id: reader.fixed32(),
-                reason: reader.varuint_u32(),
-                core: reader.version(),
-                protocol: reader.version(),
-                majors: (0..reader.varuint())
-                    .map(|_| reader.varuint_u16())
+                id: reader.read_fixed32(),
+                reason: reader.read_varuint_u32(),
+                core: reader.read_version(),
+                protocol: reader.read_version(),
+                majors: (0..reader.write_varuint())
+                    .map(|_| reader.read_varuint_u16())
                     .collect(),
-                payload: reader.tail().to_vec(),
+                payload: reader.read_tail().to_vec(),
             },
             8 => Self::Ping,
             9 => Self::Pong,
             10 => Self::Close {
-                reason: reader.varuint_u32(),
+                reason: reader.read_varuint_u32(),
             },
             3 => Self::Cancel {
-                id: reader.varuint_u32(),
+                id: reader.read_varuint_u32(),
             },
             11 => Self::ResponseStart {
-                id: reader.varuint_u32(),
-                body: reader.tail().to_vec(),
+                id: reader.read_varuint_u32(),
+                body: reader.read_tail().to_vec(),
             },
             12 => Self::ResponseItem {
-                id: reader.varuint_u32(),
-                body: reader.tail().to_vec(),
+                id: reader.read_varuint_u32(),
+                body: reader.read_tail().to_vec(),
             },
             13 => Self::ResponseCredit {
-                id: reader.varuint_u32(),
-                count: reader.varuint_u32(),
+                id: reader.read_varuint_u32(),
+                count: reader.read_varuint_u32(),
             },
             14 => Self::MessageItem {
-                id: reader.varuint_u32(),
-                body: reader.tail().to_vec(),
+                id: reader.read_varuint_u32(),
+                body: reader.read_tail().to_vec(),
             },
             15 => Self::MessageEnd {
-                id: reader.varuint_u32(),
-                body: reader.tail().to_vec(),
+                id: reader.read_varuint_u32(),
+                body: reader.read_tail().to_vec(),
             },
             16 => Self::MessageCredit {
-                id: reader.varuint_u32(),
-                count: reader.varuint_u32(),
+                id: reader.read_varuint_u32(),
+                count: reader.read_varuint_u32(),
             },
             17 => Self::Fragment {
-                ends: reader.byte() == 1,
-                bytes: reader.tail().to_vec(),
+                ends: reader.read_byte() == 1,
+                bytes: reader.read_tail().to_vec(),
             },
             _ => Self::Unknown {
                 kind,
@@ -392,7 +392,7 @@ impl Frame {
         let (kind, payload) = self.encode();
         let mut bytes = vec![kind];
 
-        Slice::varuint(&mut bytes, payload.len() as u64);
+        Slice::write_varuint(&mut bytes, payload.len() as u64);
         bytes.extend_from_slice(&payload);
 
         bytes
@@ -404,9 +404,9 @@ impl Frame {
             Self::Message { type_id, id, body } => {
                 let key = (type_id << 1) | u32::from(id.is_some());
 
-                Slice::varuint(&mut payload, u64::from(key));
+                Slice::write_varuint(&mut payload, u64::from(key));
                 if let Some(id) = id {
-                    Slice::varuint(&mut payload, u64::from(*id));
+                    Slice::write_varuint(&mut payload, u64::from(*id));
                 }
 
                 payload.extend_from_slice(body);
@@ -415,14 +415,14 @@ impl Frame {
             }
             Self::ResponseEnd { id, body } => Self::with_body(&mut payload, *id, body, 1),
             Self::Failure { id, code, body } => {
-                Slice::varuint(&mut payload, u64::from(*id));
-                Slice::varuint(&mut payload, u64::from(*code));
+                Slice::write_varuint(&mut payload, u64::from(*id));
+                Slice::write_varuint(&mut payload, u64::from(*code));
                 payload.extend_from_slice(body);
 
                 2
             }
             Self::Cancel { id } => {
-                Slice::varuint(&mut payload, u64::from(*id));
+                Slice::write_varuint(&mut payload, u64::from(*id));
 
                 3
             }
@@ -468,7 +468,7 @@ impl Frame {
                 protocol.encode(&mut payload);
                 payload.extend_from_slice(&fingerprint.to_le_bytes());
                 if let Some(note) = deprecation {
-                    Slice::varuint(&mut payload, note.len() as u64);
+                    Slice::write_varuint(&mut payload, note.len() as u64);
                     payload.extend_from_slice(note.as_bytes());
                 }
 
@@ -485,12 +485,12 @@ impl Frame {
                 payload: declared_payload,
             } => {
                 payload.extend_from_slice(&id.to_le_bytes());
-                Slice::varuint(&mut payload, u64::from(*reason));
+                Slice::write_varuint(&mut payload, u64::from(*reason));
                 core.encode(&mut payload);
                 protocol.encode(&mut payload);
-                Slice::varuint(&mut payload, majors.len() as u64);
+                Slice::write_varuint(&mut payload, majors.len() as u64);
                 for major in majors {
-                    Slice::varuint(&mut payload, u64::from(*major));
+                    Slice::write_varuint(&mut payload, u64::from(*major));
                 }
 
                 payload.extend_from_slice(declared_payload);
@@ -500,7 +500,7 @@ impl Frame {
             Self::Ping => 8,
             Self::Pong => 9,
             Self::Close { reason } => {
-                Slice::varuint(&mut payload, u64::from(*reason));
+                Slice::write_varuint(&mut payload, u64::from(*reason));
 
                 10
             }
@@ -524,15 +524,15 @@ impl Frame {
     }
 
     fn with_body(payload: &mut Vec<u8>, id: u32, body: &[u8], kind: u8) -> u8 {
-        Slice::varuint(payload, u64::from(id));
+        Slice::write_varuint(payload, u64::from(id));
         payload.extend_from_slice(body);
 
         kind
     }
 
     fn with_count(payload: &mut Vec<u8>, id: u32, count: u32, kind: u8) -> u8 {
-        Slice::varuint(payload, u64::from(id));
-        Slice::varuint(payload, u64::from(count));
+        Slice::write_varuint(payload, u64::from(id));
+        Slice::write_varuint(payload, u64::from(count));
 
         kind
     }
@@ -544,7 +544,7 @@ struct Reader<'a> {
 }
 
 impl Reader<'_> {
-    fn byte(&mut self) -> u8 {
+    fn read_byte(&mut self) -> u8 {
         let byte = self.bytes[self.position];
 
         self.position += 1;
@@ -552,12 +552,12 @@ impl Reader<'_> {
         byte
     }
 
-    fn varuint(&mut self) -> u64 {
+    fn write_varuint(&mut self) -> u64 {
         let mut value = 0;
         let mut shift = 0;
 
         loop {
-            let byte = self.byte();
+            let byte = self.read_byte();
 
             value |= u64::from(byte & PAYLOAD) << shift;
             if byte & CONTINUATION == 0 {
@@ -568,19 +568,19 @@ impl Reader<'_> {
         }
     }
 
-    fn varuint_u32(&mut self) -> u32 {
-        u32::try_from(self.varuint()).expect("the varuint fits 32 bits")
+    fn read_varuint_u32(&mut self) -> u32 {
+        u32::try_from(self.write_varuint()).expect("the varuint fits 32 bits")
     }
 
-    fn varuint_u16(&mut self) -> u16 {
-        u16::try_from(self.varuint()).expect("the varuint fits 16 bits")
+    fn read_varuint_u16(&mut self) -> u16 {
+        u16::try_from(self.write_varuint()).expect("the varuint fits 16 bits")
     }
 
-    fn varuint_length(&mut self) -> usize {
-        usize::try_from(self.varuint()).expect("the length fits the address space")
+    fn read_varuint_length(&mut self) -> usize {
+        usize::try_from(self.write_varuint()).expect("the length fits the address space")
     }
 
-    fn fixed32(&mut self) -> u32 {
+    fn read_fixed32(&mut self) -> u32 {
         let bytes = self.bytes[self.position..self.position + 4]
             .try_into()
             .expect("four bytes");
@@ -592,24 +592,24 @@ impl Reader<'_> {
 
     fn route(&mut self) -> (u8, u32, u32) {
         let start = self.position;
-        let from = self.byte();
-        let channel = self.fixed32();
-        let connection = self.fixed32();
+        let from = self.read_byte();
+        let channel = self.read_fixed32();
+        let connection = self.read_fixed32();
 
         debug_assert_eq!(self.position - start, ROUTE_BYTES);
 
         (from, channel, connection)
     }
 
-    fn version(&mut self) -> Version {
+    fn read_version(&mut self) -> Version {
         Version {
-            major: self.varuint_u16(),
-            minor: self.varuint_u16(),
+            major: self.read_varuint_u16(),
+            minor: self.read_varuint_u16(),
         }
     }
 
-    fn text(&mut self) -> String {
-        let length = self.varuint_length();
+    fn read_text(&mut self) -> String {
+        let length = self.read_varuint_length();
         let text = &self.bytes[self.position..self.position + length];
 
         self.position += length;
@@ -617,7 +617,7 @@ impl Reader<'_> {
         String::from_utf8(text.to_vec()).expect("UTF-8")
     }
 
-    fn tail(&mut self) -> &[u8] {
+    fn read_tail(&mut self) -> &[u8] {
         let tail = &self.bytes[self.position..];
 
         self.position = self.bytes.len();

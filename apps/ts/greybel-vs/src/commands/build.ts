@@ -1,4 +1,5 @@
 import vscode, { Uri } from 'vscode';
+import { URI } from 'vscode-uri';
 
 import { BuildFailureReporter } from '../builder/error-message';
 import type { BuilderTaskRunner } from '../builder/task-runner';
@@ -44,11 +45,10 @@ export class BuildCommand extends Feature {
       const project = await this.#projects.read(target);
       const picker = new IngameDirectoryPicker(config);
       const ingameDirectory = (await picker.get(project.manifest.build.ingameDirectory)).path;
-      const message = project.createBuild(
-        [target],
+      const message = project.createBuild([URI.from(target)], {
         ingameDirectory,
-        deploy ? config.get('createIngame.port') : undefined
-      );
+        deployPort: deploy ? config.get('createIngame.port') : undefined
+      });
       const name = vscode.workspace.asRelativePath(target);
       const result = await this.#jobs.run(
         {
@@ -60,7 +60,7 @@ export class BuildCommand extends Feature {
         },
         (control) => this.#tasks.build(message, control)
       );
-      const output = project.getOutput(target);
+      const output = Uri.from(project.getOutputFolder());
 
       try {
         await vscode.workspace.fs.delete(output, { recursive: true });
@@ -90,9 +90,9 @@ export class BuildCommand extends Feature {
       return;
     }
 
-    const [entry] = (await this.#projects.read(sourceUri)).getEntries(sourceUri);
+    const [entry] = (await this.#projects.read(sourceUri)).getEntries();
 
-    await this.#build(entry ?? sourceUri);
+    await this.#build(entry === undefined ? sourceUri : Uri.from(entry));
   }
 
   /** Returns whether changing `uri` should rebuild the project entry: it must be a source file outside the build output. */
@@ -106,7 +106,7 @@ export class BuildCommand extends Feature {
     return (
       project.manifest.entries.length > 0 &&
       project.manifest.extensions.some((extension) => uri.path.endsWith(`.${extension}`)) &&
-      !uri.path.startsWith(`${project.getOutput(uri).path}/`)
+      !uri.path.startsWith(`${project.getOutputFolder().path}/`)
     );
   }
 

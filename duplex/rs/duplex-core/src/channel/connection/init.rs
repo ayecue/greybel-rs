@@ -3,7 +3,6 @@ use super::{
     ConnectionActive, ConnectionContext, ConnectionFailure, ConnectionHandler, ConnectionState,
     Effect, NegotiatedOpen, Side, VersionRefusal,
 };
-use crate::binary::{BinaryDecode, BinaryEncode};
 use crate::connection_id::ConnectionId;
 use crate::definition::{CORE, ErrorCode};
 use crate::error::Error;
@@ -44,7 +43,7 @@ impl ConnectionInit {
             protocol: version,
             fingerprint: context
                 .versions
-                .fingerprint(version.minor)
+                .find_fingerprint(version.minor)
                 .unwrap_or_default(),
             payload: open_payload.clone(),
         };
@@ -64,9 +63,9 @@ impl ConnectionInit {
         let versions = context.versions;
         let agrees = session.core.is_within(CORE)
             && session.protocol.is_within(versions.version)
-            && versions.fingerprint(session.protocol.minor) == Some(fingerprint);
+            && versions.find_fingerprint(session.protocol.minor) == Some(fingerprint);
         let ack = if agrees {
-            Pr::Ack::from_bytes(payload).map_err(|_| ErrorCode::MalformedMessage)
+            (context.handshake.decode_ack)(payload).map_err(|_| ErrorCode::MalformedMessage)
         } else {
             Err(ErrorCode::VersionMismatch)
         };
@@ -186,7 +185,7 @@ impl<Pr: Protocol> ConnectionHandler<Pr> for ConnectionInit {
                 payload,
             } if id == self.id => {
                 let refusal = if reason == ErrorCode::Denial {
-                    Pr::Refusal::from_bytes(&payload).ok()
+                    (context.handshake.decode_refusal)(&payload).ok()
                 } else {
                     None
                 };
@@ -237,10 +236,9 @@ impl<Pr: Protocol> ConnectionHandler<Pr> for ConnectionInit {
             return self.into();
         };
         let payload = match outcome {
-            Ok(ack) => ack
-                .to_bytes()
+            Ok(ack) => (context.handshake.encode_ack)(&ack)
                 .map_err(|_| (ErrorCode::MalformedMessage, Vec::new())),
-            Err(Ok(refusal)) => match refusal.to_bytes() {
+            Err(Ok(refusal)) => match (context.handshake.encode_refusal)(&refusal) {
                 Ok(payload) => Err((ErrorCode::Denial, payload)),
                 Err(_) => Err((ErrorCode::MalformedMessage, Vec::new())),
             },
@@ -254,7 +252,7 @@ impl<Pr: Protocol> ConnectionHandler<Pr> for ConnectionInit {
                 return self.into();
             }
         };
-        let connection = ConnectionContext::<Pr>::connection_id(random);
+        let connection = ConnectionContext::<Pr>::create_connection_id(random);
         let ack = Control::Ack {
             id,
             connection,

@@ -71,7 +71,7 @@ impl Driver for Recorder {
         "memory"
     }
 
-    fn send(&self, batch: duplex_core::OutboundBatch) {
+    fn send(&self, batch: typecast_stream::OutboundRecord) {
         self.0.sent.borrow_mut().push(batch.into_vec());
     }
 
@@ -287,7 +287,7 @@ impl Build<'_> {
                 .as_array()
                 .ok_or("no identities")?
                 .iter()
-                .map(|identity| Self::key(identity).map(Security::public_key))
+                .map(|identity| Self::key(identity).map(Security::derive_public_key))
                 .collect::<Result<_>>()?;
 
             security = security.with_pinned_keys(keys);

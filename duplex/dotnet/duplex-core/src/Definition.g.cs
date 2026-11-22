@@ -24,23 +24,23 @@ public enum Role : uint
 /// </summary>
 public static class RoleCodec
 {
-    public static readonly global::Duplex.EnumType EnumType = new global::Duplex.EnumType(
+    public static readonly global::Typedef.Core.Tags.EnumType EnumType = new global::Typedef.Core.Tags.EnumType(
         "Role",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.MemberType[] { new global::Duplex.MemberType("Client", 0u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Provider", 1u, global::System.Array.Empty<global::Duplex.Tag>()) });
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.MemberType[] { new global::Typedef.Core.Tags.MemberType("Client", 0u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Provider", 1u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()) });
 
-    public static void Write(global::Duplex.DuplexWriter writer, Role value)
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Role value)
     {
         writer.WriteU32((uint)value);
     }
 
-    public static Role Read(global::Duplex.DuplexReader reader)
+    public static Role Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var value = reader.ReadU32();
         switch (value)
         {
             case 0: case 1: return (Role)value;
-            default: throw new global::Duplex.MalformedException($"no member {value} of `Role`");
+            default: throw new global::Typecast.Binary.Errors.DecodeException($"no member {value} of `Role`");
         }
     }
 }
@@ -50,10 +50,10 @@ public static class RoleCodec
 /// </summary>
 public sealed class BatchHeader
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "BatchHeader",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("core", typeof(byte), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((BatchHeader)holder).Core), new global::Duplex.FieldType("slices", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((BatchHeader)holder).Slices) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("core", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((BatchHeader)holder).Core), new global::Typedef.Core.Tags.FieldType("slices", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((BatchHeader)holder).Slices) },
         values => new BatchHeader((byte)values[0]!, (uint)values[1]!));
 
     public BatchHeader(byte core, uint slices)
@@ -72,13 +72,13 @@ public sealed class BatchHeader
     /// </summary>
     public uint Slices { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU8(this.Core);
         writer.WriteU32(this.Slices);
     }
 
-    public static BatchHeader Read(global::Duplex.DuplexReader reader)
+    public static BatchHeader Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte fieldCore = reader.ReadU8();
         uint fieldSlices = reader.ReadU32();
@@ -91,10 +91,10 @@ public sealed class BatchHeader
 /// </summary>
 public sealed class Route
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "Route",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("from", typeof(Role), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Route)holder).From), new global::Duplex.FieldType("channel", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Route)holder).Channel), new global::Duplex.FieldType("connection", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Route)holder).Connection) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("from", typeof(Role), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Route)holder).From), new global::Typedef.Core.Tags.FieldType("channel", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Route)holder).Channel), new global::Typedef.Core.Tags.FieldType("connection", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Route)holder).Connection) },
         values => new Route((Role)values[0]!, (uint)values[1]!, (uint)values[2]!));
 
     public Route(Role from, uint channel, uint connection)
@@ -119,14 +119,14 @@ public sealed class Route
     /// </summary>
     public uint Connection { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         RoleCodec.Write(writer, this.From);
         writer.WriteFixed32(this.Channel);
         writer.WriteFixed32(this.Connection);
     }
 
-    public static Route Read(global::Duplex.DuplexReader reader)
+    public static Route Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         Role fieldFrom = RoleCodec.Read(reader);
         uint fieldChannel = reader.ReadFixed32();
@@ -223,23 +223,23 @@ public enum FrameKind : uint
 /// </summary>
 public static class FrameKindCodec
 {
-    public static readonly global::Duplex.EnumType EnumType = new global::Duplex.EnumType(
+    public static readonly global::Typedef.Core.Tags.EnumType EnumType = new global::Typedef.Core.Tags.EnumType(
         "FrameKind",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.MemberType[] { new global::Duplex.MemberType("Message", 0u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("ResponseEnd", 1u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Failure", 2u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Cancel", 3u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Listen", 4u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Open", 5u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Ack", 6u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Refuse", 7u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Ping", 8u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Pong", 9u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Close", 10u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("ResponseStart", 11u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("ResponseItem", 12u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("ResponseCredit", 13u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("MessageItem", 14u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("MessageEnd", 15u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("MessageCredit", 16u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Fragment", 17u, global::System.Array.Empty<global::Duplex.Tag>()) });
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.MemberType[] { new global::Typedef.Core.Tags.MemberType("Message", 0u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("ResponseEnd", 1u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Failure", 2u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Cancel", 3u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Listen", 4u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Open", 5u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Ack", 6u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Refuse", 7u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Ping", 8u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Pong", 9u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Close", 10u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("ResponseStart", 11u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("ResponseItem", 12u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("ResponseCredit", 13u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("MessageItem", 14u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("MessageEnd", 15u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("MessageCredit", 16u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Fragment", 17u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()) });
 
-    public static void Write(global::Duplex.DuplexWriter writer, FrameKind value)
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, FrameKind value)
     {
         writer.WriteU32((uint)value);
     }
 
-    public static FrameKind Read(global::Duplex.DuplexReader reader)
+    public static FrameKind Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var value = reader.ReadU32();
         switch (value)
         {
             case 0: case 1: case 2: case 3: case 4: case 5: case 6: case 7: case 8: case 9: case 10: case 11: case 12: case 13: case 14: case 15: case 16: case 17: return (FrameKind)value;
-            default: throw new global::Duplex.MalformedException($"no member {value} of `FrameKind`");
+            default: throw new global::Typecast.Binary.Errors.DecodeException($"no member {value} of `FrameKind`");
         }
     }
 }
@@ -249,10 +249,10 @@ public static class FrameKindCodec
 /// </summary>
 public sealed class Version
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "Version",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("major", typeof(ushort), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Version)holder).Major), new global::Duplex.FieldType("minor", typeof(ushort), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Version)holder).Minor) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("major", typeof(ushort), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Version)holder).Major), new global::Typedef.Core.Tags.FieldType("minor", typeof(ushort), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Version)holder).Minor) },
         values => new Version((ushort)values[0]!, (ushort)values[1]!));
 
     public Version(ushort major, ushort minor)
@@ -271,13 +271,13 @@ public sealed class Version
     /// </summary>
     public ushort Minor { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU16(this.Major);
         writer.WriteU16(this.Minor);
     }
 
-    public static Version Read(global::Duplex.DuplexReader reader)
+    public static Version Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         ushort fieldMajor = reader.ReadU16();
         ushort fieldMinor = reader.ReadU16();
@@ -290,10 +290,10 @@ public sealed class Version
 /// </summary>
 public sealed class Open
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "Open",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("id", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Open)holder).Id), new global::Duplex.FieldType("core", typeof(Version), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Open)holder).Core), new global::Duplex.FieldType("protocol", typeof(Version), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Open)holder).Protocol), new global::Duplex.FieldType("fingerprint", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Open)holder).Fingerprint) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("id", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Open)holder).Id), new global::Typedef.Core.Tags.FieldType("core", typeof(Version), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Open)holder).Core), new global::Typedef.Core.Tags.FieldType("protocol", typeof(Version), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Open)holder).Protocol), new global::Typedef.Core.Tags.FieldType("fingerprint", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Open)holder).Fingerprint) },
         values => new Open((uint)values[0]!, (Version)values[1]!, (Version)values[2]!, (uint)values[3]!));
 
     public Open(uint id, Version core, Version protocol, uint fingerprint)
@@ -324,7 +324,7 @@ public sealed class Open
     /// </summary>
     public uint Fingerprint { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteFixed32(this.Id);
         this.Core.Write(writer);
@@ -332,7 +332,7 @@ public sealed class Open
         writer.WriteFixed32(this.Fingerprint);
     }
 
-    public static Open Read(global::Duplex.DuplexReader reader)
+    public static Open Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldId = reader.ReadFixed32();
         Version fieldCore = Version.Read(reader);
@@ -347,10 +347,10 @@ public sealed class Open
 /// </summary>
 public sealed class Ack
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "Ack",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("id", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Ack)holder).Id), new global::Duplex.FieldType("connection", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Ack)holder).Connection), new global::Duplex.FieldType("core", typeof(Version), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Ack)holder).Core), new global::Duplex.FieldType("protocol", typeof(Version), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Ack)holder).Protocol), new global::Duplex.FieldType("fingerprint", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Ack)holder).Fingerprint), new global::Duplex.FieldType("deprecation", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Ack)holder).Deprecation) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("id", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Ack)holder).Id), new global::Typedef.Core.Tags.FieldType("connection", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Ack)holder).Connection), new global::Typedef.Core.Tags.FieldType("core", typeof(Version), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Ack)holder).Core), new global::Typedef.Core.Tags.FieldType("protocol", typeof(Version), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Ack)holder).Protocol), new global::Typedef.Core.Tags.FieldType("fingerprint", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Ack)holder).Fingerprint), new global::Typedef.Core.Tags.FieldType("deprecation", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Ack)holder).Deprecation) },
         values => new Ack((uint)values[0]!, (uint)values[1]!, (Version)values[2]!, (Version)values[3]!, (uint)values[4]!, (string?)values[5]));
 
     public Ack(uint id, uint connection, Version core, Version protocol, uint fingerprint, string? deprecation)
@@ -393,7 +393,7 @@ public sealed class Ack
     /// </summary>
     public string? Deprecation { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.Deprecation != null ? 1 : 0)));
         writer.WriteFixed32(this.Id);
@@ -407,7 +407,7 @@ public sealed class Ack
         }
     }
 
-    public static Ack Read(global::Duplex.DuplexReader reader)
+    public static Ack Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         uint fieldId = reader.ReadFixed32();
@@ -430,10 +430,10 @@ public sealed class Ack
 /// </summary>
 public sealed class Refuse
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "Refuse",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("id", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Refuse)holder).Id), new global::Duplex.FieldType("reason", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Refuse)holder).Reason), new global::Duplex.FieldType("core", typeof(Version), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Refuse)holder).Core), new global::Duplex.FieldType("protocol", typeof(Version), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Refuse)holder).Protocol), new global::Duplex.FieldType("majors", typeof(global::System.Collections.Generic.IReadOnlyList<ushort>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Refuse)holder).Majors) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("id", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Refuse)holder).Id), new global::Typedef.Core.Tags.FieldType("reason", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Refuse)holder).Reason), new global::Typedef.Core.Tags.FieldType("core", typeof(Version), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Refuse)holder).Core), new global::Typedef.Core.Tags.FieldType("protocol", typeof(Version), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Refuse)holder).Protocol), new global::Typedef.Core.Tags.FieldType("majors", typeof(global::System.Collections.Generic.IReadOnlyList<ushort>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Refuse)holder).Majors) },
         values => new Refuse((uint)values[0]!, (uint)values[1]!, (Version)values[2]!, (Version)values[3]!, (global::System.Collections.Generic.IReadOnlyList<ushort>)values[4]!));
 
     public Refuse(uint id, uint reason, Version core, Version protocol, global::System.Collections.Generic.IReadOnlyList<ushort> majors)
@@ -470,7 +470,7 @@ public sealed class Refuse
     /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<ushort> Majors { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteFixed32(this.Id);
         writer.WriteU32(this.Reason);
@@ -484,7 +484,7 @@ public sealed class Refuse
         }
     }
 
-    public static Refuse Read(global::Duplex.DuplexReader reader)
+    public static Refuse Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldId = reader.ReadFixed32();
         uint fieldReason = reader.ReadU32();
@@ -506,10 +506,10 @@ public sealed class Refuse
 /// </summary>
 public sealed class Close
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "Close",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("reason", typeof(ErrorCode), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Close)holder).Reason) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("reason", typeof(ErrorCode), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Close)holder).Reason) },
         values => new Close((ErrorCode)values[0]!));
 
     public Close(ErrorCode reason)
@@ -519,12 +519,12 @@ public sealed class Close
 
     public ErrorCode Reason { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         ErrorCodeCodec.Write(writer, this.Reason);
     }
 
-    public static Close Read(global::Duplex.DuplexReader reader)
+    public static Close Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         ErrorCode fieldReason = ErrorCodeCodec.Read(reader);
         return new Close(fieldReason);
@@ -610,23 +610,23 @@ public enum ErrorCode : uint
 /// </summary>
 public static class ErrorCodeCodec
 {
-    public static readonly global::Duplex.EnumType EnumType = new global::Duplex.EnumType(
+    public static readonly global::Typedef.Core.Tags.EnumType EnumType = new global::Typedef.Core.Tags.EnumType(
         "ErrorCode",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.MemberType[] { new global::Duplex.MemberType("ClosedChannel", 1u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Timeout", 2u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("VersionMismatch", 3u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Busy", 4u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("ConnectionLoss", 5u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Panic", 6u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("UnhandledMessage", 7u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("DroppedMessage", 8u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("HandlerFailure", 9u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("MalformedMessage", 10u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("UnsupportedVersion", 11u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Denial", 12u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Cancellation", 13u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Insecure", 14u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Overload", 15u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Invalid", 16u, global::System.Array.Empty<global::Duplex.Tag>()) });
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.MemberType[] { new global::Typedef.Core.Tags.MemberType("ClosedChannel", 1u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Timeout", 2u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("VersionMismatch", 3u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Busy", 4u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("ConnectionLoss", 5u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Panic", 6u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("UnhandledMessage", 7u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("DroppedMessage", 8u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("HandlerFailure", 9u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("MalformedMessage", 10u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("UnsupportedVersion", 11u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Denial", 12u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Cancellation", 13u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Insecure", 14u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Overload", 15u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Invalid", 16u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()) });
 
-    public static void Write(global::Duplex.DuplexWriter writer, ErrorCode value)
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, ErrorCode value)
     {
         writer.WriteU32((uint)value);
     }
 
-    public static ErrorCode Read(global::Duplex.DuplexReader reader)
+    public static ErrorCode Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var value = reader.ReadU32();
         switch (value)
         {
             case 1: case 2: case 3: case 4: case 5: case 6: case 7: case 8: case 9: case 10: case 11: case 12: case 13: case 14: case 15: case 16: return (ErrorCode)value;
-            default: throw new global::Duplex.MalformedException($"no member {value} of `ErrorCode`");
+            default: throw new global::Typecast.Binary.Errors.DecodeException($"no member {value} of `ErrorCode`");
         }
     }
 }
@@ -636,10 +636,10 @@ public static class ErrorCodeCodec
 /// </summary>
 public sealed class Violation
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "Violation",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("path", typeof(global::System.Collections.Generic.IReadOnlyList<uint>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Violation)holder).Path), new global::Duplex.FieldType("requirement", typeof(Requirement), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Violation)holder).Requirement) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("path", typeof(global::System.Collections.Generic.IReadOnlyList<uint>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Violation)holder).Path), new global::Typedef.Core.Tags.FieldType("requirement", typeof(Requirement), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Violation)holder).Requirement) },
         values => new Violation((global::System.Collections.Generic.IReadOnlyList<uint>)values[0]!, (Requirement)values[1]!));
 
     public Violation(global::System.Collections.Generic.IReadOnlyList<uint> path, Requirement requirement)
@@ -659,7 +659,7 @@ public sealed class Violation
     /// </summary>
     public Requirement Requirement { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         var items0 = this.Path;
         writer.WriteLength(items0.Count);
@@ -670,7 +670,7 @@ public sealed class Violation
         RequirementCodec.Write(writer, this.Requirement);
     }
 
-    public static Violation Read(global::Duplex.DuplexReader reader)
+    public static Violation Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var value0 = new global::System.Collections.Generic.List<uint>();
         var count1 = reader.ReadLength();
@@ -720,23 +720,23 @@ public enum Requirement : uint
 /// </summary>
 public static class RequirementCodec
 {
-    public static readonly global::Duplex.EnumType EnumType = new global::Duplex.EnumType(
+    public static readonly global::Typedef.Core.Tags.EnumType EnumType = new global::Typedef.Core.Tags.EnumType(
         "Requirement",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.MemberType[] { new global::Duplex.MemberType("MinLength", 1u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("MaxLength", 2u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Minimum", 3u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Maximum", 4u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Pattern", 5u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Limit", 6u, global::System.Array.Empty<global::Duplex.Tag>()) });
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.MemberType[] { new global::Typedef.Core.Tags.MemberType("MinLength", 1u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("MaxLength", 2u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Minimum", 3u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Maximum", 4u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Pattern", 5u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Limit", 6u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()) });
 
-    public static void Write(global::Duplex.DuplexWriter writer, Requirement value)
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Requirement value)
     {
         writer.WriteU32((uint)value);
     }
 
-    public static Requirement Read(global::Duplex.DuplexReader reader)
+    public static Requirement Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var value = reader.ReadU32();
         switch (value)
         {
             case 1: case 2: case 3: case 4: case 5: case 6: return (Requirement)value;
-            default: throw new global::Duplex.MalformedException($"no member {value} of `Requirement`");
+            default: throw new global::Typecast.Binary.Errors.DecodeException($"no member {value} of `Requirement`");
         }
     }
 }

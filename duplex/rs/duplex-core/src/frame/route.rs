@@ -1,4 +1,7 @@
-use crate::binary::{BinaryDecode, BinaryEncode, BinaryReader, BinaryWriter, Fixed32};
+use typecast_binary::{BinaryReader, BinaryWriter};
+use typecast_core::{Decode, Encode};
+use typedef_core::Fixed32;
+
 use crate::connection_id::ConnectionId;
 use crate::definition::{self, Role};
 use crate::error::Error;
@@ -19,11 +22,13 @@ impl Route {
             channel: Fixed32(self.channel),
             connection: Fixed32(ConnectionId::to_u32(self.connection)),
         }
-        .write(writer)
+        .encode(writer)?;
+
+        Ok(())
     }
 
     pub(crate) fn read(reader: &mut BinaryReader<'_>) -> Result<Self, Error> {
-        let route = definition::Route::read(reader)?;
+        let route = definition::Route::decode(reader)?;
 
         Ok(Self {
             from: route.from,
@@ -44,17 +49,17 @@ impl SliceKey {
     pub(crate) fn write(self, writer: &mut BinaryWriter) -> Result<(), Error> {
         match self {
             Self::NoAlias(route) => {
-                writer.u32(NO_ALIAS);
+                writer.write_u32(NO_ALIAS);
 
                 route.write(writer)
             }
             Self::Announcement(alias, route) => {
-                writer.u32(alias * 2 - 1);
+                writer.write_u32(alias * 2 - 1);
 
                 route.write(writer)
             }
             Self::Alias(alias) => {
-                writer.u32(alias * 2);
+                writer.write_u32(alias * 2);
 
                 Ok(())
             }
@@ -62,7 +67,7 @@ impl SliceKey {
     }
 
     pub(crate) fn read(reader: &mut BinaryReader<'_>) -> Result<Self, Error> {
-        Ok(match reader.u32()? {
+        Ok(match reader.read_u32()? {
             NO_ALIAS => Self::NoAlias(Route::read(reader)?),
             key if key % 2 == 1 => Self::Announcement(key.div_ceil(2), Route::read(reader)?),
             key => Self::Alias(key / 2),

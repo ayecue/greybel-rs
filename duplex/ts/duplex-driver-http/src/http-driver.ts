@@ -1,4 +1,5 @@
-import { BatchStream, Capabilities, Driver, type Receiver } from 'duplex-core';
+import { Capabilities, Driver, type Receiver } from 'duplex-core';
+import { LengthEnvelope } from 'typecast-binary';
 
 import { BATCHES_CONTENT_TYPE, NO_CONTENT, RECEIVED_HEADER, TRANSPORT_HEADER } from './const.js';
 import { downstreamReaderFactories, type DownstreamReader } from './downstream/index.js';
@@ -48,7 +49,7 @@ export class HttpDriver extends Driver {
   }
 
   send(batch: Uint8Array): void {
-    this.#queue.push(BatchStream.getLengthPrefix(batch), batch);
+    this.#queue.push(LengthEnvelope.instance.createHeader(batch.byteLength), batch);
     if (this.#postScheduled) return;
     this.#postScheduled = true;
     queueMicrotask(this.#startPost);
@@ -73,7 +74,7 @@ export class HttpDriver extends Driver {
         await this.#fetchWith(controller, this.#url, init, async (response) => {
           ServerError.ensureOk(response);
           if (this.#transportId === undefined)
-            this.#onOpen(controller, ServerError.transportIdOf(response, TRANSPORT_HEADER));
+            this.#onOpen(controller, ServerError.readTransportId(response, TRANSPORT_HEADER));
           if (response.status === NO_CONTENT) return;
           RecordReader.read(new Uint8Array(await response.arrayBuffer()), this.#onBatch);
         });

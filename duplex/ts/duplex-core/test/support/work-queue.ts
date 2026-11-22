@@ -21,7 +21,7 @@ export class CycleDriver extends Driver {
     this.later.push(task);
   }
 
-  override now(): number {
+  override getTime(): number {
     return 0;
   }
 

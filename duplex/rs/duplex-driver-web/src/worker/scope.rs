@@ -3,7 +3,10 @@ use std::future::Future;
 use std::panic;
 use std::rc::Rc;
 
-use duplex_core::{Channel, ChannelOptions, ErrorCode, Peer, Protocol, Transport, WeakTransport};
+use duplex_core::{
+    Channel, ChannelOptions, ErrorCode, Peer, Protocol, ProtocolCodec, Transport, WeakTransport,
+};
+use typecast_binary::Binary;
 use wasm_bindgen::JsCast;
 
 use super::accept::Accept;
@@ -79,7 +82,10 @@ impl WorkerScope {
     ///
     /// Panics if this scope already has a `P` channel.
     #[must_use]
-    pub fn channel<P: Peer<OpenPayload = ()>>(&self) -> Channel<P, PostMessage> {
+    pub fn channel<P: Peer<OpenPayload = ()>>(&self) -> Channel<P, PostMessage>
+    where
+        P::Protocol: ProtocolCodec<Binary>,
+    {
         self.channel_with_options(ChannelOptions::default())
     }
 
@@ -90,7 +96,10 @@ impl WorkerScope {
     pub fn channel_with_options<P: Peer<OpenPayload = ()>>(
         &self,
         options: ChannelOptions,
-    ) -> Channel<P, PostMessage> {
+    ) -> Channel<P, PostMessage>
+    where
+        P::Protocol: ProtocolCodec<Binary>,
+    {
         Channel::new(self.transport_of::<P::Protocol>(), options)
     }
 

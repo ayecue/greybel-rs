@@ -1,0 +1,15 @@
+//! C# declarations of typedef types: sealed classes for structs and union variants, enums with a static class of
+//! their metadata, and constants, with their properties, defaults and `typedef-core` type metadata. Codecs add their
+//! members through [`CsCodec`].
+
+mod codec;
+mod declarations;
+mod syntax;
+
+pub use codec::CsCodec;
+pub use declarations::CsDeclarationBuilder;
+pub use declarations::metadata::{CsMetadata, NO_FIELDS};
+pub use declarations::owner::CsOwner;
+pub use declarations::property::{CsProperty, PropertyForm};
+pub use syntax::code::CsCode;
+pub use syntax::text::{CsFieldName, CsFloat, CsLiteral, CsNumber, CsText, CsType};

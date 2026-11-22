@@ -128,7 +128,7 @@ impl Project {
     }
 
     pub fn read_manifest(&self, path: impl AsRef<Path>) -> greybel_project::Manifest {
-        serde_json::from_str(&self.read(path)).expect("a manifest")
+        greybel_project::Manifest::parse(&self.read(path)).expect("a manifest")
     }
 }
 

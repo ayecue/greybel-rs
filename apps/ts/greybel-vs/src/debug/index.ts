@@ -81,7 +81,9 @@ export class DebugController extends Feature {
   async #getEntry(sourceUri: Uri | undefined): Promise<Uri | undefined> {
     if (!sourceUri) return undefined;
 
-    return (await this.#projects.read(sourceUri)).getEntries(sourceUri)[0] ?? sourceUri;
+    const [entry] = (await this.#projects.read(sourceUri)).getEntries();
+
+    return entry === undefined ? sourceUri : Uri.from(entry);
   }
 
   async #runRootFile(sourceUri: Uri = vscode.window.activeTextEditor?.document.uri): Promise<boolean> {

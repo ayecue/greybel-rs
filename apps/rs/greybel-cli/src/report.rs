@@ -168,6 +168,7 @@ impl Failure {
     pub fn report(&self) {
         eprintln!("{}: {}", self.label, self.message);
     }
+
     /// How a program run ended, as the result of the command that ran it: `Ok` for a completed program; otherwise,
     /// the crash, termination, or startup failure.
     pub fn of_exit(exit: Result<Exit, LaunchFailure>) -> Result<(), Self> {

@@ -5,7 +5,7 @@ use std::path::Path;
 use duplex_test_support::generated::GeneratedFolder;
 
 pub fn terminal_web() -> GeneratedFolder {
-    GeneratedFolder::typescript(
+    GeneratedFolder::create_typescript(
         Path::new(env!("GREYBEL_TS")).join("greyhack-terminal-web"),
         "greyhack-terminal-web",
     )

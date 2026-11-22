@@ -128,12 +128,12 @@ impl MessageTable {
         self.notifications.remove(id)
     }
 
-    pub(crate) fn inbound_id(&self, exchange_id: u32) -> Option<EntryId> {
+    pub(crate) fn find_inbound_id(&self, exchange_id: u32) -> Option<EntryId> {
         self.inbound.get(exchange_id).copied()
     }
 
     #[allow(clippy::wrong_self_convention)]
-    pub(crate) fn outbound_id(&self, exchange_id: u32) -> Option<EntryId> {
+    pub(crate) fn find_outbound_id(&self, exchange_id: u32) -> Option<EntryId> {
         self.outbound.get(exchange_id).copied()
     }
 
@@ -343,7 +343,7 @@ impl MessageTable {
         }
     }
 
-    pub(crate) fn due(&self, now: Duration) -> Vec<EntryId> {
+    pub(crate) fn collect_due(&self, now: Duration) -> Vec<EntryId> {
         self.inbound
             .iter()
             .map(|(_, &id)| id)

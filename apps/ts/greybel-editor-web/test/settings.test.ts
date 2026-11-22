@@ -64,6 +64,7 @@ describe("the project's greybel.json", () => {
     await editor.hoverCode('"seed"');
 
     await expect.poll(() => page.locator('.cm-manifest-hover').textContent()).toContain('Seed text');
+    expect(await page.locator('.cm-manifest-hover').textContent()).toContain('Default: "test"');
   });
 });
 
@@ -88,7 +89,7 @@ describe('the world', () => {
     };
 
     const first = await run(1);
-    const marked = await run(2);
+    const beforeReset = await run(2);
 
     await page.locator('button.reset-world').click();
 
@@ -100,7 +101,7 @@ describe('the world', () => {
 
     const third = await run(4);
 
-    expect([marked, reset]).toEqual([first.replace(/0$/, '1'), first]);
+    expect([beforeReset, reset]).toEqual([first.replace(/0$/, '1'), first]);
     expect(third.split(' ')[1]).not.toBe(first.split(' ')[1]);
   });
 });

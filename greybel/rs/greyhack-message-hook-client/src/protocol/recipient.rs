@@ -1,6 +1,6 @@
 //! Routes plugin notifications to terminals, contexts, or builds from tagged `pid` fields and context/build IDs.
 
-use duplex_core::{FieldAccess, FieldTagContainer, ValueRef};
+use typedef_core::{FieldAccess, FieldTagContainer, ValueRef};
 
 use super::{GreybelNotification, PID_TAG, WindowPidKind};
 
@@ -14,23 +14,23 @@ impl GreybelNotification {
     /// Extracts the message's `context_id` text, if present.
     #[must_use]
     pub fn context_id(&self) -> Option<&str> {
-        self.field(CONTEXT_ID)?.text()
+        self.find_field(CONTEXT_ID)?.text()
     }
 
     /// Extracts the message's `build_id` text, if present.
     #[must_use]
     pub fn build_id(&self) -> Option<&str> {
-        self.field(BUILD_ID)?.text()
+        self.find_field(BUILD_ID)?.text()
     }
 
     /// Decodes the `pid`-tagged field as window PIDs.
     #[must_use]
     pub fn window_pids(&self) -> WindowPidKind<'_> {
-        let Some(window) = FieldTagContainer::with_tag(self.fields(), PID_TAG) else {
+        let Some(window) = FieldTagContainer::find_by_tag(self.fields(), PID_TAG) else {
             return WindowPidKind::None;
         };
 
-        match self.field(window.name) {
+        match self.find_field(window.name) {
             Some(ValueRef::Integer(pid)) => {
                 i32::try_from(pid).map_or(WindowPidKind::None, WindowPidKind::One)
             }

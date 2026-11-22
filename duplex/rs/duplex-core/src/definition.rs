@@ -15,7 +15,7 @@ impl Version {
         self.major == newer.major && self.minor <= newer.minor
     }
 
-    pub(crate) fn lower_minor_version(self, other: Self) -> Self {
+    pub(crate) fn select_lower_minor(self, other: Self) -> Self {
         Self {
             major: self.major,
             minor: self.minor.min(other.minor),

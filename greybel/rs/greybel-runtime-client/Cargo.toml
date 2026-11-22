@@ -25,6 +25,9 @@ greyhack-world-host = { workspace = true, features = ["protocol"] }
 serde_json.workspace = true
 thiserror.workspace = true
 tokio = { workspace = true, features = ["rt", "net", "time"] }
+typecast-binary.workspace = true
+typecast-core.workspace = true
+typedef-core.workspace = true
 
 [dev-dependencies]
 duplex-ts.workspace = true

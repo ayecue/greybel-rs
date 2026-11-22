@@ -11,10 +11,26 @@ pub use runtime::Place;
 
 use crate::manifest::{Manifest, ProfileError, VariableSettings};
 
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+/// A project: the settings of its `greybel.json`, or the defaults without one, its folder, and the `#envar` values of
+/// its builds and runs.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Project {
+    /// The folder of `greybel.json`; none without one.
     pub root: Option<Uri>,
+    /// The folder relative paths resolve from: `root`, or the options' folder without one.
+    pub folder: Uri,
     pub manifest: Manifest,
+    pub build_variables: BTreeMap<String, String>,
+    pub run_variables: BTreeMap<String, String>,
+}
+
+/// How a project is opened: `read` returns a file's text, or none when it doesn't exist.
+pub struct OpenOptions<'a, R> {
+    /// The folder relative paths resolve from without `greybel.json`.
+    pub folder: &'a Uri,
+    /// Profile of `greybel.json` to apply.
+    pub profile: Option<&'a str>,
+    pub read: R,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -23,7 +39,7 @@ pub enum ProjectError {
     Invalid {
         uri: String,
         #[source]
-        error: serde_json::Error,
+        error: typecast_json::Error,
     },
     #[error("{uri}: {error}")]
     Profile {
@@ -52,52 +68,87 @@ impl Project {
         locations
     }
 
-    pub fn read(uri: &Uri, text: &str) -> Result<Self, ProjectError> {
-        let manifest: Manifest =
-            serde_json::from_str(text).map_err(|error| ProjectError::Invalid {
-                uri: uri.to_string(),
-                error,
-            })?;
-
-        manifest
-            .validate_profiles()
-            .map_err(|error| ProjectError::Profile {
-                uri: uri.to_string(),
-                error,
-            })?;
-
-        Ok(Self {
-            root: uri.dirname().ok(),
-            manifest,
-        })
-    }
-
-    pub fn discover(
-        uri: &Uri,
-        mut read: impl FnMut(&Uri) -> Option<String>,
+    /// The project of `document`: the nearest `greybel.json` above it, or the defaults without one, with the
+    /// options' profile applied, and the `#envar` values its variable files have now.
+    ///
+    /// # Errors
+    ///
+    /// Returns why the `greybel.json` or the profile can't be read.
+    pub fn open<R: FnMut(&Uri) -> Option<String>>(
+        document: &Uri,
+        mut options: OpenOptions<'_, R>,
     ) -> Result<Self, ProjectError> {
-        for location in Self::locations(uri) {
-            if let Some(text) = read(&location) {
-                return Self::read(&location, &text);
-            }
+        let (root, manifest) = Self::discover(document, &mut options.read)?;
+        let mut project = Self::without_variables(root, options.folder, manifest);
+
+        if let Some(name) = options.profile {
+            project.manifest =
+                project
+                    .manifest
+                    .with_profile(name)
+                    .map_err(|error| ProjectError::Profile {
+                        uri: project.location(),
+                        error,
+                    })?;
         }
 
-        Ok(Self::default())
+        project.build_variables =
+            project.read_variables(&project.manifest.build.variables, &mut options.read);
+        project.run_variables =
+            project.read_variables(&project.manifest.run.variables, &mut options.read);
+
+        Ok(project)
     }
 
-    pub fn with_profile(self, name: Option<&str>) -> Result<Self, ProjectError> {
-        let Some(name) = name else {
-            return Ok(self);
-        };
-        let manifest = self
-            .manifest
-            .with_profile(name)
-            .map_err(|error| ProjectError::Profile {
-                uri: self.location(),
+    fn without_variables(root: Option<Uri>, folder: &Uri, manifest: Manifest) -> Self {
+        Self {
+            folder: root.clone().unwrap_or_else(|| folder.clone()),
+            root,
+            manifest,
+            build_variables: BTreeMap::new(),
+            run_variables: BTreeMap::new(),
+        }
+    }
+
+    fn discover(
+        document: &Uri,
+        read: &mut impl FnMut(&Uri) -> Option<String>,
+    ) -> Result<(Option<Uri>, Manifest), ProjectError> {
+        for location in Self::locations(document) {
+            let Some(text) = read(&location) else {
+                continue;
+            };
+            let manifest = Manifest::parse(&text).map_err(|error| ProjectError::Invalid {
+                uri: location.to_string(),
                 error,
             })?;
 
-        Ok(Self { manifest, ..self })
+            manifest
+                .validate_profiles()
+                .map_err(|error| ProjectError::Profile {
+                    uri: location.to_string(),
+                    error,
+                })?;
+
+            return Ok((location.dirname().ok(), manifest));
+        }
+
+        Ok((None, Manifest::default()))
+    }
+
+    /// The `#envar` values of `variables`: its files' assignments in order, then its values; later ones win.
+    fn read_variables(
+        &self,
+        variables: &VariableSettings,
+        read: &mut impl FnMut(&Uri) -> Option<String>,
+    ) -> BTreeMap<String, String> {
+        let contents: Vec<Option<String>> = variables
+            .files
+            .iter()
+            .map(|file| self.resolve(file).and_then(|uri| read(&uri)))
+            .collect();
+
+        variables.resolve(contents.iter().map(Option::as_deref))
     }
 
     fn location(&self) -> String {
@@ -110,46 +161,24 @@ impl Project {
             )
     }
 
+    /// `path` relative to the project's folder.
     #[must_use]
-    pub fn resolve(&self, folder: &Uri, path: &str) -> Option<Uri> {
-        self.root
-            .as_ref()
-            .unwrap_or(folder)
-            .resolve_path(&[path])
-            .ok()
+    pub fn resolve(&self, path: &str) -> Option<Uri> {
+        self.folder.resolve_path(&[path]).ok()
+    }
+
+    /// The folder builds write to.
+    #[must_use]
+    pub fn output(&self) -> Option<Uri> {
+        self.resolve(&self.manifest.build.output)
     }
 
     #[must_use]
-    pub fn entries(&self, folder: &Uri) -> Vec<Uri> {
+    pub fn entries(&self) -> Vec<Uri> {
         self.manifest
             .entries
             .iter()
-            .filter_map(|entry| self.resolve(folder, entry))
+            .filter_map(|entry| self.resolve(entry))
             .collect()
-    }
-
-    #[must_use]
-    pub fn variable_files(&self, folder: &Uri, variables: &VariableSettings) -> Vec<Uri> {
-        variables
-            .files
-            .iter()
-            .filter_map(|file| self.resolve(folder, file))
-            .collect()
-    }
-
-    #[must_use]
-    pub fn read_variables(
-        &self,
-        folder: &Uri,
-        variables: &VariableSettings,
-        read: impl FnMut(&Uri) -> Option<String>,
-    ) -> BTreeMap<String, String> {
-        let contents: Vec<Option<String>> = self
-            .variable_files(folder, variables)
-            .iter()
-            .map(read)
-            .collect();
-
-        variables.resolve(contents.iter().map(Option::as_deref))
     }
 }

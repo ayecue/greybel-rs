@@ -1,14 +1,16 @@
 use std::convert::Infallible;
 use std::fmt::Debug;
 
-use crate::definition::{ErrorCode, Violation};
+use typedef_core::{Requirement, ValidationError};
+
+use crate::definition::{self, ErrorCode, Violation};
 
 /// Message encoding error.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum EncodeFailure {
-    /// A length exceeds its encoding range.
-    #[error("a length is too large")]
-    LengthOverflow,
+    /// Encoding a value of the message failed.
+    #[error("{0}")]
+    Value(String),
     /// Contains the failed migration error code.
     #[error("{0}")]
     Migration(ErrorCode),
@@ -17,30 +19,9 @@ pub enum EncodeFailure {
 /// Message or response decoding error.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum DecodeFailure {
-    /// Input ended before the value was fully decoded.
-    #[error("unexpected end of input")]
-    InputEnd,
-    /// Bytes remain after the decoded value.
-    #[error("trailing input")]
-    InputRemainder,
-    /// Decoded integer is outside the target type range.
-    #[error("an integer is too large")]
-    IntegerOverflow,
-    /// Encoded byte is not a valid Boolean.
-    #[error("an invalid boolean")]
-    InvalidBoolean,
-    /// Encoded code point is not a valid character.
-    #[error("an invalid character")]
-    InvalidCharacter,
-    /// Encoded flags include undeclared bits.
-    #[error("invalid flags")]
-    InvalidFlags,
-    /// Encoded text is not valid UTF-8.
-    #[error("invalid UTF-8")]
-    InvalidUtf8,
-    /// Input contains a failure for a request with no declared failure.
-    #[error("a failure of a request that declares none")]
-    UndeclaredFailure,
+    /// Decoding a value of the message failed.
+    #[error("{0}")]
+    Value(String),
     /// Encountered a message frame while decoding a control frame.
     #[error("a message frame read as a control")]
     MessageAsControl,
@@ -53,23 +34,6 @@ pub enum DecodeFailure {
     /// Input contains an undeclared error code.
     #[error("no error code {0}")]
     UnknownErrorCode(u32),
-    /// Outer batch ends before an inner batch completes.
-    #[error("the batches end inside a batch")]
-    BatchEnd,
-    /// Encoded batch exceeds the maximum byte length.
-    #[error("a batch of {length} bytes is longer than {maximum}")]
-    BatchSize {
-        /// Encoded batch length in bytes.
-        length: usize,
-        /// Maximum allowed batch length in bytes.
-        maximum: usize,
-    },
-    /// Batch length prefix exceeds the maximum byte count.
-    #[error("a batch's length takes more than {maximum} bytes")]
-    BatchLength {
-        /// Maximum allowed length-prefix bytes.
-        maximum: usize,
-    },
     /// Response ended without a final event.
     #[error("the response didn't end")]
     ResponseEnd,
@@ -79,22 +43,6 @@ pub enum DecodeFailure {
     /// Response item was decoded before the start value.
     #[error("an item of the response came before its start")]
     ResponseItemOrder,
-    /// Input contains an undeclared union variant index.
-    #[error("no variant {index} of `{name}`")]
-    UnknownVariant {
-        /// Input variant index.
-        index: u32,
-        /// Declared union name.
-        name: &'static str,
-    },
-    /// Input contains an undeclared enumeration value.
-    #[error("no member {value} of `{name}`")]
-    UnknownMember {
-        /// Input enumeration member value.
-        value: u32,
-        /// Declared enumeration name.
-        name: &'static str,
-    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -142,6 +90,33 @@ impl Error {
             Self::ChannelEnd(code) => Error::ChannelEnd(code),
             Self::Invalid(violation) => Error::Invalid(violation),
             Self::Unavailable => Error::Unavailable,
+        }
+    }
+}
+
+impl From<typecast_binary::Error> for Error {
+    fn from(error: typecast_binary::Error) -> Self {
+        Self::from_codec_error(error)
+    }
+}
+
+impl From<ValidationError> for Error {
+    fn from(error: ValidationError) -> Self {
+        Self::Invalid(Violation {
+            path: error.path,
+            requirement: error.requirement.into(),
+        })
+    }
+}
+
+impl From<Requirement> for definition::Requirement {
+    fn from(requirement: Requirement) -> Self {
+        match requirement {
+            Requirement::MinLength => Self::MinLength,
+            Requirement::MaxLength => Self::MaxLength,
+            Requirement::Minimum => Self::Minimum,
+            Requirement::Maximum => Self::Maximum,
+            Requirement::Pattern => Self::Pattern,
         }
     }
 }

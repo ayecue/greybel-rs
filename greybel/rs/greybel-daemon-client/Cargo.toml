@@ -15,6 +15,7 @@ doctest = false
 duplex-core.workspace = true
 futures-channel.workspace = true
 greybel-daemon-server = { workspace = true, features = ["protocol"] }
+typecast-binary.workspace = true
 
 js-sys = { workspace = true, optional = true }
 wasm-bindgen = { workspace = true, optional = true }

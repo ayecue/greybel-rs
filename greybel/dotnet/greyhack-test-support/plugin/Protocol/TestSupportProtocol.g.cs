@@ -9,16 +9,16 @@ namespace GreyHackTestSupport.Protocol;
 /// </summary>
 public abstract class Reply
 {
-    public static readonly global::Duplex.UnionType UnionType = new global::Duplex.UnionType(
+    public static readonly global::Typedef.Core.Tags.UnionType UnionType = new global::Typedef.Core.Tags.UnionType(
         "Reply",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.VariantType[] { new global::Duplex.VariantType("NetworkConnection", typeof(NetworkConnection), global::System.Array.Empty<global::Duplex.Tag>(), new global::Duplex.FieldType[] { new global::Duplex.FieldType("value", typeof(NetworkConnectionReply), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetworkConnection)holder).Value) }), new global::Duplex.VariantType("PlayerReady", typeof(PlayerReady), global::System.Array.Empty<global::Duplex.Tag>(), new global::Duplex.FieldType[] { new global::Duplex.FieldType("value", typeof(PlayerReadyReply), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((PlayerReady)holder).Value) }), new global::Duplex.VariantType("DebugReady", typeof(DebugReady), global::System.Array.Empty<global::Duplex.Tag>(), new global::Duplex.FieldType[] { new global::Duplex.FieldType("value", typeof(DebugReadyReply), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((DebugReady)holder).Value) }), new global::Duplex.VariantType("FileWritten", typeof(FileWritten), global::System.Array.Empty<global::Duplex.Tag>(), new global::Duplex.FieldType[] { new global::Duplex.FieldType("value", typeof(FileWrittenReply), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FileWritten)holder).Value) }), new global::Duplex.VariantType("NetworkCreated", typeof(NetworkCreated), global::System.Array.Empty<global::Duplex.Tag>(), new global::Duplex.FieldType[] { new global::Duplex.FieldType("value", typeof(NetworkCreatedReply), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetworkCreated)holder).Value) }), new global::Duplex.VariantType("ExecutionResult", typeof(ExecutionResult), global::System.Array.Empty<global::Duplex.Tag>(), new global::Duplex.FieldType[] { new global::Duplex.FieldType("value", typeof(ExecutionResultReply), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExecutionResult)holder).Value) }), new global::Duplex.VariantType("InputRequested", typeof(InputRequested), global::System.Array.Empty<global::Duplex.Tag>(), global::System.Array.Empty<global::Duplex.FieldType>()), new global::Duplex.VariantType("PairExecutionResult", typeof(PairExecutionResult), global::System.Array.Empty<global::Duplex.Tag>(), new global::Duplex.FieldType[] { new global::Duplex.FieldType("value", typeof(PairExecutionResultReply), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((PairExecutionResult)holder).Value) }), new global::Duplex.VariantType("PlayerState", typeof(PlayerState), global::System.Array.Empty<global::Duplex.Tag>(), new global::Duplex.FieldType[] { new global::Duplex.FieldType("value", typeof(PlayerStateReply), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((PlayerState)holder).Value) }), new global::Duplex.VariantType("FileState", typeof(FileState), global::System.Array.Empty<global::Duplex.Tag>(), new global::Duplex.FieldType[] { new global::Duplex.FieldType("value", typeof(FileStateReply), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FileState)holder).Value) }), new global::Duplex.VariantType("TestFailure", typeof(TestFailure), global::System.Array.Empty<global::Duplex.Tag>(), new global::Duplex.FieldType[] { new global::Duplex.FieldType("value", typeof(TestFailureReply), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((TestFailure)holder).Value) }), new global::Duplex.VariantType("NetworkState", typeof(NetworkState), global::System.Array.Empty<global::Duplex.Tag>(), new global::Duplex.FieldType[] { new global::Duplex.FieldType("value", typeof(NetworkStateReply), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetworkState)holder).Value) }), new global::Duplex.VariantType("BlockchainReady", typeof(BlockchainReady), global::System.Array.Empty<global::Duplex.Tag>(), new global::Duplex.FieldType[] { new global::Duplex.FieldType("value", typeof(BlockchainReadyReply), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((BlockchainReady)holder).Value) }), new global::Duplex.VariantType("Applied", typeof(Applied), global::System.Array.Empty<global::Duplex.Tag>(), global::System.Array.Empty<global::Duplex.FieldType>()), new global::Duplex.VariantType("TrafficReady", typeof(TrafficReady), global::System.Array.Empty<global::Duplex.Tag>(), new global::Duplex.FieldType[] { new global::Duplex.FieldType("value", typeof(TrafficReadyReply), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((TrafficReady)holder).Value) }), new global::Duplex.VariantType("KernelReplaced", typeof(KernelReplaced), global::System.Array.Empty<global::Duplex.Tag>(), new global::Duplex.FieldType[] { new global::Duplex.FieldType("value", typeof(KernelReplacedReply), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((KernelReplaced)holder).Value) }), new global::Duplex.VariantType("Exploits", typeof(Exploits), global::System.Array.Empty<global::Duplex.Tag>(), new global::Duplex.FieldType[] { new global::Duplex.FieldType("value", typeof(ExploitsReply), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Exploits)holder).Value) }), new global::Duplex.VariantType("ExploitBought", typeof(ExploitBought), global::System.Array.Empty<global::Duplex.Tag>(), new global::Duplex.FieldType[] { new global::Duplex.FieldType("value", typeof(ExploitBoughtReply), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExploitBought)holder).Value) }), new global::Duplex.VariantType("LibraryReported", typeof(LibraryReported), global::System.Array.Empty<global::Duplex.Tag>(), new global::Duplex.FieldType[] { new global::Duplex.FieldType("value", typeof(LibraryReportedReply), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((LibraryReported)holder).Value) }), new global::Duplex.VariantType("LibraryReleased", typeof(LibraryReleased), global::System.Array.Empty<global::Duplex.Tag>(), new global::Duplex.FieldType[] { new global::Duplex.FieldType("value", typeof(LibraryReleasedReply), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((LibraryReleased)holder).Value) }), new global::Duplex.VariantType("Mission", typeof(Mission), global::System.Array.Empty<global::Duplex.Tag>(), new global::Duplex.FieldType[] { new global::Duplex.FieldType("value", typeof(MissionReply), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Mission)holder).Value) }), new global::Duplex.VariantType("Guilds", typeof(Guilds), global::System.Array.Empty<global::Duplex.Tag>(), new global::Duplex.FieldType[] { new global::Duplex.FieldType("value", typeof(GuildsReply), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Guilds)holder).Value) }), new global::Duplex.VariantType("Traces", typeof(Traces), global::System.Array.Empty<global::Duplex.Tag>(), new global::Duplex.FieldType[] { new global::Duplex.FieldType("value", typeof(TracesReply), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Traces)holder).Value) }), new global::Duplex.VariantType("WordLists", typeof(WordLists), global::System.Array.Empty<global::Duplex.Tag>(), new global::Duplex.FieldType[] { new global::Duplex.FieldType("value", typeof(WordListsReply), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((WordLists)holder).Value) }), new global::Duplex.VariantType("GameEnded", typeof(GameEnded), global::System.Array.Empty<global::Duplex.Tag>(), new global::Duplex.FieldType[] { new global::Duplex.FieldType("value", typeof(GameEndedReply), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((GameEnded)holder).Value) }), new global::Duplex.VariantType("CtfRated", typeof(CtfRated), global::System.Array.Empty<global::Duplex.Tag>(), new global::Duplex.FieldType[] { new global::Duplex.FieldType("value", typeof(CtfRatedReply), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((CtfRated)holder).Value) }), new global::Duplex.VariantType("FixtureNetwork", typeof(FixtureNetwork), global::System.Array.Empty<global::Duplex.Tag>(), new global::Duplex.FieldType[] { new global::Duplex.FieldType("value", typeof(FixtureNetworkReply), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FixtureNetwork)holder).Value) }), new global::Duplex.VariantType("FixtureLibrary", typeof(FixtureLibrary), global::System.Array.Empty<global::Duplex.Tag>(), new global::Duplex.FieldType[] { new global::Duplex.FieldType("value", typeof(FixtureLibraryReply), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FixtureLibrary)holder).Value) }), new global::Duplex.VariantType("ZeroDayRumor", typeof(ZeroDayRumor), global::System.Array.Empty<global::Duplex.Tag>(), new global::Duplex.FieldType[] { new global::Duplex.FieldType("value", typeof(ZeroDayRumorReply), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayRumor)holder).Value) }), new global::Duplex.VariantType("ZeroDayUnlocked", typeof(ZeroDayUnlocked), global::System.Array.Empty<global::Duplex.Tag>(), new global::Duplex.FieldType[] { new global::Duplex.FieldType("value", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayUnlocked)holder).Value) }), new global::Duplex.VariantType("ZeroDayState", typeof(ZeroDayState), global::System.Array.Empty<global::Duplex.Tag>(), new global::Duplex.FieldType[] { new global::Duplex.FieldType("value", typeof(ZeroDayStateReply), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayState)holder).Value) }) });
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.VariantType[] { new global::Typedef.Core.Tags.VariantType("NetworkConnection", typeof(NetworkConnection), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(NetworkConnectionReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkConnection)holder).Value) }), new global::Typedef.Core.Tags.VariantType("PlayerReady", typeof(PlayerReady), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(PlayerReadyReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PlayerReady)holder).Value) }), new global::Typedef.Core.Tags.VariantType("DebugReady", typeof(DebugReady), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(DebugReadyReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DebugReady)holder).Value) }), new global::Typedef.Core.Tags.VariantType("FileWritten", typeof(FileWritten), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(FileWrittenReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileWritten)holder).Value) }), new global::Typedef.Core.Tags.VariantType("NetworkCreated", typeof(NetworkCreated), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(NetworkCreatedReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkCreated)holder).Value) }), new global::Typedef.Core.Tags.VariantType("ExecutionResult", typeof(ExecutionResult), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(ExecutionResultReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecutionResult)holder).Value) }), new global::Typedef.Core.Tags.VariantType("InputRequested", typeof(InputRequested), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()), new global::Typedef.Core.Tags.VariantType("PairExecutionResult", typeof(PairExecutionResult), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(PairExecutionResultReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PairExecutionResult)holder).Value) }), new global::Typedef.Core.Tags.VariantType("PlayerState", typeof(PlayerState), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(PlayerStateReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PlayerState)holder).Value) }), new global::Typedef.Core.Tags.VariantType("FileState", typeof(FileState), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(FileStateReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileState)holder).Value) }), new global::Typedef.Core.Tags.VariantType("TestFailure", typeof(TestFailure), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(TestFailureReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TestFailure)holder).Value) }), new global::Typedef.Core.Tags.VariantType("NetworkState", typeof(NetworkState), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(NetworkStateReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkState)holder).Value) }), new global::Typedef.Core.Tags.VariantType("BlockchainReady", typeof(BlockchainReady), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(BlockchainReadyReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((BlockchainReady)holder).Value) }), new global::Typedef.Core.Tags.VariantType("Applied", typeof(Applied), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()), new global::Typedef.Core.Tags.VariantType("TrafficReady", typeof(TrafficReady), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(TrafficReadyReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TrafficReady)holder).Value) }), new global::Typedef.Core.Tags.VariantType("KernelReplaced", typeof(KernelReplaced), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(KernelReplacedReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((KernelReplaced)holder).Value) }), new global::Typedef.Core.Tags.VariantType("Exploits", typeof(Exploits), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(ExploitsReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Exploits)holder).Value) }), new global::Typedef.Core.Tags.VariantType("ExploitBought", typeof(ExploitBought), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(ExploitBoughtReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExploitBought)holder).Value) }), new global::Typedef.Core.Tags.VariantType("LibraryReported", typeof(LibraryReported), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(LibraryReportedReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LibraryReported)holder).Value) }), new global::Typedef.Core.Tags.VariantType("LibraryReleased", typeof(LibraryReleased), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(LibraryReleasedReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LibraryReleased)holder).Value) }), new global::Typedef.Core.Tags.VariantType("Mission", typeof(Mission), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(MissionReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Mission)holder).Value) }), new global::Typedef.Core.Tags.VariantType("Guilds", typeof(Guilds), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(GuildsReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Guilds)holder).Value) }), new global::Typedef.Core.Tags.VariantType("Traces", typeof(Traces), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(TracesReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Traces)holder).Value) }), new global::Typedef.Core.Tags.VariantType("WordLists", typeof(WordLists), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(WordListsReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((WordLists)holder).Value) }), new global::Typedef.Core.Tags.VariantType("GameEnded", typeof(GameEnded), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(GameEndedReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GameEnded)holder).Value) }), new global::Typedef.Core.Tags.VariantType("CtfRated", typeof(CtfRated), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(CtfRatedReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CtfRated)holder).Value) }), new global::Typedef.Core.Tags.VariantType("FixtureNetwork", typeof(FixtureNetwork), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(FixtureNetworkReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureNetwork)holder).Value) }), new global::Typedef.Core.Tags.VariantType("FixtureLibrary", typeof(FixtureLibrary), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(FixtureLibraryReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureLibrary)holder).Value) }), new global::Typedef.Core.Tags.VariantType("ZeroDayRumor", typeof(ZeroDayRumor), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(ZeroDayRumorReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayRumor)holder).Value) }), new global::Typedef.Core.Tags.VariantType("ZeroDayUnlocked", typeof(ZeroDayUnlocked), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayUnlocked)holder).Value) }), new global::Typedef.Core.Tags.VariantType("ZeroDayState", typeof(ZeroDayState), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(ZeroDayStateReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayState)holder).Value) }) });
 
     private protected Reply() { }
 
-    public abstract void Write(global::Duplex.DuplexWriter writer);
+    public abstract void Write(global::Typecast.Binary.Write.BinaryWriter writer);
 
-    public static Reply Read(global::Duplex.DuplexReader reader)
+    public static Reply Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var index = reader.ReadU32();
         switch (index)
@@ -54,7 +54,7 @@ public abstract class Reply
             case 28: return ZeroDayRumor.Read(reader);
             case 29: return ZeroDayUnlocked.Read(reader);
             case 30: return ZeroDayState.Read(reader);
-            default: throw new global::Duplex.MalformedException($"no variant {index} of `Reply`");
+            default: throw new global::Typecast.Binary.Errors.DecodeException($"no variant {index} of `Reply`");
         }
     }
 
@@ -67,13 +67,13 @@ public abstract class Reply
 
         public NetworkConnectionReply Value { get; }
 
-        public override void Write(global::Duplex.DuplexWriter writer)
+        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
         {
             writer.WriteU32(0);
             this.Value.Write(writer);
         }
 
-        public static new NetworkConnection Read(global::Duplex.DuplexReader reader)
+        public static new NetworkConnection Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var value = NetworkConnectionReply.Read(reader);
             return new NetworkConnection(value);
@@ -89,13 +89,13 @@ public abstract class Reply
 
         public PlayerReadyReply Value { get; }
 
-        public override void Write(global::Duplex.DuplexWriter writer)
+        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
         {
             writer.WriteU32(1);
             this.Value.Write(writer);
         }
 
-        public static new PlayerReady Read(global::Duplex.DuplexReader reader)
+        public static new PlayerReady Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var value = PlayerReadyReply.Read(reader);
             return new PlayerReady(value);
@@ -111,13 +111,13 @@ public abstract class Reply
 
         public DebugReadyReply Value { get; }
 
-        public override void Write(global::Duplex.DuplexWriter writer)
+        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
         {
             writer.WriteU32(2);
             this.Value.Write(writer);
         }
 
-        public static new DebugReady Read(global::Duplex.DuplexReader reader)
+        public static new DebugReady Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var value = DebugReadyReply.Read(reader);
             return new DebugReady(value);
@@ -133,13 +133,13 @@ public abstract class Reply
 
         public FileWrittenReply Value { get; }
 
-        public override void Write(global::Duplex.DuplexWriter writer)
+        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
         {
             writer.WriteU32(3);
             this.Value.Write(writer);
         }
 
-        public static new FileWritten Read(global::Duplex.DuplexReader reader)
+        public static new FileWritten Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var value = FileWrittenReply.Read(reader);
             return new FileWritten(value);
@@ -155,13 +155,13 @@ public abstract class Reply
 
         public NetworkCreatedReply Value { get; }
 
-        public override void Write(global::Duplex.DuplexWriter writer)
+        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
         {
             writer.WriteU32(4);
             this.Value.Write(writer);
         }
 
-        public static new NetworkCreated Read(global::Duplex.DuplexReader reader)
+        public static new NetworkCreated Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var value = NetworkCreatedReply.Read(reader);
             return new NetworkCreated(value);
@@ -177,13 +177,13 @@ public abstract class Reply
 
         public ExecutionResultReply Value { get; }
 
-        public override void Write(global::Duplex.DuplexWriter writer)
+        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
         {
             writer.WriteU32(5);
             this.Value.Write(writer);
         }
 
-        public static new ExecutionResult Read(global::Duplex.DuplexReader reader)
+        public static new ExecutionResult Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var value = ExecutionResultReply.Read(reader);
             return new ExecutionResult(value);
@@ -197,12 +197,12 @@ public abstract class Reply
     {
         public InputRequested() { }
 
-        public override void Write(global::Duplex.DuplexWriter writer)
+        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
         {
             writer.WriteU32(6);
         }
 
-        public static new InputRequested Read(global::Duplex.DuplexReader reader)
+        public static new InputRequested Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             return new InputRequested();
         }
@@ -217,13 +217,13 @@ public abstract class Reply
 
         public PairExecutionResultReply Value { get; }
 
-        public override void Write(global::Duplex.DuplexWriter writer)
+        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
         {
             writer.WriteU32(7);
             this.Value.Write(writer);
         }
 
-        public static new PairExecutionResult Read(global::Duplex.DuplexReader reader)
+        public static new PairExecutionResult Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var value = PairExecutionResultReply.Read(reader);
             return new PairExecutionResult(value);
@@ -239,13 +239,13 @@ public abstract class Reply
 
         public PlayerStateReply Value { get; }
 
-        public override void Write(global::Duplex.DuplexWriter writer)
+        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
         {
             writer.WriteU32(8);
             this.Value.Write(writer);
         }
 
-        public static new PlayerState Read(global::Duplex.DuplexReader reader)
+        public static new PlayerState Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var value = PlayerStateReply.Read(reader);
             return new PlayerState(value);
@@ -261,13 +261,13 @@ public abstract class Reply
 
         public FileStateReply Value { get; }
 
-        public override void Write(global::Duplex.DuplexWriter writer)
+        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
         {
             writer.WriteU32(9);
             this.Value.Write(writer);
         }
 
-        public static new FileState Read(global::Duplex.DuplexReader reader)
+        public static new FileState Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var value = FileStateReply.Read(reader);
             return new FileState(value);
@@ -283,13 +283,13 @@ public abstract class Reply
 
         public TestFailureReply Value { get; }
 
-        public override void Write(global::Duplex.DuplexWriter writer)
+        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
         {
             writer.WriteU32(10);
             this.Value.Write(writer);
         }
 
-        public static new TestFailure Read(global::Duplex.DuplexReader reader)
+        public static new TestFailure Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var value = TestFailureReply.Read(reader);
             return new TestFailure(value);
@@ -305,13 +305,13 @@ public abstract class Reply
 
         public NetworkStateReply Value { get; }
 
-        public override void Write(global::Duplex.DuplexWriter writer)
+        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
         {
             writer.WriteU32(11);
             this.Value.Write(writer);
         }
 
-        public static new NetworkState Read(global::Duplex.DuplexReader reader)
+        public static new NetworkState Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var value = NetworkStateReply.Read(reader);
             return new NetworkState(value);
@@ -327,13 +327,13 @@ public abstract class Reply
 
         public BlockchainReadyReply Value { get; }
 
-        public override void Write(global::Duplex.DuplexWriter writer)
+        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
         {
             writer.WriteU32(12);
             this.Value.Write(writer);
         }
 
-        public static new BlockchainReady Read(global::Duplex.DuplexReader reader)
+        public static new BlockchainReady Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var value = BlockchainReadyReply.Read(reader);
             return new BlockchainReady(value);
@@ -347,12 +347,12 @@ public abstract class Reply
     {
         public Applied() { }
 
-        public override void Write(global::Duplex.DuplexWriter writer)
+        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
         {
             writer.WriteU32(13);
         }
 
-        public static new Applied Read(global::Duplex.DuplexReader reader)
+        public static new Applied Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             return new Applied();
         }
@@ -367,13 +367,13 @@ public abstract class Reply
 
         public TrafficReadyReply Value { get; }
 
-        public override void Write(global::Duplex.DuplexWriter writer)
+        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
         {
             writer.WriteU32(14);
             this.Value.Write(writer);
         }
 
-        public static new TrafficReady Read(global::Duplex.DuplexReader reader)
+        public static new TrafficReady Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var value = TrafficReadyReply.Read(reader);
             return new TrafficReady(value);
@@ -389,13 +389,13 @@ public abstract class Reply
 
         public KernelReplacedReply Value { get; }
 
-        public override void Write(global::Duplex.DuplexWriter writer)
+        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
         {
             writer.WriteU32(15);
             this.Value.Write(writer);
         }
 
-        public static new KernelReplaced Read(global::Duplex.DuplexReader reader)
+        public static new KernelReplaced Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var value = KernelReplacedReply.Read(reader);
             return new KernelReplaced(value);
@@ -411,13 +411,13 @@ public abstract class Reply
 
         public ExploitsReply Value { get; }
 
-        public override void Write(global::Duplex.DuplexWriter writer)
+        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
         {
             writer.WriteU32(16);
             this.Value.Write(writer);
         }
 
-        public static new Exploits Read(global::Duplex.DuplexReader reader)
+        public static new Exploits Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var value = ExploitsReply.Read(reader);
             return new Exploits(value);
@@ -433,13 +433,13 @@ public abstract class Reply
 
         public ExploitBoughtReply Value { get; }
 
-        public override void Write(global::Duplex.DuplexWriter writer)
+        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
         {
             writer.WriteU32(17);
             this.Value.Write(writer);
         }
 
-        public static new ExploitBought Read(global::Duplex.DuplexReader reader)
+        public static new ExploitBought Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var value = ExploitBoughtReply.Read(reader);
             return new ExploitBought(value);
@@ -455,13 +455,13 @@ public abstract class Reply
 
         public LibraryReportedReply Value { get; }
 
-        public override void Write(global::Duplex.DuplexWriter writer)
+        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
         {
             writer.WriteU32(18);
             this.Value.Write(writer);
         }
 
-        public static new LibraryReported Read(global::Duplex.DuplexReader reader)
+        public static new LibraryReported Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var value = LibraryReportedReply.Read(reader);
             return new LibraryReported(value);
@@ -477,13 +477,13 @@ public abstract class Reply
 
         public LibraryReleasedReply Value { get; }
 
-        public override void Write(global::Duplex.DuplexWriter writer)
+        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
         {
             writer.WriteU32(19);
             this.Value.Write(writer);
         }
 
-        public static new LibraryReleased Read(global::Duplex.DuplexReader reader)
+        public static new LibraryReleased Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var value = LibraryReleasedReply.Read(reader);
             return new LibraryReleased(value);
@@ -499,13 +499,13 @@ public abstract class Reply
 
         public MissionReply Value { get; }
 
-        public override void Write(global::Duplex.DuplexWriter writer)
+        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
         {
             writer.WriteU32(20);
             this.Value.Write(writer);
         }
 
-        public static new Mission Read(global::Duplex.DuplexReader reader)
+        public static new Mission Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var value = MissionReply.Read(reader);
             return new Mission(value);
@@ -521,13 +521,13 @@ public abstract class Reply
 
         public GuildsReply Value { get; }
 
-        public override void Write(global::Duplex.DuplexWriter writer)
+        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
         {
             writer.WriteU32(21);
             this.Value.Write(writer);
         }
 
-        public static new Guilds Read(global::Duplex.DuplexReader reader)
+        public static new Guilds Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var value = GuildsReply.Read(reader);
             return new Guilds(value);
@@ -543,13 +543,13 @@ public abstract class Reply
 
         public TracesReply Value { get; }
 
-        public override void Write(global::Duplex.DuplexWriter writer)
+        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
         {
             writer.WriteU32(22);
             this.Value.Write(writer);
         }
 
-        public static new Traces Read(global::Duplex.DuplexReader reader)
+        public static new Traces Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var value = TracesReply.Read(reader);
             return new Traces(value);
@@ -565,13 +565,13 @@ public abstract class Reply
 
         public WordListsReply Value { get; }
 
-        public override void Write(global::Duplex.DuplexWriter writer)
+        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
         {
             writer.WriteU32(23);
             this.Value.Write(writer);
         }
 
-        public static new WordLists Read(global::Duplex.DuplexReader reader)
+        public static new WordLists Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var value = WordListsReply.Read(reader);
             return new WordLists(value);
@@ -587,13 +587,13 @@ public abstract class Reply
 
         public GameEndedReply Value { get; }
 
-        public override void Write(global::Duplex.DuplexWriter writer)
+        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
         {
             writer.WriteU32(24);
             this.Value.Write(writer);
         }
 
-        public static new GameEnded Read(global::Duplex.DuplexReader reader)
+        public static new GameEnded Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var value = GameEndedReply.Read(reader);
             return new GameEnded(value);
@@ -609,13 +609,13 @@ public abstract class Reply
 
         public CtfRatedReply Value { get; }
 
-        public override void Write(global::Duplex.DuplexWriter writer)
+        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
         {
             writer.WriteU32(25);
             this.Value.Write(writer);
         }
 
-        public static new CtfRated Read(global::Duplex.DuplexReader reader)
+        public static new CtfRated Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var value = CtfRatedReply.Read(reader);
             return new CtfRated(value);
@@ -631,13 +631,13 @@ public abstract class Reply
 
         public FixtureNetworkReply Value { get; }
 
-        public override void Write(global::Duplex.DuplexWriter writer)
+        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
         {
             writer.WriteU32(26);
             this.Value.Write(writer);
         }
 
-        public static new FixtureNetwork Read(global::Duplex.DuplexReader reader)
+        public static new FixtureNetwork Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var value = FixtureNetworkReply.Read(reader);
             return new FixtureNetwork(value);
@@ -653,13 +653,13 @@ public abstract class Reply
 
         public FixtureLibraryReply Value { get; }
 
-        public override void Write(global::Duplex.DuplexWriter writer)
+        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
         {
             writer.WriteU32(27);
             this.Value.Write(writer);
         }
 
-        public static new FixtureLibrary Read(global::Duplex.DuplexReader reader)
+        public static new FixtureLibrary Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var value = FixtureLibraryReply.Read(reader);
             return new FixtureLibrary(value);
@@ -675,13 +675,13 @@ public abstract class Reply
 
         public ZeroDayRumorReply Value { get; }
 
-        public override void Write(global::Duplex.DuplexWriter writer)
+        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
         {
             writer.WriteU32(28);
             this.Value.Write(writer);
         }
 
-        public static new ZeroDayRumor Read(global::Duplex.DuplexReader reader)
+        public static new ZeroDayRumor Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var value = ZeroDayRumorReply.Read(reader);
             return new ZeroDayRumor(value);
@@ -697,13 +697,13 @@ public abstract class Reply
 
         public bool Value { get; }
 
-        public override void Write(global::Duplex.DuplexWriter writer)
+        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
         {
             writer.WriteU32(29);
             writer.WriteBool(this.Value);
         }
 
-        public static new ZeroDayUnlocked Read(global::Duplex.DuplexReader reader)
+        public static new ZeroDayUnlocked Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var value = reader.ReadBool();
             return new ZeroDayUnlocked(value);
@@ -719,13 +719,13 @@ public abstract class Reply
 
         public ZeroDayStateReply Value { get; }
 
-        public override void Write(global::Duplex.DuplexWriter writer)
+        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
         {
             writer.WriteU32(30);
             this.Value.Write(writer);
         }
 
-        public static new ZeroDayState Read(global::Duplex.DuplexReader reader)
+        public static new ZeroDayState Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var value = ZeroDayStateReply.Read(reader);
             return new ZeroDayState(value);
@@ -738,10 +738,10 @@ public abstract class Reply
 /// </summary>
 public sealed class NetworkConnectionReply
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "NetworkConnectionReply",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("connected", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetworkConnectionReply)holder).Connected), new global::Duplex.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetworkConnectionReply)holder).PublicIp), new global::Duplex.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetworkConnectionReply)holder).LocalIp), new global::Duplex.FieldType("error", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetworkConnectionReply)holder).Error) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("connected", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkConnectionReply)holder).Connected), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkConnectionReply)holder).PublicIp), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkConnectionReply)holder).LocalIp), new global::Typedef.Core.Tags.FieldType("error", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkConnectionReply)holder).Error) },
         values => new NetworkConnectionReply((bool)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!));
 
     public NetworkConnectionReply(bool connected, string publicIp, string localIp, string error)
@@ -760,7 +760,7 @@ public sealed class NetworkConnectionReply
 
     public string Error { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.Connected ? 1 : 0)));
         writer.WriteString(this.PublicIp);
@@ -768,7 +768,7 @@ public sealed class NetworkConnectionReply
         writer.WriteString(this.Error);
     }
 
-    public static NetworkConnectionReply Read(global::Duplex.DuplexReader reader)
+    public static NetworkConnectionReply Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         bool fieldConnected = (flags0 & 1) != 0;
@@ -784,10 +784,10 @@ public sealed class NetworkConnectionReply
 /// </summary>
 public sealed class PlayerReadyReply
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "PlayerReadyReply",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("id", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((PlayerReadyReply)holder).Id), new global::Duplex.FieldType("user", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((PlayerReadyReply)holder).User), new global::Duplex.FieldType("machine", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((PlayerReadyReply)holder).Machine) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("id", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PlayerReadyReply)holder).Id), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PlayerReadyReply)holder).User), new global::Typedef.Core.Tags.FieldType("machine", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PlayerReadyReply)holder).Machine) },
         values => new PlayerReadyReply((string)values[0]!, (string)values[1]!, (string)values[2]!));
 
     public PlayerReadyReply(string id, string user, string machine)
@@ -803,14 +803,14 @@ public sealed class PlayerReadyReply
 
     public string Machine { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Id);
         writer.WriteString(this.User);
         writer.WriteString(this.Machine);
     }
 
-    public static PlayerReadyReply Read(global::Duplex.DuplexReader reader)
+    public static PlayerReadyReply Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldId = reader.ReadString();
         string fieldUser = reader.ReadString();
@@ -824,10 +824,10 @@ public sealed class PlayerReadyReply
 /// </summary>
 public sealed class DebugReadyReply
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "DebugReadyReply",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("user", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((DebugReadyReply)holder).User), new global::Duplex.FieldType("password", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((DebugReadyReply)holder).Password) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DebugReadyReply)holder).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DebugReadyReply)holder).Password) },
         values => new DebugReadyReply((string)values[0]!, (string)values[1]!));
 
     public DebugReadyReply(string user, string password)
@@ -840,13 +840,13 @@ public sealed class DebugReadyReply
 
     public string Password { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.User);
         writer.WriteString(this.Password);
     }
 
-    public static DebugReadyReply Read(global::Duplex.DuplexReader reader)
+    public static DebugReadyReply Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldUser = reader.ReadString();
         string fieldPassword = reader.ReadString();
@@ -859,10 +859,10 @@ public sealed class DebugReadyReply
 /// </summary>
 public sealed class FileWrittenReply
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "FileWrittenReply",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("path", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FileWrittenReply)holder).Path) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("path", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileWrittenReply)holder).Path) },
         values => new FileWrittenReply((string)values[0]!));
 
     public FileWrittenReply(string path)
@@ -872,12 +872,12 @@ public sealed class FileWrittenReply
 
     public string Path { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Path);
     }
 
-    public static FileWrittenReply Read(global::Duplex.DuplexReader reader)
+    public static FileWrittenReply Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldPath = reader.ReadString();
         return new FileWrittenReply(fieldPath);
@@ -889,10 +889,10 @@ public sealed class FileWrittenReply
 /// </summary>
 public sealed class NetworkCreatedReply
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "NetworkCreatedReply",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetworkCreatedReply)holder).PublicIp), new global::Duplex.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetworkCreatedReply)holder).LocalIp) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkCreatedReply)holder).PublicIp), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkCreatedReply)holder).LocalIp) },
         values => new NetworkCreatedReply((string)values[0]!, (string)values[1]!));
 
     public NetworkCreatedReply(string publicIp, string localIp)
@@ -905,13 +905,13 @@ public sealed class NetworkCreatedReply
 
     public string LocalIp { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.PublicIp);
         writer.WriteString(this.LocalIp);
     }
 
-    public static NetworkCreatedReply Read(global::Duplex.DuplexReader reader)
+    public static NetworkCreatedReply Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldPublicIp = reader.ReadString();
         string fieldLocalIp = reader.ReadString();
@@ -924,10 +924,10 @@ public sealed class NetworkCreatedReply
 /// </summary>
 public sealed class ExecutionResultReply
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "ExecutionResultReply",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("output", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExecutionResultReply)holder).Output), new global::Duplex.FieldType("failed", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExecutionResultReply)holder).Failed) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("output", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecutionResultReply)holder).Output), new global::Typedef.Core.Tags.FieldType("failed", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecutionResultReply)holder).Failed) },
         values => new ExecutionResultReply((string)values[0]!, (bool)values[1]!));
 
     public ExecutionResultReply(string output, bool failed)
@@ -940,13 +940,13 @@ public sealed class ExecutionResultReply
 
     public bool Failed { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.Failed ? 1 : 0)));
         writer.WriteString(this.Output);
     }
 
-    public static ExecutionResultReply Read(global::Duplex.DuplexReader reader)
+    public static ExecutionResultReply Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         string fieldOutput = reader.ReadString();
@@ -960,10 +960,10 @@ public sealed class ExecutionResultReply
 /// </summary>
 public sealed class PairExecutionResultReply
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "PairExecutionResultReply",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("first_output", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((PairExecutionResultReply)holder).FirstOutput), new global::Duplex.FieldType("first_failed", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((PairExecutionResultReply)holder).FirstFailed), new global::Duplex.FieldType("second_output", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((PairExecutionResultReply)holder).SecondOutput), new global::Duplex.FieldType("second_failed", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((PairExecutionResultReply)holder).SecondFailed) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("first_output", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PairExecutionResultReply)holder).FirstOutput), new global::Typedef.Core.Tags.FieldType("first_failed", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PairExecutionResultReply)holder).FirstFailed), new global::Typedef.Core.Tags.FieldType("second_output", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PairExecutionResultReply)holder).SecondOutput), new global::Typedef.Core.Tags.FieldType("second_failed", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PairExecutionResultReply)holder).SecondFailed) },
         values => new PairExecutionResultReply((string)values[0]!, (bool)values[1]!, (string)values[2]!, (bool)values[3]!));
 
     public PairExecutionResultReply(string firstOutput, bool firstFailed, string secondOutput, bool secondFailed)
@@ -982,14 +982,14 @@ public sealed class PairExecutionResultReply
 
     public bool SecondFailed { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.FirstFailed ? 1 : 0) | (this.SecondFailed ? 2 : 0)));
         writer.WriteString(this.FirstOutput);
         writer.WriteString(this.SecondOutput);
     }
 
-    public static PairExecutionResultReply Read(global::Duplex.DuplexReader reader)
+    public static PairExecutionResultReply Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(3);
         string fieldFirstOutput = reader.ReadString();
@@ -1005,10 +1005,10 @@ public sealed class PairExecutionResultReply
 /// </summary>
 public sealed class PlayerStateReply
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "PlayerStateReply",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("id", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((PlayerStateReply)holder).Id), new global::Duplex.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((PlayerStateReply)holder).PublicIp), new global::Duplex.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((PlayerStateReply)holder).LocalIp), new global::Duplex.FieldType("users", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((PlayerStateReply)holder).Users), new global::Duplex.FieldType("ram", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((PlayerStateReply)holder).Ram), new global::Duplex.FieldType("processes", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((PlayerStateReply)holder).Processes) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("id", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PlayerStateReply)holder).Id), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PlayerStateReply)holder).PublicIp), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PlayerStateReply)holder).LocalIp), new global::Typedef.Core.Tags.FieldType("users", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PlayerStateReply)holder).Users), new global::Typedef.Core.Tags.FieldType("ram", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PlayerStateReply)holder).Ram), new global::Typedef.Core.Tags.FieldType("processes", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PlayerStateReply)holder).Processes) },
         values => new PlayerStateReply((string)values[0]!, (string)values[1]!, (string)values[2]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[3]!, (uint)values[4]!, (uint)values[5]!));
 
     public PlayerStateReply(string id, string publicIp, string localIp, global::System.Collections.Generic.IReadOnlyList<string> users, uint ram, uint processes)
@@ -1033,7 +1033,7 @@ public sealed class PlayerStateReply
 
     public uint Processes { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Id);
         writer.WriteString(this.PublicIp);
@@ -1048,7 +1048,7 @@ public sealed class PlayerStateReply
         writer.WriteU32(this.Processes);
     }
 
-    public static PlayerStateReply Read(global::Duplex.DuplexReader reader)
+    public static PlayerStateReply Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldId = reader.ReadString();
         string fieldPublicIp = reader.ReadString();
@@ -1071,10 +1071,10 @@ public sealed class PlayerStateReply
 /// </summary>
 public sealed class TrafficReadyReply
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "TrafficReadyReply",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("plate", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((TrafficReadyReply)holder).Plate) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("plate", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TrafficReadyReply)holder).Plate) },
         values => new TrafficReadyReply((string)values[0]!));
 
     public TrafficReadyReply(string plate)
@@ -1084,12 +1084,12 @@ public sealed class TrafficReadyReply
 
     public string Plate { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Plate);
     }
 
-    public static TrafficReadyReply Read(global::Duplex.DuplexReader reader)
+    public static TrafficReadyReply Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldPlate = reader.ReadString();
         return new TrafficReadyReply(fieldPlate);
@@ -1101,10 +1101,10 @@ public sealed class TrafficReadyReply
 /// </summary>
 public sealed class KernelReplacedReply
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "KernelReplacedReply",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("original", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((KernelReplacedReply)holder).Original) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("original", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((KernelReplacedReply)holder).Original) },
         values => new KernelReplacedReply((string)values[0]!));
 
     public KernelReplacedReply(string original)
@@ -1114,12 +1114,12 @@ public sealed class KernelReplacedReply
 
     public string Original { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Original);
     }
 
-    public static KernelReplacedReply Read(global::Duplex.DuplexReader reader)
+    public static KernelReplacedReply Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldOriginal = reader.ReadString();
         return new KernelReplacedReply(fieldOriginal);
@@ -1131,10 +1131,10 @@ public sealed class KernelReplacedReply
 /// </summary>
 public sealed class ExploitsReply
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "ExploitsReply",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("exploits", typeof(global::System.Collections.Generic.IReadOnlyList<ExploitSnapshot>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExploitsReply)holder).Exploits) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("exploits", typeof(global::System.Collections.Generic.IReadOnlyList<ExploitSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExploitsReply)holder).Exploits) },
         values => new ExploitsReply((global::System.Collections.Generic.IReadOnlyList<ExploitSnapshot>)values[0]!));
 
     public ExploitsReply(global::System.Collections.Generic.IReadOnlyList<ExploitSnapshot> exploits)
@@ -1144,7 +1144,7 @@ public sealed class ExploitsReply
 
     public global::System.Collections.Generic.IReadOnlyList<ExploitSnapshot> Exploits { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         var items0 = this.Exploits;
         writer.WriteLength(items0.Count);
@@ -1154,7 +1154,7 @@ public sealed class ExploitsReply
         }
     }
 
-    public static ExploitsReply Read(global::Duplex.DuplexReader reader)
+    public static ExploitsReply Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var value0 = new global::System.Collections.Generic.List<ExploitSnapshot>();
         var count1 = reader.ReadLength();
@@ -1172,10 +1172,10 @@ public sealed class ExploitsReply
 /// </summary>
 public sealed class ExploitSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "ExploitSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("name", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExploitSnapshot)holder).Name), new global::Duplex.FieldType("hidden", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExploitSnapshot)holder).Hidden), new global::Duplex.FieldType("patched", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExploitSnapshot)holder).Patched), new global::Duplex.FieldType("zone_address", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExploitSnapshot)holder).ZoneAddress), new global::Duplex.FieldType("unsec_value", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExploitSnapshot)holder).UnsecValue), new global::Duplex.FieldType("part", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExploitSnapshot)holder).Part), new global::Duplex.FieldType("description", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExploitSnapshot)holder).Description), new global::Duplex.FieldType("price", typeof(int), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExploitSnapshot)holder).Price), new global::Duplex.FieldType("source", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExploitSnapshot)holder).Source) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExploitSnapshot)holder).Name), new global::Typedef.Core.Tags.FieldType("hidden", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExploitSnapshot)holder).Hidden), new global::Typedef.Core.Tags.FieldType("patched", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExploitSnapshot)holder).Patched), new global::Typedef.Core.Tags.FieldType("zone_address", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExploitSnapshot)holder).ZoneAddress), new global::Typedef.Core.Tags.FieldType("unsec_value", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExploitSnapshot)holder).UnsecValue), new global::Typedef.Core.Tags.FieldType("part", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExploitSnapshot)holder).Part), new global::Typedef.Core.Tags.FieldType("description", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExploitSnapshot)holder).Description), new global::Typedef.Core.Tags.FieldType("price", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExploitSnapshot)holder).Price), new global::Typedef.Core.Tags.FieldType("source", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExploitSnapshot)holder).Source) },
         values => new ExploitSnapshot((string)values[0]!, (bool)values[1]!, (bool)values[2]!, (string)values[3]!, (string)values[4]!, (string)values[5]!, (string)values[6]!, (int)values[7]!, (string)values[8]!));
 
     public ExploitSnapshot(string name, bool hidden, bool patched, string zoneAddress, string unsecValue, string part, string description, int price, string source)
@@ -1222,7 +1222,7 @@ public sealed class ExploitSnapshot
     /// </summary>
     public string Source { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.Hidden ? 1 : 0) | (this.Patched ? 2 : 0)));
         writer.WriteString(this.Name);
@@ -1234,7 +1234,7 @@ public sealed class ExploitSnapshot
         writer.WriteString(this.Source);
     }
 
-    public static ExploitSnapshot Read(global::Duplex.DuplexReader reader)
+    public static ExploitSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(3);
         string fieldName = reader.ReadString();
@@ -1256,10 +1256,10 @@ public sealed class ExploitSnapshot
 /// </summary>
 public sealed class ExploitBoughtReply
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "ExploitBoughtReply",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("error", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExploitBoughtReply)holder).Error), new global::Duplex.FieldType("coupons", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExploitBoughtReply)holder).Coupons) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("error", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExploitBoughtReply)holder).Error), new global::Typedef.Core.Tags.FieldType("coupons", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExploitBoughtReply)holder).Coupons) },
         values => new ExploitBoughtReply((string)values[0]!, (uint)values[1]!));
 
     public ExploitBoughtReply(string error, uint coupons)
@@ -1272,13 +1272,13 @@ public sealed class ExploitBoughtReply
 
     public uint Coupons { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Error);
         writer.WriteU32(this.Coupons);
     }
 
-    public static ExploitBoughtReply Read(global::Duplex.DuplexReader reader)
+    public static ExploitBoughtReply Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldError = reader.ReadString();
         uint fieldCoupons = reader.ReadU32();
@@ -1293,10 +1293,10 @@ public sealed class ExploitBoughtReply
 /// </summary>
 public sealed class LibraryReportedReply
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "LibraryReportedReply",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("content", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((LibraryReportedReply)holder).Content) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("content", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LibraryReportedReply)holder).Content) },
         values => new LibraryReportedReply((string)values[0]!));
 
     public LibraryReportedReply(string content)
@@ -1306,12 +1306,12 @@ public sealed class LibraryReportedReply
 
     public string Content { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Content);
     }
 
-    public static LibraryReportedReply Read(global::Duplex.DuplexReader reader)
+    public static LibraryReportedReply Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldContent = reader.ReadString();
         return new LibraryReportedReply(fieldContent);
@@ -1323,10 +1323,10 @@ public sealed class LibraryReportedReply
 /// </summary>
 public sealed class LibraryReleasedReply
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "LibraryReleasedReply",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("before", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((LibraryReleasedReply)holder).Before), new global::Duplex.FieldType("after", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((LibraryReleasedReply)holder).After), new global::Duplex.FieldType("metaxploit_before", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((LibraryReleasedReply)holder).MetaxploitBefore), new global::Duplex.FieldType("metaxploit_after", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((LibraryReleasedReply)holder).MetaxploitAfter) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("before", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LibraryReleasedReply)holder).Before), new global::Typedef.Core.Tags.FieldType("after", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LibraryReleasedReply)holder).After), new global::Typedef.Core.Tags.FieldType("metaxploit_before", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LibraryReleasedReply)holder).MetaxploitBefore), new global::Typedef.Core.Tags.FieldType("metaxploit_after", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LibraryReleasedReply)holder).MetaxploitAfter) },
         values => new LibraryReleasedReply((string)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!));
 
     public LibraryReleasedReply(string before, string after, string metaxploitBefore, string metaxploitAfter)
@@ -1357,7 +1357,7 @@ public sealed class LibraryReleasedReply
     /// </summary>
     public string MetaxploitAfter { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Before);
         writer.WriteString(this.After);
@@ -1365,7 +1365,7 @@ public sealed class LibraryReleasedReply
         writer.WriteString(this.MetaxploitAfter);
     }
 
-    public static LibraryReleasedReply Read(global::Duplex.DuplexReader reader)
+    public static LibraryReleasedReply Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldBefore = reader.ReadString();
         string fieldAfter = reader.ReadString();
@@ -1380,10 +1380,10 @@ public sealed class LibraryReleasedReply
 /// </summary>
 public sealed class TracesReply
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "TracesReply",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("active", typeof(global::System.Collections.Generic.IReadOnlyList<TraceComputer>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((TracesReply)holder).Active), new global::Duplex.FieldType("passive", typeof(global::System.Collections.Generic.IReadOnlyList<TraceComputer>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((TracesReply)holder).Passive), new global::Duplex.FieldType("strikes", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((TracesReply)holder).Strikes) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("active", typeof(global::System.Collections.Generic.IReadOnlyList<TraceComputer>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TracesReply)holder).Active), new global::Typedef.Core.Tags.FieldType("passive", typeof(global::System.Collections.Generic.IReadOnlyList<TraceComputer>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TracesReply)holder).Passive), new global::Typedef.Core.Tags.FieldType("strikes", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TracesReply)holder).Strikes) },
         values => new TracesReply((global::System.Collections.Generic.IReadOnlyList<TraceComputer>)values[0]!, (global::System.Collections.Generic.IReadOnlyList<TraceComputer>)values[1]!, (uint)values[2]!));
 
     public TracesReply(global::System.Collections.Generic.IReadOnlyList<TraceComputer> active, global::System.Collections.Generic.IReadOnlyList<TraceComputer> passive, uint strikes)
@@ -1402,7 +1402,7 @@ public sealed class TracesReply
 
     public uint Strikes { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         var items0 = this.Active;
         writer.WriteLength(items0.Count);
@@ -1419,7 +1419,7 @@ public sealed class TracesReply
         writer.WriteU32(this.Strikes);
     }
 
-    public static TracesReply Read(global::Duplex.DuplexReader reader)
+    public static TracesReply Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var value0 = new global::System.Collections.Generic.List<TraceComputer>();
         var count1 = reader.ReadLength();
@@ -1445,10 +1445,10 @@ public sealed class TracesReply
 /// </summary>
 public sealed class GameEndedReply
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "GameEndedReply",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("computer_exists", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((GameEndedReply)holder).ComputerExists), new global::Duplex.FieldType("subscriptions", typeof(global::System.Collections.Generic.IReadOnlyList<SubscriptionSnapshot>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((GameEndedReply)holder).Subscriptions), new global::Duplex.FieldType("network_disabled", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((GameEndedReply)holder).NetworkDisabled), new global::Duplex.FieldType("network_home", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((GameEndedReply)holder).NetworkHome), new global::Duplex.FieldType("rentals", typeof(global::System.Collections.Generic.IReadOnlyList<RentalStateSnapshot>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((GameEndedReply)holder).Rentals) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("computer_exists", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GameEndedReply)holder).ComputerExists), new global::Typedef.Core.Tags.FieldType("subscriptions", typeof(global::System.Collections.Generic.IReadOnlyList<SubscriptionSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GameEndedReply)holder).Subscriptions), new global::Typedef.Core.Tags.FieldType("network_disabled", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GameEndedReply)holder).NetworkDisabled), new global::Typedef.Core.Tags.FieldType("network_home", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GameEndedReply)holder).NetworkHome), new global::Typedef.Core.Tags.FieldType("rentals", typeof(global::System.Collections.Generic.IReadOnlyList<RentalStateSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GameEndedReply)holder).Rentals) },
         values => new GameEndedReply((bool)values[0]!, (global::System.Collections.Generic.IReadOnlyList<SubscriptionSnapshot>)values[1]!, (bool)values[2]!, (bool)values[3]!, (global::System.Collections.Generic.IReadOnlyList<RentalStateSnapshot>)values[4]!));
 
     public GameEndedReply(bool computerExists, global::System.Collections.Generic.IReadOnlyList<SubscriptionSnapshot> subscriptions, bool networkDisabled, bool networkHome, global::System.Collections.Generic.IReadOnlyList<RentalStateSnapshot> rentals)
@@ -1485,7 +1485,7 @@ public sealed class GameEndedReply
     /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<RentalStateSnapshot> Rentals { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.ComputerExists ? 1 : 0) | (this.NetworkDisabled ? 2 : 0) | (this.NetworkHome ? 4 : 0)));
         var items0 = this.Subscriptions;
@@ -1502,7 +1502,7 @@ public sealed class GameEndedReply
         }
     }
 
-    public static GameEndedReply Read(global::Duplex.DuplexReader reader)
+    public static GameEndedReply Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(7);
         bool fieldComputerExists = (flags0 & 1) != 0;
@@ -1531,10 +1531,10 @@ public sealed class GameEndedReply
 /// </summary>
 public sealed class RentalStateSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "RentalStateSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((RentalStateSnapshot)holder).PublicIp), new global::Duplex.FieldType("home", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((RentalStateSnapshot)holder).Home) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RentalStateSnapshot)holder).PublicIp), new global::Typedef.Core.Tags.FieldType("home", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RentalStateSnapshot)holder).Home) },
         values => new RentalStateSnapshot((string)values[0]!, (bool)values[1]!));
 
     public RentalStateSnapshot(string publicIp, bool home)
@@ -1547,13 +1547,13 @@ public sealed class RentalStateSnapshot
 
     public bool Home { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.Home ? 1 : 0)));
         writer.WriteString(this.PublicIp);
     }
 
-    public static RentalStateSnapshot Read(global::Duplex.DuplexReader reader)
+    public static RentalStateSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         string fieldPublicIp = reader.ReadString();
@@ -1567,10 +1567,10 @@ public sealed class RentalStateSnapshot
 /// </summary>
 public sealed class TraceComputer
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "TraceComputer",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((TraceComputer)holder).PublicIp), new global::Duplex.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((TraceComputer)holder).LocalIp) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TraceComputer)holder).PublicIp), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TraceComputer)holder).LocalIp) },
         values => new TraceComputer((string)values[0]!, (string)values[1]!));
 
     public TraceComputer(string publicIp, string localIp)
@@ -1583,13 +1583,13 @@ public sealed class TraceComputer
 
     public string LocalIp { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.PublicIp);
         writer.WriteString(this.LocalIp);
     }
 
-    public static TraceComputer Read(global::Duplex.DuplexReader reader)
+    public static TraceComputer Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldPublicIp = reader.ReadString();
         string fieldLocalIp = reader.ReadString();
@@ -1602,10 +1602,10 @@ public sealed class TraceComputer
 /// </summary>
 public sealed class GuildsReply
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "GuildsReply",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("guilds", typeof(global::System.Collections.Generic.IReadOnlyList<GuildSnapshot>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((GuildsReply)holder).Guilds), new global::Duplex.FieldType("companies", typeof(global::System.Collections.Generic.IReadOnlyList<CompanySnapshot>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((GuildsReply)holder).Companies), new global::Duplex.FieldType("shields", typeof(global::System.Collections.Generic.IReadOnlyList<ShieldSnapshot>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((GuildsReply)holder).Shields) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("guilds", typeof(global::System.Collections.Generic.IReadOnlyList<GuildSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GuildsReply)holder).Guilds), new global::Typedef.Core.Tags.FieldType("companies", typeof(global::System.Collections.Generic.IReadOnlyList<CompanySnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GuildsReply)holder).Companies), new global::Typedef.Core.Tags.FieldType("shields", typeof(global::System.Collections.Generic.IReadOnlyList<ShieldSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GuildsReply)holder).Shields) },
         values => new GuildsReply((global::System.Collections.Generic.IReadOnlyList<GuildSnapshot>)values[0]!, (global::System.Collections.Generic.IReadOnlyList<CompanySnapshot>)values[1]!, (global::System.Collections.Generic.IReadOnlyList<ShieldSnapshot>)values[2]!));
 
     public GuildsReply(global::System.Collections.Generic.IReadOnlyList<GuildSnapshot> guilds, global::System.Collections.Generic.IReadOnlyList<CompanySnapshot> companies, global::System.Collections.Generic.IReadOnlyList<ShieldSnapshot> shields)
@@ -1621,7 +1621,7 @@ public sealed class GuildsReply
 
     public global::System.Collections.Generic.IReadOnlyList<ShieldSnapshot> Shields { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         var items0 = this.Guilds;
         writer.WriteLength(items0.Count);
@@ -1643,7 +1643,7 @@ public sealed class GuildsReply
         }
     }
 
-    public static GuildsReply Read(global::Duplex.DuplexReader reader)
+    public static GuildsReply Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var value0 = new global::System.Collections.Generic.List<GuildSnapshot>();
         var count1 = reader.ReadLength();
@@ -1675,10 +1675,10 @@ public sealed class GuildsReply
 /// </summary>
 public sealed class GuildSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "GuildSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("name", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((GuildSnapshot)holder).Name), new global::Duplex.FieldType("bank_account", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((GuildSnapshot)holder).BankAccount), new global::Duplex.FieldType("total_exp", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((GuildSnapshot)holder).TotalExp), new global::Duplex.FieldType("investment_perks", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((GuildSnapshot)holder).InvestmentPerks), new global::Duplex.FieldType("has_crown", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((GuildSnapshot)holder).HasCrown), new global::Duplex.FieldType("crown_shield_public_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((GuildSnapshot)holder).CrownShieldPublicIp), new global::Duplex.FieldType("player_member", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((GuildSnapshot)holder).PlayerMember), new global::Duplex.FieldType("player_owner", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((GuildSnapshot)holder).PlayerOwner), new global::Duplex.FieldType("admin_restore_perks", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((GuildSnapshot)holder).AdminRestorePerks), new global::Duplex.FieldType("admin_restore_disabled", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((GuildSnapshot)holder).AdminRestoreDisabled) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GuildSnapshot)holder).Name), new global::Typedef.Core.Tags.FieldType("bank_account", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GuildSnapshot)holder).BankAccount), new global::Typedef.Core.Tags.FieldType("total_exp", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GuildSnapshot)holder).TotalExp), new global::Typedef.Core.Tags.FieldType("investment_perks", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GuildSnapshot)holder).InvestmentPerks), new global::Typedef.Core.Tags.FieldType("has_crown", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GuildSnapshot)holder).HasCrown), new global::Typedef.Core.Tags.FieldType("crown_shield_public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GuildSnapshot)holder).CrownShieldPublicIp), new global::Typedef.Core.Tags.FieldType("player_member", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GuildSnapshot)holder).PlayerMember), new global::Typedef.Core.Tags.FieldType("player_owner", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GuildSnapshot)holder).PlayerOwner), new global::Typedef.Core.Tags.FieldType("admin_restore_perks", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GuildSnapshot)holder).AdminRestorePerks), new global::Typedef.Core.Tags.FieldType("admin_restore_disabled", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GuildSnapshot)holder).AdminRestoreDisabled) },
         values => new GuildSnapshot((string)values[0]!, (string)values[1]!, (uint)values[2]!, (uint)values[3]!, (bool)values[4]!, (string)values[5]!, (bool)values[6]!, (bool)values[7]!, (uint)values[8]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[9]!));
 
     public GuildSnapshot(string name, string bankAccount, uint totalExp, uint investmentPerks, bool hasCrown, string crownShieldPublicIp, bool playerMember, bool playerOwner, uint adminRestorePerks, global::System.Collections.Generic.IReadOnlyList<string> adminRestoreDisabled)
@@ -1727,7 +1727,7 @@ public sealed class GuildSnapshot
     /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<string> AdminRestoreDisabled { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.HasCrown ? 1 : 0) | (this.PlayerMember ? 2 : 0) | (this.PlayerOwner ? 4 : 0)));
         writer.WriteString(this.Name);
@@ -1744,7 +1744,7 @@ public sealed class GuildSnapshot
         }
     }
 
-    public static GuildSnapshot Read(global::Duplex.DuplexReader reader)
+    public static GuildSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(7);
         string fieldName = reader.ReadString();
@@ -1772,10 +1772,10 @@ public sealed class GuildSnapshot
 /// </summary>
 public sealed class CompanySnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "CompanySnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((CompanySnapshot)holder).PublicIp), new global::Duplex.FieldType("seed", typeof(int), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((CompanySnapshot)holder).Seed), new global::Duplex.FieldType("holders", typeof(global::System.Collections.Generic.IReadOnlyList<HolderSnapshot>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((CompanySnapshot)holder).Holders), new global::Duplex.FieldType("ddos_penalty", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((CompanySnapshot)holder).DdosPenalty) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CompanySnapshot)holder).PublicIp), new global::Typedef.Core.Tags.FieldType("seed", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CompanySnapshot)holder).Seed), new global::Typedef.Core.Tags.FieldType("holders", typeof(global::System.Collections.Generic.IReadOnlyList<HolderSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CompanySnapshot)holder).Holders), new global::Typedef.Core.Tags.FieldType("ddos_penalty", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CompanySnapshot)holder).DdosPenalty) },
         values => new CompanySnapshot((string)values[0]!, (int)values[1]!, (global::System.Collections.Generic.IReadOnlyList<HolderSnapshot>)values[2]!, (bool)values[3]!));
 
     public CompanySnapshot(string publicIp, int seed, global::System.Collections.Generic.IReadOnlyList<HolderSnapshot> holders, bool ddosPenalty)
@@ -1797,7 +1797,7 @@ public sealed class CompanySnapshot
     /// </summary>
     public bool DdosPenalty { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.DdosPenalty ? 1 : 0)));
         writer.WriteString(this.PublicIp);
@@ -1810,7 +1810,7 @@ public sealed class CompanySnapshot
         }
     }
 
-    public static CompanySnapshot Read(global::Duplex.DuplexReader reader)
+    public static CompanySnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         string fieldPublicIp = reader.ReadString();
@@ -1832,10 +1832,10 @@ public sealed class CompanySnapshot
 /// </summary>
 public sealed class HolderSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "HolderSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("bank_account", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((HolderSnapshot)holder).BankAccount), new global::Duplex.FieldType("shares", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((HolderSnapshot)holder).Shares) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("bank_account", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((HolderSnapshot)holder).BankAccount), new global::Typedef.Core.Tags.FieldType("shares", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((HolderSnapshot)holder).Shares) },
         values => new HolderSnapshot((string)values[0]!, (uint)values[1]!));
 
     public HolderSnapshot(string bankAccount, uint shares)
@@ -1848,13 +1848,13 @@ public sealed class HolderSnapshot
 
     public uint Shares { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.BankAccount);
         writer.WriteU32(this.Shares);
     }
 
-    public static HolderSnapshot Read(global::Duplex.DuplexReader reader)
+    public static HolderSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldBankAccount = reader.ReadString();
         uint fieldShares = reader.ReadU32();
@@ -1867,10 +1867,10 @@ public sealed class HolderSnapshot
 /// </summary>
 public sealed class ShieldSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "ShieldSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ShieldSnapshot)holder).PublicIp), new global::Duplex.FieldType("guild_name", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ShieldSnapshot)holder).GuildName) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ShieldSnapshot)holder).PublicIp), new global::Typedef.Core.Tags.FieldType("guild_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ShieldSnapshot)holder).GuildName) },
         values => new ShieldSnapshot((string)values[0]!, (string)values[1]!));
 
     public ShieldSnapshot(string publicIp, string guildName)
@@ -1883,13 +1883,13 @@ public sealed class ShieldSnapshot
 
     public string GuildName { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.PublicIp);
         writer.WriteString(this.GuildName);
     }
 
-    public static ShieldSnapshot Read(global::Duplex.DuplexReader reader)
+    public static ShieldSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldPublicIp = reader.ReadString();
         string fieldGuildName = reader.ReadString();
@@ -1902,10 +1902,10 @@ public sealed class ShieldSnapshot
 /// </summary>
 public sealed class FileStateReply
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "FileStateReply",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("path", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FileStateReply)holder).Path), new global::Duplex.FieldType("exists", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FileStateReply)holder).Exists), new global::Duplex.FieldType("content", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FileStateReply)holder).Content), new global::Duplex.FieldType("binary", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FileStateReply)holder).Binary) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("path", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileStateReply)holder).Path), new global::Typedef.Core.Tags.FieldType("exists", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileStateReply)holder).Exists), new global::Typedef.Core.Tags.FieldType("content", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileStateReply)holder).Content), new global::Typedef.Core.Tags.FieldType("binary", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileStateReply)holder).Binary) },
         values => new FileStateReply((string)values[0]!, (bool)values[1]!, (string)values[2]!, (bool)values[3]!));
 
     public FileStateReply(string path, bool exists, string content, bool binary)
@@ -1924,14 +1924,14 @@ public sealed class FileStateReply
 
     public bool Binary { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.Exists ? 1 : 0) | (this.Binary ? 2 : 0)));
         writer.WriteString(this.Path);
         writer.WriteString(this.Content);
     }
 
-    public static FileStateReply Read(global::Duplex.DuplexReader reader)
+    public static FileStateReply Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(3);
         string fieldPath = reader.ReadString();
@@ -1947,10 +1947,10 @@ public sealed class FileStateReply
 /// </summary>
 public sealed class TestFailureReply
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "TestFailureReply",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("message", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((TestFailureReply)holder).Message) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("message", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TestFailureReply)holder).Message) },
         values => new TestFailureReply((string)values[0]!));
 
     public TestFailureReply(string message)
@@ -1960,12 +1960,12 @@ public sealed class TestFailureReply
 
     public string Message { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Message);
     }
 
-    public static TestFailureReply Read(global::Duplex.DuplexReader reader)
+    public static TestFailureReply Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldMessage = reader.ReadString();
         return new TestFailureReply(fieldMessage);
@@ -1977,10 +1977,10 @@ public sealed class TestFailureReply
 /// </summary>
 public sealed class NetworkStateReply
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "NetworkStateReply",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("network", typeof(NetworkSnapshot), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetworkStateReply)holder).Network) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("network", typeof(NetworkSnapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkStateReply)holder).Network) },
         values => new NetworkStateReply((NetworkSnapshot)values[0]!));
 
     public NetworkStateReply(NetworkSnapshot network)
@@ -1990,12 +1990,12 @@ public sealed class NetworkStateReply
 
     public NetworkSnapshot Network { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         this.Network.Write(writer);
     }
 
-    public static NetworkStateReply Read(global::Duplex.DuplexReader reader)
+    public static NetworkStateReply Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         NetworkSnapshot fieldNetwork = NetworkSnapshot.Read(reader);
         return new NetworkStateReply(fieldNetwork);
@@ -2007,10 +2007,10 @@ public sealed class NetworkStateReply
 /// </summary>
 public sealed class BlockchainReadyReply
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "BlockchainReadyReply",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("bank_number", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((BlockchainReadyReply)holder).BankNumber) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("bank_number", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((BlockchainReadyReply)holder).BankNumber) },
         values => new BlockchainReadyReply((string)values[0]!));
 
     public BlockchainReadyReply(string bankNumber)
@@ -2020,12 +2020,12 @@ public sealed class BlockchainReadyReply
 
     public string BankNumber { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.BankNumber);
     }
 
-    public static BlockchainReadyReply Read(global::Duplex.DuplexReader reader)
+    public static BlockchainReadyReply Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldBankNumber = reader.ReadString();
         return new BlockchainReadyReply(fieldBankNumber);
@@ -2037,10 +2037,10 @@ public sealed class BlockchainReadyReply
 /// </summary>
 public sealed class DebugSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "DebugSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("user", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((DebugSnapshot)holder).User), new global::Duplex.FieldType("password", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((DebugSnapshot)holder).Password), new global::Duplex.FieldType("path", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((DebugSnapshot)holder).Path), new global::Duplex.FieldType("seed", typeof(long), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((DebugSnapshot)holder).Seed), new global::Duplex.FieldType("auto_patch_at", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((DebugSnapshot)holder).AutoPatchAt), new global::Duplex.FieldType("description", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((DebugSnapshot)holder).Description), new global::Duplex.FieldType("additional_descriptions", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((DebugSnapshot)holder).AdditionalDescriptions), new global::Duplex.FieldType("code", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((DebugSnapshot)holder).Code), new global::Duplex.FieldType("correct_code", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((DebugSnapshot)holder).CorrectCode), new global::Duplex.FieldType("error_lines", typeof(global::System.Collections.Generic.IReadOnlyList<long>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((DebugSnapshot)holder).ErrorLines), new global::Duplex.FieldType("patched", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((DebugSnapshot)holder).Patched), new global::Duplex.FieldType("memory_zone", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((DebugSnapshot)holder).MemoryZone) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DebugSnapshot)holder).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DebugSnapshot)holder).Password), new global::Typedef.Core.Tags.FieldType("path", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DebugSnapshot)holder).Path), new global::Typedef.Core.Tags.FieldType("seed", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DebugSnapshot)holder).Seed), new global::Typedef.Core.Tags.FieldType("auto_patch_at", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DebugSnapshot)holder).AutoPatchAt), new global::Typedef.Core.Tags.FieldType("description", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DebugSnapshot)holder).Description), new global::Typedef.Core.Tags.FieldType("additional_descriptions", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DebugSnapshot)holder).AdditionalDescriptions), new global::Typedef.Core.Tags.FieldType("code", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DebugSnapshot)holder).Code), new global::Typedef.Core.Tags.FieldType("correct_code", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DebugSnapshot)holder).CorrectCode), new global::Typedef.Core.Tags.FieldType("error_lines", typeof(global::System.Collections.Generic.IReadOnlyList<long>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DebugSnapshot)holder).ErrorLines), new global::Typedef.Core.Tags.FieldType("patched", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DebugSnapshot)holder).Patched), new global::Typedef.Core.Tags.FieldType("memory_zone", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DebugSnapshot)holder).MemoryZone) },
         values => new DebugSnapshot((string)values[0]!, (string)values[1]!, (string)values[2]!, (long)values[3]!, (string?)values[4], (string)values[5]!, (string)values[6]!, (string)values[7]!, (string)values[8]!, (global::System.Collections.Generic.IReadOnlyList<long>)values[9]!, (bool)values[10]!, (string)values[11]!));
 
     public DebugSnapshot(string user, string password, string path, long seed, string? autoPatchAt, string description, string additionalDescriptions, string code, string correctCode, global::System.Collections.Generic.IReadOnlyList<long> errorLines, bool patched, string memoryZone)
@@ -2086,7 +2086,7 @@ public sealed class DebugSnapshot
     /// </summary>
     public string MemoryZone { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.AutoPatchAt != null ? 1 : 0) | (this.Patched ? 2 : 0)));
         writer.WriteString(this.User);
@@ -2110,7 +2110,7 @@ public sealed class DebugSnapshot
         writer.WriteString(this.MemoryZone);
     }
 
-    public static DebugSnapshot Read(global::Duplex.DuplexReader reader)
+    public static DebugSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(3);
         string fieldUser = reader.ReadString();
@@ -2145,10 +2145,10 @@ public sealed class DebugSnapshot
 /// </summary>
 public sealed class CtfSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "CtfSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("name", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((CtfSnapshot)holder).Name), new global::Duplex.FieldType("user", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((CtfSnapshot)holder).User), new global::Duplex.FieldType("password", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((CtfSnapshot)holder).Password), new global::Duplex.FieldType("description", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((CtfSnapshot)holder).Description), new global::Duplex.FieldType("public_address", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((CtfSnapshot)holder).PublicAddress), new global::Duplex.FieldType("creator_name", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((CtfSnapshot)holder).CreatorName), new global::Duplex.FieldType("mail_content", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((CtfSnapshot)holder).MailContent), new global::Duplex.FieldType("completed", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((CtfSnapshot)holder).Completed) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CtfSnapshot)holder).Name), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CtfSnapshot)holder).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CtfSnapshot)holder).Password), new global::Typedef.Core.Tags.FieldType("description", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CtfSnapshot)holder).Description), new global::Typedef.Core.Tags.FieldType("public_address", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CtfSnapshot)holder).PublicAddress), new global::Typedef.Core.Tags.FieldType("creator_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CtfSnapshot)holder).CreatorName), new global::Typedef.Core.Tags.FieldType("mail_content", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CtfSnapshot)holder).MailContent), new global::Typedef.Core.Tags.FieldType("completed", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CtfSnapshot)holder).Completed) },
         values => new CtfSnapshot((string)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!, (string)values[4]!, (string)values[5]!, (string)values[6]!, (bool)values[7]!));
 
     public CtfSnapshot(string name, string user, string password, string description, string publicAddress, string creatorName, string mailContent, bool completed)
@@ -2179,7 +2179,7 @@ public sealed class CtfSnapshot
 
     public bool Completed { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.Completed ? 1 : 0)));
         writer.WriteString(this.Name);
@@ -2191,7 +2191,7 @@ public sealed class CtfSnapshot
         writer.WriteString(this.MailContent);
     }
 
-    public static CtfSnapshot Read(global::Duplex.DuplexReader reader)
+    public static CtfSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         string fieldName = reader.ReadString();
@@ -2212,10 +2212,10 @@ public sealed class CtfSnapshot
 /// </summary>
 public sealed class AdminSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "AdminSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("intelligence", typeof(byte), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((AdminSnapshot)holder).Intelligence), new global::Duplex.FieldType("pc_experience", typeof(byte), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((AdminSnapshot)holder).PcExperience), new global::Duplex.FieldType("work_performance", typeof(byte), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((AdminSnapshot)holder).WorkPerformance), new global::Duplex.FieldType("dead_or_fired", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((AdminSnapshot)holder).DeadOrFired), new global::Duplex.FieldType("persona_exists", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((AdminSnapshot)holder).PersonaExists), new global::Duplex.FieldType("user", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((AdminSnapshot)holder).User) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("intelligence", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((AdminSnapshot)holder).Intelligence), new global::Typedef.Core.Tags.FieldType("pc_experience", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((AdminSnapshot)holder).PcExperience), new global::Typedef.Core.Tags.FieldType("work_performance", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((AdminSnapshot)holder).WorkPerformance), new global::Typedef.Core.Tags.FieldType("dead_or_fired", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((AdminSnapshot)holder).DeadOrFired), new global::Typedef.Core.Tags.FieldType("persona_exists", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((AdminSnapshot)holder).PersonaExists), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((AdminSnapshot)holder).User) },
         values => new AdminSnapshot((byte)values[0]!, (byte)values[1]!, (byte)values[2]!, (bool)values[3]!, (bool)values[4]!, (string)values[5]!));
 
     public AdminSnapshot(byte intelligence, byte pcExperience, byte workPerformance, bool deadOrFired, bool personaExists, string user)
@@ -2249,7 +2249,7 @@ public sealed class AdminSnapshot
     /// </summary>
     public string User { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.DeadOrFired ? 1 : 0) | (this.PersonaExists ? 2 : 0)));
         writer.WriteU8(this.Intelligence);
@@ -2258,7 +2258,7 @@ public sealed class AdminSnapshot
         writer.WriteString(this.User);
     }
 
-    public static AdminSnapshot Read(global::Duplex.DuplexReader reader)
+    public static AdminSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(3);
         byte fieldIntelligence = reader.ReadU8();
@@ -2276,10 +2276,10 @@ public sealed class AdminSnapshot
 /// </summary>
 public sealed class NpcSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "NpcSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NpcSnapshot)holder).LocalIp), new global::Duplex.FieldType("user", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NpcSnapshot)holder).User), new global::Duplex.FieldType("name", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NpcSnapshot)holder).Name), new global::Duplex.FieldType("job_role", typeof(byte), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NpcSnapshot)holder).JobRole), new global::Duplex.FieldType("license_plate", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NpcSnapshot)holder).LicensePlate), new global::Duplex.FieldType("day_shift", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NpcSnapshot)holder).DayShift), new global::Duplex.FieldType("schedule_work1_start", typeof(ulong), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NpcSnapshot)holder).ScheduleWork1Start), new global::Duplex.FieldType("schedule_work2_start", typeof(ulong), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NpcSnapshot)holder).ScheduleWork2Start), new global::Duplex.FieldType("walk_to_appliance", typeof(ulong), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NpcSnapshot)holder).WalkToAppliance), new global::Duplex.FieldType("commuting", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NpcSnapshot)holder).Commuting), new global::Duplex.FieldType("dead", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NpcSnapshot)holder).Dead), new global::Duplex.FieldType("logged", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NpcSnapshot)holder).Logged), new global::Duplex.FieldType("forced_login_seconds", typeof(ulong?), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NpcSnapshot)holder).ForcedLoginSeconds), new global::Duplex.FieldType("alarm_hour", typeof(byte), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NpcSnapshot)holder).AlarmHour), new global::Duplex.FieldType("alarm_minute", typeof(byte), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NpcSnapshot)holder).AlarmMinute), new global::Duplex.FieldType("alarm_modified", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NpcSnapshot)holder).AlarmModified), new global::Duplex.FieldType("alarm_deleted", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NpcSnapshot)holder).AlarmDeleted), new global::Duplex.FieldType("wake_up_time", typeof(ulong?), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NpcSnapshot)holder).WakeUpTime), new global::Duplex.FieldType("day_alarm", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NpcSnapshot)holder).DayAlarm), new global::Duplex.FieldType("late_strikes", typeof(byte), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NpcSnapshot)holder).LateStrikes), new global::Duplex.FieldType("fired", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NpcSnapshot)holder).Fired), new global::Duplex.FieldType("work_performance", typeof(byte), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NpcSnapshot)holder).WorkPerformance), new global::Duplex.FieldType("company_align", typeof(byte), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NpcSnapshot)holder).CompanyAlign), new global::Duplex.FieldType("day_zero_contact", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NpcSnapshot)holder).DayZeroContact), new global::Duplex.FieldType("mail", typeof(MailAccountSnapshot), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NpcSnapshot)holder).Mail) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).LocalIp), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).User), new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).Name), new global::Typedef.Core.Tags.FieldType("job_role", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).JobRole), new global::Typedef.Core.Tags.FieldType("license_plate", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).LicensePlate), new global::Typedef.Core.Tags.FieldType("day_shift", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).DayShift), new global::Typedef.Core.Tags.FieldType("schedule_work1_start", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).ScheduleWork1Start), new global::Typedef.Core.Tags.FieldType("schedule_work2_start", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).ScheduleWork2Start), new global::Typedef.Core.Tags.FieldType("walk_to_appliance", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).WalkToAppliance), new global::Typedef.Core.Tags.FieldType("commuting", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).Commuting), new global::Typedef.Core.Tags.FieldType("dead", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).Dead), new global::Typedef.Core.Tags.FieldType("logged", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).Logged), new global::Typedef.Core.Tags.FieldType("forced_login_seconds", typeof(ulong?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).ForcedLoginSeconds), new global::Typedef.Core.Tags.FieldType("alarm_hour", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).AlarmHour), new global::Typedef.Core.Tags.FieldType("alarm_minute", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).AlarmMinute), new global::Typedef.Core.Tags.FieldType("alarm_modified", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).AlarmModified), new global::Typedef.Core.Tags.FieldType("alarm_deleted", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).AlarmDeleted), new global::Typedef.Core.Tags.FieldType("wake_up_time", typeof(ulong?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).WakeUpTime), new global::Typedef.Core.Tags.FieldType("day_alarm", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).DayAlarm), new global::Typedef.Core.Tags.FieldType("late_strikes", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).LateStrikes), new global::Typedef.Core.Tags.FieldType("fired", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).Fired), new global::Typedef.Core.Tags.FieldType("work_performance", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).WorkPerformance), new global::Typedef.Core.Tags.FieldType("company_align", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).CompanyAlign), new global::Typedef.Core.Tags.FieldType("day_zero_contact", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).DayZeroContact), new global::Typedef.Core.Tags.FieldType("mail", typeof(MailAccountSnapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).Mail) },
         values => new NpcSnapshot((string)values[0]!, (string)values[1]!, (string)values[2]!, (byte)values[3]!, (string)values[4]!, (bool)values[5]!, (ulong)values[6]!, (ulong)values[7]!, (ulong)values[8]!, (bool)values[9]!, (bool)values[10]!, (bool)values[11]!, (ulong?)values[12], (byte)values[13]!, (byte)values[14]!, (bool)values[15]!, (bool)values[16]!, (ulong?)values[17], (uint)values[18]!, (byte)values[19]!, (bool)values[20]!, (byte)values[21]!, (byte)values[22]!, (string)values[23]!, (MailAccountSnapshot?)values[24]));
 
     public NpcSnapshot(string localIp, string user, string name, byte jobRole, string licensePlate, bool dayShift, ulong scheduleWork1Start, ulong scheduleWork2Start, ulong walkToAppliance, bool commuting, bool dead, bool logged, ulong? forcedLoginSeconds, byte alarmHour, byte alarmMinute, bool alarmModified, bool alarmDeleted, ulong? wakeUpTime, uint dayAlarm, byte lateStrikes, bool fired, byte workPerformance, byte companyAlign, string dayZeroContact, MailAccountSnapshot? mail)
@@ -2415,7 +2415,7 @@ public sealed class NpcSnapshot
     /// </summary>
     public MailAccountSnapshot? Mail { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.DayShift ? 1 : 0) | (this.Commuting ? 2 : 0) | (this.Dead ? 4 : 0) | (this.Logged ? 8 : 0) | (this.ForcedLoginSeconds != null ? 16 : 0) | (this.AlarmModified ? 32 : 0) | (this.AlarmDeleted ? 64 : 0) | (this.WakeUpTime != null ? 128 : 0)));
         writer.WriteByte((byte)((this.Fired ? 1 : 0) | (this.Mail != null ? 2 : 0)));
@@ -2448,7 +2448,7 @@ public sealed class NpcSnapshot
         }
     }
 
-    public static NpcSnapshot Read(global::Duplex.DuplexReader reader)
+    public static NpcSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(255);
         var flags1 = reader.ReadFlags(3);
@@ -2501,10 +2501,10 @@ public sealed class NpcSnapshot
 /// </summary>
 public sealed class TrafficSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "TrafficSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("credentials_user", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((TrafficSnapshot)holder).CredentialsUser), new global::Duplex.FieldType("override_enabled", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((TrafficSnapshot)holder).OverrideEnabled), new global::Duplex.FieldType("override_used", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((TrafficSnapshot)holder).OverrideUsed), new global::Duplex.FieldType("accident_at", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((TrafficSnapshot)holder).AccidentAt), new global::Duplex.FieldType("accident_driver", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((TrafficSnapshot)holder).AccidentDriver) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("credentials_user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TrafficSnapshot)holder).CredentialsUser), new global::Typedef.Core.Tags.FieldType("override_enabled", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TrafficSnapshot)holder).OverrideEnabled), new global::Typedef.Core.Tags.FieldType("override_used", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TrafficSnapshot)holder).OverrideUsed), new global::Typedef.Core.Tags.FieldType("accident_at", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TrafficSnapshot)holder).AccidentAt), new global::Typedef.Core.Tags.FieldType("accident_driver", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TrafficSnapshot)holder).AccidentDriver) },
         values => new TrafficSnapshot((string)values[0]!, (bool)values[1]!, (bool)values[2]!, (string?)values[3], (string?)values[4]));
 
     public TrafficSnapshot(string credentialsUser, bool overrideEnabled, bool overrideUsed, string? accidentAt, string? accidentDriver)
@@ -2532,7 +2532,7 @@ public sealed class TrafficSnapshot
     /// </summary>
     public string? AccidentDriver { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.OverrideEnabled ? 1 : 0) | (this.OverrideUsed ? 2 : 0) | (this.AccidentAt != null ? 4 : 0) | (this.AccidentDriver != null ? 8 : 0)));
         writer.WriteString(this.CredentialsUser);
@@ -2546,7 +2546,7 @@ public sealed class TrafficSnapshot
         }
     }
 
-    public static TrafficSnapshot Read(global::Duplex.DuplexReader reader)
+    public static TrafficSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(15);
         string fieldCredentialsUser = reader.ReadString();
@@ -2573,10 +2573,10 @@ public sealed class TrafficSnapshot
 /// </summary>
 public sealed class ContactSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "ContactSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("name", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ContactSnapshot)holder).Name), new global::Duplex.FieldType("mail", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ContactSnapshot)holder).Mail), new global::Duplex.FieldType("phone", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ContactSnapshot)holder).Phone) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ContactSnapshot)holder).Name), new global::Typedef.Core.Tags.FieldType("mail", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ContactSnapshot)holder).Mail), new global::Typedef.Core.Tags.FieldType("phone", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ContactSnapshot)holder).Phone) },
         values => new ContactSnapshot((string)values[0]!, (string)values[1]!, (string)values[2]!));
 
     public ContactSnapshot(string name, string mail, string phone)
@@ -2592,14 +2592,14 @@ public sealed class ContactSnapshot
 
     public string Phone { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Name);
         writer.WriteString(this.Mail);
         writer.WriteString(this.Phone);
     }
 
-    public static ContactSnapshot Read(global::Duplex.DuplexReader reader)
+    public static ContactSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldName = reader.ReadString();
         string fieldMail = reader.ReadString();
@@ -2610,10 +2610,10 @@ public sealed class ContactSnapshot
 
 public sealed class NetworkSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "NetworkSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetworkSnapshot)holder).PublicIp), new global::Duplex.FieldType("kind", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetworkSnapshot)holder).Kind), new global::Duplex.FieldType("domain", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetworkSnapshot)holder).Domain), new global::Duplex.FieldType("nodes", typeof(global::System.Collections.Generic.IReadOnlyList<LanNodeSnapshot>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetworkSnapshot)holder).Nodes), new global::Duplex.FieldType("admin", typeof(AdminSnapshot), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetworkSnapshot)holder).Admin), new global::Duplex.FieldType("contact", typeof(ContactSnapshot), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetworkSnapshot)holder).Contact), new global::Duplex.FieldType("rental_contact", typeof(ContactSnapshot), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetworkSnapshot)holder).RentalContact), new global::Duplex.FieldType("npcs", typeof(global::System.Collections.Generic.IReadOnlyList<NpcSnapshot>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetworkSnapshot)holder).Npcs), new global::Duplex.FieldType("traffic", typeof(TrafficSnapshot), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetworkSnapshot)holder).Traffic), new global::Duplex.FieldType("player_bank", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetworkSnapshot)holder).PlayerBank), new global::Duplex.FieldType("player_mail", typeof(MailAccountSnapshot), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetworkSnapshot)holder).PlayerMail), new global::Duplex.FieldType("recipient_mail", typeof(MailAccountSnapshot), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetworkSnapshot)holder).RecipientMail), new global::Duplex.FieldType("current_date", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetworkSnapshot)holder).CurrentDate), new global::Duplex.FieldType("debug", typeof(DebugSnapshot), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetworkSnapshot)holder).Debug), new global::Duplex.FieldType("ctf", typeof(CtfSnapshot), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetworkSnapshot)holder).Ctf), new global::Duplex.FieldType("banks", typeof(global::System.Collections.Generic.IReadOnlyList<BankSnapshot>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetworkSnapshot)holder).Banks), new global::Duplex.FieldType("coins", typeof(global::System.Collections.Generic.IReadOnlyList<CoinSnapshot>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetworkSnapshot)holder).Coins), new global::Duplex.FieldType("wallets", typeof(global::System.Collections.Generic.IReadOnlyList<WalletSnapshot>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetworkSnapshot)holder).Wallets), new global::Duplex.FieldType("offers", typeof(global::System.Collections.Generic.IReadOnlyList<OfferSnapshot>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetworkSnapshot)holder).Offers), new global::Duplex.FieldType("disabled", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetworkSnapshot)holder).Disabled), new global::Duplex.FieldType("home", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetworkSnapshot)holder).Home), new global::Duplex.FieldType("rental_admin", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetworkSnapshot)holder).RentalAdmin), new global::Duplex.FieldType("net_speed", typeof(byte), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetworkSnapshot)holder).NetSpeed), new global::Duplex.FieldType("position", typeof(global::System.Collections.Generic.IReadOnlyList<float>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetworkSnapshot)holder).Position), new global::Duplex.FieldType("world_secret", typeof(byte[]), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetworkSnapshot)holder).WorldSecret), new global::Duplex.FieldType("subscriptions", typeof(global::System.Collections.Generic.IReadOnlyList<SubscriptionSnapshot>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetworkSnapshot)holder).Subscriptions), new global::Duplex.FieldType("latest_libraries", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetworkSnapshot)holder).LatestLibraries), new global::Duplex.FieldType("library_history", typeof(global::System.Collections.Generic.IReadOnlyList<LibraryHistorySnapshot>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetworkSnapshot)holder).LibraryHistory), new global::Duplex.FieldType("library_choices", typeof(global::System.Collections.Generic.IReadOnlyList<LibraryChoiceSnapshot>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetworkSnapshot)holder).LibraryChoices) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).PublicIp), new global::Typedef.Core.Tags.FieldType("kind", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).Kind), new global::Typedef.Core.Tags.FieldType("domain", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).Domain), new global::Typedef.Core.Tags.FieldType("nodes", typeof(global::System.Collections.Generic.IReadOnlyList<LanNodeSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).Nodes), new global::Typedef.Core.Tags.FieldType("admin", typeof(AdminSnapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).Admin), new global::Typedef.Core.Tags.FieldType("contact", typeof(ContactSnapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).Contact), new global::Typedef.Core.Tags.FieldType("rental_contact", typeof(ContactSnapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).RentalContact), new global::Typedef.Core.Tags.FieldType("npcs", typeof(global::System.Collections.Generic.IReadOnlyList<NpcSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).Npcs), new global::Typedef.Core.Tags.FieldType("traffic", typeof(TrafficSnapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).Traffic), new global::Typedef.Core.Tags.FieldType("player_bank", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).PlayerBank), new global::Typedef.Core.Tags.FieldType("player_mail", typeof(MailAccountSnapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).PlayerMail), new global::Typedef.Core.Tags.FieldType("recipient_mail", typeof(MailAccountSnapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).RecipientMail), new global::Typedef.Core.Tags.FieldType("current_date", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).CurrentDate), new global::Typedef.Core.Tags.FieldType("debug", typeof(DebugSnapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).Debug), new global::Typedef.Core.Tags.FieldType("ctf", typeof(CtfSnapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).Ctf), new global::Typedef.Core.Tags.FieldType("banks", typeof(global::System.Collections.Generic.IReadOnlyList<BankSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).Banks), new global::Typedef.Core.Tags.FieldType("coins", typeof(global::System.Collections.Generic.IReadOnlyList<CoinSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).Coins), new global::Typedef.Core.Tags.FieldType("wallets", typeof(global::System.Collections.Generic.IReadOnlyList<WalletSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).Wallets), new global::Typedef.Core.Tags.FieldType("offers", typeof(global::System.Collections.Generic.IReadOnlyList<OfferSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).Offers), new global::Typedef.Core.Tags.FieldType("disabled", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).Disabled), new global::Typedef.Core.Tags.FieldType("home", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).Home), new global::Typedef.Core.Tags.FieldType("rental_admin", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).RentalAdmin), new global::Typedef.Core.Tags.FieldType("net_speed", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).NetSpeed), new global::Typedef.Core.Tags.FieldType("position", typeof(global::System.Collections.Generic.IReadOnlyList<float>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).Position), new global::Typedef.Core.Tags.FieldType("world_secret", typeof(byte[]), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).WorldSecret), new global::Typedef.Core.Tags.FieldType("subscriptions", typeof(global::System.Collections.Generic.IReadOnlyList<SubscriptionSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).Subscriptions), new global::Typedef.Core.Tags.FieldType("latest_libraries", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).LatestLibraries), new global::Typedef.Core.Tags.FieldType("library_history", typeof(global::System.Collections.Generic.IReadOnlyList<LibraryHistorySnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).LibraryHistory), new global::Typedef.Core.Tags.FieldType("library_choices", typeof(global::System.Collections.Generic.IReadOnlyList<LibraryChoiceSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).LibraryChoices) },
         values => new NetworkSnapshot((string)values[0]!, (string)values[1]!, (string)values[2]!, (global::System.Collections.Generic.IReadOnlyList<LanNodeSnapshot>)values[3]!, (AdminSnapshot?)values[4], (ContactSnapshot?)values[5], (ContactSnapshot?)values[6], (global::System.Collections.Generic.IReadOnlyList<NpcSnapshot>)values[7]!, (TrafficSnapshot?)values[8], (string?)values[9], (MailAccountSnapshot?)values[10], (MailAccountSnapshot?)values[11], (string)values[12]!, (DebugSnapshot?)values[13], (CtfSnapshot?)values[14], (global::System.Collections.Generic.IReadOnlyList<BankSnapshot>)values[15]!, (global::System.Collections.Generic.IReadOnlyList<CoinSnapshot>)values[16]!, (global::System.Collections.Generic.IReadOnlyList<WalletSnapshot>)values[17]!, (global::System.Collections.Generic.IReadOnlyList<OfferSnapshot>)values[18]!, (bool)values[19]!, (bool)values[20]!, (bool)values[21]!, (byte)values[22]!, (global::System.Collections.Generic.IReadOnlyList<float>)values[23]!, (byte[])values[24]!, (global::System.Collections.Generic.IReadOnlyList<SubscriptionSnapshot>)values[25]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[26]!, (global::System.Collections.Generic.IReadOnlyList<LibraryHistorySnapshot>)values[27]!, (global::System.Collections.Generic.IReadOnlyList<LibraryChoiceSnapshot>)values[28]!));
 
     public NetworkSnapshot(string publicIp, string kind, string domain, global::System.Collections.Generic.IReadOnlyList<LanNodeSnapshot> nodes, AdminSnapshot? admin, ContactSnapshot? contact, ContactSnapshot? rentalContact, global::System.Collections.Generic.IReadOnlyList<NpcSnapshot> npcs, TrafficSnapshot? traffic, string? playerBank, MailAccountSnapshot? playerMail, MailAccountSnapshot? recipientMail, string currentDate, DebugSnapshot? debug, CtfSnapshot? ctf, global::System.Collections.Generic.IReadOnlyList<BankSnapshot> banks, global::System.Collections.Generic.IReadOnlyList<CoinSnapshot> coins, global::System.Collections.Generic.IReadOnlyList<WalletSnapshot> wallets, global::System.Collections.Generic.IReadOnlyList<OfferSnapshot> offers, bool disabled, bool home, bool rentalAdmin, byte netSpeed, global::System.Collections.Generic.IReadOnlyList<float> position, byte[] worldSecret, global::System.Collections.Generic.IReadOnlyList<SubscriptionSnapshot> subscriptions, global::System.Collections.Generic.IReadOnlyList<string> latestLibraries, global::System.Collections.Generic.IReadOnlyList<LibraryHistorySnapshot> libraryHistory, global::System.Collections.Generic.IReadOnlyList<LibraryChoiceSnapshot> libraryChoices)
@@ -2790,7 +2790,7 @@ public sealed class NetworkSnapshot
     /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<LibraryChoiceSnapshot> LibraryChoices { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.Admin != null ? 1 : 0) | (this.Contact != null ? 2 : 0) | (this.RentalContact != null ? 4 : 0) | (this.Traffic != null ? 8 : 0) | (this.PlayerBank != null ? 16 : 0) | (this.PlayerMail != null ? 32 : 0) | (this.RecipientMail != null ? 64 : 0) | (this.Debug != null ? 128 : 0)));
         writer.WriteByte((byte)((this.Ctf != null ? 1 : 0) | (this.Disabled ? 2 : 0) | (this.Home ? 4 : 0) | (this.RentalAdmin ? 8 : 0)));
@@ -2904,7 +2904,7 @@ public sealed class NetworkSnapshot
         }
     }
 
-    public static NetworkSnapshot Read(global::Duplex.DuplexReader reader)
+    public static NetworkSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(255);
         var flags1 = reader.ReadFlags(15);
@@ -3057,10 +3057,10 @@ public sealed class NetworkSnapshot
 /// </summary>
 public sealed class LibraryHistorySnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "LibraryHistorySnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("kind", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((LibraryHistorySnapshot)holder).Kind), new global::Duplex.FieldType("contents", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((LibraryHistorySnapshot)holder).Contents) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("kind", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LibraryHistorySnapshot)holder).Kind), new global::Typedef.Core.Tags.FieldType("contents", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LibraryHistorySnapshot)holder).Contents) },
         values => new LibraryHistorySnapshot((string)values[0]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[1]!));
 
     public LibraryHistorySnapshot(string kind, global::System.Collections.Generic.IReadOnlyList<string> contents)
@@ -3073,7 +3073,7 @@ public sealed class LibraryHistorySnapshot
 
     public global::System.Collections.Generic.IReadOnlyList<string> Contents { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Kind);
         var items0 = this.Contents;
@@ -3084,7 +3084,7 @@ public sealed class LibraryHistorySnapshot
         }
     }
 
-    public static LibraryHistorySnapshot Read(global::Duplex.DuplexReader reader)
+    public static LibraryHistorySnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldKind = reader.ReadString();
         var value0 = new global::System.Collections.Generic.List<string>();
@@ -3103,10 +3103,10 @@ public sealed class LibraryHistorySnapshot
 /// </summary>
 public sealed class LibraryChoiceSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "LibraryChoiceSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("kind", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((LibraryChoiceSnapshot)holder).Kind), new global::Duplex.FieldType("version", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((LibraryChoiceSnapshot)holder).Version) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("kind", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LibraryChoiceSnapshot)holder).Kind), new global::Typedef.Core.Tags.FieldType("version", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LibraryChoiceSnapshot)holder).Version) },
         values => new LibraryChoiceSnapshot((string)values[0]!, (string)values[1]!));
 
     public LibraryChoiceSnapshot(string kind, string version)
@@ -3119,13 +3119,13 @@ public sealed class LibraryChoiceSnapshot
 
     public string Version { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Kind);
         writer.WriteString(this.Version);
     }
 
-    public static LibraryChoiceSnapshot Read(global::Duplex.DuplexReader reader)
+    public static LibraryChoiceSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldKind = reader.ReadString();
         string fieldVersion = reader.ReadString();
@@ -3138,10 +3138,10 @@ public sealed class LibraryChoiceSnapshot
 /// </summary>
 public sealed class SubscriptionSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "SubscriptionSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("kind", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SubscriptionSnapshot)holder).Kind), new global::Duplex.FieldType("bank", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SubscriptionSnapshot)holder).Bank), new global::Duplex.FieldType("amount", typeof(long), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SubscriptionSnapshot)holder).Amount), new global::Duplex.FieldType("next_date", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SubscriptionSnapshot)holder).NextDate), new global::Duplex.FieldType("public_ips", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SubscriptionSnapshot)holder).PublicIps) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("kind", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SubscriptionSnapshot)holder).Kind), new global::Typedef.Core.Tags.FieldType("bank", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SubscriptionSnapshot)holder).Bank), new global::Typedef.Core.Tags.FieldType("amount", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SubscriptionSnapshot)holder).Amount), new global::Typedef.Core.Tags.FieldType("next_date", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SubscriptionSnapshot)holder).NextDate), new global::Typedef.Core.Tags.FieldType("public_ips", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SubscriptionSnapshot)holder).PublicIps) },
         values => new SubscriptionSnapshot((string)values[0]!, (string)values[1]!, (long)values[2]!, (string)values[3]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[4]!));
 
     public SubscriptionSnapshot(string kind, string bank, long amount, string nextDate, global::System.Collections.Generic.IReadOnlyList<string> publicIps)
@@ -3178,7 +3178,7 @@ public sealed class SubscriptionSnapshot
     /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<string> PublicIps { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Kind);
         writer.WriteString(this.Bank);
@@ -3192,7 +3192,7 @@ public sealed class SubscriptionSnapshot
         }
     }
 
-    public static SubscriptionSnapshot Read(global::Duplex.DuplexReader reader)
+    public static SubscriptionSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldKind = reader.ReadString();
         string fieldBank = reader.ReadString();
@@ -3214,10 +3214,10 @@ public sealed class SubscriptionSnapshot
 /// </summary>
 public sealed class MailAccountSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "MailAccountSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("address", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((MailAccountSnapshot)holder).Address), new global::Duplex.FieldType("password", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((MailAccountSnapshot)holder).Password), new global::Duplex.FieldType("emails", typeof(global::System.Collections.Generic.IReadOnlyList<MailSnapshot>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((MailAccountSnapshot)holder).Emails), new global::Duplex.FieldType("generated", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((MailAccountSnapshot)holder).Generated), new global::Duplex.FieldType("player_pc_id", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((MailAccountSnapshot)holder).PlayerPcId), new global::Duplex.FieldType("spam_filter", typeof(byte), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((MailAccountSnapshot)holder).SpamFilter), new global::Duplex.FieldType("blacklist", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((MailAccountSnapshot)holder).Blacklist) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("address", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MailAccountSnapshot)holder).Address), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MailAccountSnapshot)holder).Password), new global::Typedef.Core.Tags.FieldType("emails", typeof(global::System.Collections.Generic.IReadOnlyList<MailSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MailAccountSnapshot)holder).Emails), new global::Typedef.Core.Tags.FieldType("generated", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MailAccountSnapshot)holder).Generated), new global::Typedef.Core.Tags.FieldType("player_pc_id", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MailAccountSnapshot)holder).PlayerPcId), new global::Typedef.Core.Tags.FieldType("spam_filter", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MailAccountSnapshot)holder).SpamFilter), new global::Typedef.Core.Tags.FieldType("blacklist", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MailAccountSnapshot)holder).Blacklist) },
         values => new MailAccountSnapshot((string)values[0]!, (string)values[1]!, (global::System.Collections.Generic.IReadOnlyList<MailSnapshot>)values[2]!, (bool)values[3]!, (string)values[4]!, (byte)values[5]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[6]!));
 
     public MailAccountSnapshot(string address, string password, global::System.Collections.Generic.IReadOnlyList<MailSnapshot> emails, bool generated, string playerPcId, byte spamFilter, global::System.Collections.Generic.IReadOnlyList<string> blacklist)
@@ -3257,7 +3257,7 @@ public sealed class MailAccountSnapshot
 
     public global::System.Collections.Generic.IReadOnlyList<string> Blacklist { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.Generated ? 1 : 0)));
         writer.WriteString(this.Address);
@@ -3278,7 +3278,7 @@ public sealed class MailAccountSnapshot
         }
     }
 
-    public static MailAccountSnapshot Read(global::Duplex.DuplexReader reader)
+    public static MailAccountSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         string fieldAddress = reader.ReadString();
@@ -3309,10 +3309,10 @@ public sealed class MailAccountSnapshot
 /// </summary>
 public sealed class MailSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "MailSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("id", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((MailSnapshot)holder).Id), new global::Duplex.FieldType("from", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((MailSnapshot)holder).From), new global::Duplex.FieldType("subject", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((MailSnapshot)holder).Subject), new global::Duplex.FieldType("body", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((MailSnapshot)holder).Body), new global::Duplex.FieldType("replies", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((MailSnapshot)holder).Replies) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("id", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MailSnapshot)holder).Id), new global::Typedef.Core.Tags.FieldType("from", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MailSnapshot)holder).From), new global::Typedef.Core.Tags.FieldType("subject", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MailSnapshot)holder).Subject), new global::Typedef.Core.Tags.FieldType("body", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MailSnapshot)holder).Body), new global::Typedef.Core.Tags.FieldType("replies", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MailSnapshot)holder).Replies) },
         values => new MailSnapshot((string)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[4]!));
 
     public MailSnapshot(string id, string from, string subject, string body, global::System.Collections.Generic.IReadOnlyList<string> replies)
@@ -3337,7 +3337,7 @@ public sealed class MailSnapshot
     /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<string> Replies { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Id);
         writer.WriteString(this.From);
@@ -3351,7 +3351,7 @@ public sealed class MailSnapshot
         }
     }
 
-    public static MailSnapshot Read(global::Duplex.DuplexReader reader)
+    public static MailSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldId = reader.ReadString();
         string fieldFrom = reader.ReadString();
@@ -3373,10 +3373,10 @@ public sealed class MailSnapshot
 /// </summary>
 public sealed class BankSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "BankSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("number", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((BankSnapshot)holder).Number), new global::Duplex.FieldType("password", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((BankSnapshot)holder).Password), new global::Duplex.FieldType("money", typeof(double), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((BankSnapshot)holder).Money) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("number", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((BankSnapshot)holder).Number), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((BankSnapshot)holder).Password), new global::Typedef.Core.Tags.FieldType("money", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((BankSnapshot)holder).Money) },
         values => new BankSnapshot((string)values[0]!, (string)values[1]!, (double)values[2]!));
 
     public BankSnapshot(string number, string password, double money)
@@ -3392,14 +3392,14 @@ public sealed class BankSnapshot
 
     public double Money { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Number);
         writer.WriteString(this.Password);
         writer.WriteF64(this.Money);
     }
 
-    public static BankSnapshot Read(global::Duplex.DuplexReader reader)
+    public static BankSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldNumber = reader.ReadString();
         string fieldPassword = reader.ReadString();
@@ -3413,10 +3413,10 @@ public sealed class BankSnapshot
 /// </summary>
 public sealed class CoinSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "CoinSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("name", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((CoinSnapshot)holder).Name), new global::Duplex.FieldType("creator_user", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((CoinSnapshot)holder).CreatorUser), new global::Duplex.FieldType("creator_password", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((CoinSnapshot)holder).CreatorPassword), new global::Duplex.FieldType("address", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((CoinSnapshot)holder).Address), new global::Duplex.FieldType("mining_cycle", typeof(double), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((CoinSnapshot)holder).MiningCycle), new global::Duplex.FieldType("reward", typeof(double), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((CoinSnapshot)holder).Reward), new global::Duplex.FieldType("mined_coins", typeof(double), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((CoinSnapshot)holder).MinedCoins), new global::Duplex.FieldType("max_supply", typeof(double), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((CoinSnapshot)holder).MaxSupply), new global::Duplex.FieldType("price", typeof(double), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((CoinSnapshot)holder).Price), new global::Duplex.FieldType("prices", typeof(global::System.Collections.Generic.IReadOnlyList<CoinPriceSnapshot>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((CoinSnapshot)holder).Prices) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CoinSnapshot)holder).Name), new global::Typedef.Core.Tags.FieldType("creator_user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CoinSnapshot)holder).CreatorUser), new global::Typedef.Core.Tags.FieldType("creator_password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CoinSnapshot)holder).CreatorPassword), new global::Typedef.Core.Tags.FieldType("address", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CoinSnapshot)holder).Address), new global::Typedef.Core.Tags.FieldType("mining_cycle", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CoinSnapshot)holder).MiningCycle), new global::Typedef.Core.Tags.FieldType("reward", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CoinSnapshot)holder).Reward), new global::Typedef.Core.Tags.FieldType("mined_coins", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CoinSnapshot)holder).MinedCoins), new global::Typedef.Core.Tags.FieldType("max_supply", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CoinSnapshot)holder).MaxSupply), new global::Typedef.Core.Tags.FieldType("price", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CoinSnapshot)holder).Price), new global::Typedef.Core.Tags.FieldType("prices", typeof(global::System.Collections.Generic.IReadOnlyList<CoinPriceSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CoinSnapshot)holder).Prices) },
         values => new CoinSnapshot((string)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!, (double)values[4]!, (double)values[5]!, (double)values[6]!, (double)values[7]!, (double)values[8]!, (global::System.Collections.Generic.IReadOnlyList<CoinPriceSnapshot>)values[9]!));
 
     public CoinSnapshot(string name, string creatorUser, string creatorPassword, string address, double miningCycle, double reward, double minedCoins, double maxSupply, double price, global::System.Collections.Generic.IReadOnlyList<CoinPriceSnapshot> prices)
@@ -3456,7 +3456,7 @@ public sealed class CoinSnapshot
 
     public global::System.Collections.Generic.IReadOnlyList<CoinPriceSnapshot> Prices { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Name);
         writer.WriteString(this.CreatorUser);
@@ -3475,7 +3475,7 @@ public sealed class CoinSnapshot
         }
     }
 
-    public static CoinSnapshot Read(global::Duplex.DuplexReader reader)
+    public static CoinSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldName = reader.ReadString();
         string fieldCreatorUser = reader.ReadString();
@@ -3502,10 +3502,10 @@ public sealed class CoinSnapshot
 /// </summary>
 public sealed class CoinPriceSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "CoinPriceSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("price", typeof(double), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((CoinPriceSnapshot)holder).Price), new global::Duplex.FieldType("date", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((CoinPriceSnapshot)holder).Date) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("price", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CoinPriceSnapshot)holder).Price), new global::Typedef.Core.Tags.FieldType("date", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CoinPriceSnapshot)holder).Date) },
         values => new CoinPriceSnapshot((double)values[0]!, (string)values[1]!));
 
     public CoinPriceSnapshot(double price, string date)
@@ -3518,13 +3518,13 @@ public sealed class CoinPriceSnapshot
 
     public string Date { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteF64(this.Price);
         writer.WriteString(this.Date);
     }
 
-    public static CoinPriceSnapshot Read(global::Duplex.DuplexReader reader)
+    public static CoinPriceSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         double fieldPrice = reader.ReadF64();
         string fieldDate = reader.ReadString();
@@ -3537,10 +3537,10 @@ public sealed class CoinPriceSnapshot
 /// </summary>
 public sealed class WalletSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "WalletSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("user", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((WalletSnapshot)holder).User), new global::Duplex.FieldType("password", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((WalletSnapshot)holder).Password), new global::Duplex.FieldType("pin", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((WalletSnapshot)holder).Pin), new global::Duplex.FieldType("bank", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((WalletSnapshot)holder).Bank), new global::Duplex.FieldType("subwallets", typeof(global::System.Collections.Generic.IReadOnlyList<SubWalletSnapshot>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((WalletSnapshot)holder).Subwallets) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((WalletSnapshot)holder).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((WalletSnapshot)holder).Password), new global::Typedef.Core.Tags.FieldType("pin", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((WalletSnapshot)holder).Pin), new global::Typedef.Core.Tags.FieldType("bank", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((WalletSnapshot)holder).Bank), new global::Typedef.Core.Tags.FieldType("subwallets", typeof(global::System.Collections.Generic.IReadOnlyList<SubWalletSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((WalletSnapshot)holder).Subwallets) },
         values => new WalletSnapshot((string)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!, (global::System.Collections.Generic.IReadOnlyList<SubWalletSnapshot>)values[4]!));
 
     public WalletSnapshot(string user, string password, string pin, string bank, global::System.Collections.Generic.IReadOnlyList<SubWalletSnapshot> subwallets)
@@ -3562,7 +3562,7 @@ public sealed class WalletSnapshot
 
     public global::System.Collections.Generic.IReadOnlyList<SubWalletSnapshot> Subwallets { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.User);
         writer.WriteString(this.Password);
@@ -3576,7 +3576,7 @@ public sealed class WalletSnapshot
         }
     }
 
-    public static WalletSnapshot Read(global::Duplex.DuplexReader reader)
+    public static WalletSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldUser = reader.ReadString();
         string fieldPassword = reader.ReadString();
@@ -3598,10 +3598,10 @@ public sealed class WalletSnapshot
 /// </summary>
 public sealed class SubWalletSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "SubWalletSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("coin", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SubWalletSnapshot)holder).Coin), new global::Duplex.FieldType("user", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SubWalletSnapshot)holder).User), new global::Duplex.FieldType("password", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SubWalletSnapshot)holder).Password), new global::Duplex.FieldType("balance", typeof(double), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SubWalletSnapshot)holder).Balance), new global::Duplex.FieldType("info", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SubWalletSnapshot)holder).Info) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("coin", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SubWalletSnapshot)holder).Coin), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SubWalletSnapshot)holder).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SubWalletSnapshot)holder).Password), new global::Typedef.Core.Tags.FieldType("balance", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SubWalletSnapshot)holder).Balance), new global::Typedef.Core.Tags.FieldType("info", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SubWalletSnapshot)holder).Info) },
         values => new SubWalletSnapshot((string)values[0]!, (string)values[1]!, (string)values[2]!, (double)values[3]!, (string)values[4]!));
 
     public SubWalletSnapshot(string coin, string user, string password, double balance, string info)
@@ -3623,7 +3623,7 @@ public sealed class SubWalletSnapshot
 
     public string Info { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Coin);
         writer.WriteString(this.User);
@@ -3632,7 +3632,7 @@ public sealed class SubWalletSnapshot
         writer.WriteString(this.Info);
     }
 
-    public static SubWalletSnapshot Read(global::Duplex.DuplexReader reader)
+    public static SubWalletSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldCoin = reader.ReadString();
         string fieldUser = reader.ReadString();
@@ -3648,10 +3648,10 @@ public sealed class SubWalletSnapshot
 /// </summary>
 public sealed class OfferSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "OfferSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("coin", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((OfferSnapshot)holder).Coin), new global::Duplex.FieldType("wallet_user", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((OfferSnapshot)holder).WalletUser), new global::Duplex.FieldType("side", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((OfferSnapshot)holder).Side), new global::Duplex.FieldType("price", typeof(double), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((OfferSnapshot)holder).Price), new global::Duplex.FieldType("amount", typeof(double), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((OfferSnapshot)holder).Amount), new global::Duplex.FieldType("subwallet", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((OfferSnapshot)holder).Subwallet) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("coin", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((OfferSnapshot)holder).Coin), new global::Typedef.Core.Tags.FieldType("wallet_user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((OfferSnapshot)holder).WalletUser), new global::Typedef.Core.Tags.FieldType("side", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((OfferSnapshot)holder).Side), new global::Typedef.Core.Tags.FieldType("price", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((OfferSnapshot)holder).Price), new global::Typedef.Core.Tags.FieldType("amount", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((OfferSnapshot)holder).Amount), new global::Typedef.Core.Tags.FieldType("subwallet", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((OfferSnapshot)holder).Subwallet) },
         values => new OfferSnapshot((string)values[0]!, (string)values[1]!, (string)values[2]!, (double)values[3]!, (double)values[4]!, (string)values[5]!));
 
     public OfferSnapshot(string coin, string walletUser, string side, double price, double amount, string subwallet)
@@ -3679,7 +3679,7 @@ public sealed class OfferSnapshot
     /// </summary>
     public string Subwallet { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Coin);
         writer.WriteString(this.WalletUser);
@@ -3689,7 +3689,7 @@ public sealed class OfferSnapshot
         writer.WriteString(this.Subwallet);
     }
 
-    public static OfferSnapshot Read(global::Duplex.DuplexReader reader)
+    public static OfferSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldCoin = reader.ReadString();
         string fieldWalletUser = reader.ReadString();
@@ -3706,10 +3706,10 @@ public sealed class OfferSnapshot
 /// </summary>
 public sealed class LanNodeSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "LanNodeSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("parent", typeof(uint?), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((LanNodeSnapshot)holder).Parent), new global::Duplex.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((LanNodeSnapshot)holder).LocalIp), new global::Duplex.FieldType("gateway", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((LanNodeSnapshot)holder).Gateway), new global::Duplex.FieldType("hidden", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((LanNodeSnapshot)holder).Hidden), new global::Duplex.FieldType("node", typeof(LanNodeKind), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((LanNodeSnapshot)holder).Node) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("parent", typeof(uint?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LanNodeSnapshot)holder).Parent), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LanNodeSnapshot)holder).LocalIp), new global::Typedef.Core.Tags.FieldType("gateway", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LanNodeSnapshot)holder).Gateway), new global::Typedef.Core.Tags.FieldType("hidden", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LanNodeSnapshot)holder).Hidden), new global::Typedef.Core.Tags.FieldType("node", typeof(LanNodeKind), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LanNodeSnapshot)holder).Node) },
         values => new LanNodeSnapshot((uint?)values[0], (string)values[1]!, (string)values[2]!, (bool)values[3]!, (LanNodeKind)values[4]!));
 
     public LanNodeSnapshot(uint? parent, string localIp, string gateway, bool hidden, LanNodeKind node)
@@ -3743,7 +3743,7 @@ public sealed class LanNodeSnapshot
 
     public LanNodeKind Node { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.Parent != null ? 1 : 0) | (this.Hidden ? 2 : 0)));
         if (this.Parent != null)
@@ -3755,7 +3755,7 @@ public sealed class LanNodeSnapshot
         this.Node.Write(writer);
     }
 
-    public static LanNodeSnapshot Read(global::Duplex.DuplexReader reader)
+    public static LanNodeSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(3);
         uint? fieldParent = null;
@@ -3777,16 +3777,16 @@ public sealed class LanNodeSnapshot
 /// </summary>
 public abstract class LanNodeKind
 {
-    public static readonly global::Duplex.UnionType UnionType = new global::Duplex.UnionType(
+    public static readonly global::Typedef.Core.Tags.UnionType UnionType = new global::Typedef.Core.Tags.UnionType(
         "LanNodeKind",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.VariantType[] { new global::Duplex.VariantType("Router", typeof(Router), global::System.Array.Empty<global::Duplex.Tag>(), new global::Duplex.FieldType[] { new global::Duplex.FieldType("value", typeof(RouterSnapshot), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Router)holder).Value) }), new global::Duplex.VariantType("Hub", typeof(Hub), global::System.Array.Empty<global::Duplex.Tag>(), global::System.Array.Empty<global::Duplex.FieldType>()), new global::Duplex.VariantType("Computer", typeof(Computer), global::System.Array.Empty<global::Duplex.Tag>(), new global::Duplex.FieldType[] { new global::Duplex.FieldType("value", typeof(ComputerSnapshot), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Computer)holder).Value) }) });
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.VariantType[] { new global::Typedef.Core.Tags.VariantType("Router", typeof(Router), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(RouterSnapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Router)holder).Value) }), new global::Typedef.Core.Tags.VariantType("Hub", typeof(Hub), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()), new global::Typedef.Core.Tags.VariantType("Computer", typeof(Computer), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(ComputerSnapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Computer)holder).Value) }) });
 
     private protected LanNodeKind() { }
 
-    public abstract void Write(global::Duplex.DuplexWriter writer);
+    public abstract void Write(global::Typecast.Binary.Write.BinaryWriter writer);
 
-    public static LanNodeKind Read(global::Duplex.DuplexReader reader)
+    public static LanNodeKind Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var index = reader.ReadU32();
         switch (index)
@@ -3794,7 +3794,7 @@ public abstract class LanNodeKind
             case 0: return Router.Read(reader);
             case 1: return Hub.Read(reader);
             case 2: return Computer.Read(reader);
-            default: throw new global::Duplex.MalformedException($"no variant {index} of `LanNodeKind`");
+            default: throw new global::Typecast.Binary.Errors.DecodeException($"no variant {index} of `LanNodeKind`");
         }
     }
 
@@ -3810,13 +3810,13 @@ public abstract class LanNodeKind
 
         public RouterSnapshot Value { get; }
 
-        public override void Write(global::Duplex.DuplexWriter writer)
+        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
         {
             writer.WriteU32(0);
             this.Value.Write(writer);
         }
 
-        public static new Router Read(global::Duplex.DuplexReader reader)
+        public static new Router Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var value = RouterSnapshot.Read(reader);
             return new Router(value);
@@ -3830,12 +3830,12 @@ public abstract class LanNodeKind
     {
         public Hub() { }
 
-        public override void Write(global::Duplex.DuplexWriter writer)
+        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
         {
             writer.WriteU32(1);
         }
 
-        public static new Hub Read(global::Duplex.DuplexReader reader)
+        public static new Hub Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             return new Hub();
         }
@@ -3850,13 +3850,13 @@ public abstract class LanNodeKind
 
         public ComputerSnapshot Value { get; }
 
-        public override void Write(global::Duplex.DuplexWriter writer)
+        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
         {
             writer.WriteU32(2);
             this.Value.Write(writer);
         }
 
-        public static new Computer Read(global::Duplex.DuplexReader reader)
+        public static new Computer Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var value = ComputerSnapshot.Read(reader);
             return new Computer(value);
@@ -3869,10 +3869,10 @@ public abstract class LanNodeKind
 /// </summary>
 public sealed class RouterSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "RouterSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("kind", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((RouterSnapshot)holder).Kind), new global::Duplex.FieldType("bssid", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((RouterSnapshot)holder).Bssid), new global::Duplex.FieldType("essid", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((RouterSnapshot)holder).Essid), new global::Duplex.FieldType("wifi_password", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((RouterSnapshot)holder).WifiPassword), new global::Duplex.FieldType("kernel_version", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((RouterSnapshot)holder).KernelVersion), new global::Duplex.FieldType("kernel_content", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((RouterSnapshot)holder).KernelContent), new global::Duplex.FieldType("firewall_rules", typeof(global::System.Collections.Generic.IReadOnlyList<FirewallRuleSnapshot>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((RouterSnapshot)holder).FirewallRules), new global::Duplex.FieldType("ports", typeof(global::System.Collections.Generic.IReadOnlyList<TablePortSnapshot>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((RouterSnapshot)holder).Ports), new global::Duplex.FieldType("users", typeof(global::System.Collections.Generic.IReadOnlyList<UserSnapshot>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((RouterSnapshot)holder).Users), new global::Duplex.FieldType("files", typeof(global::System.Collections.Generic.IReadOnlyList<FileSnapshot>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((RouterSnapshot)holder).Files) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("kind", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RouterSnapshot)holder).Kind), new global::Typedef.Core.Tags.FieldType("bssid", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RouterSnapshot)holder).Bssid), new global::Typedef.Core.Tags.FieldType("essid", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RouterSnapshot)holder).Essid), new global::Typedef.Core.Tags.FieldType("wifi_password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RouterSnapshot)holder).WifiPassword), new global::Typedef.Core.Tags.FieldType("kernel_version", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RouterSnapshot)holder).KernelVersion), new global::Typedef.Core.Tags.FieldType("kernel_content", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RouterSnapshot)holder).KernelContent), new global::Typedef.Core.Tags.FieldType("firewall_rules", typeof(global::System.Collections.Generic.IReadOnlyList<FirewallRuleSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RouterSnapshot)holder).FirewallRules), new global::Typedef.Core.Tags.FieldType("ports", typeof(global::System.Collections.Generic.IReadOnlyList<TablePortSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RouterSnapshot)holder).Ports), new global::Typedef.Core.Tags.FieldType("users", typeof(global::System.Collections.Generic.IReadOnlyList<UserSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RouterSnapshot)holder).Users), new global::Typedef.Core.Tags.FieldType("files", typeof(global::System.Collections.Generic.IReadOnlyList<FileSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RouterSnapshot)holder).Files) },
         values => new RouterSnapshot((string)values[0]!, (string?)values[1], (string?)values[2], (string)values[3]!, (string)values[4]!, (string)values[5]!, (global::System.Collections.Generic.IReadOnlyList<FirewallRuleSnapshot>)values[6]!, (global::System.Collections.Generic.IReadOnlyList<TablePortSnapshot>)values[7]!, (global::System.Collections.Generic.IReadOnlyList<UserSnapshot>)values[8]!, (global::System.Collections.Generic.IReadOnlyList<FileSnapshot>)values[9]!));
 
     public RouterSnapshot(string kind, string? bssid, string? essid, string wifiPassword, string kernelVersion, string kernelContent, global::System.Collections.Generic.IReadOnlyList<FirewallRuleSnapshot> firewallRules, global::System.Collections.Generic.IReadOnlyList<TablePortSnapshot> ports, global::System.Collections.Generic.IReadOnlyList<UserSnapshot> users, global::System.Collections.Generic.IReadOnlyList<FileSnapshot> files)
@@ -3930,7 +3930,7 @@ public sealed class RouterSnapshot
     /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<FileSnapshot> Files { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.Bssid != null ? 1 : 0) | (this.Essid != null ? 2 : 0)));
         writer.WriteString(this.Kind);
@@ -3971,7 +3971,7 @@ public sealed class RouterSnapshot
         }
     }
 
-    public static RouterSnapshot Read(global::Duplex.DuplexReader reader)
+    public static RouterSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(3);
         string fieldKind = reader.ReadString();
@@ -4027,10 +4027,10 @@ public sealed class RouterSnapshot
 /// </summary>
 public sealed class FirewallRuleSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "FirewallRuleSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("action", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FirewallRuleSnapshot)holder).Action), new global::Duplex.FieldType("port", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FirewallRuleSnapshot)holder).Port), new global::Duplex.FieldType("source", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FirewallRuleSnapshot)holder).Source), new global::Duplex.FieldType("destination", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FirewallRuleSnapshot)holder).Destination) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("action", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FirewallRuleSnapshot)holder).Action), new global::Typedef.Core.Tags.FieldType("port", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FirewallRuleSnapshot)holder).Port), new global::Typedef.Core.Tags.FieldType("source", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FirewallRuleSnapshot)holder).Source), new global::Typedef.Core.Tags.FieldType("destination", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FirewallRuleSnapshot)holder).Destination) },
         values => new FirewallRuleSnapshot((string)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!));
 
     public FirewallRuleSnapshot(string action, string port, string source, string destination)
@@ -4049,7 +4049,7 @@ public sealed class FirewallRuleSnapshot
 
     public string Destination { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Action);
         writer.WriteString(this.Port);
@@ -4057,7 +4057,7 @@ public sealed class FirewallRuleSnapshot
         writer.WriteString(this.Destination);
     }
 
-    public static FirewallRuleSnapshot Read(global::Duplex.DuplexReader reader)
+    public static FirewallRuleSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldAction = reader.ReadString();
         string fieldPort = reader.ReadString();
@@ -4073,10 +4073,10 @@ public sealed class FirewallRuleSnapshot
 /// </summary>
 public sealed class TablePortSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "TablePortSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("number", typeof(ushort), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((TablePortSnapshot)holder).Number), new global::Duplex.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((TablePortSnapshot)holder).LocalIp), new global::Duplex.FieldType("port", typeof(ushort), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((TablePortSnapshot)holder).Port), new global::Duplex.FieldType("service", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((TablePortSnapshot)holder).Service), new global::Duplex.FieldType("version", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((TablePortSnapshot)holder).Version), new global::Duplex.FieldType("closed", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((TablePortSnapshot)holder).Closed), new global::Duplex.FieldType("visible", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((TablePortSnapshot)holder).Visible) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("number", typeof(ushort), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TablePortSnapshot)holder).Number), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TablePortSnapshot)holder).LocalIp), new global::Typedef.Core.Tags.FieldType("port", typeof(ushort), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TablePortSnapshot)holder).Port), new global::Typedef.Core.Tags.FieldType("service", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TablePortSnapshot)holder).Service), new global::Typedef.Core.Tags.FieldType("version", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TablePortSnapshot)holder).Version), new global::Typedef.Core.Tags.FieldType("closed", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TablePortSnapshot)holder).Closed), new global::Typedef.Core.Tags.FieldType("visible", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TablePortSnapshot)holder).Visible) },
         values => new TablePortSnapshot((ushort)values[0]!, (string)values[1]!, (ushort)values[2]!, (string)values[3]!, (string)values[4]!, (bool)values[5]!, (bool)values[6]!));
 
     public TablePortSnapshot(ushort number, string localIp, ushort port, string service, string version, bool closed, bool visible)
@@ -4104,7 +4104,7 @@ public sealed class TablePortSnapshot
 
     public bool Visible { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.Closed ? 1 : 0) | (this.Visible ? 2 : 0)));
         writer.WriteU16(this.Number);
@@ -4114,7 +4114,7 @@ public sealed class TablePortSnapshot
         writer.WriteString(this.Version);
     }
 
-    public static TablePortSnapshot Read(global::Duplex.DuplexReader reader)
+    public static TablePortSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(3);
         ushort fieldNumber = reader.ReadU16();
@@ -4133,10 +4133,10 @@ public sealed class TablePortSnapshot
 /// </summary>
 public sealed class ComputerSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "ComputerSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("kind", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ComputerSnapshot)holder).Kind), new global::Duplex.FieldType("name", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ComputerSnapshot)holder).Name), new global::Duplex.FieldType("player", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ComputerSnapshot)holder).Player), new global::Duplex.FieldType("users", typeof(global::System.Collections.Generic.IReadOnlyList<UserSnapshot>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ComputerSnapshot)holder).Users), new global::Duplex.FieldType("processes", typeof(global::System.Collections.Generic.IReadOnlyList<ProcessSnapshot>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ComputerSnapshot)holder).Processes), new global::Duplex.FieldType("active_users", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ComputerSnapshot)holder).ActiveUsers), new global::Duplex.FieldType("ports", typeof(global::System.Collections.Generic.IReadOnlyList<PortSnapshot>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ComputerSnapshot)holder).Ports), new global::Duplex.FieldType("files", typeof(global::System.Collections.Generic.IReadOnlyList<FileSnapshot>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ComputerSnapshot)holder).Files), new global::Duplex.FieldType("net_cards", typeof(global::System.Collections.Generic.IReadOnlyList<NetCardSnapshot>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ComputerSnapshot)holder).NetCards), new global::Duplex.FieldType("active_net_card", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ComputerSnapshot)holder).ActiveNetCard), new global::Duplex.FieldType("saved_networks", typeof(global::System.Collections.Generic.IReadOnlyList<SavedNetworkSnapshot>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ComputerSnapshot)holder).SavedNetworks), new global::Duplex.FieldType("network_kind", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ComputerSnapshot)holder).NetworkKind), new global::Duplex.FieldType("smart", typeof(SmartApplianceSnapshot), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ComputerSnapshot)holder).Smart), new global::Duplex.FieldType("disk_mb", typeof(float), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ComputerSnapshot)holder).DiskMb), new global::Duplex.FieldType("rental_home_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ComputerSnapshot)holder).RentalHomeIp), new global::Duplex.FieldType("rebooting", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ComputerSnapshot)holder).Rebooting), new global::Duplex.FieldType("ram_mb", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ComputerSnapshot)holder).RamMb), new global::Duplex.FieldType("gpu_health", typeof(float), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ComputerSnapshot)holder).GpuHealth), new global::Duplex.FieldType("gpu_hashrate", typeof(float), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ComputerSnapshot)holder).GpuHashrate) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("kind", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ComputerSnapshot)holder).Kind), new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ComputerSnapshot)holder).Name), new global::Typedef.Core.Tags.FieldType("player", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ComputerSnapshot)holder).Player), new global::Typedef.Core.Tags.FieldType("users", typeof(global::System.Collections.Generic.IReadOnlyList<UserSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ComputerSnapshot)holder).Users), new global::Typedef.Core.Tags.FieldType("processes", typeof(global::System.Collections.Generic.IReadOnlyList<ProcessSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ComputerSnapshot)holder).Processes), new global::Typedef.Core.Tags.FieldType("active_users", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ComputerSnapshot)holder).ActiveUsers), new global::Typedef.Core.Tags.FieldType("ports", typeof(global::System.Collections.Generic.IReadOnlyList<PortSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ComputerSnapshot)holder).Ports), new global::Typedef.Core.Tags.FieldType("files", typeof(global::System.Collections.Generic.IReadOnlyList<FileSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ComputerSnapshot)holder).Files), new global::Typedef.Core.Tags.FieldType("net_cards", typeof(global::System.Collections.Generic.IReadOnlyList<NetCardSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ComputerSnapshot)holder).NetCards), new global::Typedef.Core.Tags.FieldType("active_net_card", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ComputerSnapshot)holder).ActiveNetCard), new global::Typedef.Core.Tags.FieldType("saved_networks", typeof(global::System.Collections.Generic.IReadOnlyList<SavedNetworkSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ComputerSnapshot)holder).SavedNetworks), new global::Typedef.Core.Tags.FieldType("network_kind", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ComputerSnapshot)holder).NetworkKind), new global::Typedef.Core.Tags.FieldType("smart", typeof(SmartApplianceSnapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ComputerSnapshot)holder).Smart), new global::Typedef.Core.Tags.FieldType("disk_mb", typeof(float), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ComputerSnapshot)holder).DiskMb), new global::Typedef.Core.Tags.FieldType("rental_home_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ComputerSnapshot)holder).RentalHomeIp), new global::Typedef.Core.Tags.FieldType("rebooting", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ComputerSnapshot)holder).Rebooting), new global::Typedef.Core.Tags.FieldType("ram_mb", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ComputerSnapshot)holder).RamMb), new global::Typedef.Core.Tags.FieldType("gpu_health", typeof(float), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ComputerSnapshot)holder).GpuHealth), new global::Typedef.Core.Tags.FieldType("gpu_hashrate", typeof(float), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ComputerSnapshot)holder).GpuHashrate) },
         values => new ComputerSnapshot((string)values[0]!, (string)values[1]!, (bool)values[2]!, (global::System.Collections.Generic.IReadOnlyList<UserSnapshot>)values[3]!, (global::System.Collections.Generic.IReadOnlyList<ProcessSnapshot>)values[4]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[5]!, (global::System.Collections.Generic.IReadOnlyList<PortSnapshot>)values[6]!, (global::System.Collections.Generic.IReadOnlyList<FileSnapshot>)values[7]!, (global::System.Collections.Generic.IReadOnlyList<NetCardSnapshot>)values[8]!, (string)values[9]!, (global::System.Collections.Generic.IReadOnlyList<SavedNetworkSnapshot>)values[10]!, (string)values[11]!, (SmartApplianceSnapshot?)values[12], (float)values[13]!, (string)values[14]!, (bool)values[15]!, (uint)values[16]!, (float)values[17]!, (float)values[18]!));
 
     public ComputerSnapshot(string kind, string name, bool player, global::System.Collections.Generic.IReadOnlyList<UserSnapshot> users, global::System.Collections.Generic.IReadOnlyList<ProcessSnapshot> processes, global::System.Collections.Generic.IReadOnlyList<string> activeUsers, global::System.Collections.Generic.IReadOnlyList<PortSnapshot> ports, global::System.Collections.Generic.IReadOnlyList<FileSnapshot> files, global::System.Collections.Generic.IReadOnlyList<NetCardSnapshot> netCards, string activeNetCard, global::System.Collections.Generic.IReadOnlyList<SavedNetworkSnapshot> savedNetworks, string networkKind, SmartApplianceSnapshot? smart, float diskMb, string rentalHomeIp, bool rebooting, uint ramMb, float gpuHealth, float gpuHashrate)
@@ -4250,7 +4250,7 @@ public sealed class ComputerSnapshot
     /// </summary>
     public float GpuHashrate { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.Player ? 1 : 0) | (this.Smart != null ? 2 : 0) | (this.Rebooting ? 4 : 0)));
         writer.WriteString(this.Kind);
@@ -4310,7 +4310,7 @@ public sealed class ComputerSnapshot
         writer.WriteF32(this.GpuHashrate);
     }
 
-    public static ComputerSnapshot Read(global::Duplex.DuplexReader reader)
+    public static ComputerSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(7);
         string fieldKind = reader.ReadString();
@@ -4388,10 +4388,10 @@ public sealed class ComputerSnapshot
 /// </summary>
 public sealed class SmartApplianceSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "SmartApplianceSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("model", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SmartApplianceSnapshot)holder).Model), new global::Duplex.FieldType("required_power", typeof(int), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SmartApplianceSnapshot)holder).RequiredPower), new global::Duplex.FieldType("required_temperature", typeof(int), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SmartApplianceSnapshot)holder).RequiredTemperature), new global::Duplex.FieldType("power", typeof(int), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SmartApplianceSnapshot)holder).Power), new global::Duplex.FieldType("temperature", typeof(int), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SmartApplianceSnapshot)holder).Temperature), new global::Duplex.FieldType("alarm", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SmartApplianceSnapshot)holder).Alarm), new global::Duplex.FieldType("override_enabled", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SmartApplianceSnapshot)holder).OverrideEnabled), new global::Duplex.FieldType("broken_until", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SmartApplianceSnapshot)holder).BrokenUntil) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("model", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SmartApplianceSnapshot)holder).Model), new global::Typedef.Core.Tags.FieldType("required_power", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SmartApplianceSnapshot)holder).RequiredPower), new global::Typedef.Core.Tags.FieldType("required_temperature", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SmartApplianceSnapshot)holder).RequiredTemperature), new global::Typedef.Core.Tags.FieldType("power", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SmartApplianceSnapshot)holder).Power), new global::Typedef.Core.Tags.FieldType("temperature", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SmartApplianceSnapshot)holder).Temperature), new global::Typedef.Core.Tags.FieldType("alarm", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SmartApplianceSnapshot)holder).Alarm), new global::Typedef.Core.Tags.FieldType("override_enabled", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SmartApplianceSnapshot)holder).OverrideEnabled), new global::Typedef.Core.Tags.FieldType("broken_until", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SmartApplianceSnapshot)holder).BrokenUntil) },
         values => new SmartApplianceSnapshot((string)values[0]!, (int)values[1]!, (int)values[2]!, (int)values[3]!, (int)values[4]!, (bool)values[5]!, (bool)values[6]!, (string?)values[7]));
 
     public SmartApplianceSnapshot(string model, int requiredPower, int requiredTemperature, int power, int temperature, bool alarm, bool overrideEnabled, string? brokenUntil)
@@ -4426,7 +4426,7 @@ public sealed class SmartApplianceSnapshot
     /// </summary>
     public string? BrokenUntil { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.Alarm ? 1 : 0) | (this.OverrideEnabled ? 2 : 0) | (this.BrokenUntil != null ? 4 : 0)));
         writer.WriteString(this.Model);
@@ -4440,7 +4440,7 @@ public sealed class SmartApplianceSnapshot
         }
     }
 
-    public static SmartApplianceSnapshot Read(global::Duplex.DuplexReader reader)
+    public static SmartApplianceSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(7);
         string fieldModel = reader.ReadString();
@@ -4465,10 +4465,10 @@ public sealed class SmartApplianceSnapshot
 /// </summary>
 public sealed class SavedNetworkSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "SavedNetworkSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("bssid", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SavedNetworkSnapshot)holder).Bssid), new global::Duplex.FieldType("essid", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SavedNetworkSnapshot)holder).Essid), new global::Duplex.FieldType("password", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SavedNetworkSnapshot)holder).Password), new global::Duplex.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SavedNetworkSnapshot)holder).PublicIp) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("bssid", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SavedNetworkSnapshot)holder).Bssid), new global::Typedef.Core.Tags.FieldType("essid", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SavedNetworkSnapshot)holder).Essid), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SavedNetworkSnapshot)holder).Password), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SavedNetworkSnapshot)holder).PublicIp) },
         values => new SavedNetworkSnapshot((string)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!));
 
     public SavedNetworkSnapshot(string bssid, string essid, string password, string publicIp)
@@ -4487,7 +4487,7 @@ public sealed class SavedNetworkSnapshot
 
     public string PublicIp { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Bssid);
         writer.WriteString(this.Essid);
@@ -4495,7 +4495,7 @@ public sealed class SavedNetworkSnapshot
         writer.WriteString(this.PublicIp);
     }
 
-    public static SavedNetworkSnapshot Read(global::Duplex.DuplexReader reader)
+    public static SavedNetworkSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldBssid = reader.ReadString();
         string fieldEssid = reader.ReadString();
@@ -4510,10 +4510,10 @@ public sealed class SavedNetworkSnapshot
 /// </summary>
 public sealed class NetCardSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "NetCardSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("name", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetCardSnapshot)holder).Name), new global::Duplex.FieldType("wifi", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetCardSnapshot)holder).Wifi), new global::Duplex.FieldType("monitor_support", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetCardSnapshot)holder).MonitorSupport), new global::Duplex.FieldType("monitor_enabled", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((NetCardSnapshot)holder).MonitorEnabled) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetCardSnapshot)holder).Name), new global::Typedef.Core.Tags.FieldType("wifi", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetCardSnapshot)holder).Wifi), new global::Typedef.Core.Tags.FieldType("monitor_support", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetCardSnapshot)holder).MonitorSupport), new global::Typedef.Core.Tags.FieldType("monitor_enabled", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetCardSnapshot)holder).MonitorEnabled) },
         values => new NetCardSnapshot((string)values[0]!, (bool)values[1]!, (bool)values[2]!, (bool)values[3]!));
 
     public NetCardSnapshot(string name, bool wifi, bool monitorSupport, bool monitorEnabled)
@@ -4532,13 +4532,13 @@ public sealed class NetCardSnapshot
 
     public bool MonitorEnabled { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.Wifi ? 1 : 0) | (this.MonitorSupport ? 2 : 0) | (this.MonitorEnabled ? 4 : 0)));
         writer.WriteString(this.Name);
     }
 
-    public static NetCardSnapshot Read(global::Duplex.DuplexReader reader)
+    public static NetCardSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(7);
         string fieldName = reader.ReadString();
@@ -4554,10 +4554,10 @@ public sealed class NetCardSnapshot
 /// </summary>
 public sealed class ProcessSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "ProcessSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("name", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ProcessSnapshot)holder).Name), new global::Duplex.FieldType("user", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ProcessSnapshot)holder).User), new global::Duplex.FieldType("terminal", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ProcessSnapshot)holder).Terminal), new global::Duplex.FieldType("ram_mb", typeof(float), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ProcessSnapshot)holder).RamMb) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ProcessSnapshot)holder).Name), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ProcessSnapshot)holder).User), new global::Typedef.Core.Tags.FieldType("terminal", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ProcessSnapshot)holder).Terminal), new global::Typedef.Core.Tags.FieldType("ram_mb", typeof(float), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ProcessSnapshot)holder).RamMb) },
         values => new ProcessSnapshot((string)values[0]!, (string)values[1]!, (bool)values[2]!, (float)values[3]!));
 
     public ProcessSnapshot(string name, string user, bool terminal, float ramMb)
@@ -4582,7 +4582,7 @@ public sealed class ProcessSnapshot
     /// </summary>
     public float RamMb { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.Terminal ? 1 : 0)));
         writer.WriteString(this.Name);
@@ -4590,7 +4590,7 @@ public sealed class ProcessSnapshot
         writer.WriteF32(this.RamMb);
     }
 
-    public static ProcessSnapshot Read(global::Duplex.DuplexReader reader)
+    public static ProcessSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         string fieldName = reader.ReadString();
@@ -4606,10 +4606,10 @@ public sealed class ProcessSnapshot
 /// </summary>
 public sealed class UserSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "UserSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("name", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((UserSnapshot)holder).Name), new global::Duplex.FieldType("password", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((UserSnapshot)holder).Password), new global::Duplex.FieldType("groups", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((UserSnapshot)holder).Groups), new global::Duplex.FieldType("deletable", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((UserSnapshot)holder).Deletable) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((UserSnapshot)holder).Name), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((UserSnapshot)holder).Password), new global::Typedef.Core.Tags.FieldType("groups", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((UserSnapshot)holder).Groups), new global::Typedef.Core.Tags.FieldType("deletable", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((UserSnapshot)holder).Deletable) },
         values => new UserSnapshot((string)values[0]!, (string)values[1]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[2]!, (bool)values[3]!));
 
     public UserSnapshot(string name, string password, global::System.Collections.Generic.IReadOnlyList<string> groups, bool deletable)
@@ -4631,7 +4631,7 @@ public sealed class UserSnapshot
     /// </summary>
     public bool Deletable { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.Deletable ? 1 : 0)));
         writer.WriteString(this.Name);
@@ -4644,7 +4644,7 @@ public sealed class UserSnapshot
         }
     }
 
-    public static UserSnapshot Read(global::Duplex.DuplexReader reader)
+    public static UserSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         string fieldName = reader.ReadString();
@@ -4666,10 +4666,10 @@ public sealed class UserSnapshot
 /// </summary>
 public sealed class PortSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "PortSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("number", typeof(ushort), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((PortSnapshot)holder).Number), new global::Duplex.FieldType("service", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((PortSnapshot)holder).Service), new global::Duplex.FieldType("version", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((PortSnapshot)holder).Version), new global::Duplex.FieldType("closed", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((PortSnapshot)holder).Closed), new global::Duplex.FieldType("visible", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((PortSnapshot)holder).Visible) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("number", typeof(ushort), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PortSnapshot)holder).Number), new global::Typedef.Core.Tags.FieldType("service", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PortSnapshot)holder).Service), new global::Typedef.Core.Tags.FieldType("version", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PortSnapshot)holder).Version), new global::Typedef.Core.Tags.FieldType("closed", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PortSnapshot)holder).Closed), new global::Typedef.Core.Tags.FieldType("visible", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PortSnapshot)holder).Visible) },
         values => new PortSnapshot((ushort)values[0]!, (string)values[1]!, (string)values[2]!, (bool)values[3]!, (bool)values[4]!));
 
     public PortSnapshot(ushort number, string service, string version, bool closed, bool visible)
@@ -4694,7 +4694,7 @@ public sealed class PortSnapshot
 
     public bool Visible { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.Closed ? 1 : 0) | (this.Visible ? 2 : 0)));
         writer.WriteU16(this.Number);
@@ -4702,7 +4702,7 @@ public sealed class PortSnapshot
         writer.WriteString(this.Version);
     }
 
-    public static PortSnapshot Read(global::Duplex.DuplexReader reader)
+    public static PortSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(3);
         ushort fieldNumber = reader.ReadU16();
@@ -4719,10 +4719,10 @@ public sealed class PortSnapshot
 /// </summary>
 public sealed class FileSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "FileSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("path", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FileSnapshot)holder).Path), new global::Duplex.FieldType("folder", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FileSnapshot)holder).Folder), new global::Duplex.FieldType("owner", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FileSnapshot)holder).Owner), new global::Duplex.FieldType("group", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FileSnapshot)holder).Group), new global::Duplex.FieldType("permissions", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FileSnapshot)holder).Permissions), new global::Duplex.FieldType("type_file", typeof(byte), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FileSnapshot)holder).TypeFile), new global::Duplex.FieldType("binary", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FileSnapshot)holder).Binary), new global::Duplex.FieldType("content", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FileSnapshot)holder).Content), new global::Duplex.FieldType("size", typeof(ulong), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FileSnapshot)holder).Size), new global::Duplex.FieldType("command", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FileSnapshot)holder).Command), new global::Duplex.FieldType("symlink", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FileSnapshot)holder).Symlink), new global::Duplex.FieldType("timestamp", typeof(ulong), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FileSnapshot)holder).Timestamp), new global::Duplex.FieldType("protected", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FileSnapshot)holder).Protected), new global::Duplex.FieldType("encrypt_password", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FileSnapshot)holder).EncryptPassword) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("path", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileSnapshot)holder).Path), new global::Typedef.Core.Tags.FieldType("folder", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileSnapshot)holder).Folder), new global::Typedef.Core.Tags.FieldType("owner", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileSnapshot)holder).Owner), new global::Typedef.Core.Tags.FieldType("group", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileSnapshot)holder).Group), new global::Typedef.Core.Tags.FieldType("permissions", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileSnapshot)holder).Permissions), new global::Typedef.Core.Tags.FieldType("type_file", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileSnapshot)holder).TypeFile), new global::Typedef.Core.Tags.FieldType("binary", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileSnapshot)holder).Binary), new global::Typedef.Core.Tags.FieldType("content", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileSnapshot)holder).Content), new global::Typedef.Core.Tags.FieldType("size", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileSnapshot)holder).Size), new global::Typedef.Core.Tags.FieldType("command", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileSnapshot)holder).Command), new global::Typedef.Core.Tags.FieldType("symlink", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileSnapshot)holder).Symlink), new global::Typedef.Core.Tags.FieldType("timestamp", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileSnapshot)holder).Timestamp), new global::Typedef.Core.Tags.FieldType("protected", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileSnapshot)holder).Protected), new global::Typedef.Core.Tags.FieldType("encrypt_password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileSnapshot)holder).EncryptPassword) },
         values => new FileSnapshot((string)values[0]!, (bool)values[1]!, (string)values[2]!, (string)values[3]!, (string)values[4]!, (byte)values[5]!, (bool)values[6]!, (string)values[7]!, (ulong)values[8]!, (string)values[9]!, (string)values[10]!, (ulong)values[11]!, (bool)values[12]!, (string)values[13]!));
 
     public FileSnapshot(string path, bool folder, string owner, string group, string permissions, byte typeFile, bool binary, string content, ulong size, string command, string symlink, ulong timestamp, bool @protected, string encryptPassword)
@@ -4787,7 +4787,7 @@ public sealed class FileSnapshot
     /// </summary>
     public string EncryptPassword { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.Folder ? 1 : 0) | (this.Binary ? 2 : 0) | (this.Protected ? 4 : 0)));
         writer.WriteString(this.Path);
@@ -4803,7 +4803,7 @@ public sealed class FileSnapshot
         writer.WriteString(this.EncryptPassword);
     }
 
-    public static FileSnapshot Read(global::Duplex.DuplexReader reader)
+    public static FileSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(7);
         string fieldPath = reader.ReadString();
@@ -4832,10 +4832,10 @@ public sealed class FileSnapshot
 /// </summary>
 public sealed class ZeroDayNpcCredentialSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "ZeroDayNpcCredentialSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("user", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayNpcCredentialSnapshot)holder).User), new global::Duplex.FieldType("password", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayNpcCredentialSnapshot)holder).Password), new global::Duplex.FieldType("player_id", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayNpcCredentialSnapshot)holder).PlayerId) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayNpcCredentialSnapshot)holder).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayNpcCredentialSnapshot)holder).Password), new global::Typedef.Core.Tags.FieldType("player_id", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayNpcCredentialSnapshot)holder).PlayerId) },
         values => new ZeroDayNpcCredentialSnapshot((string)values[0]!, (string)values[1]!, (string?)values[2]));
 
     public ZeroDayNpcCredentialSnapshot(string user, string password, string? playerId)
@@ -4851,7 +4851,7 @@ public sealed class ZeroDayNpcCredentialSnapshot
 
     public string? PlayerId { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.PlayerId != null ? 1 : 0)));
         writer.WriteString(this.User);
@@ -4862,7 +4862,7 @@ public sealed class ZeroDayNpcCredentialSnapshot
         }
     }
 
-    public static ZeroDayNpcCredentialSnapshot Read(global::Duplex.DuplexReader reader)
+    public static ZeroDayNpcCredentialSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         string fieldUser = reader.ReadString();
@@ -4882,10 +4882,10 @@ public sealed class ZeroDayNpcCredentialSnapshot
 /// </summary>
 public sealed class ZeroDayRequestedCredentialSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "ZeroDayRequestedCredentialSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("player_id", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayRequestedCredentialSnapshot)holder).PlayerId), new global::Duplex.FieldType("user", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayRequestedCredentialSnapshot)holder).User), new global::Duplex.FieldType("password", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayRequestedCredentialSnapshot)holder).Password) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("player_id", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayRequestedCredentialSnapshot)holder).PlayerId), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayRequestedCredentialSnapshot)holder).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayRequestedCredentialSnapshot)holder).Password) },
         values => new ZeroDayRequestedCredentialSnapshot((string)values[0]!, (string)values[1]!, (string)values[2]!));
 
     public ZeroDayRequestedCredentialSnapshot(string playerId, string user, string password)
@@ -4901,14 +4901,14 @@ public sealed class ZeroDayRequestedCredentialSnapshot
 
     public string Password { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.PlayerId);
         writer.WriteString(this.User);
         writer.WriteString(this.Password);
     }
 
-    public static ZeroDayRequestedCredentialSnapshot Read(global::Duplex.DuplexReader reader)
+    public static ZeroDayRequestedCredentialSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldPlayerId = reader.ReadString();
         string fieldUser = reader.ReadString();
@@ -4922,10 +4922,10 @@ public sealed class ZeroDayRequestedCredentialSnapshot
 /// </summary>
 public sealed class ZeroDayOfferSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "ZeroDayOfferSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("seller", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayOfferSnapshot)holder).Seller), new global::Duplex.FieldType("bank", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayOfferSnapshot)holder).Bank), new global::Duplex.FieldType("price", typeof(long), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayOfferSnapshot)holder).Price), new global::Duplex.FieldType("user", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayOfferSnapshot)holder).User), new global::Duplex.FieldType("password", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayOfferSnapshot)holder).Password), new global::Duplex.FieldType("purchased", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayOfferSnapshot)holder).Purchased) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("seller", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayOfferSnapshot)holder).Seller), new global::Typedef.Core.Tags.FieldType("bank", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayOfferSnapshot)holder).Bank), new global::Typedef.Core.Tags.FieldType("price", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayOfferSnapshot)holder).Price), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayOfferSnapshot)holder).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayOfferSnapshot)holder).Password), new global::Typedef.Core.Tags.FieldType("purchased", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayOfferSnapshot)holder).Purchased) },
         values => new ZeroDayOfferSnapshot((string)values[0]!, (string)values[1]!, (long)values[2]!, (string)values[3]!, (string)values[4]!, (bool)values[5]!));
 
     public ZeroDayOfferSnapshot(string seller, string bank, long price, string user, string password, bool purchased)
@@ -4950,7 +4950,7 @@ public sealed class ZeroDayOfferSnapshot
 
     public bool Purchased { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.Purchased ? 1 : 0)));
         writer.WriteString(this.Seller);
@@ -4960,7 +4960,7 @@ public sealed class ZeroDayOfferSnapshot
         writer.WriteString(this.Password);
     }
 
-    public static ZeroDayOfferSnapshot Read(global::Duplex.DuplexReader reader)
+    public static ZeroDayOfferSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         string fieldSeller = reader.ReadString();
@@ -4978,10 +4978,10 @@ public sealed class ZeroDayOfferSnapshot
 /// </summary>
 public sealed class ZeroDayNetworkBindingSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "ZeroDayNetworkBindingSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("user", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayNetworkBindingSnapshot)holder).User), new global::Duplex.FieldType("password", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayNetworkBindingSnapshot)holder).Password), new global::Duplex.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayNetworkBindingSnapshot)holder).PublicIp) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayNetworkBindingSnapshot)holder).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayNetworkBindingSnapshot)holder).Password), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayNetworkBindingSnapshot)holder).PublicIp) },
         values => new ZeroDayNetworkBindingSnapshot((string)values[0]!, (string)values[1]!, (string)values[2]!));
 
     public ZeroDayNetworkBindingSnapshot(string user, string password, string publicIp)
@@ -4997,14 +4997,14 @@ public sealed class ZeroDayNetworkBindingSnapshot
 
     public string PublicIp { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.User);
         writer.WriteString(this.Password);
         writer.WriteString(this.PublicIp);
     }
 
-    public static ZeroDayNetworkBindingSnapshot Read(global::Duplex.DuplexReader reader)
+    public static ZeroDayNetworkBindingSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldUser = reader.ReadString();
         string fieldPassword = reader.ReadString();
@@ -5018,10 +5018,10 @@ public sealed class ZeroDayNetworkBindingSnapshot
 /// </summary>
 public sealed class ZeroDayPlayerSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "ZeroDayPlayerSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("player_id", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayPlayerSnapshot)holder).PlayerId), new global::Duplex.FieldType("requested_at", typeof(ulong?), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayPlayerSnapshot)holder).RequestedAt), new global::Duplex.FieldType("login_attempts", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayPlayerSnapshot)holder).LoginAttempts), new global::Duplex.FieldType("solo_attempts", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayPlayerSnapshot)holder).SoloAttempts), new global::Duplex.FieldType("solo_mail_received", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayPlayerSnapshot)holder).SoloMailReceived), new global::Duplex.FieldType("failed_unit_testing", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayPlayerSnapshot)holder).FailedUnitTesting), new global::Duplex.FieldType("network_bindings", typeof(global::System.Collections.Generic.IReadOnlyList<ZeroDayNetworkBindingSnapshot>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayPlayerSnapshot)holder).NetworkBindings) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("player_id", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayPlayerSnapshot)holder).PlayerId), new global::Typedef.Core.Tags.FieldType("requested_at", typeof(ulong?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayPlayerSnapshot)holder).RequestedAt), new global::Typedef.Core.Tags.FieldType("login_attempts", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayPlayerSnapshot)holder).LoginAttempts), new global::Typedef.Core.Tags.FieldType("solo_attempts", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayPlayerSnapshot)holder).SoloAttempts), new global::Typedef.Core.Tags.FieldType("solo_mail_received", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayPlayerSnapshot)holder).SoloMailReceived), new global::Typedef.Core.Tags.FieldType("failed_unit_testing", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayPlayerSnapshot)holder).FailedUnitTesting), new global::Typedef.Core.Tags.FieldType("network_bindings", typeof(global::System.Collections.Generic.IReadOnlyList<ZeroDayNetworkBindingSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayPlayerSnapshot)holder).NetworkBindings) },
         values => new ZeroDayPlayerSnapshot((string)values[0]!, (ulong?)values[1], (uint)values[2]!, (uint)values[3]!, (bool)values[4]!, (bool)values[5]!, (global::System.Collections.Generic.IReadOnlyList<ZeroDayNetworkBindingSnapshot>)values[6]!));
 
     public ZeroDayPlayerSnapshot(string playerId, ulong? requestedAt, uint loginAttempts, uint soloAttempts, bool soloMailReceived, bool failedUnitTesting, global::System.Collections.Generic.IReadOnlyList<ZeroDayNetworkBindingSnapshot> networkBindings)
@@ -5049,7 +5049,7 @@ public sealed class ZeroDayPlayerSnapshot
 
     public global::System.Collections.Generic.IReadOnlyList<ZeroDayNetworkBindingSnapshot> NetworkBindings { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.RequestedAt != null ? 1 : 0) | (this.SoloMailReceived ? 2 : 0) | (this.FailedUnitTesting ? 4 : 0)));
         writer.WriteString(this.PlayerId);
@@ -5067,7 +5067,7 @@ public sealed class ZeroDayPlayerSnapshot
         }
     }
 
-    public static ZeroDayPlayerSnapshot Read(global::Duplex.DuplexReader reader)
+    public static ZeroDayPlayerSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(7);
         string fieldPlayerId = reader.ReadString();
@@ -5097,10 +5097,10 @@ public sealed class ZeroDayPlayerSnapshot
 /// </summary>
 public sealed class ZeroDayChatSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "ZeroDayChatSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("computer_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayChatSnapshot)holder).ComputerIp), new global::Duplex.FieldType("user", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayChatSnapshot)holder).User), new global::Duplex.FieldType("path", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayChatSnapshot)holder).Path), new global::Duplex.FieldType("content", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayChatSnapshot)holder).Content) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("computer_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayChatSnapshot)holder).ComputerIp), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayChatSnapshot)holder).User), new global::Typedef.Core.Tags.FieldType("path", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayChatSnapshot)holder).Path), new global::Typedef.Core.Tags.FieldType("content", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayChatSnapshot)holder).Content) },
         values => new ZeroDayChatSnapshot((string)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!));
 
     public ZeroDayChatSnapshot(string computerIp, string user, string path, string content)
@@ -5119,7 +5119,7 @@ public sealed class ZeroDayChatSnapshot
 
     public string Content { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.ComputerIp);
         writer.WriteString(this.User);
@@ -5127,7 +5127,7 @@ public sealed class ZeroDayChatSnapshot
         writer.WriteString(this.Content);
     }
 
-    public static ZeroDayChatSnapshot Read(global::Duplex.DuplexReader reader)
+    public static ZeroDayChatSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldComputerIp = reader.ReadString();
         string fieldUser = reader.ReadString();
@@ -5142,10 +5142,10 @@ public sealed class ZeroDayChatSnapshot
 /// </summary>
 public sealed class ZeroDayStateReply
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "ZeroDayStateReply",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("npc_passwords", typeof(global::System.Collections.Generic.IReadOnlyList<ZeroDayNpcCredentialSnapshot>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayStateReply)holder).NpcPasswords), new global::Duplex.FieldType("requested_credentials", typeof(global::System.Collections.Generic.IReadOnlyList<ZeroDayRequestedCredentialSnapshot>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayStateReply)holder).RequestedCredentials), new global::Duplex.FieldType("offers", typeof(global::System.Collections.Generic.IReadOnlyList<ZeroDayOfferSnapshot>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayStateReply)holder).Offers), new global::Duplex.FieldType("players", typeof(global::System.Collections.Generic.IReadOnlyList<ZeroDayPlayerSnapshot>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayStateReply)holder).Players), new global::Duplex.FieldType("ip_address", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayStateReply)holder).IpAddress), new global::Duplex.FieldType("first_public_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayStateReply)holder).FirstPublicIp), new global::Duplex.FieldType("first_lan_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayStateReply)holder).FirstLanIp), new global::Duplex.FieldType("chats", typeof(global::System.Collections.Generic.IReadOnlyList<ZeroDayChatSnapshot>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayStateReply)holder).Chats) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("npc_passwords", typeof(global::System.Collections.Generic.IReadOnlyList<ZeroDayNpcCredentialSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayStateReply)holder).NpcPasswords), new global::Typedef.Core.Tags.FieldType("requested_credentials", typeof(global::System.Collections.Generic.IReadOnlyList<ZeroDayRequestedCredentialSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayStateReply)holder).RequestedCredentials), new global::Typedef.Core.Tags.FieldType("offers", typeof(global::System.Collections.Generic.IReadOnlyList<ZeroDayOfferSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayStateReply)holder).Offers), new global::Typedef.Core.Tags.FieldType("players", typeof(global::System.Collections.Generic.IReadOnlyList<ZeroDayPlayerSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayStateReply)holder).Players), new global::Typedef.Core.Tags.FieldType("ip_address", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayStateReply)holder).IpAddress), new global::Typedef.Core.Tags.FieldType("first_public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayStateReply)holder).FirstPublicIp), new global::Typedef.Core.Tags.FieldType("first_lan_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayStateReply)holder).FirstLanIp), new global::Typedef.Core.Tags.FieldType("chats", typeof(global::System.Collections.Generic.IReadOnlyList<ZeroDayChatSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayStateReply)holder).Chats) },
         values => new ZeroDayStateReply((global::System.Collections.Generic.IReadOnlyList<ZeroDayNpcCredentialSnapshot>)values[0]!, (global::System.Collections.Generic.IReadOnlyList<ZeroDayRequestedCredentialSnapshot>)values[1]!, (global::System.Collections.Generic.IReadOnlyList<ZeroDayOfferSnapshot>)values[2]!, (global::System.Collections.Generic.IReadOnlyList<ZeroDayPlayerSnapshot>)values[3]!, (string)values[4]!, (string)values[5]!, (string)values[6]!, (global::System.Collections.Generic.IReadOnlyList<ZeroDayChatSnapshot>)values[7]!));
 
     public ZeroDayStateReply(global::System.Collections.Generic.IReadOnlyList<ZeroDayNpcCredentialSnapshot> npcPasswords, global::System.Collections.Generic.IReadOnlyList<ZeroDayRequestedCredentialSnapshot> requestedCredentials, global::System.Collections.Generic.IReadOnlyList<ZeroDayOfferSnapshot> offers, global::System.Collections.Generic.IReadOnlyList<ZeroDayPlayerSnapshot> players, string ipAddress, string firstPublicIp, string firstLanIp, global::System.Collections.Generic.IReadOnlyList<ZeroDayChatSnapshot> chats)
@@ -5176,7 +5176,7 @@ public sealed class ZeroDayStateReply
 
     public global::System.Collections.Generic.IReadOnlyList<ZeroDayChatSnapshot> Chats { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         var items0 = this.NpcPasswords;
         writer.WriteLength(items0.Count);
@@ -5213,7 +5213,7 @@ public sealed class ZeroDayStateReply
         }
     }
 
-    public static ZeroDayStateReply Read(global::Duplex.DuplexReader reader)
+    public static ZeroDayStateReply Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var value0 = new global::System.Collections.Generic.List<ZeroDayNpcCredentialSnapshot>();
         var count1 = reader.ReadLength();
@@ -5262,10 +5262,10 @@ public sealed class ZeroDayStateReply
 /// </summary>
 public sealed class ZeroDayRumorReply
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "ZeroDayRumorReply",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("best_offer", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayRumorReply)holder).BestOffer), new global::Duplex.FieldType("first_purchase", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayRumorReply)holder).FirstPurchase), new global::Duplex.FieldType("second_purchase", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayRumorReply)holder).SecondPurchase), new global::Duplex.FieldType("expired", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayRumorReply)holder).Expired) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("best_offer", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayRumorReply)holder).BestOffer), new global::Typedef.Core.Tags.FieldType("first_purchase", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayRumorReply)holder).FirstPurchase), new global::Typedef.Core.Tags.FieldType("second_purchase", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayRumorReply)holder).SecondPurchase), new global::Typedef.Core.Tags.FieldType("expired", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayRumorReply)holder).Expired) },
         values => new ZeroDayRumorReply((string)values[0]!, (string)values[1]!, (string)values[2]!, (bool)values[3]!));
 
     public ZeroDayRumorReply(string bestOffer, string firstPurchase, string secondPurchase, bool expired)
@@ -5284,7 +5284,7 @@ public sealed class ZeroDayRumorReply
 
     public bool Expired { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.Expired ? 1 : 0)));
         writer.WriteString(this.BestOffer);
@@ -5292,7 +5292,7 @@ public sealed class ZeroDayRumorReply
         writer.WriteString(this.SecondPurchase);
     }
 
-    public static ZeroDayRumorReply Read(global::Duplex.DuplexReader reader)
+    public static ZeroDayRumorReply Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         string fieldBestOffer = reader.ReadString();
@@ -5305,10 +5305,10 @@ public sealed class ZeroDayRumorReply
 
 public sealed class MissionReply
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "MissionReply",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("group", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((MissionReply)holder).Group), new global::Duplex.FieldType("mission", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((MissionReply)holder).Mission), new global::Duplex.FieldType("networks", typeof(global::System.Collections.Generic.IReadOnlyList<MissionNetworkSnapshot>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((MissionReply)holder).Networks), new global::Duplex.FieldType("current_date", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((MissionReply)holder).CurrentDate) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("group", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MissionReply)holder).Group), new global::Typedef.Core.Tags.FieldType("mission", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MissionReply)holder).Mission), new global::Typedef.Core.Tags.FieldType("networks", typeof(global::System.Collections.Generic.IReadOnlyList<MissionNetworkSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MissionReply)holder).Networks), new global::Typedef.Core.Tags.FieldType("current_date", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MissionReply)holder).CurrentDate) },
         values => new MissionReply((global::System.Collections.Generic.IReadOnlyList<string>)values[0]!, (string)values[1]!, (global::System.Collections.Generic.IReadOnlyList<MissionNetworkSnapshot>)values[2]!, (string)values[3]!));
 
     public MissionReply(global::System.Collections.Generic.IReadOnlyList<string> group, string mission, global::System.Collections.Generic.IReadOnlyList<MissionNetworkSnapshot> networks, string currentDate)
@@ -5330,7 +5330,7 @@ public sealed class MissionReply
     /// </summary>
     public string CurrentDate { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         var items0 = this.Group;
         writer.WriteLength(items0.Count);
@@ -5348,7 +5348,7 @@ public sealed class MissionReply
         writer.WriteString(this.CurrentDate);
     }
 
-    public static MissionReply Read(global::Duplex.DuplexReader reader)
+    public static MissionReply Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var value0 = new global::System.Collections.Generic.List<string>();
         var count1 = reader.ReadLength();
@@ -5375,10 +5375,10 @@ public sealed class MissionReply
 /// </summary>
 public sealed class MissionNetworkSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "MissionNetworkSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((MissionNetworkSnapshot)holder).PublicIp), new global::Duplex.FieldType("computers", typeof(global::System.Collections.Generic.IReadOnlyList<MissionComputerSnapshot>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((MissionNetworkSnapshot)holder).Computers), new global::Duplex.FieldType("firewall_rules", typeof(global::System.Collections.Generic.IReadOnlyList<FirewallRuleSnapshot>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((MissionNetworkSnapshot)holder).FirewallRules), new global::Duplex.FieldType("ports", typeof(global::System.Collections.Generic.IReadOnlyList<TablePortSnapshot>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((MissionNetworkSnapshot)holder).Ports) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MissionNetworkSnapshot)holder).PublicIp), new global::Typedef.Core.Tags.FieldType("computers", typeof(global::System.Collections.Generic.IReadOnlyList<MissionComputerSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MissionNetworkSnapshot)holder).Computers), new global::Typedef.Core.Tags.FieldType("firewall_rules", typeof(global::System.Collections.Generic.IReadOnlyList<FirewallRuleSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MissionNetworkSnapshot)holder).FirewallRules), new global::Typedef.Core.Tags.FieldType("ports", typeof(global::System.Collections.Generic.IReadOnlyList<TablePortSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MissionNetworkSnapshot)holder).Ports) },
         values => new MissionNetworkSnapshot((string)values[0]!, (global::System.Collections.Generic.IReadOnlyList<MissionComputerSnapshot>)values[1]!, (global::System.Collections.Generic.IReadOnlyList<FirewallRuleSnapshot>)values[2]!, (global::System.Collections.Generic.IReadOnlyList<TablePortSnapshot>)values[3]!));
 
     public MissionNetworkSnapshot(string publicIp, global::System.Collections.Generic.IReadOnlyList<MissionComputerSnapshot> computers, global::System.Collections.Generic.IReadOnlyList<FirewallRuleSnapshot> firewallRules, global::System.Collections.Generic.IReadOnlyList<TablePortSnapshot> ports)
@@ -5403,7 +5403,7 @@ public sealed class MissionNetworkSnapshot
     /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<TablePortSnapshot> Ports { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.PublicIp);
         var items0 = this.Computers;
@@ -5426,7 +5426,7 @@ public sealed class MissionNetworkSnapshot
         }
     }
 
-    public static MissionNetworkSnapshot Read(global::Duplex.DuplexReader reader)
+    public static MissionNetworkSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldPublicIp = reader.ReadString();
         var value0 = new global::System.Collections.Generic.List<MissionComputerSnapshot>();
@@ -5459,10 +5459,10 @@ public sealed class MissionNetworkSnapshot
 /// </summary>
 public sealed class MissionComputerSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "MissionComputerSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((MissionComputerSnapshot)holder).LocalIp), new global::Duplex.FieldType("files", typeof(global::System.Collections.Generic.IReadOnlyList<FileSnapshot>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((MissionComputerSnapshot)holder).Files) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MissionComputerSnapshot)holder).LocalIp), new global::Typedef.Core.Tags.FieldType("files", typeof(global::System.Collections.Generic.IReadOnlyList<FileSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MissionComputerSnapshot)holder).Files) },
         values => new MissionComputerSnapshot((string)values[0]!, (global::System.Collections.Generic.IReadOnlyList<FileSnapshot>)values[1]!));
 
     public MissionComputerSnapshot(string localIp, global::System.Collections.Generic.IReadOnlyList<FileSnapshot> files)
@@ -5475,7 +5475,7 @@ public sealed class MissionComputerSnapshot
 
     public global::System.Collections.Generic.IReadOnlyList<FileSnapshot> Files { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.LocalIp);
         var items0 = this.Files;
@@ -5486,7 +5486,7 @@ public sealed class MissionComputerSnapshot
         }
     }
 
-    public static MissionComputerSnapshot Read(global::Duplex.DuplexReader reader)
+    public static MissionComputerSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldLocalIp = reader.ReadString();
         var value0 = new global::System.Collections.Generic.List<FileSnapshot>();
@@ -5505,10 +5505,10 @@ public sealed class MissionComputerSnapshot
 /// </summary>
 public sealed class WordListsReply
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "WordListsReply",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("lists", typeof(global::System.Collections.Generic.IReadOnlyList<WordListSnapshot>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((WordListsReply)holder).Lists) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("lists", typeof(global::System.Collections.Generic.IReadOnlyList<WordListSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((WordListsReply)holder).Lists) },
         values => new WordListsReply((global::System.Collections.Generic.IReadOnlyList<WordListSnapshot>)values[0]!));
 
     public WordListsReply(global::System.Collections.Generic.IReadOnlyList<WordListSnapshot> lists)
@@ -5518,7 +5518,7 @@ public sealed class WordListsReply
 
     public global::System.Collections.Generic.IReadOnlyList<WordListSnapshot> Lists { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         var items0 = this.Lists;
         writer.WriteLength(items0.Count);
@@ -5528,7 +5528,7 @@ public sealed class WordListsReply
         }
     }
 
-    public static WordListsReply Read(global::Duplex.DuplexReader reader)
+    public static WordListsReply Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var value0 = new global::System.Collections.Generic.List<WordListSnapshot>();
         var count1 = reader.ReadLength();
@@ -5546,10 +5546,10 @@ public sealed class WordListsReply
 /// </summary>
 public sealed class WordListSnapshot
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "WordListSnapshot",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("name", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((WordListSnapshot)holder).Name), new global::Duplex.FieldType("text", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((WordListSnapshot)holder).Text) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((WordListSnapshot)holder).Name), new global::Typedef.Core.Tags.FieldType("text", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((WordListSnapshot)holder).Text) },
         values => new WordListSnapshot((string)values[0]!, (string)values[1]!));
 
     public WordListSnapshot(string name, string text)
@@ -5562,13 +5562,13 @@ public sealed class WordListSnapshot
 
     public string Text { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Name);
         writer.WriteString(this.Text);
     }
 
-    public static WordListSnapshot Read(global::Duplex.DuplexReader reader)
+    public static WordListSnapshot Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldName = reader.ReadString();
         string fieldText = reader.ReadString();
@@ -5581,10 +5581,10 @@ public sealed class WordListSnapshot
 /// </summary>
 public sealed class CtfRatedReply
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "CtfRatedReply",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("output", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((CtfRatedReply)holder).Output) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("output", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CtfRatedReply)holder).Output) },
         values => new CtfRatedReply((string)values[0]!));
 
     public CtfRatedReply(string output)
@@ -5594,12 +5594,12 @@ public sealed class CtfRatedReply
 
     public string Output { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Output);
     }
 
-    public static CtfRatedReply Read(global::Duplex.DuplexReader reader)
+    public static CtfRatedReply Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldOutput = reader.ReadString();
         return new CtfRatedReply(fieldOutput);
@@ -5611,10 +5611,10 @@ public sealed class CtfRatedReply
 /// </summary>
 public sealed class FixtureTarget
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "FixtureTarget",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("name", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FixtureTarget)holder).Name), new global::Duplex.FieldType("device", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FixtureTarget)holder).Device), new global::Duplex.FieldType("location", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FixtureTarget)holder).Location), new global::Duplex.FieldType("root_password", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FixtureTarget)holder).RootPassword), new global::Duplex.FieldType("library_state", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FixtureTarget)holder).LibraryState), new global::Duplex.FieldType("services", typeof(global::System.Collections.Generic.IReadOnlyList<FixtureService>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FixtureTarget)holder).Services) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureTarget)holder).Name), new global::Typedef.Core.Tags.FieldType("device", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureTarget)holder).Device), new global::Typedef.Core.Tags.FieldType("location", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureTarget)holder).Location), new global::Typedef.Core.Tags.FieldType("root_password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureTarget)holder).RootPassword), new global::Typedef.Core.Tags.FieldType("library_state", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureTarget)holder).LibraryState), new global::Typedef.Core.Tags.FieldType("services", typeof(global::System.Collections.Generic.IReadOnlyList<FixtureService>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureTarget)holder).Services) },
         values => new FixtureTarget((string)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!, (string)values[4]!, (global::System.Collections.Generic.IReadOnlyList<FixtureService>)values[5]!));
 
     public FixtureTarget(string name, string device, string location, string rootPassword, string libraryState, global::System.Collections.Generic.IReadOnlyList<FixtureService> services)
@@ -5654,7 +5654,7 @@ public sealed class FixtureTarget
 
     public global::System.Collections.Generic.IReadOnlyList<FixtureService> Services { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Name);
         writer.WriteString(this.Device);
@@ -5669,7 +5669,7 @@ public sealed class FixtureTarget
         }
     }
 
-    public static FixtureTarget Read(global::Duplex.DuplexReader reader)
+    public static FixtureTarget Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldName = reader.ReadString();
         string fieldDevice = reader.ReadString();
@@ -5692,10 +5692,10 @@ public sealed class FixtureTarget
 /// </summary>
 public sealed class FixtureService
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "FixtureService",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("service", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FixtureService)holder).Service), new global::Duplex.FieldType("internal_port", typeof(ushort), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FixtureService)holder).InternalPort), new global::Duplex.FieldType("public_port", typeof(ushort?), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FixtureService)holder).PublicPort), new global::Duplex.FieldType("oldest_library", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FixtureService)holder).OldestLibrary) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("service", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureService)holder).Service), new global::Typedef.Core.Tags.FieldType("internal_port", typeof(ushort), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureService)holder).InternalPort), new global::Typedef.Core.Tags.FieldType("public_port", typeof(ushort?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureService)holder).PublicPort), new global::Typedef.Core.Tags.FieldType("oldest_library", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureService)holder).OldestLibrary) },
         values => new FixtureService((string)values[0]!, (ushort)values[1]!, (ushort?)values[2], (bool)values[3]!));
 
     public FixtureService(string service, ushort internalPort, ushort? publicPort, bool oldestLibrary)
@@ -5723,7 +5723,7 @@ public sealed class FixtureService
     /// </summary>
     public bool OldestLibrary { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.PublicPort != null ? 1 : 0) | (this.OldestLibrary ? 2 : 0)));
         writer.WriteString(this.Service);
@@ -5734,7 +5734,7 @@ public sealed class FixtureService
         }
     }
 
-    public static FixtureService Read(global::Duplex.DuplexReader reader)
+    public static FixtureService Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(3);
         string fieldService = reader.ReadString();
@@ -5755,10 +5755,10 @@ public sealed class FixtureService
 /// </summary>
 public sealed class FixtureNetworkReply
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "FixtureNetworkReply",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FixtureNetworkReply)holder).PublicIp), new global::Duplex.FieldType("main_local_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FixtureNetworkReply)holder).MainLocalIp), new global::Duplex.FieldType("kind", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FixtureNetworkReply)holder).Kind), new global::Duplex.FieldType("targets", typeof(global::System.Collections.Generic.IReadOnlyList<FixtureTargetReply>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FixtureNetworkReply)holder).Targets) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureNetworkReply)holder).PublicIp), new global::Typedef.Core.Tags.FieldType("main_local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureNetworkReply)holder).MainLocalIp), new global::Typedef.Core.Tags.FieldType("kind", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureNetworkReply)holder).Kind), new global::Typedef.Core.Tags.FieldType("targets", typeof(global::System.Collections.Generic.IReadOnlyList<FixtureTargetReply>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureNetworkReply)holder).Targets) },
         values => new FixtureNetworkReply((string)values[0]!, (string)values[1]!, (string)values[2]!, (global::System.Collections.Generic.IReadOnlyList<FixtureTargetReply>)values[3]!));
 
     public FixtureNetworkReply(string publicIp, string mainLocalIp, string kind, global::System.Collections.Generic.IReadOnlyList<FixtureTargetReply> targets)
@@ -5780,7 +5780,7 @@ public sealed class FixtureNetworkReply
 
     public global::System.Collections.Generic.IReadOnlyList<FixtureTargetReply> Targets { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.PublicIp);
         writer.WriteString(this.MainLocalIp);
@@ -5793,7 +5793,7 @@ public sealed class FixtureNetworkReply
         }
     }
 
-    public static FixtureNetworkReply Read(global::Duplex.DuplexReader reader)
+    public static FixtureNetworkReply Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldPublicIp = reader.ReadString();
         string fieldMainLocalIp = reader.ReadString();
@@ -5814,10 +5814,10 @@ public sealed class FixtureNetworkReply
 /// </summary>
 public sealed class FixtureTargetReply
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "FixtureTargetReply",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("name", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FixtureTargetReply)holder).Name), new global::Duplex.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FixtureTargetReply)holder).LocalIp), new global::Duplex.FieldType("root_password", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FixtureTargetReply)holder).RootPassword), new global::Duplex.FieldType("user", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FixtureTargetReply)holder).User), new global::Duplex.FieldType("password", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FixtureTargetReply)holder).Password), new global::Duplex.FieldType("services", typeof(global::System.Collections.Generic.IReadOnlyList<FixtureServiceReply>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FixtureTargetReply)holder).Services) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureTargetReply)holder).Name), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureTargetReply)holder).LocalIp), new global::Typedef.Core.Tags.FieldType("root_password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureTargetReply)holder).RootPassword), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureTargetReply)holder).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureTargetReply)holder).Password), new global::Typedef.Core.Tags.FieldType("services", typeof(global::System.Collections.Generic.IReadOnlyList<FixtureServiceReply>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureTargetReply)holder).Services) },
         values => new FixtureTargetReply((string)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!, (string)values[4]!, (global::System.Collections.Generic.IReadOnlyList<FixtureServiceReply>)values[5]!));
 
     public FixtureTargetReply(string name, string localIp, string rootPassword, string user, string password, global::System.Collections.Generic.IReadOnlyList<FixtureServiceReply> services)
@@ -5845,7 +5845,7 @@ public sealed class FixtureTargetReply
 
     public global::System.Collections.Generic.IReadOnlyList<FixtureServiceReply> Services { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Name);
         writer.WriteString(this.LocalIp);
@@ -5860,7 +5860,7 @@ public sealed class FixtureTargetReply
         }
     }
 
-    public static FixtureTargetReply Read(global::Duplex.DuplexReader reader)
+    public static FixtureTargetReply Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldName = reader.ReadString();
         string fieldLocalIp = reader.ReadString();
@@ -5883,10 +5883,10 @@ public sealed class FixtureTargetReply
 /// </summary>
 public sealed class FixtureServiceReply
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "FixtureServiceReply",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("service", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FixtureServiceReply)holder).Service), new global::Duplex.FieldType("internal_port", typeof(ushort), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FixtureServiceReply)holder).InternalPort), new global::Duplex.FieldType("public_port", typeof(ushort?), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FixtureServiceReply)holder).PublicPort) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("service", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureServiceReply)holder).Service), new global::Typedef.Core.Tags.FieldType("internal_port", typeof(ushort), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureServiceReply)holder).InternalPort), new global::Typedef.Core.Tags.FieldType("public_port", typeof(ushort?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureServiceReply)holder).PublicPort) },
         values => new FixtureServiceReply((string)values[0]!, (ushort)values[1]!, (ushort?)values[2]));
 
     public FixtureServiceReply(string service, ushort internalPort, ushort? publicPort)
@@ -5902,7 +5902,7 @@ public sealed class FixtureServiceReply
 
     public ushort? PublicPort { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.PublicPort != null ? 1 : 0)));
         writer.WriteString(this.Service);
@@ -5913,7 +5913,7 @@ public sealed class FixtureServiceReply
         }
     }
 
-    public static FixtureServiceReply Read(global::Duplex.DuplexReader reader)
+    public static FixtureServiceReply Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         string fieldService = reader.ReadString();
@@ -5933,10 +5933,10 @@ public sealed class FixtureServiceReply
 /// </summary>
 public sealed class FixtureWeakness
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "FixtureWeakness",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("reward", typeof(byte), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FixtureWeakness)holder).Reward), new global::Duplex.FieldType("requirements", typeof(global::System.Collections.Generic.IReadOnlyList<byte>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FixtureWeakness)holder).Requirements), new global::Duplex.FieldType("user", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FixtureWeakness)holder).User), new global::Duplex.FieldType("path_exist", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FixtureWeakness)holder).PathExist) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("reward", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureWeakness)holder).Reward), new global::Typedef.Core.Tags.FieldType("requirements", typeof(global::System.Collections.Generic.IReadOnlyList<byte>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureWeakness)holder).Requirements), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureWeakness)holder).User), new global::Typedef.Core.Tags.FieldType("path_exist", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureWeakness)holder).PathExist) },
         values => new FixtureWeakness((byte)values[0]!, (global::System.Collections.Generic.IReadOnlyList<byte>)values[1]!, (string)values[2]!, (string)values[3]!));
 
     public FixtureWeakness(byte reward, global::System.Collections.Generic.IReadOnlyList<byte> requirements, string user, string pathExist)
@@ -5967,7 +5967,7 @@ public sealed class FixtureWeakness
     /// </summary>
     public string PathExist { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU8(this.Reward);
         var items0 = this.Requirements;
@@ -5980,7 +5980,7 @@ public sealed class FixtureWeakness
         writer.WriteString(this.PathExist);
     }
 
-    public static FixtureWeakness Read(global::Duplex.DuplexReader reader)
+    public static FixtureWeakness Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte fieldReward = reader.ReadU8();
         var value0 = new global::System.Collections.Generic.List<byte>();
@@ -6001,10 +6001,10 @@ public sealed class FixtureWeakness
 /// </summary>
 public sealed class FixtureLibraryReply
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "FixtureLibraryReply",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("name", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FixtureLibraryReply)holder).Name), new global::Duplex.FieldType("version", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FixtureLibraryReply)holder).Version), new global::Duplex.FieldType("content", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FixtureLibraryReply)holder).Content), new global::Duplex.FieldType("weaknesses", typeof(global::System.Collections.Generic.IReadOnlyList<FixtureWeaknessReply>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FixtureLibraryReply)holder).Weaknesses) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureLibraryReply)holder).Name), new global::Typedef.Core.Tags.FieldType("version", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureLibraryReply)holder).Version), new global::Typedef.Core.Tags.FieldType("content", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureLibraryReply)holder).Content), new global::Typedef.Core.Tags.FieldType("weaknesses", typeof(global::System.Collections.Generic.IReadOnlyList<FixtureWeaknessReply>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureLibraryReply)holder).Weaknesses) },
         values => new FixtureLibraryReply((string)values[0]!, (string)values[1]!, (string)values[2]!, (global::System.Collections.Generic.IReadOnlyList<FixtureWeaknessReply>)values[3]!));
 
     public FixtureLibraryReply(string name, string version, string content, global::System.Collections.Generic.IReadOnlyList<FixtureWeaknessReply> weaknesses)
@@ -6023,7 +6023,7 @@ public sealed class FixtureLibraryReply
 
     public global::System.Collections.Generic.IReadOnlyList<FixtureWeaknessReply> Weaknesses { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Name);
         writer.WriteString(this.Version);
@@ -6036,7 +6036,7 @@ public sealed class FixtureLibraryReply
         }
     }
 
-    public static FixtureLibraryReply Read(global::Duplex.DuplexReader reader)
+    public static FixtureLibraryReply Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldName = reader.ReadString();
         string fieldVersion = reader.ReadString();
@@ -6057,10 +6057,10 @@ public sealed class FixtureLibraryReply
 /// </summary>
 public sealed class FixtureWeaknessReply
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "FixtureWeaknessReply",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("zone_address", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FixtureWeaknessReply)holder).ZoneAddress), new global::Duplex.FieldType("unsec_value", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FixtureWeaknessReply)holder).UnsecValue), new global::Duplex.FieldType("reward", typeof(byte), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FixtureWeaknessReply)holder).Reward), new global::Duplex.FieldType("requirements", typeof(global::System.Collections.Generic.IReadOnlyList<byte>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FixtureWeaknessReply)holder).Requirements), new global::Duplex.FieldType("user", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FixtureWeaknessReply)holder).User) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zone_address", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureWeaknessReply)holder).ZoneAddress), new global::Typedef.Core.Tags.FieldType("unsec_value", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureWeaknessReply)holder).UnsecValue), new global::Typedef.Core.Tags.FieldType("reward", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureWeaknessReply)holder).Reward), new global::Typedef.Core.Tags.FieldType("requirements", typeof(global::System.Collections.Generic.IReadOnlyList<byte>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureWeaknessReply)holder).Requirements), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureWeaknessReply)holder).User) },
         values => new FixtureWeaknessReply((string)values[0]!, (string)values[1]!, (byte)values[2]!, (global::System.Collections.Generic.IReadOnlyList<byte>)values[3]!, (string)values[4]!));
 
     public FixtureWeaknessReply(string zoneAddress, string unsecValue, byte reward, global::System.Collections.Generic.IReadOnlyList<byte> requirements, string user)
@@ -6082,7 +6082,7 @@ public sealed class FixtureWeaknessReply
 
     public string User { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.ZoneAddress);
         writer.WriteString(this.UnsecValue);
@@ -6096,7 +6096,7 @@ public sealed class FixtureWeaknessReply
         writer.WriteString(this.User);
     }
 
-    public static FixtureWeaknessReply Read(global::Duplex.DuplexReader reader)
+    public static FixtureWeaknessReply Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldZoneAddress = reader.ReadString();
         string fieldUnsecValue = reader.ReadString();
@@ -6127,8 +6127,8 @@ public sealed class SetupPlayerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SetupPlayerRpc)holder).Request) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupPlayerRpc)holder).Request) },
         create: values => new SetupPlayerRpc((uint)values[0]!));
 
     public SetupPlayerRpc(uint request)
@@ -6140,12 +6140,12 @@ public sealed class SetupPlayerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
     }
 
-    public static SetupPlayerRpc Read(global::Duplex.DuplexReader reader)
+    public static SetupPlayerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         return new SetupPlayerRpc(fieldRequest);
@@ -6166,8 +6166,8 @@ public sealed class ConnectNetworkRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ConnectNetworkRpc)holder).Request), new global::Duplex.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ConnectNetworkRpc)holder).PublicIp) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ConnectNetworkRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ConnectNetworkRpc)holder).PublicIp) },
         create: values => new ConnectNetworkRpc((uint)values[0]!, (string)values[1]!));
 
     public ConnectNetworkRpc(uint request, string publicIp)
@@ -6182,13 +6182,13 @@ public sealed class ConnectNetworkRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteString(this.PublicIp);
     }
 
-    public static ConnectNetworkRpc Read(global::Duplex.DuplexReader reader)
+    public static ConnectNetworkRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         string fieldPublicIp = reader.ReadString();
@@ -6210,8 +6210,8 @@ public sealed class WriteFileRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((WriteFileRpc)holder).Request), new global::Duplex.FieldType("path", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((WriteFileRpc)holder).Path), new global::Duplex.FieldType("content", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((WriteFileRpc)holder).Content) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((WriteFileRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("path", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((WriteFileRpc)holder).Path), new global::Typedef.Core.Tags.FieldType("content", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((WriteFileRpc)holder).Content) },
         create: values => new WriteFileRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!));
 
     public WriteFileRpc(uint request, string path, string content)
@@ -6229,14 +6229,14 @@ public sealed class WriteFileRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteString(this.Path);
         writer.WriteString(this.Content);
     }
 
-    public static WriteFileRpc Read(global::Duplex.DuplexReader reader)
+    public static WriteFileRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         string fieldPath = reader.ReadString();
@@ -6259,8 +6259,8 @@ public sealed class CreateNetworkRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((CreateNetworkRpc)holder).Request), new global::Duplex.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((CreateNetworkRpc)holder).PublicIp) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CreateNetworkRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CreateNetworkRpc)holder).PublicIp) },
         create: values => new CreateNetworkRpc((uint)values[0]!, (string)values[1]!));
 
     public CreateNetworkRpc(uint request, string publicIp)
@@ -6275,13 +6275,13 @@ public sealed class CreateNetworkRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteString(this.PublicIp);
     }
 
-    public static CreateNetworkRpc Read(global::Duplex.DuplexReader reader)
+    public static CreateNetworkRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         string fieldPublicIp = reader.ReadString();
@@ -6303,8 +6303,8 @@ public sealed class CreateFixtureNetworkRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((CreateFixtureNetworkRpc)holder).Request), new global::Duplex.FieldType("kind", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((CreateFixtureNetworkRpc)holder).Kind), new global::Duplex.FieldType("layout", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((CreateFixtureNetworkRpc)holder).Layout), new global::Duplex.FieldType("oldest_kernel", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((CreateFixtureNetworkRpc)holder).OldestKernel), new global::Duplex.FieldType("targets", typeof(global::System.Collections.Generic.IReadOnlyList<FixtureTarget>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((CreateFixtureNetworkRpc)holder).Targets) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CreateFixtureNetworkRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("kind", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CreateFixtureNetworkRpc)holder).Kind), new global::Typedef.Core.Tags.FieldType("layout", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CreateFixtureNetworkRpc)holder).Layout), new global::Typedef.Core.Tags.FieldType("oldest_kernel", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CreateFixtureNetworkRpc)holder).OldestKernel), new global::Typedef.Core.Tags.FieldType("targets", typeof(global::System.Collections.Generic.IReadOnlyList<FixtureTarget>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CreateFixtureNetworkRpc)holder).Targets) },
         create: values => new CreateFixtureNetworkRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!, (bool)values[3]!, (global::System.Collections.Generic.IReadOnlyList<FixtureTarget>)values[4]!));
 
     public CreateFixtureNetworkRpc(uint request, string kind, string layout, bool oldestKernel, global::System.Collections.Generic.IReadOnlyList<FixtureTarget> targets)
@@ -6337,7 +6337,7 @@ public sealed class CreateFixtureNetworkRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.OldestKernel ? 1 : 0)));
         writer.WriteU32(this.Request);
@@ -6351,7 +6351,7 @@ public sealed class CreateFixtureNetworkRpc : global::Duplex.Message
         }
     }
 
-    public static CreateFixtureNetworkRpc Read(global::Duplex.DuplexReader reader)
+    public static CreateFixtureNetworkRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         uint fieldRequest = reader.ReadU32();
@@ -6385,8 +6385,8 @@ public sealed class SetupDebugRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SetupDebugRpc)holder).Request) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupDebugRpc)holder).Request) },
         create: values => new SetupDebugRpc((uint)values[0]!));
 
     public SetupDebugRpc(uint request)
@@ -6398,12 +6398,12 @@ public sealed class SetupDebugRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
     }
 
-    public static SetupDebugRpc Read(global::Duplex.DuplexReader reader)
+    public static SetupDebugRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         return new SetupDebugRpc(fieldRequest);
@@ -6425,8 +6425,8 @@ public sealed class SetupCtfRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SetupCtfRpc)holder).Request), new global::Duplex.FieldType("event_name", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SetupCtfRpc)holder).EventName) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupCtfRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("event_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupCtfRpc)holder).EventName) },
         create: values => new SetupCtfRpc((uint)values[0]!, (string)values[1]!));
 
     public SetupCtfRpc(uint request, string eventName)
@@ -6441,13 +6441,13 @@ public sealed class SetupCtfRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteString(this.EventName);
     }
 
-    public static SetupCtfRpc Read(global::Duplex.DuplexReader reader)
+    public static SetupCtfRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         string fieldEventName = reader.ReadString();
@@ -6469,8 +6469,8 @@ public sealed class ExecuteRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExecuteRpc)holder).Request), new global::Duplex.FieldType("source", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExecuteRpc)holder).Source), new global::Duplex.FieldType("filepath", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExecuteRpc)holder).Filepath), new global::Duplex.FieldType("basepath", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExecuteRpc)holder).Basepath), new global::Duplex.FieldType("program_name", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExecuteRpc)holder).ProgramName) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("source", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteRpc)holder).Source), new global::Typedef.Core.Tags.FieldType("filepath", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteRpc)holder).Filepath), new global::Typedef.Core.Tags.FieldType("basepath", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteRpc)holder).Basepath), new global::Typedef.Core.Tags.FieldType("program_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteRpc)holder).ProgramName) },
         create: values => new ExecuteRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!, (string)values[4]!));
 
     public ExecuteRpc(uint request, string source, string filepath, string basepath, string programName)
@@ -6494,7 +6494,7 @@ public sealed class ExecuteRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteString(this.Source);
@@ -6503,7 +6503,7 @@ public sealed class ExecuteRpc : global::Duplex.Message
         writer.WriteString(this.ProgramName);
     }
 
-    public static ExecuteRpc Read(global::Duplex.DuplexReader reader)
+    public static ExecuteRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         string fieldSource = reader.ReadString();
@@ -6529,8 +6529,8 @@ public sealed class ExecuteInteractiveRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExecuteInteractiveRpc)holder).Request), new global::Duplex.FieldType("source", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExecuteInteractiveRpc)holder).Source), new global::Duplex.FieldType("filepath", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExecuteInteractiveRpc)holder).Filepath), new global::Duplex.FieldType("basepath", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExecuteInteractiveRpc)holder).Basepath), new global::Duplex.FieldType("program_name", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExecuteInteractiveRpc)holder).ProgramName), new global::Duplex.FieldType("inputs", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExecuteInteractiveRpc)holder).Inputs) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteInteractiveRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("source", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteInteractiveRpc)holder).Source), new global::Typedef.Core.Tags.FieldType("filepath", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteInteractiveRpc)holder).Filepath), new global::Typedef.Core.Tags.FieldType("basepath", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteInteractiveRpc)holder).Basepath), new global::Typedef.Core.Tags.FieldType("program_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteInteractiveRpc)holder).ProgramName), new global::Typedef.Core.Tags.FieldType("inputs", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteInteractiveRpc)holder).Inputs) },
         create: values => new ExecuteInteractiveRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!, (string)values[4]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[5]!));
 
     public ExecuteInteractiveRpc(uint request, string source, string filepath, string basepath, string programName, global::System.Collections.Generic.IReadOnlyList<string> inputs)
@@ -6557,7 +6557,7 @@ public sealed class ExecuteInteractiveRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteString(this.Source);
@@ -6572,7 +6572,7 @@ public sealed class ExecuteInteractiveRpc : global::Duplex.Message
         }
     }
 
-    public static ExecuteInteractiveRpc Read(global::Duplex.DuplexReader reader)
+    public static ExecuteInteractiveRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         string fieldSource = reader.ReadString();
@@ -6605,8 +6605,8 @@ public sealed class ExecuteUntilInputRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExecuteUntilInputRpc)holder).Request), new global::Duplex.FieldType("source", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExecuteUntilInputRpc)holder).Source), new global::Duplex.FieldType("filepath", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExecuteUntilInputRpc)holder).Filepath), new global::Duplex.FieldType("basepath", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExecuteUntilInputRpc)holder).Basepath), new global::Duplex.FieldType("program_name", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExecuteUntilInputRpc)holder).ProgramName) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteUntilInputRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("source", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteUntilInputRpc)holder).Source), new global::Typedef.Core.Tags.FieldType("filepath", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteUntilInputRpc)holder).Filepath), new global::Typedef.Core.Tags.FieldType("basepath", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteUntilInputRpc)holder).Basepath), new global::Typedef.Core.Tags.FieldType("program_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteUntilInputRpc)holder).ProgramName) },
         create: values => new ExecuteUntilInputRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!, (string)values[4]!));
 
     public ExecuteUntilInputRpc(uint request, string source, string filepath, string basepath, string programName)
@@ -6630,7 +6630,7 @@ public sealed class ExecuteUntilInputRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteString(this.Source);
@@ -6639,7 +6639,7 @@ public sealed class ExecuteUntilInputRpc : global::Duplex.Message
         writer.WriteString(this.ProgramName);
     }
 
-    public static ExecuteUntilInputRpc Read(global::Duplex.DuplexReader reader)
+    public static ExecuteUntilInputRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         string fieldSource = reader.ReadString();
@@ -6665,8 +6665,8 @@ public sealed class TypeInputRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((TypeInputRpc)holder).Request), new global::Duplex.FieldType("input", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((TypeInputRpc)holder).Input) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TypeInputRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("input", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TypeInputRpc)holder).Input) },
         create: values => new TypeInputRpc((uint)values[0]!, (string)values[1]!));
 
     public TypeInputRpc(uint request, string input)
@@ -6681,13 +6681,13 @@ public sealed class TypeInputRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteString(this.Input);
     }
 
-    public static TypeInputRpc Read(global::Duplex.DuplexReader reader)
+    public static TypeInputRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         string fieldInput = reader.ReadString();
@@ -6709,8 +6709,8 @@ public sealed class ExecutePairRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExecutePairRpc)holder).Request), new global::Duplex.FieldType("first_source", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExecutePairRpc)holder).FirstSource), new global::Duplex.FieldType("second_source", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExecutePairRpc)holder).SecondSource), new global::Duplex.FieldType("filepath", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExecutePairRpc)holder).Filepath), new global::Duplex.FieldType("basepath", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExecutePairRpc)holder).Basepath), new global::Duplex.FieldType("program_name", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExecutePairRpc)holder).ProgramName) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecutePairRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("first_source", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecutePairRpc)holder).FirstSource), new global::Typedef.Core.Tags.FieldType("second_source", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecutePairRpc)holder).SecondSource), new global::Typedef.Core.Tags.FieldType("filepath", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecutePairRpc)holder).Filepath), new global::Typedef.Core.Tags.FieldType("basepath", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecutePairRpc)holder).Basepath), new global::Typedef.Core.Tags.FieldType("program_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecutePairRpc)holder).ProgramName) },
         create: values => new ExecutePairRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!, (string)values[4]!, (string)values[5]!));
 
     public ExecutePairRpc(uint request, string firstSource, string secondSource, string filepath, string basepath, string programName)
@@ -6737,7 +6737,7 @@ public sealed class ExecutePairRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteString(this.FirstSource);
@@ -6747,7 +6747,7 @@ public sealed class ExecutePairRpc : global::Duplex.Message
         writer.WriteString(this.ProgramName);
     }
 
-    public static ExecutePairRpc Read(global::Duplex.DuplexReader reader)
+    public static ExecutePairRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         string fieldFirstSource = reader.ReadString();
@@ -6773,8 +6773,8 @@ public sealed class QueryPlayerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((QueryPlayerRpc)holder).Request) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((QueryPlayerRpc)holder).Request) },
         create: values => new QueryPlayerRpc((uint)values[0]!));
 
     public QueryPlayerRpc(uint request)
@@ -6786,12 +6786,12 @@ public sealed class QueryPlayerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
     }
 
-    public static QueryPlayerRpc Read(global::Duplex.DuplexReader reader)
+    public static QueryPlayerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         return new QueryPlayerRpc(fieldRequest);
@@ -6812,8 +6812,8 @@ public sealed class QueryFileRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((QueryFileRpc)holder).Request), new global::Duplex.FieldType("path", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((QueryFileRpc)holder).Path) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((QueryFileRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("path", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((QueryFileRpc)holder).Path) },
         create: values => new QueryFileRpc((uint)values[0]!, (string)values[1]!));
 
     public QueryFileRpc(uint request, string path)
@@ -6828,13 +6828,13 @@ public sealed class QueryFileRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteString(this.Path);
     }
 
-    public static QueryFileRpc Read(global::Duplex.DuplexReader reader)
+    public static QueryFileRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         string fieldPath = reader.ReadString();
@@ -6858,8 +6858,8 @@ public sealed class SetRouterKernelRequirementRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SetRouterKernelRequirementRpc)holder).Request), new global::Duplex.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SetRouterKernelRequirementRpc)holder).LocalIp), new global::Duplex.FieldType("requirement", typeof(byte), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SetRouterKernelRequirementRpc)holder).Requirement) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetRouterKernelRequirementRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetRouterKernelRequirementRpc)holder).LocalIp), new global::Typedef.Core.Tags.FieldType("requirement", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetRouterKernelRequirementRpc)holder).Requirement) },
         create: values => new SetRouterKernelRequirementRpc((uint)values[0]!, (string)values[1]!, (byte)values[2]!));
 
     public SetRouterKernelRequirementRpc(uint request, string localIp, byte requirement)
@@ -6877,14 +6877,14 @@ public sealed class SetRouterKernelRequirementRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteString(this.LocalIp);
         writer.WriteU8(this.Requirement);
     }
 
-    public static SetRouterKernelRequirementRpc Read(global::Duplex.DuplexReader reader)
+    public static SetRouterKernelRequirementRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         string fieldLocalIp = reader.ReadString();
@@ -6907,8 +6907,8 @@ public sealed class WriteRouterKernelRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((WriteRouterKernelRpc)holder).Request), new global::Duplex.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((WriteRouterKernelRpc)holder).LocalIp), new global::Duplex.FieldType("content", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((WriteRouterKernelRpc)holder).Content) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((WriteRouterKernelRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((WriteRouterKernelRpc)holder).LocalIp), new global::Typedef.Core.Tags.FieldType("content", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((WriteRouterKernelRpc)holder).Content) },
         create: values => new WriteRouterKernelRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!));
 
     public WriteRouterKernelRpc(uint request, string localIp, string content)
@@ -6926,14 +6926,14 @@ public sealed class WriteRouterKernelRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteString(this.LocalIp);
         writer.WriteString(this.Content);
     }
 
-    public static WriteRouterKernelRpc Read(global::Duplex.DuplexReader reader)
+    public static WriteRouterKernelRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         string fieldLocalIp = reader.ReadString();
@@ -6957,8 +6957,8 @@ public sealed class QueryNetworkRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((QueryNetworkRpc)holder).Request) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((QueryNetworkRpc)holder).Request) },
         create: values => new QueryNetworkRpc((uint)values[0]!));
 
     public QueryNetworkRpc(uint request)
@@ -6970,12 +6970,12 @@ public sealed class QueryNetworkRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
     }
 
-    public static QueryNetworkRpc Read(global::Duplex.DuplexReader reader)
+    public static QueryNetworkRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         return new QueryNetworkRpc(fieldRequest);
@@ -6998,8 +6998,8 @@ public sealed class InstallLibraryRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((InstallLibraryRpc)holder).Request), new global::Duplex.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((InstallLibraryRpc)holder).LocalIp), new global::Duplex.FieldType("name", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((InstallLibraryRpc)holder).Name), new global::Duplex.FieldType("rewards", typeof(global::System.Collections.Generic.IReadOnlyList<byte>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((InstallLibraryRpc)holder).Rewards) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((InstallLibraryRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((InstallLibraryRpc)holder).LocalIp), new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((InstallLibraryRpc)holder).Name), new global::Typedef.Core.Tags.FieldType("rewards", typeof(global::System.Collections.Generic.IReadOnlyList<byte>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((InstallLibraryRpc)holder).Rewards) },
         create: values => new InstallLibraryRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!, (global::System.Collections.Generic.IReadOnlyList<byte>)values[3]!));
 
     public InstallLibraryRpc(uint request, string localIp, string name, global::System.Collections.Generic.IReadOnlyList<byte> rewards)
@@ -7020,7 +7020,7 @@ public sealed class InstallLibraryRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteString(this.LocalIp);
@@ -7033,7 +7033,7 @@ public sealed class InstallLibraryRpc : global::Duplex.Message
         }
     }
 
-    public static InstallLibraryRpc Read(global::Duplex.DuplexReader reader)
+    public static InstallLibraryRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         string fieldLocalIp = reader.ReadString();
@@ -7063,8 +7063,8 @@ public sealed class InstallFixtureLibraryRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((InstallFixtureLibraryRpc)holder).Request), new global::Duplex.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((InstallFixtureLibraryRpc)holder).LocalIp), new global::Duplex.FieldType("name", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((InstallFixtureLibraryRpc)holder).Name), new global::Duplex.FieldType("weaknesses", typeof(global::System.Collections.Generic.IReadOnlyList<FixtureWeakness>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((InstallFixtureLibraryRpc)holder).Weaknesses), new global::Duplex.FieldType("register_exploits", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((InstallFixtureLibraryRpc)holder).RegisterExploits) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((InstallFixtureLibraryRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((InstallFixtureLibraryRpc)holder).LocalIp), new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((InstallFixtureLibraryRpc)holder).Name), new global::Typedef.Core.Tags.FieldType("weaknesses", typeof(global::System.Collections.Generic.IReadOnlyList<FixtureWeakness>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((InstallFixtureLibraryRpc)holder).Weaknesses), new global::Typedef.Core.Tags.FieldType("register_exploits", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((InstallFixtureLibraryRpc)holder).RegisterExploits) },
         create: values => new InstallFixtureLibraryRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!, (global::System.Collections.Generic.IReadOnlyList<FixtureWeakness>)values[3]!, (bool)values[4]!));
 
     public InstallFixtureLibraryRpc(uint request, string localIp, string name, global::System.Collections.Generic.IReadOnlyList<FixtureWeakness> weaknesses, bool registerExploits)
@@ -7094,7 +7094,7 @@ public sealed class InstallFixtureLibraryRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.RegisterExploits ? 1 : 0)));
         writer.WriteU32(this.Request);
@@ -7108,7 +7108,7 @@ public sealed class InstallFixtureLibraryRpc : global::Duplex.Message
         }
     }
 
-    public static InstallFixtureLibraryRpc Read(global::Duplex.DuplexReader reader)
+    public static InstallFixtureLibraryRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         uint fieldRequest = reader.ReadU32();
@@ -7141,8 +7141,8 @@ public sealed class SetupBlockchainRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SetupBlockchainRpc)holder).Request), new global::Duplex.FieldType("coin_name", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SetupBlockchainRpc)holder).CoinName), new global::Duplex.FieldType("wallet_user", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SetupBlockchainRpc)holder).WalletUser) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupBlockchainRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("coin_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupBlockchainRpc)holder).CoinName), new global::Typedef.Core.Tags.FieldType("wallet_user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupBlockchainRpc)holder).WalletUser) },
         create: values => new SetupBlockchainRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!));
 
     public SetupBlockchainRpc(uint request, string coinName, string walletUser)
@@ -7160,14 +7160,14 @@ public sealed class SetupBlockchainRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteString(this.CoinName);
         writer.WriteString(this.WalletUser);
     }
 
-    public static SetupBlockchainRpc Read(global::Duplex.DuplexReader reader)
+    public static SetupBlockchainRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         string fieldCoinName = reader.ReadString();
@@ -7191,8 +7191,8 @@ public sealed class SetupMailRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SetupMailRpc)holder).Request), new global::Duplex.FieldType("user", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SetupMailRpc)holder).User), new global::Duplex.FieldType("password", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SetupMailRpc)holder).Password) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupMailRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupMailRpc)holder).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupMailRpc)holder).Password) },
         create: values => new SetupMailRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!));
 
     public SetupMailRpc(uint request, string user, string password)
@@ -7210,14 +7210,14 @@ public sealed class SetupMailRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteString(this.User);
         writer.WriteString(this.Password);
     }
 
-    public static SetupMailRpc Read(global::Duplex.DuplexReader reader)
+    public static SetupMailRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         string fieldUser = reader.ReadString();
@@ -7241,8 +7241,8 @@ public sealed class SetupWalletRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SetupWalletRpc)holder).Request), new global::Duplex.FieldType("user", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SetupWalletRpc)holder).User), new global::Duplex.FieldType("password", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SetupWalletRpc)holder).Password) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupWalletRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupWalletRpc)holder).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupWalletRpc)holder).Password) },
         create: values => new SetupWalletRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!));
 
     public SetupWalletRpc(uint request, string user, string password)
@@ -7260,14 +7260,14 @@ public sealed class SetupWalletRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteString(this.User);
         writer.WriteString(this.Password);
     }
 
-    public static SetupWalletRpc Read(global::Duplex.DuplexReader reader)
+    public static SetupWalletRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         string fieldUser = reader.ReadString();
@@ -7291,8 +7291,8 @@ public sealed class ConfigureMailRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ConfigureMailRpc)holder).Request), new global::Duplex.FieldType("fixture", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ConfigureMailRpc)holder).Fixture), new global::Duplex.FieldType("address", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ConfigureMailRpc)holder).Address), new global::Duplex.FieldType("sender", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ConfigureMailRpc)holder).Sender) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ConfigureMailRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("fixture", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ConfigureMailRpc)holder).Fixture), new global::Typedef.Core.Tags.FieldType("address", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ConfigureMailRpc)holder).Address), new global::Typedef.Core.Tags.FieldType("sender", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ConfigureMailRpc)holder).Sender) },
         create: values => new ConfigureMailRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!));
 
     public ConfigureMailRpc(uint request, string fixture, string address, string sender)
@@ -7316,7 +7316,7 @@ public sealed class ConfigureMailRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteString(this.Fixture);
@@ -7324,7 +7324,7 @@ public sealed class ConfigureMailRpc : global::Duplex.Message
         writer.WriteString(this.Sender);
     }
 
-    public static ConfigureMailRpc Read(global::Duplex.DuplexReader reader)
+    public static ConfigureMailRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         string fieldFixture = reader.ReadString();
@@ -7348,8 +7348,8 @@ public sealed class DeleteCtfRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((DeleteCtfRpc)holder).Request), new global::Duplex.FieldType("event_name", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((DeleteCtfRpc)holder).EventName) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DeleteCtfRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("event_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DeleteCtfRpc)holder).EventName) },
         create: values => new DeleteCtfRpc((uint)values[0]!, (string)values[1]!));
 
     public DeleteCtfRpc(uint request, string eventName)
@@ -7364,13 +7364,13 @@ public sealed class DeleteCtfRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteString(this.EventName);
     }
 
-    public static DeleteCtfRpc Read(global::Duplex.DuplexReader reader)
+    public static DeleteCtfRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         string fieldEventName = reader.ReadString();
@@ -7392,8 +7392,8 @@ public sealed class ConfigureApplianceRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ConfigureApplianceRpc)holder).Request), new global::Duplex.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ConfigureApplianceRpc)holder).LocalIp), new global::Duplex.FieldType("fixture", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ConfigureApplianceRpc)holder).Fixture) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ConfigureApplianceRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ConfigureApplianceRpc)holder).LocalIp), new global::Typedef.Core.Tags.FieldType("fixture", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ConfigureApplianceRpc)holder).Fixture) },
         create: values => new ConfigureApplianceRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!));
 
     public ConfigureApplianceRpc(uint request, string localIp, string fixture)
@@ -7414,14 +7414,14 @@ public sealed class ConfigureApplianceRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteString(this.LocalIp);
         writer.WriteString(this.Fixture);
     }
 
-    public static ConfigureApplianceRpc Read(global::Duplex.DuplexReader reader)
+    public static ConfigureApplianceRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         string fieldLocalIp = reader.ReadString();
@@ -7444,8 +7444,8 @@ public sealed class SetupForeignCoinRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SetupForeignCoinRpc)holder).Request), new global::Duplex.FieldType("coin_name", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SetupForeignCoinRpc)holder).CoinName), new global::Duplex.FieldType("user", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SetupForeignCoinRpc)holder).User), new global::Duplex.FieldType("password", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SetupForeignCoinRpc)holder).Password) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupForeignCoinRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("coin_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupForeignCoinRpc)holder).CoinName), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupForeignCoinRpc)holder).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupForeignCoinRpc)holder).Password) },
         create: values => new SetupForeignCoinRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!));
 
     public SetupForeignCoinRpc(uint request, string coinName, string user, string password)
@@ -7466,7 +7466,7 @@ public sealed class SetupForeignCoinRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteString(this.CoinName);
@@ -7474,7 +7474,7 @@ public sealed class SetupForeignCoinRpc : global::Duplex.Message
         writer.WriteString(this.Password);
     }
 
-    public static SetupForeignCoinRpc Read(global::Duplex.DuplexReader reader)
+    public static SetupForeignCoinRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         string fieldCoinName = reader.ReadString();
@@ -7499,8 +7499,8 @@ public sealed class ConfigureEconomyRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ConfigureEconomyRpc)holder).Request), new global::Duplex.FieldType("fixture", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ConfigureEconomyRpc)holder).Fixture), new global::Duplex.FieldType("coin", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ConfigureEconomyRpc)holder).Coin), new global::Duplex.FieldType("wallet", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ConfigureEconomyRpc)holder).Wallet), new global::Duplex.FieldType("subwallet", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ConfigureEconomyRpc)holder).Subwallet) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ConfigureEconomyRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("fixture", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ConfigureEconomyRpc)holder).Fixture), new global::Typedef.Core.Tags.FieldType("coin", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ConfigureEconomyRpc)holder).Coin), new global::Typedef.Core.Tags.FieldType("wallet", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ConfigureEconomyRpc)holder).Wallet), new global::Typedef.Core.Tags.FieldType("subwallet", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ConfigureEconomyRpc)holder).Subwallet) },
         create: values => new ConfigureEconomyRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!, (string)values[4]!));
 
     public ConfigureEconomyRpc(uint request, string fixture, string coin, string wallet, string subwallet)
@@ -7527,7 +7527,7 @@ public sealed class ConfigureEconomyRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteString(this.Fixture);
@@ -7536,7 +7536,7 @@ public sealed class ConfigureEconomyRpc : global::Duplex.Message
         writer.WriteString(this.Subwallet);
     }
 
-    public static ConfigureEconomyRpc Read(global::Duplex.DuplexReader reader)
+    public static ConfigureEconomyRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         string fieldFixture = reader.ReadString();
@@ -7561,8 +7561,8 @@ public sealed class ForwardServiceRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ForwardServiceRpc)holder).Request), new global::Duplex.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ForwardServiceRpc)holder).LocalIp), new global::Duplex.FieldType("public_port", typeof(ushort), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ForwardServiceRpc)holder).PublicPort), new global::Duplex.FieldType("internal_port", typeof(ushort), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ForwardServiceRpc)holder).InternalPort), new global::Duplex.FieldType("service", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ForwardServiceRpc)holder).Service) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ForwardServiceRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ForwardServiceRpc)holder).LocalIp), new global::Typedef.Core.Tags.FieldType("public_port", typeof(ushort), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ForwardServiceRpc)holder).PublicPort), new global::Typedef.Core.Tags.FieldType("internal_port", typeof(ushort), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ForwardServiceRpc)holder).InternalPort), new global::Typedef.Core.Tags.FieldType("service", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ForwardServiceRpc)holder).Service) },
         create: values => new ForwardServiceRpc((uint)values[0]!, (string)values[1]!, (ushort)values[2]!, (ushort)values[3]!, (string)values[4]!));
 
     public ForwardServiceRpc(uint request, string localIp, ushort publicPort, ushort internalPort, string service)
@@ -7589,7 +7589,7 @@ public sealed class ForwardServiceRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteString(this.LocalIp);
@@ -7598,7 +7598,7 @@ public sealed class ForwardServiceRpc : global::Duplex.Message
         writer.WriteString(this.Service);
     }
 
-    public static ForwardServiceRpc Read(global::Duplex.DuplexReader reader)
+    public static ForwardServiceRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         string fieldLocalIp = reader.ReadString();
@@ -7624,8 +7624,8 @@ public sealed class LockApplianceRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((LockApplianceRpc)holder).Request), new global::Duplex.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((LockApplianceRpc)holder).LocalIp) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LockApplianceRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LockApplianceRpc)holder).LocalIp) },
         create: values => new LockApplianceRpc((uint)values[0]!, (string)values[1]!));
 
     public LockApplianceRpc(uint request, string localIp)
@@ -7640,13 +7640,13 @@ public sealed class LockApplianceRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteString(this.LocalIp);
     }
 
-    public static LockApplianceRpc Read(global::Duplex.DuplexReader reader)
+    public static LockApplianceRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         string fieldLocalIp = reader.ReadString();
@@ -7669,8 +7669,8 @@ public sealed class PrimeFloodRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((PrimeFloodRpc)holder).Request), new global::Duplex.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((PrimeFloodRpc)holder).LocalIp) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PrimeFloodRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PrimeFloodRpc)holder).LocalIp) },
         create: values => new PrimeFloodRpc((uint)values[0]!, (string)values[1]!));
 
     public PrimeFloodRpc(uint request, string localIp)
@@ -7685,13 +7685,13 @@ public sealed class PrimeFloodRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteString(this.LocalIp);
     }
 
-    public static PrimeFloodRpc Read(global::Duplex.DuplexReader reader)
+    public static PrimeFloodRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         string fieldLocalIp = reader.ReadString();
@@ -7714,8 +7714,8 @@ public sealed class FreezeClockRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FreezeClockRpc)holder).Request) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FreezeClockRpc)holder).Request) },
         create: values => new FreezeClockRpc((uint)values[0]!));
 
     public FreezeClockRpc(uint request)
@@ -7727,12 +7727,12 @@ public sealed class FreezeClockRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
     }
 
-    public static FreezeClockRpc Read(global::Duplex.DuplexReader reader)
+    public static FreezeClockRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         return new FreezeClockRpc(fieldRequest);
@@ -7754,8 +7754,8 @@ public sealed class DisableNetworkRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((DisableNetworkRpc)holder).Request), new global::Duplex.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((DisableNetworkRpc)holder).PublicIp), new global::Duplex.FieldType("disabled", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((DisableNetworkRpc)holder).Disabled) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DisableNetworkRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DisableNetworkRpc)holder).PublicIp), new global::Typedef.Core.Tags.FieldType("disabled", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DisableNetworkRpc)holder).Disabled) },
         create: values => new DisableNetworkRpc((uint)values[0]!, (string)values[1]!, (bool)values[2]!));
 
     public DisableNetworkRpc(uint request, string publicIp, bool disabled)
@@ -7773,14 +7773,14 @@ public sealed class DisableNetworkRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.Disabled ? 1 : 0)));
         writer.WriteU32(this.Request);
         writer.WriteString(this.PublicIp);
     }
 
-    public static DisableNetworkRpc Read(global::Duplex.DuplexReader reader)
+    public static DisableNetworkRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         uint fieldRequest = reader.ReadU32();
@@ -7805,8 +7805,8 @@ public sealed class PromoteAdminRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((PromoteAdminRpc)holder).Request), new global::Duplex.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((PromoteAdminRpc)holder).PublicIp) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PromoteAdminRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PromoteAdminRpc)holder).PublicIp) },
         create: values => new PromoteAdminRpc((uint)values[0]!, (string)values[1]!));
 
     public PromoteAdminRpc(uint request, string publicIp)
@@ -7821,13 +7821,13 @@ public sealed class PromoteAdminRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteString(this.PublicIp);
     }
 
-    public static PromoteAdminRpc Read(global::Duplex.DuplexReader reader)
+    public static PromoteAdminRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         string fieldPublicIp = reader.ReadString();
@@ -7849,8 +7849,8 @@ public sealed class FireNpcRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FireNpcRpc)holder).Request), new global::Duplex.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FireNpcRpc)holder).PublicIp), new global::Duplex.FieldType("user", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((FireNpcRpc)holder).User) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FireNpcRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FireNpcRpc)holder).PublicIp), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FireNpcRpc)holder).User) },
         create: values => new FireNpcRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!));
 
     public FireNpcRpc(uint request, string publicIp, string user)
@@ -7868,14 +7868,14 @@ public sealed class FireNpcRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteString(this.PublicIp);
         writer.WriteString(this.User);
     }
 
-    public static FireNpcRpc Read(global::Duplex.DuplexReader reader)
+    public static FireNpcRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         string fieldPublicIp = reader.ReadString();
@@ -7899,8 +7899,8 @@ public sealed class RefreshNpcAccountRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((RefreshNpcAccountRpc)holder).Request), new global::Duplex.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((RefreshNpcAccountRpc)holder).PublicIp), new global::Duplex.FieldType("user", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((RefreshNpcAccountRpc)holder).User) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RefreshNpcAccountRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RefreshNpcAccountRpc)holder).PublicIp), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RefreshNpcAccountRpc)holder).User) },
         create: values => new RefreshNpcAccountRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!));
 
     public RefreshNpcAccountRpc(uint request, string publicIp, string user)
@@ -7918,14 +7918,14 @@ public sealed class RefreshNpcAccountRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteString(this.PublicIp);
         writer.WriteString(this.User);
     }
 
-    public static RefreshNpcAccountRpc Read(global::Duplex.DuplexReader reader)
+    public static RefreshNpcAccountRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         string fieldPublicIp = reader.ReadString();
@@ -7949,8 +7949,8 @@ public sealed class ConfigZeroDayInfoRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ConfigZeroDayInfoRpc)holder).Request), new global::Duplex.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ConfigZeroDayInfoRpc)holder).PublicIp) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ConfigZeroDayInfoRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ConfigZeroDayInfoRpc)holder).PublicIp) },
         create: values => new ConfigZeroDayInfoRpc((uint)values[0]!, (string)values[1]!));
 
     public ConfigZeroDayInfoRpc(uint request, string publicIp)
@@ -7965,13 +7965,13 @@ public sealed class ConfigZeroDayInfoRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteString(this.PublicIp);
     }
 
-    public static ConfigZeroDayInfoRpc Read(global::Duplex.DuplexReader reader)
+    public static ConfigZeroDayInfoRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         string fieldPublicIp = reader.ReadString();
@@ -7994,8 +7994,8 @@ public sealed class SetPhoneAlarmRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SetPhoneAlarmRpc)holder).Request), new global::Duplex.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SetPhoneAlarmRpc)holder).PublicIp), new global::Duplex.FieldType("user", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SetPhoneAlarmRpc)holder).User), new global::Duplex.FieldType("hour", typeof(long), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SetPhoneAlarmRpc)holder).Hour), new global::Duplex.FieldType("minute", typeof(long), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SetPhoneAlarmRpc)holder).Minute), new global::Duplex.FieldType("delete_alarm", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SetPhoneAlarmRpc)holder).DeleteAlarm) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetPhoneAlarmRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetPhoneAlarmRpc)holder).PublicIp), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetPhoneAlarmRpc)holder).User), new global::Typedef.Core.Tags.FieldType("hour", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetPhoneAlarmRpc)holder).Hour), new global::Typedef.Core.Tags.FieldType("minute", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetPhoneAlarmRpc)holder).Minute), new global::Typedef.Core.Tags.FieldType("delete_alarm", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetPhoneAlarmRpc)holder).DeleteAlarm) },
         create: values => new SetPhoneAlarmRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!, (long)values[3]!, (long)values[4]!, (bool)values[5]!));
 
     public SetPhoneAlarmRpc(uint request, string publicIp, string user, long hour, long minute, bool deleteAlarm)
@@ -8022,7 +8022,7 @@ public sealed class SetPhoneAlarmRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.DeleteAlarm ? 1 : 0)));
         writer.WriteU32(this.Request);
@@ -8032,7 +8032,7 @@ public sealed class SetPhoneAlarmRpc : global::Duplex.Message
         writer.WriteI64(this.Minute);
     }
 
-    public static SetPhoneAlarmRpc Read(global::Duplex.DuplexReader reader)
+    public static SetPhoneAlarmRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         uint fieldRequest = reader.ReadU32();
@@ -8060,8 +8060,8 @@ public sealed class SetupTrafficRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SetupTrafficRpc)holder).Request) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupTrafficRpc)holder).Request) },
         create: values => new SetupTrafficRpc((uint)values[0]!));
 
     public SetupTrafficRpc(uint request)
@@ -8073,12 +8073,12 @@ public sealed class SetupTrafficRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
     }
 
-    public static SetupTrafficRpc Read(global::Duplex.DuplexReader reader)
+    public static SetupTrafficRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         return new SetupTrafficRpc(fieldRequest);
@@ -8101,8 +8101,8 @@ public sealed class TrafficAccidentRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((TrafficAccidentRpc)holder).Request), new global::Duplex.FieldType("user", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((TrafficAccidentRpc)holder).User), new global::Duplex.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((TrafficAccidentRpc)holder).PublicIp), new global::Duplex.FieldType("police_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((TrafficAccidentRpc)holder).PoliceIp) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TrafficAccidentRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TrafficAccidentRpc)holder).User), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TrafficAccidentRpc)holder).PublicIp), new global::Typedef.Core.Tags.FieldType("police_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TrafficAccidentRpc)holder).PoliceIp) },
         create: values => new TrafficAccidentRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!));
 
     public TrafficAccidentRpc(uint request, string user, string publicIp, string policeIp)
@@ -8123,7 +8123,7 @@ public sealed class TrafficAccidentRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteString(this.User);
@@ -8131,7 +8131,7 @@ public sealed class TrafficAccidentRpc : global::Duplex.Message
         writer.WriteString(this.PoliceIp);
     }
 
-    public static TrafficAccidentRpc Read(global::Duplex.DuplexReader reader)
+    public static TrafficAccidentRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         string fieldUser = reader.ReadString();
@@ -8156,8 +8156,8 @@ public sealed class ResetTrafficCooldownRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ResetTrafficCooldownRpc)holder).Request) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ResetTrafficCooldownRpc)holder).Request) },
         create: values => new ResetTrafficCooldownRpc((uint)values[0]!));
 
     public ResetTrafficCooldownRpc(uint request)
@@ -8169,12 +8169,12 @@ public sealed class ResetTrafficCooldownRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
     }
 
-    public static ResetTrafficCooldownRpc Read(global::Duplex.DuplexReader reader)
+    public static ResetTrafficCooldownRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         return new ResetTrafficCooldownRpc(fieldRequest);
@@ -8196,8 +8196,8 @@ public sealed class AllowFirewallRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((AllowFirewallRpc)holder).Request), new global::Duplex.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((AllowFirewallRpc)holder).LocalIp) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((AllowFirewallRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((AllowFirewallRpc)holder).LocalIp) },
         create: values => new AllowFirewallRpc((uint)values[0]!, (string)values[1]!));
 
     public AllowFirewallRpc(uint request, string localIp)
@@ -8212,13 +8212,13 @@ public sealed class AllowFirewallRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteString(this.LocalIp);
     }
 
-    public static AllowFirewallRpc Read(global::Duplex.DuplexReader reader)
+    public static AllowFirewallRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         string fieldLocalIp = reader.ReadString();
@@ -8241,8 +8241,8 @@ public sealed class SpawnNetworkRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SpawnNetworkRpc)holder).Request), new global::Duplex.FieldType("kind", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SpawnNetworkRpc)holder).Kind) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SpawnNetworkRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("kind", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SpawnNetworkRpc)holder).Kind) },
         create: values => new SpawnNetworkRpc((uint)values[0]!, (string)values[1]!));
 
     public SpawnNetworkRpc(uint request, string kind)
@@ -8257,13 +8257,13 @@ public sealed class SpawnNetworkRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteString(this.Kind);
     }
 
-    public static SpawnNetworkRpc Read(global::Duplex.DuplexReader reader)
+    public static SpawnNetworkRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         string fieldKind = reader.ReadString();
@@ -8286,8 +8286,8 @@ public sealed class HireRentalAdminRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((HireRentalAdminRpc)holder).Request), new global::Duplex.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((HireRentalAdminRpc)holder).PublicIp) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((HireRentalAdminRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((HireRentalAdminRpc)holder).PublicIp) },
         create: values => new HireRentalAdminRpc((uint)values[0]!, (string)values[1]!));
 
     public HireRentalAdminRpc(uint request, string publicIp)
@@ -8302,13 +8302,13 @@ public sealed class HireRentalAdminRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteString(this.PublicIp);
     }
 
-    public static HireRentalAdminRpc Read(global::Duplex.DuplexReader reader)
+    public static HireRentalAdminRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         string fieldPublicIp = reader.ReadString();
@@ -8331,8 +8331,8 @@ public sealed class ForceAdminLoginRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ForceAdminLoginRpc)holder).Request), new global::Duplex.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ForceAdminLoginRpc)holder).PublicIp) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ForceAdminLoginRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ForceAdminLoginRpc)holder).PublicIp) },
         create: values => new ForceAdminLoginRpc((uint)values[0]!, (string)values[1]!));
 
     public ForceAdminLoginRpc(uint request, string publicIp)
@@ -8347,13 +8347,13 @@ public sealed class ForceAdminLoginRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteString(this.PublicIp);
     }
 
-    public static ForceAdminLoginRpc Read(global::Duplex.DuplexReader reader)
+    public static ForceAdminLoginRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         string fieldPublicIp = reader.ReadString();
@@ -8375,8 +8375,8 @@ public sealed class AdvanceClockRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((AdvanceClockRpc)holder).Request), new global::Duplex.FieldType("seconds", typeof(ulong), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((AdvanceClockRpc)holder).Seconds) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((AdvanceClockRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("seconds", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((AdvanceClockRpc)holder).Seconds) },
         create: values => new AdvanceClockRpc((uint)values[0]!, (ulong)values[1]!));
 
     public AdvanceClockRpc(uint request, ulong seconds)
@@ -8391,13 +8391,13 @@ public sealed class AdvanceClockRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteU64(this.Seconds);
     }
 
-    public static AdvanceClockRpc Read(global::Duplex.DuplexReader reader)
+    public static AdvanceClockRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         ulong fieldSeconds = reader.ReadU64();
@@ -8420,8 +8420,8 @@ public sealed class QueryExploitsRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((QueryExploitsRpc)holder).Request), new global::Duplex.FieldType("library", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((QueryExploitsRpc)holder).Library), new global::Duplex.FieldType("version", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((QueryExploitsRpc)holder).Version) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((QueryExploitsRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("library", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((QueryExploitsRpc)holder).Library), new global::Typedef.Core.Tags.FieldType("version", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((QueryExploitsRpc)holder).Version) },
         create: values => new QueryExploitsRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!));
 
     public QueryExploitsRpc(uint request, string library, string version)
@@ -8439,14 +8439,14 @@ public sealed class QueryExploitsRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteString(this.Library);
         writer.WriteString(this.Version);
     }
 
-    public static QueryExploitsRpc Read(global::Duplex.DuplexReader reader)
+    public static QueryExploitsRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         string fieldLibrary = reader.ReadString();
@@ -8472,8 +8472,8 @@ public sealed class BuyExploitRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((BuyExploitRpc)holder).Request), new global::Duplex.FieldType("library", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((BuyExploitRpc)holder).Library), new global::Duplex.FieldType("version", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((BuyExploitRpc)holder).Version), new global::Duplex.FieldType("exploit", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((BuyExploitRpc)holder).Exploit), new global::Duplex.FieldType("folder", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((BuyExploitRpc)holder).Folder), new global::Duplex.FieldType("compile", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((BuyExploitRpc)holder).Compile) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((BuyExploitRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("library", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((BuyExploitRpc)holder).Library), new global::Typedef.Core.Tags.FieldType("version", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((BuyExploitRpc)holder).Version), new global::Typedef.Core.Tags.FieldType("exploit", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((BuyExploitRpc)holder).Exploit), new global::Typedef.Core.Tags.FieldType("folder", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((BuyExploitRpc)holder).Folder), new global::Typedef.Core.Tags.FieldType("compile", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((BuyExploitRpc)holder).Compile) },
         create: values => new BuyExploitRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!, (string)values[4]!, (bool)values[5]!));
 
     public BuyExploitRpc(uint request, string library, string version, string exploit, string folder, bool compile)
@@ -8500,7 +8500,7 @@ public sealed class BuyExploitRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.Compile ? 1 : 0)));
         writer.WriteU32(this.Request);
@@ -8510,7 +8510,7 @@ public sealed class BuyExploitRpc : global::Duplex.Message
         writer.WriteString(this.Folder);
     }
 
-    public static BuyExploitRpc Read(global::Duplex.DuplexReader reader)
+    public static BuyExploitRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         uint fieldRequest = reader.ReadU32();
@@ -8540,8 +8540,8 @@ public sealed class RebootPlayerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((RebootPlayerRpc)holder).Request), new global::Duplex.FieldType("safe_mode", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((RebootPlayerRpc)holder).SafeMode) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RebootPlayerRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("safe_mode", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RebootPlayerRpc)holder).SafeMode) },
         create: values => new RebootPlayerRpc((uint)values[0]!, (bool)values[1]!));
 
     public RebootPlayerRpc(uint request, bool safeMode)
@@ -8556,13 +8556,13 @@ public sealed class RebootPlayerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.SafeMode ? 1 : 0)));
         writer.WriteU32(this.Request);
     }
 
-    public static RebootPlayerRpc Read(global::Duplex.DuplexReader reader)
+    public static RebootPlayerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         uint fieldRequest = reader.ReadU32();
@@ -8587,8 +8587,8 @@ public sealed class ReportLibraryUpdateRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ReportLibraryUpdateRpc)holder).Request), new global::Duplex.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ReportLibraryUpdateRpc)holder).PublicIp), new global::Duplex.FieldType("library", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ReportLibraryUpdateRpc)holder).Library) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ReportLibraryUpdateRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ReportLibraryUpdateRpc)holder).PublicIp), new global::Typedef.Core.Tags.FieldType("library", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ReportLibraryUpdateRpc)holder).Library) },
         create: values => new ReportLibraryUpdateRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!));
 
     public ReportLibraryUpdateRpc(uint request, string publicIp, string library)
@@ -8606,14 +8606,14 @@ public sealed class ReportLibraryUpdateRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteString(this.PublicIp);
         writer.WriteString(this.Library);
     }
 
-    public static ReportLibraryUpdateRpc Read(global::Duplex.DuplexReader reader)
+    public static ReportLibraryUpdateRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         string fieldPublicIp = reader.ReadString();
@@ -8640,8 +8640,8 @@ public sealed class RentNetworkRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((RentNetworkRpc)holder).Request), new global::Duplex.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((RentNetworkRpc)holder).PublicIp), new global::Duplex.FieldType("amount", typeof(long), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((RentNetworkRpc)holder).Amount), new global::Duplex.FieldType("home", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((RentNetworkRpc)holder).Home) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RentNetworkRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RentNetworkRpc)holder).PublicIp), new global::Typedef.Core.Tags.FieldType("amount", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RentNetworkRpc)holder).Amount), new global::Typedef.Core.Tags.FieldType("home", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RentNetworkRpc)holder).Home) },
         create: values => new RentNetworkRpc((uint)values[0]!, (string)values[1]!, (long)values[2]!, (bool)values[3]!));
 
     public RentNetworkRpc(uint request, string publicIp, long amount, bool home)
@@ -8662,7 +8662,7 @@ public sealed class RentNetworkRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.Home ? 1 : 0)));
         writer.WriteU32(this.Request);
@@ -8670,7 +8670,7 @@ public sealed class RentNetworkRpc : global::Duplex.Message
         writer.WriteI64(this.Amount);
     }
 
-    public static RentNetworkRpc Read(global::Duplex.DuplexReader reader)
+    public static RentNetworkRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         uint fieldRequest = reader.ReadU32();
@@ -8697,8 +8697,8 @@ public sealed class RentalAdminServiceRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((RentalAdminServiceRpc)holder).Request), new global::Duplex.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((RentalAdminServiceRpc)holder).PublicIp), new global::Duplex.FieldType("hire", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((RentalAdminServiceRpc)holder).Hire) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RentalAdminServiceRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RentalAdminServiceRpc)holder).PublicIp), new global::Typedef.Core.Tags.FieldType("hire", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RentalAdminServiceRpc)holder).Hire) },
         create: values => new RentalAdminServiceRpc((uint)values[0]!, (string)values[1]!, (bool)values[2]!));
 
     public RentalAdminServiceRpc(uint request, string publicIp, bool hire)
@@ -8716,14 +8716,14 @@ public sealed class RentalAdminServiceRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.Hire ? 1 : 0)));
         writer.WriteU32(this.Request);
         writer.WriteString(this.PublicIp);
     }
 
-    public static RentalAdminServiceRpc Read(global::Duplex.DuplexReader reader)
+    public static RentalAdminServiceRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         uint fieldRequest = reader.ReadU32();
@@ -8748,8 +8748,8 @@ public sealed class RunPaymentsRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((RunPaymentsRpc)holder).Request) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RunPaymentsRpc)holder).Request) },
         create: values => new RunPaymentsRpc((uint)values[0]!));
 
     public RunPaymentsRpc(uint request)
@@ -8761,12 +8761,12 @@ public sealed class RunPaymentsRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
     }
 
-    public static RunPaymentsRpc Read(global::Duplex.DuplexReader reader)
+    public static RunPaymentsRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         return new RunPaymentsRpc(fieldRequest);
@@ -8787,8 +8787,8 @@ public sealed class SetPlayerMoneyRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SetPlayerMoneyRpc)holder).Request), new global::Duplex.FieldType("money", typeof(double), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SetPlayerMoneyRpc)holder).Money) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetPlayerMoneyRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("money", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetPlayerMoneyRpc)holder).Money) },
         create: values => new SetPlayerMoneyRpc((uint)values[0]!, (double)values[1]!));
 
     public SetPlayerMoneyRpc(uint request, double money)
@@ -8803,13 +8803,13 @@ public sealed class SetPlayerMoneyRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteF64(this.Money);
     }
 
-    public static SetPlayerMoneyRpc Read(global::Duplex.DuplexReader reader)
+    public static SetPlayerMoneyRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         double fieldMoney = reader.ReadF64();
@@ -8835,8 +8835,8 @@ public sealed class MissionRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((MissionRpc)holder).Request), new global::Duplex.FieldType("kind", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((MissionRpc)holder).Kind), new global::Duplex.FieldType("index", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((MissionRpc)holder).Index) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MissionRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("kind", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MissionRpc)holder).Kind), new global::Typedef.Core.Tags.FieldType("index", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MissionRpc)holder).Index) },
         create: values => new MissionRpc((uint)values[0]!, (string)values[1]!, (uint)values[2]!));
 
     public MissionRpc(uint request, string kind, uint index)
@@ -8854,14 +8854,14 @@ public sealed class MissionRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteString(this.Kind);
         writer.WriteU32(this.Index);
     }
 
-    public static MissionRpc Read(global::Duplex.DuplexReader reader)
+    public static MissionRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         string fieldKind = reader.ReadString();
@@ -8884,8 +8884,8 @@ public sealed class ZeroDayRumorRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayRumorRpc)holder).Request) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayRumorRpc)holder).Request) },
         create: values => new ZeroDayRumorRpc((uint)values[0]!));
 
     public ZeroDayRumorRpc(uint request)
@@ -8897,12 +8897,12 @@ public sealed class ZeroDayRumorRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
     }
 
-    public static ZeroDayRumorRpc Read(global::Duplex.DuplexReader reader)
+    public static ZeroDayRumorRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         return new ZeroDayRumorRpc(fieldRequest);
@@ -8923,8 +8923,8 @@ public sealed class CreateZeroDayChainRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((CreateZeroDayChainRpc)holder).Request) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CreateZeroDayChainRpc)holder).Request) },
         create: values => new CreateZeroDayChainRpc((uint)values[0]!));
 
     public CreateZeroDayChainRpc(uint request)
@@ -8936,12 +8936,12 @@ public sealed class CreateZeroDayChainRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
     }
 
-    public static CreateZeroDayChainRpc Read(global::Duplex.DuplexReader reader)
+    public static CreateZeroDayChainRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         return new CreateZeroDayChainRpc(fieldRequest);
@@ -8962,8 +8962,8 @@ public sealed class CreateProceduralMissionRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((CreateProceduralMissionRpc)holder).Request) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CreateProceduralMissionRpc)holder).Request) },
         create: values => new CreateProceduralMissionRpc((uint)values[0]!));
 
     public CreateProceduralMissionRpc(uint request)
@@ -8975,12 +8975,12 @@ public sealed class CreateProceduralMissionRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
     }
 
-    public static CreateProceduralMissionRpc Read(global::Duplex.DuplexReader reader)
+    public static CreateProceduralMissionRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         return new CreateProceduralMissionRpc(fieldRequest);
@@ -9001,8 +9001,8 @@ public sealed class UnlockDebugLibraryRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((UnlockDebugLibraryRpc)holder).Request), new global::Duplex.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((UnlockDebugLibraryRpc)holder).PublicIp), new global::Duplex.FieldType("lan_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((UnlockDebugLibraryRpc)holder).LanIp), new global::Duplex.FieldType("path", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((UnlockDebugLibraryRpc)holder).Path) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((UnlockDebugLibraryRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((UnlockDebugLibraryRpc)holder).PublicIp), new global::Typedef.Core.Tags.FieldType("lan_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((UnlockDebugLibraryRpc)holder).LanIp), new global::Typedef.Core.Tags.FieldType("path", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((UnlockDebugLibraryRpc)holder).Path) },
         create: values => new UnlockDebugLibraryRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!));
 
     public UnlockDebugLibraryRpc(uint request, string publicIp, string lanIp, string path)
@@ -9023,7 +9023,7 @@ public sealed class UnlockDebugLibraryRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteString(this.PublicIp);
@@ -9031,7 +9031,7 @@ public sealed class UnlockDebugLibraryRpc : global::Duplex.Message
         writer.WriteString(this.Path);
     }
 
-    public static UnlockDebugLibraryRpc Read(global::Duplex.DuplexReader reader)
+    public static UnlockDebugLibraryRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         string fieldPublicIp = reader.ReadString();
@@ -9061,8 +9061,8 @@ public sealed class SetupGuildRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SetupGuildRpc)holder).Request), new global::Duplex.FieldType("name", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SetupGuildRpc)holder).Name), new global::Duplex.FieldType("bank_account", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SetupGuildRpc)holder).BankAccount), new global::Duplex.FieldType("total_exp", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SetupGuildRpc)holder).TotalExp), new global::Duplex.FieldType("investment_perks", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SetupGuildRpc)holder).InvestmentPerks), new global::Duplex.FieldType("join", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SetupGuildRpc)holder).Join), new global::Duplex.FieldType("company_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SetupGuildRpc)holder).CompanyIp), new global::Duplex.FieldType("crown", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SetupGuildRpc)holder).Crown), new global::Duplex.FieldType("shield_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SetupGuildRpc)holder).ShieldIp), new global::Duplex.FieldType("admin_restore_perks", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SetupGuildRpc)holder).AdminRestorePerks), new global::Duplex.FieldType("admin_restore_off", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SetupGuildRpc)holder).AdminRestoreOff) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupGuildRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupGuildRpc)holder).Name), new global::Typedef.Core.Tags.FieldType("bank_account", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupGuildRpc)holder).BankAccount), new global::Typedef.Core.Tags.FieldType("total_exp", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupGuildRpc)holder).TotalExp), new global::Typedef.Core.Tags.FieldType("investment_perks", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupGuildRpc)holder).InvestmentPerks), new global::Typedef.Core.Tags.FieldType("join", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupGuildRpc)holder).Join), new global::Typedef.Core.Tags.FieldType("company_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupGuildRpc)holder).CompanyIp), new global::Typedef.Core.Tags.FieldType("crown", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupGuildRpc)holder).Crown), new global::Typedef.Core.Tags.FieldType("shield_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupGuildRpc)holder).ShieldIp), new global::Typedef.Core.Tags.FieldType("admin_restore_perks", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupGuildRpc)holder).AdminRestorePerks), new global::Typedef.Core.Tags.FieldType("admin_restore_off", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupGuildRpc)holder).AdminRestoreOff) },
         create: values => new SetupGuildRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!, (uint)values[3]!, (uint)values[4]!, (bool)values[5]!, (string)values[6]!, (bool)values[7]!, (string)values[8]!, (uint)values[9]!, (bool)values[10]!));
 
     public SetupGuildRpc(uint request, string name, string bankAccount, uint totalExp, uint investmentPerks, bool join, string companyIp, bool crown, string shieldIp, uint adminRestorePerks, bool adminRestoreOff)
@@ -9104,7 +9104,7 @@ public sealed class SetupGuildRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.Join ? 1 : 0) | (this.Crown ? 2 : 0) | (this.AdminRestoreOff ? 4 : 0)));
         writer.WriteU32(this.Request);
@@ -9117,7 +9117,7 @@ public sealed class SetupGuildRpc : global::Duplex.Message
         writer.WriteU32(this.AdminRestorePerks);
     }
 
-    public static SetupGuildRpc Read(global::Duplex.DuplexReader reader)
+    public static SetupGuildRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(7);
         uint fieldRequest = reader.ReadU32();
@@ -9151,8 +9151,8 @@ public sealed class QueryGuildsRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((QueryGuildsRpc)holder).Request), new global::Duplex.FieldType("company_ips", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((QueryGuildsRpc)holder).CompanyIps) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((QueryGuildsRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("company_ips", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((QueryGuildsRpc)holder).CompanyIps) },
         create: values => new QueryGuildsRpc((uint)values[0]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[1]!));
 
     public QueryGuildsRpc(uint request, global::System.Collections.Generic.IReadOnlyList<string> companyIps)
@@ -9167,7 +9167,7 @@ public sealed class QueryGuildsRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         var items0 = this.CompanyIps;
@@ -9178,7 +9178,7 @@ public sealed class QueryGuildsRpc : global::Duplex.Message
         }
     }
 
-    public static QueryGuildsRpc Read(global::Duplex.DuplexReader reader)
+    public static QueryGuildsRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         var value0 = new global::System.Collections.Generic.List<string>();
@@ -9208,8 +9208,8 @@ public sealed class QueryTracesRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((QueryTracesRpc)holder).Request) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((QueryTracesRpc)holder).Request) },
         create: values => new QueryTracesRpc((uint)values[0]!));
 
     public QueryTracesRpc(uint request)
@@ -9221,12 +9221,12 @@ public sealed class QueryTracesRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
     }
 
-    public static QueryTracesRpc Read(global::Duplex.DuplexReader reader)
+    public static QueryTracesRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         return new QueryTracesRpc(fieldRequest);
@@ -9249,8 +9249,8 @@ public sealed class QueryWordListsRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((QueryWordListsRpc)holder).Request) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((QueryWordListsRpc)holder).Request) },
         create: values => new QueryWordListsRpc((uint)values[0]!));
 
     public QueryWordListsRpc(uint request)
@@ -9262,12 +9262,12 @@ public sealed class QueryWordListsRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
     }
 
-    public static QueryWordListsRpc Read(global::Duplex.DuplexReader reader)
+    public static QueryWordListsRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         return new QueryWordListsRpc(fieldRequest);
@@ -9294,8 +9294,8 @@ public sealed class ExecuteInTerminalRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExecuteInTerminalRpc)holder).Request), new global::Duplex.FieldType("source", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExecuteInTerminalRpc)holder).Source), new global::Duplex.FieldType("filepath", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExecuteInTerminalRpc)holder).Filepath), new global::Duplex.FieldType("basepath", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExecuteInTerminalRpc)holder).Basepath), new global::Duplex.FieldType("program_name", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExecuteInTerminalRpc)holder).ProgramName), new global::Duplex.FieldType("safe_terminal", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ExecuteInTerminalRpc)holder).SafeTerminal) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteInTerminalRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("source", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteInTerminalRpc)holder).Source), new global::Typedef.Core.Tags.FieldType("filepath", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteInTerminalRpc)holder).Filepath), new global::Typedef.Core.Tags.FieldType("basepath", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteInTerminalRpc)holder).Basepath), new global::Typedef.Core.Tags.FieldType("program_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteInTerminalRpc)holder).ProgramName), new global::Typedef.Core.Tags.FieldType("safe_terminal", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteInTerminalRpc)holder).SafeTerminal) },
         create: values => new ExecuteInTerminalRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!, (string)values[4]!, (bool)values[5]!));
 
     public ExecuteInTerminalRpc(uint request, string source, string filepath, string basepath, string programName, bool safeTerminal)
@@ -9322,7 +9322,7 @@ public sealed class ExecuteInTerminalRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.SafeTerminal ? 1 : 0)));
         writer.WriteU32(this.Request);
@@ -9332,7 +9332,7 @@ public sealed class ExecuteInTerminalRpc : global::Duplex.Message
         writer.WriteString(this.ProgramName);
     }
 
-    public static ExecuteInTerminalRpc Read(global::Duplex.DuplexReader reader)
+    public static ExecuteInTerminalRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         uint fieldRequest = reader.ReadU32();
@@ -9362,8 +9362,8 @@ public sealed class EndGameRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((EndGameRpc)holder).Request), new global::Duplex.FieldType("strikes", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((EndGameRpc)holder).Strikes), new global::Duplex.FieldType("company_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((EndGameRpc)holder).CompanyIp) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((EndGameRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("strikes", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((EndGameRpc)holder).Strikes), new global::Typedef.Core.Tags.FieldType("company_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((EndGameRpc)holder).CompanyIp) },
         create: values => new EndGameRpc((uint)values[0]!, (uint)values[1]!, (string)values[2]!));
 
     public EndGameRpc(uint request, uint strikes, string companyIp)
@@ -9381,14 +9381,14 @@ public sealed class EndGameRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteU32(this.Strikes);
         writer.WriteString(this.CompanyIp);
     }
 
-    public static EndGameRpc Read(global::Duplex.DuplexReader reader)
+    public static EndGameRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         uint fieldStrikes = reader.ReadU32();
@@ -9412,8 +9412,8 @@ public sealed class RunPaymentRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((RunPaymentRpc)holder).Request), new global::Duplex.FieldType("kind", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((RunPaymentRpc)holder).Kind) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RunPaymentRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("kind", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RunPaymentRpc)holder).Kind) },
         create: values => new RunPaymentRpc((uint)values[0]!, (string)values[1]!));
 
     public RunPaymentRpc(uint request, string kind)
@@ -9428,13 +9428,13 @@ public sealed class RunPaymentRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteString(this.Kind);
     }
 
-    public static RunPaymentRpc Read(global::Duplex.DuplexReader reader)
+    public static RunPaymentRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         string fieldKind = reader.ReadString();
@@ -9459,8 +9459,8 @@ public sealed class ReleaseLibraryVersionRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ReleaseLibraryVersionRpc)holder).Request), new global::Duplex.FieldType("library", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ReleaseLibraryVersionRpc)holder).Library) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ReleaseLibraryVersionRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("library", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ReleaseLibraryVersionRpc)holder).Library) },
         create: values => new ReleaseLibraryVersionRpc((uint)values[0]!, (string)values[1]!));
 
     public ReleaseLibraryVersionRpc(uint request, string library)
@@ -9475,13 +9475,13 @@ public sealed class ReleaseLibraryVersionRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteString(this.Library);
     }
 
-    public static ReleaseLibraryVersionRpc Read(global::Duplex.DuplexReader reader)
+    public static ReleaseLibraryVersionRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         string fieldLibrary = reader.ReadString();
@@ -9504,8 +9504,8 @@ public sealed class RateCtfRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((RateCtfRpc)holder).Request), new global::Duplex.FieldType("event_name", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((RateCtfRpc)holder).EventName), new global::Duplex.FieldType("quality", typeof(long), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((RateCtfRpc)holder).Quality), new global::Duplex.FieldType("difficulty", typeof(long), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((RateCtfRpc)holder).Difficulty) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RateCtfRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("event_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RateCtfRpc)holder).EventName), new global::Typedef.Core.Tags.FieldType("quality", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RateCtfRpc)holder).Quality), new global::Typedef.Core.Tags.FieldType("difficulty", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RateCtfRpc)holder).Difficulty) },
         create: values => new RateCtfRpc((uint)values[0]!, (string)values[1]!, (long)values[2]!, (long)values[3]!));
 
     public RateCtfRpc(uint request, string eventName, long quality, long difficulty)
@@ -9526,7 +9526,7 @@ public sealed class RateCtfRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteString(this.EventName);
@@ -9534,7 +9534,7 @@ public sealed class RateCtfRpc : global::Duplex.Message
         writer.WriteI64(this.Difficulty);
     }
 
-    public static RateCtfRpc Read(global::Duplex.DuplexReader reader)
+    public static RateCtfRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         string fieldEventName = reader.ReadString();
@@ -9559,8 +9559,8 @@ public sealed class SpawnCtfNetworkRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((SpawnCtfNetworkRpc)holder).Request) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SpawnCtfNetworkRpc)holder).Request) },
         create: values => new SpawnCtfNetworkRpc((uint)values[0]!));
 
     public SpawnCtfNetworkRpc(uint request)
@@ -9572,12 +9572,12 @@ public sealed class SpawnCtfNetworkRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
     }
 
-    public static SpawnCtfNetworkRpc Read(global::Duplex.DuplexReader reader)
+    public static SpawnCtfNetworkRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         return new SpawnCtfNetworkRpc(fieldRequest);
@@ -9606,8 +9606,8 @@ public sealed class ConfigureComputerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ConfigureComputerRpc)holder).Request), new global::Duplex.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ConfigureComputerRpc)holder).LocalIp), new global::Duplex.FieldType("fixture", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ConfigureComputerRpc)holder).Fixture) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ConfigureComputerRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ConfigureComputerRpc)holder).LocalIp), new global::Typedef.Core.Tags.FieldType("fixture", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ConfigureComputerRpc)holder).Fixture) },
         create: values => new ConfigureComputerRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!));
 
     public ConfigureComputerRpc(uint request, string localIp, string fixture)
@@ -9625,14 +9625,14 @@ public sealed class ConfigureComputerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         writer.WriteString(this.LocalIp);
         writer.WriteString(this.Fixture);
     }
 
-    public static ConfigureComputerRpc Read(global::Duplex.DuplexReader reader)
+    public static ConfigureComputerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         string fieldLocalIp = reader.ReadString();
@@ -9656,8 +9656,8 @@ public sealed class ZeroDayStateRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayStateRpc)holder).Request), new global::Duplex.FieldType("player_id", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayStateRpc)holder).PlayerId), new global::Duplex.FieldType("open", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayStateRpc)holder).Open), new global::Duplex.FieldType("fresh", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayStateRpc)holder).Fresh), new global::Duplex.FieldType("first_rumor", typeof(bool), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayStateRpc)holder).FirstRumor), new global::Duplex.FieldType("bind_user", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayStateRpc)holder).BindUser), new global::Duplex.FieldType("bind_to", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ZeroDayStateRpc)holder).BindTo) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayStateRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("player_id", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayStateRpc)holder).PlayerId), new global::Typedef.Core.Tags.FieldType("open", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayStateRpc)holder).Open), new global::Typedef.Core.Tags.FieldType("fresh", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayStateRpc)holder).Fresh), new global::Typedef.Core.Tags.FieldType("first_rumor", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayStateRpc)holder).FirstRumor), new global::Typedef.Core.Tags.FieldType("bind_user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayStateRpc)holder).BindUser), new global::Typedef.Core.Tags.FieldType("bind_to", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayStateRpc)holder).BindTo) },
         create: values => new ZeroDayStateRpc((uint)values[0]!, (string)values[1]!, (bool)values[2]!, (bool)values[3]!, (bool)values[4]!, (string)values[5]!, (string)values[6]!));
 
     public ZeroDayStateRpc(uint request, string playerId, bool open, bool fresh, bool firstRumor, string bindUser, string bindTo)
@@ -9687,7 +9687,7 @@ public sealed class ZeroDayStateRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.Open ? 1 : 0) | (this.Fresh ? 2 : 0) | (this.FirstRumor ? 4 : 0)));
         writer.WriteU32(this.Request);
@@ -9696,7 +9696,7 @@ public sealed class ZeroDayStateRpc : global::Duplex.Message
         writer.WriteString(this.BindTo);
     }
 
-    public static ZeroDayStateRpc Read(global::Duplex.DuplexReader reader)
+    public static ZeroDayStateRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(7);
         uint fieldRequest = reader.ReadU32();
@@ -9726,8 +9726,8 @@ public sealed class ReplyRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("request", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ReplyRpc)holder).Request), new global::Duplex.FieldType("reply", typeof(Reply), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((ReplyRpc)holder).Reply) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ReplyRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("reply", typeof(Reply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ReplyRpc)holder).Reply) },
         create: values => new ReplyRpc((uint)values[0]!, (Reply)values[1]!));
 
     public ReplyRpc(uint request, Reply reply)
@@ -9742,13 +9742,13 @@ public sealed class ReplyRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Request);
         this.Reply.Write(writer);
     }
 
-    public static ReplyRpc Read(global::Duplex.DuplexReader reader)
+    public static ReplyRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldRequest = reader.ReadU32();
         Reply fieldReply = Reply.Read(reader);
@@ -9770,7 +9770,7 @@ public static class TestSupport
         messages: new[] { new[] { ReplyRpc.MessageType }, new[] { SetupPlayerRpc.MessageType, ConnectNetworkRpc.MessageType, WriteFileRpc.MessageType, CreateNetworkRpc.MessageType, CreateFixtureNetworkRpc.MessageType, SetupDebugRpc.MessageType, SetupCtfRpc.MessageType, ExecuteRpc.MessageType, ExecuteInteractiveRpc.MessageType, ExecuteUntilInputRpc.MessageType, TypeInputRpc.MessageType, ExecutePairRpc.MessageType, QueryPlayerRpc.MessageType, QueryFileRpc.MessageType, SetRouterKernelRequirementRpc.MessageType, WriteRouterKernelRpc.MessageType, QueryNetworkRpc.MessageType, InstallLibraryRpc.MessageType, InstallFixtureLibraryRpc.MessageType, SetupBlockchainRpc.MessageType, SetupMailRpc.MessageType, SetupWalletRpc.MessageType, ConfigureMailRpc.MessageType, DeleteCtfRpc.MessageType, ConfigureApplianceRpc.MessageType, SetupForeignCoinRpc.MessageType, ConfigureEconomyRpc.MessageType, ForwardServiceRpc.MessageType, LockApplianceRpc.MessageType, PrimeFloodRpc.MessageType, FreezeClockRpc.MessageType, DisableNetworkRpc.MessageType, PromoteAdminRpc.MessageType, FireNpcRpc.MessageType, RefreshNpcAccountRpc.MessageType, ConfigZeroDayInfoRpc.MessageType, SetPhoneAlarmRpc.MessageType, SetupTrafficRpc.MessageType, TrafficAccidentRpc.MessageType, ResetTrafficCooldownRpc.MessageType, AllowFirewallRpc.MessageType, SpawnNetworkRpc.MessageType, HireRentalAdminRpc.MessageType, ForceAdminLoginRpc.MessageType, AdvanceClockRpc.MessageType, QueryExploitsRpc.MessageType, BuyExploitRpc.MessageType, RebootPlayerRpc.MessageType, ReportLibraryUpdateRpc.MessageType, RentNetworkRpc.MessageType, RentalAdminServiceRpc.MessageType, RunPaymentsRpc.MessageType, SetPlayerMoneyRpc.MessageType, MissionRpc.MessageType, ZeroDayRumorRpc.MessageType, CreateZeroDayChainRpc.MessageType, CreateProceduralMissionRpc.MessageType, UnlockDebugLibraryRpc.MessageType, SetupGuildRpc.MessageType, QueryGuildsRpc.MessageType, QueryTracesRpc.MessageType, QueryWordListsRpc.MessageType, ExecuteInTerminalRpc.MessageType, EndGameRpc.MessageType, RunPaymentRpc.MessageType, ReleaseLibraryVersionRpc.MessageType, RateCtfRpc.MessageType, SpawnCtfNetworkRpc.MessageType, ConfigureComputerRpc.MessageType, ZeroDayStateRpc.MessageType } },
         security: null,
         flavours: global::System.Array.Empty<global::Duplex.Flavour>(),
-        tags: global::System.Array.Empty<global::Duplex.Tag>());
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>());
 }
 
 /// <summary>

@@ -6,15 +6,11 @@ import {
   Continue,
   EditorChannel,
   EditorRouter,
-  Environment,
   Evaluate,
   EvaluationFailure,
   Exit,
-  Launch,
   LaunchFailure,
-  MultilineStringStyle,
   Pause,
-  RunUser,
   Runtime,
   Scopes,
   SetBreakpoints,
@@ -33,10 +29,12 @@ import {
   type StopNotice,
   type Variable
 } from 'greybel-runtime';
+import type { Project } from 'greybel-project';
 import { LineLimits, Render, RichText, TerminalChannel } from 'greyhack-terminal-text';
+import { URI } from 'vscode-uri';
 
 import type { PageDaemon } from '../daemon.js';
-import type { ResolvedSettings, TerminalLineLimits } from '../project/manifest.js';
+import type { TerminalLineLimits } from '../project/manifest.js';
 import type { PathResolver } from '../project/paths.js';
 import type { Terminal } from './terminal.js';
 import type { WorldService } from './world.js';
@@ -57,7 +55,7 @@ interface RuntimeConnection {
 export interface RunOptions {
   readonly documents: ReadonlyMap<string, string>;
   readonly entry: string;
-  readonly settings: ResolvedSettings;
+  readonly project: Project;
   readonly seed: string;
   readonly debug: boolean;
 }
@@ -124,32 +122,21 @@ export class RuntimeSession {
   async run(options: RunOptions): Promise<Exit> {
     const { runtime } = await this.#channels;
 
-    this.#lineLimits = options.settings.lineLimits;
+    this.#lineLimits = options.project.lineLimits;
 
     this.#documents.files.clear();
     for (const [uri, code] of options.documents) this.#documents.files.set(uri, code);
 
-    const { manifest, runVariables } = options.settings;
+    const { project } = options;
 
     return runtime.send(
-      new Launch({
-        entry: this.#paths.toUri(options.entry),
-        root: this.#paths.rootUri,
-        extensions: [...manifest.extensions],
-        environment: new Environment.Mock({
-          seed: options.seed,
-          memoryLimit: manifest.run.memoryLimit,
-          user: RunUser[manifest.run.user]
-        }),
-        debug: options.debug,
-        stopOnEntry: false,
-        params: [...manifest.run.params],
-        variables: { ...runVariables },
-        strictMode: manifest.strictMode,
-        programName: manifest.run.programName,
-        disabledSyntax: options.settings.disabledSyntax,
-        multilineStrings: MultilineStringStyle[manifest.build.multilineStrings]
-      })
+      project.createLaunch(
+        URI.parse(this.#paths.toUri(options.entry)),
+        project.createEnvironment(undefined, options.seed),
+        {
+          debug: options.debug
+        }
+      )
     );
   }
 

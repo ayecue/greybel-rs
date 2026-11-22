@@ -5,9 +5,22 @@ import { setDiagnostics, type Diagnostic } from '@codemirror/lint';
 import type { EditorState, Extension, TransactionSpec } from '@codemirror/state';
 import { hoverTooltip, type Tooltip } from '@codemirror/view';
 import type { SyntaxNode } from '@lezer/common';
+import { JsonEnumerationCodec } from 'typecast-json';
+import type {
+  EnumerationMetadata,
+  FieldTagContainer,
+  MemberTagContainer,
+  StructMetadata,
+  ValueType
+} from 'typedef-core';
 
-import { asObject, type Json, type JsonObject } from '../project/json.js';
 import type { ManifestProblem } from '../project/manifest-problem.js';
+
+/** A setting at a place: its value type, and the field naming it, when there is one. */
+interface Setting {
+  readonly type: ValueType;
+  readonly field?: FieldTagContainer;
+}
 
 /** `*` in `path` stands for a list item. */
 interface Place {
@@ -17,12 +30,20 @@ interface Place {
   readonly names: readonly string[];
 }
 
-/** JSON language, schema completion and hovers for `greybel.json`. */
-export class ManifestHelp {
-  readonly #schema: JsonObject;
+/** The JSON of a value. */
+type Json = null | boolean | number | string | readonly Json[] | { readonly [key: string]: Json };
 
-  constructor(schema: JsonObject) {
-    this.#schema = schema;
+/**
+ * JSON language, completion and hovers for `greybel.json`, from the field metadata of its root struct and the JSON of
+ * its defaults.
+ */
+export class ManifestHelp {
+  readonly #root: StructMetadata;
+  readonly #defaults: Json;
+
+  constructor(root: StructMetadata, defaults: Json) {
+    this.#root = root;
+    this.#defaults = defaults;
   }
 
   extension(): Extension {
@@ -51,9 +72,9 @@ export class ManifestHelp {
 
     if (place === undefined) return null;
 
-    const schema = this.#getSchemaAt(place.path);
+    const setting = this.#findSetting(place.path);
 
-    if (schema === undefined) return null;
+    if (setting === undefined) return null;
 
     const inString = place.node?.name === 'String' || place.node?.name === 'PropertyName';
     const from = inString ? place.node!.from : context.pos;
@@ -66,41 +87,41 @@ export class ManifestHelp {
     }
 
     const options =
-      place.kind === 'name' ? this.#getNameCompletions(schema, place, inString) : this.#getValueCompletions(schema);
+      place.kind === 'name'
+        ? this.#getNameCompletions(setting.type, place, inString)
+        : this.#getValueCompletions(setting.type);
 
     return options.length === 0 ? null : { from, to, options, filter: true };
   }
 
-  #getNameCompletions(schema: JsonObject, place: Place, inString: boolean): Completion[] {
-    const properties = asObject(schema['properties']) ?? {};
-    const propertyNames = asObject(schema['propertyNames']);
-    const names = [
-      ...Object.keys(properties),
-      ...(Array.isArray(propertyNames?.['enum']) ? propertyNames['enum'].map(String) : [])
-    ].filter((name) => name !== '$schema' && !place.names.includes(name));
+  #getNameCompletions(type: ValueType, place: Place, inString: boolean): Completion[] {
+    const apply = (name: string) => (inString ? JSON.stringify(name) : `${JSON.stringify(name)}: `);
 
-    return names.map((name) => {
-      const property = this.#resolveReference(asObject(properties[name]));
+    if (type.kind === 'record') {
+      return this.#getMemberTexts(this.#findEnumeration(type.key))
+        .filter(([text]) => !place.names.includes(text))
+        .map(([text, member]) => ({ label: text, type: 'property', info: member.docs, apply: apply(text) }));
+    }
 
-      return {
-        label: name,
+    return this.#getFields(type)
+      .filter((field) => !place.names.includes(field.property))
+      .map((field) => ({
+        label: field.property,
         type: 'property',
-        detail: property === undefined ? undefined : this.#describeType(property),
-        info: this.#getDescription(property),
-        apply: inString ? JSON.stringify(name) : `${JSON.stringify(name)}: `
-      };
-    });
+        detail: this.#describeType(field.type),
+        info: this.#getDescription(field),
+        apply: apply(field.property)
+      }));
   }
 
-  #getValueCompletions(schema: JsonObject): Completion[] {
-    const completions = this.#getChoices(schema).map(([value, description]) => ({
-      label: JSON.stringify(value),
+  #getValueCompletions(type: ValueType): Completion[] {
+    const completions: Completion[] = this.#getMemberTexts(this.#findEnumeration(type)).map(([text, member]) => ({
+      label: JSON.stringify(text),
       type: 'enum',
-      info: description
+      info: member.docs
     }));
-    const types = this.#getTypes(schema);
 
-    if (types.includes('boolean')) {
+    if (this.#unwrapNullable(type).kind === 'bool') {
       completions.push({ label: 'true', type: 'keyword', info: undefined });
       completions.push({ label: 'false', type: 'keyword', info: undefined });
     }
@@ -119,10 +140,7 @@ export class ManifestHelp {
     if (place === undefined) return null;
 
     const text = JSON.parse(state.sliceDoc(target.from, target.to)) as string;
-    const lines =
-      place.kind === 'name'
-        ? this.#describeName(place.path, text)
-        : this.#describeValue(this.#getSchemaAt(place.path), text);
+    const lines = place.kind === 'name' ? this.#describeName(place.path, text) : this.#describeValue(place.path, text);
 
     if (lines === undefined) return null;
 
@@ -147,13 +165,18 @@ export class ManifestHelp {
   }
 
   #describeName(path: readonly string[], name: string): string[] | undefined {
-    const schema = this.#getSchemaAt([...path, name]);
+    const setting = this.#findSetting([...path, name]);
 
-    if (schema === undefined) return undefined;
+    if (setting === undefined) return undefined;
 
-    const lines = [`${name}: ${this.#describeType(schema)}`];
-    const description = this.#getDescription(schema);
-    const fallback = schema['default'];
+    const parent = this.#findSetting(path)?.type;
+    const lines = [`${name}: ${this.#describeType(setting.type)}`];
+    const description =
+      setting.field === undefined
+        ? this.#findMember(parent?.kind === 'record' ? parent.key : undefined, name)?.docs
+        : this.#getDescription(setting.field);
+
+    const fallback = this.#findDefault([...path, name]);
 
     if (description !== undefined) lines.push(description);
     if (fallback !== undefined) lines.push(`Default: ${JSON.stringify(fallback)}`);
@@ -161,12 +184,12 @@ export class ManifestHelp {
     return lines;
   }
 
-  #describeValue(schema: JsonObject | undefined, value: string): string[] | undefined {
-    const choice = schema === undefined ? undefined : this.#getChoices(schema).find(([other]) => other === value);
+  #describeValue(path: readonly string[], text: string): string[] | undefined {
+    const member = this.#findMember(this.#findSetting(path)?.type, text);
 
-    if (choice === undefined || choice[1] === undefined) return undefined;
+    if (member?.docs === undefined) return undefined;
 
-    return [JSON.stringify(value), choice[1]];
+    return [JSON.stringify(text), member.docs.replaceAll('\n', ' ')];
   }
 
   /** Undefined outside the top-level object. */
@@ -225,77 +248,94 @@ export class ManifestHelp {
     return state.sliceDoc(node.from, node.to).replace(/^"|"$/g, '');
   }
 
-  #getSchemaAt(path: readonly string[]): JsonObject | undefined {
-    let schema = this.#resolveReference(this.#schema);
+  /** The setting at `path`: a field of a struct, an entry of a record or an item of a list. */
+  #findSetting(path: readonly string[]): Setting | undefined {
+    let setting: Setting | undefined = { type: { kind: 'struct', of: () => this.#root } };
 
     for (const name of path) {
-      if (schema === undefined) return undefined;
+      if (setting === undefined) return undefined;
 
-      const properties = asObject(schema['properties']);
-      const next =
-        name === '*'
-          ? schema['items']
-          : (properties?.[name] ?? (name === '$schema' ? undefined : schema['additionalProperties']));
+      const type = this.#unwrapNullable(setting.type);
 
-      schema = this.#resolveReference(asObject(next ?? undefined));
+      if (type.kind === 'list' && name === '*') setting = { type: type.item };
+      else if (type.kind === 'record') setting = { type: type.value };
+      else {
+        const field = this.#getFields(type).find((candidate) => candidate.property === name);
+
+        setting = field === undefined ? undefined : { type: field.type, field };
+      }
     }
 
-    return schema;
+    return setting;
   }
 
-  /** The schema's own description and default override the referenced definition's. */
-  #resolveReference(schema: JsonObject | undefined): JsonObject | undefined {
-    if (schema === undefined) return undefined;
+  /** The default at `path`; undefined for an item of a list or an entry of a record. */
+  #findDefault(path: readonly string[]): Json | undefined {
+    let value: Json | undefined = this.#defaults;
 
-    const reference = schema['$ref'];
+    for (const name of path) {
+      value =
+        typeof value === 'object' && value !== null && !Array.isArray(value)
+          ? (value as Record<string, Json>)[name]
+          : undefined;
+    }
 
-    if (typeof reference !== 'string') return schema;
-
-    const definitions = asObject(this.#schema['$defs']);
-    const definition = asObject(definitions?.[reference.replace('#/$defs/', '')]);
-
-    return { ...this.#resolveReference(definition), ...schema, $ref: null };
+    return value;
   }
 
-  #getChoices(schema: JsonObject): [Json, string | undefined][] {
-    const values = Array.isArray(schema['enum']) ? schema['enum'] : [];
-    const constants = Array.isArray(schema['oneOf']) ? schema['oneOf'] : [];
-
-    return [
-      ...values.map((value): [Json, string | undefined] => [value, undefined]),
-      ...constants.flatMap((variant): [Json, string | undefined][] => {
-        const option = asObject(variant);
-
-        return option === undefined || !('const' in option) ? [] : [[option['const']!, this.#getDescription(option)]];
-      })
-    ];
+  #unwrapNullable(type: ValueType): ValueType {
+    return type.kind === 'nullable' ? this.#unwrapNullable(type.value) : type;
   }
 
-  #getTypes(schema: JsonObject): string[] {
-    const type = schema['type'];
+  #getFields(type: ValueType): readonly FieldTagContainer[] {
+    const struct = this.#unwrapNullable(type);
 
-    if (Array.isArray(type)) return type.map(String);
-
-    return typeof type === 'string' ? [type] : [];
+    return struct.kind === 'struct' ? struct.of().fields : [];
   }
 
-  #describeType(schema: JsonObject): string {
-    const choices = this.#getChoices(schema);
+  #findEnumeration(type: ValueType | undefined): EnumerationMetadata | undefined {
+    const enumeration = type === undefined ? undefined : this.#unwrapNullable(type);
 
-    if (choices.length > 0) return choices.map(([value]) => JSON.stringify(value)).join(' | ');
-
-    return this.#getTypes(schema)
-      .map((type) => {
-        const items = this.#resolveReference(asObject(schema['items']));
-
-        return type === 'array' && items !== undefined ? `${this.#describeType(items)}[]` : type;
-      })
-      .join(' | ');
+    return enumeration?.kind === 'enumeration' ? enumeration.of() : undefined;
   }
 
-  #getDescription(schema: JsonObject | undefined): string | undefined {
-    const description = schema?.['description'];
+  /** The members of `enumeration` with the strings `greybel.json` writes them as. */
+  #getMemberTexts(enumeration: EnumerationMetadata | undefined): [string, MemberTagContainer][] {
+    if (enumeration === undefined) return [];
 
-    return typeof description === 'string' ? description.replaceAll('\n', ' ') : undefined;
+    return enumeration.members.map((member) => [JsonEnumerationCodec.getMemberText(enumeration, member), member]);
+  }
+
+  #findMember(type: ValueType | undefined, text: string): MemberTagContainer | undefined {
+    return this.#getMemberTexts(this.#findEnumeration(type)).find(([other]) => other === text)?.[1];
+  }
+
+  #describeType(type: ValueType): string {
+    switch (type.kind) {
+      case 'nullable':
+        return `${this.#describeType(type.value)} | null`;
+      case 'bool':
+        return 'boolean';
+      case 'enumeration':
+        return this.#getMemberTexts(type.of())
+          .map(([text]) => JSON.stringify(text))
+          .join(' | ');
+      case 'list':
+        return `${this.#describeType(type.item)}[]`;
+      case 'record':
+      case 'struct':
+      case 'union':
+        return 'object';
+      default:
+        return type.kind;
+    }
+  }
+
+  /** The field's doc comment, or else that of its struct or enumeration. */
+  #getDescription(field: FieldTagContainer): string | undefined {
+    const type = this.#unwrapNullable(field.type);
+    const typeDocs = type.kind === 'struct' || type.kind === 'enumeration' ? type.of().docs : undefined;
+
+    return (field.docs ?? typeDocs)?.replaceAll('\n', ' ');
   }
 }

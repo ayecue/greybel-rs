@@ -45,7 +45,8 @@ function keyedBurst(count: number): BenchGroup['cases'][number] {
       return async () => {
         const sent: Promise<bigint>[] = new Array(count);
 
-        for (let index = 0; index < count; index++) sent[index] = user.send(ADD, { bundle: Bundle.key(index + 1) });
+        for (let index = 0; index < count; index++)
+          sent[index] = user.send(ADD, { bundle: Bundle.createKeyed(index + 1) });
         do_not_optimize(await Promise.all(sent));
       };
     }

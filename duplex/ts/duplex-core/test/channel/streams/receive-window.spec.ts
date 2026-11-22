@@ -6,7 +6,7 @@ import { grants } from '../../support/receive-window.js';
 
 describe('ReceiveWindow', () => {
   it('should grant its window past the initial credit as its stream starts', () => {
-    const granted = new ReceiveWindow(32, 8).initialGrant();
+    const granted = new ReceiveWindow(32, 8).getInitialGrant();
 
     expect(granted).toBe(32 - INITIAL_CREDIT);
   });

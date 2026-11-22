@@ -1,13 +1,15 @@
 use std::collections::BTreeMap;
 use std::fmt::Debug;
 
-use duplex_core::{BinaryDecode, BinaryEncode, Bytes, Fixed32, Fixed64};
 use duplex_test_support::binary::{bytes, bytes_at, decode};
 use duplex_test_support::conformance::calculator::{Phase, Progress, Quotient, Step};
 use duplex_test_support::conformance::layouts::{
-    CharacterLayout, DefaultLayout, Example, Flags, Keyword, KeywordLayout, NumberLayout, Options,
-    PrintLayout, Raw, Shape, Signal, SignalLayout,
+    CharacterLayout, DefaultLayout, EntryLayout, Example, Flags, Keyword, KeywordLayout,
+    LabelLayout, NumberLayout, Options, PrintLayout, Raw, Shape, Signal, SignalLayout,
 };
+use typecast_binary::Binary;
+use typecast_core::{Decode, Encode};
+use typedef_core::{Bytes, Fixed32, Fixed64};
 
 use crate::support::log;
 
@@ -21,7 +23,7 @@ pub const OPEN_BATCH: &str = "openBatch";
 
 pub const MALFORMED_TEXT_BODY: &str = "malformedTextBody";
 
-pub fn round_trip<T: BinaryEncode + BinaryDecode + PartialEq + Debug>(value: &T) {
+pub fn round_trip<T: Encode<Binary> + Decode<Binary> + PartialEq + Debug>(value: &T) {
     assert_eq!(decode::<T>(&bytes(value)).as_ref(), Ok(value));
 }
 
@@ -93,6 +95,16 @@ pub fn layout_values() -> Vec<(&'static str, Vec<u8>)> {
         ("keywords", bytes(&keywords())),
         ("raw", bytes(&raw())),
         ("signals", bytes(&signals())),
+        ("entries", bytes(&entries())),
+        (
+            "label",
+            bytes(&LabelLayout {
+                text: "test".to_owned(),
+                count: 300,
+                flag: true,
+                label: "a".to_owned(),
+            }),
+        ),
     ]
 }
 
@@ -174,6 +186,16 @@ pub fn signals() -> SignalLayout {
     SignalLayout {
         first: Signal::Kill,
         all: vec![Signal::Hang, Signal::Kill],
+    }
+}
+
+pub fn entries() -> EntryLayout {
+    EntryLayout {
+        names: BTreeMap::from([
+            (Signal::Hang, "hang".to_owned()),
+            (Signal::Kill, "kill".to_owned()),
+        ]),
+        counts: BTreeMap::from([("ab".to_owned(), 3)]),
     }
 }
 

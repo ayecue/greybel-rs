@@ -80,7 +80,14 @@ impl Build {
             .iter()
             .map(|entry| workspace.module_graph(entry))
             .collect::<Result<Vec<_>, _>>()?;
-        let root = CommonFolder::of(graphs.iter().flat_map(Self::output_modules))?;
+        let mut modules = graphs.iter().flat_map(Self::output_modules);
+        let mut folder = CommonFolder::new(modules.next().ok_or(BuildError::NoEntries)?);
+
+        for module in modules {
+            folder.include(module)?;
+        }
+
+        let root = folder.into_uri()?;
         let mapping = PathMapping {
             local_root: root.clone(),
             ingame_directory: if self.options.auto_compile.is_some() {
@@ -181,40 +188,50 @@ impl Build {
     }
 }
 
-struct CommonFolder;
+/// The folder every URI given to [`Self::include`] is in, from the first one's folder.
+struct CommonFolder<'a> {
+    first: &'a Uri,
+    segments: Vec<&'a str>,
+}
 
-impl CommonFolder {
-    fn of<'a>(mut uris: impl Iterator<Item = &'a Uri>) -> Result<Uri> {
-        let Some(first) = uris.next() else {
-            return Err(BuildError::NoEntries);
-        };
-        let mut segments: Vec<&str> = Self::folder_segments(first);
+impl<'a> CommonFolder<'a> {
+    fn new(first: &'a Uri) -> Self {
+        Self {
+            first,
+            segments: Self::folder_segments(first),
+        }
+    }
 
-        for uri in uris {
-            if uri.scheme() != first.scheme() || uri.authority() != first.authority() {
-                return Err(BuildError::NoCommonFolder(first.clone(), uri.clone()));
-            }
-
-            let other = Self::folder_segments(uri);
-            let common = segments
-                .iter()
-                .zip(&other)
-                .take_while(|(left, right)| left == right)
-                .count();
-
-            segments.truncate(common);
+    /// Shortens the folder to the part `uri`'s folder shares; fails for a URI of another scheme or authority.
+    fn include(&mut self, uri: &'a Uri) -> Result<()> {
+        if uri.scheme() != self.first.scheme() || uri.authority() != self.first.authority() {
+            return Err(BuildError::NoCommonFolder(self.first.clone(), uri.clone()));
         }
 
-        let path = format!("/{}", segments.join("/"));
+        let other = Self::folder_segments(uri);
+        let common = self
+            .segments
+            .iter()
+            .zip(&other)
+            .take_while(|(left, right)| left == right)
+            .count();
 
-        first
+        self.segments.truncate(common);
+
+        Ok(())
+    }
+
+    fn into_uri(self) -> Result<Uri> {
+        let path = format!("/{}", self.segments.join("/"));
+
+        self.first
             .with(UriChange {
                 path: Some(path),
                 query: Some(String::new()),
                 fragment: Some(String::new()),
                 ..UriChange::default()
             })
-            .map_err(|_| BuildError::NoCommonFolder(first.clone(), first.clone()))
+            .map_err(|_| BuildError::NoCommonFolder(self.first.clone(), self.first.clone()))
     }
 
     fn folder_segments(uri: &Uri) -> Vec<&str> {

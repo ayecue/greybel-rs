@@ -192,7 +192,7 @@ impl ProgramLauncher for WebDaemon {
 
         Ok(ProgramInstance {
             pid: None,
-            transport: Some(PostMessage::transport(port.unchecked_into())),
+            transport: Some(PostMessage::create_transport(port.unchecked_into())),
             text,
             end: Box::pin(async move {
                 end.await.unwrap_or(ProgramEnd::Failure {
@@ -216,7 +216,7 @@ impl ProgramLauncher for WebDaemon {
 
             let port: MessagePort = connection.port2();
 
-            Ok(PostMessage::transport(port.unchecked_into()))
+            Ok(PostMessage::create_transport(port.unchecked_into()))
         })
     }
 

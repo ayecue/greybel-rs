@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use greybel_documents::Uri;
 use greybel_documents_fs_provider::FsProvider;
-use greybel_project::Project;
+use greybel_project::{OpenOptions, Project};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
@@ -97,17 +97,23 @@ impl EntryTable {
         } else {
             path.to_owned()
         };
+        if !manifest.is_file() {
+            return Err(RequestError::MissingManifest { path: manifest });
+        }
+
         let uri = FsProvider::uri(&manifest);
-        let text = FsProvider::text(&uri).ok_or(RequestError::MissingManifest {
-            path: manifest.clone(),
-        })?;
-        let project = Project::read(&uri, &text)?;
         let folder = uri.dirname().unwrap_or_else(|_| uri.clone());
+        let options = OpenOptions {
+            folder: &folder,
+            profile: None,
+            read: FsProvider::text,
+        };
+        let project = Project::open(&uri, options)?;
         let entries = project
             .manifest
             .entries
             .iter()
-            .filter_map(|entry| Some((entry.clone(), project.resolve(&folder, entry)?)))
+            .filter_map(|entry| Some((entry.clone(), project.resolve(entry)?)))
             .collect();
 
         Ok(Self {

@@ -10,7 +10,7 @@ fn should_name_a_field_in_each_casing() {
     let name = Symbol::Field(field).name();
 
     assert_eq!(
-        [name.pascal(), name.camel(), name.snake()],
+        [name.to_pascal(), name.to_camel(), name.to_snake()],
         ["NewLine", "newLine", "new_line"]
     );
 }
@@ -19,15 +19,15 @@ fn should_name_a_field_in_each_casing() {
 fn should_name_what_is_generated_for_a_protocol() {
     let definition = definition(SHOP);
     let protocol = protocol(&definition);
-    let peer = protocol.peer(Role::Provider);
+    let peer = protocol.find_peer(Role::Provider);
     let order = &protocol.messages()[0];
 
     let names = [
-        Symbol::Peers(protocol).pascal(),
-        Symbol::Router(peer).pascal(),
-        Symbol::Channel(peer).pascal(),
-        Symbol::Handler(order).name().camel(),
-        Symbol::Handler(order).name().snake(),
+        Symbol::Peers(protocol).to_pascal(),
+        Symbol::Router(peer).to_pascal(),
+        Symbol::Channel(peer).to_pascal(),
+        Symbol::Handler(order).name().to_camel(),
+        Symbol::Handler(order).name().to_snake(),
     ];
 
     assert_eq!(
@@ -49,7 +49,7 @@ fn should_case_a_declared_name_from_its_pascal_case() {
     let name = Symbol::Declared(declared).name();
 
     assert_eq!(
-        [name.pascal(), name.camel(), name.snake()],
+        [name.to_pascal(), name.to_camel(), name.to_snake()],
         ["ReadKey", "readKey", "read_key"]
     );
 }

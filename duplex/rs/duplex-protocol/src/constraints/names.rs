@@ -1,100 +1,45 @@
-use std::collections::HashSet;
+use typedef_schema::{DefinitionError, NameTable, ReservedName};
 
 use super::ConstraintTable;
-use crate::error::DefinitionError;
-use crate::model::Span;
 use crate::names::Symbol;
 use crate::syntax::{RESULT, STREAM};
 
 impl ConstraintTable<'_> {
-    pub(super) fn verify_names(&self) -> Result<(), DefinitionError> {
-        let mut names = HashSet::new();
-        let mut declare = |name: String, span: Span| {
-            if !Self::is_pascal_case(&name) {
-                return Err(DefinitionError::new(
-                    span,
-                    format!("`{name}` is a name in PascalCase"),
-                ));
-            }
+    /// Names of the types' namespace that duplex reserves for responses.
+    pub(super) const RESERVED_NAMES: &'static [ReservedName] = &[
+        ReservedName {
+            name: RESULT,
+            role: "a keyword of responses",
+        },
+        ReservedName {
+            name: STREAM,
+            role: "a keyword of responses",
+        },
+    ];
 
-            if [RESULT, STREAM].contains(&name.as_str()) {
-                return Err(DefinitionError::new(
-                    span,
-                    format!("`{name}` is a keyword of responses"),
-                ));
-            }
-
-            if !names.insert(name.clone()) {
-                return Err(DefinitionError::new(
-                    span,
-                    format!("`{name}` is declared twice"),
-                ));
-            }
-
-            Ok(())
+    /// Declares the protocol's names and the names generated from them in the namespace of the types.
+    pub(super) fn verify_protocol_names(
+        &self,
+        names: &mut NameTable,
+    ) -> Result<(), DefinitionError> {
+        let Some(protocol) = &self.definition.protocol else {
+            return Ok(());
         };
 
-        for declaration in &self.definition.types {
-            declare(declaration.name.clone(), declaration.span)?;
+        names.declare(&protocol.name, protocol.span)?;
+        names.declare(&Symbol::Peers(protocol).to_pascal(), protocol.span)?;
+        names.declare(&Symbol::Handshake(protocol).to_pascal(), protocol.span)?;
+        for peer in &protocol.peers {
+            names.declare(&peer.name, peer.span)?;
+            names.declare(&Symbol::Router(peer).to_pascal(), peer.span)?;
+            names.declare(&Symbol::Channel(peer).to_pascal(), peer.span)?;
+            names.declare(&Symbol::Notification(peer).to_pascal(), peer.span)?;
         }
 
-        if let Some(protocol) = &self.definition.protocol {
-            declare(protocol.name.clone(), protocol.span)?;
-            declare(Symbol::Peers(protocol).pascal(), protocol.span)?;
-            declare(Symbol::Handshake(protocol).pascal(), protocol.span)?;
-            for peer in &protocol.peers {
-                declare(peer.name.clone(), peer.span)?;
-                declare(Symbol::Router(peer).pascal(), peer.span)?;
-                declare(Symbol::Channel(peer).pascal(), peer.span)?;
-                declare(Symbol::Notification(peer).pascal(), peer.span)?;
-            }
-
-            for message in &protocol.messages {
-                declare(message.name.clone(), message.span)?;
-            }
+        for message in &protocol.messages {
+            names.declare(&message.name, message.span)?;
         }
 
         Ok(())
-    }
-
-    pub(super) fn verify_member_name<'n>(
-        names: &mut HashSet<&'n str>,
-        name: &'n str,
-        span: Span,
-    ) -> Result<(), DefinitionError> {
-        if !Self::is_pascal_case(name) {
-            return Err(DefinitionError::new(
-                span,
-                format!("`{name}` is a name in PascalCase"),
-            ));
-        }
-
-        if !names.insert(name) {
-            return Err(DefinitionError::new(
-                span,
-                format!("`{name}` is declared twice"),
-            ));
-        }
-
-        Ok(())
-    }
-
-    pub(super) fn is_capitalized_snake_case(name: &str) -> bool {
-        name.starts_with(|char: char| char.is_ascii_uppercase())
-            && name
-                .chars()
-                .all(|char| char.is_ascii_uppercase() || char.is_ascii_digit() || char == '_')
-    }
-
-    pub(super) fn is_pascal_case(name: &str) -> bool {
-        name.starts_with(|char: char| char.is_ascii_uppercase())
-            && name.chars().all(|char| char.is_ascii_alphanumeric())
-    }
-
-    pub(super) fn is_snake_case(name: &str) -> bool {
-        name.starts_with(|char: char| char.is_ascii_lowercase())
-            && name
-                .chars()
-                .all(|char| char.is_ascii_lowercase() || char.is_ascii_digit() || char == '_')
     }
 }

@@ -1,7 +1,8 @@
 use std::cell::RefCell;
 
-use duplex_core::{Capabilities, Driver, OutboundBatch, Transport, WeakTransport};
+use duplex_core::{Capabilities, Driver, Transport, WeakTransport};
 use scheduler::Scheduler;
+use typecast_stream::OutboundRecord;
 
 /// Driver for one in-memory transport endpoint. A deferred task on the supplied scheduler delivers outbound batches
 /// to the peer.
@@ -43,7 +44,7 @@ impl<S: Scheduler> Driver for MemoryDriver<S> {
         "memory"
     }
 
-    fn send(&self, batch: OutboundBatch) {
+    fn send(&self, batch: OutboundRecord) {
         let Some(peer) = self.peer.borrow().clone() else {
             return;
         };

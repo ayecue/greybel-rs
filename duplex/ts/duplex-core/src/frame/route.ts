@@ -1,5 +1,4 @@
-import type { BinaryReader } from '../binary/reader.js';
-import type { BinaryWriter } from '../binary/writer.js';
+import type { BinaryReader, BinaryWriter } from 'typecast-binary';
 import { NO_CONNECTION, NO_ALIAS } from '../const.js';
 import { Role } from '../definition.generated.js';
 
@@ -12,14 +11,14 @@ export interface Route {
 export const Route = {
   write(writer: BinaryWriter, route: Route): void {
     Role.write(writer, route.from);
-    writer.fixed32(route.channel);
-    writer.fixed32(route.connection ?? NO_CONNECTION);
+    writer.writeFixed32(route.channel);
+    writer.writeFixed32(route.connection ?? NO_CONNECTION);
   },
 
   read(reader: BinaryReader): Route {
     const from = Role.read(reader);
-    const channel = reader.fixed32();
-    const connection = reader.fixed32();
+    const channel = reader.readFixed32();
+    const connection = reader.readFixed32();
 
     return { from, channel, connection: connection === NO_CONNECTION ? undefined : connection };
   },
@@ -48,21 +47,21 @@ export const SliceKey = {
   write(writer: BinaryWriter, key: SliceKey): void {
     switch (key.kind) {
       case SliceKeyKind.NoAlias:
-        writer.u32(NO_ALIAS);
+        writer.writeU32(NO_ALIAS);
         Route.write(writer, key.route);
         break;
       case SliceKeyKind.Announcement:
-        writer.u32(key.alias * 2 - 1);
+        writer.writeU32(key.alias * 2 - 1);
         Route.write(writer, key.route);
         break;
       case SliceKeyKind.Alias:
-        writer.u32(key.alias * 2);
+        writer.writeU32(key.alias * 2);
         break;
     }
   },
 
   read(reader: BinaryReader): SliceKey {
-    const key = reader.u32();
+    const key = reader.readU32();
 
     if (key === NO_ALIAS) return { kind: SliceKeyKind.NoAlias, route: Route.read(reader) };
     if (key % 2 === 1) return { kind: SliceKeyKind.Announcement, alias: (key + 1) / 2, route: Route.read(reader) };

@@ -13,7 +13,7 @@ fn main() {
         .expect("Tokio's runtime builds");
 
     LocalSet::new().block_on(&runtime, async {
-        let reporter = TaskReporter::from_env(&StreamDriver::stdio());
+        let reporter = TaskReporter::from_env(&StreamDriver::from_stdio());
 
         reporter.progress("Creating files", Some((2, 5)));
         reporter.state("waits for the stop");

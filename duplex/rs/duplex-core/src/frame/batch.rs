@@ -1,7 +1,9 @@
 use std::ops::Range;
 
+use typecast_binary::{BinaryReader, BinaryWriter};
+use typecast_core::{Decode, Encode};
+
 use super::SliceKey;
-use crate::binary::{BinaryDecode, BinaryEncode, BinaryReader, BinaryWriter};
 use crate::definition::{BatchHeader, CORE, FrameKind};
 use crate::error::{DecodeFailure, Error};
 
@@ -30,7 +32,7 @@ pub(crate) struct BatchReader<'a> {
 impl<'a> BatchReader<'a> {
     pub(crate) fn new(bytes: &'a [u8]) -> Result<Self, Error> {
         let mut reader = BinaryReader::new(bytes);
-        let header = BatchHeader::read(&mut reader)?;
+        let header = BatchHeader::decode(&mut reader)?;
 
         if header.slices == 0 {
             return Err(Error::Decode(ERR_NO_SLICES));
@@ -51,14 +53,14 @@ impl<'a> BatchReader<'a> {
         self.core
     }
 
-    fn slice(&mut self) -> Result<Slice, Error> {
+    fn read_slice(&mut self) -> Result<Slice, Error> {
         self.remaining_slices -= 1;
 
         let key = SliceKey::read(&mut self.reader)?;
         let length = if self.remaining_slices == 0 {
             self.reader.unread_len()
         } else {
-            self.reader.length()?
+            self.reader.read_length()?
         };
         let start = self.reader.position();
 
@@ -79,7 +81,7 @@ impl Iterator for BatchReader<'_> {
             return None;
         }
 
-        let slice = self.slice();
+        let slice = self.read_slice();
 
         if slice.is_err() {
             self.remaining_slices = 0;
@@ -96,19 +98,19 @@ pub(crate) struct BatchWriter<'b> {
 
 impl<'b> BatchWriter<'b> {
     pub(crate) fn new(batch: &'b mut BinaryWriter, core: u8, slices: u32) -> Result<Self, Error> {
-        Self::with_reserved_prefix(batch, 0, core, slices)
+        Self::with_reserved_header(batch, 0, core, slices)
     }
 
-    /// Starts a batch after `reserved_prefix` driver-framing bytes.
-    pub(crate) fn with_reserved_prefix(
+    /// Starts a batch after `reserved_header` driver-framing bytes.
+    pub(crate) fn with_reserved_header(
         batch: &'b mut BinaryWriter,
-        reserved_prefix: usize,
+        reserved_header: usize,
         core: u8,
         slices: u32,
     ) -> Result<Self, Error> {
         batch.clear();
-        batch.pad(reserved_prefix);
-        BatchHeader { core, slices }.write(batch)?;
+        batch.pad(reserved_header);
+        BatchHeader { core, slices }.encode(batch)?;
 
         Ok(Self {
             batch,
@@ -117,37 +119,42 @@ impl<'b> BatchWriter<'b> {
     }
 
     /// Writes a single-slice batch key; the caller then writes frames.
-    pub(crate) fn key(self, key: SliceKey) -> Result<(), Error> {
+    pub(crate) fn write_key(self, key: SliceKey) -> Result<(), Error> {
         key.write(self.batch)
     }
 
-    /// Returns the byte width of the length prefix at the start of `bytes`.
-    pub(crate) fn length_bytes(bytes: &[u8]) -> Result<usize, Error> {
+    /// Returns the byte width of the length header at the start of `bytes`.
+    pub(crate) fn measure_length_header(bytes: &[u8]) -> Result<usize, Error> {
         let mut length = BinaryReader::new(bytes);
 
-        length.length()?;
+        length.read_length()?;
 
         Ok(length.position())
     }
 
-    pub(crate) fn slice(&mut self, key: SliceKey, frames: &[u8], last: usize) -> Result<(), Error> {
+    pub(crate) fn write_slice(
+        &mut self,
+        key: SliceKey,
+        frames: &[u8],
+        last: usize,
+    ) -> Result<(), Error> {
         self.remaining_slices -= 1;
         key.write(self.batch)?;
 
-        let length_bytes = Self::length_bytes(&frames[last + 1..])?;
+        let length_bytes = Self::measure_length_header(&frames[last + 1..])?;
 
         if self.remaining_slices > 0 {
-            self.batch.length(frames.len() - length_bytes)?;
+            self.batch.write_length(frames.len() - length_bytes)?;
         }
 
-        self.batch.raw(&frames[..last]);
-        self.batch.byte(frames[last] | LAST_FRAME);
-        self.batch.raw(&frames[last + 1 + length_bytes..]);
+        self.batch.write_raw(&frames[..last]);
+        self.batch.write_byte(frames[last] | LAST_FRAME);
+        self.batch.write_raw(&frames[last + 1 + length_bytes..]);
 
         Ok(())
     }
 
-    pub(crate) fn fragment(
+    pub(crate) fn write_fragment(
         &mut self,
         key: SliceKey,
         bytes: &[u8],
@@ -156,20 +163,21 @@ impl<'b> BatchWriter<'b> {
         self.remaining_slices -= 1;
         key.write(self.batch)?;
         if self.remaining_slices > 0 {
-            self.batch.length(FRAGMENT_HEAD + bytes.len())?;
+            self.batch.write_length(FRAGMENT_HEAD + bytes.len())?;
         }
 
-        self.batch.byte(FrameKind::Fragment.byte() | LAST_FRAME);
-        self.batch.byte(u8::from(ends));
-        self.batch.raw(bytes);
+        self.batch
+            .write_byte(FrameKind::Fragment.byte() | LAST_FRAME);
+        self.batch.write_byte(u8::from(ends));
+        self.batch.write_raw(bytes);
 
         Ok(())
     }
 
-    pub(crate) fn last_slice(&mut self, key: SliceKey, frames: &[u8]) -> Result<(), Error> {
+    pub(crate) fn write_last_slice(&mut self, key: SliceKey, frames: &[u8]) -> Result<(), Error> {
         self.remaining_slices -= 1;
         key.write(self.batch)?;
-        self.batch.raw(frames);
+        self.batch.write_raw(frames);
 
         Ok(())
     }

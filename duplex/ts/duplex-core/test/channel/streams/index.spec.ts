@@ -164,8 +164,8 @@ describe('streams', () => {
     const { stream } = user.send(new client.Sum());
     const ended = stream.end(undefined);
 
-    await expect(stream.end(undefined)).rejects.toEqual(ChannelError.channelEnd(ErrorCode.ClosedChannel));
-    await expect(stream.send(1n)).rejects.toEqual(ChannelError.channelEnd(ErrorCode.ClosedChannel));
+    await expect(stream.end(undefined)).rejects.toEqual(ChannelError.createChannelEnd(ErrorCode.ClosedChannel));
+    await expect(stream.send(1n)).rejects.toEqual(ChannelError.createChannelEnd(ErrorCode.ClosedChannel));
     await ended;
   });
 
@@ -204,7 +204,7 @@ describe('streams', () => {
       (async () => {
         for await (const item of stream) items.push(item);
       })()
-    ).rejects.toEqual(ChannelError.channelEnd(ErrorCode.ClosedChannel));
+    ).rejects.toEqual(ChannelError.createChannelEnd(ErrorCode.ClosedChannel));
     expect(items).toHaveLength(WINDOW);
   });
 });

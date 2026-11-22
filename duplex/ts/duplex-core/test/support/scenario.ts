@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import { inject, vi } from 'vitest';
 
-import { BinaryWriter } from '../../src/binary/writer.js';
+import { BinaryWriter } from 'typecast-binary';
 import { Health } from '../../src/channel/connection/health.js';
 import { ErrorCode, FrameKind, Requirement, Violation } from '../../src/definition.generated.js';
 import { ChannelErrorKind } from '../../src/errors.js';
@@ -192,7 +192,7 @@ function written(minor: number, write: (writer: BinaryWriter) => void): string {
   writer.minor = minor;
   write(writer);
 
-  return hex(writer.asBytes());
+  return hex(writer.getBytes());
 }
 
 function versionText(version: VersionNumber): string {
@@ -378,7 +378,7 @@ function payload(kind: string, fields: Json): Uint8Array {
   else if (kind === 'Ack') login.LoginHandshake.writeAck(writer, new login.Session(fields.payload));
   else login.LoginHandshake.writeRefusal(writer, member<login.Denial>(login.Denial, fields.payload));
 
-  return writer.asBytes();
+  return writer.getBytes();
 }
 
 function batch(value: Json, from: Role, subject: Subject): Uint8Array {
@@ -675,8 +675,8 @@ export class Scenario {
 
   private constructor(file: ScenarioFile) {
     this.#role = roleOf(file.peer);
-    this.#subject = Scenario.#subjectOf(file.protocol);
-    this.#channel = Scenario.#channelOf(
+    this.#subject = Scenario.#findSubject(file.protocol);
+    this.#channel = Scenario.#findChannel(
       file,
       this.#role,
       Scenario.#transport(file, this.#role, 'channel', this.#driver),
@@ -690,12 +690,12 @@ export class Scenario {
 
     const remote = this.#role === Role.Client ? Role.Provider : Role.Client;
     const driver = new TaskDriver();
-    const channel = Scenario.#channelOf(file, remote, Scenario.#transport(file, remote, 'remote', driver), []);
+    const channel = Scenario.#findChannel(file, remote, Scenario.#transport(file, remote, 'remote', driver), []);
 
     this.#paired = { driver, channel, forge: false };
   }
 
-  static #channelOf(file: ScenarioFile, role: Role, transport: Transport | TaskDriver, received: Json[]): AnyChannel {
+  static #findChannel(file: ScenarioFile, role: Role, transport: Transport | TaskDriver, received: Json[]): AnyChannel {
     const unhandled = file.unhandled ?? [];
     const checks: ChannelOptions = file.healthCheck === true ? { healthCheck: DEFAULT_HEALTH_CHECK } : NO_CHECKS;
     const { queued, pending, responding, waiting, message: maxMessage } = file.limits ?? {};
@@ -754,7 +754,7 @@ export class Scenario {
       verify:
         trusts === undefined
           ? undefined
-          : Security.pinnedKeyVerifier(trusts.map((trusted) => Security.publicKey(key(trusted)))),
+          : Security.pinnedKeyVerifier(trusts.map((trusted) => Security.derivePublicKey(key(trusted)))),
       signBatches: signsBatches === true,
       entropy: zeros
     });
@@ -783,7 +783,7 @@ export class Scenario {
     }
   }
 
-  static #subjectOf(protocol: ScenarioFile['protocol']): Subject {
+  static #findSubject(protocol: ScenarioFile['protocol']): Subject {
     if (protocol === 'login') return login.Login;
     if (protocol === 'vault') return vault.Vault;
 
@@ -859,11 +859,11 @@ export class Scenario {
     if (step.send !== undefined) {
       if (step.as === undefined) return this.#notify(step.send, step.fails);
 
-      return this.#request(step.send, step.as);
+      return this.#sendRequest(step.send, step.as);
     }
 
     if (step.drop !== undefined) return this.#drop(step.drop);
-    if (step.item !== undefined) return this.#item(step.into, step.item);
+    if (step.item !== undefined) return this.#sendItem(step.into, step.item);
     if (step.end !== undefined) return this.#end(step.end);
     if (step.check !== undefined) {
       for (let check = 0; check < step.check; check++) vi.advanceTimersByTime(DEFAULT_HEALTH_CHECK.interval);
@@ -896,7 +896,7 @@ export class Scenario {
       const notification = message(value, this.#subject);
 
       if (this.#channel instanceof v2.CalculatorChannel)
-        this.#channel.send(Scenario.#progressOf2(notification as provider.Progress));
+        this.#channel.send(Scenario.#toV2Progress(notification as provider.Progress));
       else (this.#channel as client.UserChannel).send(notification as client.Log | client.Reset);
     } catch (error) {
       outcome = errorJson(error);
@@ -907,7 +907,7 @@ export class Scenario {
     }
   }
 
-  static #progressOf2(progress: provider.Progress): v2.Progress {
+  static #toV2Progress(progress: provider.Progress): v2.Progress {
     return new v2.Progress({
       phase: progress.phase as unknown as v2.Phase,
       doneShare: null,
@@ -917,7 +917,7 @@ export class Scenario {
     });
   }
 
-  #request(value: Json, name: string): void {
+  #sendRequest(value: Json, name: string): void {
     if (this.#channel instanceof asker.AskerChannel) {
       const [kind, fields] = entry(value);
 
@@ -1006,7 +1006,7 @@ export class Scenario {
     else pending.abort.abort();
   }
 
-  #item(name: string, item: Json): void {
+  #sendItem(name: string, item: Json): void {
     const pending = this.#sent.get(name);
 
     if (pending?.kind !== PendingKind.Sum) throw new Error(`\`${name}\` streams nothing`);

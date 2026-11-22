@@ -6,10 +6,10 @@ namespace Duplex.Tests.Sensor;
 
 public sealed class Position
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "Position",
-        new global::Duplex.Tag[] { new global::Duplex.Tag("kind", Kind.Plain) },
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("across", typeof(float), new global::Duplex.Tag[] { new global::Duplex.Tag("alias", "x") }, holder => ((Position)holder).Across), new global::Duplex.FieldType("down", typeof(float), new global::Duplex.Tag[] { new global::Duplex.Tag("alias", "y") }, holder => ((Position)holder).Down) },
+        new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("kind", Kind.Plain) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("across", typeof(float), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("alias", "x") }, holder => ((Position)holder).Across), new global::Typedef.Core.Tags.FieldType("down", typeof(float), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("alias", "y") }, holder => ((Position)holder).Down) },
         values => new Position((float)values[0]!, (float)values[1]!));
 
     public Position(float across, float down)
@@ -22,13 +22,13 @@ public sealed class Position
 
     public float Down { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteF32(this.Across);
         writer.WriteF32(this.Down);
     }
 
-    public static Position Read(global::Duplex.DuplexReader reader)
+    public static Position Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         float fieldAcross = reader.ReadF32();
         float fieldDown = reader.ReadF32();
@@ -38,16 +38,16 @@ public sealed class Position
 
 public abstract class Shape
 {
-    public static readonly global::Duplex.UnionType UnionType = new global::Duplex.UnionType(
+    public static readonly global::Typedef.Core.Tags.UnionType UnionType = new global::Typedef.Core.Tags.UnionType(
         "Shape",
-        new global::Duplex.Tag[] { new global::Duplex.Tag("kind", Kind.Sum) },
-        new global::Duplex.VariantType[] { new global::Duplex.VariantType("Point", typeof(Point), new global::Duplex.Tag[] { new global::Duplex.Tag("alias", "dot") }, global::System.Array.Empty<global::Duplex.FieldType>()), new global::Duplex.VariantType("Circle", typeof(Circle), global::System.Array.Empty<global::Duplex.Tag>(), new global::Duplex.FieldType[] { new global::Duplex.FieldType("value", typeof(double), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Circle)holder).Value) }), new global::Duplex.VariantType("Box", typeof(Box), global::System.Array.Empty<global::Duplex.Tag>(), new global::Duplex.FieldType[] { new global::Duplex.FieldType("width", typeof(uint), new global::Duplex.Tag[] { new global::Duplex.Tag("recipient") }, holder => ((Box)holder).Width), new global::Duplex.FieldType("height", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Box)holder).Height) }) });
+        new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("kind", Kind.Sum) },
+        new global::Typedef.Core.Tags.VariantType[] { new global::Typedef.Core.Tags.VariantType("Point", typeof(Point), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("alias", "dot") }, global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()), new global::Typedef.Core.Tags.VariantType("Circle", typeof(Circle), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Circle)holder).Value) }), new global::Typedef.Core.Tags.VariantType("Box", typeof(Box), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("width", typeof(uint), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("recipient") }, holder => ((Box)holder).Width), new global::Typedef.Core.Tags.FieldType("height", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Box)holder).Height) }) });
 
     private protected Shape() { }
 
-    public abstract void Write(global::Duplex.DuplexWriter writer);
+    public abstract void Write(global::Typecast.Binary.Write.BinaryWriter writer);
 
-    public static Shape Read(global::Duplex.DuplexReader reader)
+    public static Shape Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var index = reader.ReadU32();
         switch (index)
@@ -55,7 +55,7 @@ public abstract class Shape
             case 0: return Point.Read(reader);
             case 1: return Circle.Read(reader);
             case 2: return Box.Read(reader);
-            default: throw new global::Duplex.MalformedException($"no variant {index} of `Shape`");
+            default: throw new global::Typecast.Binary.Errors.DecodeException($"no variant {index} of `Shape`");
         }
     }
 
@@ -63,12 +63,12 @@ public abstract class Shape
     {
         public Point() { }
 
-        public override void Write(global::Duplex.DuplexWriter writer)
+        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
         {
             writer.WriteU32(0);
         }
 
-        public static new Point Read(global::Duplex.DuplexReader reader)
+        public static new Point Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             return new Point();
         }
@@ -83,13 +83,13 @@ public abstract class Shape
 
         public double Value { get; }
 
-        public override void Write(global::Duplex.DuplexWriter writer)
+        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
         {
             writer.WriteU32(1);
             writer.WriteF64(this.Value);
         }
 
-        public static new Circle Read(global::Duplex.DuplexReader reader)
+        public static new Circle Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             var value = reader.ReadF64();
             return new Circle(value);
@@ -108,14 +108,14 @@ public abstract class Shape
 
         public uint Height { get; }
 
-        public override void Write(global::Duplex.DuplexWriter writer)
+        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
         {
             writer.WriteU32(2);
             writer.WriteU32(this.Width);
             writer.WriteU32(this.Height);
         }
 
-        public static new Box Read(global::Duplex.DuplexReader reader)
+        public static new Box Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             uint fieldWidth = reader.ReadU32();
             uint fieldHeight = reader.ReadU32();
@@ -135,23 +135,23 @@ public enum Unit : uint
 /// </summary>
 public static class UnitCodec
 {
-    public static readonly global::Duplex.EnumType EnumType = new global::Duplex.EnumType(
+    public static readonly global::Typedef.Core.Tags.EnumType EnumType = new global::Typedef.Core.Tags.EnumType(
         "Unit",
-        new global::Duplex.Tag[] { new global::Duplex.Tag("kind", Kind.Plain) },
-        new global::Duplex.MemberType[] { new global::Duplex.MemberType("Celsius", 1u, new global::Duplex.Tag[] { new global::Duplex.Tag("alias", "celsius"), new global::Duplex.Tag("marker", 67) }), new global::Duplex.MemberType("Kelvin", 7u, global::System.Array.Empty<global::Duplex.Tag>()) });
+        new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("kind", Kind.Plain) },
+        new global::Typedef.Core.Tags.MemberType[] { new global::Typedef.Core.Tags.MemberType("Celsius", 1u, new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("alias", "celsius"), new global::Typedef.Core.Tags.Tag("marker", 67) }), new global::Typedef.Core.Tags.MemberType("Kelvin", 7u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()) });
 
-    public static void Write(global::Duplex.DuplexWriter writer, Unit value)
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Unit value)
     {
         writer.WriteU32((uint)value);
     }
 
-    public static Unit Read(global::Duplex.DuplexReader reader)
+    public static Unit Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var value = reader.ReadU32();
         switch (value)
         {
             case 1: case 7: return (Unit)value;
-            default: throw new global::Duplex.MalformedException($"no member {value} of `Unit`");
+            default: throw new global::Typecast.Binary.Errors.DecodeException($"no member {value} of `Unit`");
         }
     }
 }
@@ -167,23 +167,23 @@ public enum Kind : uint
 /// </summary>
 public static class KindCodec
 {
-    public static readonly global::Duplex.EnumType EnumType = new global::Duplex.EnumType(
+    public static readonly global::Typedef.Core.Tags.EnumType EnumType = new global::Typedef.Core.Tags.EnumType(
         "Kind",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.MemberType[] { new global::Duplex.MemberType("Plain", 0u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Sum", 1u, global::System.Array.Empty<global::Duplex.Tag>()) });
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.MemberType[] { new global::Typedef.Core.Tags.MemberType("Plain", 0u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Sum", 1u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()) });
 
-    public static void Write(global::Duplex.DuplexWriter writer, Kind value)
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Kind value)
     {
         writer.WriteU32((uint)value);
     }
 
-    public static Kind Read(global::Duplex.DuplexReader reader)
+    public static Kind Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var value = reader.ReadU32();
         switch (value)
         {
             case 0: case 1: return (Kind)value;
-            default: throw new global::Duplex.MalformedException($"no member {value} of `Kind`");
+            default: throw new global::Typecast.Binary.Errors.DecodeException($"no member {value} of `Kind`");
         }
     }
 }
@@ -202,8 +202,8 @@ public sealed class Reading : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("origin", "probe"), new global::Duplex.Tag("number", 34u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("value", typeof(double), new global::Duplex.Tag[] { new global::Duplex.Tag("alias", "value"), new global::Duplex.Tag("alias", "measurement"), new global::Duplex.Tag("weight", 0.5) }, holder => ((Reading)holder).Value), new global::Duplex.FieldType("station", typeof(uint), new global::Duplex.Tag[] { new global::Duplex.Tag("recipient"), new global::Duplex.Tag("offset", -3L) }, holder => ((Reading)holder).Station), new global::Duplex.FieldType("labels", typeof(global::System.Collections.Generic.IReadOnlyList<string>), new global::Duplex.Tag[] { new global::Duplex.Tag("sorted", true) }, holder => ((Reading)holder).Labels), new global::Duplex.FieldType("position", typeof(Position), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Reading)holder).Position), new global::Duplex.FieldType("shape", typeof(Shape), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Reading)holder).Shape), new global::Duplex.FieldType("unit", typeof(Unit), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Reading)holder).Unit), new global::Duplex.FieldType("note", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Reading)holder).Note) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("origin", "probe"), new global::Typedef.Core.Tags.Tag("number", 34u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(double), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("alias", "value"), new global::Typedef.Core.Tags.Tag("alias", "measurement"), new global::Typedef.Core.Tags.Tag("weight", 0.5) }, holder => ((Reading)holder).Value), new global::Typedef.Core.Tags.FieldType("station", typeof(uint), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("recipient"), new global::Typedef.Core.Tags.Tag("offset", -3L) }, holder => ((Reading)holder).Station), new global::Typedef.Core.Tags.FieldType("labels", typeof(global::System.Collections.Generic.IReadOnlyList<string>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("sorted", true) }, holder => ((Reading)holder).Labels), new global::Typedef.Core.Tags.FieldType("position", typeof(Position), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Reading)holder).Position), new global::Typedef.Core.Tags.FieldType("shape", typeof(Shape), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Reading)holder).Shape), new global::Typedef.Core.Tags.FieldType("unit", typeof(Unit), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Reading)holder).Unit), new global::Typedef.Core.Tags.FieldType("note", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Reading)holder).Note) },
         create: values => new Reading((double)values[0]!, (uint)values[1]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[2]!, (Position)values[3]!, (Shape)values[4]!, (Unit)values[5]!, (string?)values[6]));
 
     public Reading(double value, uint station, global::System.Collections.Generic.IReadOnlyList<string> labels, Position position, Shape shape, Unit unit, string? note = default)
@@ -233,7 +233,7 @@ public sealed class Reading : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.Note != null ? 1 : 0)));
         writer.WriteF64(this.Value);
@@ -253,7 +253,7 @@ public sealed class Reading : global::Duplex.Message
         }
     }
 
-    public static Reading Read(global::Duplex.DuplexReader reader)
+    public static Reading Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         double fieldValue = reader.ReadF64();
@@ -289,8 +289,8 @@ public sealed class Silence : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: global::System.Array.Empty<global::Duplex.FieldType>(),
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>(),
         create: values => new Silence());
 
     public Silence()
@@ -299,11 +299,11 @@ public sealed class Silence : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
     }
 
-    public static Silence Read(global::Duplex.DuplexReader reader)
+    public static Silence Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         return new Silence();
     }
@@ -320,8 +320,8 @@ public sealed class Calibrate : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("number", 1000u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("probe", typeof(uint), new global::Duplex.Tag[] { new global::Duplex.Tag("recipient") }, holder => ((Calibrate)holder).Probe) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("number", 1000u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("probe", typeof(uint), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("recipient") }, holder => ((Calibrate)holder).Probe) },
         create: values => new Calibrate((uint)values[0]!));
 
     public Calibrate(uint probe)
@@ -333,12 +333,12 @@ public sealed class Calibrate : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteU32(this.Probe);
     }
 
-    public static Calibrate Read(global::Duplex.DuplexReader reader)
+    public static Calibrate Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         uint fieldProbe = reader.ReadU32();
         return new Calibrate(fieldProbe);
@@ -359,7 +359,7 @@ public static class Sensor
         messages: new[] { new[] { Calibrate.MessageType }, new[] { Reading.MessageType, Silence.MessageType } },
         security: null,
         flavours: global::System.Array.Empty<global::Duplex.Flavour>(),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("origin", "lab") });
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("origin", "lab") });
 }
 
 /// <summary>

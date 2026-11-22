@@ -39,6 +39,7 @@ base64.workspace = true
 greybel-test-support = { workspace = true, features = ["programs"] }
 serde_json.workspace = true
 tokio = { workspace = true, features = ["rt", "io-util", "macros"] }
+typedef-schema.workspace = true
 
 [[test]]
 name = "main"

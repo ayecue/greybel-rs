@@ -99,8 +99,8 @@ describe('the egress of a transport', () => {
     const egress = new Egress();
 
     for (let key = 1; key <= 3; key++) {
-      write(egress, ROUTE, Uint8Array.of(key), undefined, Bundle.key(key));
-      write(egress, OTHER, Uint8Array.of(10 + key), undefined, Bundle.key(key));
+      write(egress, ROUTE, Uint8Array.of(key), undefined, Bundle.createKeyed(key));
+      write(egress, OTHER, Uint8Array.of(10 + key), undefined, Bundle.createKeyed(key));
     }
 
     const sent: Uint8Array[] = [];
@@ -118,7 +118,7 @@ describe('the egress of a transport', () => {
     const egress = new Egress();
 
     write(egress, ROUTE, Uint8Array.of(1));
-    write(egress, ROUTE, Uint8Array.of(2), undefined, Bundle.key(1));
+    write(egress, ROUTE, Uint8Array.of(2), undefined, Bundle.createKeyed(1));
     write(egress, ROUTE, Uint8Array.of(3));
 
     const first: Uint8Array[] = [];

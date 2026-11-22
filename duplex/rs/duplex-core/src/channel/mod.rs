@@ -14,6 +14,7 @@ mod sender;
 mod state;
 mod timeouts;
 
+use std::marker::PhantomData;
 use std::rc::Rc;
 
 pub use close::CloseFuture;
@@ -34,30 +35,38 @@ pub use options::{
 };
 pub use router::{NextMessage, NextNotification};
 use state::ChannelState;
+use typecast_binary::Binary;
+use typecast_core::{Codec, Encode};
 
-use crate::binary::{BinaryEncode, ValidatedDecode};
+use crate::codec::{
+    HandshakeCodec, InboundMessage, InboundNotification, OutboundMessage, PayloadCodec,
+    ProtocolCodec,
+};
 use crate::connection_id::ConnectionId;
 use crate::definition::{ErrorCode, Version};
 use crate::driver::Driver;
 use crate::error::Error;
-use crate::migration::Migration;
+use crate::migration::{CodecMigration, Migration};
 use crate::protocol::{Exchange, Message, NotificationMessage, Peer, Protocol};
 use crate::transport::Transport;
 
 type ResponderOf<M> = <<M as Message>::Exchange as Exchange>::Responder;
 type HandleOf<M> = <<M as Message>::Exchange as Exchange>::Handle;
 
-/// Protocol `P` channel for one peer using driver `D` transport.
+/// Protocol `P` channel for one peer using driver `D` transport, whose payloads are in codec `C`.
 ///
 /// Clones share one channel. Dropping the last clone closes it.
-pub struct Channel<P: Peer, D: Driver>(Rc<Attachment<P, D>>);
+pub struct Channel<P: Peer, D: Driver, C: Codec = Binary>(
+    Rc<Attachment<P, D>>,
+    PhantomData<fn() -> C>,
+);
 
 struct Attachment<P: Peer, D: Driver> {
     transport: Transport<D>,
     channel: Rc<ChannelState<P, D>>,
 }
 
-impl<P: Peer, D: Driver> Channel<P, D> {
+impl<P: Peer, D: Driver, C: Codec> Channel<P, D, C> {
     /// Attaches a `P` channel to `transport` and schedules client connection opening.
     ///
     /// # Panics
@@ -67,8 +76,12 @@ impl<P: Peer, D: Driver> Channel<P, D> {
     pub fn new(transport: &Transport<D>, options: ChannelOptions) -> Self
     where
         P: Peer<OpenPayload = ()>,
+        P::Protocol: ProtocolCodec<C>,
+        (): Encode<C>,
     {
-        Self::init(transport, options, Vec::new())
+        let open_payload = C::encode_to_bytes(&()).expect("the unit value encodes");
+
+        Self::initialize(transport, options, open_payload)
     }
 
     /// Calls [`Channel::new`] with `open_value` as the protocol `Open` payload.
@@ -84,13 +97,20 @@ impl<P: Peer, D: Driver> Channel<P, D> {
         transport: &Transport<D>,
         options: ChannelOptions,
         open_value: &P::OpenPayload,
-    ) -> Result<Self, Error> {
-        let open_payload = open_value.to_bytes()?;
+    ) -> Result<Self, Error>
+    where
+        P::OpenPayload: Encode<C>,
+        P::Protocol: ProtocolCodec<C>,
+    {
+        let open_payload = C::encode_to_bytes(open_value)?;
 
-        Ok(Self::init(transport, options, open_payload))
+        Ok(Self::initialize(transport, options, open_payload))
     }
 
-    fn init(transport: &Transport<D>, options: ChannelOptions, open_payload: Vec<u8>) -> Self {
+    fn initialize(transport: &Transport<D>, options: ChannelOptions, open_payload: Vec<u8>) -> Self
+    where
+        P::Protocol: ProtocolCodec<C>,
+    {
         const {
             assert!(
                 D::CAPABILITIES.supports(P::ROLE, <P::Protocol as Protocol>::REQUIRES),
@@ -98,12 +118,20 @@ impl<P: Peer, D: Driver> Channel<P, D> {
             );
         }
 
-        let channel = ChannelState::attach(transport.state(), options, open_payload);
+        let channel = ChannelState::attach(
+            transport.state(),
+            options,
+            open_payload,
+            HandshakeCodec::of::<C>(),
+        );
 
-        Self(Rc::new(Attachment {
-            transport: transport.clone(),
-            channel,
-        }))
+        Self(
+            Rc::new(Attachment {
+                transport: transport.clone(),
+                channel,
+            }),
+            PhantomData,
+        )
     }
 
     /// Returns the attached transport.
@@ -135,8 +163,10 @@ impl<P: Peer, D: Driver> Channel<P, D> {
     }
 
     /// Registers an `include_migration!` migration for providers serving older major versions.
-    pub fn migrate(&self, migration: impl Migration) {
-        self.0.channel.migrate(Rc::new(migration));
+    pub fn migrate(&self, migration: impl Migration<C>) {
+        self.0
+            .channel
+            .migrate(Rc::new(CodecMigration::new(migration)));
     }
 
     /// Sets the provider handler for accepting or denying client open requests.
@@ -213,8 +243,11 @@ impl<P: Peer, D: Driver> Channel<P, D> {
     /// Returns `Invalid` if the message violates a declared requirement, `Encode` if encoding fails, `Unavailable` if
     /// the negotiated version lacks the message, `Rejection` with `Overload` if too many messages are pending, and
     /// `ChannelEnd` if the channel has closed.
-    pub fn send<M: Message<Sender = P>>(&self, message: &M) -> Result<HandleOf<M>, Error> {
-        self.0.channel.send(message, SendOptions::default())
+    pub fn send<M: OutboundMessage<C> + Message<Sender = P>>(
+        &self,
+        message: &M,
+    ) -> Result<HandleOf<M>, Error> {
+        self.0.channel.send::<C, M>(message, SendOptions::default())
     }
 
     /// Calls [`Channel::send`] with per-message `options`.
@@ -222,28 +255,28 @@ impl<P: Peer, D: Driver> Channel<P, D> {
     /// # Errors
     ///
     /// Returns the same errors as [`Channel::send`].
-    pub fn send_with<M: Message<Sender = P>>(
+    pub fn send_with<M: OutboundMessage<C> + Message<Sender = P>>(
         &self,
         message: &M,
         options: SendOptions,
     ) -> Result<HandleOf<M>, Error> {
-        self.0.channel.send(message, options)
+        self.0.channel.send::<C, M>(message, options)
     }
 
     /// Appends `handler` to the notification `N` handler chain.
     /// Use `into_owned` to convert borrowed notification values to owned values.
     pub fn on<N>(&self, handler: impl for<'a> Fn(N::Ref<'a>, NextNotification<N>) + 'static)
     where
-        N: NotificationMessage<Sender = P::Remote> + 'static,
+        N: InboundNotification<C> + NotificationMessage<Sender = P::Remote> + 'static,
     {
-        self.0.channel.handlers.on(handler);
+        self.0.channel.handlers.on::<C, N>(handler);
     }
 
     /// Registers `handler` for messages `M`; the handler uses the supplied responder. Notifications have no responder
     /// and must use [`Channel::on`]. Registering a notification here causes a compile-time error.
     pub fn handle<M>(&self, handler: impl Fn(M, ResponderOf<M>, NextMessage<M>) + 'static)
     where
-        M: Message<Sender = P::Remote> + ValidatedDecode + 'static,
+        M: InboundMessage<C> + Message<Sender = P::Remote> + 'static,
     {
         const {
             assert!(
@@ -252,13 +285,13 @@ impl<P: Peer, D: Driver> Channel<P, D> {
             );
         }
 
-        self.0.channel.handlers.handle(handler);
+        self.0.channel.handlers.handle::<C, M>(handler);
     }
 }
 
-impl<P: Peer, D: Driver> Clone for Channel<P, D> {
+impl<P: Peer, D: Driver, C: Codec> Clone for Channel<P, D, C> {
     fn clone(&self) -> Self {
-        Self(Rc::clone(&self.0))
+        Self(Rc::clone(&self.0), PhantomData)
     }
 }
 

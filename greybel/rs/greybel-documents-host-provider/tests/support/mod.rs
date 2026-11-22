@@ -32,7 +32,7 @@ pub fn connected(files: &[(&str, &str)]) -> Connected {
 
 /// Creates a connected provider using `extensions` for import resolution and `file:///work` as its root.
 pub fn connected_resolving(files: &[(&str, &str)], extensions: &[&str]) -> Connected {
-    let (editor, provider, queue) = Memory::connected_pair::<Editor>();
+    let (editor, provider, queue) = Memory::create_connected_pair::<Editor>();
     let files = FileEditor::serve(&editor, files);
     let provider = HostProvider::new(provider, PathResolution::new(extensions.iter().copied()))
         .with_folders([uri("file:///work")]);
@@ -53,7 +53,7 @@ pub fn connected_with_extensions() -> Connected {
 /// Creates a provider whose editor drops every `ReadFile` responder to simulate request failure.
 pub fn connected_to_a_failing_editor()
 -> (HostProvider<Memory>, MemoryQueue, Channel<Editor, Memory>) {
-    let (editor, provider, queue) = Memory::connected_pair::<Editor>();
+    let (editor, provider, queue) = Memory::create_connected_pair::<Editor>();
 
     editor.handle(|_: ReadFile, response, _next| drop(response));
 

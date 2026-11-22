@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/TypecastBinary.csproj" />
+  <Project Path="tests/TypecastBinary.Tests.csproj" />
+</Solution>

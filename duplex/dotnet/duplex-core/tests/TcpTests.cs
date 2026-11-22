@@ -4,6 +4,7 @@ using System.Net.Sockets;
 using Duplex.Tests.Calculator;
 using Duplex.Tests.Support;
 using static Duplex.Tests.Support.TcpSetup;
+using BinaryWriter = Typecast.Binary.Write.BinaryWriter;
 
 namespace Duplex.Tests;
 
@@ -66,7 +67,7 @@ public class TcpTests
                 connection,
                 (writer, encoder) =>
                 {
-                    var body = new DuplexWriter();
+                    var body = new BinaryWriter();
                     new Log("over tcp").Write(body);
                     encoder.WriteEncodedMessage(Log.MessageType.Id, null, body.ToArray());
                 }

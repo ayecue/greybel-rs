@@ -1,6 +1,6 @@
-use duplex_core::Bytes;
 use greyhack_message_hook_client::protocol::greyhack::{PrintSentClientRpc, SendFileSizeClientRpc};
 use greyhack_message_hook_client::protocol::{GreybelNotification, Payload, WindowPidKind};
+use typedef_core::Bytes;
 
 #[test]
 fn should_decode_the_pids_of_a_payload() {

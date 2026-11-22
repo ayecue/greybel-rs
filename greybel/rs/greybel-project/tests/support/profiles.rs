@@ -1,7 +1,7 @@
 //! A `greybel.json` with profiles, read as it is at `/work/greybel.json`.
 
 use greybel_documents::Uri;
-use greybel_project::Project;
+use greybel_project::{OpenOptions, Project};
 
 /// Base settings and three profiles: `release`, `ingame` extending it, and `debug`.
 pub const PROFILES: &str = r#"{
@@ -17,5 +17,16 @@ pub const PROFILES: &str = r#"{
 }"#;
 
 pub fn project(text: &str) -> Result<Project, String> {
-    Project::read(&Uri::file("/work/greybel.json"), text).map_err(|error| error.to_string())
+    project_with_profile(text, None)
+}
+
+/// The project of `/work/main.src` whose `greybel.json` is `text`, opened with `profile`.
+pub fn project_with_profile(text: &str, profile: Option<&str>) -> Result<Project, String> {
+    let options = OpenOptions {
+        folder: &Uri::file("/work"),
+        profile,
+        read: |uri: &Uri| (uri.fs_path() == "/work/greybel.json").then(|| text.to_owned()),
+    };
+
+    Project::open(&Uri::file("/work/main.src"), options).map_err(|error| error.to_string())
 }

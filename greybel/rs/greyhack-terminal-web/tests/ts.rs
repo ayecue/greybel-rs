@@ -10,7 +10,7 @@ use crate::support::ts::terminal_web;
 fn should_generate_the_protocol() {
     terminal_web().assert_up_to_date(
         "src/protocol.generated.ts",
-        Module::protocol(major("terminal", 1)),
+        Module::generate_protocol(major("terminal", 1)),
     );
 }
 
@@ -18,6 +18,6 @@ fn should_generate_the_protocol() {
 fn should_generate_the_page() {
     terminal_web().assert_up_to_date(
         "src/page.generated.ts",
-        Module::role(major("terminal", 1), Role::Client).with_protocol(PROTOCOL),
+        Module::generate_role(major("terminal", 1), Role::Client).with_protocol(PROTOCOL),
     );
 }

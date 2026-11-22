@@ -145,7 +145,7 @@ impl DaemonClient {
     ) -> Result<Self, ConnectFailure> {
         let port = access.port;
         let transport =
-            StreamDriver::tcp(stream).map_err(|_| ConnectFailure::NotDaemon { port })?;
+            StreamDriver::from_tcp(stream).map_err(|_| ConnectFailure::NotDaemon { port })?;
         let channel = Channel::<Client, _>::open(
             &transport,
             ChannelOptions::default(),

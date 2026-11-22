@@ -1,4 +1,4 @@
-import type { BinaryReader } from '../../binary/reader.js';
+import type { BinaryReader } from 'typecast-binary';
 import { ErrorCode, type Violation } from '../../definition.generated.js';
 import { ChannelError, ChannelErrorKind } from '../../errors.js';
 import type { Session } from '../../migration/session.js';
@@ -19,11 +19,11 @@ import {
 } from '../streams/index.js';
 
 export interface IncomingHost {
-  sessionOf(connection: number): Session | undefined;
+  findSession(connection: number): Session | undefined;
   readonly streamWindow: number;
   readonly validatesInput: boolean;
   readonly validatesOutput: boolean;
-  now(): number;
+  getTime(): number;
   scheduleDeadline(at: number): void;
   route(typeId: number, message: AnyMessage, context: RouteContext): unknown;
   writeResponseSegment(
@@ -78,7 +78,7 @@ class ReadyState implements IncomingState {
 
   end(flow: IncomingFlow, reason: ErrorCode): void {
     flow.enter(COMPLETE_STATE);
-    flow.abort(ChannelError.channelEnd(reason));
+    flow.abort(ChannelError.createChannelEnd(reason));
   }
 
   onReturn(): void {}
@@ -104,7 +104,7 @@ class BusyState implements IncomingState {
 
   end(flow: IncomingFlow, reason: ErrorCode): void {
     flow.enter(COMPLETE_STATE);
-    flow.abort(ChannelError.channelEnd(reason));
+    flow.abort(ChannelError.createChannelEnd(reason));
   }
 
   onReturn(flow: IncomingFlow, segment: MessageSegment, value: unknown): void {
@@ -196,7 +196,7 @@ export class IncomingFlow implements ItemSource, ItemSink, Work {
     this.#body = body;
     this.#timeout = timeout;
     if (timeout !== undefined) {
-      this.deadline = host.now() + timeout;
+      this.deadline = host.getTime() + timeout;
       host.scheduleDeadline(this.deadline);
     }
 
@@ -234,7 +234,7 @@ export class IncomingFlow implements ItemSource, ItemSink, Work {
 
     this.#body = undefined;
 
-    const session = this.#host.sessionOf(this.connection);
+    const session = this.#host.findSession(this.connection);
 
     if (session === undefined) return;
 
@@ -281,7 +281,7 @@ export class IncomingFlow implements ItemSource, ItemSink, Work {
 
   #route(message: AnyMessage): void {
     if (this.#receiveWindow !== undefined) {
-      const count = this.#receiveWindow.initialGrant();
+      const count = this.#receiveWindow.getInitialGrant();
 
       if (count > 0) this.#host.writeMessageCredit(this.connection, this.exchangeId, count);
     }
@@ -342,7 +342,7 @@ export class IncomingFlow implements ItemSource, ItemSink, Work {
 
   refreshDeadline(): void {
     if (this.#timeout === undefined) return;
-    this.deadline = this.#host.now() + this.#timeout;
+    this.deadline = this.#host.getTime() + this.#timeout;
   }
 
   onDeadline(now: number): void {
@@ -385,7 +385,7 @@ export class IncomingFlow implements ItemSource, ItemSink, Work {
 
   rejectAndCancel(code: ErrorCode, violation?: Violation): void {
     this.enter(CANCELLATION_STATE);
-    this.abort(violation === undefined ? ChannelError.reject(code) : ChannelError.invalid(violation));
+    this.abort(violation === undefined ? ChannelError.reject(code) : ChannelError.createInvalid(violation));
     this.finish();
     this.reject(code, violation);
   }

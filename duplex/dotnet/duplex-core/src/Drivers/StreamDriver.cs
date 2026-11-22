@@ -8,85 +8,6 @@ using System.Threading;
 
 namespace Duplex;
 
-public sealed class BatchStream
-{
-    public const int MaxBatchBytes = 64 * 1024 * 1024;
-    private const int MaxLengthBytes = 4;
-
-    private byte[] buffer = new byte[64 * 1024];
-    private int start;
-    private int end;
-
-    public static byte[] EncodeLengthPrefix(int length)
-    {
-        var writer = new DuplexWriter(8);
-        writer.WriteLength(length);
-        return writer.ToArray();
-    }
-
-    public void Process(byte[] bytes, int count, Action<byte[]> receive)
-    {
-        if (end + count > buffer.Length)
-        {
-            var unread = end - start;
-            var size = Math.Max(buffer.Length, unread + count);
-            var larger =
-                size > buffer.Length ? new byte[Math.Max(size, buffer.Length * 2)] : buffer;
-            Array.Copy(buffer, start, larger, 0, unread);
-            buffer = larger;
-            start = 0;
-            end = unread;
-        }
-        Array.Copy(bytes, 0, buffer, end, count);
-        end += count;
-        for (; ; )
-        {
-            var length = 0;
-            var index = start;
-            var hasLength = false;
-            while (index < end && index - start < MaxLengthBytes)
-            {
-                var current = buffer[index];
-                length |= (current & 0x7f) << (7 * (index - start));
-                index++;
-                if ((current & 0x80) == 0)
-                {
-                    hasLength = true;
-                    break;
-                }
-            }
-            if (!hasLength)
-            {
-                if (index - start >= MaxLengthBytes)
-                {
-                    throw new MalformedException(
-                        $"a batch's length takes more than {MaxLengthBytes} bytes"
-                    );
-                }
-                break;
-            }
-            if (length > MaxBatchBytes)
-            {
-                throw new MalformedException(
-                    $"a batch of {length} bytes is longer than {MaxBatchBytes}"
-                );
-            }
-            if (index + length > end)
-            {
-                break;
-            }
-            var batch = new byte[length];
-            Array.Copy(buffer, index, batch, 0, length);
-            start = index + length;
-            receive(batch);
-        }
-        if (start == end)
-        {
-            start = end = 0;
-        }
-    }
-}
-
 public sealed class StreamDriver : IDriver, IDisposable
 {
     private readonly Stream stream;
@@ -126,8 +47,10 @@ public sealed class StreamDriver : IDriver, IDisposable
         }
         try
         {
-            var prefix = BatchStream.EncodeLengthPrefix(batch.Length);
-            stream.Write(prefix, 0, prefix.Length);
+            var header = Typecast.Binary.Envelope.LengthEnvelope.Instance.CreateHeader(
+                batch.Length
+            );
+            stream.Write(header, 0, header.Length);
             stream.Write(batch, 0, batch.Length);
             stream.Flush();
         }
@@ -149,7 +72,9 @@ public sealed class StreamDriver : IDriver, IDisposable
 
     private void Read()
     {
-        var batches = new BatchStream();
+        var batches = new Typecast.Stream.Read.RecordStream(
+            Typecast.Binary.Envelope.LengthEnvelope.Instance
+        );
         var bytes = new byte[64 * 1024];
         try
         {
@@ -166,7 +91,7 @@ public sealed class StreamDriver : IDriver, IDisposable
         catch (Exception error)
             when (error is IOException
                 || error is ObjectDisposedException
-                || error is MalformedException
+                || error is Typecast.Core.Envelope.StreamException
             ) { }
         End();
     }

@@ -22,6 +22,11 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "duplex-core": "workspace:*"
+    "duplex-core": "workspace:*",
+    "typecast-binary": "^0.1.0",
+    "typecast-stream": "^0.1.0"
+  },
+  "devDependencies": {
+    "typedef-core": "^0.1.0"
   }
 }

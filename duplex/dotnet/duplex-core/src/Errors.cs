@@ -1,5 +1,8 @@
 #nullable enable
 using System;
+using System.Linq;
+using Typecast.Binary.Errors;
+using Typedef.Core.Validation;
 
 namespace Duplex;
 
@@ -43,6 +46,29 @@ public sealed class ChannelException : Exception
             $"a field breaks its requirement {violation.Requirement}"
         );
 
+    /// <summary>
+    /// The <see cref="ChannelException"/> of a value's validation or encoding error; any other error unchanged.
+    /// </summary>
+    public static Exception From(Exception error) =>
+        error switch
+        {
+            ValidationException validation => CreateInvalid(
+                new Violation(validation.Path.ToArray(), ToRequirement(validation.Requirement))
+            ),
+            EncodeException { Failure: EncodeFailure.Unavailable } => CreateUnavailable(),
+            _ => error,
+        };
+
+    private static Requirement ToRequirement(Typedef.Core.Validation.Requirement requirement) =>
+        requirement switch
+        {
+            Typedef.Core.Validation.Requirement.MinLength => Requirement.MinLength,
+            Typedef.Core.Validation.Requirement.MaxLength => Requirement.MaxLength,
+            Typedef.Core.Validation.Requirement.Minimum => Requirement.Minimum,
+            Typedef.Core.Validation.Requirement.Maximum => Requirement.Maximum,
+            _ => Requirement.Pattern,
+        };
+
     public static ChannelException CreateChannelEnd(ErrorCode reason) =>
         new ChannelException(
             ChannelExceptionKind.ChannelEnd,
@@ -59,10 +85,4 @@ public enum ChannelExceptionKind
     Unavailable,
 
     ChannelEnd,
-}
-
-public sealed class MalformedException : Exception
-{
-    public MalformedException(string message)
-        : base(message) { }
 }

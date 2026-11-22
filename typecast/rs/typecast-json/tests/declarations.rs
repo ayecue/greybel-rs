@@ -1,0 +1,275 @@
+use typecast_core::Decode;
+use typecast_json::{DecodeFailure, Error, JsonReader, Location};
+use typedef_core::{Requirement, ValidationError};
+
+use crate::support::declarations::{
+    Change, Feature, GameProgram, LineLimits, Output, Profile, ScheduledProgram, Settings,
+    SettingsOverlay, Tool,
+};
+use crate::support::values::{decode, decode_with_validation, settings, text};
+
+#[test]
+fn should_read_a_struct_back_as_it_was_written() {
+    for value in [Settings::default(), settings()] {
+        assert_eq!(decode::<Settings>(&text(&value)), Ok(value));
+    }
+}
+
+#[test]
+fn should_write_fields_in_camel_case_and_nullable_values_as_null() {
+    assert_eq!(
+        text(&LineLimits::default()),
+        r#"{"textPerLine":256,"tagsPerLine":null}"#
+    );
+}
+
+#[test]
+fn should_omit_absent_optional_fields_and_write_members_and_records_by_name() {
+    let json = text(&settings());
+
+    assert!(json.contains(r#""level":"Warning""#), "{json}");
+    assert!(
+        json.contains(r#""levels":{"Info":"Hang","Error":"Kill"}"#),
+        "{json}"
+    );
+    assert!(!text(&Settings::default()).contains("\"level\""));
+}
+
+#[test]
+fn should_read_the_defaults_of_an_absent_struct_field() {
+    assert_eq!(
+        decode::<Tool>("{}"),
+        Ok(Tool {
+            settings: Settings::default()
+        })
+    );
+}
+
+#[test]
+fn should_read_the_defaults_of_absent_fields() {
+    assert_eq!(decode::<Settings>("{}"), Ok(Settings::default()));
+}
+
+#[test]
+fn should_read_fields_in_any_order_and_skip_unknown_ones() {
+    assert_eq!(
+        decode::<LineLimits>(
+            r#"{ "unknown": [1, {"a": null}], "tagsPerLine": 4, "textPerLine": 9 }"#
+        ),
+        Ok(LineLimits {
+            text_per_line: 9,
+            tags_per_line: Some(4),
+        })
+    );
+}
+
+#[test]
+fn should_write_the_fields_of_extended_structs_into_one_object() {
+    let program = ScheduledProgram {
+        name: "backup".to_owned(),
+        params: vec!["-q".to_owned()],
+        user: "guest".to_owned(),
+        delay: 30,
+    };
+
+    assert_eq!(
+        text(&program),
+        r#"{"name":"backup","params":["-q"],"user":"guest","delay":30}"#
+    );
+    assert_eq!(decode::<ScheduledProgram>(&text(&program)), Ok(program));
+}
+
+#[test]
+fn should_reject_unknown_fields_of_structs_and_variants_when_the_reader_rejects_them() {
+    let program = |text: &'static str| {
+        let mut reader = JsonReader::new(text.as_bytes()).with_unknown_field_rejection(true);
+
+        ScheduledProgram::decode(&mut reader)
+            .unwrap_err()
+            .to_string()
+    };
+    let output = |text: &'static str| {
+        let mut reader = JsonReader::new(text.as_bytes()).with_unknown_field_rejection(true);
+
+        Output::decode(&mut reader).unwrap_err().to_string()
+    };
+
+    assert_eq!(
+        program(r#"{"name":"a","delay":1,"usr":"b"}"#),
+        "`usr` at line 1, column 23: `usr` isn't a field of `ScheduledProgram`"
+    );
+    assert_eq!(
+        output(r#"{"File":{"path":"/a","apend":true}}"#),
+        "`File.apend` at line 1, column 22: `apend` isn't a field of `Output.File`"
+    );
+    assert_eq!(
+        output(r#"{"Nothing":{"x":1}}"#),
+        "`Nothing.x` at line 1, column 13: `x` isn't a field of `Output.Nothing`"
+    );
+}
+
+#[test]
+fn should_skip_unknown_fields_by_default() {
+    let mut reader = JsonReader::new(br#"{"name":"a","delay":1,"usr":"b"}"#);
+
+    assert!(ScheduledProgram::decode(&mut reader).is_ok());
+}
+
+#[test]
+fn should_write_kebab_case_members_variants_and_record_keys() {
+    let changes = [
+        (Change::SetName("a".to_owned()), r#"{"set-name":"a"}"#),
+        (Change::ResetAll, r#"{"reset-all":{}}"#),
+    ];
+
+    assert_eq!(text(&Feature::MapShorthand), r#""map-shorthand""#);
+    assert_eq!(
+        decode::<Feature>(r#""map-shorthand""#),
+        Ok(Feature::MapShorthand)
+    );
+    assert!(decode::<Feature>(r#""MapShorthand""#).is_err());
+    assert!(text(&Settings::default()).contains(r#""features":{"number-literals":false}"#));
+    for (change, expected) in changes {
+        assert_eq!(text(&change), expected);
+        assert_eq!(decode::<Change>(expected), Ok(change));
+    }
+}
+
+#[test]
+fn should_write_a_union_as_an_object_with_its_variant() {
+    let outputs = [
+        (Output::Text("hi".to_owned()), r#"{"Text":"hi"}"#),
+        (
+            Output::File {
+                path: "/log".to_owned(),
+                append: true,
+            },
+            r#"{"File":{"path":"/log","append":true}}"#,
+        ),
+        (Output::Nothing, r#"{"Nothing":{}}"#),
+    ];
+
+    for (output, expected) in outputs {
+        assert_eq!(text(&output), expected);
+        assert_eq!(decode::<Output>(expected), Ok(output));
+    }
+}
+
+#[test]
+fn should_read_overlays_with_absent_and_null_fields() {
+    let profile =
+        decode::<Profile>(r#"{"settings":{"maxChars":100,"lineLimits":null},"program":null}"#);
+
+    assert_eq!(
+        profile,
+        Ok(Profile {
+            extends: None,
+            settings: Some(SettingsOverlay {
+                max_chars: Some(100),
+                line_limits: Some(None),
+                ..SettingsOverlay::default()
+            }),
+            program: None,
+        })
+    );
+}
+
+#[test]
+fn should_report_a_missing_required_field_at_its_object() {
+    assert_eq!(
+        decode::<GameProgram>("{\n  \"user\": \"root\"\n}"),
+        Err(Error::Decode {
+            failure: DecodeFailure::MissingField("name"),
+            location: Location {
+                path: String::new(),
+                line: 1,
+                column: 1,
+            },
+        })
+    );
+}
+
+#[test]
+fn should_report_the_path_line_and_column_of_a_value_of_another_type() {
+    let error = decode::<Settings>("{\n  \"lineLimits\": {\n    \"textPerLine\": \"many\"\n  }\n}")
+        .unwrap_err();
+
+    assert_eq!(
+        error.to_string(),
+        "`lineLimits.textPerLine` at line 3, column 20: expected a number, not a string"
+    );
+}
+
+#[test]
+fn should_report_where_a_value_violates_its_requirement() {
+    assert_eq!(
+        decode_with_validation::<Settings>(r#"{"aliases":{"ls":[],"":["x"]}}"#),
+        Err(Error::Invalid {
+            error: ValidationError::new(Requirement::MinLength),
+            location: Some(Location {
+                path: r#"aliases[""]"#.to_owned(),
+                line: 1,
+                column: 21,
+            }),
+            description: "fewer bytes, items or entries than the 1 required".to_owned(),
+        })
+    );
+    assert_eq!(
+        decode_with_validation::<Settings>(r#"{"maxChars": 0}"#)
+            .unwrap_err()
+            .to_string(),
+        "`maxChars` at line 1, column 14: below the minimum of 1"
+    );
+}
+
+#[test]
+fn should_reject_an_unknown_variant_or_member() {
+    assert_eq!(
+        decode::<Output>(r#"{"Pipe":{}}"#).unwrap_err().to_string(),
+        "`Pipe` at line 1, column 9: `Pipe` isn't a variant of `Output`"
+    );
+    assert_eq!(
+        decode::<Output>(r#"{"Text":"a","Nothing":{}}"#)
+            .unwrap_err()
+            .to_string(),
+        "line 1, column 1: a union value is an object with exactly one entry, named after its variant"
+    );
+    assert_eq!(
+        decode::<Settings>(r#"{"level":"Loud"}"#)
+            .unwrap_err()
+            .to_string(),
+        "`level` at line 1, column 10: `Loud` isn't a member of `Level`"
+    );
+}
+
+#[test]
+fn should_reject_a_key_that_appears_twice() {
+    assert_eq!(
+        decode::<Settings>(r#"{"name":"a","name":"b"}"#)
+            .unwrap_err()
+            .to_string(),
+        "`name` at line 1, column 13: the key `name` appears more than once"
+    );
+    assert_eq!(
+        decode::<Settings>(r#"{"levels":{"Info":"Hang","Info":"Kill"}}"#)
+            .unwrap_err()
+            .to_string(),
+        "`levels.Info` at line 1, column 26: the key `Info` appears more than once"
+    );
+    assert_eq!(
+        decode::<LineLimits>(r#"{"other":1,"other":2}"#)
+            .unwrap_err()
+            .to_string(),
+        "`other` at line 1, column 12: the key `other` appears more than once"
+    );
+}
+
+#[test]
+fn should_report_a_syntax_error_before_the_values_before_it() {
+    assert_eq!(
+        decode::<Settings>(r#"{"maxChars":"many",}"#)
+            .unwrap_err()
+            .to_string(),
+        "line 1, column 20: expected a key"
+    );
+}

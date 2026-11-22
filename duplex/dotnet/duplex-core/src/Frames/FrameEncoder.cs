@@ -1,12 +1,16 @@
 #nullable enable
+using System;
+using Typecast.Binary.Write;
+using Typedef.Core.Validation;
+
 namespace Duplex;
 
 internal sealed class FrameEncoder
 {
-    private readonly DuplexWriter writer;
+    private readonly BinaryWriter writer;
     private long limit = long.MaxValue;
 
-    public FrameEncoder(DuplexWriter writer)
+    public FrameEncoder(BinaryWriter writer)
     {
         this.writer = writer;
     }
@@ -24,7 +28,7 @@ internal sealed class FrameEncoder
         limit = bodyLimit;
     }
 
-    public void WriteMessage(uint typeId, uint? id, Message body)
+    public void WriteMessage(uint typeId, uint? id, Action<BinaryWriter> write)
     {
         var start = StartFrame(FrameKind.Message);
         try
@@ -35,13 +39,18 @@ internal sealed class FrameEncoder
                 writer.WriteU32(id.Value);
             }
             var bodyStart = writer.Size;
-            body.Write(writer);
+            write(writer);
             EnforceLimit(bodyStart);
         }
-        catch
+        catch (Exception error)
         {
             writer.Truncate(start);
-            throw;
+            var exception = ChannelException.From(error);
+            if (exception == error)
+            {
+                throw;
+            }
+            throw exception;
         }
         FinishFrame(start);
     }

@@ -1,15 +1,17 @@
 mod path;
 mod session;
 
+use std::marker::PhantomData;
+
 pub(crate) use path::{MigrationPath, MigrationTable};
 pub(crate) use session::{MessageWrite, MessageWriteBody, SegmentWrite, Session};
+use typecast_core::Codec;
 
-use crate::binary::{BinaryReader, BinaryWriter};
 use crate::definition::{ErrorCode, Role, Version};
 use crate::protocol::{MessageSegment, Peer, Protocol, VersionInfo};
 
 #[doc(hidden)]
-pub trait Migration: 'static {
+pub trait Migration<C: Codec>: 'static {
     type Older: Peer;
     type Newer: Peer;
 
@@ -18,11 +20,11 @@ pub trait Migration: 'static {
         segment: MessageSegment,
         receiver: Role,
         type_id: u32,
-        reader: &mut BinaryReader<'_>,
-        writer: &mut BinaryWriter,
+        reader: &mut C::Reader<'_>,
+        writer: &mut C::Writer,
     ) -> Result<u32, ErrorCode>;
 
-    fn older_message(&self, receiver: Role, type_id: u32) -> Option<u32>;
+    fn find_older_message(&self, receiver: Role, type_id: u32) -> Option<u32>;
 }
 
 pub(crate) trait MigrationStep {
@@ -38,16 +40,25 @@ pub(crate) trait MigrationStep {
         write_minor: u16,
     ) -> Result<(u32, Vec<u8>), ErrorCode>;
 
-    fn older_message(&self, receiver: Role, type_id: u32) -> Option<u32>;
+    fn find_older_message(&self, receiver: Role, type_id: u32) -> Option<u32>;
 }
 
-impl<M: Migration> MigrationStep for M {
+/// A migration of a channel of codec `C`.
+pub(crate) struct CodecMigration<M, C>(pub(crate) M, PhantomData<fn() -> C>);
+
+impl<M, C> CodecMigration<M, C> {
+    pub(crate) fn new(migration: M) -> Self {
+        Self(migration, PhantomData)
+    }
+}
+
+impl<C: Codec, M: Migration<C>> MigrationStep for CodecMigration<M, C> {
     fn from(&self) -> Version {
-        <<M::Older as Peer>::Protocol as Protocol>::VERSION
+        <<<M as Migration<C>>::Older as Peer>::Protocol as Protocol>::VERSION
     }
 
     fn versions(&self) -> &'static [VersionInfo] {
-        <<M::Older as Peer>::Protocol as Protocol>::VERSIONS
+        <<<M as Migration<C>>::Older as Peer>::Protocol as Protocol>::VERSIONS
     }
 
     fn migrate(
@@ -59,20 +70,23 @@ impl<M: Migration> MigrationStep for M {
         read_minor: u16,
         write_minor: u16,
     ) -> Result<(u32, Vec<u8>), ErrorCode> {
-        let mut reader = BinaryReader::new(body).with_minor(read_minor);
-        let mut writer = BinaryWriter::new();
+        let mut reader = C::create_reader(body, read_minor, false);
+        let mut writer = C::create_writer(Vec::new(), write_minor);
+        let type_id = Migration::migrate(
+            &self.0,
+            segment,
+            receiver,
+            type_id,
+            &mut reader,
+            &mut writer,
+        )?;
 
-        writer.set_minor(write_minor);
+        C::verify_end(&reader).map_err(|_| ErrorCode::MalformedMessage)?;
 
-        let type_id =
-            Migration::migrate(self, segment, receiver, type_id, &mut reader, &mut writer)?;
-
-        reader.finish().map_err(|_| ErrorCode::MalformedMessage)?;
-
-        Ok((type_id, writer.into_bytes()))
+        Ok((type_id, C::into_bytes(writer)))
     }
 
-    fn older_message(&self, receiver: Role, type_id: u32) -> Option<u32> {
-        Migration::older_message(self, receiver, type_id)
+    fn find_older_message(&self, receiver: Role, type_id: u32) -> Option<u32> {
+        Migration::find_older_message(&self.0, receiver, type_id)
     }
 }

@@ -17,6 +17,6 @@ mod tasks;
 pub use ::scheduler::{ManualClock, ManualTimer};
 pub use folder::TempFolder;
 pub use memory::{Memory, MemoryQueue};
-pub use recorder::recorder;
+pub use recorder::create_recorder;
 pub use scheduler::ManualScheduler;
 pub use tasks::TaskQueue;

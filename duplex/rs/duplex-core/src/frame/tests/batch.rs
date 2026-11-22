@@ -2,9 +2,10 @@
 mod support;
 
 use support::{FROZEN, frames, slices, versions};
+use typecast_binary::BinaryWriter;
+use typedef_schema::TypeFingerprint;
 
 use super::{BatchReader, BatchWriter, CORE_MAJOR, LAST_FRAME};
-use crate::binary::BinaryWriter;
 use crate::connection_id::ConnectionId;
 use crate::definition::{CORE, FrameKind, Role};
 use crate::frame::{Route, SliceKey};
@@ -25,7 +26,18 @@ fn should_keep_the_frozen_layouts_in_every_core() {
         .iter()
         .flat_map(|version| {
             FROZEN.iter().filter_map(move |&(name, frozen)| {
-                let fingerprint = version.fingerprint_of(name);
+                let fingerprint =
+                    version
+                        .definition
+                        .schema()
+                        .find_declaration(name)
+                        .map(|declaration| {
+                            TypeFingerprint::of_type(
+                                version.definition.schema(),
+                                version.additions.types(),
+                                &declaration.name,
+                            )
+                        });
 
                 (fingerprint != Some(frozen))
                     .then(|| format!("{} `{name}`: {fingerprint:?}", version.version))
@@ -62,10 +74,10 @@ fn should_read_the_slices_a_batch_was_written_with() {
     let mut writer = BatchWriter::new(&mut batch, CORE_MAJOR, 2).expect("the batch is written");
 
     writer
-        .slice(SliceKey::Announcement(1, route), &first, first_last)
+        .write_slice(SliceKey::Announcement(1, route), &first, first_last)
         .expect("the slice is written");
     writer
-        .slice(SliceKey::Alias(1), &second, second_last)
+        .write_slice(SliceKey::Alias(1), &second, second_last)
         .expect("the slice is written");
 
     let ping = FrameKind::Ping.byte();
@@ -95,7 +107,7 @@ fn should_leave_out_the_lengths_the_batch_implies() {
     let mut batch = BinaryWriter::new();
 
     BatchWriter::new(&mut batch, CORE_MAJOR, 1)
-        .and_then(|mut writer| writer.slice(SliceKey::NoAlias(route), &frames, last))
+        .and_then(|mut writer| writer.write_slice(SliceKey::NoAlias(route), &frames, last))
         .expect("the slice is written");
 
     let listening = FrameKind::Listen.byte();

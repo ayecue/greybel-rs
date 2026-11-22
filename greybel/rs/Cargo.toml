@@ -60,6 +60,14 @@ scheduler = { path = "../../common/rs/scheduler" }
 thin-str = { path = "../../common/rs/thin-str" }
 vscode-uri = { path = "../../common/rs/vscode-uri" }
 duplex-core = { path = "../../duplex/rs/duplex-core" }
+typecast-binary = { path = "../../typecast/rs/typecast-binary" }
+typecast-core = { path = "../../typecast/rs/typecast-core" }
+typecast-json = { path = "../../typecast/rs/typecast-json" }
+typecast-macros = { path = "../../typecast/rs/typecast-macros" }
+typecast-ts = { path = "../../typecast/rs/typecast-ts" }
+typedef-core = { path = "../../typedef/rs/typedef-core" }
+typedef-ts = { path = "../../typedef/rs/typedef-ts" }
+typedef-schema = { path = "../../typedef/rs/typedef-schema" }
 duplex-cs = { path = "../../duplex/rs/duplex-cs" }
 duplex-driver-memory = { path = "../../duplex/rs/duplex-driver-memory" }
 duplex-driver-stdio = { path = "../../duplex/rs/duplex-driver-stdio" }
@@ -129,6 +137,7 @@ js-sys = "0.3"
 md-5 = "0.10"
 sha2 = { version = "0.10", default-features = false }
 png = "0.18"
+oxc_allocator = "0.155"
 proc-macro2 = "1"
 pulldown-cmark = { version = "0.13", default-features = false }
 pelite = { version = "0.10", default-features = false, features = ["std"] }

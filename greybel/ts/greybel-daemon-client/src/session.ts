@@ -84,7 +84,7 @@ export class DaemonSession {
       case ErrorCode.VersionMismatch:
       case ErrorCode.UnsupportedVersion:
         return new DaemonFailure(
-          `${name}: ${versionRefusal?.toString() ?? ChannelError.message(reason)}`,
+          `${name}: ${versionRefusal?.toString() ?? ChannelError.describe(reason)}`,
           false,
           false,
           versionRefusal

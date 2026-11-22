@@ -1,5 +1,8 @@
 use std::task::{Context, Poll, ready};
 
+use typecast_core::Codec;
+use typedef_core::Validation;
+
 use super::SendOptions;
 use super::exchange::{ItemSource, OutgoingExchange};
 use super::message::{
@@ -7,7 +10,7 @@ use super::message::{
     ReceiveWindow, StreamPair,
 };
 use super::state::{ChannelState, FrameTo};
-use crate::binary::{ValidatedEncode, Validation};
+use crate::codec::{MessagePayload, OutboundMessage, Payload};
 use crate::connection_id::ConnectionId;
 use crate::definition::{ErrorCode, Requirement, Violation};
 use crate::driver::Driver;
@@ -27,11 +30,12 @@ struct OutputTarget {
 }
 
 impl<P: Peer, D: Driver> ChannelState<P, D> {
-    pub(crate) fn send<M: crate::protocol::Message<Sender = P>>(
+    pub(crate) fn send<C: Codec, M: OutboundMessage<C> + crate::protocol::Message<Sender = P>>(
         &self,
         body: &M,
         options: SendOptions,
     ) -> Result<HandleOf<M>, Error> {
+        let payload = MessagePayload::<M, C>::new(body);
         let bundle = options.bundle.unwrap_or(self.settings.bundle);
 
         if self.settings.validating {
@@ -48,7 +52,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
                         type_id: M::ID,
                         id: None,
                         since: M::SINCE,
-                        body: MessageWriteBody::Value(body),
+                        body: MessageWriteBody::Value(&payload),
                     };
 
                     self.write_frame(bundle, Some(connection), session.minor(), |frames| {
@@ -58,7 +62,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
                     })?;
                 }
                 None => {
-                    let pending_body = self.encode_body::<M>(body, bundle)?;
+                    let pending_body = self.encode_body::<C, M>(body, bundle)?;
                     let message = Message::new(M::ID, Flow::Notification(pending_body), None);
                     let mut messages = self.messages.borrow_mut();
                     let id = messages.insert(message);
@@ -67,7 +71,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
                 }
             }
 
-            return Ok(M::Exchange::handle(None));
+            return Ok(M::create_handle(None));
         }
 
         let limit = self.settings.limits.pending_items;
@@ -78,7 +82,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
 
         let initial_state = match &route {
             Some(_) => OutboundState::Unsent(None),
-            None => OutboundState::Pending(self.encode_body::<M>(body, bundle)?, None),
+            None => OutboundState::Pending(self.encode_body::<C, M>(body, bundle)?, None),
         };
         let input = M::Exchange::STREAMS_RESPONSE
             .then(|| ReceiveWindow::new(self.settings.window, M::REQUIREMENTS.response_item_size));
@@ -106,7 +110,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
                 type_id: M::ID,
                 id: Some(exchange_id),
                 since: M::SINCE,
-                body: MessageWriteBody::Value(body),
+                body: MessageWriteBody::Value(&payload),
             };
             let limit = self.limit_of(M::REQUIREMENTS);
             let to = FrameTo {
@@ -130,13 +134,13 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
             }
         }
 
-        Ok(M::Exchange::handle(Some(OutgoingExchange {
+        Ok(M::create_handle(Some(OutgoingExchange {
             channel: self.exchange_channel(),
             message: id,
         })))
     }
 
-    fn encode_body<M: crate::protocol::Message>(
+    fn encode_body<C: Codec, M: OutboundMessage<C>>(
         &self,
         body: &M,
         bundle: super::Bundle,
@@ -145,7 +149,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
             return Err(Error::Rejection(ErrorCode::Overload));
         }
 
-        let bytes = body.to_bytes()?;
+        let bytes = body.encode_body()?;
 
         if bytes.len() > self.limit_of(M::REQUIREMENTS) {
             return Err(Error::Invalid(Violation {
@@ -176,11 +180,11 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
                 return;
             }
 
-            if let Some(output) = message.output() {
+            if let Some(output) = message.output_mut() {
                 output.grant(INITIAL_CREDIT);
             }
 
-            message.input().is_some()
+            message.input_mut().is_some()
         };
 
         if reads {
@@ -304,13 +308,13 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
                 minor: session.minor(),
                 starts: false,
             };
-            let _ = self.write_message_frame(id, &to, |frames| frames.cancel(exchange_id));
+            let _ = self.write_message_frame(id, &to, |frames| frames.write_cancel(exchange_id));
         }
     }
 
     /// Resolves stream destination and session for message `id`.
     /// Waits for and consumes one stream-credit item when a context is supplied.
-    fn output_target(
+    fn acquire_output_target(
         &self,
         id: EntryId,
         context: Option<&mut Context<'_>>,
@@ -323,7 +327,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
 
             if let Some(context) = context {
                 let output = message
-                    .output()
+                    .output_mut()
                     .ok_or(Error::ChannelEnd(ErrorCode::ClosedChannel))?;
 
                 ready!(output.poll_take(context))?;
@@ -340,8 +344,8 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
             (
                 message.exchange_id,
                 message.type_id,
-                Self::outbound_requirements(message.type_id),
-                message.items(MESSAGE_STREAM),
+                Self::find_outbound_requirements(message.type_id),
+                message.count_items(MESSAGE_STREAM),
             )
         };
         let Some((connection, session)) = self.active_target()? else {
@@ -365,7 +369,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         &self,
         id: EntryId,
         segment: MessageSegment,
-        value: &dyn ValidatedEncode,
+        value: &dyn Payload,
     ) -> Result<(), Error> {
         match self.write_stream_segment(id, segment, value, None) {
             Poll::Ready(result) => result,
@@ -377,7 +381,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
     pub(crate) fn write_message_item(
         &self,
         id: EntryId,
-        value: &dyn ValidatedEncode,
+        value: &dyn Payload,
         context: &mut Context<'_>,
     ) -> Poll<Result<(), Error>> {
         self.write_stream_segment(id, MessageSegment::MessageItem, value, Some(context))
@@ -387,10 +391,10 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         &self,
         id: EntryId,
         segment: MessageSegment,
-        value: &dyn ValidatedEncode,
+        value: &dyn Payload,
         context: Option<&mut Context<'_>>,
     ) -> Poll<Result<(), Error>> {
-        let (target, session) = ready!(self.output_target(id, context))?;
+        let (target, session) = ready!(self.acquire_output_target(id, context))?;
 
         self.validate_segment(target.requirements, segment, value, target.item_count)?;
 
@@ -431,7 +435,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         id: EntryId,
         items: &mut dyn ItemSource,
     ) -> Result<(), Error> {
-        let (target, session) = match self.output_target(id, None) {
+        let (target, session) = match self.acquire_output_target(id, None) {
             Poll::Ready(target) => target?,
             Poll::Pending => unreachable!("only taking credit waits"),
         };
@@ -504,7 +508,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         self.messages
             .borrow_mut()
             .get_mut(id)
-            .and_then(Message::output)
+            .and_then(Message::output_mut)
             .ok_or(Error::ChannelEnd(ErrorCode::ClosedChannel))?
             .take_all()
     }

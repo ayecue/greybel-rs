@@ -23,5 +23,9 @@
   },
   "dependencies": {
     "duplex-core": "workspace:*"
+  },
+  "devDependencies": {
+    "typecast-binary": "^0.1.0",
+    "typedef-core": "^0.1.0"
   }
 }

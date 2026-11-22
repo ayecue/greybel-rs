@@ -13,7 +13,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 
 use crate::server::Server;
-use crate::server::request::{OptionalText, into_tool_contents};
+use crate::server::request::{OptionalText, RequestProject, into_tool_contents};
 
 #[derive(Debug, thiserror::Error)]
 enum SourcePositionError {
@@ -140,10 +140,11 @@ impl OutputFolder {
         let current = FsProvider::current_folder()
             .join_path(&[Project::FILE_NAME])
             .ok()?;
-        let project = Project::discover(&current, FsProvider::text).ok()?;
-        let root = project.root?;
+        let project = RequestProject::open(&current, None).ok()?;
 
-        Some(PathBuf::from(root.fs_path()).join(&project.manifest.build.output))
+        project.root.as_ref()?;
+
+        Some(PathBuf::from(project.output()?.fs_path()))
     }
 
     /// The path in the index of `file`: an in-game path, a path in the output folder, or a local path below it.

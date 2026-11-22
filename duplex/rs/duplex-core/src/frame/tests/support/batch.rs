@@ -1,5 +1,6 @@
+use typecast_binary::BinaryWriter;
+
 use super::*;
-use crate::binary::BinaryWriter;
 use crate::definition::FrameKind;
 use crate::frame::{FrameEncoder, FrameReader, SliceKey};
 
@@ -12,8 +13,8 @@ pub const FROZEN: [(&str, u32); 4] = [
     ("Refuse", 3_895_813_661),
 ];
 
-pub fn versions() -> duplex_protocol::VersionHistory {
-    duplex_test_support::generated::versions(CORE_FOLDER)
+pub fn versions() -> typedef_schema::VersionHistory<duplex_protocol::Definition> {
+    duplex_test_support::generated::load_versions(CORE_FOLDER)
 }
 
 pub type RawFrame = (u8, Vec<u8>);
@@ -26,7 +27,7 @@ pub fn slices(bytes: &[u8]) -> Vec<(SliceKey, Vec<RawFrame>)> {
             let mut frames = FrameReader::new(bytes, slice.frames);
             let mut read = Vec::new();
 
-            while let Some(frame) = frames.raw().expect("the frames to read") {
+            while let Some(frame) = frames.read_raw().expect("the frames to read") {
                 read.push((frame.kind, bytes[frame.payload].to_vec()));
             }
 
@@ -41,7 +42,7 @@ pub fn frames(frames: &[(FrameKind, &[u8])]) -> (Vec<u8>, usize) {
 
     for (kind, payload) in frames {
         encoder
-            .raw(kind.byte(), payload)
+            .write_raw(kind.byte(), payload)
             .expect("the frame is written");
     }
 

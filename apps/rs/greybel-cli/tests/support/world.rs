@@ -37,7 +37,7 @@ pub fn serve() -> String {
             loop {
                 let (stream, _) = listener.accept().await.expect("accepts");
 
-                server.attach(&StreamDriver::tcp(stream).expect("the connection is set up"));
+                server.attach(&StreamDriver::from_tcp(stream).expect("the connection is set up"));
             }
         });
     });

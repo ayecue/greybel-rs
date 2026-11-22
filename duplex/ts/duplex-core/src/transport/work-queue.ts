@@ -76,7 +76,7 @@ export class WorkQueue implements Schedulable {
     this.#driver.nextTurn(task);
   }
 
-  now(): number {
-    return this.#driver.now();
+  getTime(): number {
+    return this.#driver.getTime();
   }
 }

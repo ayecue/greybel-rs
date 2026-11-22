@@ -14,7 +14,7 @@ fn main() {
         .expect("Tokio's runtime builds");
 
     LocalSet::new().block_on(&runtime, async {
-        let transport = StreamDriver::stdio();
+        let transport = StreamDriver::from_stdio();
         let calculator =
             Channel::<Calculator, _>::new(&transport, ChannelOptions::without_health_checks());
 

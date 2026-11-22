@@ -26,7 +26,7 @@ pub fn assert_grammar_matches_the_api(
     let folder = Path::new(env!("GREYBEL_TS")).join(textmate).join("src");
     let grammar = fs::read_to_string(folder.join(file)).expect("the grammar reads");
 
-    GeneratedFolder::typescript(folder, package)
+    GeneratedFolder::create_typescript(folder, package)
         .assert_up_to_date(file, grammar_with_api(&grammar, container));
 }
 

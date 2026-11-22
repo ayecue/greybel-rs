@@ -16,7 +16,7 @@ export class TransportSecurity {
     this.#signsBatches = signsBatches;
   }
 
-  static of(security: Security | undefined): TransportSecurity {
+  static create(security: Security | undefined): TransportSecurity {
     if (security === undefined) return TransportSecurity.NONE;
 
     return new TransportSecurity(new SecureSession(security), security.level, security.signsBatches);

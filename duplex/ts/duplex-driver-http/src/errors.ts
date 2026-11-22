@@ -7,7 +7,7 @@ export class ServerError extends Error {
     if (!response.ok) throw new ServerError(response.status);
   }
 
-  static transportIdOf(response: Response, header: string): string {
+  static readTransportId(response: Response, header: string): string {
     const transportId = response.headers.get(header);
 
     if (transportId === null) throw new ServerError(response.status);

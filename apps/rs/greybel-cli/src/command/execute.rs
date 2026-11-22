@@ -17,7 +17,7 @@ use super::options::{
     WorldOptions,
 };
 use crate::report::{Failure, Report};
-use crate::terminal::{Debugger, RichTextScreen, TerminalLine, TerminalRuntime, TerminalSetup};
+use crate::terminal::{Debugger, RichTextScreen, TerminalLine, TerminalRuntime};
 
 #[derive(Debug, Args)]
 pub struct ExecuteCommand {
@@ -83,7 +83,7 @@ impl ExecuteCommand {
         let (launch, root, split_rule) = self.launch()?;
         let breakpoints = self.breakpoints().map_err(Failure::input)?;
         let capture = self.screenshot.capture();
-        let setup = TerminalSetup {
+        let terminal = TerminalRuntime {
             launcher: self.world.launcher()?,
             world: self.world.runtime_world()?,
             memory: Arc::default(),
@@ -91,7 +91,7 @@ impl ExecuteCommand {
             split_rule,
             capture: capture.clone(),
         };
-        let exit = Self::run_program(runtime, launch, &breakpoints, setup);
+        let exit = Self::run_program(runtime, launch, &breakpoints, terminal);
 
         self.screenshot.write(capture.as_ref(), split_rule)?;
 
@@ -124,16 +124,9 @@ impl ExecuteCommand {
                 port: self.message_hook.port,
             },
         };
-        let variables = self
-            .variables
-            .read(&project, &project.manifest.run.variables)?;
+        self.variables.apply(&mut project.run_variables)?;
 
-        let launch = project.launch(
-            &entry,
-            place,
-            variables,
-            self.debug || !self.breakpoints.is_empty(),
-        );
+        let launch = project.launch(&entry, place, self.debug || !self.breakpoints.is_empty());
 
         let root = project.root.clone().unwrap_or_else(|| {
             FsProvider::path(&entry)
@@ -152,10 +145,7 @@ impl ExecuteCommand {
     fn entry(&self) -> Result<(Project, Uri), Failure> {
         let Some(filepath) = &self.filepath else {
             let project = self.project.current_project()?;
-            let entry = project
-                .entries(&FsProvider::current_folder())
-                .into_iter()
-                .next();
+            let entry = project.entries().into_iter().next();
 
             return entry.map(|entry| (project, entry)).ok_or_else(|| {
                 Failure::input("Name the file to run, or the entries of greybel.json.")
@@ -200,19 +190,20 @@ impl ExecuteCommand {
         Ok(breakpoints)
     }
 
-    /// Runs `launch` on `command_runtime` in the runtime of `setup` with `breakpoints`, serving the debugger at each
+    /// Runs `launch` on `command_runtime` in `terminal` with `breakpoints`, serving the debugger at each
     /// stop.
     fn run_program(
         command_runtime: &CommandRuntime,
         launch: Launch<'static>,
         breakpoints: &BTreeMap<String, Vec<SourceBreakpoint>>,
-        setup: TerminalSetup,
+        terminal: TerminalRuntime,
     ) -> Result<Exit, LaunchFailure> {
         command_runtime.block_on(async move {
-            let (runtime, mut stops) = TerminalRuntime::start(setup, &launch.environment)
-                .await
-                .map_err(|error| LaunchFailure::Unreachable {
-                    message: error.to_string(),
+            let (runtime, mut stops) =
+                terminal.start(&launch.environment).await.map_err(|error| {
+                    LaunchFailure::Unreachable {
+                        message: error.to_string(),
+                    }
                 })?;
 
             for (uri, breakpoints) in breakpoints {

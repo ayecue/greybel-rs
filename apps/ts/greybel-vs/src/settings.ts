@@ -6,7 +6,7 @@ export const SECTION = 'greybel';
 /**
  * User extension settings keyed as declared by `contributes.configuration` in package.json; VS Code supplies
  * declared defaults. Project settings come from `./project`, using `greybel.json` and values synchronized by
- * `ProjectSettings`.
+ * `SettingsSync`.
  */
 export interface Settings {
   formatter: boolean;

@@ -1,9 +1,11 @@
 use std::ops::Range;
 
+use typecast_binary::{BinaryReader, CONTINUATION};
+use typecast_core::Decode;
+
 use super::batch::LAST_FRAME;
 use super::encoder::{DECLARED_FAILURE, MessageKey};
 use super::{Control, Rejection};
-use crate::binary::{BinaryDecode, BinaryReader, CONTINUATION};
 use crate::definition::{ErrorCode, FrameKind, Violation};
 use crate::error::{DecodeFailure, Error};
 use crate::protocol::MessageSegment;
@@ -32,7 +34,7 @@ impl<'a> FrameReader<'a> {
         }
     }
 
-    pub(crate) fn raw(&mut self) -> Result<Option<RawFrame>, Error> {
+    pub(crate) fn read_raw(&mut self) -> Result<Option<RawFrame>, Error> {
         if self.position >= self.end {
             return Ok(None);
         }
@@ -58,9 +60,9 @@ impl<'a> FrameReader<'a> {
         }
 
         let mut reader = BinaryReader::new(&self.batch[self.position..self.end]);
-        let kind = reader.byte()?;
+        let kind = reader.read_byte()?;
         let length = if kind & LAST_FRAME == 0 {
-            reader.length()?
+            reader.read_length()?
         } else {
             reader.unread_len()
         };
@@ -80,8 +82,8 @@ impl<'a> FrameReader<'a> {
         self.last_length
     }
 
-    fn frame(&mut self) -> Result<Option<Frame>, Error> {
-        while let Some(raw) = self.raw()? {
+    fn read_frame(&mut self) -> Result<Option<Frame>, Error> {
+        while let Some(raw) = self.read_raw()? {
             if let Ok(kind) = FrameKind::try_from(u32::from(raw.kind)) {
                 let payload = &self.batch[raw.payload.clone()];
 
@@ -98,7 +100,7 @@ impl Iterator for FrameReader<'_> {
     type Item = Result<Frame, Error>;
 
     fn next(&mut self) -> Option<Self::Item> {
-        let frame = self.frame().transpose();
+        let frame = self.read_frame().transpose();
 
         if matches!(frame, Some(Err(_))) {
             self.position = self.end;
@@ -129,16 +131,16 @@ impl Frame {
 impl FrameHead {
     pub(crate) fn read(bytes: &[u8]) -> Option<Self> {
         let mut reader = BinaryReader::new(bytes);
-        let kind = FrameKind::try_from(u32::from(reader.byte().ok()? & KIND)).ok()?;
-        let length = reader.length().ok()?;
+        let kind = FrameKind::try_from(u32::from(reader.read_byte().ok()? & KIND)).ok()?;
+        let length = reader.read_length().ok()?;
         let length = reader.position() + length;
         let id = match kind {
             FrameKind::Message => reader
-                .u32()
+                .read_u32()
                 .ok()
                 .map(MessageKey::of)
                 .filter(|key| key.has_id)
-                .and_then(|_| reader.u32().ok()),
+                .and_then(|_| reader.read_u32().ok()),
             FrameKind::ResponseEnd
             | FrameKind::Failure
             | FrameKind::Cancel
@@ -147,7 +149,7 @@ impl FrameHead {
             | FrameKind::ResponseCredit
             | FrameKind::MessageItem
             | FrameKind::MessageEnd
-            | FrameKind::MessageCredit => reader.u32().ok(),
+            | FrameKind::MessageCredit => reader.read_u32().ok(),
             _ => None,
         };
 
@@ -196,7 +198,7 @@ impl Frame {
             offset..offset + payload.unread_len()
         };
         let segment = |segment, payload: &mut BinaryReader<'_>| -> Result<Self, Error> {
-            let id = payload.u32()?;
+            let id = payload.read_u32()?;
 
             Ok(Self::Segment {
                 segment,
@@ -207,8 +209,12 @@ impl Frame {
 
         Ok(match kind {
             FrameKind::Message => {
-                let MessageKey { type_id, has_id } = MessageKey::of(payload.u32()?);
-                let id = if has_id { Some(payload.u32()?) } else { None };
+                let MessageKey { type_id, has_id } = MessageKey::of(payload.read_u32()?);
+                let id = if has_id {
+                    Some(payload.read_u32()?)
+                } else {
+                    None
+                };
 
                 Self::Message {
                     type_id,
@@ -222,9 +228,9 @@ impl Frame {
             FrameKind::MessageItem => segment(MessageSegment::MessageItem, payload)?,
             FrameKind::MessageEnd => segment(MessageSegment::MessageEnd, payload)?,
             FrameKind::Failure => {
-                let id = payload.u32()?;
+                let id = payload.read_u32()?;
 
-                match payload.u32()? {
+                match payload.read_u32()? {
                     DECLARED_FAILURE => Self::Segment {
                         segment: MessageSegment::Failure,
                         id,
@@ -236,7 +242,7 @@ impl Frame {
                             .map_err(|code| Error::Decode(DecodeFailure::UnknownErrorCode(code)))?
                         {
                             ErrorCode::Invalid => {
-                                Rejection::Invalid(Box::new(Violation::read(payload)?))
+                                Rejection::Invalid(Box::new(Violation::decode(payload)?))
                             }
                             code => Rejection::Code(code),
                         },
@@ -245,12 +251,14 @@ impl Frame {
             }
             FrameKind::ResponseCredit | FrameKind::MessageCredit => Self::Credit {
                 for_message: kind == FrameKind::MessageCredit,
-                id: payload.u32()?,
-                count: payload.u32()?,
+                id: payload.read_u32()?,
+                count: payload.read_u32()?,
             },
-            FrameKind::Cancel => Self::Cancel { id: payload.u32()? },
+            FrameKind::Cancel => Self::Cancel {
+                id: payload.read_u32()?,
+            },
             FrameKind::Fragment => {
-                let ends = payload.boolean()?;
+                let ends = payload.read_bool()?;
 
                 Self::Fragment {
                     ends,

@@ -51,7 +51,7 @@ export function calculate(confirm = true): { user: UserChannel; confirmer: Confi
   calculators.push(calculator);
 
   const confirmer = new Confirmer(confirm);
-  const user = new UserChannel(StreamDriver.child(calculator), { healthCheck: false }).use(confirmer);
+  const user = new UserChannel(StreamDriver.fromChild(calculator), { healthCheck: false }).use(confirmer);
 
   return { user, confirmer, calculator };
 }

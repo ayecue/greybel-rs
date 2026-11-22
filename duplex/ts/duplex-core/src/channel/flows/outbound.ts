@@ -1,4 +1,4 @@
-import type { BinaryReader } from '../../binary/reader.js';
+import type { BinaryReader } from 'typecast-binary';
 import { ErrorCode, type Violation } from '../../definition.generated.js';
 import { ChannelError } from '../../errors.js';
 import type { Session } from '../../migration/session.js';
@@ -120,7 +120,7 @@ class ResponsePendingState implements OutgoingState {
   }
 
   onRejection(flow: OutgoingFlow, code: ErrorCode, violation: Violation | undefined): void {
-    const error = violation === undefined ? ChannelError.reject(code) : ChannelError.invalid(violation);
+    const error = violation === undefined ? ChannelError.reject(code) : ChannelError.createInvalid(violation);
 
     flow.receiveFinal(() => flow.failWith(error));
   }
@@ -259,7 +259,7 @@ export class OutgoingFlow implements ResponseSource, StreamSink, EventListenerOb
   grantInitialCredit(): void {
     if (this.#receiveWindow === undefined) return;
 
-    const count = this.#receiveWindow.initialGrant();
+    const count = this.#receiveWindow.getInitialGrant();
 
     if (!(count > 0)) return;
     this.#host.writeResponseCredit(this.exchangeId, count);
@@ -367,7 +367,7 @@ export class OutgoingFlow implements ResponseSource, StreamSink, EventListenerOb
     const receivesItems = this.#state instanceof DeliveryPendingState && !this.#state.isFinal;
 
     if (this.#state !== RESPONSE_PENDING_STATE && this.#state !== UNSENT_STATE && !receivesItems)
-      throw ChannelError.channelEnd(ErrorCode.ClosedChannel);
+      throw ChannelError.createChannelEnd(ErrorCode.ClosedChannel);
 
     const validating = this.#host.validatesOutput;
 

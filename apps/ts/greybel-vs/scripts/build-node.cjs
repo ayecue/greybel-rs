@@ -22,6 +22,8 @@ const build = async () => {
       minifySyntax: true,
       target: 'ESNext',
       platform: 'node',
+      // ES modules first: jsonc-parser's CommonJS build loads its parts with requires esbuild can't follow.
+      mainFields: ['module', 'main'],
       format: 'cjs',
       treeShaking: true,
       external: ['vscode'],

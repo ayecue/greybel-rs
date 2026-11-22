@@ -16,7 +16,7 @@ enum State {
 }
 
 impl CloseFuture {
-    pub(crate) fn ready(reason: ErrorCode) -> Self {
+    pub(crate) fn create_ready(reason: ErrorCode) -> Self {
         Self(State::Ready(reason))
     }
 

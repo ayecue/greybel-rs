@@ -6,13 +6,14 @@ use std::time::Duration;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use bytes::Bytes;
-use duplex_core::BatchStream;
 use http_body_util::{BodyExt, Limited};
 use hyper::body::Incoming;
 use hyper::header::{self, HeaderValue};
 use hyper::{Method, Request, Response, StatusCode};
 use tokio::sync::mpsc;
 use tokio::task;
+use typecast_binary::LengthEnvelope;
+use typecast_stream::RecordStream;
 
 use super::Server;
 use crate::client::{Backlog, Client, ClientRequest, TRANSPORT_HEADER, TransportClaim};
@@ -50,7 +51,7 @@ impl<M: Downstream> Server<M> {
     ) -> Result<Response<ResponseBody>, Infallible> {
         let preflight = request.method() == Method::OPTIONS;
         let mut response = if preflight {
-            Self::status(StatusCode::NO_CONTENT)
+            Self::create_status_response(StatusCode::NO_CONTENT)
         } else {
             self.route(request).await
         };
@@ -66,9 +67,9 @@ impl<M: Downstream> Server<M> {
         match self.route_of(&request) {
             Route::Post => self.post(request, client).await,
             Route::Poll => self.poll(client).await,
-            Route::Events => self.events(client),
-            Route::Stream => self.stream(client),
-            Route::Unknown => Self::status(StatusCode::NOT_FOUND),
+            Route::Events => self.serve_events(client),
+            Route::Stream => self.serve_stream(client),
+            Route::Unknown => Self::create_status_response(StatusCode::NOT_FOUND),
         }
     }
 
@@ -93,9 +94,9 @@ impl<M: Downstream> Server<M> {
     ) -> Response<ResponseBody> {
         let named_client = match client_request.transport {
             TransportClaim::Nothing => None,
-            _ => match self.client_of(&client_request) {
+            _ => match self.find_client(&client_request) {
                 Ok(client) => Some(client),
-                Err(status) => return Self::status(status),
+                Err(status) => return Self::create_status_response(status),
             },
         };
         let body = match Limited::new(request.into_body(), self.options.max_body)
@@ -103,14 +104,16 @@ impl<M: Downstream> Server<M> {
             .await
         {
             Ok(body) => body.to_bytes(),
-            Err(_) => return Self::status(StatusCode::PAYLOAD_TOO_LARGE),
+            Err(_) => return Self::create_status_response(StatusCode::PAYLOAD_TOO_LARGE),
         };
         let (client, new_transport_id) = match named_client {
             Some(client) => (client, None),
-            None if body.is_empty() => return Self::status(StatusCode::BAD_REQUEST),
+            None if body.is_empty() => {
+                return Self::create_status_response(StatusCode::BAD_REQUEST);
+            }
             None => match self.open() {
                 Ok((id, client)) => (client, Some(id)),
-                Err(status) => return Self::status(status),
+                Err(status) => return Self::create_status_response(status),
             },
         };
         let mut response = self
@@ -142,12 +145,18 @@ impl<M: Downstream> Server<M> {
         let last_before = client.backlog().last();
         let batches = self.buffers.borrow_mut().copy(body);
 
-        if BatchStream::split(&batches, |batch| client.receive(batch)).is_err() {
-            return Self::status(StatusCode::BAD_REQUEST);
+        if RecordStream::<LengthEnvelope>::split(
+            &batches,
+            RecordStream::<LengthEnvelope>::DEFAULT_MAX_RECORD_BYTES,
+            |batch| client.receive(batch),
+        )
+        .is_err()
+        {
+            return Self::create_status_response(StatusCode::BAD_REQUEST);
         }
 
         if M::MODE != Mode::LongPoll {
-            return Self::status(StatusCode::NO_CONTENT);
+            return Self::create_status_response(StatusCode::NO_CONTENT);
         }
 
         for _ in 0..MOST_TURNS_TO_RESPOND {
@@ -158,15 +167,15 @@ impl<M: Downstream> Server<M> {
         }
 
         match client.deliver_after(last_batch) {
-            Some(records) => Self::batches(records),
-            None => Self::status(StatusCode::NO_CONTENT),
+            Some(records) => Self::create_batch_response(records),
+            None => Self::create_status_response(StatusCode::NO_CONTENT),
         }
     }
 
     async fn poll(&self, request: ClientRequest) -> Response<ResponseBody> {
-        let client = match self.client_of(&request) {
+        let client = match self.find_client(&request) {
             Ok(client) => client,
-            Err(status) => return Self::status(status),
+            Err(status) => return Self::create_status_response(status),
         };
         let after = client
             .poll_after(request.last_batch, self.options.poll_timeout)
@@ -174,43 +183,43 @@ impl<M: Downstream> Server<M> {
 
         client.on_request();
 
-        match Self::records_after(&client.backlog(), after) {
-            Some((records, _)) => Self::batches(records),
-            None => Self::status(StatusCode::NO_CONTENT),
+        match Self::collect_records_after(&client.backlog(), after) {
+            Some((records, _)) => Self::create_batch_response(records),
+            None => Self::create_status_response(StatusCode::NO_CONTENT),
         }
     }
 
-    fn events(&self, request: ClientRequest) -> Response<ResponseBody> {
+    fn serve_events(&self, request: ClientRequest) -> Response<ResponseBody> {
         let format = StreamFormat {
             preamble: Some(EVENTS_PREAMBLE.as_bytes()),
-            after: Self::events_after,
+            after: Self::collect_events_after,
             heartbeat: EVENTS_HEARTBEAT.as_bytes(),
         };
 
-        self.stream_response(&request, format, EVENT_STREAM, "no-cache")
+        self.create_stream_response(&request, format, EVENT_STREAM, "no-cache")
     }
 
-    fn stream(&self, request: ClientRequest) -> Response<ResponseBody> {
+    fn serve_stream(&self, request: ClientRequest) -> Response<ResponseBody> {
         let format = StreamFormat {
             preamble: None,
-            after: Self::records_after,
+            after: Self::collect_records_after,
             heartbeat: STREAM_HEARTBEAT,
         };
 
-        self.stream_response(&request, format, BATCHES, "no-cache, no-transform")
+        self.create_stream_response(&request, format, BATCHES, "no-cache, no-transform")
     }
 
     /// Creates a streaming response for batches after the client's last acknowledged sequence using `format`.
-    fn stream_response(
+    fn create_stream_response(
         &self,
         request: &ClientRequest,
         format: StreamFormat,
         content_type: &'static str,
         cache_control: &'static str,
     ) -> Response<ResponseBody> {
-        let client = match self.client_of(request) {
+        let client = match self.find_client(request) {
             Ok(client) => client,
-            Err(status) => return Self::status(status),
+            Err(status) => return Self::create_status_response(status),
         };
         let (sender, body) = mpsc::channel(1);
 
@@ -252,7 +261,7 @@ impl<M: Downstream> Server<M> {
         let mut ticks = Client::heartbeat(heartbeat);
 
         loop {
-            client.stream_after(last_batch, &mut ticks).await;
+            client.open_stream_after(last_batch, &mut ticks).await;
 
             let next = (format.after)(&client.backlog(), last_batch);
             let chunk = match next {
@@ -270,9 +279,9 @@ impl<M: Downstream> Server<M> {
         }
     }
 
-    fn events_after(backlog: &Backlog, last_batch: u64) -> Option<(Bytes, u64)> {
+    fn collect_events_after(backlog: &Backlog, last_batch: u64) -> Option<(Bytes, u64)> {
         let mut events = String::new();
-        let last = backlog.each_after(last_batch, |sequence, batch| {
+        let last = backlog.visit_after(last_batch, |sequence, batch| {
             let _ = write!(events, "id: {sequence}\ndata: ");
 
             STANDARD.encode_string(batch, &mut events);
@@ -282,14 +291,14 @@ impl<M: Downstream> Server<M> {
         Some((Bytes::from(events), last))
     }
 
-    fn records_after(backlog: &Backlog, last_batch: u64) -> Option<(Bytes, u64)> {
-        let (records, last) = backlog.records_after(last_batch)?;
+    fn collect_records_after(backlog: &Backlog, last_batch: u64) -> Option<(Bytes, u64)> {
+        let (records, last) = backlog.collect_records_after(last_batch)?;
 
         Some((Bytes::copy_from_slice(records), last))
     }
 
     /// Returns the `request` client after acknowledging reported batches, or an HTTP error status.
-    fn client_of(&self, request: &ClientRequest) -> Result<Rc<Client>, StatusCode> {
+    fn find_client(&self, request: &ClientRequest) -> Result<Rc<Client>, StatusCode> {
         let TransportClaim::Transport(id) = request.transport else {
             return Err(StatusCode::BAD_REQUEST);
         };
@@ -302,8 +311,8 @@ impl<M: Downstream> Server<M> {
         Ok(client)
     }
 
-    fn batches(records: Bytes) -> Response<ResponseBody> {
-        let mut response = Response::new(ResponseBody::full(records));
+    fn create_batch_response(records: Bytes) -> Response<ResponseBody> {
+        let mut response = Response::new(ResponseBody::create_full(records));
 
         response
             .headers_mut()
@@ -312,8 +321,8 @@ impl<M: Downstream> Server<M> {
         response
     }
 
-    fn status(status: StatusCode) -> Response<ResponseBody> {
-        let mut response = Response::new(ResponseBody::empty());
+    fn create_status_response(status: StatusCode) -> Response<ResponseBody> {
+        let mut response = Response::new(ResponseBody::create_empty());
 
         *response.status_mut() = status;
 

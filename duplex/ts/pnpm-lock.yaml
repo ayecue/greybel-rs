@@ -8,6 +8,10 @@ overrides:
   emitter: link:../../common/ts/emitter
   handle-error: link:../../common/ts/handle-error
   presets: link:../../common/ts/presets
+  typecast-binary: link:../../typecast/ts/typecast-binary
+  typecast-core: link:../../typecast/ts/typecast-core
+  typecast-stream: link:../../typecast/ts/typecast-stream
+  typedef-core: link:../../typedef/ts/typedef-core
 
 importers:
 
@@ -52,6 +56,15 @@ importers:
       handle-error:
         specifier: link:../../../common/ts/handle-error
         version: link:../../../common/ts/handle-error
+      typecast-binary:
+        specifier: link:../../../typecast/ts/typecast-binary
+        version: link:../../../typecast/ts/typecast-binary
+      typecast-stream:
+        specifier: link:../../../typecast/ts/typecast-stream
+        version: link:../../../typecast/ts/typecast-stream
+      typedef-core:
+        specifier: link:../../../typedef/ts/typedef-core
+        version: link:../../../typedef/ts/typedef-core
     devDependencies:
       ajv:
         specifier: ^8.20.0
@@ -68,6 +81,12 @@ importers:
       duplex-core:
         specifier: workspace:*
         version: link:../duplex-core
+      typecast-binary:
+        specifier: link:../../../typecast/ts/typecast-binary
+        version: link:../../../typecast/ts/typecast-binary
+      typecast-stream:
+        specifier: link:../../../typecast/ts/typecast-stream
+        version: link:../../../typecast/ts/typecast-stream
     devDependencies:
       esbuild:
         specifier: 0.21.0
@@ -75,12 +94,25 @@ importers:
       playwright:
         specifier: 1.64.1
         version: 1.64.1
+      typedef-core:
+        specifier: link:../../../typedef/ts/typedef-core
+        version: link:../../../typedef/ts/typedef-core
 
   duplex-driver-stdio:
     dependencies:
       duplex-core:
         specifier: workspace:*
         version: link:../duplex-core
+      typecast-binary:
+        specifier: link:../../../typecast/ts/typecast-binary
+        version: link:../../../typecast/ts/typecast-binary
+      typecast-stream:
+        specifier: link:../../../typecast/ts/typecast-stream
+        version: link:../../../typecast/ts/typecast-stream
+    devDependencies:
+      typedef-core:
+        specifier: link:../../../typedef/ts/typedef-core
+        version: link:../../../typedef/ts/typedef-core
 
   duplex-driver-websocket:
     dependencies:
@@ -94,12 +126,25 @@ importers:
       playwright:
         specifier: 1.64.1
         version: 1.64.1
+      typecast-binary:
+        specifier: link:../../../typecast/ts/typecast-binary
+        version: link:../../../typecast/ts/typecast-binary
+      typedef-core:
+        specifier: link:../../../typedef/ts/typedef-core
+        version: link:../../../typedef/ts/typedef-core
 
   duplex-driver-worker:
     dependencies:
       duplex-core:
         specifier: workspace:*
         version: link:../duplex-core
+    devDependencies:
+      typecast-binary:
+        specifier: link:../../../typecast/ts/typecast-binary
+        version: link:../../../typecast/ts/typecast-binary
+      typedef-core:
+        specifier: link:../../../typedef/ts/typedef-core
+        version: link:../../../typedef/ts/typedef-core
 
 packages:
 

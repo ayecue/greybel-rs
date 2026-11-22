@@ -15,8 +15,8 @@ pub fn transports() -> (Transport<StreamDriver>, Transport<StreamDriver>) {
     let (far_reader, far_writer) = tokio::io::split(far);
 
     (
-        StreamDriver::transport(near_reader, near_writer),
-        StreamDriver::transport(far_reader, far_writer),
+        StreamDriver::create_transport(near_reader, near_writer),
+        StreamDriver::create_transport(far_reader, far_writer),
     )
 }
 

@@ -16,7 +16,7 @@ export class ConnectionFailure implements ConnectionHandler {
   ) {}
 
   getActiveRoute(): { connection: number; session: Session } | undefined {
-    throw ChannelError.channelEnd(this.reason);
+    throw ChannelError.createChannelEnd(this.reason);
   }
 
   onControl(): void {}
@@ -34,7 +34,7 @@ export class ConnectionEnd implements ConnectionHandler {
   constructor(readonly reason: ErrorCode) {}
 
   getActiveRoute(): { connection: number; session: Session } | undefined {
-    throw ChannelError.channelEnd(this.reason);
+    throw ChannelError.createChannelEnd(this.reason);
   }
 
   onControl(): void {}

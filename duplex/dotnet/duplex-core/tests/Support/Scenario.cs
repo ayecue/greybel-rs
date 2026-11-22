@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text.Json.Nodes;
 using Duplex.Tests.Calculator;
+using BinaryWriter = Typecast.Binary.Write.BinaryWriter;
 
 namespace Duplex.Tests.Support;
 
@@ -409,9 +410,9 @@ internal static class ScenarioBatches
             : 0;
     }
 
-    private static byte[] Encode(ushort minor, Action<DuplexWriter> write)
+    private static byte[] Encode(ushort minor, Action<BinaryWriter> write)
     {
-        var writer = new DuplexWriter { Minor = minor };
+        var writer = new BinaryWriter { Minor = minor };
         write(writer);
         return writer.ToArray();
     }
@@ -422,7 +423,7 @@ internal static class ScenarioBatches
         {
             return TestFrames.Unhex((string)bytes!);
         }
-        var minor = value["minor"]?.GetValue<ushort>() ?? DuplexWriter.Newest;
+        var minor = value["minor"]?.GetValue<ushort>() ?? BinaryWriter.Newest;
         var channel = value["channel"]?.GetValue<uint>() ?? Calculation.Definition.ChannelId;
         var sender = value["from"] is JsonNode fromNode
             ? ((string)fromNode! == "client" ? Role.Client : Role.Provider)
@@ -453,14 +454,14 @@ internal static class ScenarioBatches
 
     private static byte[] EncodeFrame(JsonObject frame, ushort minor)
     {
-        var writer = new DuplexWriter();
+        var writer = new BinaryWriter();
         var encoder = new FrameEncoder(writer);
         WriteFrame(writer, encoder, frame, minor);
         return writer.ToArray();
     }
 
     private static void WriteFrame(
-        DuplexWriter writer,
+        BinaryWriter writer,
         FrameEncoder encoder,
         JsonObject value,
         ushort minor

@@ -4,7 +4,5 @@ mod features;
 mod highlight;
 mod import_search;
 mod lifecycle;
-mod new_manifest;
-mod project;
 mod support;
 mod workspace;

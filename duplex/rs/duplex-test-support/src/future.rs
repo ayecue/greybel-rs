@@ -39,7 +39,7 @@ pub fn poll<F: Future + Unpin>(future: &mut F) -> Poll<F::Output> {
 }
 
 /// Polls `future` once and returns its output, or panics if pending.
-pub fn ready_output<F: Future>(future: F) -> F::Output {
+pub fn poll_ready_output<F: Future>(future: F) -> F::Output {
     match poll(&mut pin!(future)) {
         Poll::Ready(output) => output,
         Poll::Pending => panic!("the future isn't ready"),

@@ -1,5 +1,5 @@
-use duplex_core::{Tag, TagValue};
 use duplex_test_support::conformance::sensor::{Position, Reading, Shape, Unit};
+use typedef_core::{Tag, TagValue};
 
 /// Returns a `Reading` with every field populated.
 pub fn reading() -> Reading<'static> {

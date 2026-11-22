@@ -1,10 +1,12 @@
 use std::ops::Range;
 use std::rc::Rc;
 
+use typecast_stream::Record;
+
 use super::TransportState;
 use crate::connection_id::ConnectionId;
 use crate::definition::{ErrorCode, Role};
-use crate::driver::{Driver, InboundBatch};
+use crate::driver::Driver;
 use crate::frame::BatchReader;
 use crate::keys::Work;
 
@@ -23,8 +25,8 @@ pub(crate) trait Endpoint {
 }
 
 impl<D: Driver> TransportState<D> {
-    pub(crate) fn receive(&self, batch: InboundBatch) {
-        let Some(batch) = self.inbound(batch) else {
+    pub(crate) fn receive(&self, batch: Record) {
+        let Some(batch) = self.open_inbound(batch) else {
             return;
         };
         let offset = batch.range().start;

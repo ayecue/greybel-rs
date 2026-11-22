@@ -8,7 +8,7 @@ export interface Schedulable {
   readonly hasMore: boolean;
   defer(task: () => void): void;
   nextTurn(task: () => void): void;
-  now(): number;
+  getTime(): number;
 }
 
 export class Hub {
@@ -93,7 +93,7 @@ export class Hub {
     try {
       for (let transport = transports.shift(); transport !== undefined; transport = transports.shift()) {
         lastTransport = transport;
-        startTime ??= transport.now();
+        startTime ??= transport.getTime();
 
         const processedCount = transport.processTurn(Math.min(TURN_ITEM_LIMIT, CYCLE_ITEM_LIMIT - completedWork));
 
@@ -106,7 +106,7 @@ export class Hub {
         if (
           completedWork >= CYCLE_ITEM_LIMIT ||
           (Math.floor(completedWork / CLOCK_READ_INTERVAL) > Math.floor(workBefore / CLOCK_READ_INTERVAL) &&
-            transport.now() - startTime >= CYCLE_TIME_LIMIT_MS)
+            transport.getTime() - startTime >= CYCLE_TIME_LIMIT_MS)
         )
           break;
       }

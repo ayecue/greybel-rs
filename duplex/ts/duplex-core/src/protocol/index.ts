@@ -1,9 +1,8 @@
-import type { BinaryReader } from '../binary/reader.js';
-import type { BinaryWriter } from '../binary/writer.js';
+import type { BinaryReader, BinaryWriter } from 'typecast-binary';
 import type { HealthCheck } from '../channel/options.js';
 import type { Exchange } from './exchange.js';
 import type { IMessage, Message } from './message.js';
-import type { Tag } from './tags.js';
+import type { Tag } from 'typedef-core';
 
 export { Role } from '../definition.generated.js';
 
@@ -17,7 +16,7 @@ export const VersionNumber = {
     return version.major === newer.major && version.minor <= newer.minor;
   },
 
-  lowerMinorVersion(version: VersionNumber, other: VersionNumber): VersionNumber {
+  selectLowerMinor(version: VersionNumber, other: VersionNumber): VersionNumber {
     return { major: version.major, minor: Math.min(version.minor, other.minor) };
   }
 };

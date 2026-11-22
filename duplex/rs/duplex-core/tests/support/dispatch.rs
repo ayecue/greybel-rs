@@ -7,7 +7,7 @@ use duplex_test_support::conformance::calculator::Add;
 pub(crate) struct Sum;
 
 impl Dispatch for Sum {
-    fn message<M: duplex_core::Message + duplex_core::ValidatedDecode + 'static>(
+    fn dispatch_message<M: duplex_core::Message + 'static>(
         self: Rc<Self>,
         message: M,
         responder: duplex_core::ResponderOf<M>,
@@ -27,7 +27,7 @@ impl Dispatch for Sum {
         }
     }
 
-    fn notification<N: duplex_core::NotificationMessage + 'static>(
+    fn dispatch_notification<N: duplex_core::NotificationMessage + 'static>(
         &self,
         message: N::Ref<'_>,
         next: NextNotification<N>,
@@ -39,7 +39,7 @@ impl Dispatch for Sum {
 pub(crate) struct Forward;
 
 impl Dispatch for Forward {
-    fn message<M: duplex_core::Message + duplex_core::ValidatedDecode + 'static>(
+    fn dispatch_message<M: duplex_core::Message + 'static>(
         self: Rc<Self>,
         message: M,
         responder: duplex_core::ResponderOf<M>,
@@ -48,7 +48,7 @@ impl Dispatch for Forward {
         next.call(message, responder);
     }
 
-    fn notification<N: duplex_core::NotificationMessage + 'static>(
+    fn dispatch_notification<N: duplex_core::NotificationMessage + 'static>(
         &self,
         message: N::Ref<'_>,
         next: NextNotification<N>,

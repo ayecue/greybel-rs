@@ -1,7 +1,7 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use duplex_core::{Capabilities, Driver, InboundBufferManager, OutboundBatch, WeakTransport};
+use duplex_core::{Capabilities, Driver, WeakTransport};
 use duplex_tokio::ReadGate;
 use futures_util::stream::{SplitSink, SplitStream};
 use futures_util::{SinkExt, StreamExt};
@@ -11,6 +11,7 @@ use tokio::sync::mpsc::{self, UnboundedReceiver, UnboundedSender};
 use tokio::task::{self, JoinHandle};
 use tokio_tungstenite::WebSocketStream;
 use tokio_tungstenite::tungstenite::{Bytes, Message};
+use typecast_stream::{BufferPool, OutboundRecord};
 
 type Socket = WebSocketStream<TcpStream>;
 
@@ -59,7 +60,7 @@ impl WebSocketDriver {
     }
 
     async fn read(mut stream: SplitStream<Socket>, gate: ReadGate, transport: WeakTransport<Self>) {
-        let mut buffers = InboundBufferManager::default();
+        let mut buffers = BufferPool::default();
 
         loop {
             gate.wait().await;
@@ -123,7 +124,7 @@ impl Driver for WebSocketDriver {
         "websocket"
     }
 
-    fn send(&self, batch: OutboundBatch) {
+    fn send(&self, batch: OutboundRecord) {
         let pending_total = self.pending_bytes.get() + batch.len();
 
         if pending_total > self.max_pending_bytes {
@@ -152,7 +153,7 @@ impl Driver for WebSocketDriver {
     }
 
     fn random(&self) -> [u8; 16] {
-        duplex_tokio::random_bytes()
+        duplex_tokio::generate_random_bytes()
     }
 
     fn pause(&self) {

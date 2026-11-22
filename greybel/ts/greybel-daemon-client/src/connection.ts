@@ -107,7 +107,7 @@ export class DaemonConnection {
 
   static #openWith(access: DaemonAccess, socket: Socket, token: string): Promise<DaemonSession> {
     return DaemonSession.open(
-      Transport.of(StreamDriver.tcp(socket)),
+      Transport.resolve(StreamDriver.fromTcp(socket)),
       token,
       `The Greybel daemon on port ${access.port}`,
       () => socket.destroy()

@@ -8,7 +8,7 @@ const HEX_DIGITS: &[u8; 16] = b"0123456789abcdef";
 pub(crate) struct TransportId([u8; BYTES]);
 
 impl TransportId {
-    pub(crate) fn random() -> Option<Self> {
+    pub(crate) fn create_random() -> Option<Self> {
         let mut bytes = [0; BYTES];
 
         getrandom::fill(&mut bytes).ok()?;
@@ -28,7 +28,7 @@ impl TransportId {
         let mut bytes = [0; BYTES];
 
         for (byte, &[high, low]) in bytes.iter_mut().zip(pairs) {
-            *byte = (Self::digit(high)? << 4) | Self::digit(low)?;
+            *byte = (Self::encode_digit(high)? << 4) | Self::encode_digit(low)?;
         }
 
         Some(Self(bytes))
@@ -47,7 +47,7 @@ impl TransportId {
         HeaderValue::from_bytes(&text).expect("hexadecimal digits make a header value")
     }
 
-    fn digit(character: u8) -> Option<u8> {
+    fn encode_digit(character: u8) -> Option<u8> {
         char::from(character)
             .to_digit(16)
             .and_then(|digit| u8::try_from(digit).ok())

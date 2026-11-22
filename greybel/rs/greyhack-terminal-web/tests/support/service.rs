@@ -37,7 +37,7 @@ pub struct TerminalHarness {
 
 impl TerminalHarness {
     pub fn new() -> Self {
-        let (page_transport, terminal_transport, queue) = Memory::transports();
+        let (page_transport, terminal_transport, queue) = Memory::create_transports();
         let view = Channel::new(&terminal_transport, ChannelOptions::default());
         let io_page = Channel::new(&terminal_transport, ChannelOptions::default());
 

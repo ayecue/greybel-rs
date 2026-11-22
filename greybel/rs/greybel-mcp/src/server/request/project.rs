@@ -1,10 +1,9 @@
-use std::collections::BTreeMap;
 use std::ops::{Deref, DerefMut};
 use std::path::Path;
 
 use greybel_documents::Uri;
 use greybel_documents_fs_provider::FsProvider;
-use greybel_project::{BuildMode, Project};
+use greybel_project::{BuildMode, OpenOptions, Project};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
@@ -53,15 +52,13 @@ impl RequestProject {
     /// The project of the nearest `greybel.json` at or above the folder of `uri`, else the default one, with
     /// `profile` applied.
     pub fn open(uri: &Uri, profile: Option<&str>) -> Result<Self, RequestError> {
-        let project = Project::discover(uri, FsProvider::text)
-            .and_then(|project| project.with_profile(profile))?;
+        let options = OpenOptions {
+            folder: &FsProvider::current_folder(),
+            profile,
+            read: FsProvider::text,
+        };
 
-        Ok(Self(project))
-    }
-
-    /// The project folder, where the programs find its files; the current folder without a project.
-    pub fn folder(&self) -> Uri {
-        self.root.clone().unwrap_or_else(FsProvider::current_folder)
+        Ok(Self(Project::open(uri, options)?))
     }
 
     pub fn set_output_mode(&mut self, mode: Option<OutputMode>) {
@@ -81,24 +78,6 @@ impl RequestProject {
         if let Some(params) = params {
             run.params = params;
         }
-    }
-
-    /// The `#envar` values of builds, read from the project's variable files.
-    pub fn build_variables(&self) -> BTreeMap<String, String> {
-        self.0.read_variables(
-            &FsProvider::current_folder(),
-            &self.0.manifest.build.variables,
-            FsProvider::text,
-        )
-    }
-
-    /// The `#envar` values of runs, read from the project's variable files.
-    pub fn run_variables(&self) -> BTreeMap<String, String> {
-        self.0.read_variables(
-            &FsProvider::current_folder(),
-            &self.0.manifest.run.variables,
-            FsProvider::text,
-        )
     }
 }
 

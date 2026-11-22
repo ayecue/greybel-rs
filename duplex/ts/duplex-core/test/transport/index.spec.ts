@@ -49,7 +49,7 @@ describe('a transport', () => {
   it('should write a batch for each bundle', async () => {
     const driver = new MemoryDriver();
 
-    new client.UserChannel(driver, { ...NO_CHECKS, bundle: Bundle.key(7) });
+    new client.UserChannel(driver, { ...NO_CHECKS, bundle: Bundle.createKeyed(7) });
     new member.MemberChannel(driver, new Credentials({ user: 'ada', token: 't0k' }), NO_CHECKS);
     await settled();
 
@@ -70,7 +70,7 @@ describe('a transport', () => {
     driver.deliver(Role.Client, NO_CONNECTION, ack());
     driver.posted.splice(0);
     user.send(new client.Log({ text: 'first' }));
-    user.send(new client.Log({ text: 'second' }), { bundle: Bundle.key(1) });
+    user.send(new client.Log({ text: 'second' }), { bundle: Bundle.createKeyed(1) });
     user.send(new client.Log({ text: 'third' }));
     await settled();
 
@@ -277,7 +277,7 @@ describe('the transport of a permanently closed transport', () => {
 
     expect(making).toThrow(RangeError);
 
-    const transport = Transport.of(driver);
+    const transport = Transport.resolve(driver);
 
     expect(transport.endReason).toBeUndefined();
     expect(transport.isAsSecureAs(undefined)).toBe(true);

@@ -1,5 +1,4 @@
-import { BinaryReader } from '../binary/reader.js';
-import { BinaryWriter } from '../binary/writer.js';
+import { BinaryReader, BinaryWriter } from 'typecast-binary';
 import type { Bundle } from '../channel/options.js';
 import { ONE_SLICE } from '../const.js';
 import { Ack, ErrorCode, FrameKind, Role } from '../definition.generated.js';
@@ -44,7 +43,7 @@ export class Relay implements Endpoint {
     const writer = new BatchWriter(this.#batchWriter, core, ONE_SLICE);
 
     this.#observe(connection, batch, slice.start, slice.end);
-    writer.lastSlice(
+    writer.writeLastSlice(
       { kind: SliceKeyKind.NoAlias, route: { from: this.#remote, channel: this.#channel, connection } },
       batch.subarray(slice.start, slice.end)
     );
@@ -79,7 +78,7 @@ export class Relay implements Endpoint {
     const route = { from: this.#role, channel: this.#channel, connection };
 
     try {
-      this.#transport.begin(route, this.#bundle, BinaryWriter.NEWEST).control({ kind: FrameKind.Close, reason });
+      this.#transport.begin(route, this.#bundle, BinaryWriter.NEWEST).writeControl({ kind: FrameKind.Close, reason });
     } finally {
       this.#transport.commit();
     }
@@ -89,10 +88,10 @@ export class Relay implements Endpoint {
     const frames = new BinaryWriter();
     const encoder = new FrameEncoder(frames);
 
-    encoder.control({ kind: FrameKind.Close, reason });
-    new BatchWriter(this.#batchWriter, CORE.major, ONE_SLICE).slice(
+    encoder.writeControl({ kind: FrameKind.Close, reason });
+    new BatchWriter(this.#batchWriter, CORE.major, ONE_SLICE).writeSlice(
       { kind: SliceKeyKind.NoAlias, route: { from: this.#remote, channel: this.#channel, connection } },
-      frames.asBytes(),
+      frames.getBytes(),
       0,
       frames.size,
       encoder.lastFrameStart!
@@ -119,7 +118,7 @@ export class Relay implements Endpoint {
   }
 
   #forward(data: unknown): void {
-    const batch = BatchReader.of(data);
+    const batch = BatchReader.read(data);
 
     if (batch === undefined || !batch.isCurrentMajor) return;
     try {
@@ -141,7 +140,7 @@ export class Relay implements Endpoint {
 
     try {
       for (let frame = reader.nextRaw(); frame !== undefined; frame = reader.nextRaw()) {
-        encoder.rawFrame(frame.kind, bytes.subarray(frame.start, frame.end));
+        encoder.writeRawFrame(frame.kind, bytes.subarray(frame.start, frame.end));
       }
     } finally {
       this.#transport.commit();

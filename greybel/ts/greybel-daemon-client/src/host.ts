@@ -39,7 +39,7 @@ export class DaemonHost {
 
   static async #openWith(access: DaemonAccess, socket: Socket, token: string): Promise<DaemonHost> {
     try {
-      const channel = new AdminChannel(Transport.of(StreamDriver.tcp(socket)), new HostCredentials({ token }));
+      const channel = new AdminChannel(Transport.resolve(StreamDriver.fromTcp(socket)), new HostCredentials({ token }));
 
       return new DaemonHost(channel, await DaemonHost.#acknowledgement(channel, access.port), socket);
     } catch (error) {
@@ -110,14 +110,14 @@ export class DaemonHost {
             new DaemonFailure(
               failure.reason === ErrorCode.Denial
                 ? `the daemon on port ${port} refused the token; it may be another user's daemon`
-                : `the daemon on port ${port} doesn't administer itself: ${ChannelError.message(failure.reason)}`,
+                : `the daemon on port ${port} doesn't administer itself: ${ChannelError.describe(failure.reason)}`,
               false,
               failure.reason === ErrorCode.Denial
             )
           )
         ),
         channel.onClose((end) =>
-          settle(new DaemonFailure(`the daemon on port ${port} closed: ${ChannelError.message(end.reason)}`))
+          settle(new DaemonFailure(`the daemon on port ${port} closed: ${ChannelError.describe(end.reason)}`))
         )
       ];
     });

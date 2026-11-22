@@ -1,6 +1,6 @@
 use std::collections::VecDeque;
 
-use duplex_core::Varuint;
+use typecast_binary::Varuint;
 
 const COMPACT_BYTES: usize = 64 * 1024;
 
@@ -35,9 +35,9 @@ impl Backlog {
     /// returns `false`.
     pub(crate) fn push(&mut self, batch: &[u8]) -> bool {
         let sequence = self.last() + 1;
-        let length = Varuint::size(sequence) + batch.len();
+        let length = Varuint::measure(sequence) + batch.len();
         let start = self.records.len();
-        let footprint = start - self.head() + Varuint::size(length as u64) + length;
+        let footprint = start - self.head() + Varuint::measure(length as u64) + length;
 
         if self.overloaded || footprint > self.limit {
             self.overloaded = true;
@@ -91,19 +91,19 @@ impl Backlog {
     }
 
     /// Returns records after `sequence` and the latest sequence, or `None` without newer batches.
-    pub(crate) fn records_after(&self, sequence: u64) -> Option<(&[u8], u64)> {
-        let index = self.index_after(sequence)?;
+    pub(crate) fn collect_records_after(&self, sequence: u64) -> Option<(&[u8], u64)> {
+        let index = self.find_index_after(sequence)?;
 
         Some((&self.records[self.record_queue[index].start..], self.last()))
     }
 
     /// Calls `each` for batches after `sequence` and returns the latest sequence, or `None` without newer batches.
-    pub(crate) fn each_after(
+    pub(crate) fn visit_after(
         &self,
         sequence: u64,
         mut each: impl FnMut(u64, &[u8]),
     ) -> Option<u64> {
-        let index = self.index_after(sequence)?;
+        let index = self.find_index_after(sequence)?;
 
         for (offset, record) in self.record_queue.iter().enumerate().skip(index) {
             let end = self
@@ -120,7 +120,7 @@ impl Backlog {
         Some(self.last())
     }
 
-    fn index_after(&self, sequence: u64) -> Option<usize> {
+    fn find_index_after(&self, sequence: u64) -> Option<usize> {
         if !self.has_after(sequence) {
             return None;
         }

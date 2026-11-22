@@ -2,12 +2,14 @@ use std::cell::Cell;
 #[cfg(feature = "security")]
 use std::cell::RefCell;
 
+use typecast_stream::{OutboundRecord, Record};
+
 use super::TransportState;
 #[cfg(feature = "security")]
 use super::{Transport, WeakTransport};
 #[cfg(feature = "security")]
 use crate::definition::ErrorCode;
-use crate::driver::{Driver, InboundBatch, OutboundBatch};
+use crate::driver::Driver;
 use crate::protocol::SecurityLevel;
 #[cfg(feature = "security")]
 use crate::security::{ReceiveOutcome, Secure, Security};
@@ -36,7 +38,7 @@ impl<D: Driver> Transport<D> {
             Ok((secure, first)) => {
                 *transport.0.security.secure.borrow_mut() = Some(secure);
                 if let Some(first) = first {
-                    transport.0.driver.send(OutboundBatch::from(first));
+                    transport.0.driver.send(OutboundRecord::from(first));
                 }
             }
             Err(_) => transport.0.end(ErrorCode::Insecure),
@@ -75,17 +77,17 @@ impl<D: Driver> TransportState<D> {
             reason = "without the security feature there is no security to apply"
         )
     )]
-    pub(super) fn outbound(&self, bytes: Vec<u8>, start: usize) -> Option<OutboundBatch> {
+    pub(super) fn seal_outbound(&self, bytes: Vec<u8>, start: usize) -> Option<OutboundRecord> {
         #[cfg(feature = "security")]
         if let Some(secure) = &mut *self.security.secure.borrow_mut() {
             let sealed_batch = secure.seal(&bytes[start..]);
 
             self.batches.release(bytes);
 
-            return sealed_batch.map(OutboundBatch::from);
+            return sealed_batch.map(OutboundRecord::from);
         }
 
-        Some(OutboundBatch::new(bytes, start, &self.batches))
+        Some(OutboundRecord::new(bytes, start, &self.batches))
     }
 
     #[cfg_attr(
@@ -96,7 +98,7 @@ impl<D: Driver> TransportState<D> {
             reason = "without the security feature there is no security to apply"
         )
     )]
-    pub(super) fn inbound(&self, batch: InboundBatch) -> Option<InboundBatch> {
+    pub(super) fn open_inbound(&self, batch: Record) -> Option<Record> {
         #[cfg(feature = "security")]
         {
             let payload = match &mut *self.security.secure.borrow_mut() {
@@ -106,7 +108,7 @@ impl<D: Driver> TransportState<D> {
 
             match payload {
                 ReceiveOutcome::Batch(batch) => return Some(batch.into()),
-                ReceiveOutcome::Reply(reply) => self.driver.send(OutboundBatch::from(reply)),
+                ReceiveOutcome::Reply(reply) => self.driver.send(OutboundRecord::from(reply)),
                 ReceiveOutcome::Nothing => {}
                 ReceiveOutcome::Failure => {
                     self.end(ErrorCode::Insecure);

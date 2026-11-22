@@ -32,23 +32,23 @@ public enum TypeWebSearch : uint
 /// </summary>
 public static class TypeWebSearchCodec
 {
-    public static readonly global::Duplex.EnumType EnumType = new global::Duplex.EnumType(
+    public static readonly global::Typedef.Core.Tags.EnumType EnumType = new global::Typedef.Core.Tags.EnumType(
         "TypeWebSearch",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.MemberType[] { new global::Duplex.MemberType("Normal", 0u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("New", 1u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Popular", 2u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Lucky", 3u, global::System.Array.Empty<global::Duplex.Tag>()) });
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.MemberType[] { new global::Typedef.Core.Tags.MemberType("Normal", 0u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("New", 1u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Popular", 2u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Lucky", 3u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()) });
 
-    public static void Write(global::Duplex.DuplexWriter writer, TypeWebSearch value)
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, TypeWebSearch value)
     {
         writer.WriteU32((uint)value);
     }
 
-    public static TypeWebSearch Read(global::Duplex.DuplexReader reader)
+    public static TypeWebSearch Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var value = reader.ReadU32();
         switch (value)
         {
             case 0: case 1: case 2: case 3: return (TypeWebSearch)value;
-            default: throw new global::Duplex.MalformedException($"no member {value} of `TypeWebSearch`");
+            default: throw new global::Typecast.Binary.Errors.DecodeException($"no member {value} of `TypeWebSearch`");
         }
     }
 }
@@ -121,23 +121,23 @@ public enum ServicioID : uint
 /// </summary>
 public static class ServicioIDCodec
 {
-    public static readonly global::Duplex.EnumType EnumType = new global::Duplex.EnumType(
+    public static readonly global::Typedef.Core.Tags.EnumType EnumType = new global::Typedef.Core.Tags.EnumType(
         "ServicioID",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.MemberType[] { new global::Duplex.MemberType("Ssh", 0u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Ftp", 1u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Http", 2u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Smtp", 3u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Criminals", 4u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Employees", 5u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Students", 6u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("BankAccount", 7u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Chat", 8u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Cam", 9u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Rshell", 10u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Repository", 11u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Smartappliance", 12u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Adb", 13u, global::System.Array.Empty<global::Duplex.Tag>()) });
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.MemberType[] { new global::Typedef.Core.Tags.MemberType("Ssh", 0u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Ftp", 1u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Http", 2u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Smtp", 3u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Criminals", 4u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Employees", 5u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Students", 6u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("BankAccount", 7u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Chat", 8u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Cam", 9u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Rshell", 10u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Repository", 11u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Smartappliance", 12u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Adb", 13u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()) });
 
-    public static void Write(global::Duplex.DuplexWriter writer, ServicioID value)
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, ServicioID value)
     {
         writer.WriteU32((uint)value);
     }
 
-    public static ServicioID Read(global::Duplex.DuplexReader reader)
+    public static ServicioID Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var value = reader.ReadU32();
         switch (value)
         {
             case 0: case 1: case 2: case 3: case 4: case 5: case 6: case 7: case 8: case 9: case 10: case 11: case 12: case 13: return (ServicioID)value;
-            default: throw new global::Duplex.MalformedException($"no member {value} of `ServicioID`");
+            default: throw new global::Typecast.Binary.Errors.DecodeException($"no member {value} of `ServicioID`");
         }
     }
 }
@@ -222,23 +222,23 @@ public enum MailType : uint
 /// </summary>
 public static class MailTypeCodec
 {
-    public static readonly global::Duplex.EnumType EnumType = new global::Duplex.EnumType(
+    public static readonly global::Typedef.Core.Tags.EnumType EnumType = new global::Typedef.Core.Tags.EnumType(
         "MailType",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.MemberType[] { new global::Duplex.MemberType("Normal", 0u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("AdministrativeAction", 1u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("LoginIssues", 2u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("ForceOnline", 3u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("ForceOnlineAdmin", 4u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("InfoSystem", 5u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("LoginService", 6u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("ReverseShell", 7u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Cctv", 8u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("NpcBlackmail", 9u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("NpcVictimMission", 10u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("UpdateLibs", 11u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("CredsDebugGood", 12u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("CredsDebugBad", 13u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("SmartphoneSec", 14u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("DdosSuspicion", 15u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("SuspectInfo", 16u, global::System.Array.Empty<global::Duplex.Tag>()) });
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.MemberType[] { new global::Typedef.Core.Tags.MemberType("Normal", 0u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("AdministrativeAction", 1u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("LoginIssues", 2u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("ForceOnline", 3u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("ForceOnlineAdmin", 4u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("InfoSystem", 5u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("LoginService", 6u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("ReverseShell", 7u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Cctv", 8u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("NpcBlackmail", 9u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("NpcVictimMission", 10u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("UpdateLibs", 11u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("CredsDebugGood", 12u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("CredsDebugBad", 13u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("SmartphoneSec", 14u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("DdosSuspicion", 15u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("SuspectInfo", 16u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()) });
 
-    public static void Write(global::Duplex.DuplexWriter writer, MailType value)
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, MailType value)
     {
         writer.WriteU32((uint)value);
     }
 
-    public static MailType Read(global::Duplex.DuplexReader reader)
+    public static MailType Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var value = reader.ReadU32();
         switch (value)
         {
             case 0: case 1: case 2: case 3: case 4: case 5: case 6: case 7: case 8: case 9: case 10: case 11: case 12: case 13: case 14: case 15: case 16: return (MailType)value;
-            default: throw new global::Duplex.MalformedException($"no member {value} of `MailType`");
+            default: throw new global::Typecast.Binary.Errors.DecodeException($"no member {value} of `MailType`");
         }
     }
 }
@@ -271,23 +271,23 @@ public enum Roles : uint
 /// </summary>
 public static class RolesCodec
 {
-    public static readonly global::Duplex.EnumType EnumType = new global::Duplex.EnumType(
+    public static readonly global::Typedef.Core.Tags.EnumType EnumType = new global::Typedef.Core.Tags.EnumType(
         "Roles",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.MemberType[] { new global::Duplex.MemberType("Everyone", 0u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Moderator", 1u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Admin", 2u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Superadmin", 3u, global::System.Array.Empty<global::Duplex.Tag>()) });
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.MemberType[] { new global::Typedef.Core.Tags.MemberType("Everyone", 0u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Moderator", 1u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Admin", 2u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Superadmin", 3u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()) });
 
-    public static void Write(global::Duplex.DuplexWriter writer, Roles value)
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Roles value)
     {
         writer.WriteU32((uint)value);
     }
 
-    public static Roles Read(global::Duplex.DuplexReader reader)
+    public static Roles Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var value = reader.ReadU32();
         switch (value)
         {
             case 0: case 1: case 2: case 3: return (Roles)value;
-            default: throw new global::Duplex.MalformedException($"no member {value} of `Roles`");
+            default: throw new global::Typecast.Binary.Errors.DecodeException($"no member {value} of `Roles`");
         }
     }
 }
@@ -297,10 +297,10 @@ public static class RolesCodec
 /// </summary>
 public sealed class Vector2
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "Vector2",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("x", typeof(float), new global::Duplex.Tag[] { new global::Duplex.Tag("game_field_name", "x") }, holder => ((Vector2)holder).X), new global::Duplex.FieldType("y", typeof(float), new global::Duplex.Tag[] { new global::Duplex.Tag("game_field_name", "y") }, holder => ((Vector2)holder).Y) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("x", typeof(float), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_field_name", "x") }, holder => ((Vector2)holder).X), new global::Typedef.Core.Tags.FieldType("y", typeof(float), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_field_name", "y") }, holder => ((Vector2)holder).Y) },
         values => new Vector2((float)values[0]!, (float)values[1]!));
 
     public Vector2(float x, float y)
@@ -313,13 +313,13 @@ public sealed class Vector2
 
     public float Y { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteF32(this.X);
         writer.WriteF32(this.Y);
     }
 
-    public static Vector2 Read(global::Duplex.DuplexReader reader)
+    public static Vector2 Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         float fieldX = reader.ReadF32();
         float fieldY = reader.ReadF32();
@@ -363,23 +363,23 @@ public enum WorkStatus : uint
 /// </summary>
 public static class WorkStatusCodec
 {
-    public static readonly global::Duplex.EnumType EnumType = new global::Duplex.EnumType(
+    public static readonly global::Typedef.Core.Tags.EnumType EnumType = new global::Typedef.Core.Tags.EnumType(
         "WorkStatus",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.MemberType[] { new global::Duplex.MemberType("VeryPoor", 0u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Poor", 1u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Normal", 2u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Good", 3u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("VeryGood", 4u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Excelent", 5u, global::System.Array.Empty<global::Duplex.Tag>()) });
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.MemberType[] { new global::Typedef.Core.Tags.MemberType("VeryPoor", 0u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Poor", 1u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Normal", 2u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Good", 3u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("VeryGood", 4u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Excelent", 5u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()) });
 
-    public static void Write(global::Duplex.DuplexWriter writer, WorkStatus value)
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, WorkStatus value)
     {
         writer.WriteU32((uint)value);
     }
 
-    public static WorkStatus Read(global::Duplex.DuplexReader reader)
+    public static WorkStatus Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var value = reader.ReadU32();
         switch (value)
         {
             case 0: case 1: case 2: case 3: case 4: case 5: return (WorkStatus)value;
-            default: throw new global::Duplex.MalformedException($"no member {value} of `WorkStatus`");
+            default: throw new global::Typecast.Binary.Errors.DecodeException($"no member {value} of `WorkStatus`");
         }
     }
 }
@@ -398,8 +398,8 @@ public sealed class UserLoginServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 0u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("ticket_binary", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((UserLoginServerRpc)holder).TicketBinary), new global::Duplex.FieldType("steam_id", typeof(ulong), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.UInt64") }, holder => ((UserLoginServerRpc)holder).SteamId), new global::Duplex.FieldType("force_delete_player", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((UserLoginServerRpc)holder).ForceDeletePlayer), new global::Duplex.FieldType("client_version", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((UserLoginServerRpc)holder).ClientVersion) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 0u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("ticket_binary", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((UserLoginServerRpc)holder).TicketBinary), new global::Typedef.Core.Tags.FieldType("steam_id", typeof(ulong), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.UInt64") }, holder => ((UserLoginServerRpc)holder).SteamId), new global::Typedef.Core.Tags.FieldType("force_delete_player", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((UserLoginServerRpc)holder).ForceDeletePlayer), new global::Typedef.Core.Tags.FieldType("client_version", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((UserLoginServerRpc)holder).ClientVersion) },
         create: values => new UserLoginServerRpc((byte[])values[0]!, (ulong)values[1]!, (bool)values[2]!, (int)values[3]!));
 
     public UserLoginServerRpc(byte[] ticketBinary, ulong steamId, bool forceDeletePlayer, int clientVersion)
@@ -432,7 +432,7 @@ public sealed class UserLoginServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.ForceDeletePlayer ? 1 : 0)));
         writer.WriteBytes(this.TicketBinary);
@@ -440,7 +440,7 @@ public sealed class UserLoginServerRpc : global::Duplex.Message
         writer.WriteI32(this.ClientVersion);
     }
 
-    public static UserLoginServerRpc Read(global::Duplex.DuplexReader reader)
+    public static UserLoginServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         byte[] fieldTicketBinary = reader.ReadBytes();
@@ -465,8 +465,8 @@ public sealed class AcceptMissionCTFServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 1u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("ctf_name", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((AcceptMissionCTFServerRpc)holder).CtfName), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((AcceptMissionCTFServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 1u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("ctf_name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((AcceptMissionCTFServerRpc)holder).CtfName), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((AcceptMissionCTFServerRpc)holder).WindowPid) },
         create: values => new AcceptMissionCTFServerRpc((string)values[0]!, (int)values[1]!));
 
     public AcceptMissionCTFServerRpc(string ctfName, int windowPid)
@@ -487,13 +487,13 @@ public sealed class AcceptMissionCTFServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.CtfName);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static AcceptMissionCTFServerRpc Read(global::Duplex.DuplexReader reader)
+    public static AcceptMissionCTFServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldCtfName = reader.ReadString();
         int fieldWindowPid = reader.ReadI32();
@@ -515,8 +515,8 @@ public sealed class RateCTFServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 2u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("ctf_name", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((RateCTFServerRpc)holder).CtfName), new global::Duplex.FieldType("rate_quality", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((RateCTFServerRpc)holder).RateQuality), new global::Duplex.FieldType("rate_difficulty", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((RateCTFServerRpc)holder).RateDifficulty), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((RateCTFServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 2u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("ctf_name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((RateCTFServerRpc)holder).CtfName), new global::Typedef.Core.Tags.FieldType("rate_quality", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((RateCTFServerRpc)holder).RateQuality), new global::Typedef.Core.Tags.FieldType("rate_difficulty", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((RateCTFServerRpc)holder).RateDifficulty), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((RateCTFServerRpc)holder).WindowPid) },
         create: values => new RateCTFServerRpc((string)values[0]!, (int)values[1]!, (int)values[2]!, (int)values[3]!));
 
     public RateCTFServerRpc(string ctfName, int rateQuality, int rateDifficulty, int windowPid)
@@ -549,7 +549,7 @@ public sealed class RateCTFServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.CtfName);
         writer.WriteI32(this.RateQuality);
@@ -557,7 +557,7 @@ public sealed class RateCTFServerRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static RateCTFServerRpc Read(global::Duplex.DuplexReader reader)
+    public static RateCTFServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldCtfName = reader.ReadString();
         int fieldRateQuality = reader.ReadI32();
@@ -581,8 +581,8 @@ public sealed class GetMissionsCTFServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 3u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("is_edit_mode", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((GetMissionsCTFServerRpc)holder).IsEditMode), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((GetMissionsCTFServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 3u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("is_edit_mode", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((GetMissionsCTFServerRpc)holder).IsEditMode), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((GetMissionsCTFServerRpc)holder).WindowPid) },
         create: values => new GetMissionsCTFServerRpc((bool)values[0]!, (int)values[1]!));
 
     public GetMissionsCTFServerRpc(bool isEditMode, int windowPid)
@@ -603,13 +603,13 @@ public sealed class GetMissionsCTFServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.IsEditMode ? 1 : 0)));
         writer.WriteI32(this.WindowPid);
     }
 
-    public static GetMissionsCTFServerRpc Read(global::Duplex.DuplexReader reader)
+    public static GetMissionsCTFServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         bool fieldIsEditMode = (flags0 & 1) != 0;
@@ -632,8 +632,8 @@ public sealed class CreateCoinServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 4u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("coin_name", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CreateCoinServerRpc)holder).CoinName), new global::Duplex.FieldType("user_name", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CreateCoinServerRpc)holder).UserName), new global::Duplex.FieldType("password", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CreateCoinServerRpc)holder).Password) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 4u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("coin_name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CreateCoinServerRpc)holder).CoinName), new global::Typedef.Core.Tags.FieldType("user_name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CreateCoinServerRpc)holder).UserName), new global::Typedef.Core.Tags.FieldType("password", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CreateCoinServerRpc)holder).Password) },
         create: values => new CreateCoinServerRpc((string)values[0]!, (string)values[1]!, (string)values[2]!));
 
     public CreateCoinServerRpc(string coinName, string userName, string password)
@@ -660,14 +660,14 @@ public sealed class CreateCoinServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.CoinName);
         writer.WriteString(this.UserName);
         writer.WriteString(this.Password);
     }
 
-    public static CreateCoinServerRpc Read(global::Duplex.DuplexReader reader)
+    public static CreateCoinServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldCoinName = reader.ReadString();
         string fieldUserName = reader.ReadString();
@@ -690,8 +690,8 @@ public sealed class DeleteStorageHwServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 5u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("remote_net_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((DeleteStorageHwServerRpc)holder).RemoteNetId), new global::Duplex.FieldType("device_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((DeleteStorageHwServerRpc)holder).DeviceId), new global::Duplex.FieldType("type_hardware_id", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((DeleteStorageHwServerRpc)holder).TypeHardwareId), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((DeleteStorageHwServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 5u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("remote_net_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((DeleteStorageHwServerRpc)holder).RemoteNetId), new global::Typedef.Core.Tags.FieldType("device_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((DeleteStorageHwServerRpc)holder).DeviceId), new global::Typedef.Core.Tags.FieldType("type_hardware_id", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((DeleteStorageHwServerRpc)holder).TypeHardwareId), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((DeleteStorageHwServerRpc)holder).WindowPid) },
         create: values => new DeleteStorageHwServerRpc((string)values[0]!, (string)values[1]!, (int)values[2]!, (int)values[3]!));
 
     public DeleteStorageHwServerRpc(string remoteNetId, string deviceId, int typeHardwareId, int windowPid)
@@ -724,7 +724,7 @@ public sealed class DeleteStorageHwServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.RemoteNetId);
         writer.WriteString(this.DeviceId);
@@ -732,7 +732,7 @@ public sealed class DeleteStorageHwServerRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static DeleteStorageHwServerRpc Read(global::Duplex.DuplexReader reader)
+    public static DeleteStorageHwServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldRemoteNetId = reader.ReadString();
         string fieldDeviceId = reader.ReadString();
@@ -756,8 +756,8 @@ public sealed class DisconnectFromNetworkServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 6u) },
-        fields: global::System.Array.Empty<global::Duplex.FieldType>(),
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 6u) },
+        fields: global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>(),
         create: values => new DisconnectFromNetworkServerRpc());
 
     public DisconnectFromNetworkServerRpc()
@@ -766,11 +766,11 @@ public sealed class DisconnectFromNetworkServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
     }
 
-    public static DisconnectFromNetworkServerRpc Read(global::Duplex.DuplexReader reader)
+    public static DisconnectFromNetworkServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         return new DisconnectFromNetworkServerRpc();
     }
@@ -790,8 +790,8 @@ public sealed class EnableEthernetServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 7u) },
-        fields: global::System.Array.Empty<global::Duplex.FieldType>(),
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 7u) },
+        fields: global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>(),
         create: values => new EnableEthernetServerRpc());
 
     public EnableEthernetServerRpc()
@@ -800,11 +800,11 @@ public sealed class EnableEthernetServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
     }
 
-    public static EnableEthernetServerRpc Read(global::Duplex.DuplexReader reader)
+    public static EnableEthernetServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         return new EnableEthernetServerRpc();
     }
@@ -824,8 +824,8 @@ public sealed class UpdateNetSpeedServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 8u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("remote_ip", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((UpdateNetSpeedServerRpc)holder).RemoteIp), new global::Duplex.FieldType("pack_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((UpdateNetSpeedServerRpc)holder).PackId), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((UpdateNetSpeedServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 8u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("remote_ip", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((UpdateNetSpeedServerRpc)holder).RemoteIp), new global::Typedef.Core.Tags.FieldType("pack_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((UpdateNetSpeedServerRpc)holder).PackId), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((UpdateNetSpeedServerRpc)holder).WindowPid) },
         create: values => new UpdateNetSpeedServerRpc((string)values[0]!, (string)values[1]!, (int)values[2]!));
 
     public UpdateNetSpeedServerRpc(string remoteIp, string packId, int windowPid)
@@ -852,14 +852,14 @@ public sealed class UpdateNetSpeedServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.RemoteIp);
         writer.WriteString(this.PackId);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static UpdateNetSpeedServerRpc Read(global::Duplex.DuplexReader reader)
+    public static UpdateNetSpeedServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldRemoteIp = reader.ReadString();
         string fieldPackId = reader.ReadString();
@@ -882,8 +882,8 @@ public sealed class DeleteNetworkServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 9u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("remote_ip", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((DeleteNetworkServerRpc)holder).RemoteIp), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((DeleteNetworkServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 9u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("remote_ip", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((DeleteNetworkServerRpc)holder).RemoteIp), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((DeleteNetworkServerRpc)holder).WindowPid) },
         create: values => new DeleteNetworkServerRpc((string)values[0]!, (int)values[1]!));
 
     public DeleteNetworkServerRpc(string remoteIp, int windowPid)
@@ -904,13 +904,13 @@ public sealed class DeleteNetworkServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.RemoteIp);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static DeleteNetworkServerRpc Read(global::Duplex.DuplexReader reader)
+    public static DeleteNetworkServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldRemoteIp = reader.ReadString();
         int fieldWindowPid = reader.ReadI32();
@@ -932,8 +932,8 @@ public sealed class GetRentalServersIPs : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 10u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((GetRentalServersIPs)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 10u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((GetRentalServersIPs)holder).WindowPid) },
         create: values => new GetRentalServersIPs((int)values[0]!));
 
     public GetRentalServersIPs(int windowPid)
@@ -948,12 +948,12 @@ public sealed class GetRentalServersIPs : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.WindowPid);
     }
 
-    public static GetRentalServersIPs Read(global::Duplex.DuplexReader reader)
+    public static GetRentalServersIPs Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldWindowPid = reader.ReadI32();
         return new GetRentalServersIPs(fieldWindowPid);
@@ -974,8 +974,8 @@ public sealed class AutorunServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 11u) },
-        fields: global::System.Array.Empty<global::Duplex.FieldType>(),
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 11u) },
+        fields: global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>(),
         create: values => new AutorunServerRpc());
 
     public AutorunServerRpc()
@@ -984,11 +984,11 @@ public sealed class AutorunServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
     }
 
-    public static AutorunServerRpc Read(global::Duplex.DuplexReader reader)
+    public static AutorunServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         return new AutorunServerRpc();
     }
@@ -1008,8 +1008,8 @@ public sealed class RestoreRentedPayServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 12u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("remote_ip", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((RestoreRentedPayServerRpc)holder).RemoteIp), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((RestoreRentedPayServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 12u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("remote_ip", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((RestoreRentedPayServerRpc)holder).RemoteIp), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((RestoreRentedPayServerRpc)holder).WindowPid) },
         create: values => new RestoreRentedPayServerRpc((string)values[0]!, (int)values[1]!));
 
     public RestoreRentedPayServerRpc(string remoteIp, int windowPid)
@@ -1030,13 +1030,13 @@ public sealed class RestoreRentedPayServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.RemoteIp);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static RestoreRentedPayServerRpc Read(global::Duplex.DuplexReader reader)
+    public static RestoreRentedPayServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldRemoteIp = reader.ReadString();
         int fieldWindowPid = reader.ReadI32();
@@ -1058,8 +1058,8 @@ public sealed class CancelTradeServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 13u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("coin_name", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CancelTradeServerRpc)holder).CoinName), new global::Duplex.FieldType("wallet_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CancelTradeServerRpc)holder).WalletId), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((CancelTradeServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 13u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("coin_name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CancelTradeServerRpc)holder).CoinName), new global::Typedef.Core.Tags.FieldType("wallet_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CancelTradeServerRpc)holder).WalletId), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((CancelTradeServerRpc)holder).WindowPid) },
         create: values => new CancelTradeServerRpc((string)values[0]!, (string)values[1]!, (int)values[2]!));
 
     public CancelTradeServerRpc(string coinName, string walletId, int windowPid)
@@ -1086,14 +1086,14 @@ public sealed class CancelTradeServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.CoinName);
         writer.WriteString(this.WalletId);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static CancelTradeServerRpc Read(global::Duplex.DuplexReader reader)
+    public static CancelTradeServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldCoinName = reader.ReadString();
         string fieldWalletId = reader.ReadString();
@@ -1116,8 +1116,8 @@ public sealed class PublishOfferServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 14u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("type_offer", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((PublishOfferServerRpc)holder).TypeOffer), new global::Duplex.FieldType("coin_name", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((PublishOfferServerRpc)holder).CoinName), new global::Duplex.FieldType("subwallet_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((PublishOfferServerRpc)holder).SubwalletId), new global::Duplex.FieldType("coin_amount", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((PublishOfferServerRpc)holder).CoinAmount), new global::Duplex.FieldType("prop_price", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((PublishOfferServerRpc)holder).PropPrice), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((PublishOfferServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 14u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("type_offer", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((PublishOfferServerRpc)holder).TypeOffer), new global::Typedef.Core.Tags.FieldType("coin_name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((PublishOfferServerRpc)holder).CoinName), new global::Typedef.Core.Tags.FieldType("subwallet_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((PublishOfferServerRpc)holder).SubwalletId), new global::Typedef.Core.Tags.FieldType("coin_amount", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((PublishOfferServerRpc)holder).CoinAmount), new global::Typedef.Core.Tags.FieldType("prop_price", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((PublishOfferServerRpc)holder).PropPrice), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((PublishOfferServerRpc)holder).WindowPid) },
         create: values => new PublishOfferServerRpc((int)values[0]!, (string)values[1]!, (string)values[2]!, (int)values[3]!, (int)values[4]!, (int)values[5]!));
 
     public PublishOfferServerRpc(int typeOffer, string coinName, string subwalletId, int coinAmount, int propPrice, int windowPid)
@@ -1162,7 +1162,7 @@ public sealed class PublishOfferServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.TypeOffer);
         writer.WriteString(this.CoinName);
@@ -1172,7 +1172,7 @@ public sealed class PublishOfferServerRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static PublishOfferServerRpc Read(global::Duplex.DuplexReader reader)
+    public static PublishOfferServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldTypeOffer = reader.ReadI32();
         string fieldCoinName = reader.ReadString();
@@ -1198,8 +1198,8 @@ public sealed class GetStocksInfoRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 15u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("coin_name", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((GetStocksInfoRpc)holder).CoinName), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((GetStocksInfoRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 15u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("coin_name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((GetStocksInfoRpc)holder).CoinName), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((GetStocksInfoRpc)holder).WindowPid) },
         create: values => new GetStocksInfoRpc((string)values[0]!, (int)values[1]!));
 
     public GetStocksInfoRpc(string coinName, int windowPid)
@@ -1220,13 +1220,13 @@ public sealed class GetStocksInfoRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.CoinName);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static GetStocksInfoRpc Read(global::Duplex.DuplexReader reader)
+    public static GetStocksInfoRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldCoinName = reader.ReadString();
         int fieldWindowPid = reader.ReadI32();
@@ -1248,8 +1248,8 @@ public sealed class CrearPlayerPcServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 16u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("nombre_user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CrearPlayerPcServerRpc)holder).NombreUser), new global::Duplex.FieldType("nombre_maquina", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CrearPlayerPcServerRpc)holder).NombreMaquina), new global::Duplex.FieldType("password", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CrearPlayerPcServerRpc)holder).Password), new global::Duplex.FieldType("tuto_ok", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((CrearPlayerPcServerRpc)holder).TutoOk), new global::Duplex.FieldType("enable_gift", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((CrearPlayerPcServerRpc)holder).EnableGift) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 16u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("nombre_user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CrearPlayerPcServerRpc)holder).NombreUser), new global::Typedef.Core.Tags.FieldType("nombre_maquina", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CrearPlayerPcServerRpc)holder).NombreMaquina), new global::Typedef.Core.Tags.FieldType("password", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CrearPlayerPcServerRpc)holder).Password), new global::Typedef.Core.Tags.FieldType("tuto_ok", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((CrearPlayerPcServerRpc)holder).TutoOk), new global::Typedef.Core.Tags.FieldType("enable_gift", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((CrearPlayerPcServerRpc)holder).EnableGift) },
         create: values => new CrearPlayerPcServerRpc((string)values[0]!, (string)values[1]!, (string)values[2]!, (bool)values[3]!, (bool)values[4]!));
 
     public CrearPlayerPcServerRpc(string nombreUser, string nombreMaquina, string password, bool tutoOk, bool enableGift)
@@ -1288,7 +1288,7 @@ public sealed class CrearPlayerPcServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.TutoOk ? 1 : 0) | (this.EnableGift ? 2 : 0)));
         writer.WriteString(this.NombreUser);
@@ -1296,7 +1296,7 @@ public sealed class CrearPlayerPcServerRpc : global::Duplex.Message
         writer.WriteString(this.Password);
     }
 
-    public static CrearPlayerPcServerRpc Read(global::Duplex.DuplexReader reader)
+    public static CrearPlayerPcServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(3);
         string fieldNombreUser = reader.ReadString();
@@ -1322,8 +1322,8 @@ public sealed class CreateInviteLinkServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 18u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("chat_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((CreateInviteLinkServerRpc)holder).ChatPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 18u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("chat_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((CreateInviteLinkServerRpc)holder).ChatPid) },
         create: values => new CreateInviteLinkServerRpc((int)values[0]!));
 
     public CreateInviteLinkServerRpc(int chatPid)
@@ -1338,12 +1338,12 @@ public sealed class CreateInviteLinkServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.ChatPid);
     }
 
-    public static CreateInviteLinkServerRpc Read(global::Duplex.DuplexReader reader)
+    public static CreateInviteLinkServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldChatPid = reader.ReadI32();
         return new CreateInviteLinkServerRpc(fieldChatPid);
@@ -1364,8 +1364,8 @@ public sealed class JoinGuildServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 19u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("link_input", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((JoinGuildServerRpc)holder).LinkInput), new global::Duplex.FieldType("chat_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((JoinGuildServerRpc)holder).ChatPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 19u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("link_input", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((JoinGuildServerRpc)holder).LinkInput), new global::Typedef.Core.Tags.FieldType("chat_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((JoinGuildServerRpc)holder).ChatPid) },
         create: values => new JoinGuildServerRpc((string)values[0]!, (int)values[1]!));
 
     public JoinGuildServerRpc(string linkInput, int chatPid)
@@ -1386,13 +1386,13 @@ public sealed class JoinGuildServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.LinkInput);
         writer.WriteI32(this.ChatPid);
     }
 
-    public static JoinGuildServerRpc Read(global::Duplex.DuplexReader reader)
+    public static JoinGuildServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldLinkInput = reader.ReadString();
         int fieldChatPid = reader.ReadI32();
@@ -1414,8 +1414,8 @@ public sealed class AcceptGuildInviteServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 20u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("player_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((AcceptGuildInviteServerRpc)holder).PlayerId), new global::Duplex.FieldType("chat_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((AcceptGuildInviteServerRpc)holder).ChatPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 20u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("player_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((AcceptGuildInviteServerRpc)holder).PlayerId), new global::Typedef.Core.Tags.FieldType("chat_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((AcceptGuildInviteServerRpc)holder).ChatPid) },
         create: values => new AcceptGuildInviteServerRpc((string)values[0]!, (int)values[1]!));
 
     public AcceptGuildInviteServerRpc(string playerId, int chatPid)
@@ -1436,13 +1436,13 @@ public sealed class AcceptGuildInviteServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.PlayerId);
         writer.WriteI32(this.ChatPid);
     }
 
-    public static AcceptGuildInviteServerRpc Read(global::Duplex.DuplexReader reader)
+    public static AcceptGuildInviteServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldPlayerId = reader.ReadString();
         int fieldChatPid = reader.ReadI32();
@@ -1464,8 +1464,8 @@ public sealed class RegisterGuildServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 21u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("input_guild_name", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((RegisterGuildServerRpc)holder).InputGuildName), new global::Duplex.FieldType("chat_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((RegisterGuildServerRpc)holder).ChatPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 21u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("input_guild_name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((RegisterGuildServerRpc)holder).InputGuildName), new global::Typedef.Core.Tags.FieldType("chat_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((RegisterGuildServerRpc)holder).ChatPid) },
         create: values => new RegisterGuildServerRpc((string)values[0]!, (int)values[1]!));
 
     public RegisterGuildServerRpc(string inputGuildName, int chatPid)
@@ -1486,13 +1486,13 @@ public sealed class RegisterGuildServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.InputGuildName);
         writer.WriteI32(this.ChatPid);
     }
 
-    public static RegisterGuildServerRpc Read(global::Duplex.DuplexReader reader)
+    public static RegisterGuildServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldInputGuildName = reader.ReadString();
         int fieldChatPid = reader.ReadI32();
@@ -1514,8 +1514,8 @@ public sealed class GuildInfoServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 22u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("chat_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((GuildInfoServerRpc)holder).ChatPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 22u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("chat_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((GuildInfoServerRpc)holder).ChatPid) },
         create: values => new GuildInfoServerRpc((int)values[0]!));
 
     public GuildInfoServerRpc(int chatPid)
@@ -1530,12 +1530,12 @@ public sealed class GuildInfoServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.ChatPid);
     }
 
-    public static GuildInfoServerRpc Read(global::Duplex.DuplexReader reader)
+    public static GuildInfoServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldChatPid = reader.ReadI32();
         return new GuildInfoServerRpc(fieldChatPid);
@@ -1556,8 +1556,8 @@ public sealed class SendChatMSgServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 23u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("input_field", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((SendChatMSgServerRpc)holder).InputField), new global::Duplex.FieldType("ip_address", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((SendChatMSgServerRpc)holder).IpAddress), new global::Duplex.FieldType("pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((SendChatMSgServerRpc)holder).Pid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 23u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("input_field", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((SendChatMSgServerRpc)holder).InputField), new global::Typedef.Core.Tags.FieldType("ip_address", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((SendChatMSgServerRpc)holder).IpAddress), new global::Typedef.Core.Tags.FieldType("pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((SendChatMSgServerRpc)holder).Pid) },
         create: values => new SendChatMSgServerRpc((string)values[0]!, (string)values[1]!, (int)values[2]!));
 
     public SendChatMSgServerRpc(string inputField, string ipAddress, int pid)
@@ -1584,14 +1584,14 @@ public sealed class SendChatMSgServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.InputField);
         writer.WriteString(this.IpAddress);
         writer.WriteI32(this.Pid);
     }
 
-    public static SendChatMSgServerRpc Read(global::Duplex.DuplexReader reader)
+    public static SendChatMSgServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldInputField = reader.ReadString();
         string fieldIpAddress = reader.ReadString();
@@ -1614,8 +1614,8 @@ public sealed class SendPrivateMsgServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 24u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("input_field", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((SendPrivateMsgServerRpc)holder).InputField), new global::Duplex.FieldType("nick_name", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((SendPrivateMsgServerRpc)holder).NickName), new global::Duplex.FieldType("ip_address", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((SendPrivateMsgServerRpc)holder).IpAddress), new global::Duplex.FieldType("pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((SendPrivateMsgServerRpc)holder).Pid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 24u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("input_field", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((SendPrivateMsgServerRpc)holder).InputField), new global::Typedef.Core.Tags.FieldType("nick_name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((SendPrivateMsgServerRpc)holder).NickName), new global::Typedef.Core.Tags.FieldType("ip_address", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((SendPrivateMsgServerRpc)holder).IpAddress), new global::Typedef.Core.Tags.FieldType("pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((SendPrivateMsgServerRpc)holder).Pid) },
         create: values => new SendPrivateMsgServerRpc((string)values[0]!, (string)values[1]!, (string)values[2]!, (int)values[3]!));
 
     public SendPrivateMsgServerRpc(string inputField, string nickName, string ipAddress, int pid)
@@ -1648,7 +1648,7 @@ public sealed class SendPrivateMsgServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.InputField);
         writer.WriteString(this.NickName);
@@ -1656,7 +1656,7 @@ public sealed class SendPrivateMsgServerRpc : global::Duplex.Message
         writer.WriteI32(this.Pid);
     }
 
-    public static SendPrivateMsgServerRpc Read(global::Duplex.DuplexReader reader)
+    public static SendPrivateMsgServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldInputField = reader.ReadString();
         string fieldNickName = reader.ReadString();
@@ -1680,8 +1680,8 @@ public sealed class NickNameServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 25u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("input_nick_name", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((NickNameServerRpc)holder).InputNickName), new global::Duplex.FieldType("pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((NickNameServerRpc)holder).Pid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 25u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("input_nick_name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((NickNameServerRpc)holder).InputNickName), new global::Typedef.Core.Tags.FieldType("pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((NickNameServerRpc)holder).Pid) },
         create: values => new NickNameServerRpc((string)values[0]!, (int)values[1]!));
 
     public NickNameServerRpc(string inputNickName, int pid)
@@ -1702,13 +1702,13 @@ public sealed class NickNameServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.InputNickName);
         writer.WriteI32(this.Pid);
     }
 
-    public static NickNameServerRpc Read(global::Duplex.DuplexReader reader)
+    public static NickNameServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldInputNickName = reader.ReadString();
         int fieldPid = reader.ReadI32();
@@ -1730,8 +1730,8 @@ public sealed class JoinChannelChatServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 26u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("ip_address", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((JoinChannelChatServerRpc)holder).IpAddress), new global::Duplex.FieldType("pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((JoinChannelChatServerRpc)holder).Pid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 26u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("ip_address", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((JoinChannelChatServerRpc)holder).IpAddress), new global::Typedef.Core.Tags.FieldType("pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((JoinChannelChatServerRpc)holder).Pid) },
         create: values => new JoinChannelChatServerRpc((string)values[0]!, (int)values[1]!));
 
     public JoinChannelChatServerRpc(string ipAddress, int pid)
@@ -1752,13 +1752,13 @@ public sealed class JoinChannelChatServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.IpAddress);
         writer.WriteI32(this.Pid);
     }
 
-    public static JoinChannelChatServerRpc Read(global::Duplex.DuplexReader reader)
+    public static JoinChannelChatServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldIpAddress = reader.ReadString();
         int fieldPid = reader.ReadI32();
@@ -1780,8 +1780,8 @@ public sealed class CloseChatTabServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 27u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("channel_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CloseChatTabServerRpc)holder).ChannelId), new global::Duplex.FieldType("pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((CloseChatTabServerRpc)holder).Pid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 27u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("channel_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CloseChatTabServerRpc)holder).ChannelId), new global::Typedef.Core.Tags.FieldType("pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((CloseChatTabServerRpc)holder).Pid) },
         create: values => new CloseChatTabServerRpc((string)values[0]!, (int)values[1]!));
 
     public CloseChatTabServerRpc(string channelId, int pid)
@@ -1802,13 +1802,13 @@ public sealed class CloseChatTabServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.ChannelId);
         writer.WriteI32(this.Pid);
     }
 
-    public static CloseChatTabServerRpc Read(global::Duplex.DuplexReader reader)
+    public static CloseChatTabServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldChannelId = reader.ReadString();
         int fieldPid = reader.ReadI32();
@@ -1830,8 +1830,8 @@ public sealed class ExitGuildServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 28u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((ExitGuildServerRpc)holder).Pid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 28u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((ExitGuildServerRpc)holder).Pid) },
         create: values => new ExitGuildServerRpc((int)values[0]!));
 
     public ExitGuildServerRpc(int pid)
@@ -1846,12 +1846,12 @@ public sealed class ExitGuildServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.Pid);
     }
 
-    public static ExitGuildServerRpc Read(global::Duplex.DuplexReader reader)
+    public static ExitGuildServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldPid = reader.ReadI32();
         return new ExitGuildServerRpc(fieldPid);
@@ -1872,8 +1872,8 @@ public sealed class GetConfigChatServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 29u) },
-        fields: global::System.Array.Empty<global::Duplex.FieldType>(),
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 29u) },
+        fields: global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>(),
         create: values => new GetConfigChatServerRpc());
 
     public GetConfigChatServerRpc()
@@ -1882,11 +1882,11 @@ public sealed class GetConfigChatServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
     }
 
-    public static GetConfigChatServerRpc Read(global::Duplex.DuplexReader reader)
+    public static GetConfigChatServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         return new GetConfigChatServerRpc();
     }
@@ -1906,8 +1906,8 @@ public sealed class ModifyLogServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 30u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("serial_selected", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((ModifyLogServerRpc)holder).SerialSelected), new global::Duplex.FieldType("path_file", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ModifyLogServerRpc)holder).PathFile), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((ModifyLogServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 30u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("serial_selected", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((ModifyLogServerRpc)holder).SerialSelected), new global::Typedef.Core.Tags.FieldType("path_file", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ModifyLogServerRpc)holder).PathFile), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((ModifyLogServerRpc)holder).WindowPid) },
         create: values => new ModifyLogServerRpc((byte[])values[0]!, (string)values[1]!, (int)values[2]!));
 
     public ModifyLogServerRpc(byte[] serialSelected, string pathFile, int windowPid)
@@ -1934,14 +1934,14 @@ public sealed class ModifyLogServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.SerialSelected);
         writer.WriteString(this.PathFile);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static ModifyLogServerRpc Read(global::Duplex.DuplexReader reader)
+    public static ModifyLogServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldSerialSelected = reader.ReadBytes();
         string fieldPathFile = reader.ReadString();
@@ -1964,8 +1964,8 @@ public sealed class GetLogFileServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 31u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("ruta_file", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((GetLogFileServerRpc)holder).RutaFile), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((GetLogFileServerRpc)holder).WindowPid), new global::Duplex.FieldType("ignore_error", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((GetLogFileServerRpc)holder).IgnoreError) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 31u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("ruta_file", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((GetLogFileServerRpc)holder).RutaFile), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((GetLogFileServerRpc)holder).WindowPid), new global::Typedef.Core.Tags.FieldType("ignore_error", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((GetLogFileServerRpc)holder).IgnoreError) },
         create: values => new GetLogFileServerRpc((string)values[0]!, (int)values[1]!, (bool)values[2]!));
 
     public GetLogFileServerRpc(string rutaFile, int windowPid, bool ignoreError)
@@ -1992,14 +1992,14 @@ public sealed class GetLogFileServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.IgnoreError ? 1 : 0)));
         writer.WriteString(this.RutaFile);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static GetLogFileServerRpc Read(global::Duplex.DuplexReader reader)
+    public static GetLogFileServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         string fieldRutaFile = reader.ReadString();
@@ -2023,8 +2023,8 @@ public sealed class FileCapServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 32u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("orig_public_ip", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((FileCapServerRpc)holder).OrigPublicIp), new global::Duplex.FieldType("path_folder_dest", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((FileCapServerRpc)holder).PathFolderDest), new global::Duplex.FieldType("power", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((FileCapServerRpc)holder).Power), new global::Duplex.FieldType("num_acks", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((FileCapServerRpc)holder).NumAcks), new global::Duplex.FieldType("select_bssid", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((FileCapServerRpc)holder).SelectBssid), new global::Duplex.FieldType("select_essid", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((FileCapServerRpc)holder).SelectEssid), new global::Duplex.FieldType("prop_active_user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((FileCapServerRpc)holder).PropActiveUser), new global::Duplex.FieldType("terminal_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((FileCapServerRpc)holder).TerminalPid), new global::Duplex.FieldType("cancel_command", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((FileCapServerRpc)holder).CancelCommand) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 32u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("orig_public_ip", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((FileCapServerRpc)holder).OrigPublicIp), new global::Typedef.Core.Tags.FieldType("path_folder_dest", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((FileCapServerRpc)holder).PathFolderDest), new global::Typedef.Core.Tags.FieldType("power", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((FileCapServerRpc)holder).Power), new global::Typedef.Core.Tags.FieldType("num_acks", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((FileCapServerRpc)holder).NumAcks), new global::Typedef.Core.Tags.FieldType("select_bssid", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((FileCapServerRpc)holder).SelectBssid), new global::Typedef.Core.Tags.FieldType("select_essid", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((FileCapServerRpc)holder).SelectEssid), new global::Typedef.Core.Tags.FieldType("prop_active_user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((FileCapServerRpc)holder).PropActiveUser), new global::Typedef.Core.Tags.FieldType("terminal_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((FileCapServerRpc)holder).TerminalPid), new global::Typedef.Core.Tags.FieldType("cancel_command", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((FileCapServerRpc)holder).CancelCommand) },
         create: values => new FileCapServerRpc((string)values[0]!, (string)values[1]!, (int)values[2]!, (int)values[3]!, (string)values[4]!, (string)values[5]!, (string)values[6]!, (int)values[7]!, (bool)values[8]!));
 
     public FileCapServerRpc(string origPublicIp, string pathFolderDest, int power, int numAcks, string selectBssid, string selectEssid, string propActiveUser, int terminalPid, bool cancelCommand)
@@ -2087,7 +2087,7 @@ public sealed class FileCapServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.CancelCommand ? 1 : 0)));
         writer.WriteString(this.OrigPublicIp);
@@ -2100,7 +2100,7 @@ public sealed class FileCapServerRpc : global::Duplex.Message
         writer.WriteI32(this.TerminalPid);
     }
 
-    public static FileCapServerRpc Read(global::Duplex.DuplexReader reader)
+    public static FileCapServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         string fieldOrigPublicIp = reader.ReadString();
@@ -2130,8 +2130,8 @@ public sealed class CancelDecipherServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 33u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("terminal_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((CancelDecipherServerRpc)holder).TerminalPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 33u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("terminal_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((CancelDecipherServerRpc)holder).TerminalPid) },
         create: values => new CancelDecipherServerRpc((int)values[0]!));
 
     public CancelDecipherServerRpc(int terminalPid)
@@ -2146,12 +2146,12 @@ public sealed class CancelDecipherServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.TerminalPid);
     }
 
-    public static CancelDecipherServerRpc Read(global::Duplex.DuplexReader reader)
+    public static CancelDecipherServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldTerminalPid = reader.ReadI32();
         return new CancelDecipherServerRpc(fieldTerminalPid);
@@ -2172,8 +2172,8 @@ public sealed class EndDecipherServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 34u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("terminal_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((EndDecipherServerRpc)holder).TerminalPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 34u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("terminal_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((EndDecipherServerRpc)holder).TerminalPid) },
         create: values => new EndDecipherServerRpc((int)values[0]!));
 
     public EndDecipherServerRpc(int terminalPid)
@@ -2188,12 +2188,12 @@ public sealed class EndDecipherServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.TerminalPid);
     }
 
-    public static EndDecipherServerRpc Read(global::Duplex.DuplexReader reader)
+    public static EndDecipherServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldTerminalPid = reader.ReadI32();
         return new EndDecipherServerRpc(fieldTerminalPid);
@@ -2214,8 +2214,8 @@ public sealed class CheckIniErrorServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 35u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("force_safe_mode", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((CheckIniErrorServerRpc)holder).ForceSafeMode), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((CheckIniErrorServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 35u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("force_safe_mode", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((CheckIniErrorServerRpc)holder).ForceSafeMode), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((CheckIniErrorServerRpc)holder).WindowPid) },
         create: values => new CheckIniErrorServerRpc((bool)values[0]!, (int)values[1]!));
 
     public CheckIniErrorServerRpc(bool forceSafeMode, int windowPid)
@@ -2236,13 +2236,13 @@ public sealed class CheckIniErrorServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.ForceSafeMode ? 1 : 0)));
         writer.WriteI32(this.WindowPid);
     }
 
-    public static CheckIniErrorServerRpc Read(global::Duplex.DuplexReader reader)
+    public static CheckIniErrorServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         bool fieldForceSafeMode = (flags0 & 1) != 0;
@@ -2265,8 +2265,8 @@ public sealed class DelRemoteConnsServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 36u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("terminal_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((DelRemoteConnsServerRpc)holder).TerminalPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 36u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("terminal_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((DelRemoteConnsServerRpc)holder).TerminalPid) },
         create: values => new DelRemoteConnsServerRpc((int)values[0]!));
 
     public DelRemoteConnsServerRpc(int terminalPid)
@@ -2281,12 +2281,12 @@ public sealed class DelRemoteConnsServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.TerminalPid);
     }
 
-    public static DelRemoteConnsServerRpc Read(global::Duplex.DuplexReader reader)
+    public static DelRemoteConnsServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldTerminalPid = reader.ReadI32();
         return new DelRemoteConnsServerRpc(fieldTerminalPid);
@@ -2307,8 +2307,8 @@ public sealed class SendMailServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 37u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("mail_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((SendMailServerRpc)holder).MailId), new global::Duplex.FieldType("dest_mail", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((SendMailServerRpc)holder).DestMail), new global::Duplex.FieldType("subject", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((SendMailServerRpc)holder).Subject), new global::Duplex.FieldType("message", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((SendMailServerRpc)holder).Message), new global::Duplex.FieldType("id_mission", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((SendMailServerRpc)holder).IdMission), new global::Duplex.FieldType("mail_type", typeof(MailType), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "IngenieriaSocial+MailType") }, holder => ((SendMailServerRpc)holder).MailType), new global::Duplex.FieldType("from_email", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((SendMailServerRpc)holder).FromEmail), new global::Duplex.FieldType("password", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((SendMailServerRpc)holder).Password), new global::Duplex.FieldType("path_attach", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((SendMailServerRpc)holder).PathAttach), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((SendMailServerRpc)holder).WindowPid), new global::Duplex.FieldType("rshell_address", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((SendMailServerRpc)holder).RshellAddress), new global::Duplex.FieldType("rshell_port", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((SendMailServerRpc)holder).RshellPort) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 37u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("mail_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((SendMailServerRpc)holder).MailId), new global::Typedef.Core.Tags.FieldType("dest_mail", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((SendMailServerRpc)holder).DestMail), new global::Typedef.Core.Tags.FieldType("subject", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((SendMailServerRpc)holder).Subject), new global::Typedef.Core.Tags.FieldType("message", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((SendMailServerRpc)holder).Message), new global::Typedef.Core.Tags.FieldType("id_mission", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((SendMailServerRpc)holder).IdMission), new global::Typedef.Core.Tags.FieldType("mail_type", typeof(MailType), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "IngenieriaSocial+MailType") }, holder => ((SendMailServerRpc)holder).MailType), new global::Typedef.Core.Tags.FieldType("from_email", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((SendMailServerRpc)holder).FromEmail), new global::Typedef.Core.Tags.FieldType("password", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((SendMailServerRpc)holder).Password), new global::Typedef.Core.Tags.FieldType("path_attach", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((SendMailServerRpc)holder).PathAttach), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((SendMailServerRpc)holder).WindowPid), new global::Typedef.Core.Tags.FieldType("rshell_address", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((SendMailServerRpc)holder).RshellAddress), new global::Typedef.Core.Tags.FieldType("rshell_port", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((SendMailServerRpc)holder).RshellPort) },
         create: values => new SendMailServerRpc((string)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!, (string)values[4]!, (MailType)values[5]!, (string)values[6]!, (string)values[7]!, (string)values[8]!, (int)values[9]!, (string)values[10]!, (int)values[11]!));
 
     public SendMailServerRpc(string mailId, string destMail, string subject, string message, string idMission, MailType mailType, string fromEmail, string password, string pathAttach, int windowPid, string rshellAddress, int rshellPort)
@@ -2389,7 +2389,7 @@ public sealed class SendMailServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.MailId);
         writer.WriteString(this.DestMail);
@@ -2405,7 +2405,7 @@ public sealed class SendMailServerRpc : global::Duplex.Message
         writer.WriteI32(this.RshellPort);
     }
 
-    public static SendMailServerRpc Read(global::Duplex.DuplexReader reader)
+    public static SendMailServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldMailId = reader.ReadString();
         string fieldDestMail = reader.ReadString();
@@ -2437,8 +2437,8 @@ public sealed class DeleteMailServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 38u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((DeleteMailServerRpc)holder).User), new global::Duplex.FieldType("password", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((DeleteMailServerRpc)holder).Password), new global::Duplex.FieldType("mail_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((DeleteMailServerRpc)holder).MailId), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((DeleteMailServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 38u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((DeleteMailServerRpc)holder).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((DeleteMailServerRpc)holder).Password), new global::Typedef.Core.Tags.FieldType("mail_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((DeleteMailServerRpc)holder).MailId), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((DeleteMailServerRpc)holder).WindowPid) },
         create: values => new DeleteMailServerRpc((string)values[0]!, (string)values[1]!, (string)values[2]!, (int)values[3]!));
 
     public DeleteMailServerRpc(string user, string password, string mailId, int windowPid)
@@ -2471,7 +2471,7 @@ public sealed class DeleteMailServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.User);
         writer.WriteString(this.Password);
@@ -2479,7 +2479,7 @@ public sealed class DeleteMailServerRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static DeleteMailServerRpc Read(global::Duplex.DuplexReader reader)
+    public static DeleteMailServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldUser = reader.ReadString();
         string fieldPassword = reader.ReadString();
@@ -2503,8 +2503,8 @@ public sealed class ChangeSpamFilterServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 39u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ChangeSpamFilterServerRpc)holder).User), new global::Duplex.FieldType("password", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ChangeSpamFilterServerRpc)holder).Password), new global::Duplex.FieldType("option", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((ChangeSpamFilterServerRpc)holder).Option), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((ChangeSpamFilterServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 39u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ChangeSpamFilterServerRpc)holder).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ChangeSpamFilterServerRpc)holder).Password), new global::Typedef.Core.Tags.FieldType("option", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((ChangeSpamFilterServerRpc)holder).Option), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((ChangeSpamFilterServerRpc)holder).WindowPid) },
         create: values => new ChangeSpamFilterServerRpc((string)values[0]!, (string)values[1]!, (int)values[2]!, (int)values[3]!));
 
     public ChangeSpamFilterServerRpc(string user, string password, int option, int windowPid)
@@ -2537,7 +2537,7 @@ public sealed class ChangeSpamFilterServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.User);
         writer.WriteString(this.Password);
@@ -2545,7 +2545,7 @@ public sealed class ChangeSpamFilterServerRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static ChangeSpamFilterServerRpc Read(global::Duplex.DuplexReader reader)
+    public static ChangeSpamFilterServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldUser = reader.ReadString();
         string fieldPassword = reader.ReadString();
@@ -2569,8 +2569,8 @@ public sealed class CreateMailConfigServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 40u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("prop_active_user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CreateMailConfigServerRpc)holder).PropActiveUser), new global::Duplex.FieldType("user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CreateMailConfigServerRpc)holder).User), new global::Duplex.FieldType("pass", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CreateMailConfigServerRpc)holder).Pass), new global::Duplex.FieldType("contenido", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CreateMailConfigServerRpc)holder).Contenido), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((CreateMailConfigServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 40u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("prop_active_user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CreateMailConfigServerRpc)holder).PropActiveUser), new global::Typedef.Core.Tags.FieldType("user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CreateMailConfigServerRpc)holder).User), new global::Typedef.Core.Tags.FieldType("pass", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CreateMailConfigServerRpc)holder).Pass), new global::Typedef.Core.Tags.FieldType("contenido", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CreateMailConfigServerRpc)holder).Contenido), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((CreateMailConfigServerRpc)holder).WindowPid) },
         create: values => new CreateMailConfigServerRpc((string)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!, (int)values[4]!));
 
     public CreateMailConfigServerRpc(string propActiveUser, string user, string pass, string contenido, int windowPid)
@@ -2609,7 +2609,7 @@ public sealed class CreateMailConfigServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.PropActiveUser);
         writer.WriteString(this.User);
@@ -2618,7 +2618,7 @@ public sealed class CreateMailConfigServerRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static CreateMailConfigServerRpc Read(global::Duplex.DuplexReader reader)
+    public static CreateMailConfigServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldPropActiveUser = reader.ReadString();
         string fieldUser = reader.ReadString();
@@ -2643,8 +2643,8 @@ public sealed class ReadMailServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 41u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ReadMailServerRpc)holder).User), new global::Duplex.FieldType("mail_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ReadMailServerRpc)holder).MailId), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((ReadMailServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 41u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ReadMailServerRpc)holder).User), new global::Typedef.Core.Tags.FieldType("mail_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ReadMailServerRpc)holder).MailId), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((ReadMailServerRpc)holder).WindowPid) },
         create: values => new ReadMailServerRpc((string)values[0]!, (string)values[1]!, (int)values[2]!));
 
     public ReadMailServerRpc(string user, string mailId, int windowPid)
@@ -2671,14 +2671,14 @@ public sealed class ReadMailServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.User);
         writer.WriteString(this.MailId);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static ReadMailServerRpc Read(global::Duplex.DuplexReader reader)
+    public static ReadMailServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldUser = reader.ReadString();
         string fieldMailId = reader.ReadString();
@@ -2701,8 +2701,8 @@ public sealed class LoginMailServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 42u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((LoginMailServerRpc)holder).User), new global::Duplex.FieldType("password", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((LoginMailServerRpc)holder).Password), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((LoginMailServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 42u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((LoginMailServerRpc)holder).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((LoginMailServerRpc)holder).Password), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((LoginMailServerRpc)holder).WindowPid) },
         create: values => new LoginMailServerRpc((string)values[0]!, (string)values[1]!, (int)values[2]!));
 
     public LoginMailServerRpc(string user, string password, int windowPid)
@@ -2729,14 +2729,14 @@ public sealed class LoginMailServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.User);
         writer.WriteString(this.Password);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static LoginMailServerRpc Read(global::Duplex.DuplexReader reader)
+    public static LoginMailServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldUser = reader.ReadString();
         string fieldPassword = reader.ReadString();
@@ -2759,8 +2759,8 @@ public sealed class DelMailBlackListServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 43u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((DelMailBlackListServerRpc)holder).User), new global::Duplex.FieldType("password", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((DelMailBlackListServerRpc)holder).Password), new global::Duplex.FieldType("address_del", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((DelMailBlackListServerRpc)holder).AddressDel), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((DelMailBlackListServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 43u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((DelMailBlackListServerRpc)holder).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((DelMailBlackListServerRpc)holder).Password), new global::Typedef.Core.Tags.FieldType("address_del", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((DelMailBlackListServerRpc)holder).AddressDel), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((DelMailBlackListServerRpc)holder).WindowPid) },
         create: values => new DelMailBlackListServerRpc((string)values[0]!, (string)values[1]!, (string)values[2]!, (int)values[3]!));
 
     public DelMailBlackListServerRpc(string user, string password, string addressDel, int windowPid)
@@ -2793,7 +2793,7 @@ public sealed class DelMailBlackListServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.User);
         writer.WriteString(this.Password);
@@ -2801,7 +2801,7 @@ public sealed class DelMailBlackListServerRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static DelMailBlackListServerRpc Read(global::Duplex.DuplexReader reader)
+    public static DelMailBlackListServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldUser = reader.ReadString();
         string fieldPassword = reader.ReadString();
@@ -2825,8 +2825,8 @@ public sealed class AddMailBlackListServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 44u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((AddMailBlackListServerRpc)holder).User), new global::Duplex.FieldType("password", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((AddMailBlackListServerRpc)holder).Password), new global::Duplex.FieldType("address_block", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((AddMailBlackListServerRpc)holder).AddressBlock), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((AddMailBlackListServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 44u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((AddMailBlackListServerRpc)holder).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((AddMailBlackListServerRpc)holder).Password), new global::Typedef.Core.Tags.FieldType("address_block", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((AddMailBlackListServerRpc)holder).AddressBlock), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((AddMailBlackListServerRpc)holder).WindowPid) },
         create: values => new AddMailBlackListServerRpc((string)values[0]!, (string)values[1]!, (string)values[2]!, (int)values[3]!));
 
     public AddMailBlackListServerRpc(string user, string password, string addressBlock, int windowPid)
@@ -2859,7 +2859,7 @@ public sealed class AddMailBlackListServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.User);
         writer.WriteString(this.Password);
@@ -2867,7 +2867,7 @@ public sealed class AddMailBlackListServerRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static AddMailBlackListServerRpc Read(global::Duplex.DuplexReader reader)
+    public static AddMailBlackListServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldUser = reader.ReadString();
         string fieldPassword = reader.ReadString();
@@ -2891,8 +2891,8 @@ public sealed class RemoveRoleUserServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 45u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("pending_user_name", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((RemoveRoleUserServerRpc)holder).PendingUserName), new global::Duplex.FieldType("bytes", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((RemoveRoleUserServerRpc)holder).Bytes), new global::Duplex.FieldType("pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((RemoveRoleUserServerRpc)holder).Pid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 45u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("pending_user_name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((RemoveRoleUserServerRpc)holder).PendingUserName), new global::Typedef.Core.Tags.FieldType("bytes", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((RemoveRoleUserServerRpc)holder).Bytes), new global::Typedef.Core.Tags.FieldType("pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((RemoveRoleUserServerRpc)holder).Pid) },
         create: values => new RemoveRoleUserServerRpc((string)values[0]!, (byte[])values[1]!, (int)values[2]!));
 
     public RemoveRoleUserServerRpc(string pendingUserName, byte[] bytes, int pid)
@@ -2919,14 +2919,14 @@ public sealed class RemoveRoleUserServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.PendingUserName);
         writer.WriteBytes(this.Bytes);
         writer.WriteI32(this.Pid);
     }
 
-    public static RemoveRoleUserServerRpc Read(global::Duplex.DuplexReader reader)
+    public static RemoveRoleUserServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldPendingUserName = reader.ReadString();
         byte[] fieldBytes = reader.ReadBytes();
@@ -2949,8 +2949,8 @@ public sealed class RemoveRoleGuildServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 46u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("bytes", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((RemoveRoleGuildServerRpc)holder).Bytes), new global::Duplex.FieldType("pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((RemoveRoleGuildServerRpc)holder).Pid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 46u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("bytes", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((RemoveRoleGuildServerRpc)holder).Bytes), new global::Typedef.Core.Tags.FieldType("pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((RemoveRoleGuildServerRpc)holder).Pid) },
         create: values => new RemoveRoleGuildServerRpc((byte[])values[0]!, (int)values[1]!));
 
     public RemoveRoleGuildServerRpc(byte[] bytes, int pid)
@@ -2971,13 +2971,13 @@ public sealed class RemoveRoleGuildServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.Bytes);
         writer.WriteI32(this.Pid);
     }
 
-    public static RemoveRoleGuildServerRpc Read(global::Duplex.DuplexReader reader)
+    public static RemoveRoleGuildServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldBytes = reader.ReadBytes();
         int fieldPid = reader.ReadI32();
@@ -2999,8 +2999,8 @@ public sealed class UnMuteChatUserServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 47u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("user_name", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((UnMuteChatUserServerRpc)holder).UserName), new global::Duplex.FieldType("pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((UnMuteChatUserServerRpc)holder).Pid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 47u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("user_name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((UnMuteChatUserServerRpc)holder).UserName), new global::Typedef.Core.Tags.FieldType("pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((UnMuteChatUserServerRpc)holder).Pid) },
         create: values => new UnMuteChatUserServerRpc((string)values[0]!, (int)values[1]!));
 
     public UnMuteChatUserServerRpc(string userName, int pid)
@@ -3021,13 +3021,13 @@ public sealed class UnMuteChatUserServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.UserName);
         writer.WriteI32(this.Pid);
     }
 
-    public static UnMuteChatUserServerRpc Read(global::Duplex.DuplexReader reader)
+    public static UnMuteChatUserServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldUserName = reader.ReadString();
         int fieldPid = reader.ReadI32();
@@ -3049,8 +3049,8 @@ public sealed class MuteChatUserServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 48u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("user_name", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((MuteChatUserServerRpc)holder).UserName), new global::Duplex.FieldType("int", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((MuteChatUserServerRpc)holder).Int), new global::Duplex.FieldType("pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((MuteChatUserServerRpc)holder).Pid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 48u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("user_name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((MuteChatUserServerRpc)holder).UserName), new global::Typedef.Core.Tags.FieldType("int", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((MuteChatUserServerRpc)holder).Int), new global::Typedef.Core.Tags.FieldType("pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((MuteChatUserServerRpc)holder).Pid) },
         create: values => new MuteChatUserServerRpc((string)values[0]!, (int)values[1]!, (int)values[2]!));
 
     public MuteChatUserServerRpc(string userName, int @int, int pid)
@@ -3077,14 +3077,14 @@ public sealed class MuteChatUserServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.UserName);
         writer.WriteI32(this.Int);
         writer.WriteI32(this.Pid);
     }
 
-    public static MuteChatUserServerRpc Read(global::Duplex.DuplexReader reader)
+    public static MuteChatUserServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldUserName = reader.ReadString();
         int fieldInt = reader.ReadI32();
@@ -3107,8 +3107,8 @@ public sealed class CheckChatUserServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 49u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("user_name", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CheckChatUserServerRpc)holder).UserName), new global::Duplex.FieldType("pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((CheckChatUserServerRpc)holder).Pid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 49u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("user_name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CheckChatUserServerRpc)holder).UserName), new global::Typedef.Core.Tags.FieldType("pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((CheckChatUserServerRpc)holder).Pid) },
         create: values => new CheckChatUserServerRpc((string)values[0]!, (int)values[1]!));
 
     public CheckChatUserServerRpc(string userName, int pid)
@@ -3129,13 +3129,13 @@ public sealed class CheckChatUserServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.UserName);
         writer.WriteI32(this.Pid);
     }
 
-    public static CheckChatUserServerRpc Read(global::Duplex.DuplexReader reader)
+    public static CheckChatUserServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldUserName = reader.ReadString();
         int fieldPid = reader.ReadI32();
@@ -3157,8 +3157,8 @@ public sealed class KickUserGuildServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 50u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("string", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((KickUserGuildServerRpc)holder).String), new global::Duplex.FieldType("chat_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((KickUserGuildServerRpc)holder).ChatPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 50u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("string", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((KickUserGuildServerRpc)holder).String), new global::Typedef.Core.Tags.FieldType("chat_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((KickUserGuildServerRpc)holder).ChatPid) },
         create: values => new KickUserGuildServerRpc((string)values[0]!, (int)values[1]!));
 
     public KickUserGuildServerRpc(string @string, int chatPid)
@@ -3179,13 +3179,13 @@ public sealed class KickUserGuildServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.String);
         writer.WriteI32(this.ChatPid);
     }
 
-    public static KickUserGuildServerRpc Read(global::Duplex.DuplexReader reader)
+    public static KickUserGuildServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldString = reader.ReadString();
         int fieldChatPid = reader.ReadI32();
@@ -3207,8 +3207,8 @@ public sealed class AddRoleUserServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 51u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("user_name", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((AddRoleUserServerRpc)holder).UserName), new global::Duplex.FieldType("assigned_roles", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((AddRoleUserServerRpc)holder).AssignedRoles), new global::Duplex.FieldType("chat_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((AddRoleUserServerRpc)holder).ChatPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 51u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("user_name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((AddRoleUserServerRpc)holder).UserName), new global::Typedef.Core.Tags.FieldType("assigned_roles", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((AddRoleUserServerRpc)holder).AssignedRoles), new global::Typedef.Core.Tags.FieldType("chat_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((AddRoleUserServerRpc)holder).ChatPid) },
         create: values => new AddRoleUserServerRpc((string)values[0]!, (byte[])values[1]!, (int)values[2]!));
 
     public AddRoleUserServerRpc(string userName, byte[] assignedRoles, int chatPid)
@@ -3235,14 +3235,14 @@ public sealed class AddRoleUserServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.UserName);
         writer.WriteBytes(this.AssignedRoles);
         writer.WriteI32(this.ChatPid);
     }
 
-    public static AddRoleUserServerRpc Read(global::Duplex.DuplexReader reader)
+    public static AddRoleUserServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldUserName = reader.ReadString();
         byte[] fieldAssignedRoles = reader.ReadBytes();
@@ -3265,8 +3265,8 @@ public sealed class UpdateFichaServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 52u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("servicio_id", typeof(ServicioID), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "ServiceConfig.ServicioID") }, holder => ((UpdateFichaServerRpc)holder).ServicioId), new global::Duplex.FieldType("comp_ficha", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((UpdateFichaServerRpc)holder).CompFicha), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((UpdateFichaServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 52u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("servicio_id", typeof(ServicioID), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "ServiceConfig.ServicioID") }, holder => ((UpdateFichaServerRpc)holder).ServicioId), new global::Typedef.Core.Tags.FieldType("comp_ficha", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((UpdateFichaServerRpc)holder).CompFicha), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((UpdateFichaServerRpc)holder).WindowPid) },
         create: values => new UpdateFichaServerRpc((ServicioID)values[0]!, (byte[])values[1]!, (int)values[2]!));
 
     public UpdateFichaServerRpc(ServicioID servicioId, byte[] compFicha, int windowPid)
@@ -3293,14 +3293,14 @@ public sealed class UpdateFichaServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         ServicioIDCodec.Write(writer, this.ServicioId);
         writer.WriteBytes(this.CompFicha);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static UpdateFichaServerRpc Read(global::Duplex.DuplexReader reader)
+    public static UpdateFichaServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         ServicioID fieldServicioId = ServicioIDCodec.Read(reader);
         byte[] fieldCompFicha = reader.ReadBytes();
@@ -3323,8 +3323,8 @@ public sealed class LeerFichaServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 53u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("servicio_id", typeof(ServicioID), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "ServiceConfig.ServicioID") }, holder => ((LeerFichaServerRpc)holder).ServicioId), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((LeerFichaServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 53u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("servicio_id", typeof(ServicioID), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "ServiceConfig.ServicioID") }, holder => ((LeerFichaServerRpc)holder).ServicioId), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((LeerFichaServerRpc)holder).WindowPid) },
         create: values => new LeerFichaServerRpc((ServicioID)values[0]!, (int)values[1]!));
 
     public LeerFichaServerRpc(ServicioID servicioId, int windowPid)
@@ -3345,13 +3345,13 @@ public sealed class LeerFichaServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         ServicioIDCodec.Write(writer, this.ServicioId);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static LeerFichaServerRpc Read(global::Duplex.DuplexReader reader)
+    public static LeerFichaServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         ServicioID fieldServicioId = ServicioIDCodec.Read(reader);
         int fieldWindowPid = reader.ReadI32();
@@ -3373,8 +3373,8 @@ public sealed class RemoveFichaServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 54u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("servicio_id", typeof(ServicioID), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "ServiceConfig.ServicioID") }, holder => ((RemoveFichaServerRpc)holder).ServicioId), new global::Duplex.FieldType("person_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((RemoveFichaServerRpc)holder).PersonId), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((RemoveFichaServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 54u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("servicio_id", typeof(ServicioID), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "ServiceConfig.ServicioID") }, holder => ((RemoveFichaServerRpc)holder).ServicioId), new global::Typedef.Core.Tags.FieldType("person_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((RemoveFichaServerRpc)holder).PersonId), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((RemoveFichaServerRpc)holder).WindowPid) },
         create: values => new RemoveFichaServerRpc((ServicioID)values[0]!, (string)values[1]!, (int)values[2]!));
 
     public RemoveFichaServerRpc(ServicioID servicioId, string personId, int windowPid)
@@ -3401,14 +3401,14 @@ public sealed class RemoveFichaServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         ServicioIDCodec.Write(writer, this.ServicioId);
         writer.WriteString(this.PersonId);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static RemoveFichaServerRpc Read(global::Duplex.DuplexReader reader)
+    public static RemoveFichaServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         ServicioID fieldServicioId = ServicioIDCodec.Read(reader);
         string fieldPersonId = reader.ReadString();
@@ -3431,8 +3431,8 @@ public sealed class ConfigLanServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 55u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("remote_ip", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ConfigLanServerRpc)holder).RemoteIp), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((ConfigLanServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 55u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("remote_ip", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ConfigLanServerRpc)holder).RemoteIp), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((ConfigLanServerRpc)holder).WindowPid) },
         create: values => new ConfigLanServerRpc((string)values[0]!, (int)values[1]!));
 
     public ConfigLanServerRpc(string remoteIp, int windowPid)
@@ -3453,13 +3453,13 @@ public sealed class ConfigLanServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.RemoteIp);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static ConfigLanServerRpc Read(global::Duplex.DuplexReader reader)
+    public static ConfigLanServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldRemoteIp = reader.ReadString();
         int fieldWindowPid = reader.ReadI32();
@@ -3481,8 +3481,8 @@ public sealed class RestoreNetworkOrigServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 56u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("remote_ip", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((RestoreNetworkOrigServerRpc)holder).RemoteIp), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((RestoreNetworkOrigServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 56u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("remote_ip", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((RestoreNetworkOrigServerRpc)holder).RemoteIp), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((RestoreNetworkOrigServerRpc)holder).WindowPid) },
         create: values => new RestoreNetworkOrigServerRpc((string)values[0]!, (int)values[1]!));
 
     public RestoreNetworkOrigServerRpc(string remoteIp, int windowPid)
@@ -3503,13 +3503,13 @@ public sealed class RestoreNetworkOrigServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.RemoteIp);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static RestoreNetworkOrigServerRpc Read(global::Duplex.DuplexReader reader)
+    public static RestoreNetworkOrigServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldRemoteIp = reader.ReadString();
         int fieldWindowPid = reader.ReadI32();
@@ -3531,8 +3531,8 @@ public sealed class AddRoleGuildServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 57u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("bytes", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((AddRoleGuildServerRpc)holder).Bytes), new global::Duplex.FieldType("chat_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((AddRoleGuildServerRpc)holder).ChatPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 57u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("bytes", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((AddRoleGuildServerRpc)holder).Bytes), new global::Typedef.Core.Tags.FieldType("chat_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((AddRoleGuildServerRpc)holder).ChatPid) },
         create: values => new AddRoleGuildServerRpc((byte[])values[0]!, (int)values[1]!));
 
     public AddRoleGuildServerRpc(byte[] bytes, int chatPid)
@@ -3553,13 +3553,13 @@ public sealed class AddRoleGuildServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.Bytes);
         writer.WriteI32(this.ChatPid);
     }
 
-    public static AddRoleGuildServerRpc Read(global::Duplex.DuplexReader reader)
+    public static AddRoleGuildServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldBytes = reader.ReadBytes();
         int fieldChatPid = reader.ReadI32();
@@ -3581,8 +3581,8 @@ public sealed class EditRoleServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 58u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("bytes", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((EditRoleServerRpc)holder).Bytes), new global::Duplex.FieldType("chat_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((EditRoleServerRpc)holder).ChatPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 58u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("bytes", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((EditRoleServerRpc)holder).Bytes), new global::Typedef.Core.Tags.FieldType("chat_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((EditRoleServerRpc)holder).ChatPid) },
         create: values => new EditRoleServerRpc((byte[])values[0]!, (int)values[1]!));
 
     public EditRoleServerRpc(byte[] bytes, int chatPid)
@@ -3603,13 +3603,13 @@ public sealed class EditRoleServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.Bytes);
         writer.WriteI32(this.ChatPid);
     }
 
-    public static EditRoleServerRpc Read(global::Duplex.DuplexReader reader)
+    public static EditRoleServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldBytes = reader.ReadBytes();
         int fieldChatPid = reader.ReadI32();
@@ -3631,8 +3631,8 @@ public sealed class RemoveFileServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 59u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("path", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((RemoveFileServerRpc)holder).Path), new global::Duplex.FieldType("prev_conn_ip", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((RemoveFileServerRpc)holder).PrevConnIp), new global::Duplex.FieldType("num_bounces", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((RemoveFileServerRpc)holder).NumBounces), new global::Duplex.FieldType("prop_active_user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((RemoveFileServerRpc)holder).PropActiveUser), new global::Duplex.FieldType("terminal_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((RemoveFileServerRpc)holder).TerminalPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 59u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("path", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((RemoveFileServerRpc)holder).Path), new global::Typedef.Core.Tags.FieldType("prev_conn_ip", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((RemoveFileServerRpc)holder).PrevConnIp), new global::Typedef.Core.Tags.FieldType("num_bounces", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((RemoveFileServerRpc)holder).NumBounces), new global::Typedef.Core.Tags.FieldType("prop_active_user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((RemoveFileServerRpc)holder).PropActiveUser), new global::Typedef.Core.Tags.FieldType("terminal_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((RemoveFileServerRpc)holder).TerminalPid) },
         create: values => new RemoveFileServerRpc((string)values[0]!, (string)values[1]!, (int)values[2]!, (string)values[3]!, (int)values[4]!));
 
     public RemoveFileServerRpc(string path, string prevConnIp, int numBounces, string propActiveUser, int terminalPid)
@@ -3671,7 +3671,7 @@ public sealed class RemoveFileServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Path);
         writer.WriteString(this.PrevConnIp);
@@ -3680,7 +3680,7 @@ public sealed class RemoveFileServerRpc : global::Duplex.Message
         writer.WriteI32(this.TerminalPid);
     }
 
-    public static RemoveFileServerRpc Read(global::Duplex.DuplexReader reader)
+    public static RemoveFileServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldPath = reader.ReadString();
         string fieldPrevConnIp = reader.ReadString();
@@ -3705,8 +3705,8 @@ public sealed class EnableAdminServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 60u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("enable", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((EnableAdminServerRpc)holder).Enable) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 60u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("enable", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((EnableAdminServerRpc)holder).Enable) },
         create: values => new EnableAdminServerRpc((bool)values[0]!));
 
     public EnableAdminServerRpc(bool enable)
@@ -3721,12 +3721,12 @@ public sealed class EnableAdminServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.Enable ? 1 : 0)));
     }
 
-    public static EnableAdminServerRpc Read(global::Duplex.DuplexReader reader)
+    public static EnableAdminServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         bool fieldEnable = (flags0 & 1) != 0;
@@ -3748,8 +3748,8 @@ public sealed class GetUsersServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 61u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("parent_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((GetUsersServerRpc)holder).ParentPid), new global::Duplex.FieldType("local_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((GetUsersServerRpc)holder).LocalPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 61u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("parent_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((GetUsersServerRpc)holder).ParentPid), new global::Typedef.Core.Tags.FieldType("local_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((GetUsersServerRpc)holder).LocalPid) },
         create: values => new GetUsersServerRpc((int)values[0]!, (int)values[1]!));
 
     public GetUsersServerRpc(int parentPid, int localPid)
@@ -3770,13 +3770,13 @@ public sealed class GetUsersServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.ParentPid);
         writer.WriteI32(this.LocalPid);
     }
 
-    public static GetUsersServerRpc Read(global::Duplex.DuplexReader reader)
+    public static GetUsersServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldParentPid = reader.ReadI32();
         int fieldLocalPid = reader.ReadI32();
@@ -3798,8 +3798,8 @@ public sealed class BankTransactionServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 62u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("from_account_pass", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((BankTransactionServerRpc)holder).FromAccountPass), new global::Duplex.FieldType("amount", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((BankTransactionServerRpc)holder).Amount), new global::Duplex.FieldType("from_account", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((BankTransactionServerRpc)holder).FromAccount), new global::Duplex.FieldType("to_account", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((BankTransactionServerRpc)holder).ToAccount), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((BankTransactionServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 62u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("from_account_pass", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((BankTransactionServerRpc)holder).FromAccountPass), new global::Typedef.Core.Tags.FieldType("amount", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((BankTransactionServerRpc)holder).Amount), new global::Typedef.Core.Tags.FieldType("from_account", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((BankTransactionServerRpc)holder).FromAccount), new global::Typedef.Core.Tags.FieldType("to_account", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((BankTransactionServerRpc)holder).ToAccount), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((BankTransactionServerRpc)holder).WindowPid) },
         create: values => new BankTransactionServerRpc((string)values[0]!, (int)values[1]!, (string)values[2]!, (string)values[3]!, (int)values[4]!));
 
     public BankTransactionServerRpc(string fromAccountPass, int amount, string fromAccount, string toAccount, int windowPid)
@@ -3838,7 +3838,7 @@ public sealed class BankTransactionServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.FromAccountPass);
         writer.WriteI32(this.Amount);
@@ -3847,7 +3847,7 @@ public sealed class BankTransactionServerRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static BankTransactionServerRpc Read(global::Duplex.DuplexReader reader)
+    public static BankTransactionServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldFromAccountPass = reader.ReadString();
         int fieldAmount = reader.ReadI32();
@@ -3872,8 +3872,8 @@ public sealed class ScanLanServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 63u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((ScanLanServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 63u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((ScanLanServerRpc)holder).WindowPid) },
         create: values => new ScanLanServerRpc((int)values[0]!));
 
     public ScanLanServerRpc(int windowPid)
@@ -3888,12 +3888,12 @@ public sealed class ScanLanServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.WindowPid);
     }
 
-    public static ScanLanServerRpc Read(global::Duplex.DuplexReader reader)
+    public static ScanLanServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldWindowPid = reader.ReadI32();
         return new ScanLanServerRpc(fieldWindowPid);
@@ -3914,8 +3914,8 @@ public sealed class DeleteRouterEntriesServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 64u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("index_list", typeof(global::System.Collections.Generic.IReadOnlyList<int>), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32[]") }, holder => ((DeleteRouterEntriesServerRpc)holder).IndexList), new global::Duplex.FieldType("path", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((DeleteRouterEntriesServerRpc)holder).Path), new global::Duplex.FieldType("prop_active_user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((DeleteRouterEntriesServerRpc)holder).PropActiveUser), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((DeleteRouterEntriesServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 64u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("index_list", typeof(global::System.Collections.Generic.IReadOnlyList<int>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32[]") }, holder => ((DeleteRouterEntriesServerRpc)holder).IndexList), new global::Typedef.Core.Tags.FieldType("path", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((DeleteRouterEntriesServerRpc)holder).Path), new global::Typedef.Core.Tags.FieldType("prop_active_user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((DeleteRouterEntriesServerRpc)holder).PropActiveUser), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((DeleteRouterEntriesServerRpc)holder).WindowPid) },
         create: values => new DeleteRouterEntriesServerRpc((global::System.Collections.Generic.IReadOnlyList<int>)values[0]!, (string)values[1]!, (string)values[2]!, (int)values[3]!));
 
     public DeleteRouterEntriesServerRpc(global::System.Collections.Generic.IReadOnlyList<int> indexList, string path, string propActiveUser, int windowPid)
@@ -3948,7 +3948,7 @@ public sealed class DeleteRouterEntriesServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         var items0 = this.IndexList;
         writer.WriteLength(items0.Count);
@@ -3961,7 +3961,7 @@ public sealed class DeleteRouterEntriesServerRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static DeleteRouterEntriesServerRpc Read(global::Duplex.DuplexReader reader)
+    public static DeleteRouterEntriesServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var value0 = new global::System.Collections.Generic.List<int>();
         var count1 = reader.ReadLength();
@@ -3991,8 +3991,8 @@ public sealed class InputUserServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 65u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_linea", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((InputUserServerRpc)holder).ZipLinea), new global::Duplex.FieldType("terminal_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((InputUserServerRpc)holder).TerminalPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 65u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_linea", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((InputUserServerRpc)holder).ZipLinea), new global::Typedef.Core.Tags.FieldType("terminal_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((InputUserServerRpc)holder).TerminalPid) },
         create: values => new InputUserServerRpc((byte[])values[0]!, (int)values[1]!));
 
     public InputUserServerRpc(byte[] zipLinea, int terminalPid)
@@ -4013,13 +4013,13 @@ public sealed class InputUserServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipLinea);
         writer.WriteI32(this.TerminalPid);
     }
 
-    public static InputUserServerRpc Read(global::Duplex.DuplexReader reader)
+    public static InputUserServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipLinea = reader.ReadBytes();
         int fieldTerminalPid = reader.ReadI32();
@@ -4041,8 +4041,8 @@ public sealed class GetPDFServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 66u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("ruta_file", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((GetPDFServerRpc)holder).RutaFile), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((GetPDFServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 66u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("ruta_file", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((GetPDFServerRpc)holder).RutaFile), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((GetPDFServerRpc)holder).WindowPid) },
         create: values => new GetPDFServerRpc((string)values[0]!, (int)values[1]!));
 
     public GetPDFServerRpc(string rutaFile, int windowPid)
@@ -4063,13 +4063,13 @@ public sealed class GetPDFServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.RutaFile);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static GetPDFServerRpc Read(global::Duplex.DuplexReader reader)
+    public static GetPDFServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldRutaFile = reader.ReadString();
         int fieldWindowPid = reader.ReadI32();
@@ -4091,8 +4091,8 @@ public sealed class EmptyTrashServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 67u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("prop_active_user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((EmptyTrashServerRpc)holder).PropActiveUser), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((EmptyTrashServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 67u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("prop_active_user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((EmptyTrashServerRpc)holder).PropActiveUser), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((EmptyTrashServerRpc)holder).WindowPid) },
         create: values => new EmptyTrashServerRpc((string)values[0]!, (int)values[1]!));
 
     public EmptyTrashServerRpc(string propActiveUser, int windowPid)
@@ -4113,13 +4113,13 @@ public sealed class EmptyTrashServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.PropActiveUser);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static EmptyTrashServerRpc Read(global::Duplex.DuplexReader reader)
+    public static EmptyTrashServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldPropActiveUser = reader.ReadString();
         int fieldWindowPid = reader.ReadI32();
@@ -4141,8 +4141,8 @@ public sealed class FolderContentsTrashServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 68u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("path", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((FolderContentsTrashServerRpc)holder).Path), new global::Duplex.FieldType("prop_active_user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((FolderContentsTrashServerRpc)holder).PropActiveUser), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((FolderContentsTrashServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 68u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("path", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((FolderContentsTrashServerRpc)holder).Path), new global::Typedef.Core.Tags.FieldType("prop_active_user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((FolderContentsTrashServerRpc)holder).PropActiveUser), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((FolderContentsTrashServerRpc)holder).WindowPid) },
         create: values => new FolderContentsTrashServerRpc((string)values[0]!, (string)values[1]!, (int)values[2]!));
 
     public FolderContentsTrashServerRpc(string path, string propActiveUser, int windowPid)
@@ -4169,14 +4169,14 @@ public sealed class FolderContentsTrashServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Path);
         writer.WriteString(this.PropActiveUser);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static FolderContentsTrashServerRpc Read(global::Duplex.DuplexReader reader)
+    public static FolderContentsTrashServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldPath = reader.ReadString();
         string fieldPropActiveUser = reader.ReadString();
@@ -4199,8 +4199,8 @@ public sealed class CrearArchivoServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 69u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("path_folder_dest", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CrearArchivoServerRpc)holder).PathFolderDest), new global::Duplex.FieldType("nombre_archivo", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CrearArchivoServerRpc)holder).NombreArchivo), new global::Duplex.FieldType("zip_contenido", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((CrearArchivoServerRpc)holder).ZipContenido), new global::Duplex.FieldType("process_name", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CrearArchivoServerRpc)holder).ProcessName), new global::Duplex.FieldType("comando", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CrearArchivoServerRpc)holder).Comando), new global::Duplex.FieldType("type_notif", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((CrearArchivoServerRpc)holder).TypeNotif), new global::Duplex.FieldType("terminal_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((CrearArchivoServerRpc)holder).TerminalPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 69u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("path_folder_dest", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CrearArchivoServerRpc)holder).PathFolderDest), new global::Typedef.Core.Tags.FieldType("nombre_archivo", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CrearArchivoServerRpc)holder).NombreArchivo), new global::Typedef.Core.Tags.FieldType("zip_contenido", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((CrearArchivoServerRpc)holder).ZipContenido), new global::Typedef.Core.Tags.FieldType("process_name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CrearArchivoServerRpc)holder).ProcessName), new global::Typedef.Core.Tags.FieldType("comando", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CrearArchivoServerRpc)holder).Comando), new global::Typedef.Core.Tags.FieldType("type_notif", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((CrearArchivoServerRpc)holder).TypeNotif), new global::Typedef.Core.Tags.FieldType("terminal_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((CrearArchivoServerRpc)holder).TerminalPid) },
         create: values => new CrearArchivoServerRpc((string)values[0]!, (string)values[1]!, (byte[])values[2]!, (string)values[3]!, (string)values[4]!, (int)values[5]!, (int)values[6]!));
 
     public CrearArchivoServerRpc(string pathFolderDest, string nombreArchivo, byte[] zipContenido, string processName, string comando, int typeNotif, int terminalPid)
@@ -4251,7 +4251,7 @@ public sealed class CrearArchivoServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.PathFolderDest);
         writer.WriteString(this.NombreArchivo);
@@ -4262,7 +4262,7 @@ public sealed class CrearArchivoServerRpc : global::Duplex.Message
         writer.WriteI32(this.TerminalPid);
     }
 
-    public static CrearArchivoServerRpc Read(global::Duplex.DuplexReader reader)
+    public static CrearArchivoServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldPathFolderDest = reader.ReadString();
         string fieldNombreArchivo = reader.ReadString();
@@ -4289,8 +4289,8 @@ public sealed class ModifyFileServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 70u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("path_parent_folder", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ModifyFileServerRpc)holder).PathParentFolder), new global::Duplex.FieldType("file_name", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ModifyFileServerRpc)holder).FileName), new global::Duplex.FieldType("zip_contenido", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((ModifyFileServerRpc)holder).ZipContenido), new global::Duplex.FieldType("type_notif", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((ModifyFileServerRpc)holder).TypeNotif), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((ModifyFileServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 70u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("path_parent_folder", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ModifyFileServerRpc)holder).PathParentFolder), new global::Typedef.Core.Tags.FieldType("file_name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ModifyFileServerRpc)holder).FileName), new global::Typedef.Core.Tags.FieldType("zip_contenido", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((ModifyFileServerRpc)holder).ZipContenido), new global::Typedef.Core.Tags.FieldType("type_notif", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((ModifyFileServerRpc)holder).TypeNotif), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((ModifyFileServerRpc)holder).WindowPid) },
         create: values => new ModifyFileServerRpc((string)values[0]!, (string)values[1]!, (byte[])values[2]!, (int)values[3]!, (int)values[4]!));
 
     public ModifyFileServerRpc(string pathParentFolder, string fileName, byte[] zipContenido, int typeNotif, int windowPid)
@@ -4329,7 +4329,7 @@ public sealed class ModifyFileServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.PathParentFolder);
         writer.WriteString(this.FileName);
@@ -4338,7 +4338,7 @@ public sealed class ModifyFileServerRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static ModifyFileServerRpc Read(global::Duplex.DuplexReader reader)
+    public static ModifyFileServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldPathParentFolder = reader.ReadString();
         string fieldFileName = reader.ReadString();
@@ -4363,8 +4363,8 @@ public sealed class GetImgFileServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 71u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("ruta_file", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((GetImgFileServerRpc)holder).RutaFile), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((GetImgFileServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 71u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("ruta_file", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((GetImgFileServerRpc)holder).RutaFile), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((GetImgFileServerRpc)holder).WindowPid) },
         create: values => new GetImgFileServerRpc((string)values[0]!, (int)values[1]!));
 
     public GetImgFileServerRpc(string rutaFile, int windowPid)
@@ -4385,13 +4385,13 @@ public sealed class GetImgFileServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.RutaFile);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static GetImgFileServerRpc Read(global::Duplex.DuplexReader reader)
+    public static GetImgFileServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldRutaFile = reader.ReadString();
         int fieldWindowPid = reader.ReadI32();
@@ -4413,8 +4413,8 @@ public sealed class BuildScriptServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 72u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("path_folder_dest", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((BuildScriptServerRpc)holder).PathFolderDest), new global::Duplex.FieldType("nombre_archivo", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((BuildScriptServerRpc)holder).NombreArchivo), new global::Duplex.FieldType("zip_contenido", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((BuildScriptServerRpc)holder).ZipContenido), new global::Duplex.FieldType("allow_import", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((BuildScriptServerRpc)holder).AllowImport), new global::Duplex.FieldType("prop_active_user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((BuildScriptServerRpc)holder).PropActiveUser), new global::Duplex.FieldType("terminal_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((BuildScriptServerRpc)holder).TerminalPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 72u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("path_folder_dest", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((BuildScriptServerRpc)holder).PathFolderDest), new global::Typedef.Core.Tags.FieldType("nombre_archivo", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((BuildScriptServerRpc)holder).NombreArchivo), new global::Typedef.Core.Tags.FieldType("zip_contenido", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((BuildScriptServerRpc)holder).ZipContenido), new global::Typedef.Core.Tags.FieldType("allow_import", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((BuildScriptServerRpc)holder).AllowImport), new global::Typedef.Core.Tags.FieldType("prop_active_user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((BuildScriptServerRpc)holder).PropActiveUser), new global::Typedef.Core.Tags.FieldType("terminal_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((BuildScriptServerRpc)holder).TerminalPid) },
         create: values => new BuildScriptServerRpc((string)values[0]!, (string)values[1]!, (byte[])values[2]!, (bool)values[3]!, (string)values[4]!, (int)values[5]!));
 
     public BuildScriptServerRpc(string pathFolderDest, string nombreArchivo, byte[] zipContenido, bool allowImport, string propActiveUser, int terminalPid)
@@ -4459,7 +4459,7 @@ public sealed class BuildScriptServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.AllowImport ? 1 : 0)));
         writer.WriteString(this.PathFolderDest);
@@ -4469,7 +4469,7 @@ public sealed class BuildScriptServerRpc : global::Duplex.Message
         writer.WriteI32(this.TerminalPid);
     }
 
-    public static BuildScriptServerRpc Read(global::Duplex.DuplexReader reader)
+    public static BuildScriptServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         string fieldPathFolderDest = reader.ReadString();
@@ -4496,8 +4496,8 @@ public sealed class ScanIPServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 73u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("ip_address", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ScanIPServerRpc)holder).IpAddress), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((ScanIPServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 73u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("ip_address", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ScanIPServerRpc)holder).IpAddress), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((ScanIPServerRpc)holder).WindowPid) },
         create: values => new ScanIPServerRpc((string)values[0]!, (int)values[1]!));
 
     public ScanIPServerRpc(string ipAddress, int windowPid)
@@ -4518,13 +4518,13 @@ public sealed class ScanIPServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.IpAddress);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static ScanIPServerRpc Read(global::Duplex.DuplexReader reader)
+    public static ScanIPServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldIpAddress = reader.ReadString();
         int fieldWindowPid = reader.ReadI32();
@@ -4546,8 +4546,8 @@ public sealed class AcceptMissionServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 74u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("mission_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((AcceptMissionServerRpc)holder).MissionId), new global::Duplex.FieldType("shop_net_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((AcceptMissionServerRpc)holder).ShopNetId) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 74u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("mission_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((AcceptMissionServerRpc)holder).MissionId), new global::Typedef.Core.Tags.FieldType("shop_net_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((AcceptMissionServerRpc)holder).ShopNetId) },
         create: values => new AcceptMissionServerRpc((string)values[0]!, (string)values[1]!));
 
     public AcceptMissionServerRpc(string missionId, string shopNetId)
@@ -4568,13 +4568,13 @@ public sealed class AcceptMissionServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.MissionId);
         writer.WriteString(this.ShopNetId);
     }
 
-    public static AcceptMissionServerRpc Read(global::Duplex.DuplexReader reader)
+    public static AcceptMissionServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldMissionId = reader.ReadString();
         string fieldShopNetId = reader.ReadString();
@@ -4596,8 +4596,8 @@ public sealed class VisualRoutersCercServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 75u) },
-        fields: global::System.Array.Empty<global::Duplex.FieldType>(),
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 75u) },
+        fields: global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>(),
         create: values => new VisualRoutersCercServerRpc());
 
     public VisualRoutersCercServerRpc()
@@ -4606,11 +4606,11 @@ public sealed class VisualRoutersCercServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
     }
 
-    public static VisualRoutersCercServerRpc Read(global::Duplex.DuplexReader reader)
+    public static VisualRoutersCercServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         return new VisualRoutersCercServerRpc();
     }
@@ -4630,8 +4630,8 @@ public sealed class AddMapAccountServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 76u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_bounce_info", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((AddMapAccountServerRpc)holder).ZipBounceInfo), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((AddMapAccountServerRpc)holder).WindowPid), new global::Duplex.FieldType("index_item", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((AddMapAccountServerRpc)holder).IndexItem) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 76u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_bounce_info", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((AddMapAccountServerRpc)holder).ZipBounceInfo), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((AddMapAccountServerRpc)holder).WindowPid), new global::Typedef.Core.Tags.FieldType("index_item", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((AddMapAccountServerRpc)holder).IndexItem) },
         create: values => new AddMapAccountServerRpc((byte[])values[0]!, (int)values[1]!, (int)values[2]!));
 
     public AddMapAccountServerRpc(byte[] zipBounceInfo, int windowPid, int indexItem)
@@ -4658,14 +4658,14 @@ public sealed class AddMapAccountServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipBounceInfo);
         writer.WriteI32(this.WindowPid);
         writer.WriteI32(this.IndexItem);
     }
 
-    public static AddMapAccountServerRpc Read(global::Duplex.DuplexReader reader)
+    public static AddMapAccountServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipBounceInfo = reader.ReadBytes();
         int fieldWindowPid = reader.ReadI32();
@@ -4688,8 +4688,8 @@ public sealed class RemoveMapAccountServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 77u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("delete_item", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((RemoveMapAccountServerRpc)holder).DeleteItem), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((RemoveMapAccountServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 77u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("delete_item", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((RemoveMapAccountServerRpc)holder).DeleteItem), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((RemoveMapAccountServerRpc)holder).WindowPid) },
         create: values => new RemoveMapAccountServerRpc((int)values[0]!, (int)values[1]!));
 
     public RemoveMapAccountServerRpc(int deleteItem, int windowPid)
@@ -4710,13 +4710,13 @@ public sealed class RemoveMapAccountServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.DeleteItem);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static RemoveMapAccountServerRpc Read(global::Duplex.DuplexReader reader)
+    public static RemoveMapAccountServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldDeleteItem = reader.ReadI32();
         int fieldWindowPid = reader.ReadI32();
@@ -4738,8 +4738,8 @@ public sealed class SaveRouterConfigServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 78u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("index_entry", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((SaveRouterConfigServerRpc)holder).IndexEntry), new global::Duplex.FieldType("serial_port", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((SaveRouterConfigServerRpc)holder).SerialPort), new global::Duplex.FieldType("path", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((SaveRouterConfigServerRpc)holder).Path), new global::Duplex.FieldType("prop_active_user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((SaveRouterConfigServerRpc)holder).PropActiveUser), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((SaveRouterConfigServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 78u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("index_entry", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((SaveRouterConfigServerRpc)holder).IndexEntry), new global::Typedef.Core.Tags.FieldType("serial_port", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((SaveRouterConfigServerRpc)holder).SerialPort), new global::Typedef.Core.Tags.FieldType("path", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((SaveRouterConfigServerRpc)holder).Path), new global::Typedef.Core.Tags.FieldType("prop_active_user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((SaveRouterConfigServerRpc)holder).PropActiveUser), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((SaveRouterConfigServerRpc)holder).WindowPid) },
         create: values => new SaveRouterConfigServerRpc((int)values[0]!, (byte[])values[1]!, (string)values[2]!, (string)values[3]!, (int)values[4]!));
 
     public SaveRouterConfigServerRpc(int indexEntry, byte[] serialPort, string path, string propActiveUser, int windowPid)
@@ -4778,7 +4778,7 @@ public sealed class SaveRouterConfigServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.IndexEntry);
         writer.WriteBytes(this.SerialPort);
@@ -4787,7 +4787,7 @@ public sealed class SaveRouterConfigServerRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static SaveRouterConfigServerRpc Read(global::Duplex.DuplexReader reader)
+    public static SaveRouterConfigServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldIndexEntry = reader.ReadI32();
         byte[] fieldSerialPort = reader.ReadBytes();
@@ -4812,8 +4812,8 @@ public sealed class GetSettingsServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 79u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("parent_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((GetSettingsServerRpc)holder).ParentPid), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((GetSettingsServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 79u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("parent_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((GetSettingsServerRpc)holder).ParentPid), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((GetSettingsServerRpc)holder).WindowPid) },
         create: values => new GetSettingsServerRpc((int)values[0]!, (int)values[1]!));
 
     public GetSettingsServerRpc(int parentPid, int windowPid)
@@ -4834,13 +4834,13 @@ public sealed class GetSettingsServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.ParentPid);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static GetSettingsServerRpc Read(global::Duplex.DuplexReader reader)
+    public static GetSettingsServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldParentPid = reader.ReadI32();
         int fieldWindowPid = reader.ReadI32();
@@ -4862,8 +4862,8 @@ public sealed class InstallHardwareServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 80u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("serial_hardware_helper", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((InstallHardwareServerRpc)holder).SerialHardwareHelper), new global::Duplex.FieldType("remote_net_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((InstallHardwareServerRpc)holder).RemoteNetId), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((InstallHardwareServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 80u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("serial_hardware_helper", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((InstallHardwareServerRpc)holder).SerialHardwareHelper), new global::Typedef.Core.Tags.FieldType("remote_net_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((InstallHardwareServerRpc)holder).RemoteNetId), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((InstallHardwareServerRpc)holder).WindowPid) },
         create: values => new InstallHardwareServerRpc((byte[])values[0]!, (string)values[1]!, (int)values[2]!));
 
     public InstallHardwareServerRpc(byte[] serialHardwareHelper, string remoteNetId, int windowPid)
@@ -4890,14 +4890,14 @@ public sealed class InstallHardwareServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.SerialHardwareHelper);
         writer.WriteString(this.RemoteNetId);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static InstallHardwareServerRpc Read(global::Duplex.DuplexReader reader)
+    public static InstallHardwareServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldSerialHardwareHelper = reader.ReadBytes();
         string fieldRemoteNetId = reader.ReadString();
@@ -4920,8 +4920,8 @@ public sealed class CheckStorageHardwareServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 81u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("remote_net_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CheckStorageHardwareServerRpc)holder).RemoteNetId), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((CheckStorageHardwareServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 81u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("remote_net_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CheckStorageHardwareServerRpc)holder).RemoteNetId), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((CheckStorageHardwareServerRpc)holder).WindowPid) },
         create: values => new CheckStorageHardwareServerRpc((string)values[0]!, (int)values[1]!));
 
     public CheckStorageHardwareServerRpc(string remoteNetId, int windowPid)
@@ -4942,13 +4942,13 @@ public sealed class CheckStorageHardwareServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.RemoteNetId);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static CheckStorageHardwareServerRpc Read(global::Duplex.DuplexReader reader)
+    public static CheckStorageHardwareServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldRemoteNetId = reader.ReadString();
         int fieldWindowPid = reader.ReadI32();
@@ -4970,8 +4970,8 @@ public sealed class ExploitReportServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 82u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("name_lib", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ExploitReportServerRpc)holder).NameLib), new global::Duplex.FieldType("mem_zone", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ExploitReportServerRpc)holder).MemZone), new global::Duplex.FieldType("unsec_value", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ExploitReportServerRpc)holder).UnsecValue), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((ExploitReportServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 82u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name_lib", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ExploitReportServerRpc)holder).NameLib), new global::Typedef.Core.Tags.FieldType("mem_zone", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ExploitReportServerRpc)holder).MemZone), new global::Typedef.Core.Tags.FieldType("unsec_value", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ExploitReportServerRpc)holder).UnsecValue), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((ExploitReportServerRpc)holder).WindowPid) },
         create: values => new ExploitReportServerRpc((string)values[0]!, (string)values[1]!, (string)values[2]!, (int)values[3]!));
 
     public ExploitReportServerRpc(string nameLib, string memZone, string unsecValue, int windowPid)
@@ -5004,7 +5004,7 @@ public sealed class ExploitReportServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.NameLib);
         writer.WriteString(this.MemZone);
@@ -5012,7 +5012,7 @@ public sealed class ExploitReportServerRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static ExploitReportServerRpc Read(global::Duplex.DuplexReader reader)
+    public static ExploitReportServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldNameLib = reader.ReadString();
         string fieldMemZone = reader.ReadString();
@@ -5036,8 +5036,8 @@ public sealed class CancelDownloadServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 83u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((CancelDownloadServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 83u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((CancelDownloadServerRpc)holder).WindowPid) },
         create: values => new CancelDownloadServerRpc((int)values[0]!));
 
     public CancelDownloadServerRpc(int windowPid)
@@ -5052,12 +5052,12 @@ public sealed class CancelDownloadServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.WindowPid);
     }
 
-    public static CancelDownloadServerRpc Read(global::Duplex.DuplexReader reader)
+    public static CancelDownloadServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldWindowPid = reader.ReadI32();
         return new CancelDownloadServerRpc(fieldWindowPid);
@@ -5078,8 +5078,8 @@ public sealed class BuyItemServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 84u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("nombre_item", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((BuyItemServerRpc)holder).NombreItem), new global::Duplex.FieldType("nombre_item_user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((BuyItemServerRpc)holder).NombreItemUser), new global::Duplex.FieldType("path_folder_dest", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((BuyItemServerRpc)holder).PathFolderDest), new global::Duplex.FieldType("prop_active_user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((BuyItemServerRpc)holder).PropActiveUser), new global::Duplex.FieldType("server_net_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((BuyItemServerRpc)holder).ServerNetId), new global::Duplex.FieldType("remote_net_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((BuyItemServerRpc)holder).RemoteNetId), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((BuyItemServerRpc)holder).WindowPid), new global::Duplex.FieldType("compile_script", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((BuyItemServerRpc)holder).CompileScript), new global::Duplex.FieldType("helper_exploit_shop", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((BuyItemServerRpc)holder).HelperExploitShop) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 84u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("nombre_item", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((BuyItemServerRpc)holder).NombreItem), new global::Typedef.Core.Tags.FieldType("nombre_item_user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((BuyItemServerRpc)holder).NombreItemUser), new global::Typedef.Core.Tags.FieldType("path_folder_dest", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((BuyItemServerRpc)holder).PathFolderDest), new global::Typedef.Core.Tags.FieldType("prop_active_user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((BuyItemServerRpc)holder).PropActiveUser), new global::Typedef.Core.Tags.FieldType("server_net_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((BuyItemServerRpc)holder).ServerNetId), new global::Typedef.Core.Tags.FieldType("remote_net_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((BuyItemServerRpc)holder).RemoteNetId), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((BuyItemServerRpc)holder).WindowPid), new global::Typedef.Core.Tags.FieldType("compile_script", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((BuyItemServerRpc)holder).CompileScript), new global::Typedef.Core.Tags.FieldType("helper_exploit_shop", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((BuyItemServerRpc)holder).HelperExploitShop) },
         create: values => new BuyItemServerRpc((string)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!, (string)values[4]!, (string)values[5]!, (int)values[6]!, (bool)values[7]!, (byte[])values[8]!));
 
     public BuyItemServerRpc(string nombreItem, string nombreItemUser, string pathFolderDest, string propActiveUser, string serverNetId, string remoteNetId, int windowPid, bool compileScript, byte[] helperExploitShop)
@@ -5142,7 +5142,7 @@ public sealed class BuyItemServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.CompileScript ? 1 : 0)));
         writer.WriteString(this.NombreItem);
@@ -5155,7 +5155,7 @@ public sealed class BuyItemServerRpc : global::Duplex.Message
         writer.WriteBytes(this.HelperExploitShop);
     }
 
-    public static BuyItemServerRpc Read(global::Duplex.DuplexReader reader)
+    public static BuyItemServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         string fieldNombreItem = reader.ReadString();
@@ -5185,8 +5185,8 @@ public sealed class DownloadAttachMailServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 85u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((DownloadAttachMailServerRpc)holder).User), new global::Duplex.FieldType("plain_pass", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((DownloadAttachMailServerRpc)holder).PlainPass), new global::Duplex.FieldType("nombre_fichero", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((DownloadAttachMailServerRpc)holder).NombreFichero), new global::Duplex.FieldType("prop_active_user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((DownloadAttachMailServerRpc)holder).PropActiveUser), new global::Duplex.FieldType("path_folder_dest", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((DownloadAttachMailServerRpc)holder).PathFolderDest), new global::Duplex.FieldType("parent_launch_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((DownloadAttachMailServerRpc)holder).ParentLaunchPid), new global::Duplex.FieldType("id_mail", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((DownloadAttachMailServerRpc)holder).IdMail), new global::Duplex.FieldType("index_mail", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((DownloadAttachMailServerRpc)holder).IndexMail), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((DownloadAttachMailServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 85u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((DownloadAttachMailServerRpc)holder).User), new global::Typedef.Core.Tags.FieldType("plain_pass", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((DownloadAttachMailServerRpc)holder).PlainPass), new global::Typedef.Core.Tags.FieldType("nombre_fichero", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((DownloadAttachMailServerRpc)holder).NombreFichero), new global::Typedef.Core.Tags.FieldType("prop_active_user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((DownloadAttachMailServerRpc)holder).PropActiveUser), new global::Typedef.Core.Tags.FieldType("path_folder_dest", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((DownloadAttachMailServerRpc)holder).PathFolderDest), new global::Typedef.Core.Tags.FieldType("parent_launch_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((DownloadAttachMailServerRpc)holder).ParentLaunchPid), new global::Typedef.Core.Tags.FieldType("id_mail", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((DownloadAttachMailServerRpc)holder).IdMail), new global::Typedef.Core.Tags.FieldType("index_mail", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((DownloadAttachMailServerRpc)holder).IndexMail), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((DownloadAttachMailServerRpc)holder).WindowPid) },
         create: values => new DownloadAttachMailServerRpc((string)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!, (string)values[4]!, (int)values[5]!, (string)values[6]!, (int)values[7]!, (int)values[8]!));
 
     public DownloadAttachMailServerRpc(string user, string plainPass, string nombreFichero, string propActiveUser, string pathFolderDest, int parentLaunchPid, string idMail, int indexMail, int windowPid)
@@ -5249,7 +5249,7 @@ public sealed class DownloadAttachMailServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.User);
         writer.WriteString(this.PlainPass);
@@ -5262,7 +5262,7 @@ public sealed class DownloadAttachMailServerRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static DownloadAttachMailServerRpc Read(global::Duplex.DuplexReader reader)
+    public static DownloadAttachMailServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldUser = reader.ReadString();
         string fieldPlainPass = reader.ReadString();
@@ -5291,8 +5291,8 @@ public sealed class CheckMoveFileServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 86u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("path_parent_dest", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CheckMoveFileServerRpc)holder).PathParentDest), new global::Duplex.FieldType("path_fichero_copia", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CheckMoveFileServerRpc)holder).PathFicheroCopia), new global::Duplex.FieldType("nuevo_nombre", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CheckMoveFileServerRpc)holder).NuevoNombre), new global::Duplex.FieldType("net_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CheckMoveFileServerRpc)holder).NetId), new global::Duplex.FieldType("only_copy", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((CheckMoveFileServerRpc)holder).OnlyCopy), new global::Duplex.FieldType("force_create_dest", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((CheckMoveFileServerRpc)holder).ForceCreateDest), new global::Duplex.FieldType("prop_active_user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CheckMoveFileServerRpc)holder).PropActiveUser), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((CheckMoveFileServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 86u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("path_parent_dest", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CheckMoveFileServerRpc)holder).PathParentDest), new global::Typedef.Core.Tags.FieldType("path_fichero_copia", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CheckMoveFileServerRpc)holder).PathFicheroCopia), new global::Typedef.Core.Tags.FieldType("nuevo_nombre", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CheckMoveFileServerRpc)holder).NuevoNombre), new global::Typedef.Core.Tags.FieldType("net_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CheckMoveFileServerRpc)holder).NetId), new global::Typedef.Core.Tags.FieldType("only_copy", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((CheckMoveFileServerRpc)holder).OnlyCopy), new global::Typedef.Core.Tags.FieldType("force_create_dest", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((CheckMoveFileServerRpc)holder).ForceCreateDest), new global::Typedef.Core.Tags.FieldType("prop_active_user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CheckMoveFileServerRpc)holder).PropActiveUser), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((CheckMoveFileServerRpc)holder).WindowPid) },
         create: values => new CheckMoveFileServerRpc((string)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!, (bool)values[4]!, (bool)values[5]!, (string)values[6]!, (int)values[7]!));
 
     public CheckMoveFileServerRpc(string pathParentDest, string pathFicheroCopia, string nuevoNombre, string netId, bool onlyCopy, bool forceCreateDest, string propActiveUser, int windowPid)
@@ -5349,7 +5349,7 @@ public sealed class CheckMoveFileServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.OnlyCopy ? 1 : 0) | (this.ForceCreateDest ? 2 : 0)));
         writer.WriteString(this.PathParentDest);
@@ -5360,7 +5360,7 @@ public sealed class CheckMoveFileServerRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static CheckMoveFileServerRpc Read(global::Duplex.DuplexReader reader)
+    public static CheckMoveFileServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(3);
         string fieldPathParentDest = reader.ReadString();
@@ -5389,8 +5389,8 @@ public sealed class CreaThemeFileServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 87u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_contenido", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((CreaThemeFileServerRpc)holder).ZipContenido), new global::Duplex.FieldType("prop_active_user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CreaThemeFileServerRpc)holder).PropActiveUser), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((CreaThemeFileServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 87u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_contenido", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((CreaThemeFileServerRpc)holder).ZipContenido), new global::Typedef.Core.Tags.FieldType("prop_active_user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CreaThemeFileServerRpc)holder).PropActiveUser), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((CreaThemeFileServerRpc)holder).WindowPid) },
         create: values => new CreaThemeFileServerRpc((byte[])values[0]!, (string)values[1]!, (int)values[2]!));
 
     public CreaThemeFileServerRpc(byte[] zipContenido, string propActiveUser, int windowPid)
@@ -5417,14 +5417,14 @@ public sealed class CreaThemeFileServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipContenido);
         writer.WriteString(this.PropActiveUser);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static CreaThemeFileServerRpc Read(global::Duplex.DuplexReader reader)
+    public static CreaThemeFileServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipContenido = reader.ReadBytes();
         string fieldPropActiveUser = reader.ReadString();
@@ -5447,8 +5447,8 @@ public sealed class GetExploitListServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 88u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("id_lib", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((GetExploitListServerRpc)holder).IdLib), new global::Duplex.FieldType("version", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((GetExploitListServerRpc)holder).Version), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((GetExploitListServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 88u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("id_lib", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((GetExploitListServerRpc)holder).IdLib), new global::Typedef.Core.Tags.FieldType("version", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((GetExploitListServerRpc)holder).Version), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((GetExploitListServerRpc)holder).WindowPid) },
         create: values => new GetExploitListServerRpc((int)values[0]!, (string)values[1]!, (int)values[2]!));
 
     public GetExploitListServerRpc(int idLib, string version, int windowPid)
@@ -5475,14 +5475,14 @@ public sealed class GetExploitListServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.IdLib);
         writer.WriteString(this.Version);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static GetExploitListServerRpc Read(global::Duplex.DuplexReader reader)
+    public static GetExploitListServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldIdLib = reader.ReadI32();
         string fieldVersion = reader.ReadString();
@@ -5505,8 +5505,8 @@ public sealed class CheckScpUploadServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 89u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("path_folder_dest", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CheckScpUploadServerRpc)holder).PathFolderDest), new global::Duplex.FieldType("path_fichero_copia", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CheckScpUploadServerRpc)holder).PathFicheroCopia), new global::Duplex.FieldType("dest_net_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CheckScpUploadServerRpc)holder).DestNetId), new global::Duplex.FieldType("from_net_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CheckScpUploadServerRpc)holder).FromNetId), new global::Duplex.FieldType("prop_from_active_user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CheckScpUploadServerRpc)holder).PropFromActiveUser), new global::Duplex.FieldType("prop_dest_active_user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CheckScpUploadServerRpc)holder).PropDestActiveUser), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((CheckScpUploadServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 89u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("path_folder_dest", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CheckScpUploadServerRpc)holder).PathFolderDest), new global::Typedef.Core.Tags.FieldType("path_fichero_copia", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CheckScpUploadServerRpc)holder).PathFicheroCopia), new global::Typedef.Core.Tags.FieldType("dest_net_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CheckScpUploadServerRpc)holder).DestNetId), new global::Typedef.Core.Tags.FieldType("from_net_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CheckScpUploadServerRpc)holder).FromNetId), new global::Typedef.Core.Tags.FieldType("prop_from_active_user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CheckScpUploadServerRpc)holder).PropFromActiveUser), new global::Typedef.Core.Tags.FieldType("prop_dest_active_user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CheckScpUploadServerRpc)holder).PropDestActiveUser), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((CheckScpUploadServerRpc)holder).WindowPid) },
         create: values => new CheckScpUploadServerRpc((string)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!, (string)values[4]!, (string)values[5]!, (int)values[6]!));
 
     public CheckScpUploadServerRpc(string pathFolderDest, string pathFicheroCopia, string destNetId, string fromNetId, string propFromActiveUser, string propDestActiveUser, int windowPid)
@@ -5557,7 +5557,7 @@ public sealed class CheckScpUploadServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.PathFolderDest);
         writer.WriteString(this.PathFicheroCopia);
@@ -5568,7 +5568,7 @@ public sealed class CheckScpUploadServerRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static CheckScpUploadServerRpc Read(global::Duplex.DuplexReader reader)
+    public static CheckScpUploadServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldPathFolderDest = reader.ReadString();
         string fieldPathFicheroCopia = reader.ReadString();
@@ -5595,8 +5595,8 @@ public sealed class EndDownloadServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 90u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((EndDownloadServerRpc)holder).WindowPid), new global::Duplex.FieldType("from_terminal", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((EndDownloadServerRpc)holder).FromTerminal) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 90u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((EndDownloadServerRpc)holder).WindowPid), new global::Typedef.Core.Tags.FieldType("from_terminal", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((EndDownloadServerRpc)holder).FromTerminal) },
         create: values => new EndDownloadServerRpc((int)values[0]!, (bool)values[1]!));
 
     public EndDownloadServerRpc(int windowPid, bool fromTerminal)
@@ -5617,13 +5617,13 @@ public sealed class EndDownloadServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.FromTerminal ? 1 : 0)));
         writer.WriteI32(this.WindowPid);
     }
 
-    public static EndDownloadServerRpc Read(global::Duplex.DuplexReader reader)
+    public static EndDownloadServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         int fieldWindowPid = reader.ReadI32();
@@ -5646,8 +5646,8 @@ public sealed class SaveRouterFwServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 91u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_rule", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((SaveRouterFwServerRpc)holder).ZipRule), new global::Duplex.FieldType("prop_active_user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((SaveRouterFwServerRpc)holder).PropActiveUser), new global::Duplex.FieldType("path", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((SaveRouterFwServerRpc)holder).Path), new global::Duplex.FieldType("index_entry", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((SaveRouterFwServerRpc)holder).IndexEntry), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((SaveRouterFwServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 91u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_rule", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((SaveRouterFwServerRpc)holder).ZipRule), new global::Typedef.Core.Tags.FieldType("prop_active_user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((SaveRouterFwServerRpc)holder).PropActiveUser), new global::Typedef.Core.Tags.FieldType("path", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((SaveRouterFwServerRpc)holder).Path), new global::Typedef.Core.Tags.FieldType("index_entry", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((SaveRouterFwServerRpc)holder).IndexEntry), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((SaveRouterFwServerRpc)holder).WindowPid) },
         create: values => new SaveRouterFwServerRpc((byte[])values[0]!, (string)values[1]!, (string)values[2]!, (int)values[3]!, (int)values[4]!));
 
     public SaveRouterFwServerRpc(byte[] zipRule, string propActiveUser, string path, int indexEntry, int windowPid)
@@ -5686,7 +5686,7 @@ public sealed class SaveRouterFwServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipRule);
         writer.WriteString(this.PropActiveUser);
@@ -5695,7 +5695,7 @@ public sealed class SaveRouterFwServerRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static SaveRouterFwServerRpc Read(global::Duplex.DuplexReader reader)
+    public static SaveRouterFwServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipRule = reader.ReadBytes();
         string fieldPropActiveUser = reader.ReadString();
@@ -5720,8 +5720,8 @@ public sealed class RenameFicheroServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 92u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("path", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((RenameFicheroServerRpc)holder).Path), new global::Duplex.FieldType("nuevo_nombre", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((RenameFicheroServerRpc)holder).NuevoNombre), new global::Duplex.FieldType("prop_active_user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((RenameFicheroServerRpc)holder).PropActiveUser), new global::Duplex.FieldType("terminal_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((RenameFicheroServerRpc)holder).TerminalPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 92u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("path", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((RenameFicheroServerRpc)holder).Path), new global::Typedef.Core.Tags.FieldType("nuevo_nombre", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((RenameFicheroServerRpc)holder).NuevoNombre), new global::Typedef.Core.Tags.FieldType("prop_active_user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((RenameFicheroServerRpc)holder).PropActiveUser), new global::Typedef.Core.Tags.FieldType("terminal_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((RenameFicheroServerRpc)holder).TerminalPid) },
         create: values => new RenameFicheroServerRpc((string)values[0]!, (string)values[1]!, (string)values[2]!, (int)values[3]!));
 
     public RenameFicheroServerRpc(string path, string nuevoNombre, string propActiveUser, int terminalPid)
@@ -5754,7 +5754,7 @@ public sealed class RenameFicheroServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Path);
         writer.WriteString(this.NuevoNombre);
@@ -5762,7 +5762,7 @@ public sealed class RenameFicheroServerRpc : global::Duplex.Message
         writer.WriteI32(this.TerminalPid);
     }
 
-    public static RenameFicheroServerRpc Read(global::Duplex.DuplexReader reader)
+    public static RenameFicheroServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldPath = reader.ReadString();
         string fieldNuevoNombre = reader.ReadString();
@@ -5786,8 +5786,8 @@ public sealed class CrearCarpetaServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 93u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("path_folder_dest", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CrearCarpetaServerRpc)holder).PathFolderDest), new global::Duplex.FieldType("nombre_carpeta", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CrearCarpetaServerRpc)holder).NombreCarpeta), new global::Duplex.FieldType("prop_active_user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CrearCarpetaServerRpc)holder).PropActiveUser), new global::Duplex.FieldType("terminal_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((CrearCarpetaServerRpc)holder).TerminalPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 93u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("path_folder_dest", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CrearCarpetaServerRpc)holder).PathFolderDest), new global::Typedef.Core.Tags.FieldType("nombre_carpeta", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CrearCarpetaServerRpc)holder).NombreCarpeta), new global::Typedef.Core.Tags.FieldType("prop_active_user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CrearCarpetaServerRpc)holder).PropActiveUser), new global::Typedef.Core.Tags.FieldType("terminal_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((CrearCarpetaServerRpc)holder).TerminalPid) },
         create: values => new CrearCarpetaServerRpc((string)values[0]!, (string)values[1]!, (string)values[2]!, (int)values[3]!));
 
     public CrearCarpetaServerRpc(string pathFolderDest, string nombreCarpeta, string propActiveUser, int terminalPid)
@@ -5820,7 +5820,7 @@ public sealed class CrearCarpetaServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.PathFolderDest);
         writer.WriteString(this.NombreCarpeta);
@@ -5828,7 +5828,7 @@ public sealed class CrearCarpetaServerRpc : global::Duplex.Message
         writer.WriteI32(this.TerminalPid);
     }
 
-    public static CrearCarpetaServerRpc Read(global::Duplex.DuplexReader reader)
+    public static CrearCarpetaServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldPathFolderDest = reader.ReadString();
         string fieldNombreCarpeta = reader.ReadString();
@@ -5852,8 +5852,8 @@ public sealed class DeleteFwEntriesServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 94u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("index_list", typeof(global::System.Collections.Generic.IReadOnlyList<int>), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32[]") }, holder => ((DeleteFwEntriesServerRpc)holder).IndexList), new global::Duplex.FieldType("path", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((DeleteFwEntriesServerRpc)holder).Path), new global::Duplex.FieldType("prop_active_user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((DeleteFwEntriesServerRpc)holder).PropActiveUser), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((DeleteFwEntriesServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 94u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("index_list", typeof(global::System.Collections.Generic.IReadOnlyList<int>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32[]") }, holder => ((DeleteFwEntriesServerRpc)holder).IndexList), new global::Typedef.Core.Tags.FieldType("path", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((DeleteFwEntriesServerRpc)holder).Path), new global::Typedef.Core.Tags.FieldType("prop_active_user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((DeleteFwEntriesServerRpc)holder).PropActiveUser), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((DeleteFwEntriesServerRpc)holder).WindowPid) },
         create: values => new DeleteFwEntriesServerRpc((global::System.Collections.Generic.IReadOnlyList<int>)values[0]!, (string)values[1]!, (string)values[2]!, (int)values[3]!));
 
     public DeleteFwEntriesServerRpc(global::System.Collections.Generic.IReadOnlyList<int> indexList, string path, string propActiveUser, int windowPid)
@@ -5886,7 +5886,7 @@ public sealed class DeleteFwEntriesServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         var items0 = this.IndexList;
         writer.WriteLength(items0.Count);
@@ -5899,7 +5899,7 @@ public sealed class DeleteFwEntriesServerRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static DeleteFwEntriesServerRpc Read(global::Duplex.DuplexReader reader)
+    public static DeleteFwEntriesServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var value0 = new global::System.Collections.Generic.List<int>();
         var count1 = reader.ReadLength();
@@ -5929,8 +5929,8 @@ public sealed class ReportCrimeServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 95u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("file_path", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ReportCrimeServerRpc)holder).FilePath), new global::Duplex.FieldType("public_ip", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ReportCrimeServerRpc)holder).PublicIp), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((ReportCrimeServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 95u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("file_path", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ReportCrimeServerRpc)holder).FilePath), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ReportCrimeServerRpc)holder).PublicIp), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((ReportCrimeServerRpc)holder).WindowPid) },
         create: values => new ReportCrimeServerRpc((string)values[0]!, (string)values[1]!, (int)values[2]!));
 
     public ReportCrimeServerRpc(string filePath, string publicIp, int windowPid)
@@ -5957,14 +5957,14 @@ public sealed class ReportCrimeServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.FilePath);
         writer.WriteString(this.PublicIp);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static ReportCrimeServerRpc Read(global::Duplex.DuplexReader reader)
+    public static ReportCrimeServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldFilePath = reader.ReadString();
         string fieldPublicIp = reader.ReadString();
@@ -5987,8 +5987,8 @@ public sealed class BuyItemHwServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 96u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("item_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((BuyItemHwServerRpc)holder).ItemId), new global::Duplex.FieldType("tipo_item", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((BuyItemHwServerRpc)holder).TipoItem), new global::Duplex.FieldType("server_net_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((BuyItemHwServerRpc)holder).ServerNetId), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((BuyItemHwServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 96u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("item_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((BuyItemHwServerRpc)holder).ItemId), new global::Typedef.Core.Tags.FieldType("tipo_item", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((BuyItemHwServerRpc)holder).TipoItem), new global::Typedef.Core.Tags.FieldType("server_net_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((BuyItemHwServerRpc)holder).ServerNetId), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((BuyItemHwServerRpc)holder).WindowPid) },
         create: values => new BuyItemHwServerRpc((string)values[0]!, (int)values[1]!, (string)values[2]!, (int)values[3]!));
 
     public BuyItemHwServerRpc(string itemId, int tipoItem, string serverNetId, int windowPid)
@@ -6021,7 +6021,7 @@ public sealed class BuyItemHwServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.ItemId);
         writer.WriteI32(this.TipoItem);
@@ -6029,7 +6029,7 @@ public sealed class BuyItemHwServerRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static BuyItemHwServerRpc Read(global::Duplex.DuplexReader reader)
+    public static BuyItemHwServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldItemId = reader.ReadString();
         int fieldTipoItem = reader.ReadI32();
@@ -6053,8 +6053,8 @@ public sealed class GetLocalWebContentServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 97u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("local_address", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((GetLocalWebContentServerRpc)holder).LocalAddress), new global::Duplex.FieldType("prop_active_user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((GetLocalWebContentServerRpc)holder).PropActiveUser), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((GetLocalWebContentServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 97u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("local_address", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((GetLocalWebContentServerRpc)holder).LocalAddress), new global::Typedef.Core.Tags.FieldType("prop_active_user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((GetLocalWebContentServerRpc)holder).PropActiveUser), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((GetLocalWebContentServerRpc)holder).WindowPid) },
         create: values => new GetLocalWebContentServerRpc((string)values[0]!, (string)values[1]!, (int)values[2]!));
 
     public GetLocalWebContentServerRpc(string localAddress, string propActiveUser, int windowPid)
@@ -6081,14 +6081,14 @@ public sealed class GetLocalWebContentServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.LocalAddress);
         writer.WriteString(this.PropActiveUser);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static GetLocalWebContentServerRpc Read(global::Duplex.DuplexReader reader)
+    public static GetLocalWebContentServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldLocalAddress = reader.ReadString();
         string fieldPropActiveUser = reader.ReadString();
@@ -6111,8 +6111,8 @@ public sealed class AddBookmarkServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 98u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("bookmark", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((AddBookmarkServerRpc)holder).Bookmark), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((AddBookmarkServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 98u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("bookmark", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((AddBookmarkServerRpc)holder).Bookmark), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((AddBookmarkServerRpc)holder).WindowPid) },
         create: values => new AddBookmarkServerRpc((string)values[0]!, (int)values[1]!));
 
     public AddBookmarkServerRpc(string bookmark, int windowPid)
@@ -6133,13 +6133,13 @@ public sealed class AddBookmarkServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Bookmark);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static AddBookmarkServerRpc Read(global::Duplex.DuplexReader reader)
+    public static AddBookmarkServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldBookmark = reader.ReadString();
         int fieldWindowPid = reader.ReadI32();
@@ -6161,8 +6161,8 @@ public sealed class DeleteBookmarkServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 99u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("marcador", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((DeleteBookmarkServerRpc)holder).Marcador), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((DeleteBookmarkServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 99u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("marcador", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((DeleteBookmarkServerRpc)holder).Marcador), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((DeleteBookmarkServerRpc)holder).WindowPid) },
         create: values => new DeleteBookmarkServerRpc((string)values[0]!, (int)values[1]!));
 
     public DeleteBookmarkServerRpc(string marcador, int windowPid)
@@ -6183,13 +6183,13 @@ public sealed class DeleteBookmarkServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Marcador);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static DeleteBookmarkServerRpc Read(global::Duplex.DuplexReader reader)
+    public static DeleteBookmarkServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldMarcador = reader.ReadString();
         int fieldWindowPid = reader.ReadI32();
@@ -6211,8 +6211,8 @@ public sealed class UpdateSettingsFichaServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 100u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("address", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((UpdateSettingsFichaServerRpc)holder).Address), new global::Duplex.FieldType("port", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((UpdateSettingsFichaServerRpc)holder).Port), new global::Duplex.FieldType("parent_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((UpdateSettingsFichaServerRpc)holder).ParentPid), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((UpdateSettingsFichaServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 100u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("address", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((UpdateSettingsFichaServerRpc)holder).Address), new global::Typedef.Core.Tags.FieldType("port", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((UpdateSettingsFichaServerRpc)holder).Port), new global::Typedef.Core.Tags.FieldType("parent_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((UpdateSettingsFichaServerRpc)holder).ParentPid), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((UpdateSettingsFichaServerRpc)holder).WindowPid) },
         create: values => new UpdateSettingsFichaServerRpc((string)values[0]!, (int)values[1]!, (int)values[2]!, (int)values[3]!));
 
     public UpdateSettingsFichaServerRpc(string address, int port, int parentPid, int windowPid)
@@ -6245,7 +6245,7 @@ public sealed class UpdateSettingsFichaServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Address);
         writer.WriteI32(this.Port);
@@ -6253,7 +6253,7 @@ public sealed class UpdateSettingsFichaServerRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static UpdateSettingsFichaServerRpc Read(global::Duplex.DuplexReader reader)
+    public static UpdateSettingsFichaServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldAddress = reader.ReadString();
         int fieldPort = reader.ReadI32();
@@ -6277,8 +6277,8 @@ public sealed class LoginBankServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 101u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((LoginBankServerRpc)holder).User), new global::Duplex.FieldType("password", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((LoginBankServerRpc)holder).Password), new global::Duplex.FieldType("prop_active_user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((LoginBankServerRpc)holder).PropActiveUser), new global::Duplex.FieldType("content_config_file", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((LoginBankServerRpc)holder).ContentConfigFile), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((LoginBankServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 101u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((LoginBankServerRpc)holder).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((LoginBankServerRpc)holder).Password), new global::Typedef.Core.Tags.FieldType("prop_active_user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((LoginBankServerRpc)holder).PropActiveUser), new global::Typedef.Core.Tags.FieldType("content_config_file", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((LoginBankServerRpc)holder).ContentConfigFile), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((LoginBankServerRpc)holder).WindowPid) },
         create: values => new LoginBankServerRpc((string)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!, (int)values[4]!));
 
     public LoginBankServerRpc(string user, string password, string propActiveUser, string contentConfigFile, int windowPid)
@@ -6317,7 +6317,7 @@ public sealed class LoginBankServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.User);
         writer.WriteString(this.Password);
@@ -6326,7 +6326,7 @@ public sealed class LoginBankServerRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static LoginBankServerRpc Read(global::Duplex.DuplexReader reader)
+    public static LoginBankServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldUser = reader.ReadString();
         string fieldPassword = reader.ReadString();
@@ -6351,8 +6351,8 @@ public sealed class RegisterMailServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 102u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((RegisterMailServerRpc)holder).User), new global::Duplex.FieldType("password", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((RegisterMailServerRpc)holder).Password), new global::Duplex.FieldType("server_net_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((RegisterMailServerRpc)holder).ServerNetId), new global::Duplex.FieldType("should_launch_tutorial_mission", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((RegisterMailServerRpc)holder).ShouldLaunchTutorialMission), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((RegisterMailServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 102u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((RegisterMailServerRpc)holder).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((RegisterMailServerRpc)holder).Password), new global::Typedef.Core.Tags.FieldType("server_net_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((RegisterMailServerRpc)holder).ServerNetId), new global::Typedef.Core.Tags.FieldType("should_launch_tutorial_mission", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((RegisterMailServerRpc)holder).ShouldLaunchTutorialMission), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((RegisterMailServerRpc)holder).WindowPid) },
         create: values => new RegisterMailServerRpc((string)values[0]!, (string)values[1]!, (string)values[2]!, (bool)values[3]!, (int)values[4]!));
 
     public RegisterMailServerRpc(string user, string password, string serverNetId, bool shouldLaunchTutorialMission, int windowPid)
@@ -6391,7 +6391,7 @@ public sealed class RegisterMailServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.ShouldLaunchTutorialMission ? 1 : 0)));
         writer.WriteString(this.User);
@@ -6400,7 +6400,7 @@ public sealed class RegisterMailServerRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static RegisterMailServerRpc Read(global::Duplex.DuplexReader reader)
+    public static RegisterMailServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         string fieldUser = reader.ReadString();
@@ -6426,8 +6426,8 @@ public sealed class ResetTutorialServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 103u) },
-        fields: global::System.Array.Empty<global::Duplex.FieldType>(),
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 103u) },
+        fields: global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>(),
         create: values => new ResetTutorialServerRpc());
 
     public ResetTutorialServerRpc()
@@ -6436,11 +6436,11 @@ public sealed class ResetTutorialServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
     }
 
-    public static ResetTutorialServerRpc Read(global::Duplex.DuplexReader reader)
+    public static ResetTutorialServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         return new ResetTutorialServerRpc();
     }
@@ -6460,8 +6460,8 @@ public sealed class RegisterBankServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 104u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((RegisterBankServerRpc)holder).User), new global::Duplex.FieldType("password", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((RegisterBankServerRpc)holder).Password), new global::Duplex.FieldType("ip_publica", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((RegisterBankServerRpc)holder).IpPublica), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((RegisterBankServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 104u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((RegisterBankServerRpc)holder).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((RegisterBankServerRpc)holder).Password), new global::Typedef.Core.Tags.FieldType("ip_publica", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((RegisterBankServerRpc)holder).IpPublica), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((RegisterBankServerRpc)holder).WindowPid) },
         create: values => new RegisterBankServerRpc((string)values[0]!, (string)values[1]!, (string)values[2]!, (int)values[3]!));
 
     public RegisterBankServerRpc(string user, string password, string ipPublica, int windowPid)
@@ -6494,7 +6494,7 @@ public sealed class RegisterBankServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.User);
         writer.WriteString(this.Password);
@@ -6502,7 +6502,7 @@ public sealed class RegisterBankServerRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static RegisterBankServerRpc Read(global::Duplex.DuplexReader reader)
+    public static RegisterBankServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldUser = reader.ReadString();
         string fieldPassword = reader.ReadString();
@@ -6526,8 +6526,8 @@ public sealed class RentServerServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 105u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("domain", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((RentServerServerRpc)holder).Domain), new global::Duplex.FieldType("prop_pack_id", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((RentServerServerRpc)holder).PropPackId), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((RentServerServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 105u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("domain", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((RentServerServerRpc)holder).Domain), new global::Typedef.Core.Tags.FieldType("prop_pack_id", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((RentServerServerRpc)holder).PropPackId), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((RentServerServerRpc)holder).WindowPid) },
         create: values => new RentServerServerRpc((string)values[0]!, (int)values[1]!, (int)values[2]!));
 
     public RentServerServerRpc(string domain, int propPackId, int windowPid)
@@ -6554,14 +6554,14 @@ public sealed class RentServerServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Domain);
         writer.WriteI32(this.PropPackId);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static RentServerServerRpc Read(global::Duplex.DuplexReader reader)
+    public static RentServerServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldDomain = reader.ReadString();
         int fieldPropPackId = reader.ReadI32();
@@ -6584,8 +6584,8 @@ public sealed class RentISPServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 106u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("domain", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((RentISPServerRpc)holder).Domain), new global::Duplex.FieldType("prop_pack_id", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((RentISPServerRpc)holder).PropPackId), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((RentISPServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 106u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("domain", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((RentISPServerRpc)holder).Domain), new global::Typedef.Core.Tags.FieldType("prop_pack_id", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((RentISPServerRpc)holder).PropPackId), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((RentISPServerRpc)holder).WindowPid) },
         create: values => new RentISPServerRpc((string)values[0]!, (int)values[1]!, (int)values[2]!));
 
     public RentISPServerRpc(string domain, int propPackId, int windowPid)
@@ -6612,14 +6612,14 @@ public sealed class RentISPServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Domain);
         writer.WriteI32(this.PropPackId);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static RentISPServerRpc Read(global::Duplex.DuplexReader reader)
+    public static RentISPServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldDomain = reader.ReadString();
         int fieldPropPackId = reader.ReadI32();
@@ -6642,8 +6642,8 @@ public sealed class GetMissionsServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 107u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("web_remote_net_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((GetMissionsServerRpc)holder).WebRemoteNetId), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((GetMissionsServerRpc)holder).WindowPid), new global::Duplex.FieldType("show_all_missions", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((GetMissionsServerRpc)holder).ShowAllMissions) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 107u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("web_remote_net_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((GetMissionsServerRpc)holder).WebRemoteNetId), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((GetMissionsServerRpc)holder).WindowPid), new global::Typedef.Core.Tags.FieldType("show_all_missions", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((GetMissionsServerRpc)holder).ShowAllMissions) },
         create: values => new GetMissionsServerRpc((string)values[0]!, (int)values[1]!, (bool)values[2]!));
 
     public GetMissionsServerRpc(string webRemoteNetId, int windowPid, bool showAllMissions)
@@ -6670,14 +6670,14 @@ public sealed class GetMissionsServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.ShowAllMissions ? 1 : 0)));
         writer.WriteString(this.WebRemoteNetId);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static GetMissionsServerRpc Read(global::Duplex.DuplexReader reader)
+    public static GetMissionsServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         string fieldWebRemoteNetId = reader.ReadString();
@@ -6701,8 +6701,8 @@ public sealed class AdminMonitorServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 108u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("serialized_list_monitor", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((AdminMonitorServerRpc)holder).SerializedListMonitor), new global::Duplex.FieldType("monitor_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((AdminMonitorServerRpc)holder).MonitorPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 108u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("serialized_list_monitor", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((AdminMonitorServerRpc)holder).SerializedListMonitor), new global::Typedef.Core.Tags.FieldType("monitor_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((AdminMonitorServerRpc)holder).MonitorPid) },
         create: values => new AdminMonitorServerRpc((byte[])values[0]!, (int)values[1]!));
 
     public AdminMonitorServerRpc(byte[] serializedListMonitor, int monitorPid)
@@ -6723,13 +6723,13 @@ public sealed class AdminMonitorServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.SerializedListMonitor);
         writer.WriteI32(this.MonitorPid);
     }
 
-    public static AdminMonitorServerRpc Read(global::Duplex.DuplexReader reader)
+    public static AdminMonitorServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldSerializedListMonitor = reader.ReadBytes();
         int fieldMonitorPid = reader.ReadI32();
@@ -6751,8 +6751,8 @@ public sealed class OpenPanelToolsServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 109u) },
-        fields: global::System.Array.Empty<global::Duplex.FieldType>(),
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 109u) },
+        fields: global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>(),
         create: values => new OpenPanelToolsServerRpc());
 
     public OpenPanelToolsServerRpc()
@@ -6761,11 +6761,11 @@ public sealed class OpenPanelToolsServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
     }
 
-    public static OpenPanelToolsServerRpc Read(global::Duplex.DuplexReader reader)
+    public static OpenPanelToolsServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         return new OpenPanelToolsServerRpc();
     }
@@ -6785,8 +6785,8 @@ public sealed class ShowItemsShopServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 110u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("web_net_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ShowItemsShopServerRpc)holder).WebNetId), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((ShowItemsShopServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 110u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("web_net_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ShowItemsShopServerRpc)holder).WebNetId), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((ShowItemsShopServerRpc)holder).WindowPid) },
         create: values => new ShowItemsShopServerRpc((string)values[0]!, (int)values[1]!));
 
     public ShowItemsShopServerRpc(string webNetId, int windowPid)
@@ -6807,13 +6807,13 @@ public sealed class ShowItemsShopServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.WebNetId);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static ShowItemsShopServerRpc Read(global::Duplex.DuplexReader reader)
+    public static ShowItemsShopServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldWebNetId = reader.ReadString();
         int fieldWindowPid = reader.ReadI32();
@@ -6835,8 +6835,8 @@ public sealed class AccessWebServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 111u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("remote_ip", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((AccessWebServerRpc)holder).RemoteIp), new global::Duplex.FieldType("orig_ip", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((AccessWebServerRpc)holder).OrigIp), new global::Duplex.FieldType("puerto", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((AccessWebServerRpc)holder).Puerto), new global::Duplex.FieldType("path", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((AccessWebServerRpc)holder).Path), new global::Duplex.FieldType("prop_active_user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((AccessWebServerRpc)holder).PropActiveUser), new global::Duplex.FieldType("password", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((AccessWebServerRpc)holder).Password), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((AccessWebServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 111u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("remote_ip", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((AccessWebServerRpc)holder).RemoteIp), new global::Typedef.Core.Tags.FieldType("orig_ip", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((AccessWebServerRpc)holder).OrigIp), new global::Typedef.Core.Tags.FieldType("puerto", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((AccessWebServerRpc)holder).Puerto), new global::Typedef.Core.Tags.FieldType("path", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((AccessWebServerRpc)holder).Path), new global::Typedef.Core.Tags.FieldType("prop_active_user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((AccessWebServerRpc)holder).PropActiveUser), new global::Typedef.Core.Tags.FieldType("password", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((AccessWebServerRpc)holder).Password), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((AccessWebServerRpc)holder).WindowPid) },
         create: values => new AccessWebServerRpc((string)values[0]!, (string)values[1]!, (int)values[2]!, (string)values[3]!, (string)values[4]!, (string)values[5]!, (int)values[6]!));
 
     public AccessWebServerRpc(string remoteIp, string origIp, int puerto, string path, string propActiveUser, string password, int windowPid)
@@ -6887,7 +6887,7 @@ public sealed class AccessWebServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.RemoteIp);
         writer.WriteString(this.OrigIp);
@@ -6898,7 +6898,7 @@ public sealed class AccessWebServerRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static AccessWebServerRpc Read(global::Duplex.DuplexReader reader)
+    public static AccessWebServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldRemoteIp = reader.ReadString();
         string fieldOrigIp = reader.ReadString();
@@ -6925,8 +6925,8 @@ public sealed class SearchWebServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 112u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("busqueda", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((SearchWebServerRpc)holder).Busqueda), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((SearchWebServerRpc)holder).WindowPid), new global::Duplex.FieldType("only_rented", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((SearchWebServerRpc)holder).OnlyRented), new global::Duplex.FieldType("num_pag", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((SearchWebServerRpc)holder).NumPag), new global::Duplex.FieldType("type_web_search", typeof(TypeWebSearch), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "Database+TypeWebSearch") }, holder => ((SearchWebServerRpc)holder).TypeWebSearch) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 112u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("busqueda", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((SearchWebServerRpc)holder).Busqueda), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((SearchWebServerRpc)holder).WindowPid), new global::Typedef.Core.Tags.FieldType("only_rented", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((SearchWebServerRpc)holder).OnlyRented), new global::Typedef.Core.Tags.FieldType("num_pag", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((SearchWebServerRpc)holder).NumPag), new global::Typedef.Core.Tags.FieldType("type_web_search", typeof(TypeWebSearch), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "Database+TypeWebSearch") }, holder => ((SearchWebServerRpc)holder).TypeWebSearch) },
         create: values => new SearchWebServerRpc((string)values[0]!, (int)values[1]!, (bool)values[2]!, (int)values[3]!, (TypeWebSearch)values[4]!));
 
     public SearchWebServerRpc(string busqueda, int windowPid, bool onlyRented, int numPag, TypeWebSearch typeWebSearch)
@@ -6965,7 +6965,7 @@ public sealed class SearchWebServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.OnlyRented ? 1 : 0)));
         writer.WriteString(this.Busqueda);
@@ -6974,7 +6974,7 @@ public sealed class SearchWebServerRpc : global::Duplex.Message
         TypeWebSearchCodec.Write(writer, this.TypeWebSearch);
     }
 
-    public static SearchWebServerRpc Read(global::Duplex.DuplexReader reader)
+    public static SearchWebServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         string fieldBusqueda = reader.ReadString();
@@ -7000,8 +7000,8 @@ public sealed class GetConfigFileServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 113u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("index_config_file", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((GetConfigFileServerRpc)holder).IndexConfigFile), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((GetConfigFileServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 113u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("index_config_file", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((GetConfigFileServerRpc)holder).IndexConfigFile), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((GetConfigFileServerRpc)holder).WindowPid) },
         create: values => new GetConfigFileServerRpc((int)values[0]!, (int)values[1]!));
 
     public GetConfigFileServerRpc(int indexConfigFile, int windowPid)
@@ -7022,13 +7022,13 @@ public sealed class GetConfigFileServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.IndexConfigFile);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static GetConfigFileServerRpc Read(global::Duplex.DuplexReader reader)
+    public static GetConfigFileServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldIndexConfigFile = reader.ReadI32();
         int fieldWindowPid = reader.ReadI32();
@@ -7050,8 +7050,8 @@ public sealed class IwconfigUIServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 114u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("bssid", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((IwconfigUIServerRpc)holder).Bssid), new global::Duplex.FieldType("essid", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((IwconfigUIServerRpc)holder).Essid), new global::Duplex.FieldType("password", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((IwconfigUIServerRpc)holder).Password), new global::Duplex.FieldType("orig_public_ip", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((IwconfigUIServerRpc)holder).OrigPublicIp), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((IwconfigUIServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 114u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("bssid", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((IwconfigUIServerRpc)holder).Bssid), new global::Typedef.Core.Tags.FieldType("essid", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((IwconfigUIServerRpc)holder).Essid), new global::Typedef.Core.Tags.FieldType("password", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((IwconfigUIServerRpc)holder).Password), new global::Typedef.Core.Tags.FieldType("orig_public_ip", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((IwconfigUIServerRpc)holder).OrigPublicIp), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((IwconfigUIServerRpc)holder).WindowPid) },
         create: values => new IwconfigUIServerRpc((string)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!, (int)values[4]!));
 
     public IwconfigUIServerRpc(string bssid, string essid, string password, string origPublicIp, int windowPid)
@@ -7090,7 +7090,7 @@ public sealed class IwconfigUIServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Bssid);
         writer.WriteString(this.Essid);
@@ -7099,7 +7099,7 @@ public sealed class IwconfigUIServerRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static IwconfigUIServerRpc Read(global::Duplex.DuplexReader reader)
+    public static IwconfigUIServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldBssid = reader.ReadString();
         string fieldEssid = reader.ReadString();
@@ -7124,8 +7124,8 @@ public sealed class PrepareCommandServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 115u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("path_current_folder", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((PrepareCommandServerRpc)holder).PathCurrentFolder), new global::Duplex.FieldType("zip_comando_completo", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((PrepareCommandServerRpc)holder).ZipComandoCompleto), new global::Duplex.FieldType("prop_active_user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((PrepareCommandServerRpc)holder).PropActiveUser), new global::Duplex.FieldType("terminal_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((PrepareCommandServerRpc)holder).TerminalPid), new global::Duplex.FieldType("parent_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((PrepareCommandServerRpc)holder).ParentPid), new global::Duplex.FieldType("absolute_path", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((PrepareCommandServerRpc)holder).AbsolutePath) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 115u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("path_current_folder", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((PrepareCommandServerRpc)holder).PathCurrentFolder), new global::Typedef.Core.Tags.FieldType("zip_comando_completo", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((PrepareCommandServerRpc)holder).ZipComandoCompleto), new global::Typedef.Core.Tags.FieldType("prop_active_user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((PrepareCommandServerRpc)holder).PropActiveUser), new global::Typedef.Core.Tags.FieldType("terminal_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((PrepareCommandServerRpc)holder).TerminalPid), new global::Typedef.Core.Tags.FieldType("parent_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((PrepareCommandServerRpc)holder).ParentPid), new global::Typedef.Core.Tags.FieldType("absolute_path", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((PrepareCommandServerRpc)holder).AbsolutePath) },
         create: values => new PrepareCommandServerRpc((string)values[0]!, (byte[])values[1]!, (string)values[2]!, (int)values[3]!, (int)values[4]!, (bool)values[5]!));
 
     public PrepareCommandServerRpc(string pathCurrentFolder, byte[] zipComandoCompleto, string propActiveUser, int terminalPid, int parentPid, bool absolutePath)
@@ -7170,7 +7170,7 @@ public sealed class PrepareCommandServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.AbsolutePath ? 1 : 0)));
         writer.WriteString(this.PathCurrentFolder);
@@ -7180,7 +7180,7 @@ public sealed class PrepareCommandServerRpc : global::Duplex.Message
         writer.WriteI32(this.ParentPid);
     }
 
-    public static PrepareCommandServerRpc Read(global::Duplex.DuplexReader reader)
+    public static PrepareCommandServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         string fieldPathCurrentFolder = reader.ReadString();
@@ -7207,8 +7207,8 @@ public sealed class ApplyLanServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 116u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("ip_address", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ApplyLanServerRpc)holder).IpAddress), new global::Duplex.FieldType("zip_network", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((ApplyLanServerRpc)holder).ZipNetwork), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((ApplyLanServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 116u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("ip_address", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ApplyLanServerRpc)holder).IpAddress), new global::Typedef.Core.Tags.FieldType("zip_network", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((ApplyLanServerRpc)holder).ZipNetwork), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((ApplyLanServerRpc)holder).WindowPid) },
         create: values => new ApplyLanServerRpc((string)values[0]!, (byte[])values[1]!, (int)values[2]!));
 
     public ApplyLanServerRpc(string ipAddress, byte[] zipNetwork, int windowPid)
@@ -7235,14 +7235,14 @@ public sealed class ApplyLanServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.IpAddress);
         writer.WriteBytes(this.ZipNetwork);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static ApplyLanServerRpc Read(global::Duplex.DuplexReader reader)
+    public static ApplyLanServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldIpAddress = reader.ReadString();
         byte[] fieldZipNetwork = reader.ReadBytes();
@@ -7265,8 +7265,8 @@ public sealed class FolderContentsServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 117u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("path", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((FolderContentsServerRpc)holder).Path), new global::Duplex.FieldType("prop_active_user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((FolderContentsServerRpc)holder).PropActiveUser), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((FolderContentsServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 117u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("path", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((FolderContentsServerRpc)holder).Path), new global::Typedef.Core.Tags.FieldType("prop_active_user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((FolderContentsServerRpc)holder).PropActiveUser), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((FolderContentsServerRpc)holder).WindowPid) },
         create: values => new FolderContentsServerRpc((string)values[0]!, (string)values[1]!, (int)values[2]!));
 
     public FolderContentsServerRpc(string path, string propActiveUser, int windowPid)
@@ -7293,14 +7293,14 @@ public sealed class FolderContentsServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Path);
         writer.WriteString(this.PropActiveUser);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static FolderContentsServerRpc Read(global::Duplex.DuplexReader reader)
+    public static FolderContentsServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldPath = reader.ReadString();
         string fieldPropActiveUser = reader.ReadString();
@@ -7323,8 +7323,8 @@ public sealed class CloseProgramServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 118u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((CloseProgramServerRpc)holder).Pid), new global::Duplex.FieldType("exit_chat", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((CloseProgramServerRpc)holder).ExitChat) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 118u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((CloseProgramServerRpc)holder).Pid), new global::Typedef.Core.Tags.FieldType("exit_chat", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((CloseProgramServerRpc)holder).ExitChat) },
         create: values => new CloseProgramServerRpc((int)values[0]!, (bool)values[1]!));
 
     public CloseProgramServerRpc(int pid, bool exitChat)
@@ -7345,13 +7345,13 @@ public sealed class CloseProgramServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.ExitChat ? 1 : 0)));
         writer.WriteI32(this.Pid);
     }
 
-    public static CloseProgramServerRpc Read(global::Duplex.DuplexReader reader)
+    public static CloseProgramServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         int fieldPid = reader.ReadI32();
@@ -7374,8 +7374,8 @@ public sealed class CancelScriptServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 119u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("terminal_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((CancelScriptServerRpc)holder).TerminalPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 119u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("terminal_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((CancelScriptServerRpc)holder).TerminalPid) },
         create: values => new CancelScriptServerRpc((int)values[0]!));
 
     public CancelScriptServerRpc(int terminalPid)
@@ -7390,12 +7390,12 @@ public sealed class CancelScriptServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.TerminalPid);
     }
 
-    public static CancelScriptServerRpc Read(global::Duplex.DuplexReader reader)
+    public static CancelScriptServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldTerminalPid = reader.ReadI32();
         return new CancelScriptServerRpc(fieldTerminalPid);
@@ -7416,8 +7416,8 @@ public sealed class AutoCompleteServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 120u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_linea", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((AutoCompleteServerRpc)holder).ZipLinea), new global::Duplex.FieldType("resto_linea", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((AutoCompleteServerRpc)holder).RestoLinea), new global::Duplex.FieldType("comando_completar", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((AutoCompleteServerRpc)holder).ComandoCompletar), new global::Duplex.FieldType("prop_active_user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((AutoCompleteServerRpc)holder).PropActiveUser), new global::Duplex.FieldType("path_current_folder", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((AutoCompleteServerRpc)holder).PathCurrentFolder), new global::Duplex.FieldType("terminal_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((AutoCompleteServerRpc)holder).TerminalPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 120u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_linea", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((AutoCompleteServerRpc)holder).ZipLinea), new global::Typedef.Core.Tags.FieldType("resto_linea", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((AutoCompleteServerRpc)holder).RestoLinea), new global::Typedef.Core.Tags.FieldType("comando_completar", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((AutoCompleteServerRpc)holder).ComandoCompletar), new global::Typedef.Core.Tags.FieldType("prop_active_user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((AutoCompleteServerRpc)holder).PropActiveUser), new global::Typedef.Core.Tags.FieldType("path_current_folder", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((AutoCompleteServerRpc)holder).PathCurrentFolder), new global::Typedef.Core.Tags.FieldType("terminal_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((AutoCompleteServerRpc)holder).TerminalPid) },
         create: values => new AutoCompleteServerRpc((byte[])values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!, (string)values[4]!, (int)values[5]!));
 
     public AutoCompleteServerRpc(byte[] zipLinea, string restoLinea, string comandoCompletar, string propActiveUser, string pathCurrentFolder, int terminalPid)
@@ -7462,7 +7462,7 @@ public sealed class AutoCompleteServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipLinea);
         writer.WriteString(this.RestoLinea);
@@ -7472,7 +7472,7 @@ public sealed class AutoCompleteServerRpc : global::Duplex.Message
         writer.WriteI32(this.TerminalPid);
     }
 
-    public static AutoCompleteServerRpc Read(global::Duplex.DuplexReader reader)
+    public static AutoCompleteServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipLinea = reader.ReadBytes();
         string fieldRestoLinea = reader.ReadString();
@@ -7498,8 +7498,8 @@ public sealed class CatServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 121u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("path_file", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CatServerRpc)holder).PathFile), new global::Duplex.FieldType("prop_active_user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CatServerRpc)holder).PropActiveUser), new global::Duplex.FieldType("terminal_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((CatServerRpc)holder).TerminalPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 121u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("path_file", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CatServerRpc)holder).PathFile), new global::Typedef.Core.Tags.FieldType("prop_active_user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CatServerRpc)holder).PropActiveUser), new global::Typedef.Core.Tags.FieldType("terminal_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((CatServerRpc)holder).TerminalPid) },
         create: values => new CatServerRpc((string)values[0]!, (string)values[1]!, (int)values[2]!));
 
     public CatServerRpc(string pathFile, string propActiveUser, int terminalPid)
@@ -7526,14 +7526,14 @@ public sealed class CatServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.PathFile);
         writer.WriteString(this.PropActiveUser);
         writer.WriteI32(this.TerminalPid);
     }
 
-    public static CatServerRpc Read(global::Duplex.DuplexReader reader)
+    public static CatServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldPathFile = reader.ReadString();
         string fieldPropActiveUser = reader.ReadString();
@@ -7556,8 +7556,8 @@ public sealed class CreateCTFAccountServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 122u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CreateCTFAccountServerRpc)holder).User), new global::Duplex.FieldType("password", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CreateCTFAccountServerRpc)holder).Password), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((CreateCTFAccountServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 122u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CreateCTFAccountServerRpc)holder).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CreateCTFAccountServerRpc)holder).Password), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((CreateCTFAccountServerRpc)holder).WindowPid) },
         create: values => new CreateCTFAccountServerRpc((string)values[0]!, (string)values[1]!, (int)values[2]!));
 
     public CreateCTFAccountServerRpc(string user, string password, int windowPid)
@@ -7584,14 +7584,14 @@ public sealed class CreateCTFAccountServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.User);
         writer.WriteString(this.Password);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static CreateCTFAccountServerRpc Read(global::Duplex.DuplexReader reader)
+    public static CreateCTFAccountServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldUser = reader.ReadString();
         string fieldPassword = reader.ReadString();
@@ -7614,8 +7614,8 @@ public sealed class CreateCTFServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 123u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("event_name", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CreateCTFServerRpc)holder).EventName), new global::Duplex.FieldType("description", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CreateCTFServerRpc)holder).Description), new global::Duplex.FieldType("template", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CreateCTFServerRpc)holder).Template), new global::Duplex.FieldType("creator_name", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CreateCTFServerRpc)holder).CreatorName), new global::Duplex.FieldType("mail_content", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CreateCTFServerRpc)holder).MailContent), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((CreateCTFServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 123u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("event_name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CreateCTFServerRpc)holder).EventName), new global::Typedef.Core.Tags.FieldType("description", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CreateCTFServerRpc)holder).Description), new global::Typedef.Core.Tags.FieldType("template", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CreateCTFServerRpc)holder).Template), new global::Typedef.Core.Tags.FieldType("creator_name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CreateCTFServerRpc)holder).CreatorName), new global::Typedef.Core.Tags.FieldType("mail_content", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CreateCTFServerRpc)holder).MailContent), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((CreateCTFServerRpc)holder).WindowPid) },
         create: values => new CreateCTFServerRpc((string)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!, (string)values[4]!, (int)values[5]!));
 
     public CreateCTFServerRpc(string eventName, string description, string template, string creatorName, string mailContent, int windowPid)
@@ -7660,7 +7660,7 @@ public sealed class CreateCTFServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.EventName);
         writer.WriteString(this.Description);
@@ -7670,7 +7670,7 @@ public sealed class CreateCTFServerRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static CreateCTFServerRpc Read(global::Duplex.DuplexReader reader)
+    public static CreateCTFServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldEventName = reader.ReadString();
         string fieldDescription = reader.ReadString();
@@ -7696,8 +7696,8 @@ public sealed class PublishCTFServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 124u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("publish", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((PublishCTFServerRpc)holder).Publish), new global::Duplex.FieldType("event_name", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((PublishCTFServerRpc)holder).EventName), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((PublishCTFServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 124u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("publish", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((PublishCTFServerRpc)holder).Publish), new global::Typedef.Core.Tags.FieldType("event_name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((PublishCTFServerRpc)holder).EventName), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((PublishCTFServerRpc)holder).WindowPid) },
         create: values => new PublishCTFServerRpc((bool)values[0]!, (string)values[1]!, (int)values[2]!));
 
     public PublishCTFServerRpc(bool publish, string eventName, int windowPid)
@@ -7724,14 +7724,14 @@ public sealed class PublishCTFServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.Publish ? 1 : 0)));
         writer.WriteString(this.EventName);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static PublishCTFServerRpc Read(global::Duplex.DuplexReader reader)
+    public static PublishCTFServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         bool fieldPublish = (flags0 & 1) != 0;
@@ -7755,8 +7755,8 @@ public sealed class DeleteCTFServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 125u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("event_name", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((DeleteCTFServerRpc)holder).EventName), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((DeleteCTFServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 125u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("event_name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((DeleteCTFServerRpc)holder).EventName), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((DeleteCTFServerRpc)holder).WindowPid) },
         create: values => new DeleteCTFServerRpc((string)values[0]!, (int)values[1]!));
 
     public DeleteCTFServerRpc(string eventName, int windowPid)
@@ -7777,13 +7777,13 @@ public sealed class DeleteCTFServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.EventName);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static DeleteCTFServerRpc Read(global::Duplex.DuplexReader reader)
+    public static DeleteCTFServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldEventName = reader.ReadString();
         int fieldWindowPid = reader.ReadI32();
@@ -7805,8 +7805,8 @@ public sealed class LockMissionCTF : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 126u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("event_name", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((LockMissionCTF)holder).EventName), new global::Duplex.FieldType("lock_mission", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((LockMissionCTF)holder).LockMission), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((LockMissionCTF)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 126u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("event_name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((LockMissionCTF)holder).EventName), new global::Typedef.Core.Tags.FieldType("lock_mission", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((LockMissionCTF)holder).LockMission), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((LockMissionCTF)holder).WindowPid) },
         create: values => new LockMissionCTF((string)values[0]!, (bool)values[1]!, (int)values[2]!));
 
     public LockMissionCTF(string eventName, bool lockMission, int windowPid)
@@ -7833,14 +7833,14 @@ public sealed class LockMissionCTF : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.LockMission ? 1 : 0)));
         writer.WriteString(this.EventName);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static LockMissionCTF Read(global::Duplex.DuplexReader reader)
+    public static LockMissionCTF Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         string fieldEventName = reader.ReadString();
@@ -7864,8 +7864,8 @@ public sealed class GetConfigDataPlayerServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 128u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((GetConfigDataPlayerServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 128u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((GetConfigDataPlayerServerRpc)holder).WindowPid) },
         create: values => new GetConfigDataPlayerServerRpc((int)values[0]!));
 
     public GetConfigDataPlayerServerRpc(int windowPid)
@@ -7880,12 +7880,12 @@ public sealed class GetConfigDataPlayerServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.WindowPid);
     }
 
-    public static GetConfigDataPlayerServerRpc Read(global::Duplex.DuplexReader reader)
+    public static GetConfigDataPlayerServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldWindowPid = reader.ReadI32();
         return new GetConfigDataPlayerServerRpc(fieldWindowPid);
@@ -7906,8 +7906,8 @@ public sealed class SearchManualDeviceServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 129u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("model_name", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((SearchManualDeviceServerRpc)holder).ModelName), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((SearchManualDeviceServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 129u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("model_name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((SearchManualDeviceServerRpc)holder).ModelName), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((SearchManualDeviceServerRpc)holder).WindowPid) },
         create: values => new SearchManualDeviceServerRpc((string)values[0]!, (int)values[1]!));
 
     public SearchManualDeviceServerRpc(string modelName, int windowPid)
@@ -7928,13 +7928,13 @@ public sealed class SearchManualDeviceServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.ModelName);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static SearchManualDeviceServerRpc Read(global::Duplex.DuplexReader reader)
+    public static SearchManualDeviceServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldModelName = reader.ReadString();
         int fieldWindowPid = reader.ReadI32();
@@ -7956,8 +7956,8 @@ public sealed class GetStocksCompServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 130u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("company_name", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((GetStocksCompServerRpc)holder).CompanyName), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((GetStocksCompServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 130u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("company_name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((GetStocksCompServerRpc)holder).CompanyName), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((GetStocksCompServerRpc)holder).WindowPid) },
         create: values => new GetStocksCompServerRpc((string)values[0]!, (int)values[1]!));
 
     public GetStocksCompServerRpc(string companyName, int windowPid)
@@ -7978,13 +7978,13 @@ public sealed class GetStocksCompServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.CompanyName);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static GetStocksCompServerRpc Read(global::Duplex.DuplexReader reader)
+    public static GetStocksCompServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldCompanyName = reader.ReadString();
         int fieldWindowPid = reader.ReadI32();
@@ -8006,8 +8006,8 @@ public sealed class PurchaseStockServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 131u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("company_name", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((PurchaseStockServerRpc)holder).CompanyName), new global::Duplex.FieldType("option_purchase", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((PurchaseStockServerRpc)holder).OptionPurchase), new global::Duplex.FieldType("amount_shares", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((PurchaseStockServerRpc)holder).AmountShares), new global::Duplex.FieldType("price_sell", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((PurchaseStockServerRpc)holder).PriceSell), new global::Duplex.FieldType("is_custom_offer", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((PurchaseStockServerRpc)holder).IsCustomOffer), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((PurchaseStockServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 131u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("company_name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((PurchaseStockServerRpc)holder).CompanyName), new global::Typedef.Core.Tags.FieldType("option_purchase", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((PurchaseStockServerRpc)holder).OptionPurchase), new global::Typedef.Core.Tags.FieldType("amount_shares", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((PurchaseStockServerRpc)holder).AmountShares), new global::Typedef.Core.Tags.FieldType("price_sell", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((PurchaseStockServerRpc)holder).PriceSell), new global::Typedef.Core.Tags.FieldType("is_custom_offer", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((PurchaseStockServerRpc)holder).IsCustomOffer), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((PurchaseStockServerRpc)holder).WindowPid) },
         create: values => new PurchaseStockServerRpc((string)values[0]!, (int)values[1]!, (int)values[2]!, (int)values[3]!, (bool)values[4]!, (int)values[5]!));
 
     public PurchaseStockServerRpc(string companyName, int optionPurchase, int amountShares, int priceSell, bool isCustomOffer, int windowPid)
@@ -8052,7 +8052,7 @@ public sealed class PurchaseStockServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.IsCustomOffer ? 1 : 0)));
         writer.WriteString(this.CompanyName);
@@ -8062,7 +8062,7 @@ public sealed class PurchaseStockServerRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static PurchaseStockServerRpc Read(global::Duplex.DuplexReader reader)
+    public static PurchaseStockServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         string fieldCompanyName = reader.ReadString();
@@ -8089,8 +8089,8 @@ public sealed class RemoveStocksOfferServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 132u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("company_name", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((RemoveStocksOfferServerRpc)holder).CompanyName), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((RemoveStocksOfferServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 132u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("company_name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((RemoveStocksOfferServerRpc)holder).CompanyName), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((RemoveStocksOfferServerRpc)holder).WindowPid) },
         create: values => new RemoveStocksOfferServerRpc((string)values[0]!, (int)values[1]!));
 
     public RemoveStocksOfferServerRpc(string companyName, int windowPid)
@@ -8111,13 +8111,13 @@ public sealed class RemoveStocksOfferServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.CompanyName);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static RemoveStocksOfferServerRpc Read(global::Duplex.DuplexReader reader)
+    public static RemoveStocksOfferServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldCompanyName = reader.ReadString();
         int fieldWindowPid = reader.ReadI32();
@@ -8139,8 +8139,8 @@ public sealed class GetCompaniesForHiringServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 133u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((GetCompaniesForHiringServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 133u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((GetCompaniesForHiringServerRpc)holder).WindowPid) },
         create: values => new GetCompaniesForHiringServerRpc((int)values[0]!));
 
     public GetCompaniesForHiringServerRpc(int windowPid)
@@ -8155,12 +8155,12 @@ public sealed class GetCompaniesForHiringServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.WindowPid);
     }
 
-    public static GetCompaniesForHiringServerRpc Read(global::Duplex.DuplexReader reader)
+    public static GetCompaniesForHiringServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldWindowPid = reader.ReadI32();
         return new GetCompaniesForHiringServerRpc(fieldWindowPid);
@@ -8181,8 +8181,8 @@ public sealed class GetNpcsForHiringServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 134u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("company_ip", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((GetNpcsForHiringServerRpc)holder).CompanyIp), new global::Duplex.FieldType("raw_job", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((GetNpcsForHiringServerRpc)holder).RawJob), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((GetNpcsForHiringServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 134u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("company_ip", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((GetNpcsForHiringServerRpc)holder).CompanyIp), new global::Typedef.Core.Tags.FieldType("raw_job", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((GetNpcsForHiringServerRpc)holder).RawJob), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((GetNpcsForHiringServerRpc)holder).WindowPid) },
         create: values => new GetNpcsForHiringServerRpc((string)values[0]!, (int)values[1]!, (int)values[2]!));
 
     public GetNpcsForHiringServerRpc(string companyIp, int rawJob, int windowPid)
@@ -8209,14 +8209,14 @@ public sealed class GetNpcsForHiringServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.CompanyIp);
         writer.WriteI32(this.RawJob);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static GetNpcsForHiringServerRpc Read(global::Duplex.DuplexReader reader)
+    public static GetNpcsForHiringServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldCompanyIp = reader.ReadString();
         int fieldRawJob = reader.ReadI32();
@@ -8239,8 +8239,8 @@ public sealed class HireNpcServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 135u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("company_ip", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((HireNpcServerRpc)holder).CompanyIp), new global::Duplex.FieldType("npc_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((HireNpcServerRpc)holder).NpcId), new global::Duplex.FieldType("raw_job", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((HireNpcServerRpc)holder).RawJob), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((HireNpcServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 135u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("company_ip", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((HireNpcServerRpc)holder).CompanyIp), new global::Typedef.Core.Tags.FieldType("npc_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((HireNpcServerRpc)holder).NpcId), new global::Typedef.Core.Tags.FieldType("raw_job", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((HireNpcServerRpc)holder).RawJob), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((HireNpcServerRpc)holder).WindowPid) },
         create: values => new HireNpcServerRpc((string)values[0]!, (string)values[1]!, (int)values[2]!, (int)values[3]!));
 
     public HireNpcServerRpc(string companyIp, string npcId, int rawJob, int windowPid)
@@ -8273,7 +8273,7 @@ public sealed class HireNpcServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.CompanyIp);
         writer.WriteString(this.NpcId);
@@ -8281,7 +8281,7 @@ public sealed class HireNpcServerRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static HireNpcServerRpc Read(global::Duplex.DuplexReader reader)
+    public static HireNpcServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldCompanyIp = reader.ReadString();
         string fieldNpcId = reader.ReadString();
@@ -8305,8 +8305,8 @@ public sealed class FireNpcServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 136u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("surname", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((FireNpcServerRpc)holder).Surname), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((FireNpcServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 136u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("surname", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((FireNpcServerRpc)holder).Surname), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((FireNpcServerRpc)holder).WindowPid) },
         create: values => new FireNpcServerRpc((string)values[0]!, (int)values[1]!));
 
     public FireNpcServerRpc(string surname, int windowPid)
@@ -8327,13 +8327,13 @@ public sealed class FireNpcServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Surname);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static FireNpcServerRpc Read(global::Duplex.DuplexReader reader)
+    public static FireNpcServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldSurname = reader.ReadString();
         int fieldWindowPid = reader.ReadI32();
@@ -8355,8 +8355,8 @@ public sealed class WithDrawStocksServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 137u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("company_name", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((WithDrawStocksServerRpc)holder).CompanyName), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((WithDrawStocksServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 137u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("company_name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((WithDrawStocksServerRpc)holder).CompanyName), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((WithDrawStocksServerRpc)holder).WindowPid) },
         create: values => new WithDrawStocksServerRpc((string)values[0]!, (int)values[1]!));
 
     public WithDrawStocksServerRpc(string companyName, int windowPid)
@@ -8377,13 +8377,13 @@ public sealed class WithDrawStocksServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.CompanyName);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static WithDrawStocksServerRpc Read(global::Duplex.DuplexReader reader)
+    public static WithDrawStocksServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldCompanyName = reader.ReadString();
         int fieldWindowPid = reader.ReadI32();
@@ -8405,8 +8405,8 @@ public sealed class SellHardwareServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 138u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("remote_net_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((SellHardwareServerRpc)holder).RemoteNetId), new global::Duplex.FieldType("hardware_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((SellHardwareServerRpc)holder).HardwareId), new global::Duplex.FieldType("type_item", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((SellHardwareServerRpc)holder).TypeItem), new global::Duplex.FieldType("price", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((SellHardwareServerRpc)holder).Price), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((SellHardwareServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 138u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("remote_net_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((SellHardwareServerRpc)holder).RemoteNetId), new global::Typedef.Core.Tags.FieldType("hardware_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((SellHardwareServerRpc)holder).HardwareId), new global::Typedef.Core.Tags.FieldType("type_item", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((SellHardwareServerRpc)holder).TypeItem), new global::Typedef.Core.Tags.FieldType("price", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((SellHardwareServerRpc)holder).Price), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((SellHardwareServerRpc)holder).WindowPid) },
         create: values => new SellHardwareServerRpc((string)values[0]!, (string)values[1]!, (int)values[2]!, (int)values[3]!, (int)values[4]!));
 
     public SellHardwareServerRpc(string remoteNetId, string hardwareId, int typeItem, int price, int windowPid)
@@ -8445,7 +8445,7 @@ public sealed class SellHardwareServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.RemoteNetId);
         writer.WriteString(this.HardwareId);
@@ -8454,7 +8454,7 @@ public sealed class SellHardwareServerRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static SellHardwareServerRpc Read(global::Duplex.DuplexReader reader)
+    public static SellHardwareServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldRemoteNetId = reader.ReadString();
         string fieldHardwareId = reader.ReadString();
@@ -8479,8 +8479,8 @@ public sealed class GetHardwareForSaleServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 139u) },
-        fields: global::System.Array.Empty<global::Duplex.FieldType>(),
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 139u) },
+        fields: global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>(),
         create: values => new GetHardwareForSaleServerRpc());
 
     public GetHardwareForSaleServerRpc()
@@ -8489,11 +8489,11 @@ public sealed class GetHardwareForSaleServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
     }
 
-    public static GetHardwareForSaleServerRpc Read(global::Duplex.DuplexReader reader)
+    public static GetHardwareForSaleServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         return new GetHardwareForSaleServerRpc();
     }
@@ -8513,8 +8513,8 @@ public sealed class RemoveSellHardwareServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 140u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("hardware_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((RemoveSellHardwareServerRpc)holder).HardwareId), new global::Duplex.FieldType("storage_window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((RemoveSellHardwareServerRpc)holder).StorageWindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 140u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("hardware_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((RemoveSellHardwareServerRpc)holder).HardwareId), new global::Typedef.Core.Tags.FieldType("storage_window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((RemoveSellHardwareServerRpc)holder).StorageWindowPid) },
         create: values => new RemoveSellHardwareServerRpc((string)values[0]!, (int)values[1]!));
 
     public RemoveSellHardwareServerRpc(string hardwareId, int storageWindowPid)
@@ -8535,13 +8535,13 @@ public sealed class RemoveSellHardwareServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.HardwareId);
         writer.WriteI32(this.StorageWindowPid);
     }
 
-    public static RemoveSellHardwareServerRpc Read(global::Duplex.DuplexReader reader)
+    public static RemoveSellHardwareServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldHardwareId = reader.ReadString();
         int fieldStorageWindowPid = reader.ReadI32();
@@ -8563,8 +8563,8 @@ public sealed class CreateSymLinkServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 141u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("path", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CreateSymLinkServerRpc)holder).Path), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((CreateSymLinkServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 141u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("path", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CreateSymLinkServerRpc)holder).Path), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((CreateSymLinkServerRpc)holder).WindowPid) },
         create: values => new CreateSymLinkServerRpc((string)values[0]!, (int)values[1]!));
 
     public CreateSymLinkServerRpc(string path, int windowPid)
@@ -8585,13 +8585,13 @@ public sealed class CreateSymLinkServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Path);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static CreateSymLinkServerRpc Read(global::Duplex.DuplexReader reader)
+    public static CreateSymLinkServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldPath = reader.ReadString();
         int fieldWindowPid = reader.ReadI32();
@@ -8613,8 +8613,8 @@ public sealed class GetRumorServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 142u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((GetRumorServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 142u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((GetRumorServerRpc)holder).WindowPid) },
         create: values => new GetRumorServerRpc((int)values[0]!));
 
     public GetRumorServerRpc(int windowPid)
@@ -8629,12 +8629,12 @@ public sealed class GetRumorServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.WindowPid);
     }
 
-    public static GetRumorServerRpc Read(global::Duplex.DuplexReader reader)
+    public static GetRumorServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldWindowPid = reader.ReadI32();
         return new GetRumorServerRpc(fieldWindowPid);
@@ -8655,8 +8655,8 @@ public sealed class BackupNetworkServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 143u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("remote_ip", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((BackupNetworkServerRpc)holder).RemoteIp), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((BackupNetworkServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 143u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("remote_ip", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((BackupNetworkServerRpc)holder).RemoteIp), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((BackupNetworkServerRpc)holder).WindowPid) },
         create: values => new BackupNetworkServerRpc((string)values[0]!, (int)values[1]!));
 
     public BackupNetworkServerRpc(string remoteIp, int windowPid)
@@ -8677,13 +8677,13 @@ public sealed class BackupNetworkServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.RemoteIp);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static BackupNetworkServerRpc Read(global::Duplex.DuplexReader reader)
+    public static BackupNetworkServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldRemoteIp = reader.ReadString();
         int fieldWindowPid = reader.ReadI32();
@@ -8705,8 +8705,8 @@ public sealed class RestoreNetworkServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 144u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("remote_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((RestoreNetworkServerRpc)holder).RemoteId), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((RestoreNetworkServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 144u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("remote_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((RestoreNetworkServerRpc)holder).RemoteId), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((RestoreNetworkServerRpc)holder).WindowPid) },
         create: values => new RestoreNetworkServerRpc((string)values[0]!, (int)values[1]!));
 
     public RestoreNetworkServerRpc(string remoteId, int windowPid)
@@ -8727,13 +8727,13 @@ public sealed class RestoreNetworkServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.RemoteId);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static RestoreNetworkServerRpc Read(global::Duplex.DuplexReader reader)
+    public static RestoreNetworkServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldRemoteId = reader.ReadString();
         int fieldWindowPid = reader.ReadI32();
@@ -8755,8 +8755,8 @@ public sealed class GetOfferDebugToolsCredsServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 145u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((GetOfferDebugToolsCredsServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 145u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((GetOfferDebugToolsCredsServerRpc)holder).WindowPid) },
         create: values => new GetOfferDebugToolsCredsServerRpc((int)values[0]!));
 
     public GetOfferDebugToolsCredsServerRpc(int windowPid)
@@ -8771,12 +8771,12 @@ public sealed class GetOfferDebugToolsCredsServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.WindowPid);
     }
 
-    public static GetOfferDebugToolsCredsServerRpc Read(global::Duplex.DuplexReader reader)
+    public static GetOfferDebugToolsCredsServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldWindowPid = reader.ReadI32();
         return new GetOfferDebugToolsCredsServerRpc(fieldWindowPid);
@@ -8797,8 +8797,8 @@ public sealed class BuyDebugToolsCredsServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 146u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("player_seller_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((BuyDebugToolsCredsServerRpc)holder).PlayerSellerId), new global::Duplex.FieldType("price", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((BuyDebugToolsCredsServerRpc)holder).Price), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((BuyDebugToolsCredsServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 146u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("player_seller_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((BuyDebugToolsCredsServerRpc)holder).PlayerSellerId), new global::Typedef.Core.Tags.FieldType("price", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((BuyDebugToolsCredsServerRpc)holder).Price), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((BuyDebugToolsCredsServerRpc)holder).WindowPid) },
         create: values => new BuyDebugToolsCredsServerRpc((string)values[0]!, (int)values[1]!, (int)values[2]!));
 
     public BuyDebugToolsCredsServerRpc(string playerSellerId, int price, int windowPid)
@@ -8825,14 +8825,14 @@ public sealed class BuyDebugToolsCredsServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.PlayerSellerId);
         writer.WriteI32(this.Price);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static BuyDebugToolsCredsServerRpc Read(global::Duplex.DuplexReader reader)
+    public static BuyDebugToolsCredsServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldPlayerSellerId = reader.ReadString();
         int fieldPrice = reader.ReadI32();
@@ -8855,8 +8855,8 @@ public sealed class SellDebugToolsCredsServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 147u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("input_user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((SellDebugToolsCredsServerRpc)holder).InputUser), new global::Duplex.FieldType("password", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((SellDebugToolsCredsServerRpc)holder).Password), new global::Duplex.FieldType("price", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((SellDebugToolsCredsServerRpc)holder).Price), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((SellDebugToolsCredsServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 147u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("input_user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((SellDebugToolsCredsServerRpc)holder).InputUser), new global::Typedef.Core.Tags.FieldType("password", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((SellDebugToolsCredsServerRpc)holder).Password), new global::Typedef.Core.Tags.FieldType("price", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((SellDebugToolsCredsServerRpc)holder).Price), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((SellDebugToolsCredsServerRpc)holder).WindowPid) },
         create: values => new SellDebugToolsCredsServerRpc((string)values[0]!, (string)values[1]!, (int)values[2]!, (int)values[3]!));
 
     public SellDebugToolsCredsServerRpc(string inputUser, string password, int price, int windowPid)
@@ -8889,7 +8889,7 @@ public sealed class SellDebugToolsCredsServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.InputUser);
         writer.WriteString(this.Password);
@@ -8897,7 +8897,7 @@ public sealed class SellDebugToolsCredsServerRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static SellDebugToolsCredsServerRpc Read(global::Duplex.DuplexReader reader)
+    public static SellDebugToolsCredsServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldInputUser = reader.ReadString();
         string fieldPassword = reader.ReadString();
@@ -8921,8 +8921,8 @@ public sealed class ModifyBankLogServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 148u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("serial_selected", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((ModifyBankLogServerRpc)holder).SerialSelected), new global::Duplex.FieldType("path_file", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ModifyBankLogServerRpc)holder).PathFile), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((ModifyBankLogServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 148u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("serial_selected", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((ModifyBankLogServerRpc)holder).SerialSelected), new global::Typedef.Core.Tags.FieldType("path_file", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ModifyBankLogServerRpc)holder).PathFile), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((ModifyBankLogServerRpc)holder).WindowPid) },
         create: values => new ModifyBankLogServerRpc((byte[])values[0]!, (string)values[1]!, (int)values[2]!));
 
     public ModifyBankLogServerRpc(byte[] serialSelected, string pathFile, int windowPid)
@@ -8949,14 +8949,14 @@ public sealed class ModifyBankLogServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.SerialSelected);
         writer.WriteString(this.PathFile);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static ModifyBankLogServerRpc Read(global::Duplex.DuplexReader reader)
+    public static ModifyBankLogServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldSerialSelected = reader.ReadBytes();
         string fieldPathFile = reader.ReadString();
@@ -8979,8 +8979,8 @@ public sealed class GetConfigClockPhoneServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 149u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((GetConfigClockPhoneServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 149u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((GetConfigClockPhoneServerRpc)holder).WindowPid) },
         create: values => new GetConfigClockPhoneServerRpc((int)values[0]!));
 
     public GetConfigClockPhoneServerRpc(int windowPid)
@@ -8995,12 +8995,12 @@ public sealed class GetConfigClockPhoneServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.WindowPid);
     }
 
-    public static GetConfigClockPhoneServerRpc Read(global::Duplex.DuplexReader reader)
+    public static GetConfigClockPhoneServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldWindowPid = reader.ReadI32();
         return new GetConfigClockPhoneServerRpc(fieldWindowPid);
@@ -9021,8 +9021,8 @@ public sealed class ModifyClockPhoneServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 150u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("hour", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((ModifyClockPhoneServerRpc)holder).Hour), new global::Duplex.FieldType("minute", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((ModifyClockPhoneServerRpc)holder).Minute), new global::Duplex.FieldType("delete_alarm", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((ModifyClockPhoneServerRpc)holder).DeleteAlarm), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((ModifyClockPhoneServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 150u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("hour", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((ModifyClockPhoneServerRpc)holder).Hour), new global::Typedef.Core.Tags.FieldType("minute", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((ModifyClockPhoneServerRpc)holder).Minute), new global::Typedef.Core.Tags.FieldType("delete_alarm", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((ModifyClockPhoneServerRpc)holder).DeleteAlarm), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((ModifyClockPhoneServerRpc)holder).WindowPid) },
         create: values => new ModifyClockPhoneServerRpc((int)values[0]!, (int)values[1]!, (bool)values[2]!, (int)values[3]!));
 
     public ModifyClockPhoneServerRpc(int hour, int minute, bool deleteAlarm, int windowPid)
@@ -9055,7 +9055,7 @@ public sealed class ModifyClockPhoneServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.DeleteAlarm ? 1 : 0)));
         writer.WriteI32(this.Hour);
@@ -9063,7 +9063,7 @@ public sealed class ModifyClockPhoneServerRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static ModifyClockPhoneServerRpc Read(global::Duplex.DuplexReader reader)
+    public static ModifyClockPhoneServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         int fieldHour = reader.ReadI32();
@@ -9088,8 +9088,8 @@ public sealed class EnableCarAccidentServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 151u) },
-        fields: global::System.Array.Empty<global::Duplex.FieldType>(),
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 151u) },
+        fields: global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>(),
         create: values => new EnableCarAccidentServerRpc());
 
     public EnableCarAccidentServerRpc()
@@ -9098,11 +9098,11 @@ public sealed class EnableCarAccidentServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
     }
 
-    public static EnableCarAccidentServerRpc Read(global::Duplex.DuplexReader reader)
+    public static EnableCarAccidentServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         return new EnableCarAccidentServerRpc();
     }
@@ -9122,8 +9122,8 @@ public sealed class PurchaseStockHwServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 152u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((PurchaseStockHwServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 152u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((PurchaseStockHwServerRpc)holder).WindowPid) },
         create: values => new PurchaseStockHwServerRpc((int)values[0]!));
 
     public PurchaseStockHwServerRpc(int windowPid)
@@ -9138,12 +9138,12 @@ public sealed class PurchaseStockHwServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.WindowPid);
     }
 
-    public static PurchaseStockHwServerRpc Read(global::Duplex.DuplexReader reader)
+    public static PurchaseStockHwServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldWindowPid = reader.ReadI32();
         return new PurchaseStockHwServerRpc(fieldWindowPid);
@@ -9164,8 +9164,8 @@ public sealed class PrepareTerminalServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 153u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("prop_active_user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((PrepareTerminalServerRpc)holder).PropActiveUser), new global::Duplex.FieldType("terminal_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((PrepareTerminalServerRpc)holder).TerminalPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 153u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("prop_active_user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((PrepareTerminalServerRpc)holder).PropActiveUser), new global::Typedef.Core.Tags.FieldType("terminal_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((PrepareTerminalServerRpc)holder).TerminalPid) },
         create: values => new PrepareTerminalServerRpc((string)values[0]!, (int)values[1]!));
 
     public PrepareTerminalServerRpc(string propActiveUser, int terminalPid)
@@ -9186,13 +9186,13 @@ public sealed class PrepareTerminalServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.PropActiveUser);
         writer.WriteI32(this.TerminalPid);
     }
 
-    public static PrepareTerminalServerRpc Read(global::Duplex.DuplexReader reader)
+    public static PrepareTerminalServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldPropActiveUser = reader.ReadString();
         int fieldTerminalPid = reader.ReadI32();
@@ -9214,8 +9214,8 @@ public sealed class HireAdminRentalServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 154u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("ip_address", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((HireAdminRentalServerRpc)holder).IpAddress), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((HireAdminRentalServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 154u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("ip_address", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((HireAdminRentalServerRpc)holder).IpAddress), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((HireAdminRentalServerRpc)holder).WindowPid) },
         create: values => new HireAdminRentalServerRpc((string)values[0]!, (int)values[1]!));
 
     public HireAdminRentalServerRpc(string ipAddress, int windowPid)
@@ -9236,13 +9236,13 @@ public sealed class HireAdminRentalServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.IpAddress);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static HireAdminRentalServerRpc Read(global::Duplex.DuplexReader reader)
+    public static HireAdminRentalServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldIpAddress = reader.ReadString();
         int fieldWindowPid = reader.ReadI32();
@@ -9264,8 +9264,8 @@ public sealed class FireAdminRentalServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 155u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("ip_address", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((FireAdminRentalServerRpc)holder).IpAddress), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((FireAdminRentalServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 155u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("ip_address", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((FireAdminRentalServerRpc)holder).IpAddress), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((FireAdminRentalServerRpc)holder).WindowPid) },
         create: values => new FireAdminRentalServerRpc((string)values[0]!, (int)values[1]!));
 
     public FireAdminRentalServerRpc(string ipAddress, int windowPid)
@@ -9286,13 +9286,13 @@ public sealed class FireAdminRentalServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.IpAddress);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static FireAdminRentalServerRpc Read(global::Duplex.DuplexReader reader)
+    public static FireAdminRentalServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldIpAddress = reader.ReadString();
         int fieldWindowPid = reader.ReadI32();
@@ -9314,8 +9314,8 @@ public sealed class AddPlayerBlackListServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 156u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("input_block_user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((AddPlayerBlackListServerRpc)holder).InputBlockUser) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 156u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("input_block_user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((AddPlayerBlackListServerRpc)holder).InputBlockUser) },
         create: values => new AddPlayerBlackListServerRpc((string)values[0]!));
 
     public AddPlayerBlackListServerRpc(string inputBlockUser)
@@ -9330,12 +9330,12 @@ public sealed class AddPlayerBlackListServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.InputBlockUser);
     }
 
-    public static AddPlayerBlackListServerRpc Read(global::Duplex.DuplexReader reader)
+    public static AddPlayerBlackListServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldInputBlockUser = reader.ReadString();
         return new AddPlayerBlackListServerRpc(fieldInputBlockUser);
@@ -9356,8 +9356,8 @@ public sealed class RemovePlayerBlackListServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 157u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("selected_blocked_user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((RemovePlayerBlackListServerRpc)holder).SelectedBlockedUser) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 157u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("selected_blocked_user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((RemovePlayerBlackListServerRpc)holder).SelectedBlockedUser) },
         create: values => new RemovePlayerBlackListServerRpc((string)values[0]!));
 
     public RemovePlayerBlackListServerRpc(string selectedBlockedUser)
@@ -9372,12 +9372,12 @@ public sealed class RemovePlayerBlackListServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.SelectedBlockedUser);
     }
 
-    public static RemovePlayerBlackListServerRpc Read(global::Duplex.DuplexReader reader)
+    public static RemovePlayerBlackListServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldSelectedBlockedUser = reader.ReadString();
         return new RemovePlayerBlackListServerRpc(fieldSelectedBlockedUser);
@@ -9398,8 +9398,8 @@ public sealed class UpdatePermissionsFileServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 158u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("path", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((UpdatePermissionsFileServerRpc)holder).Path), new global::Duplex.FieldType("permisos", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((UpdatePermissionsFileServerRpc)holder).Permisos), new global::Duplex.FieldType("prop_active_user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((UpdatePermissionsFileServerRpc)holder).PropActiveUser), new global::Duplex.FieldType("parent_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((UpdatePermissionsFileServerRpc)holder).ParentPid), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((UpdatePermissionsFileServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 158u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("path", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((UpdatePermissionsFileServerRpc)holder).Path), new global::Typedef.Core.Tags.FieldType("permisos", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((UpdatePermissionsFileServerRpc)holder).Permisos), new global::Typedef.Core.Tags.FieldType("prop_active_user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((UpdatePermissionsFileServerRpc)holder).PropActiveUser), new global::Typedef.Core.Tags.FieldType("parent_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((UpdatePermissionsFileServerRpc)holder).ParentPid), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((UpdatePermissionsFileServerRpc)holder).WindowPid) },
         create: values => new UpdatePermissionsFileServerRpc((string)values[0]!, (string)values[1]!, (string)values[2]!, (int)values[3]!, (int)values[4]!));
 
     public UpdatePermissionsFileServerRpc(string path, string permisos, string propActiveUser, int parentPid, int windowPid)
@@ -9438,7 +9438,7 @@ public sealed class UpdatePermissionsFileServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Path);
         writer.WriteString(this.Permisos);
@@ -9447,7 +9447,7 @@ public sealed class UpdatePermissionsFileServerRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static UpdatePermissionsFileServerRpc Read(global::Duplex.DuplexReader reader)
+    public static UpdatePermissionsFileServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldPath = reader.ReadString();
         string fieldPermisos = reader.ReadString();
@@ -9472,8 +9472,8 @@ public sealed class UpdateOwnerFileServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 159u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("path", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((UpdateOwnerFileServerRpc)holder).Path), new global::Duplex.FieldType("owner", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((UpdateOwnerFileServerRpc)holder).Owner), new global::Duplex.FieldType("prop_active_user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((UpdateOwnerFileServerRpc)holder).PropActiveUser), new global::Duplex.FieldType("parent_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((UpdateOwnerFileServerRpc)holder).ParentPid), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((UpdateOwnerFileServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 159u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("path", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((UpdateOwnerFileServerRpc)holder).Path), new global::Typedef.Core.Tags.FieldType("owner", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((UpdateOwnerFileServerRpc)holder).Owner), new global::Typedef.Core.Tags.FieldType("prop_active_user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((UpdateOwnerFileServerRpc)holder).PropActiveUser), new global::Typedef.Core.Tags.FieldType("parent_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((UpdateOwnerFileServerRpc)holder).ParentPid), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((UpdateOwnerFileServerRpc)holder).WindowPid) },
         create: values => new UpdateOwnerFileServerRpc((string)values[0]!, (string)values[1]!, (string)values[2]!, (int)values[3]!, (int)values[4]!));
 
     public UpdateOwnerFileServerRpc(string path, string owner, string propActiveUser, int parentPid, int windowPid)
@@ -9512,7 +9512,7 @@ public sealed class UpdateOwnerFileServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Path);
         writer.WriteString(this.Owner);
@@ -9521,7 +9521,7 @@ public sealed class UpdateOwnerFileServerRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static UpdateOwnerFileServerRpc Read(global::Duplex.DuplexReader reader)
+    public static UpdateOwnerFileServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldPath = reader.ReadString();
         string fieldOwner = reader.ReadString();
@@ -9546,8 +9546,8 @@ public sealed class UpdateGroupFileServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 160u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("path", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((UpdateGroupFileServerRpc)holder).Path), new global::Duplex.FieldType("group", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((UpdateGroupFileServerRpc)holder).Group), new global::Duplex.FieldType("prop_active_user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((UpdateGroupFileServerRpc)holder).PropActiveUser), new global::Duplex.FieldType("parent_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((UpdateGroupFileServerRpc)holder).ParentPid), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((UpdateGroupFileServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 160u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("path", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((UpdateGroupFileServerRpc)holder).Path), new global::Typedef.Core.Tags.FieldType("group", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((UpdateGroupFileServerRpc)holder).Group), new global::Typedef.Core.Tags.FieldType("prop_active_user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((UpdateGroupFileServerRpc)holder).PropActiveUser), new global::Typedef.Core.Tags.FieldType("parent_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((UpdateGroupFileServerRpc)holder).ParentPid), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((UpdateGroupFileServerRpc)holder).WindowPid) },
         create: values => new UpdateGroupFileServerRpc((string)values[0]!, (string)values[1]!, (string)values[2]!, (int)values[3]!, (int)values[4]!));
 
     public UpdateGroupFileServerRpc(string path, string group, string propActiveUser, int parentPid, int windowPid)
@@ -9586,7 +9586,7 @@ public sealed class UpdateGroupFileServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Path);
         writer.WriteString(this.Group);
@@ -9595,7 +9595,7 @@ public sealed class UpdateGroupFileServerRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static UpdateGroupFileServerRpc Read(global::Duplex.DuplexReader reader)
+    public static UpdateGroupFileServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldPath = reader.ReadString();
         string fieldGroup = reader.ReadString();
@@ -9620,8 +9620,8 @@ public sealed class GetGuildBankInfoServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 161u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("chat_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((GetGuildBankInfoServerRpc)holder).ChatPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 161u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("chat_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((GetGuildBankInfoServerRpc)holder).ChatPid) },
         create: values => new GetGuildBankInfoServerRpc((int)values[0]!));
 
     public GetGuildBankInfoServerRpc(int chatPid)
@@ -9636,12 +9636,12 @@ public sealed class GetGuildBankInfoServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.ChatPid);
     }
 
-    public static GetGuildBankInfoServerRpc Read(global::Duplex.DuplexReader reader)
+    public static GetGuildBankInfoServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldChatPid = reader.ReadI32();
         return new GetGuildBankInfoServerRpc(fieldChatPid);
@@ -9662,8 +9662,8 @@ public sealed class BuyGuildPerkServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 162u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("perk_type", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((BuyGuildPerkServerRpc)holder).PerkType), new global::Duplex.FieldType("chat_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((BuyGuildPerkServerRpc)holder).ChatPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 162u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("perk_type", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((BuyGuildPerkServerRpc)holder).PerkType), new global::Typedef.Core.Tags.FieldType("chat_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((BuyGuildPerkServerRpc)holder).ChatPid) },
         create: values => new BuyGuildPerkServerRpc((int)values[0]!, (int)values[1]!));
 
     public BuyGuildPerkServerRpc(int perkType, int chatPid)
@@ -9684,13 +9684,13 @@ public sealed class BuyGuildPerkServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.PerkType);
         writer.WriteI32(this.ChatPid);
     }
 
-    public static BuyGuildPerkServerRpc Read(global::Duplex.DuplexReader reader)
+    public static BuyGuildPerkServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldPerkType = reader.ReadI32();
         int fieldChatPid = reader.ReadI32();
@@ -9712,8 +9712,8 @@ public sealed class GetGuildRankingServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 163u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("chat_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((GetGuildRankingServerRpc)holder).ChatPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 163u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("chat_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((GetGuildRankingServerRpc)holder).ChatPid) },
         create: values => new GetGuildRankingServerRpc((int)values[0]!));
 
     public GetGuildRankingServerRpc(int chatPid)
@@ -9728,12 +9728,12 @@ public sealed class GetGuildRankingServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.ChatPid);
     }
 
-    public static GetGuildRankingServerRpc Read(global::Duplex.DuplexReader reader)
+    public static GetGuildRankingServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldChatPid = reader.ReadI32();
         return new GetGuildRankingServerRpc(fieldChatPid);
@@ -9754,8 +9754,8 @@ public sealed class GetAdminCompanyCompaniesServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 164u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((GetAdminCompanyCompaniesServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 164u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((GetAdminCompanyCompaniesServerRpc)holder).WindowPid) },
         create: values => new GetAdminCompanyCompaniesServerRpc((int)values[0]!));
 
     public GetAdminCompanyCompaniesServerRpc(int windowPid)
@@ -9770,12 +9770,12 @@ public sealed class GetAdminCompanyCompaniesServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.WindowPid);
     }
 
-    public static GetAdminCompanyCompaniesServerRpc Read(global::Duplex.DuplexReader reader)
+    public static GetAdminCompanyCompaniesServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldWindowPid = reader.ReadI32();
         return new GetAdminCompanyCompaniesServerRpc(fieldWindowPid);
@@ -9796,8 +9796,8 @@ public sealed class AdminCompanyNetworkServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 165u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("company_ip", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((AdminCompanyNetworkServerRpc)holder).CompanyIp), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((AdminCompanyNetworkServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 165u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("company_ip", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((AdminCompanyNetworkServerRpc)holder).CompanyIp), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((AdminCompanyNetworkServerRpc)holder).WindowPid) },
         create: values => new AdminCompanyNetworkServerRpc((string)values[0]!, (int)values[1]!));
 
     public AdminCompanyNetworkServerRpc(string companyIp, int windowPid)
@@ -9818,13 +9818,13 @@ public sealed class AdminCompanyNetworkServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.CompanyIp);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static AdminCompanyNetworkServerRpc Read(global::Duplex.DuplexReader reader)
+    public static AdminCompanyNetworkServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldCompanyIp = reader.ReadString();
         int fieldWindowPid = reader.ReadI32();
@@ -9846,8 +9846,8 @@ public sealed class AdminCompanyOpenRshellServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 166u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("company_ip", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((AdminCompanyOpenRshellServerRpc)holder).CompanyIp), new global::Duplex.FieldType("target_local_ip", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((AdminCompanyOpenRshellServerRpc)holder).TargetLocalIp), new global::Duplex.FieldType("server_rshell_ip", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((AdminCompanyOpenRshellServerRpc)holder).ServerRshellIp), new global::Duplex.FieldType("server_rshell_port", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((AdminCompanyOpenRshellServerRpc)holder).ServerRshellPort), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((AdminCompanyOpenRshellServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 166u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("company_ip", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((AdminCompanyOpenRshellServerRpc)holder).CompanyIp), new global::Typedef.Core.Tags.FieldType("target_local_ip", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((AdminCompanyOpenRshellServerRpc)holder).TargetLocalIp), new global::Typedef.Core.Tags.FieldType("server_rshell_ip", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((AdminCompanyOpenRshellServerRpc)holder).ServerRshellIp), new global::Typedef.Core.Tags.FieldType("server_rshell_port", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((AdminCompanyOpenRshellServerRpc)holder).ServerRshellPort), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((AdminCompanyOpenRshellServerRpc)holder).WindowPid) },
         create: values => new AdminCompanyOpenRshellServerRpc((string)values[0]!, (string)values[1]!, (string)values[2]!, (int)values[3]!, (int)values[4]!));
 
     public AdminCompanyOpenRshellServerRpc(string companyIp, string targetLocalIp, string serverRshellIp, int serverRshellPort, int windowPid)
@@ -9886,7 +9886,7 @@ public sealed class AdminCompanyOpenRshellServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.CompanyIp);
         writer.WriteString(this.TargetLocalIp);
@@ -9895,7 +9895,7 @@ public sealed class AdminCompanyOpenRshellServerRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static AdminCompanyOpenRshellServerRpc Read(global::Duplex.DuplexReader reader)
+    public static AdminCompanyOpenRshellServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldCompanyIp = reader.ReadString();
         string fieldTargetLocalIp = reader.ReadString();
@@ -9920,8 +9920,8 @@ public sealed class AdminCompanySetAdminRestoreServerRpc : global::Duplex.Messag
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 167u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("company_ip", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((AdminCompanySetAdminRestoreServerRpc)holder).CompanyIp), new global::Duplex.FieldType("admin_restore_enabled", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((AdminCompanySetAdminRestoreServerRpc)holder).AdminRestoreEnabled), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((AdminCompanySetAdminRestoreServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 167u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("company_ip", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((AdminCompanySetAdminRestoreServerRpc)holder).CompanyIp), new global::Typedef.Core.Tags.FieldType("admin_restore_enabled", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((AdminCompanySetAdminRestoreServerRpc)holder).AdminRestoreEnabled), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((AdminCompanySetAdminRestoreServerRpc)holder).WindowPid) },
         create: values => new AdminCompanySetAdminRestoreServerRpc((string)values[0]!, (bool)values[1]!, (int)values[2]!));
 
     public AdminCompanySetAdminRestoreServerRpc(string companyIp, bool adminRestoreEnabled, int windowPid)
@@ -9948,14 +9948,14 @@ public sealed class AdminCompanySetAdminRestoreServerRpc : global::Duplex.Messag
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.AdminRestoreEnabled ? 1 : 0)));
         writer.WriteString(this.CompanyIp);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static AdminCompanySetAdminRestoreServerRpc Read(global::Duplex.DuplexReader reader)
+    public static AdminCompanySetAdminRestoreServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         string fieldCompanyIp = reader.ReadString();
@@ -9979,8 +9979,8 @@ public sealed class AdminCompanyUpdateNetSpeedServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 168u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("company_ip", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((AdminCompanyUpdateNetSpeedServerRpc)holder).CompanyIp), new global::Duplex.FieldType("pack_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((AdminCompanyUpdateNetSpeedServerRpc)holder).PackId), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((AdminCompanyUpdateNetSpeedServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 168u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("company_ip", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((AdminCompanyUpdateNetSpeedServerRpc)holder).CompanyIp), new global::Typedef.Core.Tags.FieldType("pack_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((AdminCompanyUpdateNetSpeedServerRpc)holder).PackId), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((AdminCompanyUpdateNetSpeedServerRpc)holder).WindowPid) },
         create: values => new AdminCompanyUpdateNetSpeedServerRpc((string)values[0]!, (string)values[1]!, (int)values[2]!));
 
     public AdminCompanyUpdateNetSpeedServerRpc(string companyIp, string packId, int windowPid)
@@ -10007,14 +10007,14 @@ public sealed class AdminCompanyUpdateNetSpeedServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.CompanyIp);
         writer.WriteString(this.PackId);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static AdminCompanyUpdateNetSpeedServerRpc Read(global::Duplex.DuplexReader reader)
+    public static AdminCompanyUpdateNetSpeedServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldCompanyIp = reader.ReadString();
         string fieldPackId = reader.ReadString();
@@ -10037,8 +10037,8 @@ public sealed class GetNewsServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 169u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((GetNewsServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 169u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((GetNewsServerRpc)holder).WindowPid) },
         create: values => new GetNewsServerRpc((int)values[0]!));
 
     public GetNewsServerRpc(int windowPid)
@@ -10053,12 +10053,12 @@ public sealed class GetNewsServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.WindowPid);
     }
 
-    public static GetNewsServerRpc Read(global::Duplex.DuplexReader reader)
+    public static GetNewsServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldWindowPid = reader.ReadI32();
         return new GetNewsServerRpc(fieldWindowPid);
@@ -10079,8 +10079,8 @@ public sealed class DonateGuildBankServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 170u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("int", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((DonateGuildBankServerRpc)holder).Int), new global::Duplex.FieldType("chat_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((DonateGuildBankServerRpc)holder).ChatPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 170u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("int", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((DonateGuildBankServerRpc)holder).Int), new global::Typedef.Core.Tags.FieldType("chat_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((DonateGuildBankServerRpc)holder).ChatPid) },
         create: values => new DonateGuildBankServerRpc((int)values[0]!, (int)values[1]!));
 
     public DonateGuildBankServerRpc(int @int, int chatPid)
@@ -10101,13 +10101,13 @@ public sealed class DonateGuildBankServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.Int);
         writer.WriteI32(this.ChatPid);
     }
 
-    public static DonateGuildBankServerRpc Read(global::Duplex.DuplexReader reader)
+    public static DonateGuildBankServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldInt = reader.ReadI32();
         int fieldChatPid = reader.ReadI32();
@@ -10129,8 +10129,8 @@ public sealed class HireCrownShieldServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 171u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("crown_shield_public_ip", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((HireCrownShieldServerRpc)holder).CrownShieldPublicIp), new global::Duplex.FieldType("chat_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((HireCrownShieldServerRpc)holder).ChatPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 171u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("crown_shield_public_ip", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((HireCrownShieldServerRpc)holder).CrownShieldPublicIp), new global::Typedef.Core.Tags.FieldType("chat_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((HireCrownShieldServerRpc)holder).ChatPid) },
         create: values => new HireCrownShieldServerRpc((string)values[0]!, (int)values[1]!));
 
     public HireCrownShieldServerRpc(string crownShieldPublicIp, int chatPid)
@@ -10151,13 +10151,13 @@ public sealed class HireCrownShieldServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.CrownShieldPublicIp);
         writer.WriteI32(this.ChatPid);
     }
 
-    public static HireCrownShieldServerRpc Read(global::Duplex.DuplexReader reader)
+    public static HireCrownShieldServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldCrownShieldPublicIp = reader.ReadString();
         int fieldChatPid = reader.ReadI32();
@@ -10179,8 +10179,8 @@ public sealed class ReturnStocksToCompanyServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 172u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("company_name", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ReturnStocksToCompanyServerRpc)holder).CompanyName), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((ReturnStocksToCompanyServerRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 172u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("company_name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ReturnStocksToCompanyServerRpc)holder).CompanyName), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((ReturnStocksToCompanyServerRpc)holder).WindowPid) },
         create: values => new ReturnStocksToCompanyServerRpc((string)values[0]!, (int)values[1]!));
 
     public ReturnStocksToCompanyServerRpc(string companyName, int windowPid)
@@ -10201,13 +10201,13 @@ public sealed class ReturnStocksToCompanyServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.CompanyName);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static ReturnStocksToCompanyServerRpc Read(global::Duplex.DuplexReader reader)
+    public static ReturnStocksToCompanyServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldCompanyName = reader.ReadString();
         int fieldWindowPid = reader.ReadI32();
@@ -10229,8 +10229,8 @@ public sealed class CreateContextRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("plugin_message_id", 1000u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("context_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CreateContextRpc)holder).ContextId), new global::Duplex.FieldType("filepath", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CreateContextRpc)holder).Filepath), new global::Duplex.FieldType("basepath", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CreateContextRpc)holder).Basepath), new global::Duplex.FieldType("program_name", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CreateContextRpc)holder).ProgramName), new global::Duplex.FieldType("source", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((CreateContextRpc)holder).Source), new global::Duplex.FieldType("params", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((CreateContextRpc)holder).Params), new global::Duplex.FieldType("source_map", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((CreateContextRpc)holder).SourceMap), new global::Duplex.FieldType("strict_mode", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((CreateContextRpc)holder).StrictMode), new global::Duplex.FieldType("debug_mode", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((CreateContextRpc)holder).DebugMode), new global::Duplex.FieldType("breakpoints", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((CreateContextRpc)holder).Breakpoints) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1000u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("context_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CreateContextRpc)holder).ContextId), new global::Typedef.Core.Tags.FieldType("filepath", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CreateContextRpc)holder).Filepath), new global::Typedef.Core.Tags.FieldType("basepath", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CreateContextRpc)holder).Basepath), new global::Typedef.Core.Tags.FieldType("program_name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CreateContextRpc)holder).ProgramName), new global::Typedef.Core.Tags.FieldType("source", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((CreateContextRpc)holder).Source), new global::Typedef.Core.Tags.FieldType("params", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((CreateContextRpc)holder).Params), new global::Typedef.Core.Tags.FieldType("source_map", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((CreateContextRpc)holder).SourceMap), new global::Typedef.Core.Tags.FieldType("strict_mode", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((CreateContextRpc)holder).StrictMode), new global::Typedef.Core.Tags.FieldType("debug_mode", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((CreateContextRpc)holder).DebugMode), new global::Typedef.Core.Tags.FieldType("breakpoints", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((CreateContextRpc)holder).Breakpoints) },
         create: values => new CreateContextRpc((string)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!, (byte[])values[4]!, (byte[])values[5]!, (byte[])values[6]!, (bool)values[7]!, (bool)values[8]!, (byte[])values[9]!));
 
     public CreateContextRpc(string contextId, string filepath, string basepath, string programName, byte[] source, byte[] @params, byte[] sourceMap, bool strictMode, bool debugMode, byte[] breakpoints)
@@ -10299,7 +10299,7 @@ public sealed class CreateContextRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.StrictMode ? 1 : 0) | (this.DebugMode ? 2 : 0)));
         writer.WriteString(this.ContextId);
@@ -10312,7 +10312,7 @@ public sealed class CreateContextRpc : global::Duplex.Message
         writer.WriteBytes(this.Breakpoints);
     }
 
-    public static CreateContextRpc Read(global::Duplex.DuplexReader reader)
+    public static CreateContextRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(3);
         string fieldContextId = reader.ReadString();
@@ -10343,8 +10343,8 @@ public sealed class ContextRuntimeStateServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("plugin_message_id", 1003u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("context_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ContextRuntimeStateServerRpc)holder).ContextId) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1003u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("context_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ContextRuntimeStateServerRpc)holder).ContextId) },
         create: values => new ContextRuntimeStateServerRpc((string)values[0]!));
 
     public ContextRuntimeStateServerRpc(string contextId)
@@ -10359,12 +10359,12 @@ public sealed class ContextRuntimeStateServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.ContextId);
     }
 
-    public static ContextRuntimeStateServerRpc Read(global::Duplex.DuplexReader reader)
+    public static ContextRuntimeStateServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldContextId = reader.ReadString();
         return new ContextRuntimeStateServerRpc(fieldContextId);
@@ -10385,8 +10385,8 @@ public sealed class ContextStepRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("plugin_message_id", 1011u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("context_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ContextStepRpc)holder).ContextId), new global::Duplex.FieldType("mode", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((ContextStepRpc)holder).Mode) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1011u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("context_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ContextStepRpc)holder).ContextId), new global::Typedef.Core.Tags.FieldType("mode", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((ContextStepRpc)holder).Mode) },
         create: values => new ContextStepRpc((string)values[0]!, (int)values[1]!));
 
     public ContextStepRpc(string contextId, int mode)
@@ -10407,13 +10407,13 @@ public sealed class ContextStepRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.ContextId);
         writer.WriteI32(this.Mode);
     }
 
-    public static ContextStepRpc Read(global::Duplex.DuplexReader reader)
+    public static ContextStepRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldContextId = reader.ReadString();
         int fieldMode = reader.ReadI32();
@@ -10435,8 +10435,8 @@ public sealed class ContextDebugModeRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("plugin_message_id", 1007u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("context_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ContextDebugModeRpc)holder).ContextId), new global::Duplex.FieldType("active_breakpoint", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((ContextDebugModeRpc)holder).ActiveBreakpoint) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1007u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("context_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ContextDebugModeRpc)holder).ContextId), new global::Typedef.Core.Tags.FieldType("active_breakpoint", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((ContextDebugModeRpc)holder).ActiveBreakpoint) },
         create: values => new ContextDebugModeRpc((string)values[0]!, (bool)values[1]!));
 
     public ContextDebugModeRpc(string contextId, bool activeBreakpoint)
@@ -10457,13 +10457,13 @@ public sealed class ContextDebugModeRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.ActiveBreakpoint ? 1 : 0)));
         writer.WriteString(this.ContextId);
     }
 
-    public static ContextDebugModeRpc Read(global::Duplex.DuplexReader reader)
+    public static ContextDebugModeRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         string fieldContextId = reader.ReadString();
@@ -10486,8 +10486,8 @@ public sealed class ContextInjectCodeRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("plugin_message_id", 1008u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("context_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ContextInjectCodeRpc)holder).ContextId), new global::Duplex.FieldType("source", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((ContextInjectCodeRpc)holder).Source) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1008u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("context_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ContextInjectCodeRpc)holder).ContextId), new global::Typedef.Core.Tags.FieldType("source", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((ContextInjectCodeRpc)holder).Source) },
         create: values => new ContextInjectCodeRpc((string)values[0]!, (byte[])values[1]!));
 
     public ContextInjectCodeRpc(string contextId, byte[] source)
@@ -10508,13 +10508,13 @@ public sealed class ContextInjectCodeRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.ContextId);
         writer.WriteBytes(this.Source);
     }
 
-    public static ContextInjectCodeRpc Read(global::Duplex.DuplexReader reader)
+    public static ContextInjectCodeRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldContextId = reader.ReadString();
         byte[] fieldSource = reader.ReadBytes();
@@ -10536,8 +10536,8 @@ public sealed class ContextPassBreakpointRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("plugin_message_id", 1014u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("context_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ContextPassBreakpointRpc)holder).ContextId) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1014u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("context_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ContextPassBreakpointRpc)holder).ContextId) },
         create: values => new ContextPassBreakpointRpc((string)values[0]!));
 
     public ContextPassBreakpointRpc(string contextId)
@@ -10552,12 +10552,12 @@ public sealed class ContextPassBreakpointRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.ContextId);
     }
 
-    public static ContextPassBreakpointRpc Read(global::Duplex.DuplexReader reader)
+    public static ContextPassBreakpointRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldContextId = reader.ReadString();
         return new ContextPassBreakpointRpc(fieldContextId);
@@ -10578,8 +10578,8 @@ public sealed class ContextSetBreakpointsRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("plugin_message_id", 1012u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("context_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ContextSetBreakpointsRpc)holder).ContextId), new global::Duplex.FieldType("breakpoints", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((ContextSetBreakpointsRpc)holder).Breakpoints) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1012u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("context_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ContextSetBreakpointsRpc)holder).ContextId), new global::Typedef.Core.Tags.FieldType("breakpoints", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((ContextSetBreakpointsRpc)holder).Breakpoints) },
         create: values => new ContextSetBreakpointsRpc((string)values[0]!, (byte[])values[1]!));
 
     public ContextSetBreakpointsRpc(string contextId, byte[] breakpoints)
@@ -10600,13 +10600,13 @@ public sealed class ContextSetBreakpointsRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.ContextId);
         writer.WriteBytes(this.Breakpoints);
     }
 
-    public static ContextSetBreakpointsRpc Read(global::Duplex.DuplexReader reader)
+    public static ContextSetBreakpointsRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldContextId = reader.ReadString();
         byte[] fieldBreakpoints = reader.ReadBytes();
@@ -10628,8 +10628,8 @@ public sealed class ContextEvaluateRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("plugin_message_id", 1013u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("context_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ContextEvaluateRpc)holder).ContextId), new global::Duplex.FieldType("code", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((ContextEvaluateRpc)holder).Code) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1013u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("context_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ContextEvaluateRpc)holder).ContextId), new global::Typedef.Core.Tags.FieldType("code", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((ContextEvaluateRpc)holder).Code) },
         create: values => new ContextEvaluateRpc((string)values[0]!, (byte[])values[1]!));
 
     public ContextEvaluateRpc(string contextId, byte[] code)
@@ -10650,13 +10650,13 @@ public sealed class ContextEvaluateRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.ContextId);
         writer.WriteBytes(this.Code);
     }
 
-    public static ContextEvaluateRpc Read(global::Duplex.DuplexReader reader)
+    public static ContextEvaluateRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldContextId = reader.ReadString();
         byte[] fieldCode = reader.ReadBytes();
@@ -10678,8 +10678,8 @@ public sealed class DisposeContextRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("plugin_message_id", 1020u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("context_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((DisposeContextRpc)holder).ContextId) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1020u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("context_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((DisposeContextRpc)holder).ContextId) },
         create: values => new DisposeContextRpc((string)values[0]!));
 
     public DisposeContextRpc(string contextId)
@@ -10694,12 +10694,12 @@ public sealed class DisposeContextRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.ContextId);
     }
 
-    public static DisposeContextRpc Read(global::Duplex.DuplexReader reader)
+    public static DisposeContextRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldContextId = reader.ReadString();
         return new DisposeContextRpc(fieldContextId);
@@ -10720,8 +10720,8 @@ public sealed class CreateBuildRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("plugin_message_id", 1100u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("build_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CreateBuildRpc)holder).BuildId), new global::Duplex.FieldType("destination", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CreateBuildRpc)holder).Destination), new global::Duplex.FieldType("resource_destination", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CreateBuildRpc)holder).ResourceDestination), new global::Duplex.FieldType("auto_compile", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((CreateBuildRpc)holder).AutoCompile) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1100u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("build_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CreateBuildRpc)holder).BuildId), new global::Typedef.Core.Tags.FieldType("destination", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CreateBuildRpc)holder).Destination), new global::Typedef.Core.Tags.FieldType("resource_destination", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CreateBuildRpc)holder).ResourceDestination), new global::Typedef.Core.Tags.FieldType("auto_compile", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((CreateBuildRpc)holder).AutoCompile) },
         create: values => new CreateBuildRpc((string)values[0]!, (string)values[1]!, (string)values[2]!, (bool)values[3]!));
 
     public CreateBuildRpc(string buildId, string destination, string resourceDestination, bool autoCompile)
@@ -10754,7 +10754,7 @@ public sealed class CreateBuildRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.AutoCompile ? 1 : 0)));
         writer.WriteString(this.BuildId);
@@ -10762,7 +10762,7 @@ public sealed class CreateBuildRpc : global::Duplex.Message
         writer.WriteString(this.ResourceDestination);
     }
 
-    public static CreateBuildRpc Read(global::Duplex.DuplexReader reader)
+    public static CreateBuildRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         string fieldBuildId = reader.ReadString();
@@ -10787,8 +10787,8 @@ public sealed class AddResourceToBuildRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("plugin_message_id", 1101u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("build_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((AddResourceToBuildRpc)holder).BuildId), new global::Duplex.FieldType("location", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((AddResourceToBuildRpc)holder).Location), new global::Duplex.FieldType("zip_content", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((AddResourceToBuildRpc)holder).ZipContent) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1101u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("build_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((AddResourceToBuildRpc)holder).BuildId), new global::Typedef.Core.Tags.FieldType("location", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((AddResourceToBuildRpc)holder).Location), new global::Typedef.Core.Tags.FieldType("zip_content", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((AddResourceToBuildRpc)holder).ZipContent) },
         create: values => new AddResourceToBuildRpc((string)values[0]!, (string)values[1]!, (byte[])values[2]!));
 
     public AddResourceToBuildRpc(string buildId, string location, byte[] zipContent)
@@ -10815,14 +10815,14 @@ public sealed class AddResourceToBuildRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.BuildId);
         writer.WriteString(this.Location);
         writer.WriteBytes(this.ZipContent);
     }
 
-    public static AddResourceToBuildRpc Read(global::Duplex.DuplexReader reader)
+    public static AddResourceToBuildRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldBuildId = reader.ReadString();
         string fieldLocation = reader.ReadString();
@@ -10845,8 +10845,8 @@ public sealed class AddScriptToBuildRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("plugin_message_id", 1102u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("build_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((AddScriptToBuildRpc)holder).BuildId), new global::Duplex.FieldType("type", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((AddScriptToBuildRpc)holder).Type), new global::Duplex.FieldType("zip_content", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((AddScriptToBuildRpc)holder).ZipContent) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1102u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("build_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((AddScriptToBuildRpc)holder).BuildId), new global::Typedef.Core.Tags.FieldType("type", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((AddScriptToBuildRpc)holder).Type), new global::Typedef.Core.Tags.FieldType("zip_content", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((AddScriptToBuildRpc)holder).ZipContent) },
         create: values => new AddScriptToBuildRpc((string)values[0]!, (int)values[1]!, (byte[])values[2]!));
 
     public AddScriptToBuildRpc(string buildId, int type, byte[] zipContent)
@@ -10873,14 +10873,14 @@ public sealed class AddScriptToBuildRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.BuildId);
         writer.WriteI32(this.Type);
         writer.WriteBytes(this.ZipContent);
     }
 
-    public static AddScriptToBuildRpc Read(global::Duplex.DuplexReader reader)
+    public static AddScriptToBuildRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldBuildId = reader.ReadString();
         int fieldType = reader.ReadI32();
@@ -10903,8 +10903,8 @@ public sealed class BuildStateServerRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("plugin_message_id", 1103u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("build_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((BuildStateServerRpc)holder).BuildId) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1103u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("build_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((BuildStateServerRpc)holder).BuildId) },
         create: values => new BuildStateServerRpc((string)values[0]!));
 
     public BuildStateServerRpc(string buildId)
@@ -10919,12 +10919,12 @@ public sealed class BuildStateServerRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.BuildId);
     }
 
-    public static BuildStateServerRpc Read(global::Duplex.DuplexReader reader)
+    public static BuildStateServerRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldBuildId = reader.ReadString();
         return new BuildStateServerRpc(fieldBuildId);
@@ -10945,8 +10945,8 @@ public sealed class PerformBuildRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("plugin_message_id", 1105u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("build_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((PerformBuildRpc)holder).BuildId) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1105u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("build_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((PerformBuildRpc)holder).BuildId) },
         create: values => new PerformBuildRpc((string)values[0]!));
 
     public PerformBuildRpc(string buildId)
@@ -10961,12 +10961,12 @@ public sealed class PerformBuildRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.BuildId);
     }
 
-    public static PerformBuildRpc Read(global::Duplex.DuplexReader reader)
+    public static PerformBuildRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldBuildId = reader.ReadString();
         return new PerformBuildRpc(fieldBuildId);
@@ -10987,8 +10987,8 @@ public sealed class DisposeBuildRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("plugin_message_id", 1110u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("build_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((DisposeBuildRpc)holder).BuildId) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1110u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("build_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((DisposeBuildRpc)holder).BuildId) },
         create: values => new DisposeBuildRpc((string)values[0]!));
 
     public DisposeBuildRpc(string buildId)
@@ -11003,12 +11003,12 @@ public sealed class DisposeBuildRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.BuildId);
     }
 
-    public static DisposeBuildRpc Read(global::Duplex.DuplexReader reader)
+    public static DisposeBuildRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldBuildId = reader.ReadString();
         return new DisposeBuildRpc(fieldBuildId);
@@ -11029,8 +11029,8 @@ public sealed class HealthCheckRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("plugin_message_id", 1200u) },
-        fields: global::System.Array.Empty<global::Duplex.FieldType>(),
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1200u) },
+        fields: global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>(),
         create: values => new HealthCheckRpc());
 
     public HealthCheckRpc()
@@ -11039,11 +11039,11 @@ public sealed class HealthCheckRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
     }
 
-    public static HealthCheckRpc Read(global::Duplex.DuplexReader reader)
+    public static HealthCheckRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         return new HealthCheckRpc();
     }
@@ -11063,8 +11063,8 @@ public sealed class SendTerminalWaitingClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 0u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("index", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((SendTerminalWaitingClientRpc)holder).Index), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((SendTerminalWaitingClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 0u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("index", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((SendTerminalWaitingClientRpc)holder).Index), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((SendTerminalWaitingClientRpc)holder).WindowPid) },
         create: values => new SendTerminalWaitingClientRpc((string)values[0]!, (int)values[1]!));
 
     public SendTerminalWaitingClientRpc(string index, int windowPid)
@@ -11085,13 +11085,13 @@ public sealed class SendTerminalWaitingClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Index);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static SendTerminalWaitingClientRpc Read(global::Duplex.DuplexReader reader)
+    public static SendTerminalWaitingClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldIndex = reader.ReadString();
         int fieldWindowPid = reader.ReadI32();
@@ -11113,8 +11113,8 @@ public sealed class SendMissionsCTFClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 1u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_missions", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((SendMissionsCTFClientRpc)holder).ZipMissions), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((SendMissionsCTFClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 1u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_missions", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((SendMissionsCTFClientRpc)holder).ZipMissions), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((SendMissionsCTFClientRpc)holder).WindowPid) },
         create: values => new SendMissionsCTFClientRpc((byte[])values[0]!, (int)values[1]!));
 
     public SendMissionsCTFClientRpc(byte[] zipMissions, int windowPid)
@@ -11135,13 +11135,13 @@ public sealed class SendMissionsCTFClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipMissions);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static SendMissionsCTFClientRpc Read(global::Duplex.DuplexReader reader)
+    public static SendMissionsCTFClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipMissions = reader.ReadBytes();
         int fieldWindowPid = reader.ReadI32();
@@ -11163,8 +11163,8 @@ public sealed class EnableEthernetClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 2u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("output", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((EnableEthernetClientRpc)holder).Output), new global::Duplex.FieldType("local_ip", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((EnableEthernetClientRpc)holder).LocalIp), new global::Duplex.FieldType("success", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((EnableEthernetClientRpc)holder).Success) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 2u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("output", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((EnableEthernetClientRpc)holder).Output), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((EnableEthernetClientRpc)holder).LocalIp), new global::Typedef.Core.Tags.FieldType("success", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((EnableEthernetClientRpc)holder).Success) },
         create: values => new EnableEthernetClientRpc((string)values[0]!, (string)values[1]!, (bool)values[2]!));
 
     public EnableEthernetClientRpc(string output, string localIp, bool success)
@@ -11191,14 +11191,14 @@ public sealed class EnableEthernetClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.Success ? 1 : 0)));
         writer.WriteString(this.Output);
         writer.WriteString(this.LocalIp);
     }
 
-    public static EnableEthernetClientRpc Read(global::Duplex.DuplexReader reader)
+    public static EnableEthernetClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         string fieldOutput = reader.ReadString();
@@ -11222,8 +11222,8 @@ public sealed class SendConfigOSClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 3u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("cupones", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((SendConfigOSClientRpc)holder).Cupones) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 3u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("cupones", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((SendConfigOSClientRpc)holder).Cupones) },
         create: values => new SendConfigOSClientRpc((int)values[0]!));
 
     public SendConfigOSClientRpc(int cupones)
@@ -11238,12 +11238,12 @@ public sealed class SendConfigOSClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.Cupones);
     }
 
-    public static SendConfigOSClientRpc Read(global::Duplex.DuplexReader reader)
+    public static SendConfigOSClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldCupones = reader.ReadI32();
         return new SendConfigOSClientRpc(fieldCupones);
@@ -11264,8 +11264,8 @@ public sealed class PrepAutoRunClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 4u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_scripts", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((PrepAutoRunClientRpc)holder).ZipScripts) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 4u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_scripts", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((PrepAutoRunClientRpc)holder).ZipScripts) },
         create: values => new PrepAutoRunClientRpc((byte[])values[0]!));
 
     public PrepAutoRunClientRpc(byte[] zipScripts)
@@ -11280,12 +11280,12 @@ public sealed class PrepAutoRunClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipScripts);
     }
 
-    public static PrepAutoRunClientRpc Read(global::Duplex.DuplexReader reader)
+    public static PrepAutoRunClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipScripts = reader.ReadBytes();
         return new PrepAutoRunClientRpc(fieldZipScripts);
@@ -11306,8 +11306,8 @@ public sealed class ResumeRecordClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 5u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("coin_name", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ResumeRecordClientRpc)holder).CoinName), new global::Duplex.FieldType("zip_record", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((ResumeRecordClientRpc)holder).ZipRecord), new global::Duplex.FieldType("zip_coin_names", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((ResumeRecordClientRpc)holder).ZipCoinNames), new global::Duplex.FieldType("zip_wallet", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((ResumeRecordClientRpc)holder).ZipWallet), new global::Duplex.FieldType("player_stocks_comps", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((ResumeRecordClientRpc)holder).PlayerStocksComps), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((ResumeRecordClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 5u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("coin_name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ResumeRecordClientRpc)holder).CoinName), new global::Typedef.Core.Tags.FieldType("zip_record", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((ResumeRecordClientRpc)holder).ZipRecord), new global::Typedef.Core.Tags.FieldType("zip_coin_names", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((ResumeRecordClientRpc)holder).ZipCoinNames), new global::Typedef.Core.Tags.FieldType("zip_wallet", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((ResumeRecordClientRpc)holder).ZipWallet), new global::Typedef.Core.Tags.FieldType("player_stocks_comps", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((ResumeRecordClientRpc)holder).PlayerStocksComps), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((ResumeRecordClientRpc)holder).WindowPid) },
         create: values => new ResumeRecordClientRpc((string)values[0]!, (byte[])values[1]!, (byte[])values[2]!, (byte[])values[3]!, (byte[])values[4]!, (int)values[5]!));
 
     public ResumeRecordClientRpc(string coinName, byte[] zipRecord, byte[] zipCoinNames, byte[] zipWallet, byte[] playerStocksComps, int windowPid)
@@ -11352,7 +11352,7 @@ public sealed class ResumeRecordClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.CoinName);
         writer.WriteBytes(this.ZipRecord);
@@ -11362,7 +11362,7 @@ public sealed class ResumeRecordClientRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static ResumeRecordClientRpc Read(global::Duplex.DuplexReader reader)
+    public static ResumeRecordClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldCoinName = reader.ReadString();
         byte[] fieldZipRecord = reader.ReadBytes();
@@ -11388,8 +11388,8 @@ public sealed class MsgDisconnectGameClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 6u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("status", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((MsgDisconnectGameClientRpc)holder).Status) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 6u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("status", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((MsgDisconnectGameClientRpc)holder).Status) },
         create: values => new MsgDisconnectGameClientRpc((string)values[0]!));
 
     public MsgDisconnectGameClientRpc(string status)
@@ -11404,12 +11404,12 @@ public sealed class MsgDisconnectGameClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Status);
     }
 
-    public static MsgDisconnectGameClientRpc Read(global::Duplex.DuplexReader reader)
+    public static MsgDisconnectGameClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldStatus = reader.ReadString();
         return new MsgDisconnectGameClientRpc(fieldStatus);
@@ -11430,8 +11430,8 @@ public sealed class AdminMsgClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 7u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_serial_msg", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((AdminMsgClientRpc)holder).ZipSerialMsg) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 7u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_serial_msg", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((AdminMsgClientRpc)holder).ZipSerialMsg) },
         create: values => new AdminMsgClientRpc((byte[])values[0]!));
 
     public AdminMsgClientRpc(byte[] zipSerialMsg)
@@ -11446,12 +11446,12 @@ public sealed class AdminMsgClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipSerialMsg);
     }
 
-    public static AdminMsgClientRpc Read(global::Duplex.DuplexReader reader)
+    public static AdminMsgClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipSerialMsg = reader.ReadBytes();
         return new AdminMsgClientRpc(fieldZipSerialMsg);
@@ -11472,8 +11472,8 @@ public sealed class ActiveGameOverClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 8u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("num_strikes", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((ActiveGameOverClientRpc)holder).NumStrikes), new global::Duplex.FieldType("zip_serial_go", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((ActiveGameOverClientRpc)holder).ZipSerialGo), new global::Duplex.FieldType("zip_trace_list", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((ActiveGameOverClientRpc)holder).ZipTraceList) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 8u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("num_strikes", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((ActiveGameOverClientRpc)holder).NumStrikes), new global::Typedef.Core.Tags.FieldType("zip_serial_go", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((ActiveGameOverClientRpc)holder).ZipSerialGo), new global::Typedef.Core.Tags.FieldType("zip_trace_list", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((ActiveGameOverClientRpc)holder).ZipTraceList) },
         create: values => new ActiveGameOverClientRpc((int)values[0]!, (byte[])values[1]!, (byte[])values[2]!));
 
     public ActiveGameOverClientRpc(int numStrikes, byte[] zipSerialGo, byte[] zipTraceList)
@@ -11500,14 +11500,14 @@ public sealed class ActiveGameOverClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.NumStrikes);
         writer.WriteBytes(this.ZipSerialGo);
         writer.WriteBytes(this.ZipTraceList);
     }
 
-    public static ActiveGameOverClientRpc Read(global::Duplex.DuplexReader reader)
+    public static ActiveGameOverClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldNumStrikes = reader.ReadI32();
         byte[] fieldZipSerialGo = reader.ReadBytes();
@@ -11530,8 +11530,8 @@ public sealed class NotifyTraceMonitorClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 9u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("ip_remote_pc", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((NotifyTraceMonitorClientRpc)holder).IpRemotePc), new global::Duplex.FieldType("net_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((NotifyTraceMonitorClientRpc)holder).NetId), new global::Duplex.FieldType("cancel_trace", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((NotifyTraceMonitorClientRpc)holder).CancelTrace), new global::Duplex.FieldType("tiempo_restante", typeof(float), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Single") }, holder => ((NotifyTraceMonitorClientRpc)holder).TiempoRestante) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 9u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("ip_remote_pc", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((NotifyTraceMonitorClientRpc)holder).IpRemotePc), new global::Typedef.Core.Tags.FieldType("net_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((NotifyTraceMonitorClientRpc)holder).NetId), new global::Typedef.Core.Tags.FieldType("cancel_trace", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((NotifyTraceMonitorClientRpc)holder).CancelTrace), new global::Typedef.Core.Tags.FieldType("tiempo_restante", typeof(float), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Single") }, holder => ((NotifyTraceMonitorClientRpc)holder).TiempoRestante) },
         create: values => new NotifyTraceMonitorClientRpc((string)values[0]!, (string)values[1]!, (bool)values[2]!, (float)values[3]!));
 
     public NotifyTraceMonitorClientRpc(string ipRemotePc, string netId, bool cancelTrace, float tiempoRestante)
@@ -11564,7 +11564,7 @@ public sealed class NotifyTraceMonitorClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.CancelTrace ? 1 : 0)));
         writer.WriteString(this.IpRemotePc);
@@ -11572,7 +11572,7 @@ public sealed class NotifyTraceMonitorClientRpc : global::Duplex.Message
         writer.WriteF32(this.TiempoRestante);
     }
 
-    public static NotifyTraceMonitorClientRpc Read(global::Duplex.DuplexReader reader)
+    public static NotifyTraceMonitorClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         string fieldIpRemotePc = reader.ReadString();
@@ -11597,8 +11597,8 @@ public sealed class CrearPlayerPcClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 10u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("net_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CrearPlayerPcClientRpc)holder).NetId), new global::Duplex.FieldType("users_serializer", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((CrearPlayerPcClientRpc)holder).UsersSerializer), new global::Duplex.FieldType("config_serializer", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((CrearPlayerPcClientRpc)holder).ConfigSerializer), new global::Duplex.FieldType("hardware_serializer", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((CrearPlayerPcClientRpc)holder).HardwareSerializer), new global::Duplex.FieldType("zip_desktop", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((CrearPlayerPcClientRpc)holder).ZipDesktop), new global::Duplex.FieldType("role", typeof(Roles), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "Util.Roles") }, holder => ((CrearPlayerPcClientRpc)holder).Role), new global::Duplex.FieldType("is_single_player", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((CrearPlayerPcClientRpc)holder).IsSinglePlayer), new global::Duplex.FieldType("zip_helper_map", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((CrearPlayerPcClientRpc)holder).ZipHelperMap), new global::Duplex.FieldType("client_chat_name", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CrearPlayerPcClientRpc)holder).ClientChatName), new global::Duplex.FieldType("zip_clock", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((CrearPlayerPcClientRpc)holder).ZipClock), new global::Duplex.FieldType("trash_has_items", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((CrearPlayerPcClientRpc)holder).TrashHasItems) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 10u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("net_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CrearPlayerPcClientRpc)holder).NetId), new global::Typedef.Core.Tags.FieldType("users_serializer", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((CrearPlayerPcClientRpc)holder).UsersSerializer), new global::Typedef.Core.Tags.FieldType("config_serializer", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((CrearPlayerPcClientRpc)holder).ConfigSerializer), new global::Typedef.Core.Tags.FieldType("hardware_serializer", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((CrearPlayerPcClientRpc)holder).HardwareSerializer), new global::Typedef.Core.Tags.FieldType("zip_desktop", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((CrearPlayerPcClientRpc)holder).ZipDesktop), new global::Typedef.Core.Tags.FieldType("role", typeof(Roles), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "Util.Roles") }, holder => ((CrearPlayerPcClientRpc)holder).Role), new global::Typedef.Core.Tags.FieldType("is_single_player", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((CrearPlayerPcClientRpc)holder).IsSinglePlayer), new global::Typedef.Core.Tags.FieldType("zip_helper_map", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((CrearPlayerPcClientRpc)holder).ZipHelperMap), new global::Typedef.Core.Tags.FieldType("client_chat_name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CrearPlayerPcClientRpc)holder).ClientChatName), new global::Typedef.Core.Tags.FieldType("zip_clock", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((CrearPlayerPcClientRpc)holder).ZipClock), new global::Typedef.Core.Tags.FieldType("trash_has_items", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((CrearPlayerPcClientRpc)holder).TrashHasItems) },
         create: values => new CrearPlayerPcClientRpc((string)values[0]!, (byte[])values[1]!, (byte[])values[2]!, (byte[])values[3]!, (byte[])values[4]!, (Roles)values[5]!, (bool)values[6]!, (byte[])values[7]!, (string)values[8]!, (byte[])values[9]!, (bool)values[10]!));
 
     public CrearPlayerPcClientRpc(string netId, byte[] usersSerializer, byte[] configSerializer, byte[] hardwareSerializer, byte[] zipDesktop, Roles role, bool isSinglePlayer, byte[] zipHelperMap, string clientChatName, byte[] zipClock, bool trashHasItems)
@@ -11673,7 +11673,7 @@ public sealed class CrearPlayerPcClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.IsSinglePlayer ? 1 : 0) | (this.TrashHasItems ? 2 : 0)));
         writer.WriteString(this.NetId);
@@ -11687,7 +11687,7 @@ public sealed class CrearPlayerPcClientRpc : global::Duplex.Message
         writer.WriteBytes(this.ZipClock);
     }
 
-    public static CrearPlayerPcClientRpc Read(global::Duplex.DuplexReader reader)
+    public static CrearPlayerPcClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(3);
         string fieldNetId = reader.ReadString();
@@ -11719,8 +11719,8 @@ public sealed class DisconnPlayersClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 11u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("remove_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((DisconnPlayersClientRpc)holder).RemoveId), new global::Duplex.FieldType("target_offline", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((DisconnPlayersClientRpc)holder).TargetOffline) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 11u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("remove_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((DisconnPlayersClientRpc)holder).RemoveId), new global::Typedef.Core.Tags.FieldType("target_offline", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((DisconnPlayersClientRpc)holder).TargetOffline) },
         create: values => new DisconnPlayersClientRpc((string)values[0]!, (bool)values[1]!));
 
     public DisconnPlayersClientRpc(string removeId, bool targetOffline)
@@ -11741,13 +11741,13 @@ public sealed class DisconnPlayersClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.TargetOffline ? 1 : 0)));
         writer.WriteString(this.RemoveId);
     }
 
-    public static DisconnPlayersClientRpc Read(global::Duplex.DuplexReader reader)
+    public static DisconnPlayersClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         string fieldRemoveId = reader.ReadString();
@@ -11770,8 +11770,8 @@ public sealed class InviteLinkClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 12u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("link", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((InviteLinkClientRpc)holder).Link), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((InviteLinkClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 12u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("link", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((InviteLinkClientRpc)holder).Link), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((InviteLinkClientRpc)holder).WindowPid) },
         create: values => new InviteLinkClientRpc((string)values[0]!, (int)values[1]!));
 
     public InviteLinkClientRpc(string link, int windowPid)
@@ -11792,13 +11792,13 @@ public sealed class InviteLinkClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Link);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static InviteLinkClientRpc Read(global::Duplex.DuplexReader reader)
+    public static InviteLinkClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldLink = reader.ReadString();
         int fieldWindowPid = reader.ReadI32();
@@ -11820,8 +11820,8 @@ public sealed class SendChatMsgClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 13u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_msg", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((SendChatMsgClientRpc)holder).ZipMsg) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 13u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_msg", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((SendChatMsgClientRpc)holder).ZipMsg) },
         create: values => new SendChatMsgClientRpc((byte[])values[0]!));
 
     public SendChatMsgClientRpc(byte[] zipMsg)
@@ -11836,12 +11836,12 @@ public sealed class SendChatMsgClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipMsg);
     }
 
-    public static SendChatMsgClientRpc Read(global::Duplex.DuplexReader reader)
+    public static SendChatMsgClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipMsg = reader.ReadBytes();
         return new SendChatMsgClientRpc(fieldZipMsg);
@@ -11862,8 +11862,8 @@ public sealed class SendPrivateMsgClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 14u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("message", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((SendPrivateMsgClientRpc)holder).Message), new global::Duplex.FieldType("sender_nick_name", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((SendPrivateMsgClientRpc)holder).SenderNickName), new global::Duplex.FieldType("id_message", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((SendPrivateMsgClientRpc)holder).IdMessage), new global::Duplex.FieldType("role", typeof(Roles), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "Util.Roles") }, holder => ((SendPrivateMsgClientRpc)holder).Role) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 14u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("message", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((SendPrivateMsgClientRpc)holder).Message), new global::Typedef.Core.Tags.FieldType("sender_nick_name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((SendPrivateMsgClientRpc)holder).SenderNickName), new global::Typedef.Core.Tags.FieldType("id_message", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((SendPrivateMsgClientRpc)holder).IdMessage), new global::Typedef.Core.Tags.FieldType("role", typeof(Roles), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "Util.Roles") }, holder => ((SendPrivateMsgClientRpc)holder).Role) },
         create: values => new SendPrivateMsgClientRpc((string)values[0]!, (string)values[1]!, (string)values[2]!, (Roles)values[3]!));
 
     public SendPrivateMsgClientRpc(string message, string senderNickName, string idMessage, Roles role)
@@ -11896,7 +11896,7 @@ public sealed class SendPrivateMsgClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Message);
         writer.WriteString(this.SenderNickName);
@@ -11904,7 +11904,7 @@ public sealed class SendPrivateMsgClientRpc : global::Duplex.Message
         RolesCodec.Write(writer, this.Role);
     }
 
-    public static SendPrivateMsgClientRpc Read(global::Duplex.DuplexReader reader)
+    public static SendPrivateMsgClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldMessage = reader.ReadString();
         string fieldSenderNickName = reader.ReadString();
@@ -11928,8 +11928,8 @@ public sealed class NickNameClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 15u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("nickname", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((NickNameClientRpc)holder).Nickname), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((NickNameClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 15u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("nickname", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((NickNameClientRpc)holder).Nickname), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((NickNameClientRpc)holder).WindowPid) },
         create: values => new NickNameClientRpc((string)values[0]!, (int)values[1]!));
 
     public NickNameClientRpc(string nickname, int windowPid)
@@ -11950,13 +11950,13 @@ public sealed class NickNameClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Nickname);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static NickNameClientRpc Read(global::Duplex.DuplexReader reader)
+    public static NickNameClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldNickname = reader.ReadString();
         int fieldWindowPid = reader.ReadI32();
@@ -11978,8 +11978,8 @@ public sealed class SendChatUsersClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 16u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_users", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((SendChatUsersClientRpc)holder).ZipUsers), new global::Duplex.FieldType("channel_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((SendChatUsersClientRpc)holder).ChannelId) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 16u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_users", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((SendChatUsersClientRpc)holder).ZipUsers), new global::Typedef.Core.Tags.FieldType("channel_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((SendChatUsersClientRpc)holder).ChannelId) },
         create: values => new SendChatUsersClientRpc((byte[])values[0]!, (string)values[1]!));
 
     public SendChatUsersClientRpc(byte[] zipUsers, string channelId)
@@ -12000,13 +12000,13 @@ public sealed class SendChatUsersClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipUsers);
         writer.WriteString(this.ChannelId);
     }
 
-    public static SendChatUsersClientRpc Read(global::Duplex.DuplexReader reader)
+    public static SendChatUsersClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipUsers = reader.ReadBytes();
         string fieldChannelId = reader.ReadString();
@@ -12028,8 +12028,8 @@ public sealed class ExitGuildClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 17u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((ExitGuildClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 17u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((ExitGuildClientRpc)holder).WindowPid) },
         create: values => new ExitGuildClientRpc((int)values[0]!));
 
     public ExitGuildClientRpc(int windowPid)
@@ -12044,12 +12044,12 @@ public sealed class ExitGuildClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.WindowPid);
     }
 
-    public static ExitGuildClientRpc Read(global::Duplex.DuplexReader reader)
+    public static ExitGuildClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldWindowPid = reader.ReadI32();
         return new ExitGuildClientRpc(fieldWindowPid);
@@ -12070,8 +12070,8 @@ public sealed class SendChatLogClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 18u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("helper_log", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((SendChatLogClientRpc)holder).HelperLog), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((SendChatLogClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 18u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("helper_log", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((SendChatLogClientRpc)holder).HelperLog), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((SendChatLogClientRpc)holder).WindowPid) },
         create: values => new SendChatLogClientRpc((byte[])values[0]!, (int)values[1]!));
 
     public SendChatLogClientRpc(byte[] helperLog, int windowPid)
@@ -12092,13 +12092,13 @@ public sealed class SendChatLogClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.HelperLog);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static SendChatLogClientRpc Read(global::Duplex.DuplexReader reader)
+    public static SendChatLogClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldHelperLog = reader.ReadBytes();
         int fieldWindowPid = reader.ReadI32();
@@ -12120,8 +12120,8 @@ public sealed class CheckInicioClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 19u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("check_inicio", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CheckInicioClientRpc)holder).CheckInicio), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((CheckInicioClientRpc)holder).WindowPid), new global::Duplex.FieldType("sf_terminal_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((CheckInicioClientRpc)holder).SfTerminalPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 19u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("check_inicio", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CheckInicioClientRpc)holder).CheckInicio), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((CheckInicioClientRpc)holder).WindowPid), new global::Typedef.Core.Tags.FieldType("sf_terminal_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((CheckInicioClientRpc)holder).SfTerminalPid) },
         create: values => new CheckInicioClientRpc((string)values[0]!, (int)values[1]!, (int)values[2]!));
 
     public CheckInicioClientRpc(string checkInicio, int windowPid, int sfTerminalPid)
@@ -12148,14 +12148,14 @@ public sealed class CheckInicioClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.CheckInicio);
         writer.WriteI32(this.WindowPid);
         writer.WriteI32(this.SfTerminalPid);
     }
 
-    public static CheckInicioClientRpc Read(global::Duplex.DuplexReader reader)
+    public static CheckInicioClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldCheckInicio = reader.ReadString();
         int fieldWindowPid = reader.ReadI32();
@@ -12178,8 +12178,8 @@ public sealed class PlayerRecibeMailAlterClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 20u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("from_mail", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((PlayerRecibeMailAlterClientRpc)holder).FromMail), new global::Duplex.FieldType("subject", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((PlayerRecibeMailAlterClientRpc)holder).Subject), new global::Duplex.FieldType("zip_to_user_mail", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((PlayerRecibeMailAlterClientRpc)holder).ZipToUserMail), new global::Duplex.FieldType("mission_type", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((PlayerRecibeMailAlterClientRpc)holder).MissionType) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 20u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("from_mail", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((PlayerRecibeMailAlterClientRpc)holder).FromMail), new global::Typedef.Core.Tags.FieldType("subject", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((PlayerRecibeMailAlterClientRpc)holder).Subject), new global::Typedef.Core.Tags.FieldType("zip_to_user_mail", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((PlayerRecibeMailAlterClientRpc)holder).ZipToUserMail), new global::Typedef.Core.Tags.FieldType("mission_type", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((PlayerRecibeMailAlterClientRpc)holder).MissionType) },
         create: values => new PlayerRecibeMailAlterClientRpc((string)values[0]!, (string)values[1]!, (byte[])values[2]!, (int)values[3]!));
 
     public PlayerRecibeMailAlterClientRpc(string fromMail, string subject, byte[] zipToUserMail, int missionType)
@@ -12212,7 +12212,7 @@ public sealed class PlayerRecibeMailAlterClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.FromMail);
         writer.WriteString(this.Subject);
@@ -12220,7 +12220,7 @@ public sealed class PlayerRecibeMailAlterClientRpc : global::Duplex.Message
         writer.WriteI32(this.MissionType);
     }
 
-    public static PlayerRecibeMailAlterClientRpc Read(global::Duplex.DuplexReader reader)
+    public static PlayerRecibeMailAlterClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldFromMail = reader.ReadString();
         string fieldSubject = reader.ReadString();
@@ -12244,8 +12244,8 @@ public sealed class UpdateRepClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 21u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("total_exp", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((UpdateRepClientRpc)holder).TotalExp) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 21u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("total_exp", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((UpdateRepClientRpc)holder).TotalExp) },
         create: values => new UpdateRepClientRpc((int)values[0]!));
 
     public UpdateRepClientRpc(int totalExp)
@@ -12260,12 +12260,12 @@ public sealed class UpdateRepClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.TotalExp);
     }
 
-    public static UpdateRepClientRpc Read(global::Duplex.DuplexReader reader)
+    public static UpdateRepClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldTotalExp = reader.ReadI32();
         return new UpdateRepClientRpc(fieldTotalExp);
@@ -12286,8 +12286,8 @@ public sealed class RefreshBankPageClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 22u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("message", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((RefreshBankPageClientRpc)holder).Message), new global::Duplex.FieldType("zip_account", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((RefreshBankPageClientRpc)holder).ZipAccount) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 22u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("message", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((RefreshBankPageClientRpc)holder).Message), new global::Typedef.Core.Tags.FieldType("zip_account", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((RefreshBankPageClientRpc)holder).ZipAccount) },
         create: values => new RefreshBankPageClientRpc((string)values[0]!, (byte[])values[1]!));
 
     public RefreshBankPageClientRpc(string message, byte[] zipAccount)
@@ -12308,13 +12308,13 @@ public sealed class RefreshBankPageClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Message);
         writer.WriteBytes(this.ZipAccount);
     }
 
-    public static RefreshBankPageClientRpc Read(global::Duplex.DuplexReader reader)
+    public static RefreshBankPageClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldMessage = reader.ReadString();
         byte[] fieldZipAccount = reader.ReadBytes();
@@ -12336,8 +12336,8 @@ public sealed class UpdateMailClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 23u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_mails", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((UpdateMailClientRpc)holder).ZipMails), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((UpdateMailClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 23u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_mails", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((UpdateMailClientRpc)holder).ZipMails), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((UpdateMailClientRpc)holder).WindowPid) },
         create: values => new UpdateMailClientRpc((byte[])values[0]!, (int)values[1]!));
 
     public UpdateMailClientRpc(byte[] zipMails, int windowPid)
@@ -12358,13 +12358,13 @@ public sealed class UpdateMailClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipMails);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static UpdateMailClientRpc Read(global::Duplex.DuplexReader reader)
+    public static UpdateMailClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipMails = reader.ReadBytes();
         int fieldWindowPid = reader.ReadI32();
@@ -12386,8 +12386,8 @@ public sealed class LeerFichaClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 24u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("serialized_fichas", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((LeerFichaClientRpc)holder).SerializedFichas), new global::Duplex.FieldType("zip_open_jobs", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((LeerFichaClientRpc)holder).ZipOpenJobs), new global::Duplex.FieldType("lan_ip", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((LeerFichaClientRpc)holder).LanIp), new global::Duplex.FieldType("is_owner", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((LeerFichaClientRpc)holder).IsOwner), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((LeerFichaClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 24u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("serialized_fichas", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((LeerFichaClientRpc)holder).SerializedFichas), new global::Typedef.Core.Tags.FieldType("zip_open_jobs", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((LeerFichaClientRpc)holder).ZipOpenJobs), new global::Typedef.Core.Tags.FieldType("lan_ip", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((LeerFichaClientRpc)holder).LanIp), new global::Typedef.Core.Tags.FieldType("is_owner", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((LeerFichaClientRpc)holder).IsOwner), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((LeerFichaClientRpc)holder).WindowPid) },
         create: values => new LeerFichaClientRpc((byte[])values[0]!, (byte[])values[1]!, (string)values[2]!, (bool)values[3]!, (int)values[4]!));
 
     public LeerFichaClientRpc(byte[] serializedFichas, byte[] zipOpenJobs, string lanIp, bool isOwner, int windowPid)
@@ -12426,7 +12426,7 @@ public sealed class LeerFichaClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.IsOwner ? 1 : 0)));
         writer.WriteBytes(this.SerializedFichas);
@@ -12435,7 +12435,7 @@ public sealed class LeerFichaClientRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static LeerFichaClientRpc Read(global::Duplex.DuplexReader reader)
+    public static LeerFichaClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         byte[] fieldSerializedFichas = reader.ReadBytes();
@@ -12461,8 +12461,8 @@ public sealed class ConfigLanClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 25u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_net", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((ConfigLanClientRpc)holder).ZipNet), new global::Duplex.FieldType("root_passwd", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ConfigLanClientRpc)holder).RootPasswd), new global::Duplex.FieldType("notification", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ConfigLanClientRpc)holder).Notification), new global::Duplex.FieldType("total_next_payment", typeof(float), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Single") }, holder => ((ConfigLanClientRpc)holder).TotalNextPayment), new global::Duplex.FieldType("money_bank", typeof(float), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Single") }, holder => ((ConfigLanClientRpc)holder).MoneyBank), new global::Duplex.FieldType("serial_date", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ConfigLanClientRpc)holder).SerialDate), new global::Duplex.FieldType("is_admin_avail", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((ConfigLanClientRpc)holder).IsAdminAvail), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((ConfigLanClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 25u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_net", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((ConfigLanClientRpc)holder).ZipNet), new global::Typedef.Core.Tags.FieldType("root_passwd", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ConfigLanClientRpc)holder).RootPasswd), new global::Typedef.Core.Tags.FieldType("notification", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ConfigLanClientRpc)holder).Notification), new global::Typedef.Core.Tags.FieldType("total_next_payment", typeof(float), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Single") }, holder => ((ConfigLanClientRpc)holder).TotalNextPayment), new global::Typedef.Core.Tags.FieldType("money_bank", typeof(float), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Single") }, holder => ((ConfigLanClientRpc)holder).MoneyBank), new global::Typedef.Core.Tags.FieldType("serial_date", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ConfigLanClientRpc)holder).SerialDate), new global::Typedef.Core.Tags.FieldType("is_admin_avail", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((ConfigLanClientRpc)holder).IsAdminAvail), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((ConfigLanClientRpc)holder).WindowPid) },
         create: values => new ConfigLanClientRpc((byte[])values[0]!, (string)values[1]!, (string)values[2]!, (float)values[3]!, (float)values[4]!, (string)values[5]!, (bool)values[6]!, (int)values[7]!));
 
     public ConfigLanClientRpc(byte[] zipNet, string rootPasswd, string notification, float totalNextPayment, float moneyBank, string serialDate, bool isAdminAvail, int windowPid)
@@ -12519,7 +12519,7 @@ public sealed class ConfigLanClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.IsAdminAvail ? 1 : 0)));
         writer.WriteBytes(this.ZipNet);
@@ -12531,7 +12531,7 @@ public sealed class ConfigLanClientRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static ConfigLanClientRpc Read(global::Duplex.DuplexReader reader)
+    public static ConfigLanClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         byte[] fieldZipNet = reader.ReadBytes();
@@ -12560,8 +12560,8 @@ public sealed class SendMsgClientsClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 26u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_message", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((SendMsgClientsClientRpc)holder).ZipMessage) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 26u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_message", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((SendMsgClientsClientRpc)holder).ZipMessage) },
         create: values => new SendMsgClientsClientRpc((byte[])values[0]!));
 
     public SendMsgClientsClientRpc(byte[] zipMessage)
@@ -12576,12 +12576,12 @@ public sealed class SendMsgClientsClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipMessage);
     }
 
-    public static SendMsgClientsClientRpc Read(global::Duplex.DuplexReader reader)
+    public static SendMsgClientsClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipMessage = reader.ReadBytes();
         return new SendMsgClientsClientRpc(fieldZipMessage);
@@ -12602,8 +12602,8 @@ public sealed class GuildInfoClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 27u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_guild", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((GuildInfoClientRpc)holder).ZipGuild), new global::Duplex.FieldType("salida", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((GuildInfoClientRpc)holder).Salida) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 27u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_guild", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((GuildInfoClientRpc)holder).ZipGuild), new global::Typedef.Core.Tags.FieldType("salida", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((GuildInfoClientRpc)holder).Salida) },
         create: values => new GuildInfoClientRpc((byte[])values[0]!, (string)values[1]!));
 
     public GuildInfoClientRpc(byte[] zipGuild, string salida)
@@ -12624,13 +12624,13 @@ public sealed class GuildInfoClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipGuild);
         writer.WriteString(this.Salida);
     }
 
-    public static GuildInfoClientRpc Read(global::Duplex.DuplexReader reader)
+    public static GuildInfoClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipGuild = reader.ReadBytes();
         string fieldSalida = reader.ReadString();
@@ -12652,8 +12652,8 @@ public sealed class ResumeTransactionClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 28u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("message", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ResumeTransactionClientRpc)holder).Message), new global::Duplex.FieldType("zip_cuenta", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((ResumeTransactionClientRpc)holder).ZipCuenta), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((ResumeTransactionClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 28u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("message", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ResumeTransactionClientRpc)holder).Message), new global::Typedef.Core.Tags.FieldType("zip_cuenta", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((ResumeTransactionClientRpc)holder).ZipCuenta), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((ResumeTransactionClientRpc)holder).WindowPid) },
         create: values => new ResumeTransactionClientRpc((string)values[0]!, (byte[])values[1]!, (int)values[2]!));
 
     public ResumeTransactionClientRpc(string message, byte[] zipCuenta, int windowPid)
@@ -12680,14 +12680,14 @@ public sealed class ResumeTransactionClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Message);
         writer.WriteBytes(this.ZipCuenta);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static ResumeTransactionClientRpc Read(global::Duplex.DuplexReader reader)
+    public static ResumeTransactionClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldMessage = reader.ReadString();
         byte[] fieldZipCuenta = reader.ReadBytes();
@@ -12710,8 +12710,8 @@ public sealed class ErrorTransactionClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 29u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("message", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ErrorTransactionClientRpc)holder).Message), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((ErrorTransactionClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 29u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("message", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ErrorTransactionClientRpc)holder).Message), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((ErrorTransactionClientRpc)holder).WindowPid) },
         create: values => new ErrorTransactionClientRpc((string)values[0]!, (int)values[1]!));
 
     public ErrorTransactionClientRpc(string message, int windowPid)
@@ -12732,13 +12732,13 @@ public sealed class ErrorTransactionClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Message);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static ErrorTransactionClientRpc Read(global::Duplex.DuplexReader reader)
+    public static ErrorTransactionClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldMessage = reader.ReadString();
         int fieldWindowPid = reader.ReadI32();
@@ -12760,8 +12760,8 @@ public sealed class ScanLanClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 30u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_net", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((ScanLanClientRpc)holder).ZipNet), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((ScanLanClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 30u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_net", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((ScanLanClientRpc)holder).ZipNet), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((ScanLanClientRpc)holder).WindowPid) },
         create: values => new ScanLanClientRpc((byte[])values[0]!, (int)values[1]!));
 
     public ScanLanClientRpc(byte[] zipNet, int windowPid)
@@ -12782,13 +12782,13 @@ public sealed class ScanLanClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipNet);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static ScanLanClientRpc Read(global::Duplex.DuplexReader reader)
+    public static ScanLanClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipNet = reader.ReadBytes();
         int fieldWindowPid = reader.ReadI32();
@@ -12810,8 +12810,8 @@ public sealed class SendPDFClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 31u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_pdf", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((SendPDFClientRpc)holder).ZipPdf), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((SendPDFClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 31u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_pdf", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((SendPDFClientRpc)holder).ZipPdf), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((SendPDFClientRpc)holder).WindowPid) },
         create: values => new SendPDFClientRpc((byte[])values[0]!, (int)values[1]!));
 
     public SendPDFClientRpc(byte[] zipPdf, int windowPid)
@@ -12832,13 +12832,13 @@ public sealed class SendPDFClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipPdf);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static SendPDFClientRpc Read(global::Duplex.DuplexReader reader)
+    public static SendPDFClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipPdf = reader.ReadBytes();
         int fieldWindowPid = reader.ReadI32();
@@ -12860,8 +12860,8 @@ public sealed class SendImageClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 32u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("img_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((SendImageClientRpc)holder).ImgId), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((SendImageClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 32u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("img_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((SendImageClientRpc)holder).ImgId), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((SendImageClientRpc)holder).WindowPid) },
         create: values => new SendImageClientRpc((string)values[0]!, (int)values[1]!));
 
     public SendImageClientRpc(string imgId, int windowPid)
@@ -12882,13 +12882,13 @@ public sealed class SendImageClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.ImgId);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static SendImageClientRpc Read(global::Duplex.DuplexReader reader)
+    public static SendImageClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldImgId = reader.ReadString();
         int fieldWindowPid = reader.ReadI32();
@@ -12910,8 +12910,8 @@ public sealed class ScanIPClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 33u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("ip_address", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ScanIPClientRpc)holder).IpAddress), new global::Duplex.FieldType("position", typeof(Vector2), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "UnityEngine.Vector2") }, holder => ((ScanIPClientRpc)holder).Position), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((ScanIPClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 33u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("ip_address", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ScanIPClientRpc)holder).IpAddress), new global::Typedef.Core.Tags.FieldType("position", typeof(Vector2), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "UnityEngine.Vector2") }, holder => ((ScanIPClientRpc)holder).Position), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((ScanIPClientRpc)holder).WindowPid) },
         create: values => new ScanIPClientRpc((string)values[0]!, (Vector2)values[1]!, (int)values[2]!));
 
     public ScanIPClientRpc(string ipAddress, Vector2 position, int windowPid)
@@ -12938,14 +12938,14 @@ public sealed class ScanIPClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.IpAddress);
         this.Position.Write(writer);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static ScanIPClientRpc Read(global::Duplex.DuplexReader reader)
+    public static ScanIPClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldIpAddress = reader.ReadString();
         Vector2 fieldPosition = Vector2.Read(reader);
@@ -12968,8 +12968,8 @@ public sealed class VisualRoutersCercClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 34u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_helper_routers", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((VisualRoutersCercClientRpc)holder).ZipHelperRouters) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 34u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_helper_routers", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((VisualRoutersCercClientRpc)holder).ZipHelperRouters) },
         create: values => new VisualRoutersCercClientRpc((byte[])values[0]!));
 
     public VisualRoutersCercClientRpc(byte[] zipHelperRouters)
@@ -12984,12 +12984,12 @@ public sealed class VisualRoutersCercClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipHelperRouters);
     }
 
-    public static VisualRoutersCercClientRpc Read(global::Duplex.DuplexReader reader)
+    public static VisualRoutersCercClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipHelperRouters = reader.ReadBytes();
         return new VisualRoutersCercClientRpc(fieldZipHelperRouters);
@@ -13010,8 +13010,8 @@ public sealed class MapComputerAddClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 35u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("message", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((MapComputerAddClientRpc)holder).Message), new global::Duplex.FieldType("zip_accounts", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((MapComputerAddClientRpc)holder).ZipAccounts), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((MapComputerAddClientRpc)holder).WindowPid), new global::Duplex.FieldType("remote_net_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((MapComputerAddClientRpc)holder).RemoteNetId), new global::Duplex.FieldType("active_user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((MapComputerAddClientRpc)holder).ActiveUser) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 35u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("message", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((MapComputerAddClientRpc)holder).Message), new global::Typedef.Core.Tags.FieldType("zip_accounts", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((MapComputerAddClientRpc)holder).ZipAccounts), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((MapComputerAddClientRpc)holder).WindowPid), new global::Typedef.Core.Tags.FieldType("remote_net_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((MapComputerAddClientRpc)holder).RemoteNetId), new global::Typedef.Core.Tags.FieldType("active_user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((MapComputerAddClientRpc)holder).ActiveUser) },
         create: values => new MapComputerAddClientRpc((string)values[0]!, (byte[])values[1]!, (int)values[2]!, (string)values[3]!, (string)values[4]!));
 
     public MapComputerAddClientRpc(string message, byte[] zipAccounts, int windowPid, string remoteNetId, string activeUser)
@@ -13050,7 +13050,7 @@ public sealed class MapComputerAddClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Message);
         writer.WriteBytes(this.ZipAccounts);
@@ -13059,7 +13059,7 @@ public sealed class MapComputerAddClientRpc : global::Duplex.Message
         writer.WriteString(this.ActiveUser);
     }
 
-    public static MapComputerAddClientRpc Read(global::Duplex.DuplexReader reader)
+    public static MapComputerAddClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldMessage = reader.ReadString();
         byte[] fieldZipAccounts = reader.ReadBytes();
@@ -13084,8 +13084,8 @@ public sealed class HardwareReadyClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 36u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("is_player_computer", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((HardwareReadyClientRpc)holder).IsPlayerComputer), new global::Duplex.FieldType("zip_hardware", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((HardwareReadyClientRpc)holder).ZipHardware), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((HardwareReadyClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 36u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("is_player_computer", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((HardwareReadyClientRpc)holder).IsPlayerComputer), new global::Typedef.Core.Tags.FieldType("zip_hardware", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((HardwareReadyClientRpc)holder).ZipHardware), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((HardwareReadyClientRpc)holder).WindowPid) },
         create: values => new HardwareReadyClientRpc((bool)values[0]!, (byte[])values[1]!, (int)values[2]!));
 
     public HardwareReadyClientRpc(bool isPlayerComputer, byte[] zipHardware, int windowPid)
@@ -13112,14 +13112,14 @@ public sealed class HardwareReadyClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.IsPlayerComputer ? 1 : 0)));
         writer.WriteBytes(this.ZipHardware);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static HardwareReadyClientRpc Read(global::Duplex.DuplexReader reader)
+    public static HardwareReadyClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         bool fieldIsPlayerComputer = (flags0 & 1) != 0;
@@ -13143,8 +13143,8 @@ public sealed class CheckStoreHardwareClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 37u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_storage", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((CheckStoreHardwareClientRpc)holder).ZipStorage), new global::Duplex.FieldType("zip_hardware", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((CheckStoreHardwareClientRpc)holder).ZipHardware), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((CheckStoreHardwareClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 37u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_storage", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((CheckStoreHardwareClientRpc)holder).ZipStorage), new global::Typedef.Core.Tags.FieldType("zip_hardware", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((CheckStoreHardwareClientRpc)holder).ZipHardware), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((CheckStoreHardwareClientRpc)holder).WindowPid) },
         create: values => new CheckStoreHardwareClientRpc((byte[])values[0]!, (byte[])values[1]!, (int)values[2]!));
 
     public CheckStoreHardwareClientRpc(byte[] zipStorage, byte[] zipHardware, int windowPid)
@@ -13171,14 +13171,14 @@ public sealed class CheckStoreHardwareClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipStorage);
         writer.WriteBytes(this.ZipHardware);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static CheckStoreHardwareClientRpc Read(global::Duplex.DuplexReader reader)
+    public static CheckStoreHardwareClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipStorage = reader.ReadBytes();
         byte[] fieldZipHardware = reader.ReadBytes();
@@ -13201,8 +13201,8 @@ public sealed class ShowNotificationClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 38u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("message", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ShowNotificationClientRpc)holder).Message), new global::Duplex.FieldType("notif_type", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((ShowNotificationClientRpc)holder).NotifType), new global::Duplex.FieldType("launch_program", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((ShowNotificationClientRpc)holder).LaunchProgram), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((ShowNotificationClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 38u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("message", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ShowNotificationClientRpc)holder).Message), new global::Typedef.Core.Tags.FieldType("notif_type", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((ShowNotificationClientRpc)holder).NotifType), new global::Typedef.Core.Tags.FieldType("launch_program", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((ShowNotificationClientRpc)holder).LaunchProgram), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((ShowNotificationClientRpc)holder).WindowPid) },
         create: values => new ShowNotificationClientRpc((string)values[0]!, (int)values[1]!, (bool)values[2]!, (int)values[3]!));
 
     public ShowNotificationClientRpc(string message, int notifType, bool launchProgram, int windowPid)
@@ -13235,7 +13235,7 @@ public sealed class ShowNotificationClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.LaunchProgram ? 1 : 0)));
         writer.WriteString(this.Message);
@@ -13243,7 +13243,7 @@ public sealed class ShowNotificationClientRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static ShowNotificationClientRpc Read(global::Duplex.DuplexReader reader)
+    public static ShowNotificationClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         string fieldMessage = reader.ReadString();
@@ -13268,8 +13268,8 @@ public sealed class SendExploitsShopClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 39u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_exploits", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((SendExploitsShopClientRpc)holder).ZipExploits), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((SendExploitsShopClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 39u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_exploits", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((SendExploitsShopClientRpc)holder).ZipExploits), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((SendExploitsShopClientRpc)holder).WindowPid) },
         create: values => new SendExploitsShopClientRpc((byte[])values[0]!, (int)values[1]!));
 
     public SendExploitsShopClientRpc(byte[] zipExploits, int windowPid)
@@ -13290,13 +13290,13 @@ public sealed class SendExploitsShopClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipExploits);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static SendExploitsShopClientRpc Read(global::Duplex.DuplexReader reader)
+    public static SendExploitsShopClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipExploits = reader.ReadBytes();
         int fieldWindowPid = reader.ReadI32();
@@ -13318,8 +13318,8 @@ public sealed class CustomMessageClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 40u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("message", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CustomMessageClientRpc)holder).Message), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((CustomMessageClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 40u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("message", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CustomMessageClientRpc)holder).Message), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((CustomMessageClientRpc)holder).WindowPid) },
         create: values => new CustomMessageClientRpc((string)values[0]!, (int)values[1]!));
 
     public CustomMessageClientRpc(string message, int windowPid)
@@ -13340,13 +13340,13 @@ public sealed class CustomMessageClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Message);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static CustomMessageClientRpc Read(global::Duplex.DuplexReader reader)
+    public static CustomMessageClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldMessage = reader.ReadString();
         int fieldWindowPid = reader.ReadI32();
@@ -13368,8 +13368,8 @@ public sealed class EndDownloadClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 41u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_hard_disk", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((EndDownloadClientRpc)holder).ZipHardDisk), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((EndDownloadClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 41u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_hard_disk", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((EndDownloadClientRpc)holder).ZipHardDisk), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((EndDownloadClientRpc)holder).WindowPid) },
         create: values => new EndDownloadClientRpc((byte[])values[0]!, (int)values[1]!));
 
     public EndDownloadClientRpc(byte[] zipHardDisk, int windowPid)
@@ -13390,13 +13390,13 @@ public sealed class EndDownloadClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipHardDisk);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static EndDownloadClientRpc Read(global::Duplex.DuplexReader reader)
+    public static EndDownloadClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipHardDisk = reader.ReadBytes();
         int fieldWindowPid = reader.ReadI32();
@@ -13418,8 +13418,8 @@ public sealed class SendRouterFirewallClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 42u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_firewall", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((SendRouterFirewallClientRpc)holder).ZipFirewall), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((SendRouterFirewallClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 42u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_firewall", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((SendRouterFirewallClientRpc)holder).ZipFirewall), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((SendRouterFirewallClientRpc)holder).WindowPid) },
         create: values => new SendRouterFirewallClientRpc((byte[])values[0]!, (int)values[1]!));
 
     public SendRouterFirewallClientRpc(byte[] zipFirewall, int windowPid)
@@ -13440,13 +13440,13 @@ public sealed class SendRouterFirewallClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipFirewall);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static SendRouterFirewallClientRpc Read(global::Duplex.DuplexReader reader)
+    public static SendRouterFirewallClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipFirewall = reader.ReadBytes();
         int fieldWindowPid = reader.ReadI32();
@@ -13468,8 +13468,8 @@ public sealed class BuyHardwareClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 43u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("item_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((BuyHardwareClientRpc)holder).ItemId), new global::Duplex.FieldType("comp_saved_hardware", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((BuyHardwareClientRpc)holder).CompSavedHardware), new global::Duplex.FieldType("is_player_computer", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((BuyHardwareClientRpc)holder).IsPlayerComputer), new global::Duplex.FieldType("remote_net_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((BuyHardwareClientRpc)holder).RemoteNetId), new global::Duplex.FieldType("id_message", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((BuyHardwareClientRpc)holder).IdMessage) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 43u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("item_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((BuyHardwareClientRpc)holder).ItemId), new global::Typedef.Core.Tags.FieldType("comp_saved_hardware", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((BuyHardwareClientRpc)holder).CompSavedHardware), new global::Typedef.Core.Tags.FieldType("is_player_computer", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((BuyHardwareClientRpc)holder).IsPlayerComputer), new global::Typedef.Core.Tags.FieldType("remote_net_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((BuyHardwareClientRpc)holder).RemoteNetId), new global::Typedef.Core.Tags.FieldType("id_message", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((BuyHardwareClientRpc)holder).IdMessage) },
         create: values => new BuyHardwareClientRpc((string)values[0]!, (byte[])values[1]!, (bool)values[2]!, (string)values[3]!, (string)values[4]!));
 
     public BuyHardwareClientRpc(string itemId, byte[] compSavedHardware, bool isPlayerComputer, string remoteNetId, string idMessage)
@@ -13508,7 +13508,7 @@ public sealed class BuyHardwareClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.IsPlayerComputer ? 1 : 0)));
         writer.WriteString(this.ItemId);
@@ -13517,7 +13517,7 @@ public sealed class BuyHardwareClientRpc : global::Duplex.Message
         writer.WriteString(this.IdMessage);
     }
 
-    public static BuyHardwareClientRpc Read(global::Duplex.DuplexReader reader)
+    public static BuyHardwareClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         string fieldItemId = reader.ReadString();
@@ -13543,8 +13543,8 @@ public sealed class SendLocalWebClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 44u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("serial_content", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((SendLocalWebClientRpc)holder).SerialContent), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((SendLocalWebClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 44u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("serial_content", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((SendLocalWebClientRpc)holder).SerialContent), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((SendLocalWebClientRpc)holder).WindowPid) },
         create: values => new SendLocalWebClientRpc((byte[])values[0]!, (int)values[1]!));
 
     public SendLocalWebClientRpc(byte[] serialContent, int windowPid)
@@ -13565,13 +13565,13 @@ public sealed class SendLocalWebClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.SerialContent);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static SendLocalWebClientRpc Read(global::Duplex.DuplexReader reader)
+    public static SendLocalWebClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldSerialContent = reader.ReadBytes();
         int fieldWindowPid = reader.ReadI32();
@@ -13593,8 +13593,8 @@ public sealed class PlayerLoginBankClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 45u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("contenido_cuenta", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((PlayerLoginBankClientRpc)holder).ContenidoCuenta), new global::Duplex.FieldType("zip_payments", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((PlayerLoginBankClientRpc)holder).ZipPayments), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((PlayerLoginBankClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 45u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("contenido_cuenta", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((PlayerLoginBankClientRpc)holder).ContenidoCuenta), new global::Typedef.Core.Tags.FieldType("zip_payments", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((PlayerLoginBankClientRpc)holder).ZipPayments), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((PlayerLoginBankClientRpc)holder).WindowPid) },
         create: values => new PlayerLoginBankClientRpc((byte[])values[0]!, (byte[])values[1]!, (int)values[2]!));
 
     public PlayerLoginBankClientRpc(byte[] contenidoCuenta, byte[] zipPayments, int windowPid)
@@ -13621,14 +13621,14 @@ public sealed class PlayerLoginBankClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ContenidoCuenta);
         writer.WriteBytes(this.ZipPayments);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static PlayerLoginBankClientRpc Read(global::Duplex.DuplexReader reader)
+    public static PlayerLoginBankClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldContenidoCuenta = reader.ReadBytes();
         byte[] fieldZipPayments = reader.ReadBytes();
@@ -13651,8 +13651,8 @@ public sealed class ResumeRegMailClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 46u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("message", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ResumeRegMailClientRpc)holder).Message), new global::Duplex.FieldType("email_address", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ResumeRegMailClientRpc)holder).EmailAddress), new global::Duplex.FieldType("password", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ResumeRegMailClientRpc)holder).Password), new global::Duplex.FieldType("pass_encrypt", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ResumeRegMailClientRpc)holder).PassEncrypt), new global::Duplex.FieldType("register_ok", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((ResumeRegMailClientRpc)holder).RegisterOk), new global::Duplex.FieldType("server_net_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ResumeRegMailClientRpc)holder).ServerNetId), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((ResumeRegMailClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 46u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("message", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ResumeRegMailClientRpc)holder).Message), new global::Typedef.Core.Tags.FieldType("email_address", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ResumeRegMailClientRpc)holder).EmailAddress), new global::Typedef.Core.Tags.FieldType("password", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ResumeRegMailClientRpc)holder).Password), new global::Typedef.Core.Tags.FieldType("pass_encrypt", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ResumeRegMailClientRpc)holder).PassEncrypt), new global::Typedef.Core.Tags.FieldType("register_ok", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((ResumeRegMailClientRpc)holder).RegisterOk), new global::Typedef.Core.Tags.FieldType("server_net_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ResumeRegMailClientRpc)holder).ServerNetId), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((ResumeRegMailClientRpc)holder).WindowPid) },
         create: values => new ResumeRegMailClientRpc((string)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!, (bool)values[4]!, (string)values[5]!, (int)values[6]!));
 
     public ResumeRegMailClientRpc(string message, string emailAddress, string password, string passEncrypt, bool registerOk, string serverNetId, int windowPid)
@@ -13703,7 +13703,7 @@ public sealed class ResumeRegMailClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.RegisterOk ? 1 : 0)));
         writer.WriteString(this.Message);
@@ -13714,7 +13714,7 @@ public sealed class ResumeRegMailClientRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static ResumeRegMailClientRpc Read(global::Duplex.DuplexReader reader)
+    public static ResumeRegMailClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         string fieldMessage = reader.ReadString();
@@ -13742,8 +13742,8 @@ public sealed class ResumeRegistroClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 47u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("message", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ResumeRegistroClientRpc)holder).Message), new global::Duplex.FieldType("num_cuenta", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ResumeRegistroClientRpc)holder).NumCuenta), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((ResumeRegistroClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 47u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("message", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ResumeRegistroClientRpc)holder).Message), new global::Typedef.Core.Tags.FieldType("num_cuenta", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ResumeRegistroClientRpc)holder).NumCuenta), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((ResumeRegistroClientRpc)holder).WindowPid) },
         create: values => new ResumeRegistroClientRpc((string)values[0]!, (string)values[1]!, (int)values[2]!));
 
     public ResumeRegistroClientRpc(string message, string numCuenta, int windowPid)
@@ -13770,14 +13770,14 @@ public sealed class ResumeRegistroClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Message);
         writer.WriteString(this.NumCuenta);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static ResumeRegistroClientRpc Read(global::Duplex.DuplexReader reader)
+    public static ResumeRegistroClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldMessage = reader.ReadString();
         string fieldNumCuenta = reader.ReadString();
@@ -13800,8 +13800,8 @@ public sealed class ShowMessageClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 48u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("message", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ShowMessageClientRpc)holder).Message), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((ShowMessageClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 48u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("message", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ShowMessageClientRpc)holder).Message), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((ShowMessageClientRpc)holder).WindowPid) },
         create: values => new ShowMessageClientRpc((string)values[0]!, (int)values[1]!));
 
     public ShowMessageClientRpc(string message, int windowPid)
@@ -13822,13 +13822,13 @@ public sealed class ShowMessageClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Message);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static ShowMessageClientRpc Read(global::Duplex.DuplexReader reader)
+    public static ShowMessageClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldMessage = reader.ReadString();
         int fieldWindowPid = reader.ReadI32();
@@ -13850,8 +13850,8 @@ public sealed class SendMissionsInfoClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 49u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_mission_content", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((SendMissionsInfoClientRpc)holder).ZipMissionContent), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((SendMissionsInfoClientRpc)holder).WindowPid), new global::Duplex.FieldType("all_missions", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((SendMissionsInfoClientRpc)holder).AllMissions), new global::Duplex.FieldType("serial_cool_down", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((SendMissionsInfoClientRpc)holder).SerialCoolDown) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 49u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_mission_content", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((SendMissionsInfoClientRpc)holder).ZipMissionContent), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((SendMissionsInfoClientRpc)holder).WindowPid), new global::Typedef.Core.Tags.FieldType("all_missions", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((SendMissionsInfoClientRpc)holder).AllMissions), new global::Typedef.Core.Tags.FieldType("serial_cool_down", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((SendMissionsInfoClientRpc)holder).SerialCoolDown) },
         create: values => new SendMissionsInfoClientRpc((byte[])values[0]!, (int)values[1]!, (bool)values[2]!, (string)values[3]!));
 
     public SendMissionsInfoClientRpc(byte[] zipMissionContent, int windowPid, bool allMissions, string serialCoolDown)
@@ -13884,7 +13884,7 @@ public sealed class SendMissionsInfoClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.AllMissions ? 1 : 0)));
         writer.WriteBytes(this.ZipMissionContent);
@@ -13892,7 +13892,7 @@ public sealed class SendMissionsInfoClientRpc : global::Duplex.Message
         writer.WriteString(this.SerialCoolDown);
     }
 
-    public static SendMissionsInfoClientRpc Read(global::Duplex.DuplexReader reader)
+    public static SendMissionsInfoClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         byte[] fieldZipMissionContent = reader.ReadBytes();
@@ -13917,8 +13917,8 @@ public sealed class AdminMonitorClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 50u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_list_monitor", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((AdminMonitorClientRpc)holder).ZipListMonitor), new global::Duplex.FieldType("monitor_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((AdminMonitorClientRpc)holder).MonitorPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 50u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_list_monitor", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((AdminMonitorClientRpc)holder).ZipListMonitor), new global::Typedef.Core.Tags.FieldType("monitor_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((AdminMonitorClientRpc)holder).MonitorPid) },
         create: values => new AdminMonitorClientRpc((byte[])values[0]!, (int)values[1]!));
 
     public AdminMonitorClientRpc(byte[] zipListMonitor, int monitorPid)
@@ -13939,13 +13939,13 @@ public sealed class AdminMonitorClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipListMonitor);
         writer.WriteI32(this.MonitorPid);
     }
 
-    public static AdminMonitorClientRpc Read(global::Duplex.DuplexReader reader)
+    public static AdminMonitorClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipListMonitor = reader.ReadBytes();
         int fieldMonitorPid = reader.ReadI32();
@@ -13967,8 +13967,8 @@ public sealed class OpenPanelToolsClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 51u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_usr_bin", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((OpenPanelToolsClientRpc)holder).ZipUsrBin) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 51u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_usr_bin", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((OpenPanelToolsClientRpc)holder).ZipUsrBin) },
         create: values => new OpenPanelToolsClientRpc((byte[])values[0]!));
 
     public OpenPanelToolsClientRpc(byte[] zipUsrBin)
@@ -13983,12 +13983,12 @@ public sealed class OpenPanelToolsClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipUsrBin);
     }
 
-    public static OpenPanelToolsClientRpc Read(global::Duplex.DuplexReader reader)
+    public static OpenPanelToolsClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipUsrBin = reader.ReadBytes();
         return new OpenPanelToolsClientRpc(fieldZipUsrBin);
@@ -14009,8 +14009,8 @@ public sealed class FilesShopClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 52u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_files", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((FilesShopClientRpc)holder).ZipFiles), new global::Duplex.FieldType("zip_hdds", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((FilesShopClientRpc)holder).ZipHdds), new global::Duplex.FieldType("zip_cpus", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((FilesShopClientRpc)holder).ZipCpus), new global::Duplex.FieldType("zip_rams", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((FilesShopClientRpc)holder).ZipRams), new global::Duplex.FieldType("zip_mother_board", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((FilesShopClientRpc)holder).ZipMotherBoard), new global::Duplex.FieldType("zip_psus", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((FilesShopClientRpc)holder).ZipPsus), new global::Duplex.FieldType("zip_net_devices", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((FilesShopClientRpc)holder).ZipNetDevices), new global::Duplex.FieldType("zip_gpus", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((FilesShopClientRpc)holder).ZipGpus), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((FilesShopClientRpc)holder).WindowPid), new global::Duplex.FieldType("hardware_discount_percent", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((FilesShopClientRpc)holder).HardwareDiscountPercent) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 52u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_files", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((FilesShopClientRpc)holder).ZipFiles), new global::Typedef.Core.Tags.FieldType("zip_hdds", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((FilesShopClientRpc)holder).ZipHdds), new global::Typedef.Core.Tags.FieldType("zip_cpus", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((FilesShopClientRpc)holder).ZipCpus), new global::Typedef.Core.Tags.FieldType("zip_rams", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((FilesShopClientRpc)holder).ZipRams), new global::Typedef.Core.Tags.FieldType("zip_mother_board", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((FilesShopClientRpc)holder).ZipMotherBoard), new global::Typedef.Core.Tags.FieldType("zip_psus", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((FilesShopClientRpc)holder).ZipPsus), new global::Typedef.Core.Tags.FieldType("zip_net_devices", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((FilesShopClientRpc)holder).ZipNetDevices), new global::Typedef.Core.Tags.FieldType("zip_gpus", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((FilesShopClientRpc)holder).ZipGpus), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((FilesShopClientRpc)holder).WindowPid), new global::Typedef.Core.Tags.FieldType("hardware_discount_percent", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((FilesShopClientRpc)holder).HardwareDiscountPercent) },
         create: values => new FilesShopClientRpc((byte[])values[0]!, (byte[])values[1]!, (byte[])values[2]!, (byte[])values[3]!, (byte[])values[4]!, (byte[])values[5]!, (byte[])values[6]!, (byte[])values[7]!, (int)values[8]!, (int)values[9]!));
 
     public FilesShopClientRpc(byte[] zipFiles, byte[] zipHdds, byte[] zipCpus, byte[] zipRams, byte[] zipMotherBoard, byte[] zipPsus, byte[] zipNetDevices, byte[] zipGpus, int windowPid, int hardwareDiscountPercent)
@@ -14079,7 +14079,7 @@ public sealed class FilesShopClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipFiles);
         writer.WriteBytes(this.ZipHdds);
@@ -14093,7 +14093,7 @@ public sealed class FilesShopClientRpc : global::Duplex.Message
         writer.WriteI32(this.HardwareDiscountPercent);
     }
 
-    public static FilesShopClientRpc Read(global::Duplex.DuplexReader reader)
+    public static FilesShopClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipFiles = reader.ReadBytes();
         byte[] fieldZipHdds = reader.ReadBytes();
@@ -14123,8 +14123,8 @@ public sealed class SendRouterConfigClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 53u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("puertos_serial", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((SendRouterConfigClientRpc)holder).PuertosSerial), new global::Duplex.FieldType("zip_firewall", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((SendRouterConfigClientRpc)holder).ZipFirewall), new global::Duplex.FieldType("is_switch", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((SendRouterConfigClientRpc)holder).IsSwitch), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((SendRouterConfigClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 53u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("puertos_serial", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((SendRouterConfigClientRpc)holder).PuertosSerial), new global::Typedef.Core.Tags.FieldType("zip_firewall", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((SendRouterConfigClientRpc)holder).ZipFirewall), new global::Typedef.Core.Tags.FieldType("is_switch", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((SendRouterConfigClientRpc)holder).IsSwitch), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((SendRouterConfigClientRpc)holder).WindowPid) },
         create: values => new SendRouterConfigClientRpc((byte[])values[0]!, (byte[])values[1]!, (bool)values[2]!, (int)values[3]!));
 
     public SendRouterConfigClientRpc(byte[] puertosSerial, byte[] zipFirewall, bool isSwitch, int windowPid)
@@ -14157,7 +14157,7 @@ public sealed class SendRouterConfigClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.IsSwitch ? 1 : 0)));
         writer.WriteBytes(this.PuertosSerial);
@@ -14165,7 +14165,7 @@ public sealed class SendRouterConfigClientRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static SendRouterConfigClientRpc Read(global::Duplex.DuplexReader reader)
+    public static SendRouterConfigClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         byte[] fieldPuertosSerial = reader.ReadBytes();
@@ -14190,8 +14190,8 @@ public sealed class AcessWebClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 54u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_web", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((AcessWebClientRpc)holder).ZipWeb), new global::Duplex.FieldType("zip_helper_web_computer", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((AcessWebClientRpc)holder).ZipHelperWebComputer), new global::Duplex.FieldType("rumor_available", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((AcessWebClientRpc)holder).RumorAvailable), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((AcessWebClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 54u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_web", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((AcessWebClientRpc)holder).ZipWeb), new global::Typedef.Core.Tags.FieldType("zip_helper_web_computer", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((AcessWebClientRpc)holder).ZipHelperWebComputer), new global::Typedef.Core.Tags.FieldType("rumor_available", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((AcessWebClientRpc)holder).RumorAvailable), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((AcessWebClientRpc)holder).WindowPid) },
         create: values => new AcessWebClientRpc((byte[])values[0]!, (byte[])values[1]!, (bool)values[2]!, (int)values[3]!));
 
     public AcessWebClientRpc(byte[] zipWeb, byte[] zipHelperWebComputer, bool rumorAvailable, int windowPid)
@@ -14224,7 +14224,7 @@ public sealed class AcessWebClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.RumorAvailable ? 1 : 0)));
         writer.WriteBytes(this.ZipWeb);
@@ -14232,7 +14232,7 @@ public sealed class AcessWebClientRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static AcessWebClientRpc Read(global::Duplex.DuplexReader reader)
+    public static AcessWebClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         byte[] fieldZipWeb = reader.ReadBytes();
@@ -14257,8 +14257,8 @@ public sealed class AccessCctvClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 55u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_helper_cctv", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((AccessCctvClientRpc)holder).ZipHelperCctv), new global::Duplex.FieldType("zip_npc_anim", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((AccessCctvClientRpc)holder).ZipNpcAnim), new global::Duplex.FieldType("zip_helper_accident", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((AccessCctvClientRpc)holder).ZipHelperAccident), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((AccessCctvClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 55u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_helper_cctv", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((AccessCctvClientRpc)holder).ZipHelperCctv), new global::Typedef.Core.Tags.FieldType("zip_npc_anim", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((AccessCctvClientRpc)holder).ZipNpcAnim), new global::Typedef.Core.Tags.FieldType("zip_helper_accident", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((AccessCctvClientRpc)holder).ZipHelperAccident), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((AccessCctvClientRpc)holder).WindowPid) },
         create: values => new AccessCctvClientRpc((byte[])values[0]!, (byte[])values[1]!, (byte[])values[2]!, (int)values[3]!));
 
     public AccessCctvClientRpc(byte[] zipHelperCctv, byte[] zipNpcAnim, byte[] zipHelperAccident, int windowPid)
@@ -14291,7 +14291,7 @@ public sealed class AccessCctvClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipHelperCctv);
         writer.WriteBytes(this.ZipNpcAnim);
@@ -14299,7 +14299,7 @@ public sealed class AccessCctvClientRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static AccessCctvClientRpc Read(global::Duplex.DuplexReader reader)
+    public static AccessCctvClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipHelperCctv = reader.ReadBytes();
         byte[] fieldZipNpcAnim = reader.ReadBytes();
@@ -14323,8 +14323,8 @@ public sealed class ShowCctvPassClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 56u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((ShowCctvPassClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 56u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((ShowCctvPassClientRpc)holder).WindowPid) },
         create: values => new ShowCctvPassClientRpc((int)values[0]!));
 
     public ShowCctvPassClientRpc(int windowPid)
@@ -14339,12 +14339,12 @@ public sealed class ShowCctvPassClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.WindowPid);
     }
 
-    public static ShowCctvPassClientRpc Read(global::Duplex.DuplexReader reader)
+    public static ShowCctvPassClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldWindowPid = reader.ReadI32();
         return new ShowCctvPassClientRpc(fieldWindowPid);
@@ -14365,8 +14365,8 @@ public sealed class ResumeSearchWebClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 57u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_ips", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((ResumeSearchWebClientRpc)holder).ZipIps), new global::Duplex.FieldType("zip_contents", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((ResumeSearchWebClientRpc)holder).ZipContents), new global::Duplex.FieldType("random_positions", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((ResumeSearchWebClientRpc)holder).RandomPositions), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((ResumeSearchWebClientRpc)holder).WindowPid), new global::Duplex.FieldType("num_page", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((ResumeSearchWebClientRpc)holder).NumPage), new global::Duplex.FieldType("next_page", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((ResumeSearchWebClientRpc)holder).NextPage) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 57u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_ips", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((ResumeSearchWebClientRpc)holder).ZipIps), new global::Typedef.Core.Tags.FieldType("zip_contents", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((ResumeSearchWebClientRpc)holder).ZipContents), new global::Typedef.Core.Tags.FieldType("random_positions", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((ResumeSearchWebClientRpc)holder).RandomPositions), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((ResumeSearchWebClientRpc)holder).WindowPid), new global::Typedef.Core.Tags.FieldType("num_page", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((ResumeSearchWebClientRpc)holder).NumPage), new global::Typedef.Core.Tags.FieldType("next_page", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((ResumeSearchWebClientRpc)holder).NextPage) },
         create: values => new ResumeSearchWebClientRpc((byte[])values[0]!, (byte[])values[1]!, (bool)values[2]!, (int)values[3]!, (int)values[4]!, (bool)values[5]!));
 
     public ResumeSearchWebClientRpc(byte[] zipIps, byte[] zipContents, bool randomPositions, int windowPid, int numPage, bool nextPage)
@@ -14411,7 +14411,7 @@ public sealed class ResumeSearchWebClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.RandomPositions ? 1 : 0) | (this.NextPage ? 2 : 0)));
         writer.WriteBytes(this.ZipIps);
@@ -14420,7 +14420,7 @@ public sealed class ResumeSearchWebClientRpc : global::Duplex.Message
         writer.WriteI32(this.NumPage);
     }
 
-    public static ResumeSearchWebClientRpc Read(global::Duplex.DuplexReader reader)
+    public static ResumeSearchWebClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(3);
         byte[] fieldZipIps = reader.ReadBytes();
@@ -14447,8 +14447,8 @@ public sealed class SuccessWindowClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 58u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("success", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((SuccessWindowClientRpc)holder).Success), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((SuccessWindowClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 58u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("success", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((SuccessWindowClientRpc)holder).Success), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((SuccessWindowClientRpc)holder).WindowPid) },
         create: values => new SuccessWindowClientRpc((bool)values[0]!, (int)values[1]!));
 
     public SuccessWindowClientRpc(bool success, int windowPid)
@@ -14469,13 +14469,13 @@ public sealed class SuccessWindowClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.Success ? 1 : 0)));
         writer.WriteI32(this.WindowPid);
     }
 
-    public static SuccessWindowClientRpc Read(global::Duplex.DuplexReader reader)
+    public static SuccessWindowClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         bool fieldSuccess = (flags0 & 1) != 0;
@@ -14498,8 +14498,8 @@ public sealed class SendTextClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 59u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_text", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((SendTextClientRpc)holder).ZipText), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((SendTextClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 59u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_text", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((SendTextClientRpc)holder).ZipText), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((SendTextClientRpc)holder).WindowPid) },
         create: values => new SendTextClientRpc((byte[])values[0]!, (int)values[1]!));
 
     public SendTextClientRpc(byte[] zipText, int windowPid)
@@ -14520,13 +14520,13 @@ public sealed class SendTextClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipText);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static SendTextClientRpc Read(global::Duplex.DuplexReader reader)
+    public static SendTextClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipText = reader.ReadBytes();
         int fieldWindowPid = reader.ReadI32();
@@ -14548,8 +14548,8 @@ public sealed class DisconnectMessageClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 60u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("message", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((DisconnectMessageClientRpc)holder).Message) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 60u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("message", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((DisconnectMessageClientRpc)holder).Message) },
         create: values => new DisconnectMessageClientRpc((string)values[0]!));
 
     public DisconnectMessageClientRpc(string message)
@@ -14564,12 +14564,12 @@ public sealed class DisconnectMessageClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Message);
     }
 
-    public static DisconnectMessageClientRpc Read(global::Duplex.DuplexReader reader)
+    public static DisconnectMessageClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldMessage = reader.ReadString();
         return new DisconnectMessageClientRpc(fieldMessage);
@@ -14590,8 +14590,8 @@ public sealed class CrearNuevoPlayerClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 61u) },
-        fields: global::System.Array.Empty<global::Duplex.FieldType>(),
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 61u) },
+        fields: global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>(),
         create: values => new CrearNuevoPlayerClientRpc());
 
     public CrearNuevoPlayerClientRpc()
@@ -14600,11 +14600,11 @@ public sealed class CrearNuevoPlayerClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
     }
 
-    public static CrearNuevoPlayerClientRpc Read(global::Duplex.DuplexReader reader)
+    public static CrearNuevoPlayerClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         return new CrearNuevoPlayerClientRpc();
     }
@@ -14624,8 +14624,8 @@ public sealed class PassiveGameOverClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 62u) },
-        fields: global::System.Array.Empty<global::Duplex.FieldType>(),
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 62u) },
+        fields: global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>(),
         create: values => new PassiveGameOverClientRpc());
 
     public PassiveGameOverClientRpc()
@@ -14634,11 +14634,11 @@ public sealed class PassiveGameOverClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
     }
 
-    public static PassiveGameOverClientRpc Read(global::Duplex.DuplexReader reader)
+    public static PassiveGameOverClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         return new PassiveGameOverClientRpc();
     }
@@ -14658,8 +14658,8 @@ public sealed class PlayerLoadClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 63u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("role", typeof(Roles), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "Util.Roles") }, holder => ((PlayerLoadClientRpc)holder).Role), new global::Duplex.FieldType("zip_desktop", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((PlayerLoadClientRpc)holder).ZipDesktop), new global::Duplex.FieldType("user_info", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((PlayerLoadClientRpc)holder).UserInfo), new global::Duplex.FieldType("config_serializer", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((PlayerLoadClientRpc)holder).ConfigSerializer), new global::Duplex.FieldType("hardware_serializer", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((PlayerLoadClientRpc)holder).HardwareSerializer), new global::Duplex.FieldType("zip_theme", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((PlayerLoadClientRpc)holder).ZipTheme), new global::Duplex.FieldType("id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((PlayerLoadClientRpc)holder).Id), new global::Duplex.FieldType("saved_nick_name", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((PlayerLoadClientRpc)holder).SavedNickName), new global::Duplex.FieldType("zip_helper_map", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((PlayerLoadClientRpc)holder).ZipHelperMap), new global::Duplex.FieldType("restored_home", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((PlayerLoadClientRpc)holder).RestoredHome), new global::Duplex.FieldType("check_inicio", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((PlayerLoadClientRpc)holder).CheckInicio), new global::Duplex.FieldType("term_safe_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((PlayerLoadClientRpc)holder).TermSafePid), new global::Duplex.FieldType("zip_clock", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((PlayerLoadClientRpc)holder).ZipClock), new global::Duplex.FieldType("zip_rental_servers", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((PlayerLoadClientRpc)holder).ZipRentalServers), new global::Duplex.FieldType("trash_has_items", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((PlayerLoadClientRpc)holder).TrashHasItems) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 63u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("role", typeof(Roles), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "Util.Roles") }, holder => ((PlayerLoadClientRpc)holder).Role), new global::Typedef.Core.Tags.FieldType("zip_desktop", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((PlayerLoadClientRpc)holder).ZipDesktop), new global::Typedef.Core.Tags.FieldType("user_info", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((PlayerLoadClientRpc)holder).UserInfo), new global::Typedef.Core.Tags.FieldType("config_serializer", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((PlayerLoadClientRpc)holder).ConfigSerializer), new global::Typedef.Core.Tags.FieldType("hardware_serializer", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((PlayerLoadClientRpc)holder).HardwareSerializer), new global::Typedef.Core.Tags.FieldType("zip_theme", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((PlayerLoadClientRpc)holder).ZipTheme), new global::Typedef.Core.Tags.FieldType("id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((PlayerLoadClientRpc)holder).Id), new global::Typedef.Core.Tags.FieldType("saved_nick_name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((PlayerLoadClientRpc)holder).SavedNickName), new global::Typedef.Core.Tags.FieldType("zip_helper_map", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((PlayerLoadClientRpc)holder).ZipHelperMap), new global::Typedef.Core.Tags.FieldType("restored_home", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((PlayerLoadClientRpc)holder).RestoredHome), new global::Typedef.Core.Tags.FieldType("check_inicio", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((PlayerLoadClientRpc)holder).CheckInicio), new global::Typedef.Core.Tags.FieldType("term_safe_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((PlayerLoadClientRpc)holder).TermSafePid), new global::Typedef.Core.Tags.FieldType("zip_clock", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((PlayerLoadClientRpc)holder).ZipClock), new global::Typedef.Core.Tags.FieldType("zip_rental_servers", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((PlayerLoadClientRpc)holder).ZipRentalServers), new global::Typedef.Core.Tags.FieldType("trash_has_items", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((PlayerLoadClientRpc)holder).TrashHasItems) },
         create: values => new PlayerLoadClientRpc((Roles)values[0]!, (byte[])values[1]!, (byte[])values[2]!, (byte[])values[3]!, (byte[])values[4]!, (byte[])values[5]!, (string)values[6]!, (string)values[7]!, (byte[])values[8]!, (bool)values[9]!, (string)values[10]!, (int)values[11]!, (byte[])values[12]!, (byte[])values[13]!, (bool)values[14]!));
 
     public PlayerLoadClientRpc(Roles role, byte[] zipDesktop, byte[] userInfo, byte[] configSerializer, byte[] hardwareSerializer, byte[] zipTheme, string id, string savedNickName, byte[] zipHelperMap, bool restoredHome, string checkInicio, int termSafePid, byte[] zipClock, byte[] zipRentalServers, bool trashHasItems)
@@ -14758,7 +14758,7 @@ public sealed class PlayerLoadClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.RestoredHome ? 1 : 0) | (this.TrashHasItems ? 2 : 0)));
         RolesCodec.Write(writer, this.Role);
@@ -14776,7 +14776,7 @@ public sealed class PlayerLoadClientRpc : global::Duplex.Message
         writer.WriteBytes(this.ZipRentalServers);
     }
 
-    public static PlayerLoadClientRpc Read(global::Duplex.DuplexReader reader)
+    public static PlayerLoadClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(3);
         Roles fieldRole = RolesCodec.Read(reader);
@@ -14812,8 +14812,8 @@ public sealed class SyncRentalServersClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 64u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_rental_servers", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((SyncRentalServersClientRpc)holder).ZipRentalServers) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 64u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_rental_servers", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((SyncRentalServersClientRpc)holder).ZipRentalServers) },
         create: values => new SyncRentalServersClientRpc((byte[])values[0]!));
 
     public SyncRentalServersClientRpc(byte[] zipRentalServers)
@@ -14828,12 +14828,12 @@ public sealed class SyncRentalServersClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipRentalServers);
     }
 
-    public static SyncRentalServersClientRpc Read(global::Duplex.DuplexReader reader)
+    public static SyncRentalServersClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipRentalServers = reader.ReadBytes();
         return new SyncRentalServersClientRpc(fieldZipRentalServers);
@@ -14854,8 +14854,8 @@ public sealed class CloseConnectionClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 65u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("terminal_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((CloseConnectionClientRpc)holder).TerminalPid), new global::Duplex.FieldType("message", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CloseConnectionClientRpc)holder).Message), new global::Duplex.FieldType("ignore_warning", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((CloseConnectionClientRpc)holder).IgnoreWarning) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 65u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("terminal_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((CloseConnectionClientRpc)holder).TerminalPid), new global::Typedef.Core.Tags.FieldType("message", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CloseConnectionClientRpc)holder).Message), new global::Typedef.Core.Tags.FieldType("ignore_warning", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((CloseConnectionClientRpc)holder).IgnoreWarning) },
         create: values => new CloseConnectionClientRpc((int)values[0]!, (string)values[1]!, (bool)values[2]!));
 
     public CloseConnectionClientRpc(int terminalPid, string message, bool ignoreWarning)
@@ -14882,14 +14882,14 @@ public sealed class CloseConnectionClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.IgnoreWarning ? 1 : 0)));
         writer.WriteI32(this.TerminalPid);
         writer.WriteString(this.Message);
     }
 
-    public static CloseConnectionClientRpc Read(global::Duplex.DuplexReader reader)
+    public static CloseConnectionClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         int fieldTerminalPid = reader.ReadI32();
@@ -14913,8 +14913,8 @@ public sealed class IwconfigClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 66u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_config_os", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((IwconfigClientRpc)holder).ZipConfigOs), new global::Duplex.FieldType("remote_net_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((IwconfigClientRpc)holder).RemoteNetId), new global::Duplex.FieldType("essid", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((IwconfigClientRpc)holder).Essid), new global::Duplex.FieldType("terminal_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((IwconfigClientRpc)holder).TerminalPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 66u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_config_os", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((IwconfigClientRpc)holder).ZipConfigOs), new global::Typedef.Core.Tags.FieldType("remote_net_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((IwconfigClientRpc)holder).RemoteNetId), new global::Typedef.Core.Tags.FieldType("essid", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((IwconfigClientRpc)holder).Essid), new global::Typedef.Core.Tags.FieldType("terminal_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((IwconfigClientRpc)holder).TerminalPid) },
         create: values => new IwconfigClientRpc((byte[])values[0]!, (string)values[1]!, (string)values[2]!, (int)values[3]!));
 
     public IwconfigClientRpc(byte[] zipConfigOs, string remoteNetId, string essid, int terminalPid)
@@ -14947,7 +14947,7 @@ public sealed class IwconfigClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipConfigOs);
         writer.WriteString(this.RemoteNetId);
@@ -14955,7 +14955,7 @@ public sealed class IwconfigClientRpc : global::Duplex.Message
         writer.WriteI32(this.TerminalPid);
     }
 
-    public static IwconfigClientRpc Read(global::Duplex.DuplexReader reader)
+    public static IwconfigClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipConfigOs = reader.ReadBytes();
         string fieldRemoteNetId = reader.ReadString();
@@ -14979,8 +14979,8 @@ public sealed class SendCommandClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 67u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("terminal_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((SendCommandClientRpc)holder).TerminalPid), new global::Duplex.FieldType("zip_file", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((SendCommandClientRpc)holder).ZipFile), new global::Duplex.FieldType("path_file", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((SendCommandClientRpc)holder).PathFile), new global::Duplex.FieldType("pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((SendCommandClientRpc)holder).Pid), new global::Duplex.FieldType("zip_procs", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((SendCommandClientRpc)holder).ZipProcs), new global::Duplex.FieldType("device_name", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((SendCommandClientRpc)holder).DeviceName), new global::Duplex.FieldType("active_user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((SendCommandClientRpc)holder).ActiveUser), new global::Duplex.FieldType("is_remote_connection", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((SendCommandClientRpc)holder).IsRemoteConnection), new global::Duplex.FieldType("remote_net_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((SendCommandClientRpc)holder).RemoteNetId), new global::Duplex.FieldType("zip_arguments", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((SendCommandClientRpc)holder).ZipArguments) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 67u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("terminal_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((SendCommandClientRpc)holder).TerminalPid), new global::Typedef.Core.Tags.FieldType("zip_file", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((SendCommandClientRpc)holder).ZipFile), new global::Typedef.Core.Tags.FieldType("path_file", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((SendCommandClientRpc)holder).PathFile), new global::Typedef.Core.Tags.FieldType("pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((SendCommandClientRpc)holder).Pid), new global::Typedef.Core.Tags.FieldType("zip_procs", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((SendCommandClientRpc)holder).ZipProcs), new global::Typedef.Core.Tags.FieldType("device_name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((SendCommandClientRpc)holder).DeviceName), new global::Typedef.Core.Tags.FieldType("active_user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((SendCommandClientRpc)holder).ActiveUser), new global::Typedef.Core.Tags.FieldType("is_remote_connection", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((SendCommandClientRpc)holder).IsRemoteConnection), new global::Typedef.Core.Tags.FieldType("remote_net_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((SendCommandClientRpc)holder).RemoteNetId), new global::Typedef.Core.Tags.FieldType("zip_arguments", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((SendCommandClientRpc)holder).ZipArguments) },
         create: values => new SendCommandClientRpc((int)values[0]!, (byte[])values[1]!, (string)values[2]!, (int)values[3]!, (byte[])values[4]!, (string)values[5]!, (string)values[6]!, (bool)values[7]!, (string)values[8]!, (byte[])values[9]!));
 
     public SendCommandClientRpc(int terminalPid, byte[] zipFile, string pathFile, int pid, byte[] zipProcs, string deviceName, string activeUser, bool isRemoteConnection, string remoteNetId, byte[] zipArguments)
@@ -15049,7 +15049,7 @@ public sealed class SendCommandClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.IsRemoteConnection ? 1 : 0)));
         writer.WriteI32(this.TerminalPid);
@@ -15063,7 +15063,7 @@ public sealed class SendCommandClientRpc : global::Duplex.Message
         writer.WriteBytes(this.ZipArguments);
     }
 
-    public static SendCommandClientRpc Read(global::Duplex.DuplexReader reader)
+    public static SendCommandClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         int fieldTerminalPid = reader.ReadI32();
@@ -15094,8 +15094,8 @@ public sealed class CdTerminalClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 68u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("path", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CdTerminalClientRpc)holder).Path), new global::Duplex.FieldType("terminal_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((CdTerminalClientRpc)holder).TerminalPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 68u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("path", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CdTerminalClientRpc)holder).Path), new global::Typedef.Core.Tags.FieldType("terminal_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((CdTerminalClientRpc)holder).TerminalPid) },
         create: values => new CdTerminalClientRpc((string)values[0]!, (int)values[1]!));
 
     public CdTerminalClientRpc(string path, int terminalPid)
@@ -15116,13 +15116,13 @@ public sealed class CdTerminalClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Path);
         writer.WriteI32(this.TerminalPid);
     }
 
-    public static CdTerminalClientRpc Read(global::Duplex.DuplexReader reader)
+    public static CdTerminalClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldPath = reader.ReadString();
         int fieldTerminalPid = reader.ReadI32();
@@ -15144,8 +15144,8 @@ public sealed class SendOutputClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 69u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((SendOutputClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 69u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((SendOutputClientRpc)holder).WindowPid) },
         create: values => new SendOutputClientRpc((int)values[0]!));
 
     public SendOutputClientRpc(int windowPid)
@@ -15160,12 +15160,12 @@ public sealed class SendOutputClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.WindowPid);
     }
 
-    public static SendOutputClientRpc Read(global::Duplex.DuplexReader reader)
+    public static SendOutputClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldWindowPid = reader.ReadI32();
         return new SendOutputClientRpc(fieldWindowPid);
@@ -15186,8 +15186,8 @@ public sealed class CancelCommandClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 70u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((CancelCommandClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 70u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((CancelCommandClientRpc)holder).WindowPid) },
         create: values => new CancelCommandClientRpc((int)values[0]!));
 
     public CancelCommandClientRpc(int windowPid)
@@ -15202,12 +15202,12 @@ public sealed class CancelCommandClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.WindowPid);
     }
 
-    public static CancelCommandClientRpc Read(global::Duplex.DuplexReader reader)
+    public static CancelCommandClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldWindowPid = reader.ReadI32();
         return new CancelCommandClientRpc(fieldWindowPid);
@@ -15228,8 +15228,8 @@ public sealed class CancelClientCommandClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 71u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("terminal_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((CancelClientCommandClientRpc)holder).TerminalPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 71u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("terminal_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((CancelClientCommandClientRpc)holder).TerminalPid) },
         create: values => new CancelClientCommandClientRpc((int)values[0]!));
 
     public CancelClientCommandClientRpc(int terminalPid)
@@ -15244,12 +15244,12 @@ public sealed class CancelClientCommandClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.TerminalPid);
     }
 
-    public static CancelClientCommandClientRpc Read(global::Duplex.DuplexReader reader)
+    public static CancelClientCommandClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldTerminalPid = reader.ReadI32();
         return new CancelClientCommandClientRpc(fieldTerminalPid);
@@ -15270,8 +15270,8 @@ public sealed class SendFileSizeClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 72u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("size", typeof(long), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int64") }, holder => ((SendFileSizeClientRpc)holder).Size), new global::Duplex.FieldType("mult_speed_disk", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((SendFileSizeClientRpc)holder).MultSpeedDisk), new global::Duplex.FieldType("pid_running", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]"), new global::Duplex.Tag("pid") }, holder => ((SendFileSizeClientRpc)holder).PidRunning), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((SendFileSizeClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 72u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("size", typeof(long), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int64") }, holder => ((SendFileSizeClientRpc)holder).Size), new global::Typedef.Core.Tags.FieldType("mult_speed_disk", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((SendFileSizeClientRpc)holder).MultSpeedDisk), new global::Typedef.Core.Tags.FieldType("pid_running", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((SendFileSizeClientRpc)holder).PidRunning), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((SendFileSizeClientRpc)holder).WindowPid) },
         create: values => new SendFileSizeClientRpc((long)values[0]!, (int)values[1]!, (byte[])values[2]!, (int)values[3]!));
 
     public SendFileSizeClientRpc(long size, int multSpeedDisk, byte[] pidRunning, int windowPid)
@@ -15304,7 +15304,7 @@ public sealed class SendFileSizeClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI64(this.Size);
         writer.WriteI32(this.MultSpeedDisk);
@@ -15312,7 +15312,7 @@ public sealed class SendFileSizeClientRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static SendFileSizeClientRpc Read(global::Duplex.DuplexReader reader)
+    public static SendFileSizeClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         long fieldSize = reader.ReadI64();
         int fieldMultSpeedDisk = reader.ReadI32();
@@ -15336,8 +15336,8 @@ public sealed class FailedDiskClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 73u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("num_procesos", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((FailedDiskClientRpc)holder).NumProcesos), new global::Duplex.FieldType("file_size", typeof(long), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int64") }, holder => ((FailedDiskClientRpc)holder).FileSize), new global::Duplex.FieldType("mult_speed_disk", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((FailedDiskClientRpc)holder).MultSpeedDisk), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((FailedDiskClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 73u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("num_procesos", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((FailedDiskClientRpc)holder).NumProcesos), new global::Typedef.Core.Tags.FieldType("file_size", typeof(long), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int64") }, holder => ((FailedDiskClientRpc)holder).FileSize), new global::Typedef.Core.Tags.FieldType("mult_speed_disk", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((FailedDiskClientRpc)holder).MultSpeedDisk), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((FailedDiskClientRpc)holder).WindowPid) },
         create: values => new FailedDiskClientRpc((int)values[0]!, (long)values[1]!, (int)values[2]!, (int)values[3]!));
 
     public FailedDiskClientRpc(int numProcesos, long fileSize, int multSpeedDisk, int windowPid)
@@ -15370,7 +15370,7 @@ public sealed class FailedDiskClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.NumProcesos);
         writer.WriteI64(this.FileSize);
@@ -15378,7 +15378,7 @@ public sealed class FailedDiskClientRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static FailedDiskClientRpc Read(global::Duplex.DuplexReader reader)
+    public static FailedDiskClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldNumProcesos = reader.ReadI32();
         long fieldFileSize = reader.ReadI64();
@@ -15402,8 +15402,8 @@ public sealed class DecipherTimeClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 74u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("time_decipher", typeof(float), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Single") }, holder => ((DecipherTimeClientRpc)holder).TimeDecipher), new global::Duplex.FieldType("serial_terminals", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]"), new global::Duplex.Tag("pid") }, holder => ((DecipherTimeClientRpc)holder).SerialTerminals) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 74u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("time_decipher", typeof(float), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Single") }, holder => ((DecipherTimeClientRpc)holder).TimeDecipher), new global::Typedef.Core.Tags.FieldType("serial_terminals", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((DecipherTimeClientRpc)holder).SerialTerminals) },
         create: values => new DecipherTimeClientRpc((float)values[0]!, (byte[])values[1]!));
 
     public DecipherTimeClientRpc(float timeDecipher, byte[] serialTerminals)
@@ -15424,13 +15424,13 @@ public sealed class DecipherTimeClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteF32(this.TimeDecipher);
         writer.WriteBytes(this.SerialTerminals);
     }
 
-    public static DecipherTimeClientRpc Read(global::Duplex.DuplexReader reader)
+    public static DecipherTimeClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         float fieldTimeDecipher = reader.ReadF32();
         byte[] fieldSerialTerminals = reader.ReadBytes();
@@ -15452,8 +15452,8 @@ public sealed class FailedProcessClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 75u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("type_error", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((FailedProcessClientRpc)holder).TypeError), new global::Duplex.FieldType("info", typeof(float), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Single") }, holder => ((FailedProcessClientRpc)holder).Info), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((FailedProcessClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 75u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("type_error", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((FailedProcessClientRpc)holder).TypeError), new global::Typedef.Core.Tags.FieldType("info", typeof(float), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Single") }, holder => ((FailedProcessClientRpc)holder).Info), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((FailedProcessClientRpc)holder).WindowPid) },
         create: values => new FailedProcessClientRpc((int)values[0]!, (float)values[1]!, (int)values[2]!));
 
     public FailedProcessClientRpc(int typeError, float info, int windowPid)
@@ -15480,14 +15480,14 @@ public sealed class FailedProcessClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.TypeError);
         writer.WriteF32(this.Info);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static FailedProcessClientRpc Read(global::Duplex.DuplexReader reader)
+    public static FailedProcessClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldTypeError = reader.ReadI32();
         float fieldInfo = reader.ReadF32();
@@ -15510,8 +15510,8 @@ public sealed class ClearScreenClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 76u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("terminal_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((ClearScreenClientRpc)holder).TerminalPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 76u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("terminal_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((ClearScreenClientRpc)holder).TerminalPid) },
         create: values => new ClearScreenClientRpc((int)values[0]!));
 
     public ClearScreenClientRpc(int terminalPid)
@@ -15526,12 +15526,12 @@ public sealed class ClearScreenClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.TerminalPid);
     }
 
-    public static ClearScreenClientRpc Read(global::Duplex.DuplexReader reader)
+    public static ClearScreenClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldTerminalPid = reader.ReadI32();
         return new ClearScreenClientRpc(fieldTerminalPid);
@@ -15552,8 +15552,8 @@ public sealed class InputSentClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 77u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_output", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((InputSentClientRpc)holder).ZipOutput), new global::Duplex.FieldType("is_msg_input", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((InputSentClientRpc)holder).IsMsgInput), new global::Duplex.FieldType("is_password", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((InputSentClientRpc)holder).IsPassword), new global::Duplex.FieldType("any_key", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((InputSentClientRpc)holder).AnyKey), new global::Duplex.FieldType("add_to_history", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((InputSentClientRpc)holder).AddToHistory), new global::Duplex.FieldType("echo", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((InputSentClientRpc)holder).Echo), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((InputSentClientRpc)holder).WindowPid), new global::Duplex.FieldType("num_bounces", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((InputSentClientRpc)holder).NumBounces) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 77u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_output", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((InputSentClientRpc)holder).ZipOutput), new global::Typedef.Core.Tags.FieldType("is_msg_input", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((InputSentClientRpc)holder).IsMsgInput), new global::Typedef.Core.Tags.FieldType("is_password", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((InputSentClientRpc)holder).IsPassword), new global::Typedef.Core.Tags.FieldType("any_key", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((InputSentClientRpc)holder).AnyKey), new global::Typedef.Core.Tags.FieldType("add_to_history", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((InputSentClientRpc)holder).AddToHistory), new global::Typedef.Core.Tags.FieldType("echo", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((InputSentClientRpc)holder).Echo), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((InputSentClientRpc)holder).WindowPid), new global::Typedef.Core.Tags.FieldType("num_bounces", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((InputSentClientRpc)holder).NumBounces) },
         create: values => new InputSentClientRpc((byte[])values[0]!, (bool)values[1]!, (bool)values[2]!, (bool)values[3]!, (bool)values[4]!, (bool)values[5]!, (int)values[6]!, (int)values[7]!));
 
     public InputSentClientRpc(byte[] zipOutput, bool isMsgInput, bool isPassword, bool anyKey, bool addToHistory, bool echo, int windowPid, int numBounces)
@@ -15610,7 +15610,7 @@ public sealed class InputSentClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.IsMsgInput ? 1 : 0) | (this.IsPassword ? 2 : 0) | (this.AnyKey ? 4 : 0) | (this.AddToHistory ? 8 : 0) | (this.Echo ? 16 : 0)));
         writer.WriteBytes(this.ZipOutput);
@@ -15618,7 +15618,7 @@ public sealed class InputSentClientRpc : global::Duplex.Message
         writer.WriteI32(this.NumBounces);
     }
 
-    public static InputSentClientRpc Read(global::Duplex.DuplexReader reader)
+    public static InputSentClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(31);
         byte[] fieldZipOutput = reader.ReadBytes();
@@ -15647,8 +15647,8 @@ public sealed class PrintSentClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 78u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_output", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((PrintSentClientRpc)holder).ZipOutput), new global::Duplex.FieldType("replace_text", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((PrintSentClientRpc)holder).ReplaceText), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((PrintSentClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 78u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_output", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((PrintSentClientRpc)holder).ZipOutput), new global::Typedef.Core.Tags.FieldType("replace_text", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((PrintSentClientRpc)holder).ReplaceText), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((PrintSentClientRpc)holder).WindowPid) },
         create: values => new PrintSentClientRpc((byte[])values[0]!, (bool)values[1]!, (int)values[2]!));
 
     public PrintSentClientRpc(byte[] zipOutput, bool replaceText, int windowPid)
@@ -15675,14 +15675,14 @@ public sealed class PrintSentClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.ReplaceText ? 1 : 0)));
         writer.WriteBytes(this.ZipOutput);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static PrintSentClientRpc Read(global::Duplex.DuplexReader reader)
+    public static PrintSentClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         byte[] fieldZipOutput = reader.ReadBytes();
@@ -15706,8 +15706,8 @@ public sealed class SendPendingFoldersClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 79u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_pending_folders", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((SendPendingFoldersClientRpc)holder).ZipPendingFolders), new global::Duplex.FieldType("zip_end_copy", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((SendPendingFoldersClientRpc)holder).ZipEndCopy), new global::Duplex.FieldType("trash_has_items", typeof(bool?), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Nullable`1[[System.Boolean]]") }, holder => ((SendPendingFoldersClientRpc)holder).TrashHasItems) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 79u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_pending_folders", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((SendPendingFoldersClientRpc)holder).ZipPendingFolders), new global::Typedef.Core.Tags.FieldType("zip_end_copy", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((SendPendingFoldersClientRpc)holder).ZipEndCopy), new global::Typedef.Core.Tags.FieldType("trash_has_items", typeof(bool?), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Nullable`1[[System.Boolean]]") }, holder => ((SendPendingFoldersClientRpc)holder).TrashHasItems) },
         create: values => new SendPendingFoldersClientRpc((byte[])values[0]!, (byte[])values[1]!, (bool?)values[2]));
 
     public SendPendingFoldersClientRpc(byte[] zipPendingFolders, byte[] zipEndCopy, bool? trashHasItems)
@@ -15734,14 +15734,14 @@ public sealed class SendPendingFoldersClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.TrashHasItems != null ? 1 : 0) | (this.TrashHasItems == true ? 2 : 0)));
         writer.WriteBytes(this.ZipPendingFolders);
         writer.WriteBytes(this.ZipEndCopy);
     }
 
-    public static SendPendingFoldersClientRpc Read(global::Duplex.DuplexReader reader)
+    public static SendPendingFoldersClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(3);
         byte[] fieldZipPendingFolders = reader.ReadBytes();
@@ -15765,8 +15765,8 @@ public sealed class UpdateWidgetsClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 80u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_proc", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((UpdateWidgetsClientRpc)holder).ZipProc) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 80u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_proc", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((UpdateWidgetsClientRpc)holder).ZipProc) },
         create: values => new UpdateWidgetsClientRpc((byte[])values[0]!));
 
     public UpdateWidgetsClientRpc(byte[] zipProc)
@@ -15781,12 +15781,12 @@ public sealed class UpdateWidgetsClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipProc);
     }
 
-    public static UpdateWidgetsClientRpc Read(global::Duplex.DuplexReader reader)
+    public static UpdateWidgetsClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipProc = reader.ReadBytes();
         return new UpdateWidgetsClientRpc(fieldZipProc);
@@ -15807,8 +15807,8 @@ public sealed class CloseProgramClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 81u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((CloseProgramClientRpc)holder).Pid), new global::Duplex.FieldType("zip_procs", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((CloseProgramClientRpc)holder).ZipProcs), new global::Duplex.FieldType("is_script", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((CloseProgramClientRpc)holder).IsScript) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 81u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((CloseProgramClientRpc)holder).Pid), new global::Typedef.Core.Tags.FieldType("zip_procs", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((CloseProgramClientRpc)holder).ZipProcs), new global::Typedef.Core.Tags.FieldType("is_script", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((CloseProgramClientRpc)holder).IsScript) },
         create: values => new CloseProgramClientRpc((int)values[0]!, (byte[])values[1]!, (bool)values[2]!));
 
     public CloseProgramClientRpc(int pid, byte[] zipProcs, bool isScript)
@@ -15835,14 +15835,14 @@ public sealed class CloseProgramClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.IsScript ? 1 : 0)));
         writer.WriteI32(this.Pid);
         writer.WriteBytes(this.ZipProcs);
     }
 
-    public static CloseProgramClientRpc Read(global::Duplex.DuplexReader reader)
+    public static CloseProgramClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         int fieldPid = reader.ReadI32();
@@ -15866,8 +15866,8 @@ public sealed class EndDecipherClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 82u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_hardware", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((EndDecipherClientRpc)holder).ZipHardware), new global::Duplex.FieldType("terminal_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((EndDecipherClientRpc)holder).TerminalPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 82u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_hardware", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((EndDecipherClientRpc)holder).ZipHardware), new global::Typedef.Core.Tags.FieldType("terminal_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((EndDecipherClientRpc)holder).TerminalPid) },
         create: values => new EndDecipherClientRpc((byte[])values[0]!, (int)values[1]!));
 
     public EndDecipherClientRpc(byte[] zipHardware, int terminalPid)
@@ -15888,13 +15888,13 @@ public sealed class EndDecipherClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipHardware);
         writer.WriteI32(this.TerminalPid);
     }
 
-    public static EndDecipherClientRpc Read(global::Duplex.DuplexReader reader)
+    public static EndDecipherClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipHardware = reader.ReadBytes();
         int fieldTerminalPid = reader.ReadI32();
@@ -15916,8 +15916,8 @@ public sealed class RoutersCercanosClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 83u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_helper_routers", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((RoutersCercanosClientRpc)holder).ZipHelperRouters), new global::Duplex.FieldType("terminal_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((RoutersCercanosClientRpc)holder).TerminalPid), new global::Duplex.FieldType("is_lan", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((RoutersCercanosClientRpc)holder).IsLan), new global::Duplex.FieldType("orig_public_ip", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((RoutersCercanosClientRpc)holder).OrigPublicIp), new global::Duplex.FieldType("bssid", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((RoutersCercanosClientRpc)holder).Bssid), new global::Duplex.FieldType("essid", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((RoutersCercanosClientRpc)holder).Essid), new global::Duplex.FieldType("max_acks", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((RoutersCercanosClientRpc)holder).MaxAcks) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 83u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_helper_routers", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((RoutersCercanosClientRpc)holder).ZipHelperRouters), new global::Typedef.Core.Tags.FieldType("terminal_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((RoutersCercanosClientRpc)holder).TerminalPid), new global::Typedef.Core.Tags.FieldType("is_lan", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((RoutersCercanosClientRpc)holder).IsLan), new global::Typedef.Core.Tags.FieldType("orig_public_ip", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((RoutersCercanosClientRpc)holder).OrigPublicIp), new global::Typedef.Core.Tags.FieldType("bssid", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((RoutersCercanosClientRpc)holder).Bssid), new global::Typedef.Core.Tags.FieldType("essid", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((RoutersCercanosClientRpc)holder).Essid), new global::Typedef.Core.Tags.FieldType("max_acks", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((RoutersCercanosClientRpc)holder).MaxAcks) },
         create: values => new RoutersCercanosClientRpc((byte[])values[0]!, (int)values[1]!, (bool)values[2]!, (string)values[3]!, (string)values[4]!, (string)values[5]!, (int)values[6]!));
 
     public RoutersCercanosClientRpc(byte[] zipHelperRouters, int terminalPid, bool isLan, string origPublicIp, string bssid, string essid, int maxAcks)
@@ -15968,7 +15968,7 @@ public sealed class RoutersCercanosClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.IsLan ? 1 : 0)));
         writer.WriteBytes(this.ZipHelperRouters);
@@ -15979,7 +15979,7 @@ public sealed class RoutersCercanosClientRpc : global::Duplex.Message
         writer.WriteI32(this.MaxAcks);
     }
 
-    public static RoutersCercanosClientRpc Read(global::Duplex.DuplexReader reader)
+    public static RoutersCercanosClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         byte[] fieldZipHelperRouters = reader.ReadBytes();
@@ -16007,8 +16007,8 @@ public sealed class ResumeDeleteMailClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 84u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("mail_ids", typeof(global::System.Collections.Generic.IReadOnlyList<string>), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Collections.Generic.List`1[[System.String]]") }, holder => ((ResumeDeleteMailClientRpc)holder).MailIds) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 84u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("mail_ids", typeof(global::System.Collections.Generic.IReadOnlyList<string>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Collections.Generic.List`1[[System.String]]") }, holder => ((ResumeDeleteMailClientRpc)holder).MailIds) },
         create: values => new ResumeDeleteMailClientRpc((global::System.Collections.Generic.IReadOnlyList<string>)values[0]!));
 
     public ResumeDeleteMailClientRpc(global::System.Collections.Generic.IReadOnlyList<string> mailIds)
@@ -16023,7 +16023,7 @@ public sealed class ResumeDeleteMailClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         var items0 = this.MailIds;
         writer.WriteLength(items0.Count);
@@ -16033,7 +16033,7 @@ public sealed class ResumeDeleteMailClientRpc : global::Duplex.Message
         }
     }
 
-    public static ResumeDeleteMailClientRpc Read(global::Duplex.DuplexReader reader)
+    public static ResumeDeleteMailClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var value0 = new global::System.Collections.Generic.List<string>();
         var count1 = reader.ReadLength();
@@ -16060,8 +16060,8 @@ public sealed class PlayerRecibeMailClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 85u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("from_mail", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((PlayerRecibeMailClientRpc)holder).FromMail), new global::Duplex.FieldType("subject", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((PlayerRecibeMailClientRpc)holder).Subject), new global::Duplex.FieldType("zip_to_user_mail", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((PlayerRecibeMailClientRpc)holder).ZipToUserMail), new global::Duplex.FieldType("is_sender_copy", typeof(bool?), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean"), new global::Duplex.Tag("game_param_optional") }, holder => ((PlayerRecibeMailClientRpc)holder).IsSenderCopy) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 85u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("from_mail", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((PlayerRecibeMailClientRpc)holder).FromMail), new global::Typedef.Core.Tags.FieldType("subject", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((PlayerRecibeMailClientRpc)holder).Subject), new global::Typedef.Core.Tags.FieldType("zip_to_user_mail", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((PlayerRecibeMailClientRpc)holder).ZipToUserMail), new global::Typedef.Core.Tags.FieldType("is_sender_copy", typeof(bool?), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean"), new global::Typedef.Core.Tags.Tag("game_param_optional") }, holder => ((PlayerRecibeMailClientRpc)holder).IsSenderCopy) },
         create: values => new PlayerRecibeMailClientRpc((string)values[0]!, (string)values[1]!, (byte[])values[2]!, (bool?)values[3]));
 
     public PlayerRecibeMailClientRpc(string fromMail, string subject, byte[] zipToUserMail, bool? isSenderCopy)
@@ -16094,7 +16094,7 @@ public sealed class PlayerRecibeMailClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.IsSenderCopy != null ? 1 : 0) | (this.IsSenderCopy == true ? 2 : 0)));
         writer.WriteString(this.FromMail);
@@ -16102,7 +16102,7 @@ public sealed class PlayerRecibeMailClientRpc : global::Duplex.Message
         writer.WriteBytes(this.ZipToUserMail);
     }
 
-    public static PlayerRecibeMailClientRpc Read(global::Duplex.DuplexReader reader)
+    public static PlayerRecibeMailClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(3);
         string fieldFromMail = reader.ReadString();
@@ -16127,8 +16127,8 @@ public sealed class SendPrevIpClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 86u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("prev_ip", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((SendPrevIpClientRpc)holder).PrevIp), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((SendPrevIpClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 86u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("prev_ip", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((SendPrevIpClientRpc)holder).PrevIp), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((SendPrevIpClientRpc)holder).WindowPid) },
         create: values => new SendPrevIpClientRpc((string)values[0]!, (int)values[1]!));
 
     public SendPrevIpClientRpc(string prevIp, int windowPid)
@@ -16149,13 +16149,13 @@ public sealed class SendPrevIpClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.PrevIp);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static SendPrevIpClientRpc Read(global::Duplex.DuplexReader reader)
+    public static SendPrevIpClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldPrevIp = reader.ReadString();
         int fieldWindowPid = reader.ReadI32();
@@ -16177,8 +16177,8 @@ public sealed class UpdateWindowClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 87u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_folder", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((UpdateWindowClientRpc)holder).ZipFolder), new global::Duplex.FieldType("parent_path", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((UpdateWindowClientRpc)holder).ParentPath), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((UpdateWindowClientRpc)holder).WindowPid), new global::Duplex.FieldType("error", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((UpdateWindowClientRpc)holder).Error) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 87u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_folder", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((UpdateWindowClientRpc)holder).ZipFolder), new global::Typedef.Core.Tags.FieldType("parent_path", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((UpdateWindowClientRpc)holder).ParentPath), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((UpdateWindowClientRpc)holder).WindowPid), new global::Typedef.Core.Tags.FieldType("error", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((UpdateWindowClientRpc)holder).Error) },
         create: values => new UpdateWindowClientRpc((byte[])values[0]!, (string)values[1]!, (int)values[2]!, (string)values[3]!));
 
     public UpdateWindowClientRpc(byte[] zipFolder, string parentPath, int windowPid, string error)
@@ -16211,7 +16211,7 @@ public sealed class UpdateWindowClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipFolder);
         writer.WriteString(this.ParentPath);
@@ -16219,7 +16219,7 @@ public sealed class UpdateWindowClientRpc : global::Duplex.Message
         writer.WriteString(this.Error);
     }
 
-    public static UpdateWindowClientRpc Read(global::Duplex.DuplexReader reader)
+    public static UpdateWindowClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipFolder = reader.ReadBytes();
         string fieldParentPath = reader.ReadString();
@@ -16243,8 +16243,8 @@ public sealed class CloseChatOtherClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 88u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("channel_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CloseChatOtherClientRpc)holder).ChannelId), new global::Duplex.FieldType("owner_nick_name", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CloseChatOtherClientRpc)holder).OwnerNickName) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 88u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("channel_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CloseChatOtherClientRpc)holder).ChannelId), new global::Typedef.Core.Tags.FieldType("owner_nick_name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CloseChatOtherClientRpc)holder).OwnerNickName) },
         create: values => new CloseChatOtherClientRpc((string)values[0]!, (string)values[1]!));
 
     public CloseChatOtherClientRpc(string channelId, string ownerNickName)
@@ -16265,13 +16265,13 @@ public sealed class CloseChatOtherClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.ChannelId);
         writer.WriteString(this.OwnerNickName);
     }
 
-    public static CloseChatOtherClientRpc Read(global::Duplex.DuplexReader reader)
+    public static CloseChatOtherClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldChannelId = reader.ReadString();
         string fieldOwnerNickName = reader.ReadString();
@@ -16293,8 +16293,8 @@ public sealed class AutoCompleteClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 89u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_output", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((AutoCompleteClientRpc)holder).ZipOutput), new global::Duplex.FieldType("list_files", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((AutoCompleteClientRpc)holder).ListFiles), new global::Duplex.FieldType("terminal_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((AutoCompleteClientRpc)holder).TerminalPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 89u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_output", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((AutoCompleteClientRpc)holder).ZipOutput), new global::Typedef.Core.Tags.FieldType("list_files", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((AutoCompleteClientRpc)holder).ListFiles), new global::Typedef.Core.Tags.FieldType("terminal_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((AutoCompleteClientRpc)holder).TerminalPid) },
         create: values => new AutoCompleteClientRpc((byte[])values[0]!, (bool)values[1]!, (int)values[2]!));
 
     public AutoCompleteClientRpc(byte[] zipOutput, bool listFiles, int terminalPid)
@@ -16321,14 +16321,14 @@ public sealed class AutoCompleteClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.ListFiles ? 1 : 0)));
         writer.WriteBytes(this.ZipOutput);
         writer.WriteI32(this.TerminalPid);
     }
 
-    public static AutoCompleteClientRpc Read(global::Duplex.DuplexReader reader)
+    public static AutoCompleteClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         byte[] fieldZipOutput = reader.ReadBytes();
@@ -16352,8 +16352,8 @@ public sealed class BrowserCTFClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 90u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((BrowserCTFClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 90u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((BrowserCTFClientRpc)holder).WindowPid) },
         create: values => new BrowserCTFClientRpc((int)values[0]!));
 
     public BrowserCTFClientRpc(int windowPid)
@@ -16368,12 +16368,12 @@ public sealed class BrowserCTFClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.WindowPid);
     }
 
-    public static BrowserCTFClientRpc Read(global::Duplex.DuplexReader reader)
+    public static BrowserCTFClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldWindowPid = reader.ReadI32();
         return new BrowserCTFClientRpc(fieldWindowPid);
@@ -16394,8 +16394,8 @@ public sealed class RegCTFAccountClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 91u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("ctf_user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((RegCTFAccountClientRpc)holder).CtfUser), new global::Duplex.FieldType("ctf_pass", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((RegCTFAccountClientRpc)holder).CtfPass), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((RegCTFAccountClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 91u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("ctf_user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((RegCTFAccountClientRpc)holder).CtfUser), new global::Typedef.Core.Tags.FieldType("ctf_pass", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((RegCTFAccountClientRpc)holder).CtfPass), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((RegCTFAccountClientRpc)holder).WindowPid) },
         create: values => new RegCTFAccountClientRpc((string)values[0]!, (string)values[1]!, (int)values[2]!));
 
     public RegCTFAccountClientRpc(string ctfUser, string ctfPass, int windowPid)
@@ -16422,14 +16422,14 @@ public sealed class RegCTFAccountClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.CtfUser);
         writer.WriteString(this.CtfPass);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static RegCTFAccountClientRpc Read(global::Duplex.DuplexReader reader)
+    public static RegCTFAccountClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldCtfUser = reader.ReadString();
         string fieldCtfPass = reader.ReadString();
@@ -16452,8 +16452,8 @@ public sealed class TrafficNetLinkClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 92u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((TrafficNetLinkClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 92u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((TrafficNetLinkClientRpc)holder).WindowPid) },
         create: values => new TrafficNetLinkClientRpc((int)values[0]!));
 
     public TrafficNetLinkClientRpc(int windowPid)
@@ -16468,12 +16468,12 @@ public sealed class TrafficNetLinkClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI32(this.WindowPid);
     }
 
-    public static TrafficNetLinkClientRpc Read(global::Duplex.DuplexReader reader)
+    public static TrafficNetLinkClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         int fieldWindowPid = reader.ReadI32();
         return new TrafficNetLinkClientRpc(fieldWindowPid);
@@ -16494,8 +16494,8 @@ public sealed class TrafficNetLocClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 93u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("npc_name", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((TrafficNetLocClientRpc)holder).NpcName), new global::Duplex.FieldType("license_plate", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((TrafficNetLocClientRpc)holder).LicensePlate), new global::Duplex.FieldType("zip_serial_npc_schedule", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((TrafficNetLocClientRpc)holder).ZipSerialNpcSchedule), new global::Duplex.FieldType("seed", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((TrafficNetLocClientRpc)holder).Seed), new global::Duplex.FieldType("allow_tl", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((TrafficNetLocClientRpc)holder).AllowTl), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((TrafficNetLocClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 93u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("npc_name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((TrafficNetLocClientRpc)holder).NpcName), new global::Typedef.Core.Tags.FieldType("license_plate", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((TrafficNetLocClientRpc)holder).LicensePlate), new global::Typedef.Core.Tags.FieldType("zip_serial_npc_schedule", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((TrafficNetLocClientRpc)holder).ZipSerialNpcSchedule), new global::Typedef.Core.Tags.FieldType("seed", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((TrafficNetLocClientRpc)holder).Seed), new global::Typedef.Core.Tags.FieldType("allow_tl", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((TrafficNetLocClientRpc)holder).AllowTl), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((TrafficNetLocClientRpc)holder).WindowPid) },
         create: values => new TrafficNetLocClientRpc((string)values[0]!, (string)values[1]!, (byte[])values[2]!, (int)values[3]!, (bool)values[4]!, (int)values[5]!));
 
     public TrafficNetLocClientRpc(string npcName, string licensePlate, byte[] zipSerialNpcSchedule, int seed, bool allowTl, int windowPid)
@@ -16540,7 +16540,7 @@ public sealed class TrafficNetLocClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.AllowTl ? 1 : 0)));
         writer.WriteString(this.NpcName);
@@ -16550,7 +16550,7 @@ public sealed class TrafficNetLocClientRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static TrafficNetLocClientRpc Read(global::Duplex.DuplexReader reader)
+    public static TrafficNetLocClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         string fieldNpcName = reader.ReadString();
@@ -16577,8 +16577,8 @@ public sealed class SendManualDeviceClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 94u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_serial_manual", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((SendManualDeviceClientRpc)holder).ZipSerialManual), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((SendManualDeviceClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 94u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_serial_manual", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((SendManualDeviceClientRpc)holder).ZipSerialManual), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((SendManualDeviceClientRpc)holder).WindowPid) },
         create: values => new SendManualDeviceClientRpc((byte[])values[0]!, (int)values[1]!));
 
     public SendManualDeviceClientRpc(byte[] zipSerialManual, int windowPid)
@@ -16599,13 +16599,13 @@ public sealed class SendManualDeviceClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipSerialManual);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static SendManualDeviceClientRpc Read(global::Duplex.DuplexReader reader)
+    public static SendManualDeviceClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipSerialManual = reader.ReadBytes();
         int fieldWindowPid = reader.ReadI32();
@@ -16627,8 +16627,8 @@ public sealed class SendNpcAccidentClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 95u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("serial_npcs", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((SendNpcAccidentClientRpc)holder).SerialNpcs), new global::Duplex.FieldType("serial_type_device", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((SendNpcAccidentClientRpc)holder).SerialTypeDevice) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 95u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("serial_npcs", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((SendNpcAccidentClientRpc)holder).SerialNpcs), new global::Typedef.Core.Tags.FieldType("serial_type_device", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((SendNpcAccidentClientRpc)holder).SerialTypeDevice) },
         create: values => new SendNpcAccidentClientRpc((string)values[0]!, (int)values[1]!));
 
     public SendNpcAccidentClientRpc(string serialNpcs, int serialTypeDevice)
@@ -16649,13 +16649,13 @@ public sealed class SendNpcAccidentClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.SerialNpcs);
         writer.WriteI32(this.SerialTypeDevice);
     }
 
-    public static SendNpcAccidentClientRpc Read(global::Duplex.DuplexReader reader)
+    public static SendNpcAccidentClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldSerialNpcs = reader.ReadString();
         int fieldSerialTypeDevice = reader.ReadI32();
@@ -16677,8 +16677,8 @@ public sealed class SendStockCompClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 96u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("company_name", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((SendStockCompClientRpc)holder).CompanyName), new global::Duplex.FieldType("work_status", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((SendStockCompClientRpc)holder).WorkStatus), new global::Duplex.FieldType("num_shares", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((SendStockCompClientRpc)holder).NumShares), new global::Duplex.FieldType("shares_left", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((SendStockCompClientRpc)holder).SharesLeft), new global::Duplex.FieldType("max_shares", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((SendStockCompClientRpc)holder).MaxShares), new global::Duplex.FieldType("zip_record", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((SendStockCompClientRpc)holder).ZipRecord), new global::Duplex.FieldType("zip_sell_offers", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((SendStockCompClientRpc)holder).ZipSellOffers), new global::Duplex.FieldType("zip_dividends", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((SendStockCompClientRpc)holder).ZipDividends), new global::Duplex.FieldType("zip_stocks_player", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((SendStockCompClientRpc)holder).ZipStocksPlayer), new global::Duplex.FieldType("num_for_sale", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((SendStockCompClientRpc)holder).NumForSale), new global::Duplex.FieldType("price_unit_sell", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((SendStockCompClientRpc)holder).PriceUnitSell), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((SendStockCompClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 96u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("company_name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((SendStockCompClientRpc)holder).CompanyName), new global::Typedef.Core.Tags.FieldType("work_status", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((SendStockCompClientRpc)holder).WorkStatus), new global::Typedef.Core.Tags.FieldType("num_shares", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((SendStockCompClientRpc)holder).NumShares), new global::Typedef.Core.Tags.FieldType("shares_left", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((SendStockCompClientRpc)holder).SharesLeft), new global::Typedef.Core.Tags.FieldType("max_shares", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((SendStockCompClientRpc)holder).MaxShares), new global::Typedef.Core.Tags.FieldType("zip_record", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((SendStockCompClientRpc)holder).ZipRecord), new global::Typedef.Core.Tags.FieldType("zip_sell_offers", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((SendStockCompClientRpc)holder).ZipSellOffers), new global::Typedef.Core.Tags.FieldType("zip_dividends", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((SendStockCompClientRpc)holder).ZipDividends), new global::Typedef.Core.Tags.FieldType("zip_stocks_player", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((SendStockCompClientRpc)holder).ZipStocksPlayer), new global::Typedef.Core.Tags.FieldType("num_for_sale", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((SendStockCompClientRpc)holder).NumForSale), new global::Typedef.Core.Tags.FieldType("price_unit_sell", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((SendStockCompClientRpc)holder).PriceUnitSell), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((SendStockCompClientRpc)holder).WindowPid) },
         create: values => new SendStockCompClientRpc((string)values[0]!, (int)values[1]!, (int)values[2]!, (int)values[3]!, (int)values[4]!, (byte[])values[5]!, (byte[])values[6]!, (byte[])values[7]!, (byte[])values[8]!, (int)values[9]!, (int)values[10]!, (int)values[11]!));
 
     public SendStockCompClientRpc(string companyName, int workStatus, int numShares, int sharesLeft, int maxShares, byte[] zipRecord, byte[] zipSellOffers, byte[] zipDividends, byte[] zipStocksPlayer, int numForSale, int priceUnitSell, int windowPid)
@@ -16759,7 +16759,7 @@ public sealed class SendStockCompClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.CompanyName);
         writer.WriteI32(this.WorkStatus);
@@ -16775,7 +16775,7 @@ public sealed class SendStockCompClientRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static SendStockCompClientRpc Read(global::Duplex.DuplexReader reader)
+    public static SendStockCompClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldCompanyName = reader.ReadString();
         int fieldWorkStatus = reader.ReadI32();
@@ -16807,8 +16807,8 @@ public sealed class GetCompaniesForHiringClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 97u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_companies", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((GetCompaniesForHiringClientRpc)holder).ZipCompanies), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((GetCompaniesForHiringClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 97u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_companies", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((GetCompaniesForHiringClientRpc)holder).ZipCompanies), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((GetCompaniesForHiringClientRpc)holder).WindowPid) },
         create: values => new GetCompaniesForHiringClientRpc((byte[])values[0]!, (int)values[1]!));
 
     public GetCompaniesForHiringClientRpc(byte[] zipCompanies, int windowPid)
@@ -16829,13 +16829,13 @@ public sealed class GetCompaniesForHiringClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipCompanies);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static GetCompaniesForHiringClientRpc Read(global::Duplex.DuplexReader reader)
+    public static GetCompaniesForHiringClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipCompanies = reader.ReadBytes();
         int fieldWindowPid = reader.ReadI32();
@@ -16857,8 +16857,8 @@ public sealed class GetNpcsForHiringClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 98u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_ficha", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((GetNpcsForHiringClientRpc)holder).ZipFicha), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((GetNpcsForHiringClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 98u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_ficha", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((GetNpcsForHiringClientRpc)holder).ZipFicha), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((GetNpcsForHiringClientRpc)holder).WindowPid) },
         create: values => new GetNpcsForHiringClientRpc((byte[])values[0]!, (int)values[1]!));
 
     public GetNpcsForHiringClientRpc(byte[] zipFicha, int windowPid)
@@ -16879,13 +16879,13 @@ public sealed class GetNpcsForHiringClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipFicha);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static GetNpcsForHiringClientRpc Read(global::Duplex.DuplexReader reader)
+    public static GetNpcsForHiringClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipFicha = reader.ReadBytes();
         int fieldWindowPid = reader.ReadI32();
@@ -16907,8 +16907,8 @@ public sealed class SendHardwareForSaleClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 99u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_hardware", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((SendHardwareForSaleClientRpc)holder).ZipHardware) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 99u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_hardware", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((SendHardwareForSaleClientRpc)holder).ZipHardware) },
         create: values => new SendHardwareForSaleClientRpc((byte[])values[0]!));
 
     public SendHardwareForSaleClientRpc(byte[] zipHardware)
@@ -16923,12 +16923,12 @@ public sealed class SendHardwareForSaleClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipHardware);
     }
 
-    public static SendHardwareForSaleClientRpc Read(global::Duplex.DuplexReader reader)
+    public static SendHardwareForSaleClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipHardware = reader.ReadBytes();
         return new SendHardwareForSaleClientRpc(fieldZipHardware);
@@ -16949,8 +16949,8 @@ public sealed class SendDebugToolsOfferClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 100u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_offer", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((SendDebugToolsOfferClientRpc)holder).ZipOffer), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((SendDebugToolsOfferClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 100u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_offer", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((SendDebugToolsOfferClientRpc)holder).ZipOffer), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((SendDebugToolsOfferClientRpc)holder).WindowPid) },
         create: values => new SendDebugToolsOfferClientRpc((byte[])values[0]!, (int)values[1]!));
 
     public SendDebugToolsOfferClientRpc(byte[] zipOffer, int windowPid)
@@ -16971,13 +16971,13 @@ public sealed class SendDebugToolsOfferClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipOffer);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static SendDebugToolsOfferClientRpc Read(global::Duplex.DuplexReader reader)
+    public static SendDebugToolsOfferClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipOffer = reader.ReadBytes();
         int fieldWindowPid = reader.ReadI32();
@@ -16999,8 +16999,8 @@ public sealed class SendBankLogClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 101u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("helper_log", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((SendBankLogClientRpc)holder).HelperLog), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((SendBankLogClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 101u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("helper_log", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((SendBankLogClientRpc)holder).HelperLog), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((SendBankLogClientRpc)holder).WindowPid) },
         create: values => new SendBankLogClientRpc((byte[])values[0]!, (int)values[1]!));
 
     public SendBankLogClientRpc(byte[] helperLog, int windowPid)
@@ -17021,13 +17021,13 @@ public sealed class SendBankLogClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.HelperLog);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static SendBankLogClientRpc Read(global::Duplex.DuplexReader reader)
+    public static SendBankLogClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldHelperLog = reader.ReadBytes();
         int fieldWindowPid = reader.ReadI32();
@@ -17049,8 +17049,8 @@ public sealed class SendConfigClockPhoneClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 102u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_config", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((SendConfigClockPhoneClientRpc)holder).ZipConfig), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((SendConfigClockPhoneClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 102u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_config", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((SendConfigClockPhoneClientRpc)holder).ZipConfig), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((SendConfigClockPhoneClientRpc)holder).WindowPid) },
         create: values => new SendConfigClockPhoneClientRpc((byte[])values[0]!, (int)values[1]!));
 
     public SendConfigClockPhoneClientRpc(byte[] zipConfig, int windowPid)
@@ -17071,13 +17071,13 @@ public sealed class SendConfigClockPhoneClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipConfig);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static SendConfigClockPhoneClientRpc Read(global::Duplex.DuplexReader reader)
+    public static SendConfigClockPhoneClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipConfig = reader.ReadBytes();
         int fieldWindowPid = reader.ReadI32();
@@ -17099,8 +17099,8 @@ public sealed class SendWarningUserClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 103u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_warning", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((SendWarningUserClientRpc)holder).ZipWarning) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 103u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_warning", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((SendWarningUserClientRpc)holder).ZipWarning) },
         create: values => new SendWarningUserClientRpc((byte[])values[0]!));
 
     public SendWarningUserClientRpc(byte[] zipWarning)
@@ -17115,12 +17115,12 @@ public sealed class SendWarningUserClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipWarning);
     }
 
-    public static SendWarningUserClientRpc Read(global::Duplex.DuplexReader reader)
+    public static SendWarningUserClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipWarning = reader.ReadBytes();
         return new SendWarningUserClientRpc(fieldZipWarning);
@@ -17141,8 +17141,8 @@ public sealed class UpdateTerminalRemoteClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 104u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("active_user", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((UpdateTerminalRemoteClientRpc)holder).ActiveUser), new global::Duplex.FieldType("public_ip", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((UpdateTerminalRemoteClientRpc)holder).PublicIp), new global::Duplex.FieldType("device_name", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((UpdateTerminalRemoteClientRpc)holder).DeviceName), new global::Duplex.FieldType("is_remote_connection", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((UpdateTerminalRemoteClientRpc)holder).IsRemoteConnection), new global::Duplex.FieldType("current_folder", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((UpdateTerminalRemoteClientRpc)holder).CurrentFolder), new global::Duplex.FieldType("is_custom_bash", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((UpdateTerminalRemoteClientRpc)holder).IsCustomBash), new global::Duplex.FieldType("is_remote_main_term", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((UpdateTerminalRemoteClientRpc)holder).IsRemoteMainTerm), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((UpdateTerminalRemoteClientRpc)holder).WindowPid), new global::Duplex.FieldType("map_position", typeof(Vector2), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Nullable`1[[UnityEngine.Vector2]]") }, holder => ((UpdateTerminalRemoteClientRpc)holder).MapPosition) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 104u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("active_user", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((UpdateTerminalRemoteClientRpc)holder).ActiveUser), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((UpdateTerminalRemoteClientRpc)holder).PublicIp), new global::Typedef.Core.Tags.FieldType("device_name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((UpdateTerminalRemoteClientRpc)holder).DeviceName), new global::Typedef.Core.Tags.FieldType("is_remote_connection", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((UpdateTerminalRemoteClientRpc)holder).IsRemoteConnection), new global::Typedef.Core.Tags.FieldType("current_folder", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((UpdateTerminalRemoteClientRpc)holder).CurrentFolder), new global::Typedef.Core.Tags.FieldType("is_custom_bash", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((UpdateTerminalRemoteClientRpc)holder).IsCustomBash), new global::Typedef.Core.Tags.FieldType("is_remote_main_term", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((UpdateTerminalRemoteClientRpc)holder).IsRemoteMainTerm), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((UpdateTerminalRemoteClientRpc)holder).WindowPid), new global::Typedef.Core.Tags.FieldType("map_position", typeof(Vector2), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Nullable`1[[UnityEngine.Vector2]]") }, holder => ((UpdateTerminalRemoteClientRpc)holder).MapPosition) },
         create: values => new UpdateTerminalRemoteClientRpc((string)values[0]!, (string)values[1]!, (string)values[2]!, (bool)values[3]!, (string)values[4]!, (bool)values[5]!, (bool)values[6]!, (int)values[7]!, (Vector2?)values[8]));
 
     public UpdateTerminalRemoteClientRpc(string activeUser, string publicIp, string deviceName, bool isRemoteConnection, string currentFolder, bool isCustomBash, bool isRemoteMainTerm, int windowPid, Vector2? mapPosition)
@@ -17205,7 +17205,7 @@ public sealed class UpdateTerminalRemoteClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.IsRemoteConnection ? 1 : 0) | (this.IsCustomBash ? 2 : 0) | (this.IsRemoteMainTerm ? 4 : 0) | (this.MapPosition != null ? 8 : 0)));
         writer.WriteString(this.ActiveUser);
@@ -17219,7 +17219,7 @@ public sealed class UpdateTerminalRemoteClientRpc : global::Duplex.Message
         }
     }
 
-    public static UpdateTerminalRemoteClientRpc Read(global::Duplex.DuplexReader reader)
+    public static UpdateTerminalRemoteClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(15);
         string fieldActiveUser = reader.ReadString();
@@ -17254,8 +17254,8 @@ public sealed class SendRebootClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 105u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("is_safe_mode", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((SendRebootClientRpc)holder).IsSafeMode), new global::Duplex.FieldType("to_main_menu", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((SendRebootClientRpc)holder).ToMainMenu), new global::Duplex.FieldType("terminal_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((SendRebootClientRpc)holder).TerminalPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 105u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("is_safe_mode", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((SendRebootClientRpc)holder).IsSafeMode), new global::Typedef.Core.Tags.FieldType("to_main_menu", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((SendRebootClientRpc)holder).ToMainMenu), new global::Typedef.Core.Tags.FieldType("terminal_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((SendRebootClientRpc)holder).TerminalPid) },
         create: values => new SendRebootClientRpc((bool)values[0]!, (bool)values[1]!, (int)values[2]!));
 
     public SendRebootClientRpc(bool isSafeMode, bool toMainMenu, int terminalPid)
@@ -17282,13 +17282,13 @@ public sealed class SendRebootClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.IsSafeMode ? 1 : 0) | (this.ToMainMenu ? 2 : 0)));
         writer.WriteI32(this.TerminalPid);
     }
 
-    public static SendRebootClientRpc Read(global::Duplex.DuplexReader reader)
+    public static SendRebootClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(3);
         bool fieldIsSafeMode = (flags0 & 1) != 0;
@@ -17312,8 +17312,8 @@ public sealed class CloseWindowsClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 106u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("pids", typeof(global::System.Collections.Generic.IReadOnlyList<int>), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32[]"), new global::Duplex.Tag("pid") }, holder => ((CloseWindowsClientRpc)holder).Pids), new global::Duplex.FieldType("zip_procs", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((CloseWindowsClientRpc)holder).ZipProcs) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 106u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("pids", typeof(global::System.Collections.Generic.IReadOnlyList<int>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32[]"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((CloseWindowsClientRpc)holder).Pids), new global::Typedef.Core.Tags.FieldType("zip_procs", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((CloseWindowsClientRpc)holder).ZipProcs) },
         create: values => new CloseWindowsClientRpc((global::System.Collections.Generic.IReadOnlyList<int>)values[0]!, (byte[])values[1]!));
 
     public CloseWindowsClientRpc(global::System.Collections.Generic.IReadOnlyList<int> pids, byte[] zipProcs)
@@ -17334,7 +17334,7 @@ public sealed class CloseWindowsClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         var items0 = this.Pids;
         writer.WriteLength(items0.Count);
@@ -17345,7 +17345,7 @@ public sealed class CloseWindowsClientRpc : global::Duplex.Message
         writer.WriteBytes(this.ZipProcs);
     }
 
-    public static CloseWindowsClientRpc Read(global::Duplex.DuplexReader reader)
+    public static CloseWindowsClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var value0 = new global::System.Collections.Generic.List<int>();
         var count1 = reader.ReadLength();
@@ -17373,8 +17373,8 @@ public sealed class SendScanLanInfoClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 107u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_shell", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((SendScanLanInfoClientRpc)holder).ZipShell) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 107u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_shell", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((SendScanLanInfoClientRpc)holder).ZipShell) },
         create: values => new SendScanLanInfoClientRpc((byte[])values[0]!));
 
     public SendScanLanInfoClientRpc(byte[] zipShell)
@@ -17389,12 +17389,12 @@ public sealed class SendScanLanInfoClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipShell);
     }
 
-    public static SendScanLanInfoClientRpc Read(global::Duplex.DuplexReader reader)
+    public static SendScanLanInfoClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipShell = reader.ReadBytes();
         return new SendScanLanInfoClientRpc(fieldZipShell);
@@ -17415,8 +17415,8 @@ public sealed class SendChatHistClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 108u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_hist", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((SendChatHistClientRpc)holder).ZipHist), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((SendChatHistClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 108u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_hist", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((SendChatHistClientRpc)holder).ZipHist), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((SendChatHistClientRpc)holder).WindowPid) },
         create: values => new SendChatHistClientRpc((byte[])values[0]!, (int)values[1]!));
 
     public SendChatHistClientRpc(byte[] zipHist, int windowPid)
@@ -17437,13 +17437,13 @@ public sealed class SendChatHistClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipHist);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static SendChatHistClientRpc Read(global::Duplex.DuplexReader reader)
+    public static SendChatHistClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipHist = reader.ReadBytes();
         int fieldWindowPid = reader.ReadI32();
@@ -17465,8 +17465,8 @@ public sealed class SendGiftFileInfoClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 109u) },
-        fields: global::System.Array.Empty<global::Duplex.FieldType>(),
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 109u) },
+        fields: global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>(),
         create: values => new SendGiftFileInfoClientRpc());
 
     public SendGiftFileInfoClientRpc()
@@ -17475,11 +17475,11 @@ public sealed class SendGiftFileInfoClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
     }
 
-    public static SendGiftFileInfoClientRpc Read(global::Duplex.DuplexReader reader)
+    public static SendGiftFileInfoClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         return new SendGiftFileInfoClientRpc();
     }
@@ -17499,8 +17499,8 @@ public sealed class ConfigChatPlayerClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 110u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_config", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((ConfigChatPlayerClientRpc)holder).ZipConfig) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 110u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_config", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((ConfigChatPlayerClientRpc)holder).ZipConfig) },
         create: values => new ConfigChatPlayerClientRpc((byte[])values[0]!));
 
     public ConfigChatPlayerClientRpc(byte[] zipConfig)
@@ -17515,12 +17515,12 @@ public sealed class ConfigChatPlayerClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipConfig);
     }
 
-    public static ConfigChatPlayerClientRpc Read(global::Duplex.DuplexReader reader)
+    public static ConfigChatPlayerClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipConfig = reader.ReadBytes();
         return new ConfigChatPlayerClientRpc(fieldZipConfig);
@@ -17541,8 +17541,8 @@ public sealed class SetPollInputModeClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 111u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("enabled", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((SetPollInputModeClientRpc)holder).Enabled), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((SetPollInputModeClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 111u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("enabled", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((SetPollInputModeClientRpc)holder).Enabled), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((SetPollInputModeClientRpc)holder).WindowPid) },
         create: values => new SetPollInputModeClientRpc((bool)values[0]!, (int)values[1]!));
 
     public SetPollInputModeClientRpc(bool enabled, int windowPid)
@@ -17563,13 +17563,13 @@ public sealed class SetPollInputModeClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.Enabled ? 1 : 0)));
         writer.WriteI32(this.WindowPid);
     }
 
-    public static SetPollInputModeClientRpc Read(global::Duplex.DuplexReader reader)
+    public static SetPollInputModeClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         bool fieldEnabled = (flags0 & 1) != 0;
@@ -17592,8 +17592,8 @@ public sealed class ResumeDeleteAllMailClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 112u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("mail_address", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ResumeDeleteAllMailClientRpc)holder).MailAddress) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 112u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("mail_address", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ResumeDeleteAllMailClientRpc)holder).MailAddress) },
         create: values => new ResumeDeleteAllMailClientRpc((string)values[0]!));
 
     public ResumeDeleteAllMailClientRpc(string mailAddress)
@@ -17608,12 +17608,12 @@ public sealed class ResumeDeleteAllMailClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.MailAddress);
     }
 
-    public static ResumeDeleteAllMailClientRpc Read(global::Duplex.DuplexReader reader)
+    public static ResumeDeleteAllMailClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldMailAddress = reader.ReadString();
         return new ResumeDeleteAllMailClientRpc(fieldMailAddress);
@@ -17634,8 +17634,8 @@ public sealed class GuildBankInfoClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 113u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_bank_info", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((GuildBankInfoClientRpc)holder).ZipBankInfo) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 113u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_bank_info", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((GuildBankInfoClientRpc)holder).ZipBankInfo) },
         create: values => new GuildBankInfoClientRpc((byte[])values[0]!));
 
     public GuildBankInfoClientRpc(byte[] zipBankInfo)
@@ -17650,12 +17650,12 @@ public sealed class GuildBankInfoClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipBankInfo);
     }
 
-    public static GuildBankInfoClientRpc Read(global::Duplex.DuplexReader reader)
+    public static GuildBankInfoClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipBankInfo = reader.ReadBytes();
         return new GuildBankInfoClientRpc(fieldZipBankInfo);
@@ -17676,8 +17676,8 @@ public sealed class SendGuildRankingClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 114u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("zip_ranking", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((SendGuildRankingClientRpc)holder).ZipRanking), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((SendGuildRankingClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 114u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zip_ranking", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((SendGuildRankingClientRpc)holder).ZipRanking), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((SendGuildRankingClientRpc)holder).WindowPid) },
         create: values => new SendGuildRankingClientRpc((byte[])values[0]!, (int)values[1]!));
 
     public SendGuildRankingClientRpc(byte[] zipRanking, int windowPid)
@@ -17698,13 +17698,13 @@ public sealed class SendGuildRankingClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteBytes(this.ZipRanking);
         writer.WriteI32(this.WindowPid);
     }
 
-    public static SendGuildRankingClientRpc Read(global::Duplex.DuplexReader reader)
+    public static SendGuildRankingClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         byte[] fieldZipRanking = reader.ReadBytes();
         int fieldWindowPid = reader.ReadI32();
@@ -17726,8 +17726,8 @@ public sealed class AdminCompanyRestoreClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_message_id", 115u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("company_ip", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((AdminCompanyRestoreClientRpc)holder).CompanyIp), new global::Duplex.FieldType("output", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((AdminCompanyRestoreClientRpc)holder).Output), new global::Duplex.FieldType("admin_restore_enabled", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((AdminCompanyRestoreClientRpc)holder).AdminRestoreEnabled), new global::Duplex.FieldType("is_guild_company", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((AdminCompanyRestoreClientRpc)holder).IsGuildCompany), new global::Duplex.FieldType("window_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((AdminCompanyRestoreClientRpc)holder).WindowPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_message_id", 115u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("company_ip", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((AdminCompanyRestoreClientRpc)holder).CompanyIp), new global::Typedef.Core.Tags.FieldType("output", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((AdminCompanyRestoreClientRpc)holder).Output), new global::Typedef.Core.Tags.FieldType("admin_restore_enabled", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((AdminCompanyRestoreClientRpc)holder).AdminRestoreEnabled), new global::Typedef.Core.Tags.FieldType("is_guild_company", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((AdminCompanyRestoreClientRpc)holder).IsGuildCompany), new global::Typedef.Core.Tags.FieldType("window_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((AdminCompanyRestoreClientRpc)holder).WindowPid) },
         create: values => new AdminCompanyRestoreClientRpc((string)values[0]!, (string)values[1]!, (bool)values[2]!, (bool)values[3]!, (int)values[4]!));
 
     public AdminCompanyRestoreClientRpc(string companyIp, string output, bool adminRestoreEnabled, bool isGuildCompany, int windowPid)
@@ -17766,7 +17766,7 @@ public sealed class AdminCompanyRestoreClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.AdminRestoreEnabled ? 1 : 0) | (this.IsGuildCompany ? 2 : 0)));
         writer.WriteString(this.CompanyIp);
@@ -17774,7 +17774,7 @@ public sealed class AdminCompanyRestoreClientRpc : global::Duplex.Message
         writer.WriteI32(this.WindowPid);
     }
 
-    public static AdminCompanyRestoreClientRpc Read(global::Duplex.DuplexReader reader)
+    public static AdminCompanyRestoreClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(3);
         string fieldCompanyIp = reader.ReadString();
@@ -17800,8 +17800,8 @@ public sealed class CreatedContextRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("plugin_message_id", 1000u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("context_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CreatedContextRpc)holder).ContextId), new global::Duplex.FieldType("terminal_pid", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32"), new global::Duplex.Tag("pid") }, holder => ((CreatedContextRpc)holder).TerminalPid) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1000u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("context_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CreatedContextRpc)holder).ContextId), new global::Typedef.Core.Tags.FieldType("terminal_pid", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32"), new global::Typedef.Core.Tags.Tag("pid") }, holder => ((CreatedContextRpc)holder).TerminalPid) },
         create: values => new CreatedContextRpc((string)values[0]!, (int)values[1]!));
 
     public CreatedContextRpc(string contextId, int terminalPid)
@@ -17822,13 +17822,13 @@ public sealed class CreatedContextRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.ContextId);
         writer.WriteI32(this.TerminalPid);
     }
 
-    public static CreatedContextRpc Read(global::Duplex.DuplexReader reader)
+    public static CreatedContextRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldContextId = reader.ReadString();
         int fieldTerminalPid = reader.ReadI32();
@@ -17850,8 +17850,8 @@ public sealed class FinishedContextRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("plugin_message_id", 1002u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("context_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((FinishedContextRpc)holder).ContextId), new global::Duplex.FieldType("failed", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((FinishedContextRpc)holder).Failed) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1002u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("context_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((FinishedContextRpc)holder).ContextId), new global::Typedef.Core.Tags.FieldType("failed", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((FinishedContextRpc)holder).Failed) },
         create: values => new FinishedContextRpc((string)values[0]!, (bool)values[1]!));
 
     public FinishedContextRpc(string contextId, bool failed)
@@ -17872,13 +17872,13 @@ public sealed class FinishedContextRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.Failed ? 1 : 0)));
         writer.WriteString(this.ContextId);
     }
 
-    public static FinishedContextRpc Read(global::Duplex.DuplexReader reader)
+    public static FinishedContextRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         string fieldContextId = reader.ReadString();
@@ -17901,8 +17901,8 @@ public sealed class ContextRuntimeStateClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("plugin_message_id", 1003u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("context_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ContextRuntimeStateClientRpc)holder).ContextId), new global::Duplex.FieldType("states", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((ContextRuntimeStateClientRpc)holder).States), new global::Duplex.FieldType("stacktrace", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((ContextRuntimeStateClientRpc)holder).Stacktrace) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1003u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("context_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ContextRuntimeStateClientRpc)holder).ContextId), new global::Typedef.Core.Tags.FieldType("states", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((ContextRuntimeStateClientRpc)holder).States), new global::Typedef.Core.Tags.FieldType("stacktrace", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((ContextRuntimeStateClientRpc)holder).Stacktrace) },
         create: values => new ContextRuntimeStateClientRpc((string)values[0]!, (byte[])values[1]!, (byte[])values[2]!));
 
     public ContextRuntimeStateClientRpc(string contextId, byte[] states, byte[] stacktrace)
@@ -17929,14 +17929,14 @@ public sealed class ContextRuntimeStateClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.ContextId);
         writer.WriteBytes(this.States);
         writer.WriteBytes(this.Stacktrace);
     }
 
-    public static ContextRuntimeStateClientRpc Read(global::Duplex.DuplexReader reader)
+    public static ContextRuntimeStateClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldContextId = reader.ReadString();
         byte[] fieldStates = reader.ReadBytes();
@@ -17959,8 +17959,8 @@ public sealed class ContextBreakpointRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("plugin_message_id", 1005u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("context_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ContextBreakpointRpc)holder).ContextId), new global::Duplex.FieldType("filepath", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ContextBreakpointRpc)holder).Filepath), new global::Duplex.FieldType("line_num", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((ContextBreakpointRpc)holder).LineNum), new global::Duplex.FieldType("frames", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((ContextBreakpointRpc)holder).Frames), new global::Duplex.FieldType("globals", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((ContextBreakpointRpc)holder).Globals), new global::Duplex.FieldType("breakpoint", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((ContextBreakpointRpc)holder).Breakpoint) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1005u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("context_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ContextBreakpointRpc)holder).ContextId), new global::Typedef.Core.Tags.FieldType("filepath", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ContextBreakpointRpc)holder).Filepath), new global::Typedef.Core.Tags.FieldType("line_num", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((ContextBreakpointRpc)holder).LineNum), new global::Typedef.Core.Tags.FieldType("frames", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((ContextBreakpointRpc)holder).Frames), new global::Typedef.Core.Tags.FieldType("globals", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((ContextBreakpointRpc)holder).Globals), new global::Typedef.Core.Tags.FieldType("breakpoint", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((ContextBreakpointRpc)holder).Breakpoint) },
         create: values => new ContextBreakpointRpc((string)values[0]!, (string)values[1]!, (int)values[2]!, (byte[])values[3]!, (byte[])values[4]!, (bool)values[5]!));
 
     public ContextBreakpointRpc(string contextId, string filepath, int lineNum, byte[] frames, byte[] globals, bool breakpoint)
@@ -18005,7 +18005,7 @@ public sealed class ContextBreakpointRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.Breakpoint ? 1 : 0)));
         writer.WriteString(this.ContextId);
@@ -18015,7 +18015,7 @@ public sealed class ContextBreakpointRpc : global::Duplex.Message
         writer.WriteBytes(this.Globals);
     }
 
-    public static ContextBreakpointRpc Read(global::Duplex.DuplexReader reader)
+    public static ContextBreakpointRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         string fieldContextId = reader.ReadString();
@@ -18042,8 +18042,8 @@ public sealed class ContextOpenInternalFileRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("plugin_message_id", 1009u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("context_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ContextOpenInternalFileRpc)holder).ContextId), new global::Duplex.FieldType("filepath", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ContextOpenInternalFileRpc)holder).Filepath), new global::Duplex.FieldType("source", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((ContextOpenInternalFileRpc)holder).Source) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1009u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("context_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ContextOpenInternalFileRpc)holder).ContextId), new global::Typedef.Core.Tags.FieldType("filepath", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ContextOpenInternalFileRpc)holder).Filepath), new global::Typedef.Core.Tags.FieldType("source", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((ContextOpenInternalFileRpc)holder).Source) },
         create: values => new ContextOpenInternalFileRpc((string)values[0]!, (string)values[1]!, (byte[])values[2]!));
 
     public ContextOpenInternalFileRpc(string contextId, string filepath, byte[] source)
@@ -18070,14 +18070,14 @@ public sealed class ContextOpenInternalFileRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.ContextId);
         writer.WriteString(this.Filepath);
         writer.WriteBytes(this.Source);
     }
 
-    public static ContextOpenInternalFileRpc Read(global::Duplex.DuplexReader reader)
+    public static ContextOpenInternalFileRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldContextId = reader.ReadString();
         string fieldFilepath = reader.ReadString();
@@ -18100,8 +18100,8 @@ public sealed class ContextUnexpectedErrorRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("plugin_message_id", 1010u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("context_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ContextUnexpectedErrorRpc)holder).ContextId), new global::Duplex.FieldType("message", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ContextUnexpectedErrorRpc)holder).Message) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1010u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("context_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ContextUnexpectedErrorRpc)holder).ContextId), new global::Typedef.Core.Tags.FieldType("message", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ContextUnexpectedErrorRpc)holder).Message) },
         create: values => new ContextUnexpectedErrorRpc((string)values[0]!, (string)values[1]!));
 
     public ContextUnexpectedErrorRpc(string contextId, string message)
@@ -18122,13 +18122,13 @@ public sealed class ContextUnexpectedErrorRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.ContextId);
         writer.WriteString(this.Message);
     }
 
-    public static ContextUnexpectedErrorRpc Read(global::Duplex.DuplexReader reader)
+    public static ContextUnexpectedErrorRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldContextId = reader.ReadString();
         string fieldMessage = reader.ReadString();
@@ -18150,8 +18150,8 @@ public sealed class ContextEvaluatedRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("plugin_message_id", 1013u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("context_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ContextEvaluatedRpc)holder).ContextId), new global::Duplex.FieldType("failed", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((ContextEvaluatedRpc)holder).Failed), new global::Duplex.FieldType("message", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((ContextEvaluatedRpc)holder).Message), new global::Duplex.FieldType("has_value", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((ContextEvaluatedRpc)holder).HasValue), new global::Duplex.FieldType("value", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((ContextEvaluatedRpc)holder).Value) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1013u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("context_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ContextEvaluatedRpc)holder).ContextId), new global::Typedef.Core.Tags.FieldType("failed", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((ContextEvaluatedRpc)holder).Failed), new global::Typedef.Core.Tags.FieldType("message", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((ContextEvaluatedRpc)holder).Message), new global::Typedef.Core.Tags.FieldType("has_value", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((ContextEvaluatedRpc)holder).HasValue), new global::Typedef.Core.Tags.FieldType("value", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((ContextEvaluatedRpc)holder).Value) },
         create: values => new ContextEvaluatedRpc((string)values[0]!, (bool)values[1]!, (string)values[2]!, (bool)values[3]!, (byte[])values[4]!));
 
     public ContextEvaluatedRpc(string contextId, bool failed, string message, bool hasValue, byte[] value)
@@ -18190,7 +18190,7 @@ public sealed class ContextEvaluatedRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.Failed ? 1 : 0) | (this.HasValue ? 2 : 0)));
         writer.WriteString(this.ContextId);
@@ -18198,7 +18198,7 @@ public sealed class ContextEvaluatedRpc : global::Duplex.Message
         writer.WriteBytes(this.Value);
     }
 
-    public static ContextEvaluatedRpc Read(global::Duplex.DuplexReader reader)
+    public static ContextEvaluatedRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(3);
         string fieldContextId = reader.ReadString();
@@ -18224,8 +18224,8 @@ public sealed class DisposedContextRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("plugin_message_id", 1020u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("context_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((DisposedContextRpc)holder).ContextId) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1020u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("context_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((DisposedContextRpc)holder).ContextId) },
         create: values => new DisposedContextRpc((string)values[0]!));
 
     public DisposedContextRpc(string contextId)
@@ -18240,12 +18240,12 @@ public sealed class DisposedContextRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.ContextId);
     }
 
-    public static DisposedContextRpc Read(global::Duplex.DuplexReader reader)
+    public static DisposedContextRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldContextId = reader.ReadString();
         return new DisposedContextRpc(fieldContextId);
@@ -18266,8 +18266,8 @@ public sealed class CreatedBuildRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("plugin_message_id", 1100u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("build_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((CreatedBuildRpc)holder).BuildId) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1100u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("build_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((CreatedBuildRpc)holder).BuildId) },
         create: values => new CreatedBuildRpc((string)values[0]!));
 
     public CreatedBuildRpc(string buildId)
@@ -18282,12 +18282,12 @@ public sealed class CreatedBuildRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.BuildId);
     }
 
-    public static CreatedBuildRpc Read(global::Duplex.DuplexReader reader)
+    public static CreatedBuildRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldBuildId = reader.ReadString();
         return new CreatedBuildRpc(fieldBuildId);
@@ -18308,8 +18308,8 @@ public sealed class AddedResourceToBuildRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("plugin_message_id", 1101u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("build_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((AddedResourceToBuildRpc)holder).BuildId) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1101u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("build_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((AddedResourceToBuildRpc)holder).BuildId) },
         create: values => new AddedResourceToBuildRpc((string)values[0]!));
 
     public AddedResourceToBuildRpc(string buildId)
@@ -18324,12 +18324,12 @@ public sealed class AddedResourceToBuildRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.BuildId);
     }
 
-    public static AddedResourceToBuildRpc Read(global::Duplex.DuplexReader reader)
+    public static AddedResourceToBuildRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldBuildId = reader.ReadString();
         return new AddedResourceToBuildRpc(fieldBuildId);
@@ -18350,8 +18350,8 @@ public sealed class AddedScriptToBuildRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("plugin_message_id", 1102u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("build_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((AddedScriptToBuildRpc)holder).BuildId) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1102u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("build_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((AddedScriptToBuildRpc)holder).BuildId) },
         create: values => new AddedScriptToBuildRpc((string)values[0]!));
 
     public AddedScriptToBuildRpc(string buildId)
@@ -18366,12 +18366,12 @@ public sealed class AddedScriptToBuildRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.BuildId);
     }
 
-    public static AddedScriptToBuildRpc Read(global::Duplex.DuplexReader reader)
+    public static AddedScriptToBuildRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldBuildId = reader.ReadString();
         return new AddedScriptToBuildRpc(fieldBuildId);
@@ -18392,8 +18392,8 @@ public sealed class BuildStateClientRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("plugin_message_id", 1103u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("build_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((BuildStateClientRpc)holder).BuildId), new global::Duplex.FieldType("state", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((BuildStateClientRpc)holder).State), new global::Duplex.FieldType("error_message", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((BuildStateClientRpc)holder).ErrorMessage), new global::Duplex.FieldType("output", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((BuildStateClientRpc)holder).Output) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1103u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("build_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((BuildStateClientRpc)holder).BuildId), new global::Typedef.Core.Tags.FieldType("state", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((BuildStateClientRpc)holder).State), new global::Typedef.Core.Tags.FieldType("error_message", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((BuildStateClientRpc)holder).ErrorMessage), new global::Typedef.Core.Tags.FieldType("output", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((BuildStateClientRpc)holder).Output) },
         create: values => new BuildStateClientRpc((string)values[0]!, (int)values[1]!, (string)values[2]!, (byte[])values[3]!));
 
     public BuildStateClientRpc(string buildId, int state, string errorMessage, byte[] output)
@@ -18426,7 +18426,7 @@ public sealed class BuildStateClientRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.BuildId);
         writer.WriteI32(this.State);
@@ -18434,7 +18434,7 @@ public sealed class BuildStateClientRpc : global::Duplex.Message
         writer.WriteBytes(this.Output);
     }
 
-    public static BuildStateClientRpc Read(global::Duplex.DuplexReader reader)
+    public static BuildStateClientRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldBuildId = reader.ReadString();
         int fieldState = reader.ReadI32();
@@ -18458,8 +18458,8 @@ public sealed class BuildFinishedRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("plugin_message_id", 1104u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("build_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((BuildFinishedRpc)holder).BuildId), new global::Duplex.FieldType("state", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((BuildFinishedRpc)holder).State), new global::Duplex.FieldType("error_message", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((BuildFinishedRpc)holder).ErrorMessage), new global::Duplex.FieldType("output", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((BuildFinishedRpc)holder).Output) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1104u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("build_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((BuildFinishedRpc)holder).BuildId), new global::Typedef.Core.Tags.FieldType("state", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((BuildFinishedRpc)holder).State), new global::Typedef.Core.Tags.FieldType("error_message", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((BuildFinishedRpc)holder).ErrorMessage), new global::Typedef.Core.Tags.FieldType("output", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((BuildFinishedRpc)holder).Output) },
         create: values => new BuildFinishedRpc((string)values[0]!, (int)values[1]!, (string)values[2]!, (byte[])values[3]!));
 
     public BuildFinishedRpc(string buildId, int state, string errorMessage, byte[] output)
@@ -18492,7 +18492,7 @@ public sealed class BuildFinishedRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.BuildId);
         writer.WriteI32(this.State);
@@ -18500,7 +18500,7 @@ public sealed class BuildFinishedRpc : global::Duplex.Message
         writer.WriteBytes(this.Output);
     }
 
-    public static BuildFinishedRpc Read(global::Duplex.DuplexReader reader)
+    public static BuildFinishedRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldBuildId = reader.ReadString();
         int fieldState = reader.ReadI32();
@@ -18524,8 +18524,8 @@ public sealed class DisposedBuildRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("plugin_message_id", 1110u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("build_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((DisposedBuildRpc)holder).BuildId), new global::Duplex.FieldType("dispose_success", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((DisposedBuildRpc)holder).DisposeSuccess), new global::Duplex.FieldType("state", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((DisposedBuildRpc)holder).State), new global::Duplex.FieldType("error_message", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((DisposedBuildRpc)holder).ErrorMessage), new global::Duplex.FieldType("output", typeof(byte[]), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Byte[]") }, holder => ((DisposedBuildRpc)holder).Output) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1110u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("build_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((DisposedBuildRpc)holder).BuildId), new global::Typedef.Core.Tags.FieldType("dispose_success", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((DisposedBuildRpc)holder).DisposeSuccess), new global::Typedef.Core.Tags.FieldType("state", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((DisposedBuildRpc)holder).State), new global::Typedef.Core.Tags.FieldType("error_message", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((DisposedBuildRpc)holder).ErrorMessage), new global::Typedef.Core.Tags.FieldType("output", typeof(byte[]), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Byte[]") }, holder => ((DisposedBuildRpc)holder).Output) },
         create: values => new DisposedBuildRpc((string)values[0]!, (bool)values[1]!, (int)values[2]!, (string)values[3]!, (byte[])values[4]!));
 
     public DisposedBuildRpc(string buildId, bool disposeSuccess, int state, string errorMessage, byte[] output)
@@ -18564,7 +18564,7 @@ public sealed class DisposedBuildRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.DisposeSuccess ? 1 : 0)));
         writer.WriteString(this.BuildId);
@@ -18573,7 +18573,7 @@ public sealed class DisposedBuildRpc : global::Duplex.Message
         writer.WriteBytes(this.Output);
     }
 
-    public static DisposedBuildRpc Read(global::Duplex.DuplexReader reader)
+    public static DisposedBuildRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         string fieldBuildId = reader.ReadString();
@@ -18599,8 +18599,8 @@ public sealed class StatusRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("plugin_message_id", 1200u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("status", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((StatusRpc)holder).Status), new global::Duplex.FieldType("has_player_client", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((StatusRpc)holder).HasPlayerClient), new global::Duplex.FieldType("is_single_player", typeof(bool), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Boolean") }, holder => ((StatusRpc)holder).IsSinglePlayer), new global::Duplex.FieldType("plugin_version", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((StatusRpc)holder).PluginVersion), new global::Duplex.FieldType("game_version", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((StatusRpc)holder).GameVersion) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1200u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("status", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((StatusRpc)holder).Status), new global::Typedef.Core.Tags.FieldType("has_player_client", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((StatusRpc)holder).HasPlayerClient), new global::Typedef.Core.Tags.FieldType("is_single_player", typeof(bool), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Boolean") }, holder => ((StatusRpc)holder).IsSinglePlayer), new global::Typedef.Core.Tags.FieldType("plugin_version", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((StatusRpc)holder).PluginVersion), new global::Typedef.Core.Tags.FieldType("game_version", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((StatusRpc)holder).GameVersion) },
         create: values => new StatusRpc((bool)values[0]!, (bool)values[1]!, (bool)values[2]!, (string)values[3]!, (string)values[4]!));
 
     public StatusRpc(bool status, bool hasPlayerClient, bool isSinglePlayer, string pluginVersion, string gameVersion)
@@ -18639,14 +18639,14 @@ public sealed class StatusRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.Status ? 1 : 0) | (this.HasPlayerClient ? 2 : 0) | (this.IsSinglePlayer ? 4 : 0)));
         writer.WriteString(this.PluginVersion);
         writer.WriteString(this.GameVersion);
     }
 
-    public static StatusRpc Read(global::Duplex.DuplexReader reader)
+    public static StatusRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(7);
         bool fieldStatus = (flags0 & 1) != 0;
@@ -18672,8 +18672,8 @@ public sealed class InvalidAction : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("plugin_message_id", 1300u) },
-        fields: global::System.Array.Empty<global::Duplex.FieldType>(),
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1300u) },
+        fields: global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>(),
         create: values => new InvalidAction());
 
     public InvalidAction()
@@ -18682,11 +18682,11 @@ public sealed class InvalidAction : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
     }
 
-    public static InvalidAction Read(global::Duplex.DuplexReader reader)
+    public static InvalidAction Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         return new InvalidAction();
     }
@@ -18706,8 +18706,8 @@ public sealed class BuildProgressRpc : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("plugin_message_id", 1105u) },
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("build_id", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((BuildProgressRpc)holder).BuildId), new global::Duplex.FieldType("state", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((BuildProgressRpc)holder).State), new global::Duplex.FieldType("done", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((BuildProgressRpc)holder).Done), new global::Duplex.FieldType("total", typeof(int), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.Int32") }, holder => ((BuildProgressRpc)holder).Total), new global::Duplex.FieldType("location", typeof(string), new global::Duplex.Tag[] { new global::Duplex.Tag("game_param_type", "System.String") }, holder => ((BuildProgressRpc)holder).Location) },
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("plugin_message_id", 1105u) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("build_id", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((BuildProgressRpc)holder).BuildId), new global::Typedef.Core.Tags.FieldType("state", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((BuildProgressRpc)holder).State), new global::Typedef.Core.Tags.FieldType("done", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((BuildProgressRpc)holder).Done), new global::Typedef.Core.Tags.FieldType("total", typeof(int), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.Int32") }, holder => ((BuildProgressRpc)holder).Total), new global::Typedef.Core.Tags.FieldType("location", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_param_type", "System.String") }, holder => ((BuildProgressRpc)holder).Location) },
         create: values => new BuildProgressRpc((string)values[0]!, (int)values[1]!, (int)values[2]!, (int)values[3]!, (string)values[4]!));
 
     public BuildProgressRpc(string buildId, int state, int done, int total, string location)
@@ -18746,7 +18746,7 @@ public sealed class BuildProgressRpc : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.BuildId);
         writer.WriteI32(this.State);
@@ -18755,7 +18755,7 @@ public sealed class BuildProgressRpc : global::Duplex.Message
         writer.WriteString(this.Location);
     }
 
-    public static BuildProgressRpc Read(global::Duplex.DuplexReader reader)
+    public static BuildProgressRpc Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldBuildId = reader.ReadString();
         int fieldState = reader.ReadI32();
@@ -18780,7 +18780,7 @@ public static class GreyHack
         messages: new[] { new[] { SendTerminalWaitingClientRpc.MessageType, SendMissionsCTFClientRpc.MessageType, EnableEthernetClientRpc.MessageType, SendConfigOSClientRpc.MessageType, PrepAutoRunClientRpc.MessageType, ResumeRecordClientRpc.MessageType, MsgDisconnectGameClientRpc.MessageType, AdminMsgClientRpc.MessageType, ActiveGameOverClientRpc.MessageType, NotifyTraceMonitorClientRpc.MessageType, CrearPlayerPcClientRpc.MessageType, DisconnPlayersClientRpc.MessageType, InviteLinkClientRpc.MessageType, SendChatMsgClientRpc.MessageType, SendPrivateMsgClientRpc.MessageType, NickNameClientRpc.MessageType, SendChatUsersClientRpc.MessageType, ExitGuildClientRpc.MessageType, SendChatLogClientRpc.MessageType, CheckInicioClientRpc.MessageType, PlayerRecibeMailAlterClientRpc.MessageType, UpdateRepClientRpc.MessageType, RefreshBankPageClientRpc.MessageType, UpdateMailClientRpc.MessageType, LeerFichaClientRpc.MessageType, ConfigLanClientRpc.MessageType, SendMsgClientsClientRpc.MessageType, GuildInfoClientRpc.MessageType, ResumeTransactionClientRpc.MessageType, ErrorTransactionClientRpc.MessageType, ScanLanClientRpc.MessageType, SendPDFClientRpc.MessageType, SendImageClientRpc.MessageType, ScanIPClientRpc.MessageType, VisualRoutersCercClientRpc.MessageType, MapComputerAddClientRpc.MessageType, HardwareReadyClientRpc.MessageType, CheckStoreHardwareClientRpc.MessageType, ShowNotificationClientRpc.MessageType, SendExploitsShopClientRpc.MessageType, CustomMessageClientRpc.MessageType, EndDownloadClientRpc.MessageType, SendRouterFirewallClientRpc.MessageType, BuyHardwareClientRpc.MessageType, SendLocalWebClientRpc.MessageType, PlayerLoginBankClientRpc.MessageType, ResumeRegMailClientRpc.MessageType, ResumeRegistroClientRpc.MessageType, ShowMessageClientRpc.MessageType, SendMissionsInfoClientRpc.MessageType, AdminMonitorClientRpc.MessageType, OpenPanelToolsClientRpc.MessageType, FilesShopClientRpc.MessageType, SendRouterConfigClientRpc.MessageType, AcessWebClientRpc.MessageType, AccessCctvClientRpc.MessageType, ShowCctvPassClientRpc.MessageType, ResumeSearchWebClientRpc.MessageType, SuccessWindowClientRpc.MessageType, SendTextClientRpc.MessageType, DisconnectMessageClientRpc.MessageType, CrearNuevoPlayerClientRpc.MessageType, PassiveGameOverClientRpc.MessageType, PlayerLoadClientRpc.MessageType, SyncRentalServersClientRpc.MessageType, CloseConnectionClientRpc.MessageType, IwconfigClientRpc.MessageType, SendCommandClientRpc.MessageType, CdTerminalClientRpc.MessageType, SendOutputClientRpc.MessageType, CancelCommandClientRpc.MessageType, CancelClientCommandClientRpc.MessageType, SendFileSizeClientRpc.MessageType, FailedDiskClientRpc.MessageType, DecipherTimeClientRpc.MessageType, FailedProcessClientRpc.MessageType, ClearScreenClientRpc.MessageType, InputSentClientRpc.MessageType, PrintSentClientRpc.MessageType, SendPendingFoldersClientRpc.MessageType, UpdateWidgetsClientRpc.MessageType, CloseProgramClientRpc.MessageType, EndDecipherClientRpc.MessageType, RoutersCercanosClientRpc.MessageType, ResumeDeleteMailClientRpc.MessageType, PlayerRecibeMailClientRpc.MessageType, SendPrevIpClientRpc.MessageType, UpdateWindowClientRpc.MessageType, CloseChatOtherClientRpc.MessageType, AutoCompleteClientRpc.MessageType, BrowserCTFClientRpc.MessageType, RegCTFAccountClientRpc.MessageType, TrafficNetLinkClientRpc.MessageType, TrafficNetLocClientRpc.MessageType, SendManualDeviceClientRpc.MessageType, SendNpcAccidentClientRpc.MessageType, SendStockCompClientRpc.MessageType, GetCompaniesForHiringClientRpc.MessageType, GetNpcsForHiringClientRpc.MessageType, SendHardwareForSaleClientRpc.MessageType, SendDebugToolsOfferClientRpc.MessageType, SendBankLogClientRpc.MessageType, SendConfigClockPhoneClientRpc.MessageType, SendWarningUserClientRpc.MessageType, UpdateTerminalRemoteClientRpc.MessageType, SendRebootClientRpc.MessageType, CloseWindowsClientRpc.MessageType, SendScanLanInfoClientRpc.MessageType, SendChatHistClientRpc.MessageType, SendGiftFileInfoClientRpc.MessageType, ConfigChatPlayerClientRpc.MessageType, SetPollInputModeClientRpc.MessageType, ResumeDeleteAllMailClientRpc.MessageType, GuildBankInfoClientRpc.MessageType, SendGuildRankingClientRpc.MessageType, AdminCompanyRestoreClientRpc.MessageType, CreatedContextRpc.MessageType, FinishedContextRpc.MessageType, ContextRuntimeStateClientRpc.MessageType, ContextBreakpointRpc.MessageType, ContextOpenInternalFileRpc.MessageType, ContextUnexpectedErrorRpc.MessageType, ContextEvaluatedRpc.MessageType, DisposedContextRpc.MessageType, CreatedBuildRpc.MessageType, AddedResourceToBuildRpc.MessageType, AddedScriptToBuildRpc.MessageType, BuildStateClientRpc.MessageType, BuildFinishedRpc.MessageType, DisposedBuildRpc.MessageType, StatusRpc.MessageType, InvalidAction.MessageType, BuildProgressRpc.MessageType }, new[] { UserLoginServerRpc.MessageType, AcceptMissionCTFServerRpc.MessageType, RateCTFServerRpc.MessageType, GetMissionsCTFServerRpc.MessageType, CreateCoinServerRpc.MessageType, DeleteStorageHwServerRpc.MessageType, DisconnectFromNetworkServerRpc.MessageType, EnableEthernetServerRpc.MessageType, UpdateNetSpeedServerRpc.MessageType, DeleteNetworkServerRpc.MessageType, GetRentalServersIPs.MessageType, AutorunServerRpc.MessageType, RestoreRentedPayServerRpc.MessageType, CancelTradeServerRpc.MessageType, PublishOfferServerRpc.MessageType, GetStocksInfoRpc.MessageType, CrearPlayerPcServerRpc.MessageType, CreateInviteLinkServerRpc.MessageType, JoinGuildServerRpc.MessageType, AcceptGuildInviteServerRpc.MessageType, RegisterGuildServerRpc.MessageType, GuildInfoServerRpc.MessageType, SendChatMSgServerRpc.MessageType, SendPrivateMsgServerRpc.MessageType, NickNameServerRpc.MessageType, JoinChannelChatServerRpc.MessageType, CloseChatTabServerRpc.MessageType, ExitGuildServerRpc.MessageType, GetConfigChatServerRpc.MessageType, ModifyLogServerRpc.MessageType, GetLogFileServerRpc.MessageType, FileCapServerRpc.MessageType, CancelDecipherServerRpc.MessageType, EndDecipherServerRpc.MessageType, CheckIniErrorServerRpc.MessageType, DelRemoteConnsServerRpc.MessageType, SendMailServerRpc.MessageType, DeleteMailServerRpc.MessageType, ChangeSpamFilterServerRpc.MessageType, CreateMailConfigServerRpc.MessageType, ReadMailServerRpc.MessageType, LoginMailServerRpc.MessageType, DelMailBlackListServerRpc.MessageType, AddMailBlackListServerRpc.MessageType, RemoveRoleUserServerRpc.MessageType, RemoveRoleGuildServerRpc.MessageType, UnMuteChatUserServerRpc.MessageType, MuteChatUserServerRpc.MessageType, CheckChatUserServerRpc.MessageType, KickUserGuildServerRpc.MessageType, AddRoleUserServerRpc.MessageType, UpdateFichaServerRpc.MessageType, LeerFichaServerRpc.MessageType, RemoveFichaServerRpc.MessageType, ConfigLanServerRpc.MessageType, RestoreNetworkOrigServerRpc.MessageType, AddRoleGuildServerRpc.MessageType, EditRoleServerRpc.MessageType, RemoveFileServerRpc.MessageType, EnableAdminServerRpc.MessageType, GetUsersServerRpc.MessageType, BankTransactionServerRpc.MessageType, ScanLanServerRpc.MessageType, DeleteRouterEntriesServerRpc.MessageType, InputUserServerRpc.MessageType, GetPDFServerRpc.MessageType, EmptyTrashServerRpc.MessageType, FolderContentsTrashServerRpc.MessageType, CrearArchivoServerRpc.MessageType, ModifyFileServerRpc.MessageType, GetImgFileServerRpc.MessageType, BuildScriptServerRpc.MessageType, ScanIPServerRpc.MessageType, AcceptMissionServerRpc.MessageType, VisualRoutersCercServerRpc.MessageType, AddMapAccountServerRpc.MessageType, RemoveMapAccountServerRpc.MessageType, SaveRouterConfigServerRpc.MessageType, GetSettingsServerRpc.MessageType, InstallHardwareServerRpc.MessageType, CheckStorageHardwareServerRpc.MessageType, ExploitReportServerRpc.MessageType, CancelDownloadServerRpc.MessageType, BuyItemServerRpc.MessageType, DownloadAttachMailServerRpc.MessageType, CheckMoveFileServerRpc.MessageType, CreaThemeFileServerRpc.MessageType, GetExploitListServerRpc.MessageType, CheckScpUploadServerRpc.MessageType, EndDownloadServerRpc.MessageType, SaveRouterFwServerRpc.MessageType, RenameFicheroServerRpc.MessageType, CrearCarpetaServerRpc.MessageType, DeleteFwEntriesServerRpc.MessageType, ReportCrimeServerRpc.MessageType, BuyItemHwServerRpc.MessageType, GetLocalWebContentServerRpc.MessageType, AddBookmarkServerRpc.MessageType, DeleteBookmarkServerRpc.MessageType, UpdateSettingsFichaServerRpc.MessageType, LoginBankServerRpc.MessageType, RegisterMailServerRpc.MessageType, ResetTutorialServerRpc.MessageType, RegisterBankServerRpc.MessageType, RentServerServerRpc.MessageType, RentISPServerRpc.MessageType, GetMissionsServerRpc.MessageType, AdminMonitorServerRpc.MessageType, OpenPanelToolsServerRpc.MessageType, ShowItemsShopServerRpc.MessageType, AccessWebServerRpc.MessageType, SearchWebServerRpc.MessageType, GetConfigFileServerRpc.MessageType, IwconfigUIServerRpc.MessageType, PrepareCommandServerRpc.MessageType, ApplyLanServerRpc.MessageType, FolderContentsServerRpc.MessageType, CloseProgramServerRpc.MessageType, CancelScriptServerRpc.MessageType, AutoCompleteServerRpc.MessageType, CatServerRpc.MessageType, CreateCTFAccountServerRpc.MessageType, CreateCTFServerRpc.MessageType, PublishCTFServerRpc.MessageType, DeleteCTFServerRpc.MessageType, LockMissionCTF.MessageType, GetConfigDataPlayerServerRpc.MessageType, SearchManualDeviceServerRpc.MessageType, GetStocksCompServerRpc.MessageType, PurchaseStockServerRpc.MessageType, RemoveStocksOfferServerRpc.MessageType, GetCompaniesForHiringServerRpc.MessageType, GetNpcsForHiringServerRpc.MessageType, HireNpcServerRpc.MessageType, FireNpcServerRpc.MessageType, WithDrawStocksServerRpc.MessageType, SellHardwareServerRpc.MessageType, GetHardwareForSaleServerRpc.MessageType, RemoveSellHardwareServerRpc.MessageType, CreateSymLinkServerRpc.MessageType, GetRumorServerRpc.MessageType, BackupNetworkServerRpc.MessageType, RestoreNetworkServerRpc.MessageType, GetOfferDebugToolsCredsServerRpc.MessageType, BuyDebugToolsCredsServerRpc.MessageType, SellDebugToolsCredsServerRpc.MessageType, ModifyBankLogServerRpc.MessageType, GetConfigClockPhoneServerRpc.MessageType, ModifyClockPhoneServerRpc.MessageType, EnableCarAccidentServerRpc.MessageType, PurchaseStockHwServerRpc.MessageType, PrepareTerminalServerRpc.MessageType, HireAdminRentalServerRpc.MessageType, FireAdminRentalServerRpc.MessageType, AddPlayerBlackListServerRpc.MessageType, RemovePlayerBlackListServerRpc.MessageType, UpdatePermissionsFileServerRpc.MessageType, UpdateOwnerFileServerRpc.MessageType, UpdateGroupFileServerRpc.MessageType, GetGuildBankInfoServerRpc.MessageType, BuyGuildPerkServerRpc.MessageType, GetGuildRankingServerRpc.MessageType, GetAdminCompanyCompaniesServerRpc.MessageType, AdminCompanyNetworkServerRpc.MessageType, AdminCompanyOpenRshellServerRpc.MessageType, AdminCompanySetAdminRestoreServerRpc.MessageType, AdminCompanyUpdateNetSpeedServerRpc.MessageType, GetNewsServerRpc.MessageType, DonateGuildBankServerRpc.MessageType, HireCrownShieldServerRpc.MessageType, ReturnStocksToCompanyServerRpc.MessageType, CreateContextRpc.MessageType, ContextRuntimeStateServerRpc.MessageType, ContextStepRpc.MessageType, ContextDebugModeRpc.MessageType, ContextInjectCodeRpc.MessageType, ContextPassBreakpointRpc.MessageType, ContextSetBreakpointsRpc.MessageType, ContextEvaluateRpc.MessageType, DisposeContextRpc.MessageType, CreateBuildRpc.MessageType, AddResourceToBuildRpc.MessageType, AddScriptToBuildRpc.MessageType, BuildStateServerRpc.MessageType, PerformBuildRpc.MessageType, DisposeBuildRpc.MessageType, HealthCheckRpc.MessageType } },
         security: null,
         flavours: global::System.Array.Empty<global::Duplex.Flavour>(),
-        tags: new global::Duplex.Tag[] { new global::Duplex.Tag("game_version", "0.9.7398") });
+        tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("game_version", "0.9.7398") });
 }
 
 /// <summary>

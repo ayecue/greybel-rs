@@ -1,14 +1,14 @@
 use scheduler::Scheduler;
+use typecast_binary::BinaryWriter;
 
 use super::TransportState;
 use super::outbox::NextBatch;
-use crate::binary::BinaryWriter;
 use crate::channel::Bundle;
 use crate::driver::Driver;
 use crate::error::Error;
 use crate::frame::{FrameEncoder, Route};
 
-/// Initial outbound buffer capacity for one full batch and the reserved driver prefix.
+/// Initial outbound buffer capacity for one full batch and the reserved driver header.
 const BATCH_CAPACITY: usize = 72 * 1024;
 
 impl<D: Driver> TransportState<D> {
@@ -56,7 +56,7 @@ impl<D: Driver> TransportState<D> {
 
             match next_batch {
                 NextBatch::Ready { start } => {
-                    if let Some(outbound_batch) = self.outbound(batch.into_bytes(), start) {
+                    if let Some(outbound_batch) = self.seal_outbound(batch.into_bytes(), start) {
                         self.driver.send(outbound_batch);
                     }
                 }

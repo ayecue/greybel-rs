@@ -1,35 +1,46 @@
-mod codec;
-mod declaration;
 mod migration;
 mod names;
 mod protocol;
-mod rust_type;
-mod tags;
 
-use std::path::PathBuf;
-
-use declaration::DeclarationBuilder;
-use duplex_protocol::{MigrationPlan, MinorVersionTable, Plan, Role, Status};
+use duplex_protocol::{Definition, MigrationPlan, Plan, Role, Status};
 use migration::{MigrationBuilder, Side};
 use proc_macro2::TokenStream as TokenStream2;
 use protocol::ProtocolBuilder;
 use quote::quote;
-use rust_type::RustTypeMapper;
 use syn::Path;
+use typecast_rs::{BinaryCodec, BinaryTypeMapper};
+use typedef_rs::{DefinitionFolder, FolderHistory, RustDeclarationBuilder};
+use typedef_schema::MinorVersionTable;
 
 pub struct Generator<'a> {
-    files: &'a [PathBuf],
-    major: MinorVersionTable<'a>,
+    folder: &'a FolderHistory<Definition>,
+    major: MinorVersionTable<'a, Definition>,
     core: TokenStream2,
 }
 
 impl<'a> Generator<'a> {
-    pub fn new(files: &'a [PathBuf], major: MinorVersionTable<'a>) -> Self {
+    pub fn new(
+        folder: &'a FolderHistory<Definition>,
+        major: MinorVersionTable<'a, Definition>,
+    ) -> Self {
         Self {
-            files,
+            folder,
             major,
             core: quote!(::duplex_core),
         }
+    }
+
+    /// The code `generate` returns for major `major` of `folder`, or the compile error it fails with.
+    pub fn expand(
+        folder: &DefinitionFolder,
+        major: u16,
+        generate: impl FnOnce(Generator<'_>) -> syn::Result<TokenStream2>,
+    ) -> proc_macro::TokenStream {
+        folder
+            .load::<Definition>()
+            .and_then(|folder| generate(Generator::new(&folder, folder.find_major(major)?)))
+            .unwrap_or_else(syn::Error::into_compile_error)
+            .into()
     }
 
     pub fn with_core(mut self, core: Option<&Path>) -> Self {
@@ -42,10 +53,10 @@ impl<'a> Generator<'a> {
 
     pub fn types(&self) -> TokenStream2 {
         let plan = Plan::of(self.major);
-        let types = RustTypeMapper::new(&self.core, &plan, None);
-        let declarations = self.declarations(&plan, &types);
-        let patterns = types.patterns();
-        let tracked_files = self.tracked_files();
+        let types = BinaryTypeMapper::new(&plan.layout, None);
+        let declarations = Self::generate_declarations(&types);
+        let patterns = types.validation().generate_pattern_tables();
+        let tracked_files = self.folder.generate_file_dependencies();
 
         quote! {
             #tracked_files
@@ -54,7 +65,7 @@ impl<'a> Generator<'a> {
         }
     }
 
-    pub fn protocol(&self, role: Role, types: Option<&Path>) -> syn::Result<TokenStream2> {
+    pub fn generate_protocol(&self, role: Role, types: Option<&Path>) -> syn::Result<TokenStream2> {
         let plan = Plan::of(self.major);
         let latest = self.major.latest();
         let Some(protocol) = &plan.protocol else {
@@ -71,14 +82,14 @@ impl<'a> Generator<'a> {
             ));
         }
 
-        let rust_types = RustTypeMapper::new(&self.core, &plan, types);
+        let rust_types = BinaryTypeMapper::new(&plan.layout, types);
         let declarations = types
             .is_none()
-            .then(|| self.declarations(&plan, &rust_types));
+            .then(|| Self::generate_declarations(&rust_types));
         let protocol =
-            ProtocolBuilder::new(&self.core, protocol.role(role), &rust_types).generate();
-        let patterns = rust_types.patterns();
-        let tracked_files = self.tracked_files();
+            ProtocolBuilder::new(&self.core, protocol.select_role(role), &rust_types).generate();
+        let patterns = rust_types.validation().generate_pattern_tables();
+        let tracked_files = self.folder.generate_file_dependencies();
 
         Ok(quote! {
             #tracked_files
@@ -88,17 +99,17 @@ impl<'a> Generator<'a> {
         })
     }
 
-    pub fn migration(
+    pub fn generate_migration(
         &self,
-        older: MinorVersionTable<'_>,
+        older: MinorVersionTable<'_, Definition>,
         older_path: &Path,
         newer_path: &Path,
     ) -> syn::Result<TokenStream2> {
         let newer_plan = Plan::of(self.major);
         let older_plan = Plan::of(older);
         let (Some(older), Some(newer)) = (
-            Side::new(&self.core, &older_plan, older_path),
-            Side::new(&self.core, &newer_plan, newer_path),
+            Side::new(&older_plan, older_path),
+            Side::new(&newer_plan, newer_path),
         ) else {
             return Err(syn::Error::new(
                 proc_macro2::Span::call_site(),
@@ -108,7 +119,7 @@ impl<'a> Generator<'a> {
         let plan = MigrationPlan::of(&older_plan, &newer_plan)
             .map_err(|error| syn::Error::new(proc_macro2::Span::call_site(), error))?;
         let migration = MigrationBuilder::new(&self.core, plan, older, newer).generate();
-        let tracked_files = self.tracked_files();
+        let tracked_files = self.folder.generate_file_dependencies();
 
         Ok(quote! {
             #tracked_files
@@ -116,24 +127,11 @@ impl<'a> Generator<'a> {
         })
     }
 
-    fn declarations<'p>(
-        &'p self,
-        plan: &'p Plan<'p>,
-        types: &'p RustTypeMapper<'p>,
-    ) -> TokenStream2 {
-        let builder = DeclarationBuilder::new(&self.core, types);
-        let declarations = plan.types.iter().map(|plan| builder.declaration(plan));
-        let constants = plan.constants.iter().map(|plan| builder.constant(plan));
+    fn generate_declarations<'p>(types: &'p BinaryTypeMapper<'p>) -> TokenStream2 {
+        let codec = BinaryCodec::new(types);
 
-        quote! {
-            #(#constants)*
-            #(#declarations)*
-        }
-    }
-
-    fn tracked_files(&self) -> TokenStream2 {
-        let files = self.files.iter().map(|file| file.display().to_string());
-
-        quote! { #(const _: &[u8] = ::std::include_bytes!(#files);)* }
+        RustDeclarationBuilder::new(types.rust(), types.validation())
+            .with_codec(&codec)
+            .generate_declarations()
     }
 }

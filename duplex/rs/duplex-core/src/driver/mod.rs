@@ -1,12 +1,5 @@
-mod batch;
-mod batch_stream;
-mod inbound_buffers;
-
-pub(crate) use batch::BatchPool;
-pub use batch::{InboundBatch, OutboundBatch};
-pub use batch_stream::BatchStream;
-pub use inbound_buffers::InboundBufferManager;
 use scheduler::Scheduler;
+use typecast_stream::OutboundRecord;
 
 use crate::channel::DEFAULT_STREAM_WINDOW;
 use crate::definition::Role;
@@ -20,18 +13,18 @@ pub trait Driver: 'static {
     /// Default channel stream window.
     const STREAM_WINDOW: u32 = DEFAULT_STREAM_WINDOW;
     /// Bytes reserved before each outbound batch for driver framing.
-    const RESERVED_PREFIX_BYTES: usize = 0;
+    const RESERVED_HEADER_BYTES: usize = 0;
 
     /// Returns the transport name used to select protocol flavors.
     fn transport_name(&self) -> &'static str;
 
     /// Sends one batch in call order.
-    fn send(&self, batch: OutboundBatch);
+    fn send(&self, batch: OutboundRecord);
     /// Returns the task, timer, and clock scheduler.
     fn scheduler(&self) -> &Self::Scheduler;
     /// Returns 16 random bytes for IDs; not suitable for cryptographic keys.
     fn random(&self) -> [u8; 16];
-    /// Pauses reads until [`resume`](Self::resume). Drivers without pause support may keep reading.
+    /// Pauses reads until [`resume`](Self::resume). Drivers without pause support may continue reading.
     fn pause(&self) {}
     /// Resumes reads after [`pause`](Self::pause).
     fn resume(&self) {}

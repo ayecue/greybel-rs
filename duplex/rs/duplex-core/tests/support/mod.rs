@@ -1,7 +1,7 @@
 #![allow(dead_code)]
 
-pub mod batch_stream;
 pub mod binary;
+pub mod codec;
 pub mod cs;
 pub mod dispatch;
 pub mod handshake;
@@ -23,7 +23,7 @@ use duplex_test_support::conformance::calculator::{
     Add, Calculation, Calculator, CalculatorRouter, Log, LogRef, Progress,
 };
 use duplex_test_support::frames::{self, Frame, Slice};
-use duplex_test_support::{Memory, MemoryQueue, recorder};
+use duplex_test_support::{Memory, MemoryQueue, create_recorder};
 
 pub const CONNECTION: u32 = 1;
 pub const CHANNEL: u32 = <Calculation as Protocol>::CHANNEL_ID;
@@ -53,7 +53,7 @@ pub fn add_request(id: u32, a: i64, b: i64) -> Frame {
 }
 
 pub fn healths<P: duplex_core::Peer>(channel: &Channel<P, Memory>) -> Rc<RefCell<Vec<Health>>> {
-    let (healths, record) = recorder();
+    let (healths, record) = create_recorder();
     let _ = channel.on_health(record);
 
     healths
@@ -74,7 +74,7 @@ pub fn keep_add_requests(calculator: &Channel<Calculator, Memory>) -> KeptAdd {
 }
 
 pub fn logs(calculator: &Channel<Calculator, Memory>) -> Rc<RefCell<Vec<String>>> {
-    let (logged, record) = recorder();
+    let (logged, record) = create_recorder();
 
     calculator.on::<Log>(move |log, _next| record(log.text.to_owned()));
 

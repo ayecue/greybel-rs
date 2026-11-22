@@ -2,7 +2,9 @@ import type { ChildProcessByStdio } from 'node:child_process';
 import type { Socket } from 'node:net';
 import type { Readable, Writable } from 'node:stream';
 
-import { BatchStream, Driver, type Receiver } from 'duplex-core';
+import { Driver, type Receiver } from 'duplex-core';
+import { LengthEnvelope } from 'typecast-binary';
+import { RecordStream } from 'typecast-stream';
 
 export class StreamDriver extends Driver {
   readonly transport: string;
@@ -16,22 +18,22 @@ export class StreamDriver extends Driver {
     this.#writable = writable;
   }
 
-  static stdio(): StreamDriver {
+  static fromStdio(): StreamDriver {
     return new StreamDriver(process.stdin, process.stdout, 'stdio');
   }
 
-  static child(child: ChildProcessByStdio<Writable, Readable, Readable | null>): StreamDriver {
+  static fromChild(child: ChildProcessByStdio<Writable, Readable, Readable | null>): StreamDriver {
     return new StreamDriver(child.stdout, child.stdin, 'stdio');
   }
 
-  static tcp(socket: Socket): StreamDriver {
+  static fromTcp(socket: Socket): StreamDriver {
     socket.setNoDelay(true);
 
     return new StreamDriver(socket, socket, 'tcp');
   }
 
   open(receiver: Receiver): () => void {
-    const stream = new BatchStream();
+    const stream = new RecordStream(LengthEnvelope.instance);
     const receive = (batch: Uint8Array) => receiver.receive(batch);
     const onData = (bytes: Uint8Array) => {
       try {
@@ -59,7 +61,7 @@ export class StreamDriver extends Driver {
 
   send(batch: Uint8Array): void {
     if (!this.#writable.writable) return;
-    this.#writable.write(BatchStream.encode(batch));
+    this.#writable.write(RecordStream.enclose(LengthEnvelope.instance, batch));
   }
 
   override pause(): void {

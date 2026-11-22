@@ -1,15 +1,17 @@
-import { BinaryReader } from '../binary/reader.js';
+import { BinaryReader } from 'typecast-binary';
 import { ErrorCode } from '../definition.generated.js';
 import { ChannelError } from '../errors.js';
 import type { FrameEncoder } from '../frame/encoder.js';
 import type { Role, VersionNumber } from '../protocol/index.js';
-import { MessageSegment, SegmentCodec, type AnyMessage, type IMessage } from '../protocol/message.js';
+import { MessageSegment, type AnyMessage, type IMessage } from '../protocol/message.js';
+import type { PayloadCodec } from '../protocol/payload-codec.js';
 import type { MigrationPath } from './path.js';
 
 export class Session {
   constructor(
     readonly core: VersionNumber,
     readonly protocol: VersionNumber,
+    readonly codec: PayloadCodec,
     readonly migrationPath?: MigrationPath
   ) {}
 
@@ -25,8 +27,12 @@ export class Session {
         : (path.migrateDown(MessageSegment.Message, message.constructor as IMessage, message) as AnyMessage);
     const type = migratedMessage.constructor as IMessage;
 
-    if (type.since > this.minor) throw ChannelError.unavailable();
-    frames.message(type.id, exchangeId, migratedMessage);
+    if (type.since > this.minor) throw ChannelError.createUnavailable();
+    try {
+      frames.message(type.id, exchangeId, (writer) => this.codec.encodeMessage(migratedMessage, writer));
+    } catch (error) {
+      throw ChannelError.from(error);
+    }
   }
 
   writePendingBody(
@@ -36,8 +42,8 @@ export class Session {
     exchangeId: number | undefined,
     newest: number
   ): void {
-    if (this.migrationPath === undefined && this.minor >= newest) frames.encodedMessage(type.id, exchangeId, body);
-    else this.writeMessage(frames, type.read(new BinaryReader(body)), exchangeId);
+    if (this.migrationPath === undefined && this.minor >= newest) frames.writeEncodedMessage(type.id, exchangeId, body);
+    else this.writeMessage(frames, this.codec.decodeMessage(type, new BinaryReader(body)), exchangeId);
   }
 
   writeSegment(
@@ -51,7 +57,13 @@ export class Session {
     const migratedType = path === undefined ? type : path.getOldestType(type);
     const rewritten = path === undefined ? value : path.migrateDown(segment, type, value);
 
-    frames.segment(segment, exchangeId, migratedType, rewritten);
+    try {
+      frames.segment(segment, exchangeId, (writer) =>
+        this.codec.encodeSegment(migratedType, segment, rewritten, writer)
+      );
+    } catch (error) {
+      throw ChannelError.from(error);
+    }
   }
 
   getRemoteType(inboundMessages: readonly (readonly IMessage[])[], role: Role, typeId: number): IMessage {
@@ -68,20 +80,36 @@ export class Session {
 
   readMessage(remoteType: IMessage, body: BinaryReader): AnyMessage {
     const path = this.migrationPath;
-    const message = remoteType.read(body);
+    let message: AnyMessage;
 
-    body.finish();
+    try {
+      message = this.codec.decodeMessage(remoteType, body);
+    } catch (error) {
+      throw ChannelError.from(error);
+    }
+
+    body.verifyEnd();
 
     return path === undefined ? message : (path.migrateUp(MessageSegment.Message, remoteType, message) as AnyMessage);
   }
 
   readSegment(segment: MessageSegment, type: IMessage, body: BinaryReader): unknown {
     const path = this.migrationPath;
-    const codecType = path === undefined || !SegmentCodec.isResponse(segment) ? type : path.getOldestType(type);
-    const value = SegmentCodec.read(codecType, segment, body);
+    const codecType = path === undefined || !Session.#isResponse(segment) ? type : path.getOldestType(type);
+    let value: unknown;
 
-    body.finish();
+    try {
+      value = this.codec.decodeSegment(codecType, segment, body);
+    } catch (error) {
+      throw ChannelError.from(error);
+    }
+
+    body.verifyEnd();
 
     return path === undefined ? value : path.migrateUp(segment, codecType, value);
+  }
+
+  static #isResponse(segment: MessageSegment): boolean {
+    return segment >= MessageSegment.ResponseStart;
   }
 }

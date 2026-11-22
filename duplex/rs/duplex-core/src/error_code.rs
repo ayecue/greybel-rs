@@ -1,14 +1,15 @@
 use std::fmt::{self, Display, Formatter};
 
+use typecast_core::{CodecError, CodecFailure};
+
 use crate::definition::ErrorCode;
-use crate::error::Error;
 
 impl ErrorCode {
     #[doc(hidden)]
     #[must_use]
-    pub fn of_migration(error: &Error) -> Self {
-        match error {
-            Error::Unavailable => Self::UnsupportedVersion,
+    pub fn of_migration(error: impl CodecError) -> Self {
+        match error.into_failure() {
+            CodecFailure::Unavailable => Self::UnsupportedVersion,
             _ => Self::MalformedMessage,
         }
     }
@@ -42,5 +43,11 @@ impl ErrorCode {
 impl Display for ErrorCode {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         f.write_str(self.message())
+    }
+}
+
+impl From<typedef_core::MigrationError> for ErrorCode {
+    fn from(_: typedef_core::MigrationError) -> Self {
+        Self::UnsupportedVersion
     }
 }

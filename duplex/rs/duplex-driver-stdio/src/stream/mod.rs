@@ -1,7 +1,7 @@
 #[cfg(unix)]
 mod stdio;
 
-use duplex_core::{BatchStream, Capabilities, Driver, OutboundBatch, Transport, WeakTransport};
+use duplex_core::{Capabilities, Driver, Transport, WeakTransport};
 use duplex_tokio::ReadGate;
 use scheduler::TokioScheduler;
 #[cfg(unix)]
@@ -10,11 +10,13 @@ use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::net::TcpStream;
 use tokio::sync::mpsc::{self, UnboundedReceiver, UnboundedSender};
 use tokio::task::{self, JoinHandle};
+use typecast_binary::LengthEnvelope;
+use typecast_stream::{OutboundRecord, RecordStream};
 
-/// Tokio byte-stream driver with varuint-length-prefixed batches.
+/// Tokio byte-stream driver with a varuint length header before each batch.
 pub struct StreamDriver {
     name: &'static str,
-    batches: UnboundedSender<OutboundBatch>,
+    batches: UnboundedSender<OutboundRecord>,
     read_task: JoinHandle<()>,
     write_task: JoinHandle<()>,
     scheduler: TokioScheduler,
@@ -26,16 +28,16 @@ pub struct StreamDriver {
 impl StreamDriver {
     /// Creates a `stream` transport over `reader` and `writer` using the current Tokio `LocalSet`.
     #[must_use]
-    pub fn transport(
+    pub fn create_transport(
         reader: impl AsyncRead + Unpin + 'static,
         writer: impl AsyncWrite + Unpin + 'static,
     ) -> Transport<Self> {
-        Self::transport_with_name("stream", reader, writer)
+        Self::create_named_transport("stream", reader, writer)
     }
 
-    /// Calls [`StreamDriver::transport`] with `name` for protocol flavor selection.
+    /// Calls [`StreamDriver::create_transport`] with `name` for protocol flavor selection.
     #[must_use]
-    pub fn transport_with_name(
+    pub fn create_named_transport(
         name: &'static str,
         reader: impl AsyncRead + Unpin + 'static,
         writer: impl AsyncWrite + Unpin + 'static,
@@ -47,7 +49,7 @@ impl StreamDriver {
     ///
     /// On Unix, registers pipe and socket descriptors with Tokio's reactor and restores their original flags on drop.
     #[must_use]
-    pub fn stdio() -> Transport<Self> {
+    pub fn from_stdio() -> Transport<Self> {
         Transport::new(|transport| {
             #[cfg(unix)]
             {
@@ -69,18 +71,18 @@ impl StreamDriver {
     /// # Errors
     ///
     /// Returns an error if `TCP_NODELAY` cannot be enabled.
-    pub fn tcp(stream: TcpStream) -> std::io::Result<Transport<Self>> {
+    pub fn from_tcp(stream: TcpStream) -> std::io::Result<Transport<Self>> {
         stream.set_nodelay(true)?;
 
         let (reader, writer) = stream.into_split();
 
-        Ok(Self::transport_with_name("tcp", reader, writer))
+        Ok(Self::create_named_transport("tcp", reader, writer))
     }
 
-    /// Calls [`StreamDriver::transport`] with transport `security`.
+    /// Calls [`StreamDriver::create_transport`] with transport `security`.
     #[cfg(feature = "security")]
     #[must_use]
-    pub fn transport_with_security(
+    pub fn create_secure_transport(
         reader: impl AsyncRead + Unpin + 'static,
         writer: impl AsyncWrite + Unpin + 'static,
         security: duplex_core::Security,
@@ -117,7 +119,7 @@ impl StreamDriver {
         gate: ReadGate,
         transport: WeakTransport<Self>,
     ) {
-        let mut stream = BatchStream::default();
+        let mut stream = RecordStream::<LengthEnvelope>::default();
 
         loop {
             gate.wait().await;
@@ -137,7 +139,7 @@ impl StreamDriver {
 
     async fn write(
         mut writer: impl AsyncWrite + Unpin,
-        mut batches: UnboundedReceiver<OutboundBatch>,
+        mut batches: UnboundedReceiver<OutboundRecord>,
         transport: WeakTransport<Self>,
     ) {
         while let Some(batch) = batches.recv().await {
@@ -154,8 +156,8 @@ impl StreamDriver {
 
     async fn write_queue(
         writer: &mut (impl AsyncWrite + Unpin),
-        mut batch: OutboundBatch,
-        batches: &mut UnboundedReceiver<OutboundBatch>,
+        mut batch: OutboundRecord,
+        batches: &mut UnboundedReceiver<OutboundRecord>,
     ) -> std::io::Result<()> {
         loop {
             writer.write_all(batch.as_slice()).await?;
@@ -172,14 +174,14 @@ impl Driver for StreamDriver {
     type Scheduler = TokioScheduler;
 
     const CAPABILITIES: Capabilities = Capabilities::DUPLEX;
-    const RESERVED_PREFIX_BYTES: usize = BatchStream::RESERVED_PREFIX_BYTES;
+    const RESERVED_HEADER_BYTES: usize = RecordStream::<LengthEnvelope>::RESERVED_HEADER_BYTES;
 
     fn transport_name(&self) -> &'static str {
         self.name
     }
 
-    fn send(&self, mut batch: OutboundBatch) {
-        BatchStream::frame(&mut batch);
+    fn send(&self, mut batch: OutboundRecord) {
+        RecordStream::<LengthEnvelope>::enclose(&mut batch);
 
         let _ = self.batches.send(batch);
     }
@@ -189,7 +191,7 @@ impl Driver for StreamDriver {
     }
 
     fn random(&self) -> [u8; 16] {
-        duplex_tokio::random_bytes()
+        duplex_tokio::generate_random_bytes()
     }
 
     fn pause(&self) {

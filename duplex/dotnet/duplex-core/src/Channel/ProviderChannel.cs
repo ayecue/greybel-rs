@@ -1,6 +1,10 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using Typecast.Binary.Errors;
+using Typecast.Binary.Read;
+using Typecast.Binary.Write;
+using Typedef.Core.Validation;
 
 namespace Duplex;
 
@@ -54,7 +58,7 @@ public abstract class ProviderChannel
     private uint missedChecks;
     private bool activitySinceCheck;
     private Health reportedHealth = Health.Healthy;
-    private Reassembly? reassembly;
+    private readonly Typecast.Stream.Read.ChunkAssembler fragments = new();
 
     protected ProviderChannel(
         Transport transport,
@@ -158,9 +162,9 @@ public abstract class ProviderChannel
             {
                 throw ChannelException.CreateRejection(ErrorCode.Overload);
             }
-            var writer = new DuplexWriter();
+            var writer = new BinaryWriter();
             writer.Validate(settings.Validating);
-            message.Write(writer);
+            settings.Codec.EncodeMessage(message, writer);
             queue.Enqueue((type, writer.ToArray()));
             return;
         }
@@ -176,7 +180,11 @@ public abstract class ProviderChannel
             {
                 throw ChannelException.CreateUnavailable();
             }
-            frames.WriteMessage(type.Id, null, message);
+            frames.WriteMessage(
+                type.Id,
+                null,
+                writer => settings.Codec.EncodeMessage(message, writer)
+            );
         }
         finally
         {
@@ -255,7 +263,7 @@ public abstract class ProviderChannel
             transport.Release(GetRoute(connection.Value));
             OnEnd?.Invoke(reason);
         }
-        reassembly = null;
+        fragments.Clear();
         pendingExchangeIds.Clear();
     }
 
@@ -330,8 +338,8 @@ public abstract class ProviderChannel
             }
             return;
         }
-        var agreed = open.Protocol.WithLowerMinor(version);
-        var core = CoreVersion.WithLowerMinor(open.Core);
+        var agreed = open.Protocol.SelectLowerMinor(version);
+        var core = CoreVersion.SelectLowerMinor(open.Core);
         var connection = GetConnectionId(transport.Driver.GetRandomBytes());
         ack = new Control(FrameKind.Ack)
         {
@@ -391,11 +399,15 @@ public abstract class ProviderChannel
                 }
                 else if (type.Since <= current.Protocol.Minor)
                 {
-                    frames.WriteMessage(type.Id, null, type.Read(new DuplexReader(body)));
+                    var message = settings.Codec.DecodeMessage(type, new BinaryReader(body));
+                    frames.WriteMessage(
+                        type.Id,
+                        null,
+                        writer => settings.Codec.EncodeMessage(message, writer)
+                    );
                 }
             }
-            catch (Exception error) when (error is ChannelException || error is MalformedException)
-            { }
+            catch (Exception error) when (error is ChannelException || error is DecodeException) { }
             finally
             {
                 transport.Commit();
@@ -427,7 +439,7 @@ public abstract class ProviderChannel
     {
         var frames = transport.Begin(
             GetRoute(connection),
-            active?.Core.Minor ?? DuplexWriter.Newest,
+            active?.Core.Minor ?? BinaryWriter.Newest,
             long.MaxValue
         );
         try
@@ -478,8 +490,8 @@ public abstract class ProviderChannel
         {
             for (; ; )
             {
-                reader.CoreMinor = active?.Core.Minor ?? DuplexWriter.Newest;
-                reader.ProtocolMinor = active?.Protocol.Minor ?? DuplexWriter.Newest;
+                reader.CoreMinor = active?.Core.Minor ?? BinaryWriter.Newest;
+                reader.ProtocolMinor = active?.Protocol.Minor ?? BinaryWriter.Newest;
                 var frame = reader.Next();
                 if (frame == null)
                 {
@@ -506,7 +518,7 @@ public abstract class ProviderChannel
             }
         }
         catch (Exception error)
-            when (error is MalformedException
+            when (error is DecodeException
                 || error is ChannelException
                 || error is ArgumentException
             ) { }
@@ -555,7 +567,7 @@ public abstract class ProviderChannel
         transport.Enqueue(() => RejectRequest(connection, exchangeId, type, request));
     }
 
-    private void HandleNotification(uint connection, MessageType type, DuplexReader body)
+    private void HandleNotification(uint connection, MessageType type, BinaryReader body)
     {
         var current = active;
         if (
@@ -572,7 +584,7 @@ public abstract class ProviderChannel
             message = ReadBody(type, body);
         }
         catch (Exception error)
-            when (error is MalformedException
+            when (error is DecodeException
                 || error is ChannelException
                 || error is ArgumentException
             )
@@ -586,7 +598,7 @@ public abstract class ProviderChannel
         uint connection,
         uint exchangeId,
         MessageType type,
-        DuplexReader body
+        BinaryReader body
     )
     {
         if (!pendingExchangeIds.Remove(exchangeId))
@@ -612,7 +624,7 @@ public abstract class ProviderChannel
             WriteRejection(connection, exchangeId, error.Code, error.Violation);
             return;
         }
-        catch (Exception error) when (error is MalformedException || error is ArgumentException)
+        catch (Exception error) when (error is DecodeException || error is ArgumentException)
         {
             WriteRejection(connection, exchangeId, ErrorCode.MalformedMessage);
             return;
@@ -620,50 +632,63 @@ public abstract class ProviderChannel
         WriteRejection(connection, exchangeId, ErrorCode.UnhandledMessage);
     }
 
-    private static Message ReadBody(MessageType type, DuplexReader body)
+    private Message ReadBody(MessageType type, BinaryReader body)
     {
         if (body.UnreadLength > type.Limit)
         {
-            throw FieldValidation.CreateViolation(null, Requirement.Limit);
+            throw ChannelException.CreateInvalid(
+                new Violation(Array.Empty<uint>(), Requirement.Limit)
+            );
         }
-        body.Validating = true;
-        var message = type.Read(body);
-        body.Finish();
+        body.Validates = true;
+        Message message;
+        try
+        {
+            message = settings.Codec.DecodeMessage(type, body);
+        }
+        catch (ValidationException error)
+        {
+            throw ChannelException.From(error);
+        }
+        body.VerifyEnd();
         return message;
     }
 
     private void OnFragment(uint connection, byte core, byte[] bytes, bool ends)
     {
-        var fragments = reassembly;
-        if (fragments == null)
-        {
-            var head = FrameReader.ReadHead(bytes);
-            var oversized =
-                head == null
-                || (
-                    head.Value.Length > settings.MaxMessage
-                    && !FrameLayout.IsControl(head.Value.Kind)
-                );
-            fragments = reassembly = new Reassembly(oversized ? 0 : head!.Value.Length);
-            if (oversized)
+        var refused = false;
+        FrameHead? refusedHead = null;
+        var outcome = fragments.Add(
+            bytes,
+            ends,
+            first =>
             {
-                RefuseOverLimit(connection, head);
+                var head = FrameReader.ReadHead(first);
+                if (
+                    head != null
+                    && (
+                        head.Value.Length <= settings.MaxMessage
+                        || FrameLayout.IsControl(head.Value.Kind)
+                    )
+                )
+                {
+                    return head.Value.Length;
+                }
+                refused = true;
+                refusedHead = head;
+                return null;
             }
+        );
+        if (refused)
+        {
+            RefuseOverLimit(connection, refusedHead);
         }
-        if (!fragments.Append(bytes))
+        if (outcome.Kind != Typecast.Stream.Read.ChunkOutcomeKind.Complete)
         {
-            if (ends)
-            {
-                reassembly = null;
-            }
             return;
         }
-        if (!ends)
-        {
-            return;
-        }
-        reassembly = null;
-        ReadFrames(fragments.Bytes, 0, fragments.Bytes.Length, connection, core);
+        var frames = outcome.Bytes!;
+        ReadFrames(frames, 0, frames.Length, connection, core);
     }
 
     private void RefuseOverLimit(uint connection, FrameHead? head)
@@ -691,36 +716,6 @@ public abstract class ProviderChannel
         public VersionNumber Core { get; }
 
         public VersionNumber Protocol { get; }
-    }
-
-    private sealed class Reassembly
-    {
-        private int length;
-        private bool dropping;
-
-        public Reassembly(int size)
-        {
-            Bytes = new byte[size];
-            dropping = size == 0;
-        }
-
-        public byte[] Bytes { get; }
-
-        public bool Append(byte[] piece)
-        {
-            if (dropping)
-            {
-                return false;
-            }
-            if (length + piece.Length > Bytes.Length)
-            {
-                dropping = true;
-                return false;
-            }
-            Array.Copy(piece, 0, Bytes, length, piece.Length);
-            length += piece.Length;
-            return true;
-        }
     }
 
     private sealed class Endpoint : IEndpoint

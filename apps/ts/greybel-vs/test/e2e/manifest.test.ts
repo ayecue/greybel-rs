@@ -1,7 +1,7 @@
 import * as assert from 'assert';
 import * as vscode from 'vscode';
 
-import { FOLDER, read, stubReplacePrompt, write } from './support/new-manifest';
+import { FOLDER, read, stubReplacePrompt, waitForDiagnostics, write } from './support/new-manifest';
 import { TIMEOUT, fixture } from './support/workspace';
 
 describe('creating greybel.json', function () {
@@ -18,11 +18,7 @@ describe('creating greybel.json', function () {
 
     await vscode.commands.executeCommand('greybel.createManifest', fixture(FOLDER));
 
-    assert.deepStrictEqual(JSON.parse(await read('greybel.json')), {
-      $schema: 'https://documentation.greyscript.org/greybel.schema.json',
-      entries: ['main.src'],
-      run: { seed: 'test' }
-    });
+    assert.deepStrictEqual(JSON.parse(await read('greybel.json')), { entries: ['main.src'], run: { seed: 'test' } });
     assert.strictEqual(
       vscode.window.activeTextEditor?.document.uri.toString(),
       fixture(`${FOLDER}/greybel.json`).toString()
@@ -43,5 +39,21 @@ describe('creating greybel.json', function () {
     await stubReplacePrompt('Replace', () => vscode.commands.executeCommand('greybel.createManifest', fixture(FOLDER)));
 
     assert.deepStrictEqual(JSON.parse(await read('greybel.json')).entries, ['main.src']);
+  });
+
+  it('should report what a greybel.json rejects at its line and column', async () => {
+    await write('greybel.json', '{\n  "build": { "installers": {} }\n}');
+
+    const document = await vscode.workspace.openTextDocument(fixture(`${FOLDER}/greybel.json`));
+    const diagnostics = await waitForDiagnostics(document.uri);
+
+    assert.deepStrictEqual(
+      diagnostics.map((diagnostic) => [
+        diagnostic.message,
+        diagnostic.range.start.line,
+        diagnostic.range.start.character
+      ]),
+      [["`build.installers` at line 2, column 14: `installers` isn't a field of `BuildSettings`", 1, 13]]
+    );
   });
 });

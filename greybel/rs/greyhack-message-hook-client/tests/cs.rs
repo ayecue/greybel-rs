@@ -8,7 +8,7 @@ use greybel_test_support::definition::protocols::{csharp, major};
 fn should_generate_the_protocol_for_the_plugin() {
     let major = major("greyhack", 1);
 
-    let module = Module::protocol(major, "GreyHackMessageHook.Protocol");
+    let module = Module::generate_protocol(major, "GreyHackMessageHook.Protocol");
 
     csharp(
         "greyhack-message-hook-proxy/src/Protocol",

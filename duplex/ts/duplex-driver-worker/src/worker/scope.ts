@@ -15,7 +15,7 @@ export class WorkerScope {
   static accept(scope: MessageTarget): Promise<WorkerScope> {
     return new Promise((resolve) => {
       const onPorts: MessageListener = (event) => {
-        const workerScope = WorkerScope.#of(event);
+        const workerScope = WorkerScope.#readScope(event);
 
         if (workerScope === undefined) return;
         scope.removeEventListener('message', onPorts);
@@ -29,7 +29,7 @@ export class WorkerScope {
 
   static listen(scope: MessageTarget, onScope: (scope: WorkerScope) => void): () => void {
     const onPorts: MessageListener = (event) => {
-      const workerScope = WorkerScope.#of(event);
+      const workerScope = WorkerScope.#readScope(event);
 
       if (workerScope === undefined) return;
       onScope(workerScope);
@@ -41,7 +41,7 @@ export class WorkerScope {
     return () => scope.removeEventListener('message', onPorts);
   }
 
-  static #of({ data, ports = [] }: MessageEventLike): WorkerScope | undefined {
+  static #readScope({ data, ports = [] }: MessageEventLike): WorkerScope | undefined {
     const [own, ...relayPorts] = ports;
 
     if (!(data instanceof Uint32Array) || own === undefined || relayPorts.length !== data.length) return undefined;
@@ -53,11 +53,11 @@ export class WorkerScope {
     return new WorkerScope(new Transport(new MessageTargetDriver(own)), relays);
   }
 
-  portTransportOf(protocol: Protocol): Transport | undefined {
+  findPortTransport(protocol: Protocol): Transport | undefined {
     return this.#relays.get(protocol.channelId);
   }
 
-  transportOf(protocol: Protocol): Transport {
+  findTransport(protocol: Protocol): Transport {
     return this.#relays.get(protocol.channelId) ?? this.transport;
   }
 }

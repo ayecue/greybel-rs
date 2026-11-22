@@ -1,8 +1,8 @@
-use duplex_core::{AsValueRef, FieldAccess, FieldTagContainer, Metadata, Tag, TagValue, ValueRef};
 use duplex_test_support::conformance::sensor::{
     Calibrate, Kind, Position, Probe, Reading, Sensor, Shape, Silence, StationNotification, Unit,
 };
-use duplex_test_support::{Memory, recorder};
+use duplex_test_support::{Memory, create_recorder};
+use typedef_core::{AsValueRef, FieldAccess, FieldTagContainer, Metadata, Tag, TagValue, ValueRef};
 
 use crate::support::tags::{reading, text};
 
@@ -78,7 +78,7 @@ fn should_keep_the_tags_of_a_message_s_fields_in_their_order() {
         ]
     );
     assert_eq!(
-        FieldTagContainer::with_tag(reading().fields(), "recipient").map(|field| field.name),
+        FieldTagContainer::find_by_tag(reading().fields(), "recipient").map(|field| field.name),
         Some("station")
     );
 }
@@ -130,30 +130,32 @@ fn should_read_a_message_s_fields_by_name() {
     let reading = reading();
 
     assert_eq!(
-        reading.field("station").and_then(|value| value.integer()),
+        reading
+            .find_field("station")
+            .and_then(|value| value.integer()),
         Some(3)
     );
-    assert!(matches!(reading.field("note"), Some(ValueRef::Null)));
-    assert!(reading.field("missing").is_none());
+    assert!(matches!(reading.find_field("note"), Some(ValueRef::Null)));
+    assert!(reading.find_field("missing").is_none());
 
-    let Some(ValueRef::List(labels)) = reading.field("labels") else {
+    let Some(ValueRef::List(labels)) = reading.find_field("labels") else {
         panic!("a list reads as a list");
     };
 
     assert_eq!(labels[0].text(), Some("north"));
 
-    let Some(ValueRef::Struct(position)) = reading.field("position") else {
+    let Some(ValueRef::Struct(position)) = reading.find_field("position") else {
         panic!("a struct reads as a struct");
     };
 
-    assert!(matches!(position.field("down"), Some(ValueRef::Float(down)) if down == 2.0));
+    assert!(matches!(position.find_field("down"), Some(ValueRef::Float(down)) if down == 2.0));
 
     let Some(ValueRef::Variant {
         name,
         fields,
         values,
         ..
-    }) = reading.field("shape")
+    }) = reading.find_field("shape")
     else {
         panic!("a union reads as a variant");
     };
@@ -166,15 +168,15 @@ fn should_read_a_message_s_fields_by_name() {
     );
     assert_eq!(values[1].integer(), Some(5));
     assert_eq!(
-        reading.field("unit").and_then(|value| value.integer()),
+        reading.find_field("unit").and_then(|value| value.integer()),
         Some(7)
     );
 }
 
 #[test]
 fn should_receive_every_notification_a_peer_handles_as_one_type() {
-    let (probe, station, queue) = Memory::connected_pair::<Probe>();
-    let (received, record) = recorder();
+    let (probe, station, queue) = Memory::create_connected_pair::<Probe>();
+    let (received, record) = create_recorder();
 
     StationNotification::attach(&station, record);
     probe.send(&reading()).expect("the reading is sent");
@@ -193,7 +195,9 @@ fn should_receive_every_notification_a_peer_handles_as_one_type() {
     assert_eq!(received[0].name(), "Reading");
     assert_eq!(received[0].tags(), <Reading<'_> as Metadata>::TAGS);
     assert_eq!(
-        received[0].field("value").map(|value| format!("{value:?}")),
+        received[0]
+            .find_field("value")
+            .map(|value| format!("{value:?}")),
         Some("Float(1.5)".to_owned())
     );
 }

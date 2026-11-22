@@ -1,3 +1,4 @@
+import { ListFormat, type Manifest, ManifestText, type VsCodeSetting, VsCodeSettingTable } from 'greybel-project';
 import vscode, { ConfigurationTarget, Uri, WorkspaceFolder } from 'vscode';
 
 import { Feature } from '../feature';
@@ -6,10 +7,8 @@ import { SECTION } from '../settings';
 /** Project settings filename in a workspace folder. */
 export const FILE_NAME = 'greybel.json';
 
-/** List serialization for a `greybel.json` setting: comma-joined, space-joined, or first item. */
-type Format = 'commaList' | 'spaceList' | 'first';
-
-type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
+/** The text of `greybel.json` and of settings, edited as JSON so that values the sync doesn't mirror stay as written. */
+type Json = null | boolean | number | string | Json[] | JsonObject;
 type JsonObject = { [key: string]: Json };
 
 class JsonPath {
@@ -19,10 +18,14 @@ class JsonPath {
     this.#parts = parts;
   }
 
+  static isObject(value: Json | undefined): value is JsonObject {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+  }
+
   read(object: JsonObject): Json | undefined {
     let current: Json | undefined = object;
 
-    for (const name of this.#parts) current = isObject(current) ? current[name] : undefined;
+    for (const name of this.#parts) current = JsonPath.isObject(current) ? current[name] : undefined;
 
     return current;
   }
@@ -33,7 +36,7 @@ class JsonPath {
     for (const name of this.#parts.slice(0, -1)) {
       const next = current[name];
 
-      current = isObject(next) ? next : (current[name] = {});
+      current = JsonPath.isObject(next) ? next : (current[name] = {});
     }
 
     current[this.#parts[this.#parts.length - 1]!] = value;
@@ -49,7 +52,7 @@ class JsonPath {
     const next = object[name!];
 
     if (tail.length === 0) return delete object[name!];
-    if (!isObject(next) || !this.#deleteParts(next, tail)) return false;
+    if (!JsonPath.isObject(next) || !this.#deleteParts(next, tail)) return false;
     if (Object.keys(next).length === 0) delete object[name!];
 
     return true;
@@ -61,12 +64,12 @@ class SettingBinding {
   /** Setting key under the `greybel` configuration section. */
   readonly key: string;
   readonly #path: JsonPath;
-  readonly #format?: Format;
+  readonly #format?: ListFormat;
 
-  constructor(path: readonly string[], setting: string, format: Json | undefined) {
-    this.key = setting.slice(`${SECTION}.`.length);
-    this.#path = new JsonPath(path);
-    this.#format = typeof format === 'string' ? (format as Format) : undefined;
+  constructor(setting: VsCodeSetting) {
+    this.key = setting.key;
+    this.#path = new JsonPath(setting.path);
+    this.#format = setting.format;
   }
 
   read(manifest: JsonObject): Json | undefined {
@@ -86,11 +89,11 @@ class SettingBinding {
     const items = Array.isArray(value) ? value.map(String) : [];
 
     switch (this.#format) {
-      case 'commaList':
+      case ListFormat.CommaList:
         return items.join(',');
-      case 'spaceList':
+      case ListFormat.SpaceList:
         return items.join(' ');
-      case 'first':
+      case ListFormat.First:
         return items[0] ?? null;
       default:
         return value;
@@ -102,17 +105,17 @@ class SettingBinding {
     const text = typeof value === 'string' ? value : '';
 
     switch (this.#format) {
-      case 'commaList':
+      case ListFormat.CommaList:
         return text
           .split(',')
           .map((item) => item.trim())
           .filter((item) => item !== '');
-      case 'spaceList':
+      case ListFormat.SpaceList:
         return text.split(' ').filter((item) => item !== '');
-      case 'first':
+      case ListFormat.First:
         return text === '' ? [] : [text];
       default:
-        return isObject(value)
+        return JsonPath.isObject(value)
           ? Object.fromEntries(
               Object.entries(value).map(([name, item]) => [
                 name,
@@ -124,62 +127,16 @@ class SettingBinding {
   }
 }
 
-/** Bindings collected from `x-vscode-setting` in `schemas/greybel.schema.json`. */
+/** The bindings of the settings that mirror `greybel.json` values. */
 class BindingTable {
-  readonly #root: JsonObject;
   readonly #bindings: readonly SettingBinding[];
 
-  constructor(root: JsonObject) {
-    this.#root = root;
-    this.#bindings = this.#collect(root, []);
+  constructor(table: VsCodeSettingTable) {
+    this.#bindings = table.getSettings().map((setting) => new SettingBinding(setting));
   }
 
   get values(): readonly SettingBinding[] {
     return this.#bindings;
-  }
-
-  /** Collects bindings for `schema`'s properties under `path`, resolving `$ref` names through the root definitions. */
-  #collect(schema: JsonObject, path: readonly string[]): SettingBinding[] {
-    const properties = schema['properties'];
-
-    if (!isObject(properties)) return [];
-
-    return Object.entries(properties).flatMap(([name, property]): SettingBinding[] => {
-      if (!isObject(property)) return [];
-
-      const definition = this.#resolveDefinition(property);
-      const setting = property['x-vscode-setting'];
-      const at = [...path, name];
-
-      if (typeof setting === 'string') {
-        return [new SettingBinding(at, setting, property['x-vscode-format'])];
-      }
-
-      if (isObject(setting)) {
-        return Object.entries(setting).map(([part, key]) => {
-          const format = (definition['properties'] as JsonObject | undefined)?.[part];
-
-          return new SettingBinding(
-            [...at, part],
-            key as string,
-            isObject(format) ? format['x-vscode-format'] : undefined
-          );
-        });
-      }
-
-      return this.#collect(definition, at);
-    });
-  }
-
-  #resolveDefinition(property: JsonObject): JsonObject {
-    const reference = property['$ref'];
-    const definitions = this.#root['$defs'];
-
-    if (typeof reference !== 'string' || !isObject(definitions)) return property;
-
-    const definition = definitions[reference.replace('#/$defs/', '')];
-
-    return isObject(definition) ? definition : property;
   }
 }
 
@@ -187,28 +144,23 @@ class BindingTable {
  * Synchronizes project settings between workspace folders and their `greybel.json`. Workspace/folder setting
  * changes update `greybel.json`; file edits update folder settings. `greybel.json` takes precedence at startup.
  */
-export class ProjectSettings extends Feature {
+export class SettingsSync extends Feature {
   readonly #bindings: BindingTable;
   /** Queued synchronization operations, serialized to prevent stale reads from overwriting newer writes. */
   #syncs: Promise<void> = Promise.resolve();
   /** Last synchronized `greybel.json` values keyed by workspace-folder URI. */
   readonly #lastSync = new Map<string, JsonObject>();
 
-  constructor(bindings: BindingTable) {
+  constructor() {
     super();
-    this.#bindings = bindings;
+    this.#bindings = new BindingTable(new VsCodeSettingTable());
   }
 
-  /** Reads the schema of `greybel.json` shipped in the extension at `extensionUri`. */
-  static async load(extensionUri: Uri): Promise<ProjectSettings> {
-    const schemaUri = Uri.joinPath(extensionUri, 'schemas', 'greybel.schema.json');
-    const schema = JSON.parse(new TextDecoder().decode(await vscode.workspace.fs.readFile(schemaUri))) as JsonObject;
-
-    return new ProjectSettings(new BindingTable(schema));
-  }
-
-  /** Extension settings for `uri` converted to `greybel.json` values for a document without that file. */
-  createManifest(uri: Uri | undefined): JsonObject {
+  /**
+   * The settings of a document without `greybel.json`: the extension settings for `uri` read as `greybel.json` values.
+   * Throws greybel-project's `ManifestError` for a setting it rejects.
+   */
+  createManifest(uri: Uri | undefined): Manifest {
     const configuration = vscode.workspace.getConfiguration(SECTION, uri);
     const manifest: JsonObject = {};
 
@@ -220,7 +172,7 @@ export class ProjectSettings extends Feature {
       binding.write(manifest, binding.toManifestValue(value));
     }
 
-    return manifest;
+    return new ManifestText(JSON.stringify(manifest)).read();
   }
 
   /** Starts continuous synchronization for every workspace folder's settings and `greybel.json`, until disposed. */
@@ -348,7 +300,7 @@ export class ProjectSettings extends Feature {
       manifest = null;
     }
 
-    if (isObject(manifest)) return manifest;
+    if (JsonPath.isObject(manifest)) return manifest;
     vscode.window.showWarningMessage(`${FILE_NAME} of ${folder.name} isn't a JSON object: its settings aren't synced.`);
 
     return INVALID;
@@ -368,7 +320,7 @@ export class ProjectSettings extends Feature {
 
   #toStableJson(value: Json | undefined): string {
     if (Array.isArray(value)) return `[${value.map((item) => this.#toStableJson(item)).join(',')}]`;
-    if (isObject(value)) {
+    if (JsonPath.isObject(value)) {
       return `{${Object.keys(value)
         .sort()
         .map((key) => `${JSON.stringify(key)}:${this.#toStableJson(value[key])}`)
@@ -381,7 +333,3 @@ export class ProjectSettings extends Feature {
 
 /** Marker returned for a `greybel.json` that is not a JSON object. */
 const INVALID = Symbol('invalid');
-
-function isObject(value: Json | undefined): value is JsonObject {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}

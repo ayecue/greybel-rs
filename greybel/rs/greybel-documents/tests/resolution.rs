@@ -2,7 +2,7 @@ use std::convert::Infallible;
 use std::future::ready;
 
 use greybel_documents::PathResolution;
-use greybel_test_support::future::ready_output;
+use greybel_test_support::future::poll_ready_output;
 use vscode_uri::Uri;
 
 use crate::support::uri;
@@ -28,7 +28,7 @@ fn should_resolve_asynchronously_to_the_same_uris() {
     let outcomes: Vec<_> = targets
         .iter()
         .map(|target| {
-            ready_output(resolution.resolve_async(target, |uri| {
+            poll_ready_output(resolution.resolve_async(target, |uri| {
                 ready(Ok::<_, Infallible>(files.contains(&uri)))
             }))
         })

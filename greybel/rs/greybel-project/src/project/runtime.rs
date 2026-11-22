@@ -1,5 +1,3 @@
-use std::collections::BTreeMap;
-
 use greybel_documents::Uri;
 use greybel_runtime::protocol::{
     Environment, Launch, MultilineStringStyle as LaunchedStyle, RunUser as LaunchedUser,
@@ -16,13 +14,7 @@ pub enum Place {
 
 impl Project {
     #[must_use]
-    pub fn launch(
-        &self,
-        entry: &Uri,
-        place: Place,
-        variables: BTreeMap<String, String>,
-        debug: bool,
-    ) -> Launch<'static> {
+    pub fn launch(&self, entry: &Uri, place: Place, debug: bool) -> Launch<'static> {
         let run = &self.manifest.run;
         let environment = match place {
             Place::Simulation => Environment::Mock {
@@ -44,10 +36,10 @@ impl Project {
             debug,
             stop_on_entry: false,
             params: run.params.clone().into(),
-            variables,
+            variables: self.run_variables.clone(),
             strict_mode: self.manifest.strict_mode,
             program_name: run.program_name.clone().into(),
-            disabled_syntax: self.manifest.syntax.off_names().map(Into::into),
+            disabled_syntax: self.manifest.syntax_settings().off_names().map(Into::into),
             multiline_strings: Some(match self.manifest.build.multiline_strings {
                 MultilineStringStyle::Replace => LaunchedStyle::Replace,
                 MultilineStringStyle::Concatenation => LaunchedStyle::Concatenation,

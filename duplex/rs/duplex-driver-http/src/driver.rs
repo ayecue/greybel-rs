@@ -1,8 +1,9 @@
 use std::marker::PhantomData;
 use std::rc::Rc;
 
-use duplex_core::{Capabilities, Driver, OutboundBatch};
+use duplex_core::{Capabilities, Driver};
 use scheduler::TokioScheduler;
+use typecast_stream::OutboundRecord;
 
 use crate::client::Client;
 use crate::downstream::Downstream;
@@ -37,7 +38,7 @@ impl<M: Downstream> Driver for HttpDriver<M> {
         M::TRANSPORT
     }
 
-    fn send(&self, batch: OutboundBatch) {
+    fn send(&self, batch: OutboundRecord) {
         self.client.send(batch.as_slice());
     }
 
@@ -46,7 +47,7 @@ impl<M: Downstream> Driver for HttpDriver<M> {
     }
 
     fn random(&self) -> [u8; 16] {
-        duplex_tokio::random_bytes()
+        duplex_tokio::generate_random_bytes()
     }
 
     fn pause(&self) {

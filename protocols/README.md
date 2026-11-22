@@ -46,12 +46,13 @@ Documentation comments are copied into generated code. Types, variants, members,
 
 ### Types and fields
 
-- Primitive and collection types: `bool`, `char`, `string`, `bytes`, `u8`–`u64`, `i8`–`i64`, `f32`, `f64`, `fixed32`, `fixed64`, `list<T>`, and `record<T>` with string keys.
+- Primitive and collection types: `bool`, `char`, `string`, `bytes`, `u8`–`u64`, `i8`–`i64`, `f32`, `f64`, `fixed32`, `fixed64`, `list<T>`, and `record<K, V>`, whose keys `K` are `string`, with its requirements, or an enumeration. `record<V>` is `record<string, V>`. Keys are encoded as their type is: strings as text, enumeration members as their values.
 - `T?` is nullable. `name?: T` is an optional field, distinct from null. `flatten name: Struct` embeds the struct's fields in its holder.
+- `struct B extends A { … }` declares the fields of `A` first, then its own, in one layout. Generated Rust structs have every field; TypeScript and C# classes extend the class of `A`. A struct extends one struct and can't change which in a minor version.
 - `fixed32` and `fixed64` are unsigned fixed-width integers. TypeScript uses `bigint` for all 64-bit integers and `Uint8Array` for bytes.
 - Enum members have explicit unique values below 2³² or implicit sequential values.
 - `const NAME: T = value;` declares a scalar or enum constant. Constants cannot reference other constants.
-- `name: T = value` supplies a default for older peers and generated constructors. Defaults may be literals, enum members, constants, or null; compound values only allow null. A defaulted field is neither optional nor flattened.
+- `name: T = value` supplies a default for older peers and generated constructors. Defaults may be literals, enum members, constants, null, lists of them such as `["src", "gs"]`, and records of them such as `{ "name": 1 }` or `{ Warning: 1 }` for enumeration keys; bytes, structs and unions only allow null. A defaulted field is neither optional nor flattened.
 
 ### Requirements and limits
 
@@ -66,7 +67,7 @@ list<string(..=16)>(..=8)
 record<T>(1..)
 ```
 
-Ranges are `least..=most`, `..=most`, or `least..`. Lengths count UTF-8 bytes, items, or entries. Requirements apply to present, non-null values and may nest. Patterns match the entire string in linear time; their compiled tables are limited to 256 KiB.
+Ranges are `min..=max`, `..=max`, or `min..`. Lengths count UTF-8 bytes, items, or entries. Requirements apply to present, non-null values and may nest. Patterns match the entire string in linear time; their compiled tables are limited to 256 KiB.
 
 `limit 64KiB;` sets the maximum encoded size of each client-sent frame of a message. Set it on the protocol or an individual message; a message limit overrides the protocol limit. If neither declares one, the definition limit is **64 KiB**.
 
@@ -86,6 +87,12 @@ Providers validate client traffic before reading unbounded values and reject vio
 - Message type ids are assigned per receiver in declaration order. Client role is 0; provider role is 1.
 
 Stream credit, cancellation, timeout, validation, and failure behavior are defined in [Messages and streams](../duplex/SPEC.md#messages-and-streams). Rust stream writers use `send_all` to write as credit permits. TypeScript stream APIs, including `sendAll`, are documented in the [TypeScript guide](../duplex/ts/README.md#channels-and-streams).
+
+### Imports
+
+`use name M.m;` declares the types, constants, and tags of version `M.m` of the schema folder `name` (`name/M.m.schema`, versioned like a protocol folder) as if the file declared them. `use name M.m as alias;` declares them as `alias.Name` instead, such as `alias.Settings` or `alias.MAX`; the alias is snake_case. A name that is declared twice is an error, unless both declarations come from the same schema version, as when two imports import it. Folders are found in the roots of the schema library the definition is loaded with.
+
+A minor may import a newer minor of the same schema major; another major or an older minor requires a new major. The fields, variants, and members of an imported type count from the minor of the importing definition that first reaches them, so moving a type into a schema changes no fingerprint.
 
 ### Tags
 
@@ -144,16 +151,18 @@ A minor is append-only. Every other layout change requires a new major:
 | Append enum members and union variants | Change or remove fields, variants, members, or member values |
 | Append messages to either peer block | Remove or move messages; change responses, failures, or streams |
 | Add types | Change types, the channel, or the core major |
-| Rename items; change docs, status, constants, and flavours | Change handshake payloads or field defaults |
+| Rename messages; change docs, status, constants, and flavours | Rename types, fields, variants, or members; change handshake payloads or field defaults |
 
-Layouts are positional, so renames do not alter them. `message New renames Old` explicitly pairs renamed messages for migrations. Every item records the minor that introduced it.
+Binary layouts are positional, but the JSON codec writes fields, variants, and members by name, so only messages may be renamed in a minor. A new major renames an item with `renames`, which pairs it with the previous major's item for migrations: `message New renames Old`, `struct New renames Old`, `new_field: u16 renames old_field = 1`, `New renames Old(…)` for a variant and `New renames Old` for a member. A minor can't change what an item renames. Every item records the minor that introduced it.
 
-`fingerprints.json` freezes released layouts. Every version except the newest must be recorded. From the repository root, release pending versions with:
+`fingerprints.json` freezes each released version's layout and names as `{ "layout": N, "names": N }`. Editing a released file so either changes fails the build. Every version except the newest must be recorded. From the repository root, release pending versions with:
 
 ```sh
 cd duplex/rs
 RELEASE_VERSIONS=1 cargo test -p duplex-protocol
 ```
+
+The schema folders below `schemas/` are released the same way, with `RELEASE_VERSIONS=1 cargo test -p typedef-schema` in `typedef/rs`.
 
 Peers use the client's major and the older minor. Fields introduced later are absent or defaulted; newer messages, variants, and members fail as `UnsupportedVersion`. Negotiation and migration behavior are specified in [Versions and connections](../duplex/SPEC.md#versions-and-connections).
 
@@ -167,7 +176,7 @@ mod v2 { duplex_core::include_protocol!("$DUPLEX/conformance/calculator", major 
 duplex_core::include_migration!("$DUPLEX/conformance/calculator", from = 1, older = v1, newer = v2);
 ```
 
-Generated migrations pair message segments by name and receiver. Identical layouts migrate automatically; incompatible segments require handwritten methods. Messages present in only one major fail as `UnsupportedVersion`. Handshake payloads cannot change across migrated majors.
+Generated migrations pair messages by name or `renames` and receiver, and typedef pairs their fields and the fields, variants and members of their types the same way. A message or segment converts automatically when everything in it pairs up: paired fields agree on being optional and flattened, fields only one major has are optional or defaulted, and declared types convert through one method per type, such as `up_daemon` or `downPhase`. That method has a body when every field, variant and member of the type pairs up, and is written by hand otherwise; a hand-written conversion fails with typedef-core's `MigrationError`, which duplex reports as `UnsupportedVersion`. Messages present in only one major fail as `UnsupportedVersion`. Handshake payloads cannot change across migrated majors.
 
 TypeScript migration generation and channel registration are described in the [TypeScript guide](../duplex/ts/README.md#migrations).
 
@@ -178,7 +187,7 @@ TypeScript migration generation and channel registration are described in the [T
 - Unions encode a variant index followed by its payload; enums encode the member value.
 - Batch and frame layouts belong to the [core definition](../duplex/core/).
 
-`duplex_protocol::Plan` is the shared layout contract for every generator. It resolves field blocks, flags, encodings, additions, fingerprints, and message ownership. `MigrationPlan` resolves shared message segments and automatic rewrites; `Symbol` supplies generated names.
+`duplex_protocol::Plan` is the shared layout contract for every generator. It resolves field blocks, flags, encodings, additions, fingerprints, and message ownership. `MigrationPlan` resolves shared message segments and automatic rewrites on top of typedef's `TypeMigration`; `Symbol` supplies generated names.
 
 Rust, TypeScript, and C# conformance tests read and write every fixture in [`duplex/conformance/fixtures.json`](../duplex/conformance/fixtures.json).
 

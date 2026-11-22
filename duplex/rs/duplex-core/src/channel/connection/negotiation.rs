@@ -1,5 +1,4 @@
 use super::{ConnectionContext, Effect, NegotiatedOpen, Side, VersionTable};
-use crate::binary::BinaryDecode;
 use crate::connection_id::ConnectionId;
 use crate::definition::{CORE, ErrorCode, Version};
 use crate::frame::Control;
@@ -20,11 +19,11 @@ impl<Pr: Protocol> ConnectionContext<Pr> {
         payload: &[u8],
         owner: Option<u32>,
     ) {
-        let Some((versions, path)) = self.versions_and_path_of(protocol.major) else {
+        let Some((versions, path)) = self.resolve_versions_and_path(protocol.major) else {
             return self.refuse(id, ErrorCode::VersionMismatch, Vec::new());
         };
 
-        if let Some(reason) = Self::refusal_reason(core, protocol, fingerprint, versions) {
+        if let Some(reason) = Self::create_refusal_reason(core, protocol, fingerprint, versions) {
             return self.refuse(id, reason, Vec::new());
         }
 
@@ -53,24 +52,26 @@ impl<Pr: Protocol> ConnectionContext<Pr> {
             return;
         }
 
-        let deprecation = match versions.status(protocol.minor) {
+        let deprecation = match versions.find_status(protocol.minor) {
             VersionStatus::Deprecation(note) => Some((protocol, note.to_owned())),
             _ => None,
         };
-        let protocol = protocol.lower_minor_version(versions.version);
+        let protocol = protocol.select_lower_minor(versions.version);
 
         *negotiated_open = Some(NegotiatedOpen {
             id,
-            fingerprint: versions.fingerprint(protocol.minor).unwrap_or_default(),
+            fingerprint: versions
+                .find_fingerprint(protocol.minor)
+                .unwrap_or_default(),
             session: Session {
-                core: CORE.lower_minor_version(core),
+                core: CORE.select_lower_minor(core),
                 protocol,
                 migration_path: path,
             },
             deprecation,
         });
 
-        match Pr::Open::from_bytes(payload) {
+        match (self.handshake.decode_open)(payload) {
             Ok(open) => self.emit(Effect::Open { id, open }),
             Err(_) => {
                 if let Side::Provider {
@@ -85,7 +86,7 @@ impl<Pr: Protocol> ConnectionContext<Pr> {
         }
     }
 
-    pub(crate) fn versions_and_path_of(
+    pub(crate) fn resolve_versions_and_path(
         &self,
         major: u16,
     ) -> Option<(VersionTable, Option<MigrationPath>)> {
@@ -98,12 +99,12 @@ impl<Pr: Protocol> ConnectionContext<Pr> {
         let Side::Provider { migrations, .. } = &self.side else {
             return None;
         };
-        let path = migrations.path(major, native)?;
+        let path = migrations.find_path(major, native)?;
 
         Some((path.versions(), Some(path)))
     }
 
-    pub(crate) fn refusal_reason(
+    pub(crate) fn create_refusal_reason(
         core: Version,
         protocol: Version,
         fingerprint: u32,
@@ -114,12 +115,12 @@ impl<Pr: Protocol> ConnectionContext<Pr> {
         }
 
         if protocol.minor <= versions.version.minor
-            && versions.fingerprint(protocol.minor) != Some(fingerprint)
+            && versions.find_fingerprint(protocol.minor) != Some(fingerprint)
         {
             return Some(ErrorCode::VersionMismatch);
         }
 
-        if versions.status(protocol.minor) == VersionStatus::Unavailable {
+        if versions.find_status(protocol.minor) == VersionStatus::Unavailable {
             return Some(ErrorCode::UnsupportedVersion);
         }
 
@@ -129,7 +130,7 @@ impl<Pr: Protocol> ConnectionContext<Pr> {
     pub(crate) fn refuse(&mut self, id: u32, reason: ErrorCode, payload: Vec<u8>) {
         let native = self.versions.version.major;
         let majors = match &self.side {
-            Side::Provider { migrations, .. } => migrations.majors(native),
+            Side::Provider { migrations, .. } => migrations.collect_majors(native),
             Side::Client { .. } => vec![native],
         };
         let refuse = Control::Refuse {
@@ -144,7 +145,7 @@ impl<Pr: Protocol> ConnectionContext<Pr> {
         self.post(refuse, None);
     }
 
-    pub(crate) fn connection_id(random: [u8; 16]) -> ConnectionId {
+    pub(crate) fn create_connection_id(random: [u8; 16]) -> ConnectionId {
         let hash = random
             .as_chunks::<RANDOM_WORD_BYTES>()
             .0

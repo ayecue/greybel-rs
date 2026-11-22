@@ -84,7 +84,11 @@ impl Client {
     /// Sends a message for plugin handling through the client connection.
     pub async fn send<M>(&self, message: &M) -> Result<(), ClientError>
     where
-        M: duplex_core::Message<Sender = Greybel> + Clone + Send + 'static,
+        M: duplex_core::Message<Sender = Greybel>
+            + duplex_core::OutboundMessage<typecast_binary::Binary>
+            + Clone
+            + Send
+            + 'static,
     {
         if !self.is_connected() {
             return Err(ClientError::Disconnect);
@@ -108,7 +112,11 @@ impl Client {
         timeout: Option<Duration>,
     ) -> Result<GreybelNotification, ClientError>
     where
-        M: duplex_core::Message<Sender = Greybel> + Clone + Send + 'static,
+        M: duplex_core::Message<Sender = Greybel>
+            + duplex_core::OutboundMessage<typecast_binary::Binary>
+            + Clone
+            + Send
+            + 'static,
     {
         let mut subscription = self.subscribe(matches);
 

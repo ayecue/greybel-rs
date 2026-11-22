@@ -1,6 +1,7 @@
+use typecast_binary::BinaryWriter;
+
 use super::connection::{Effect, EffectContainer};
 use super::state::ChannelState;
-use crate::binary::{BinaryDecode, BinaryWriter};
 use crate::channel::connection::{OpenOutcome, PendingConnection};
 use crate::connection_id::ConnectionId;
 use crate::definition::ErrorCode;
@@ -25,7 +26,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
                 Effect::Open { id, open } => self.on_open(id, open),
                 Effect::End { connection, reason } => self.on_end(connection, reason),
                 Effect::Close(reason) => self.on_close(reason),
-                Effect::Health(health) => self.hooks.health(health),
+                Effect::Health(health) => self.hooks.notify_health(health),
                 Effect::Enter(state) => self.hooks.enter(&state),
             }
         }
@@ -36,7 +37,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
             transport.release(Self::route_of(Some(connection)));
         }
 
-        self.fragments.replace(None);
+        self.fragments.borrow_mut().clear();
         self.deadline.take();
         self.messages
             .borrow_mut()
@@ -57,7 +58,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
             self.settings.bundle,
             minor,
             usize::MAX,
-            |frames| frames.control(control),
+            |frames| frames.write_control(control),
         );
     }
 
@@ -81,8 +82,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
             let outcome = if <P::Protocol as Protocol>::HANDSHAKE {
                 Err(ErrorCode::UnhandledMessage)
             } else {
-                <P::Protocol as Protocol>::Ack::from_bytes(&[])
-                    .map_err(|_| ErrorCode::MalformedMessage)
+                (self.handshake.create_unit_ack)().map_err(|_| ErrorCode::MalformedMessage)
             };
 
             self.on_open_result(id, outcome.map_err(Err));

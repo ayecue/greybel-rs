@@ -1,7 +1,6 @@
 mod dispatch;
 mod documents;
 mod features;
-mod project;
 mod session;
 mod state;
 
@@ -14,7 +13,6 @@ use greybel_type_analyzer::{Analyzer, Database};
 use rustc_hash::FxHashMap;
 
 use self::documents::{ClientFileTable, DocumentTable, FileWatcher};
-use self::project::ProjectTable;
 use self::session::ClientSupport;
 use self::state::{FetchHandle, FileAccess, Outbound};
 use crate::message::Message;
@@ -40,7 +38,6 @@ pub struct Server {
     files: ClientFileTable,
     file_watcher: FileWatcher,
     fetch_handle: FetchHandle,
-    projects: ProjectTable,
     outbound: Outbound,
     published_diagnostics: FxHashMap<Uri, Vec<lsp::Diagnostic>>,
 }
@@ -74,7 +71,6 @@ impl Server {
             files: ClientFileTable::default(),
             file_watcher: FileWatcher::default(),
             fetch_handle: FetchHandle::default(),
-            projects: ProjectTable::default(),
             outbound: Outbound::default(),
             published_diagnostics: FxHashMap::default(),
         }

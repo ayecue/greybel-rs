@@ -9,6 +9,7 @@ import { ConnectionContext, type QueueItem } from './context.js';
 import { Health } from './health.js';
 import type { VersionTable } from './version-table.js';
 import { ConnectionStateKind, type ConnectionListener, type ConnectionState, type OpenOutcome } from './state.js';
+import type { PayloadCodec } from '../../protocol/payload-codec.js';
 
 export class Connection {
   #state: ConnectionState;
@@ -19,6 +20,7 @@ export class Connection {
     initialState: ConnectionState,
     flavour: VersionTable,
     handshake: IHandshake | undefined,
+    codec: PayloadCodec,
     healthCheck: HealthCheck | undefined,
     openPayload: Uint8Array | undefined,
     listener: ConnectionListener
@@ -27,6 +29,7 @@ export class Connection {
     this.#context = new ConnectionContext(
       flavour,
       handshake,
+      codec,
       healthCheck,
       openPayload,
       listener,

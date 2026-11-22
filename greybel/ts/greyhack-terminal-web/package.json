@@ -25,7 +25,9 @@
   "dependencies": {
     "duplex-core": "^0.1.0",
     "duplex-driver-worker": "^0.1.0",
-    "greybel-io-web": "workspace:*"
+    "greybel-io-web": "workspace:*",
+    "typecast-binary": "^0.1.0",
+    "typedef-core": "^0.1.0"
   },
   "devDependencies": {
     "esbuild": "0.21.0",

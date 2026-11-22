@@ -3,10 +3,10 @@ import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import { Builder } from '../builder.js';
 import { LanguageServer } from '../editor/language-server.js';
 import { ProjectEditor } from '../editor/view.js';
-import { Project } from '../project.js';
+import { ProjectFiles } from '../project-files.js';
 import type { LocalFolder } from '../files/local-folder.js';
 import type { ProjectContent } from '../project/content.js';
-import { ProjectSettings } from '../project/settings.js';
+import { ProjectReader } from '../project/reader.js';
 import { useServices } from './services.js';
 import { ExecutePanel } from './execute-panel.js';
 import { FolderControls } from './folder-controls.js';
@@ -44,9 +44,9 @@ export function App({ content, folder, onOpen }: AppConfiguration) {
   const breakpointChanges = useRef<((path: string, lines: number[]) => void) | undefined>(undefined);
   const services = useServices();
   const { storage } = services;
-  const project = useMemo(() => new Project(content, services.paths), []);
+  const files = useMemo(() => new ProjectFiles(content, services.paths), []);
   const [editor, setEditor] = useState<ProjectEditor>();
-  const [settings, setSettings] = useState<ProjectSettings>();
+  const [projects, setProjects] = useState<ProjectReader>();
   const [, refresh] = useReducer((count: number) => count + 1, 0);
   const [notices, setNotices] = useState<readonly Notice[]>([]);
   const [link, setLink] = useState<string>();
@@ -66,29 +66,29 @@ export function App({ content, folder, onOpen }: AppConfiguration) {
 
     if (parent === null) return;
 
-    const server = new LanguageServer(project, services.wasm, services.highlighter);
+    const server = new LanguageServer(files, services.wasm, services.highlighter);
     const projectEditor = new ProjectEditor(parent, {
-      project,
+      files,
       client: server.client,
       manifestHelp: services.manifestHelp,
       onBreakpointsChange: (file, lines) => breakpointChanges.current?.(file, lines),
       onTabsChange: () => refresh(undefined)
     });
-    const projectSettings = new ProjectSettings(server.client, project, services.languageServerSettings);
-    const unsubscribeSettings = projectSettings.subscribe(() => projectEditor.showProblem(projectSettings.problem));
-    const unsubscribe = project.subscribe((event) => {
-      storage.store(project.content);
+    const projectReader = new ProjectReader(server.client, files, services.languageServerSettings);
+    const unsubscribeProjects = projectReader.subscribe(() => projectEditor.showProblem(projectReader.problem));
+    const unsubscribe = files.subscribe((event) => {
+      storage.store(files.content);
       if (event.kind === 'edit') return;
       refresh(undefined);
     });
 
     setEditor(projectEditor);
-    setSettings(projectSettings);
+    setProjects(projectReader);
 
     return () => {
       unsubscribe();
-      unsubscribeSettings();
-      projectSettings.close();
+      unsubscribeProjects();
+      projectReader.close();
       projectEditor.destroy();
       server.close();
       builder.close();
@@ -98,7 +98,7 @@ export function App({ content, folder, onOpen }: AppConfiguration) {
   const save = async () => {
     setSaveRequest(true);
     try {
-      setLink(await storage.save(project.content));
+      setLink(await storage.save(files.content));
     } catch (error) {
       notify(error instanceof Error ? error.message : String(error));
     } finally {
@@ -113,10 +113,10 @@ export function App({ content, folder, onOpen }: AppConfiguration) {
           <img class="logo" src={LOGO_URL} alt="" />
           Greybel Editor
         </h1>
-        <button type="button" class="share" onClick={() => setLink(storage.createShareLink(project.content))}>
+        <button type="button" class="share" onClick={() => setLink(storage.createShareLink(files.content))}>
           Share
         </button>
-        <FolderControls project={project} editor={editor} folder={folder} onOpen={onOpen} onNotice={notify} />
+        <FolderControls files={files} editor={editor} folder={folder} onOpen={onOpen} onNotice={notify} />
         {storage.canSave && (
           <button type="button" class="save" disabled={hasSaveRequest} onClick={() => void save()}>
             Save
@@ -154,7 +154,7 @@ export function App({ content, folder, onOpen }: AppConfiguration) {
         </div>
       )}
       <main class="workspace">
-        {editor && <FileList project={project} editor={editor} path={editor.path} onFailure={notify} />}
+        {editor && <FileList files={files} editor={editor} path={editor.path} onFailure={notify} />}
         {editor && <Splitter name="file-list" axis="x" side="before" min={120} />}
         <div class="code-area">
           {editor && <TabBar editor={editor} />}
@@ -164,15 +164,15 @@ export function App({ content, folder, onOpen }: AppConfiguration) {
         {isReferenceOpen && editor && <Splitter name="reference" axis="x" side="after" min={200} />}
         {isReferenceOpen && editor && <ReferencePanel editor={editor} />}
       </main>
-      {editor && settings && <Splitter name="panels" axis="y" side="after" min={120} />}
-      {editor && settings && (
+      {editor && projects && <Splitter name="panels" axis="y" side="after" min={120} />}
+      {editor && projects && (
         <div class="panels">
-          <TransformPanel builder={builder} editor={editor} project={project} settings={settings} onFailure={notify} />
+          <TransformPanel builder={builder} editor={editor} files={files} projects={projects} onFailure={notify} />
           <Splitter name="transform" axis="x" side="before" min={200} />
           <ExecutePanel
             editor={editor}
-            project={project}
-            settings={settings}
+            files={files}
+            projects={projects}
             breakpointChanges={breakpointChanges}
             onFailure={notify}
           />

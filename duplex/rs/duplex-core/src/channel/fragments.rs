@@ -1,17 +1,13 @@
 use std::rc::Rc;
 
+use typecast_stream::ChunkOutcome;
+
 use super::state::ChannelState;
 use crate::connection_id::ConnectionId;
 use crate::definition::{ErrorCode, FrameKind};
 use crate::driver::Driver;
 use crate::frame::{CORE_MAJOR, Control, Frame, FrameHead, FrameReader};
 use crate::protocol::Peer;
-
-#[derive(Default)]
-pub(super) struct Reassembly {
-    bytes: Vec<u8>,
-    dropping: bool,
-}
 
 impl<P: Peer, D: Driver> ChannelState<P, D> {
     pub(super) fn on_fragment(
@@ -21,42 +17,31 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         bytes: &[u8],
         ends: bool,
     ) {
-        let batch_bytes = {
-            let mut fragments = self.fragments.borrow_mut();
-            let reassembly = fragments.get_or_insert_with(Reassembly::default);
+        let mut refused_head = None;
+        let outcome = self.fragments.borrow_mut().add(bytes, ends, |first| {
+            let head = FrameHead::read(first);
+            let is_oversized = |head: FrameHead| {
+                head.length > self.settings.max_message && !Control::is_control(head.kind)
+            };
 
-            if reassembly.bytes.is_empty() && !reassembly.dropping {
-                let head = FrameHead::read(bytes);
-                let is_oversized = |head: FrameHead| {
-                    head.length > self.settings.max_message && !Control::is_control(head.kind)
-                };
+            match head {
+                Some(head) if !is_oversized(head) => Some(head.length),
+                head => {
+                    refused_head = head;
 
-                if head.is_none_or(is_oversized) {
-                    reassembly.dropping = true;
-                    drop(fragments);
-                    if let Some(head) = head {
-                        self.refuse_over_limit(connection, Some(head.kind), head.id);
-                    }
-
-                    return self.discard_reassembly(ends);
+                    None
                 }
             }
+        });
+        let batch_bytes = match outcome {
+            ChunkOutcome::Complete(bytes) => bytes,
+            ChunkOutcome::Incomplete | ChunkOutcome::Refusal => {
+                if let Some(head) = refused_head {
+                    self.refuse_over_limit(connection, Some(head.kind), head.id);
+                }
 
-            if reassembly.dropping {
-                drop(fragments);
-
-                return self.discard_reassembly(ends);
-            }
-
-            reassembly.bytes.extend_from_slice(bytes);
-            if !ends {
                 return;
             }
-
-            fragments.take().map(|reassembly| reassembly.bytes)
-        };
-        let Some(batch_bytes) = batch_bytes else {
-            return;
         };
         let batch: Rc<[u8]> = Rc::from(batch_bytes);
         let mut active = false;
@@ -78,12 +63,6 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         }
     }
 
-    fn discard_reassembly(&self, ends: bool) {
-        if ends {
-            self.fragments.replace(None);
-        }
-    }
-
     pub(super) fn refuse_over_limit(
         self: &Rc<Self>,
         connection: Option<ConnectionId>,
@@ -97,7 +76,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         match kind {
             FrameKind::Message => self.write_rejection(connection, id, ErrorCode::Overload),
             FrameKind::MessageItem | FrameKind::MessageEnd => {
-                let exchange_id = self.messages.borrow().inbound_id(id);
+                let exchange_id = self.messages.borrow().find_inbound_id(id);
 
                 if let Some(id) = exchange_id {
                     self.reject_inbound(id, ErrorCode::Overload);
@@ -107,7 +86,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
             | FrameKind::ResponseItem
             | FrameKind::ResponseEnd
             | FrameKind::Failure => {
-                let exchange_id = self.messages.borrow().outbound_id(id);
+                let exchange_id = self.messages.borrow().find_outbound_id(id);
 
                 if let Some(id) = exchange_id {
                     self.cancel_outbound(id, ErrorCode::Overload);

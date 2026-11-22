@@ -199,5 +199,10 @@ fn should_report_a_greybel_json_it_cant_read() {
 
     assert!(!run.success(), "{run:?}");
     assert!(run.stderr().starts_with("Project error: "), "{run:?}");
-    assert!(run.stderr().contains("unknown field `mode`"), "{run:?}");
+    assert!(
+        run.stderr().contains(
+            "greybel.json: `mode` at line 1, column 3: `mode` isn't a field of `Manifest`"
+        ),
+        "{run:?}"
+    );
 }

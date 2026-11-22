@@ -1,6 +1,6 @@
 use gen_lsp_types::{self as lsp, ErrorCodes, LspRequestMethod, Request as LspRequest};
 
-use crate::client_requests::{ImportSearch, NewManifest, Project};
+use crate::client_requests::ImportSearch;
 use crate::error::{ResponseError, Result};
 use crate::message::{Request, Response};
 use crate::server::{Server, State};
@@ -55,16 +55,11 @@ impl Server {
         route!(lsp::DocumentColorRequest => document_colors),
         route!(lsp::ColorPresentationRequest => color_presentations),
         route!(lsp::DocumentFormattingRequest => format_document),
-        route!(NewManifest => new_manifest),
     ];
 
     pub(in crate::server) fn request(&mut self, request: Request) -> Option<Response> {
         if let Some(refusal) = self.refusal(&request) {
             return Some(Response::error(Some(request.id), refusal));
-        }
-
-        if request.method == Project::METHOD.as_str() {
-            return self.project(request);
         }
 
         if request.method == ImportSearch::METHOD.as_str() {

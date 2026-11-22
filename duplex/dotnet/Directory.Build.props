@@ -4,5 +4,7 @@
   <PropertyGroup>
     <DuplexDotnet>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)'))</DuplexDotnet>
     <Duplex>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../'))</Duplex>
+    <TypecastDotnet>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../typecast/dotnet/'))</TypecastDotnet>
+    <TypedefDotnet>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../typedef/dotnet/'))</TypedefDotnet>
   </PropertyGroup>
 </Project>

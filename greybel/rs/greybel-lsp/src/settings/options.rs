@@ -1,5 +1,6 @@
 use greybel_core::Dialect;
 use greybel_documents::{DocumentOptions, PathResolution, Uri};
+use greybel_project::{DiagnosticSettings, SyntaxSettings};
 use greybel_transpiler::{BeautifyOptions, Indentation};
 use greybel_type_analyzer::{Analyzer, DiagnosticOptions, InlayHintOptions};
 
@@ -25,14 +26,14 @@ impl Settings {
         let mut options = Analyzer::document_options(dialect);
 
         options.parser.strict_mode = self.strict_mode;
-        options.parser.syntax_features = self.syntax.features();
+        options.parser.syntax_features = SyntaxSettings::new(&self.syntax).features();
 
         options
     }
 
     #[must_use]
     pub fn diagnostic_options(&self) -> DiagnosticOptions {
-        self.type_analyzer.diagnostics.options(self.strict_mode)
+        DiagnosticSettings::new(&self.type_analyzer.diagnostics).options(self.strict_mode)
     }
 
     #[must_use]

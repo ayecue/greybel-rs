@@ -7,10 +7,10 @@ use std::task::{Context, Poll};
 
 use futures_channel::mpsc::{self, UnboundedReceiver, UnboundedSender};
 use futures_core::Stream;
+use typecast_binary::{BinaryReader, BinaryWriter};
 
 use super::aliases::RemoteAliasTable;
 use super::{Endpoint, Inbound, Transport, TransportState};
-use crate::binary::{BinaryReader, BinaryWriter};
 use crate::channel::Bundle;
 use crate::connection_id::ConnectionId;
 use crate::definition::{ErrorCode, FrameKind, Role};
@@ -198,8 +198,8 @@ impl<D: Driver> Relay<D> {
                 BinaryWriter::NEWEST,
                 usize::MAX,
                 |encoder| {
-                    while let Some(frame) = frames.raw()? {
-                        encoder.raw(frame.kind, &batch[frame.payload])?;
+                    while let Some(frame) = frames.read_raw()? {
+                        encoder.write_raw(frame.kind, &batch[frame.payload])?;
                     }
 
                     Ok(())
@@ -254,7 +254,7 @@ impl<D: Driver> RelayLink<D> {
 
         let mut reader = FrameReader::new(batch, frames);
 
-        while let Ok(Some(frame)) = reader.raw() {
+        while let Ok(Some(frame)) = reader.read_raw() {
             match FrameKind::try_from(u32::from(frame.kind)) {
                 Ok(FrameKind::Ack) => {
                     let payload = &mut BinaryReader::new(&batch[frame.payload]);
@@ -288,7 +288,7 @@ impl<D: Driver> RelayLink<D> {
             self.bundle.get(),
             BinaryWriter::NEWEST,
             usize::MAX,
-            |encoder| encoder.control(&Control::Close { reason }),
+            |encoder| encoder.write_control(&Control::Close { reason }),
         );
     }
 }
@@ -305,7 +305,7 @@ impl<D: Driver> Forward<D> {
         let mut frames = BinaryWriter::default();
         let mut encoder = FrameEncoder::new(&mut frames, BinaryWriter::NEWEST);
         let Some(last) = encoder
-            .control(&Control::Close { reason })
+            .write_control(&Control::Close { reason })
             .ok()
             .and(encoder.last())
         else {
@@ -318,7 +318,7 @@ impl<D: Driver> Forward<D> {
         });
         let mut batch = self.batch.borrow_mut();
         let outcome = BatchWriter::new(&mut batch, CORE_MAJOR, ONE_SLICE)
-            .and_then(|mut writer| writer.slice(key, frames.as_slice(), last));
+            .and_then(|mut writer| writer.write_slice(key, frames.as_slice(), last));
 
         if outcome.is_ok() {
             let _ = to.unbounded_send(batch.as_slice().to_vec());
@@ -343,7 +343,7 @@ impl<D: Driver> Endpoint for Forward<D> {
         };
         let outcome =
             BatchWriter::new(&mut batch, inbound.core, ONE_SLICE).and_then(|mut writer| {
-                writer.last_slice(
+                writer.write_last_slice(
                     SliceKey::NoAlias(route),
                     &inbound.batch[inbound.frames.clone()],
                 )

@@ -1,11 +1,12 @@
-import { BatchStream } from 'duplex-core';
+import { LengthEnvelope } from 'typecast-binary';
+import { RecordStream } from 'typecast-stream';
 
 import { VARUINT_CONTINUATION, VARUINT_PAYLOAD_MASK } from './const.js';
 
 export type BatchListener = (sequence: number, batch: Uint8Array) => void;
 
 export class RecordReader {
-  readonly #batchStream = new BatchStream();
+  readonly #recordStream = new RecordStream(LengthEnvelope.instance);
   readonly #onBatch: BatchListener;
 
   constructor(onBatch: BatchListener) {
@@ -17,7 +18,7 @@ export class RecordReader {
   }
 
   process(bytes: Uint8Array): void {
-    this.#batchStream.process(bytes, (record) => this.#readRecord(record));
+    this.#recordStream.process(bytes, (record) => this.#readRecord(record));
   }
 
   #readRecord(record: Uint8Array): void {

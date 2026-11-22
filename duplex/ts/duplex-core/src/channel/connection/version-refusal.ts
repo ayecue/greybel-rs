@@ -7,7 +7,7 @@ export enum VersionConflict {
   OlderProvider = 'olderProvider',
   /** The provider is newer than the client requires, or no longer supports the client's version. */
   NewerProvider = 'newerProvider',
-  /** Both are at the same version, but their definitions differ, as for unreleased builds. */
+  /** The provider accepts the client's version, but their definitions of it differ, as for unreleased builds. */
   DefinitionDifference = 'definitionDifference'
 }
 
@@ -37,7 +37,7 @@ export class VersionRefusal {
    * The refusal of a `Refuse` frame with `reason`, which a provider at protocol `provider` and core `providerCore`
    * sent to a client at protocol `client`; none for reasons that aren't about versions.
    */
-  static of(
+  static create(
     reason: ErrorCode,
     providerCore: VersionNumber,
     provider: VersionNumber,
@@ -73,7 +73,11 @@ export class VersionRefusal {
     const providerVersion = `${provider.major}.${provider.minor}`;
 
     if (this.conflict === VersionConflict.DefinitionDifference) {
-      return `The provider${core} and the client are both at version ${providerVersion} but their definitions differ; rebuild one of them.`;
+      const clientVersion = `${client.major}.${client.minor}`;
+
+      return clientVersion === providerVersion
+        ? `The provider${core} and the client are both at version ${providerVersion} but their definitions differ; rebuild one of them.`
+        : `The provider${core} at version ${providerVersion} accepts the client's version ${clientVersion} but their definitions of it differ; rebuild one of them.`;
     }
 
     const requirement = provider.major === client.major ? `${client.major}.${client.minor}` : `${client.major}.x`;

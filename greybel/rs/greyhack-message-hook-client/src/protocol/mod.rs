@@ -8,8 +8,8 @@ mod window;
 
 pub use build::{BuildProgress, BuildState, ScriptType};
 pub use context::{ContextBreakpoint, DebugEntry, DebugFrame, DebugValue, StackItem, StepMode};
-use duplex_core::{Metadata, Tag};
 pub use payload::Payload;
+use typedef_core::{Metadata, Tag};
 pub use window::WindowPidKind;
 
 /// Client protocol messages and channel bindings.

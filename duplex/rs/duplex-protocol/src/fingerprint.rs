@@ -1,76 +1,40 @@
-use std::collections::HashMap;
 use std::fmt::{self, Write};
 
-use crate::model::{
-    Definition, Field, Payload, ResponseBody, Role, Stream, TypeDeclaration, TypeKind, TypeRef,
-};
-use crate::versions::AdditionTable;
+use typedef_schema::TypeFingerprint;
 
-const FNV_OFFSET: u32 = 0x811c_9dc5;
-const FNV_PRIME: u32 = 0x0100_0193;
+use crate::model::{Definition, ResponseBody, Role, Stream};
+use crate::versions::ProtocolAdditionTable;
 
-pub(crate) struct Fnv;
-
-impl Fnv {
-    pub(crate) fn of(bytes: &[u8]) -> u32 {
-        bytes.iter().fold(FNV_OFFSET, |hash, byte| {
-            (hash ^ u32::from(*byte)).wrapping_mul(FNV_PRIME)
-        })
-    }
-}
-
+/// The layout fingerprint of a protocol definition: its channel, handshake, the messages of each role and the types
+/// they use.
 pub(crate) struct Fingerprint<'d> {
     definition: &'d Definition,
-    additions: &'d AdditionTable,
-    text: String,
-    type_indices: HashMap<&'d str, usize>,
+    additions: &'d ProtocolAdditionTable,
+    types: TypeFingerprint<'d>,
 }
 
 impl<'d> Fingerprint<'d> {
-    pub(crate) fn of(definition: &'d Definition, additions: &'d AdditionTable) -> u32 {
+    pub(crate) fn of(definition: &'d Definition, additions: &'d ProtocolAdditionTable) -> u32 {
+        if definition.protocol.is_none() {
+            return TypeFingerprint::of_schema(&definition.schema, additions.types());
+        }
+
         let mut fingerprint = Self {
             definition,
             additions,
-            text: String::new(),
-            type_indices: HashMap::new(),
+            types: TypeFingerprint::new(&definition.schema, additions.types()),
         };
         let _ = fingerprint.write_definition();
 
-        Fnv::of(fingerprint.text.as_bytes())
-    }
-
-    pub(crate) fn of_type(
-        definition: &'d Definition,
-        additions: &'d AdditionTable,
-        name: &'d str,
-    ) -> u32 {
-        let mut fingerprint = Self {
-            definition,
-            additions,
-            text: String::new(),
-            type_indices: HashMap::new(),
-        };
-        let _ = fingerprint.write_declared_type(name);
-
-        Fnv::of(fingerprint.text.as_bytes())
+        fingerprint.types.into_hash()
     }
 
     fn write_definition(&mut self) -> fmt::Result {
-        let definition = self.definition;
-        let Some(protocol) = &definition.protocol else {
-            let mut types: Vec<&TypeDeclaration> = definition.types.iter().collect();
-
-            types.sort_by(|a, b| a.name.cmp(&b.name));
-            for declaration in types {
-                write!(self.text, "{}=", declaration.name)?;
-                self.write_declared_type(&declaration.name)?;
-                writeln!(self.text)?;
-            }
-
+        let Some(protocol) = &self.definition.protocol else {
             return Ok(());
         };
 
-        writeln!(self.text, "channel {:?}", protocol.channel)?;
+        writeln!(self.types, "channel {:?}", protocol.channel)?;
 
         let handshake = &protocol.handshake;
 
@@ -79,39 +43,43 @@ impl<'d> Fingerprint<'d> {
             ("ack", &handshake.ack),
             ("refuse", &handshake.refusal),
         ] {
-            write!(self.text, "{keyword} ")?;
+            write!(self.types, "{keyword} ")?;
             match payload {
-                Some(ty) => self.write_type(ty)?,
-                None => write!(self.text, "-")?,
+                Some(ty) => self.types.write_type(ty)?,
+                None => write!(self.types, "-")?,
             }
 
-            writeln!(self.text)?;
+            writeln!(self.types)?;
         }
 
         for role in Role::ALL {
-            writeln!(self.text, "{}:", role.keyword())?;
-            for message in protocol.inbound_messages(role) {
-                write!(self.text, "message@{} ", self.additions.message(message))?;
-                self.write_fields(&message.fields)?;
+            writeln!(self.types, "{}:", role.keyword())?;
+            for message in protocol.collect_inbound_messages(role) {
+                write!(
+                    self.types,
+                    "message@{} ",
+                    self.additions.resolve_message_minor(message)
+                )?;
+                self.types.write_fields(&message.fields)?;
                 if let Some(field) = &message.stream {
-                    write!(self.text, " ~")?;
+                    write!(self.types, " ~")?;
                     self.write_stream(&field.stream)?;
                 }
 
                 if let Some(response) = &message.response {
-                    write!(self.text, " -> ")?;
+                    write!(self.types, " -> ")?;
                     match &response.body {
-                        ResponseBody::Value(ty) => self.write_type(ty)?,
+                        ResponseBody::Value(ty) => self.types.write_type(ty)?,
                         ResponseBody::Stream(stream) => self.write_stream(stream)?,
                     }
 
                     if let Some(failure) = &response.failure {
-                        write!(self.text, " ! ")?;
-                        self.write_type(failure)?;
+                        write!(self.types, " ! ")?;
+                        self.types.write_type(failure)?;
                     }
                 }
 
-                writeln!(self.text)?;
+                writeln!(self.types)?;
             }
         }
 
@@ -119,123 +87,19 @@ impl<'d> Fingerprint<'d> {
     }
 
     fn write_stream(&mut self, stream: &'d Stream) -> fmt::Result {
-        write!(self.text, "stream(")?;
+        write!(self.types, "stream(")?;
         for value in [&stream.start, &stream.end] {
             match value {
-                Some(ty) => self.write_type(ty)?,
-                None => write!(self.text, "_")?,
+                Some(ty) => self.types.write_type(ty)?,
+                None => write!(self.types, "_")?,
             }
 
-            write!(self.text, ",")?;
+            write!(self.types, ",")?;
         }
 
-        write!(self.text, ")<")?;
-        self.write_type(&stream.item)?;
+        write!(self.types, ")<")?;
+        self.types.write_type(&stream.item)?;
 
-        write!(self.text, ">")
-    }
-
-    fn write_declared_type(&mut self, name: &'d str) -> fmt::Result {
-        if let Some(index) = self.type_indices.get(name) {
-            return write!(self.text, "#{index}");
-        }
-
-        let index = self.type_indices.len();
-
-        self.type_indices.insert(name, index);
-        write!(self.text, "#{index}=")?;
-
-        let Some(declaration) = self.definition.declaration(name) else {
-            return write!(self.text, "?");
-        };
-
-        match &declaration.kind {
-            TypeKind::Struct(fields) => {
-                write!(self.text, "struct")?;
-
-                self.write_fields(fields)
-            }
-            TypeKind::Union(variants) => {
-                write!(self.text, "union{{")?;
-                for variant in variants {
-                    write!(self.text, "@{}", self.additions.variant(variant))?;
-                    match &variant.payload {
-                        Payload::Unit => {}
-                        Payload::Value(ty) => {
-                            write!(self.text, "(")?;
-                            self.write_type(ty)?;
-                            write!(self.text, ")")?;
-                        }
-                        Payload::Fields(fields) => self.write_fields(fields)?,
-                    }
-
-                    write!(self.text, ",")?;
-                }
-
-                write!(self.text, "}}")
-            }
-            TypeKind::Enumeration(members) => {
-                write!(self.text, "enum{{")?;
-                for (index, member) in (0..).zip(members) {
-                    let value = member.value.unwrap_or(index);
-
-                    write!(self.text, "@{}={value},", self.additions.member(member))?;
-                }
-
-                write!(self.text, "}}")
-            }
-        }
-    }
-
-    fn write_fields(&mut self, fields: &'d [Field]) -> fmt::Result {
-        write!(self.text, "{{")?;
-        for field in fields {
-            write!(self.text, "@{}", self.additions.field(field))?;
-            if field.flatten {
-                write!(self.text, "flatten ")?;
-            }
-
-            if field.optional {
-                write!(self.text, "?")?;
-            }
-
-            write!(self.text, ":")?;
-            self.write_type(&field.ty)?;
-            if let Some(default) = self.definition.default_of(field) {
-                write!(self.text, "={}", default.canonical())?;
-            }
-
-            write!(self.text, ",")?;
-        }
-
-        write!(self.text, "}}")
-    }
-
-    fn write_type(&mut self, ty: &'d TypeRef) -> fmt::Result {
-        match ty {
-            TypeRef::Bool => write!(self.text, "bool"),
-            TypeRef::Char => write!(self.text, "char"),
-            TypeRef::String(_) => write!(self.text, "string"),
-            TypeRef::Bytes(_) => write!(self.text, "bytes"),
-            TypeRef::Number(kind, _) => write!(self.text, "{}", kind.keyword()),
-            TypeRef::List(item, _) => {
-                write!(self.text, "list<")?;
-                self.write_type(item)?;
-
-                write!(self.text, ">")
-            }
-            TypeRef::Record(value, _) => {
-                write!(self.text, "record<")?;
-                self.write_type(value)?;
-
-                write!(self.text, ">")
-            }
-            TypeRef::Nullable(inner) => {
-                self.write_type(inner)?;
-
-                write!(self.text, "?")
-            }
-            TypeRef::Declared(name) => self.write_declared_type(name),
-        }
+        write!(self.types, ">")
     }
 }

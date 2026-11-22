@@ -33,7 +33,7 @@ impl HubManager {
     /// Returns an error if Tokio runtime or worker creation fails.
     pub fn start(threads: usize) -> io::Result<Self> {
         let workers = (0..threads.max(1))
-            .map(Self::worker)
+            .map(Self::spawn_worker)
             .collect::<io::Result<Vec<_>>>()?;
 
         Ok(Self {
@@ -42,7 +42,7 @@ impl HubManager {
         })
     }
 
-    fn worker(index: usize) -> io::Result<Worker> {
+    fn spawn_worker(index: usize) -> io::Result<Worker> {
         let runtime = Builder::new_current_thread().enable_all().build()?;
         let (job_sender, mut job_receiver) = mpsc::unbounded_channel::<Job>();
         let thread = std::thread::Builder::new()

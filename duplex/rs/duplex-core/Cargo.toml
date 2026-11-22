@@ -15,6 +15,9 @@ doctest = false
 scheduler.workspace = true
 duplex-macros.workspace = true
 thiserror.workspace = true
+typecast-binary.workspace = true
+typecast-core.workspace = true
+typedef-core.workspace = true
 futures-channel = { workspace = true, features = ["std"] }
 futures-core.workspace = true
 rustc-hash.workspace = true
@@ -25,6 +28,7 @@ chacha20poly1305 = { workspace = true, optional = true }
 sha2 = { workspace = true, optional = true }
 hmac = { workspace = true, optional = true }
 getrandom = { workspace = true, optional = true }
+typecast-stream.workspace = true
 
 [features]
 # Enables Noise XX transport security, including encryption, identity authentication, and batch signatures.
@@ -39,6 +43,7 @@ duplex-ts.workspace = true
 duplex-cs.workspace = true
 snow.workspace = true
 criterion.workspace = true
+typedef-schema.workspace = true
 
 [[bench]]
 name = "channel"

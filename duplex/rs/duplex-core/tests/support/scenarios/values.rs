@@ -1,9 +1,6 @@
 use std::collections::BTreeMap;
 
-use duplex_core::{
-    BinaryEncode, BinaryWriter, ErrorCode, Message, Protocol, Requirement, Role, VersionInfo,
-    Violation,
-};
+use duplex_core::{ErrorCode, Message, Protocol, Requirement, Role, VersionInfo, Violation};
 use duplex_test_support::conformance::calculator::{
     Add, Calculation, Confirm, Count, Divide, DivisionFailure, Log, Phase, Progress, Quotient,
     Reset, Sum,
@@ -12,6 +9,8 @@ use duplex_test_support::conformance::login::{Credentials, Denial, Login, Sessio
 use duplex_test_support::conformance::vault::{Reveal, Vault};
 use duplex_test_support::frames::{self, Frame, Slice, Version};
 use serde_json::{Value, json};
+use typecast_binary::{Binary, BinaryWriter};
+use typecast_core::Encode;
 
 const DECLARED_FAILURE: u32 = 0;
 const CORE: Version = Version { major: 1, minor: 0 };
@@ -153,12 +152,12 @@ const PHASES: [(&str, Phase); 3] = [
     ("Final", Phase::Final),
 ];
 
-fn bytes<T: BinaryEncode + ?Sized>(value: &T, minor: u16) -> Result<Vec<u8>> {
+fn bytes<T: Encode<Binary> + ?Sized>(value: &T, minor: u16) -> Result<Vec<u8>> {
     let mut writer = BinaryWriter::new();
 
     writer.set_minor(minor);
     value
-        .write(&mut writer)
+        .encode(&mut writer)
         .map_err(|error| error.to_string())?;
 
     Ok(writer.into_bytes())

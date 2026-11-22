@@ -1,23 +1,25 @@
 use duplex_protocol::{MessagePlan, Role, Symbol};
 use proc_macro2::TokenStream as TokenStream2;
 use quote::quote;
+use typedef_rs::{RustDocumentation, RustIdent};
 
 use super::ProtocolBuilder;
-use crate::generate::names::NameProvider;
+use crate::generate::names::SymbolIdent;
 
 impl<'a> ProtocolBuilder<'a> {
     pub(super) fn generate_router(&self) -> TokenStream2 {
         let core = self.core;
         let local = self.plan.local();
-        let peer = NameProvider::pascal(Symbol::Declared(&local.name));
-        let router = NameProvider::pascal(Symbol::Router(local));
-        let inbound_messages: Vec<&MessagePlan<'_>> = self.plan.inbound_messages().collect();
+        let peer = local.name.to_pascal_ident();
+        let router = Symbol::Router(local).to_pascal_ident();
+        let inbound_messages: Vec<&MessagePlan<'_>> =
+            self.plan.collect_inbound_messages().collect();
         let methods = inbound_messages.iter().map(|message| {
-            let method = NameProvider::snake(Symbol::Handler(message.message));
-            let body = Self::body(message, &quote!('static));
+            let method = Symbol::Handler(message.message).to_snake_ident();
+            let body = Self::generate_body(message, &quote!('static));
 
             if message.has_response() {
-                let (_, responder) = self.exchange(message);
+                let (_, responder) = self.generate_exchange(message);
 
                 quote! {
                     fn #method(
@@ -30,7 +32,7 @@ impl<'a> ProtocolBuilder<'a> {
                     }
                 }
             } else {
-                let reference = self.notification_ref(message, &quote!('_));
+                let reference = self.generate_notification_ref(message, &quote!('_));
 
                 quote! {
                     fn #method(&self, message: #reference, next: #core::NextNotification<#body>) {
@@ -40,8 +42,8 @@ impl<'a> ProtocolBuilder<'a> {
             }
         });
         let routes = inbound_messages.iter().map(|message| {
-            let method = NameProvider::snake(Symbol::Handler(message.message));
-            let body = Self::body(message, &quote!('static));
+            let method = Symbol::Handler(message.message).to_snake_ident();
+            let body = Self::generate_body(message, &quote!('static));
 
             if message.has_response() {
                 quote! {
@@ -62,14 +64,14 @@ impl<'a> ProtocolBuilder<'a> {
             }
         });
         let dispatch_routes = inbound_messages.iter().map(|message| {
-            let body = Self::body(message, &quote!('static));
+            let body = Self::generate_body(message, &quote!('static));
 
             if message.has_response() {
                 quote! {
                     {
                         let dispatch = ::std::rc::Rc::clone(&dispatch);
                         channel.handle(move |message: #body, responder, next| {
-                            ::std::rc::Rc::clone(&dispatch).message(message, responder, next);
+                            ::std::rc::Rc::clone(&dispatch).dispatch_message(message, responder, next);
                         });
                     }
                 }
@@ -78,13 +80,33 @@ impl<'a> ProtocolBuilder<'a> {
                     {
                         let dispatch = ::std::rc::Rc::clone(&dispatch);
                         channel.on::<#body>(move |message, next| {
-                            ::std::rc::Rc::clone(&dispatch).notification::<#body>(message, next);
+                            ::std::rc::Rc::clone(&dispatch).dispatch_notification::<#body>(message, next);
                         });
                     }
                 }
             }
         });
-        let protocol = NameProvider::pascal(Symbol::Declared(&self.plan.protocol().name));
+        let protocol = self.plan.protocol().name.to_pascal_ident();
+        let bounds: Vec<TokenStream2> = inbound_messages
+            .iter()
+            .map(|message| {
+                let body = Self::generate_body(message, &quote!('static));
+                let sender = message.sender.name.to_pascal_ident();
+                let (exchange, _) = self.generate_exchange(message);
+
+                if message.has_response() {
+                    quote! {
+                        #body: #core::Message<Sender = #sender, Exchange = #exchange>
+                            + #core::InboundMessage<C>,
+                    }
+                } else {
+                    quote! {
+                        #body: #core::Message<Sender = #sender, Exchange = #exchange>
+                            + #core::InboundNotification<C>,
+                    }
+                }
+            })
+            .collect();
         let handles_open =
             self.plan.role == Role::Provider && self.plan.protocol().handshake.is_declared();
         let (open_method, open_route) = if handles_open {
@@ -134,9 +156,13 @@ impl<'a> ProtocolBuilder<'a> {
                 #open_method
                 #(#methods)*
 
-                fn attach<D: #core::Driver>(self, #channel: &#core::Channel<#peer, D>)
+                fn attach<D: #core::Driver, C: ::typecast_core::Codec>(
+                    self,
+                    #channel: &#core::Channel<#peer, D, C>,
+                )
                 where
                     Self: Sized,
+                        #(#bounds)*
                 {
                     let #router_binding = ::std::rc::Rc::new(self);
                     #open_route
@@ -145,10 +171,13 @@ impl<'a> ProtocolBuilder<'a> {
             }
 
             /// Installs one generic dispatcher for every inbound message of this protocol role.
-            pub fn attach_dispatch<D: #core::Driver, T: #core::Dispatch>(
-                #dispatch_channel: &#core::Channel<#peer, D>,
+            pub fn attach_dispatch<D: #core::Driver, T: #core::Dispatch, C: ::typecast_core::Codec>(
+                #dispatch_channel: &#core::Channel<#peer, D, C>,
                 #dispatch_binding: ::std::rc::Rc<T>,
-            ) {
+            )
+            where
+                #(#bounds)*
+            {
                 #(#dispatch_routes)*
             }
         }
@@ -160,7 +189,7 @@ impl<'a> ProtocolBuilder<'a> {
         let local = self.plan.local();
         let notifications: Vec<&MessagePlan<'_>> = self
             .plan
-            .inbound_messages()
+            .collect_inbound_messages()
             .filter(|message| Self::is_notification(message))
             .collect();
 
@@ -168,15 +197,15 @@ impl<'a> ProtocolBuilder<'a> {
             return None;
         }
 
-        let peer = NameProvider::pascal(Symbol::Declared(&local.name));
-        let ident = NameProvider::pascal(Symbol::Notification(local));
+        let peer = local.name.to_pascal_ident();
+        let ident = Symbol::Notification(local).to_pascal_ident();
         let variants: Vec<_> = notifications
             .iter()
-            .map(|message| NameProvider::pascal(Symbol::Declared(&message.message.name)))
+            .map(|message| message.message.name.to_pascal_ident())
             .collect();
         let bodies: Vec<_> = notifications
             .iter()
-            .map(|message| Self::body(message, &quote!('static)))
+            .map(|message| Self::generate_body(message, &quote!('static)))
             .collect();
         let names = notifications.iter().map(|message| &message.message.name);
         let members =
@@ -185,7 +214,7 @@ impl<'a> ProtocolBuilder<'a> {
                 .zip(&variants)
                 .zip(&bodies)
                 .map(|((message, variant), body)| {
-                    let docs = NameProvider::docs(&message.message.docs);
+                    let docs = message.message.docs.to_doc_attributes();
 
                     quote! { #docs #variant(#body) }
                 });
@@ -224,10 +253,13 @@ impl<'a> ProtocolBuilder<'a> {
 
             impl #ident {
                 /// Passes every notification received by `channel` to `deliver`.
-                pub fn attach<D: #core::Driver>(
-                    channel: &#core::Channel<#peer, D>,
+                pub fn attach<D: #core::Driver, C: ::typecast_core::Codec>(
+                    channel: &#core::Channel<#peer, D, C>,
                     deliver: impl ::std::ops::Fn(Self) + ::std::clone::Clone + 'static,
-                ) {
+                )
+                where
+                        #(#bodies: #core::InboundNotification<C>,)*
+                {
                     #(#attachments)*
                 }
 
@@ -241,23 +273,23 @@ impl<'a> ProtocolBuilder<'a> {
 
                 /// Message tags.
                 #[must_use]
-                pub fn tags(&self) -> &'static [#core::Tag] {
+                pub fn tags(&self) -> &'static [::typedef_core::Tag] {
                     match self {
-                        #(Self::#variants(_) => <#bodies as #core::Metadata>::TAGS,)*
+                        #(Self::#variants(_) => <#bodies as ::typedef_core::Metadata>::TAGS,)*
                     }
                 }
             }
 
-            impl #core::FieldAccess for #ident {
-                fn fields(&self) -> &'static [#core::FieldTagContainer] {
+            impl ::typedef_core::FieldAccess for #ident {
+                fn fields(&self) -> &'static [::typedef_core::FieldTagContainer] {
                     match self {
-                        #(Self::#variants(message) => #core::FieldAccess::fields(message),)*
+                        #(Self::#variants(message) => ::typedef_core::FieldAccess::fields(message),)*
                     }
                 }
 
-                fn field(&self, name: &str) -> ::std::option::Option<#core::ValueRef<'_>> {
+                fn find_field(&self, name: &str) -> ::std::option::Option<::typedef_core::ValueRef<'_>> {
                     match self {
-                        #(Self::#variants(message) => #core::FieldAccess::field(message, name),)*
+                        #(Self::#variants(message) => ::typedef_core::FieldAccess::find_field(message, name),)*
                     }
                 }
             }

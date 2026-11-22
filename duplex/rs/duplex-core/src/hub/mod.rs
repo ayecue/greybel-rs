@@ -79,7 +79,7 @@ impl HubState {
         self.transports.borrow_mut().remove(transport);
     }
 
-    fn transport(&self, handle: TransportId) -> Option<Rc<dyn Schedulable>> {
+    fn find_transport(&self, handle: TransportId) -> Option<Rc<dyn Schedulable>> {
         self.transports.borrow().get(handle).and_then(Weak::upgrade)
     }
 

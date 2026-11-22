@@ -17,6 +17,9 @@ duplex-core.workspace = true
 futures-channel = { workspace = true, optional = true }
 futures-util = { workspace = true, optional = true, features = ["alloc"] }
 scheduler = { workspace = true, optional = true }
+typecast-binary.workspace = true
+typecast-core.workspace = true
+typedef-core.workspace = true
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 clap = { workspace = true, optional = true, features = ["env"] }

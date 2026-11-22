@@ -5,7 +5,9 @@ use duplex_core::{Channel, ChannelOptions, ErrorCode};
 use duplex_driver_stdio::{PortDriver, StreamDriver};
 use duplex_test_support::conformance::calculator::CalculatorRouter;
 use duplex_test_support::conformance::login::ServiceRouter;
-use duplex_test_support::conformance::{Adder, Directory, calculator, credentials, login, user};
+use duplex_test_support::conformance::{
+    Adder, Directory, calculator, create_credentials, login, user,
+};
 use duplex_test_support::local::run_local;
 
 use crate::support::stream::{SETTLE, STREAM_BYTES, pair, transports};
@@ -48,7 +50,7 @@ fn should_close_when_the_stream_ends() {
     run_local(async {
         let (stream, other_end) = tokio::io::duplex(STREAM_BYTES);
         let (reader, writer) = tokio::io::split(stream);
-        let transport = StreamDriver::transport(reader, writer);
+        let transport = StreamDriver::create_transport(reader, writer);
         let user =
             Channel::<user::User, _>::new(&transport, ChannelOptions::without_health_checks());
 
@@ -66,7 +68,7 @@ fn should_carry_the_channels_of_two_protocols_over_one_stream() {
         let member = Channel::<login::Member, _>::open(
             &near,
             ChannelOptions::without_health_checks(),
-            &credentials(),
+            &create_credentials(),
         )
         .expect("the login channel writes its opening credentials");
         let calculator = Channel::<calculator::Calculator, _>::new(
@@ -110,7 +112,7 @@ fn should_serve_from_a_channel_spawned_onto_another_thread() {
         let relay = far.spawn::<calculator::Calculator>(|port| {
             spawned = Some(std::thread::spawn(move || {
                 run_local(async {
-                    let transport = PortDriver::transport(port);
+                    let transport = PortDriver::create_transport(port);
                     let calculator = Channel::<calculator::Calculator, _>::new(
                         &transport,
                         ChannelOptions::without_health_checks(),
@@ -156,7 +158,7 @@ fn should_close_a_spawned_channel_for_both_peers_with_the_transports_reason() {
         let relay = far.spawn::<calculator::Calculator>(|port| {
             spawned = Some(std::thread::spawn(move || {
                 run_local(async {
-                    let transport = PortDriver::transport(port);
+                    let transport = PortDriver::create_transport(port);
                     let calculator = Channel::<calculator::Calculator, _>::new(
                         &transport,
                         ChannelOptions::without_health_checks(),
@@ -222,7 +224,7 @@ fn should_serve_connections_on_the_threads_of_a_hub_manager() {
                         async move {
                             let _ = threads.send(std::thread::current().id());
                             let transport =
-                                StreamDriver::tcp(stream).expect("the connection is set up");
+                                StreamDriver::from_tcp(stream).expect("the connection is set up");
                             let calculator = Channel::<calculator::Calculator, _>::new(
                                 &transport,
                                 ChannelOptions::without_health_checks(),
@@ -241,7 +243,7 @@ fn should_serve_connections_on_the_threads_of_a_hub_manager() {
             let stream = tokio::net::TcpStream::connect(address)
                 .await
                 .expect("it connects");
-            let transport = StreamDriver::tcp(stream).expect("the connection is set up");
+            let transport = StreamDriver::from_tcp(stream).expect("the connection is set up");
 
             users.push(Channel::<user::User, _>::new(
                 &transport,

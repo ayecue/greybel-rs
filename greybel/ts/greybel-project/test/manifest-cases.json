@@ -1,0 +1,681 @@
+[
+  {
+    "files": {},
+    "name": "without greybel.json",
+    "profile": null,
+    "result": {
+      "buildVariables": {},
+      "manifest": {
+        "build": {
+          "autoCompile": true,
+          "deploy": {
+            "allowImport": false
+          },
+          "disableLiteralsOptimization": false,
+          "disableNamespacesOptimization": false,
+          "excludedNamespaces": [],
+          "ingameDirectory": "/root/",
+          "installer": {
+            "active": true,
+            "allowImport": false,
+            "maxChars": 160000
+          },
+          "mode": "Default",
+          "multilineStrings": "Replace",
+          "obfuscation": false,
+          "output": "build",
+          "outputName": null,
+          "variables": {
+            "files": [
+              ".env"
+            ],
+            "values": {}
+          }
+        },
+        "diagnostics": {},
+        "entries": [],
+        "exclude": "**/{node_modules,.*}/**",
+        "extensions": [
+          "src",
+          "gs",
+          "ms"
+        ],
+        "format": {
+          "indentation": "Tab",
+          "indentationSpaces": 2,
+          "retainParentheses": false
+        },
+        "profiles": {},
+        "run": {
+          "lineLimits": null,
+          "memoryLimit": 1024,
+          "params": [],
+          "programName": "myprogram",
+          "seed": "test",
+          "user": "User",
+          "variables": {
+            "files": [
+              ".env"
+            ],
+            "values": {}
+          }
+        },
+        "strictMode": false,
+        "syntax": {}
+      },
+      "root": null,
+      "runVariables": {}
+    }
+  },
+  {
+    "files": {
+      "greybel.json": "{}"
+    },
+    "name": "empty",
+    "profile": null,
+    "result": {
+      "buildVariables": {},
+      "manifest": {
+        "build": {
+          "autoCompile": true,
+          "deploy": {
+            "allowImport": false
+          },
+          "disableLiteralsOptimization": false,
+          "disableNamespacesOptimization": false,
+          "excludedNamespaces": [],
+          "ingameDirectory": "/root/",
+          "installer": {
+            "active": true,
+            "allowImport": false,
+            "maxChars": 160000
+          },
+          "mode": "Default",
+          "multilineStrings": "Replace",
+          "obfuscation": false,
+          "output": "build",
+          "outputName": null,
+          "variables": {
+            "files": [
+              ".env"
+            ],
+            "values": {}
+          }
+        },
+        "diagnostics": {},
+        "entries": [],
+        "exclude": "**/{node_modules,.*}/**",
+        "extensions": [
+          "src",
+          "gs",
+          "ms"
+        ],
+        "format": {
+          "indentation": "Tab",
+          "indentationSpaces": 2,
+          "retainParentheses": false
+        },
+        "profiles": {},
+        "run": {
+          "lineLimits": null,
+          "memoryLimit": 1024,
+          "params": [],
+          "programName": "myprogram",
+          "seed": "test",
+          "user": "User",
+          "variables": {
+            "files": [
+              ".env"
+            ],
+            "values": {}
+          }
+        },
+        "strictMode": false,
+        "syntax": {}
+      },
+      "root": "file:///project",
+      "runVariables": {}
+    }
+  },
+  {
+    "files": {
+      "greybel.json": "{ \"extensions\": [\".src\", \" gs \", \"\"], \"build\": { \"outputName\": \" \" } }"
+    },
+    "name": "normalized extensions and output name",
+    "profile": null,
+    "result": {
+      "buildVariables": {},
+      "manifest": {
+        "build": {
+          "autoCompile": true,
+          "deploy": {
+            "allowImport": false
+          },
+          "disableLiteralsOptimization": false,
+          "disableNamespacesOptimization": false,
+          "excludedNamespaces": [],
+          "ingameDirectory": "/root/",
+          "installer": {
+            "active": true,
+            "allowImport": false,
+            "maxChars": 160000
+          },
+          "mode": "Default",
+          "multilineStrings": "Replace",
+          "obfuscation": false,
+          "output": "build",
+          "outputName": null,
+          "variables": {
+            "files": [
+              ".env"
+            ],
+            "values": {}
+          }
+        },
+        "diagnostics": {},
+        "entries": [],
+        "exclude": "**/{node_modules,.*}/**",
+        "extensions": [
+          "src",
+          "gs"
+        ],
+        "format": {
+          "indentation": "Tab",
+          "indentationSpaces": 2,
+          "retainParentheses": false
+        },
+        "profiles": {},
+        "run": {
+          "lineLimits": null,
+          "memoryLimit": 1024,
+          "params": [],
+          "programName": "myprogram",
+          "seed": "test",
+          "user": "User",
+          "variables": {
+            "files": [
+              ".env"
+            ],
+            "values": {}
+          }
+        },
+        "strictMode": false,
+        "syntax": {}
+      },
+      "root": "file:///project",
+      "runVariables": {}
+    }
+  },
+  {
+    "files": {
+      "greybel.json": "{\n  \"entries\": [\"main.src\", \"lib/tool.src\"],\n  \"strictMode\": true,\n  \"syntax\": { \"ternary\": false, \"classes\": true },\n  \"diagnostics\": { \"unresolved-reference\": \"off\", \"deprecated\": \"error\" },\n  \"format\": { \"indentation\": \"Whitespace\" },\n  \"build\": { \"mode\": \"Beautify\", \"installer\": { \"maxChars\": 1000 } },\n  \"run\": { \"seed\": \"s\", \"user\": \"Root\", \"lineLimits\": { \"textPerLine\": 100 } }\n}"
+    },
+    "name": "nested settings",
+    "profile": null,
+    "result": {
+      "buildVariables": {},
+      "manifest": {
+        "build": {
+          "autoCompile": true,
+          "deploy": {
+            "allowImport": false
+          },
+          "disableLiteralsOptimization": false,
+          "disableNamespacesOptimization": false,
+          "excludedNamespaces": [],
+          "ingameDirectory": "/root/",
+          "installer": {
+            "active": true,
+            "allowImport": false,
+            "maxChars": 1000
+          },
+          "mode": "Beautify",
+          "multilineStrings": "Replace",
+          "obfuscation": false,
+          "output": "build",
+          "outputName": null,
+          "variables": {
+            "files": [
+              ".env"
+            ],
+            "values": {}
+          }
+        },
+        "diagnostics": {
+          "deprecated": "error",
+          "unresolved-reference": "off"
+        },
+        "entries": [
+          "main.src",
+          "lib/tool.src"
+        ],
+        "exclude": "**/{node_modules,.*}/**",
+        "extensions": [
+          "src",
+          "gs",
+          "ms"
+        ],
+        "format": {
+          "indentation": "Whitespace",
+          "indentationSpaces": 2,
+          "retainParentheses": false
+        },
+        "profiles": {},
+        "run": {
+          "lineLimits": {
+            "tagsPerLine": null,
+            "textPerLine": 100
+          },
+          "memoryLimit": 1024,
+          "params": [],
+          "programName": "myprogram",
+          "seed": "s",
+          "user": "Root",
+          "variables": {
+            "files": [
+              ".env"
+            ],
+            "values": {}
+          }
+        },
+        "strictMode": true,
+        "syntax": {
+          "classes": true,
+          "ternary": false
+        }
+      },
+      "root": "file:///project",
+      "runVariables": {}
+    }
+  },
+  {
+    "files": {
+      "greybel.json": "{\n  \"build\": { \"excludedNamespaces\": [\"a\", \"b\"], \"installer\": { \"active\": false } },\n  \"run\": { \"params\": [\"x\"] },\n  \"profiles\": {\n    \"base\": { \"build\": { \"mode\": \"Uglify\", \"excludedNamespaces\": [\"c\"] } },\n    \"release\": { \"extends\": \"base\", \"build\": { \"installer\": { \"maxChars\": 5000 } }, \"run\": { \"seed\": \"r\" } }\n  }\n}"
+    },
+    "name": "profile chain",
+    "profile": "release",
+    "result": {
+      "buildVariables": {},
+      "manifest": {
+        "build": {
+          "autoCompile": true,
+          "deploy": {
+            "allowImport": false
+          },
+          "disableLiteralsOptimization": false,
+          "disableNamespacesOptimization": false,
+          "excludedNamespaces": [
+            "c"
+          ],
+          "ingameDirectory": "/root/",
+          "installer": {
+            "active": false,
+            "allowImport": false,
+            "maxChars": 5000
+          },
+          "mode": "Uglify",
+          "multilineStrings": "Replace",
+          "obfuscation": false,
+          "output": "build",
+          "outputName": null,
+          "variables": {
+            "files": [
+              ".env"
+            ],
+            "values": {}
+          }
+        },
+        "diagnostics": {},
+        "entries": [],
+        "exclude": "**/{node_modules,.*}/**",
+        "extensions": [
+          "src",
+          "gs",
+          "ms"
+        ],
+        "format": {
+          "indentation": "Tab",
+          "indentationSpaces": 2,
+          "retainParentheses": false
+        },
+        "profiles": {
+          "base": {
+            "build": {
+              "excludedNamespaces": [
+                "c"
+              ],
+              "mode": "Uglify"
+            },
+            "extends": null,
+            "run": null
+          },
+          "release": {
+            "build": {
+              "installer": {
+                "maxChars": 5000
+              }
+            },
+            "extends": "base",
+            "run": {
+              "seed": "r"
+            }
+          }
+        },
+        "run": {
+          "lineLimits": null,
+          "memoryLimit": 1024,
+          "params": [
+            "x"
+          ],
+          "programName": "myprogram",
+          "seed": "r",
+          "user": "User",
+          "variables": {
+            "files": [
+              ".env"
+            ],
+            "values": {}
+          }
+        },
+        "strictMode": false,
+        "syntax": {}
+      },
+      "root": "file:///project",
+      "runVariables": {}
+    }
+  },
+  {
+    "files": {
+      ".env": "# comment\nA=file\nB=file\n\nC\nD=\n E = spaced\n",
+      "greybel.json": "{\n  \"build\": { \"variables\": { \"files\": [\".env\", \"missing.env\"], \"values\": { \"B\": \"values\" } } },\n  \"run\": { \"variables\": { \"files\": [\"run.env\"] } }\n}",
+      "run.env": "R=run\r\n"
+    },
+    "name": "variables",
+    "profile": null,
+    "result": {
+      "buildVariables": {
+        "A": "file",
+        "B": "values",
+        "E": " spaced"
+      },
+      "manifest": {
+        "build": {
+          "autoCompile": true,
+          "deploy": {
+            "allowImport": false
+          },
+          "disableLiteralsOptimization": false,
+          "disableNamespacesOptimization": false,
+          "excludedNamespaces": [],
+          "ingameDirectory": "/root/",
+          "installer": {
+            "active": true,
+            "allowImport": false,
+            "maxChars": 160000
+          },
+          "mode": "Default",
+          "multilineStrings": "Replace",
+          "obfuscation": false,
+          "output": "build",
+          "outputName": null,
+          "variables": {
+            "files": [
+              ".env",
+              "missing.env"
+            ],
+            "values": {
+              "B": "values"
+            }
+          }
+        },
+        "diagnostics": {},
+        "entries": [],
+        "exclude": "**/{node_modules,.*}/**",
+        "extensions": [
+          "src",
+          "gs",
+          "ms"
+        ],
+        "format": {
+          "indentation": "Tab",
+          "indentationSpaces": 2,
+          "retainParentheses": false
+        },
+        "profiles": {},
+        "run": {
+          "lineLimits": null,
+          "memoryLimit": 1024,
+          "params": [],
+          "programName": "myprogram",
+          "seed": "test",
+          "user": "User",
+          "variables": {
+            "files": [
+              "run.env"
+            ],
+            "values": {}
+          }
+        },
+        "strictMode": false,
+        "syntax": {}
+      },
+      "root": "file:///project",
+      "runVariables": {
+        "R": "run"
+      }
+    }
+  },
+  {
+    "files": {
+      "greybel.json": "{ \"build\": { \"installers\": {} } }"
+    },
+    "name": "unknown setting",
+    "profile": null,
+    "result": {
+      "error": true
+    }
+  },
+  {
+    "files": {
+      "greybel.json": "{ \"run\": { \"memoryLimit\": \"1\" } }"
+    },
+    "name": "wrong type",
+    "profile": null,
+    "result": {
+      "error": true
+    }
+  },
+  {
+    "files": {
+      "greybel.json": "{ \"build\": { \"mode\": \"uglify\" } }"
+    },
+    "name": "unknown variant",
+    "profile": null,
+    "result": {
+      "error": true
+    }
+  },
+  {
+    "files": {
+      "greybel.json": "{ \"run\": { \"lineLimits\": { \"textPerLine\": 0 } } }"
+    },
+    "name": "zero text per line",
+    "profile": null,
+    "result": {
+      "error": true
+    }
+  },
+  {
+    "files": {
+      "greybel.json": "{ \"diagnostics\": { \"not-a-code\": \"error\" } }"
+    },
+    "name": "unknown diagnostic code",
+    "profile": null,
+    "result": {
+      "error": true
+    }
+  },
+  {
+    "files": {
+      "greybel.json": "{ \"build\": { \"installer\": { \"maxChars\": 500 } } }"
+    },
+    "name": "installer length below its minimum",
+    "profile": null,
+    "result": {
+      "error": true
+    }
+  },
+  {
+    "files": {
+      "greybel.json": "{ \"profiles\": { \"a\": { \"build\": { \"installer\": { \"maxChars\": 200000 } } } } }"
+    },
+    "name": "profile setting above its maximum",
+    "profile": null,
+    "result": {
+      "error": true
+    }
+  },
+  {
+    "files": {
+      "greybel.json": "{ \"profiles\": { \"a\": { \"run\": { \"lineLimits\": { \"textPerLine\": 100 } } } } }"
+    },
+    "name": "profile line limits with only textPerLine",
+    "profile": "a",
+    "result": {
+      "buildVariables": {},
+      "manifest": {
+        "build": {
+          "autoCompile": true,
+          "deploy": {
+            "allowImport": false
+          },
+          "disableLiteralsOptimization": false,
+          "disableNamespacesOptimization": false,
+          "excludedNamespaces": [],
+          "ingameDirectory": "/root/",
+          "installer": {
+            "active": true,
+            "allowImport": false,
+            "maxChars": 160000
+          },
+          "mode": "Default",
+          "multilineStrings": "Replace",
+          "obfuscation": false,
+          "output": "build",
+          "outputName": null,
+          "variables": {
+            "files": [
+              ".env"
+            ],
+            "values": {}
+          }
+        },
+        "diagnostics": {},
+        "entries": [],
+        "exclude": "**/{node_modules,.*}/**",
+        "extensions": [
+          "src",
+          "gs",
+          "ms"
+        ],
+        "format": {
+          "indentation": "Tab",
+          "indentationSpaces": 2,
+          "retainParentheses": false
+        },
+        "profiles": {
+          "a": {
+            "build": null,
+            "extends": null,
+            "run": {
+              "lineLimits": {
+                "textPerLine": 100
+              }
+            }
+          }
+        },
+        "run": {
+          "lineLimits": {
+            "tagsPerLine": null,
+            "textPerLine": 100
+          },
+          "memoryLimit": 1024,
+          "params": [],
+          "programName": "myprogram",
+          "seed": "test",
+          "user": "User",
+          "variables": {
+            "files": [
+              ".env"
+            ],
+            "values": {}
+          }
+        },
+        "strictMode": false,
+        "syntax": {}
+      },
+      "root": "file:///project",
+      "runVariables": {}
+    }
+  },
+  {
+    "files": {
+      "greybel.json": "{ \"run\": { \"memoryLimit\": 0 } }"
+    },
+    "name": "zero memory limit",
+    "profile": null,
+    "result": {
+      "error": true
+    }
+  },
+  {
+    "files": {
+      "greybel.json": "{ \"syntax\": { \"not-a-feature\": false } }"
+    },
+    "name": "unknown syntax feature",
+    "profile": null,
+    "result": {
+      "error": true
+    }
+  },
+  {
+    "files": {
+      "greybel.json": "{ \"entries\": [ }"
+    },
+    "name": "not JSON",
+    "profile": null,
+    "result": {
+      "error": true
+    }
+  },
+  {
+    "files": {
+      "greybel.json": "{ \"profiles\": { \"a\": { \"extends\": \"b\" }, \"b\": { \"extends\": \"a\" } } }"
+    },
+    "name": "profile cycle",
+    "profile": null,
+    "result": {
+      "error": true
+    }
+  },
+  {
+    "files": {
+      "greybel.json": "{ \"profiles\": { \"a\": { \"build\": { \"mode\": 1 } } } }"
+    },
+    "name": "invalid profile",
+    "profile": null,
+    "result": {
+      "error": true
+    }
+  },
+  {
+    "files": {
+      "greybel.json": "{}"
+    },
+    "name": "unknown profile",
+    "profile": "missing",
+    "result": {
+      "error": true
+    }
+  }
+]

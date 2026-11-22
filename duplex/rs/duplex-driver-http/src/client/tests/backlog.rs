@@ -29,12 +29,12 @@ fn should_write_each_batch_as_a_record_of_its_number_and_bytes() {
         retained.push(&[]);
     }
 
-    let (records, last) = retained.records_after(199).expect("it has records");
+    let (records, last) = retained.collect_records_after(199).expect("it has records");
 
     assert_eq!(last, 201);
     assert_eq!(records, [2, 0xc8, 0x01, 2, 0xc9, 0x01]);
 
-    let (first, _) = retained.records_after(0).expect("it has records");
+    let (first, _) = retained.collect_records_after(0).expect("it has records");
 
     assert_eq!(first[..4], [3, 1, 7, 8]);
 }
@@ -67,7 +67,7 @@ fn should_keep_its_records_once_it_moved_what_is_left_to_the_front() {
 
     assert_eq!(after(&retained, 1), [(2, vec![1]), (3, vec![2])]);
 
-    let (records, last) = retained.records_after(2).expect("it has records");
+    let (records, last) = retained.collect_records_after(2).expect("it has records");
 
     assert_eq!((records, last), (&[2, 3, 2][..], 3));
 }

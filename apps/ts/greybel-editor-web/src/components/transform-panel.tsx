@@ -4,17 +4,18 @@ import { useEffect, useReducer, useState } from 'preact/hooks';
 import type { Builder } from '../builder.js';
 import type { ProjectEditor } from '../editor/view.js';
 import { Archive } from '../files/archive.js';
-import type { Project } from '../project.js';
+import type { ProjectFiles } from '../project-files.js';
 import { MANIFEST_PATH } from '../project/content.js';
-import type { ProjectSettings } from '../project/settings.js';
+import { BuildMode } from '../project/manifest.js';
+import type { ProjectReader } from '../project/reader.js';
 import { useServices } from './services.js';
 import { usePartChanges } from './wasm-status.js';
 
 export interface TransformPanelConfiguration {
   readonly builder: Builder;
   readonly editor: ProjectEditor;
-  readonly project: Project;
-  readonly settings: ProjectSettings;
+  readonly files: ProjectFiles;
+  readonly projects: ProjectReader;
   readonly onFailure: (message: string) => void;
 }
 
@@ -26,7 +27,7 @@ function toArchivePath(path: string): string {
   return path.replace(/^\/+/, '');
 }
 
-export function TransformPanel({ builder, editor, project, settings, onFailure }: TransformPanelConfiguration) {
+export function TransformPanel({ builder, editor, files, projects, onFailure }: TransformPanelConfiguration) {
   const [output, setOutput] = useState<Output>({ kind: 'transform', code: '' });
   const [visiblePath, setVisiblePath] = useState<string>();
   const [hasRequest, setRequest] = useState(false);
@@ -35,7 +36,7 @@ export function TransformPanel({ builder, editor, project, settings, onFailure }
   const isTransformerReady = useServices().wasm.isReady('language server', 'transformer');
 
   usePartChanges();
-  useEffect(() => settings.subscribe(() => refresh(undefined)), [settings]);
+  useEffect(() => projects.subscribe(() => refresh(undefined)), [projects]);
 
   const transform = async () => {
     const path = editor.path;
@@ -49,7 +50,7 @@ export function TransformPanel({ builder, editor, project, settings, onFailure }
 
     setRequest(true);
     try {
-      setOutput({ kind: 'transform', code: await builder.transform(code, await settings.read(path)) });
+      setOutput({ kind: 'transform', code: await builder.transform(code, await projects.read(path)) });
     } catch (error) {
       onFailure(builder.describeFailure(error, 'Transform'));
     } finally {
@@ -60,13 +61,13 @@ export function TransformPanel({ builder, editor, project, settings, onFailure }
   const build = async () => {
     setRequest(true);
     try {
-      const manifestEntries = settings.current?.manifest.entries ?? [];
-      const entries = manifestEntries.length === 0 ? [project.entry] : manifestEntries.map(toArchivePath);
-      const result: BuildResult = await builder.build(project, entries, await settings.read(entries[0]!));
-      const files = [...result.files, ...result.installer];
+      const manifestEntries = projects.current?.manifest.entries ?? [];
+      const entries = manifestEntries.length === 0 ? [files.entry] : manifestEntries.map(toArchivePath);
+      const result: BuildResult = await builder.build(files, entries, await projects.read(entries[0]!));
+      const builtFiles = [...result.files, ...result.installer];
 
-      setOutput({ kind: 'build', files });
-      setVisiblePath(files[0]?.path);
+      setOutput({ kind: 'build', files: builtFiles });
+      setVisiblePath(builtFiles[0]?.path);
     } catch (error) {
       onFailure(builder.describeFailure(error, 'Build'));
     } finally {
@@ -93,7 +94,7 @@ export function TransformPanel({ builder, editor, project, settings, onFailure }
       <header class="panel-header">
         <h2>Build</h2>
         <span class="transform-mode" title="build.mode in greybel.json">
-          {settings.current?.manifest.build.mode}
+          {projects.current === undefined ? undefined : BuildMode[projects.current.manifest.build.mode]}
         </span>
         <button
           type="button"

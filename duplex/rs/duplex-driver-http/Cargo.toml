@@ -22,6 +22,8 @@ base64.workspace = true
 duplex-tokio.workspace = true
 scheduler = { workspace = true, features = ["tokio"] }
 getrandom.workspace = true
+typecast-binary.workspace = true
+typecast-stream.workspace = true
 
 [dev-dependencies]
 duplex-test-support = { workspace = true, features = ["tokio"] }

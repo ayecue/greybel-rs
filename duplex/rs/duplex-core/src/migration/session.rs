@@ -1,6 +1,6 @@
 use super::path::MigrationPath;
-use crate::binary::{BinaryEncode, BinaryWriter};
 use crate::channel::message::{Body, PendingBody};
+use crate::codec::{Payload, RawPayload};
 use crate::definition::{ErrorCode, Role, Version};
 use crate::error::Error;
 use crate::frame::FrameEncoder;
@@ -21,7 +21,7 @@ pub(crate) struct MessageWrite<'a> {
 }
 
 pub(crate) enum MessageWriteBody<'a> {
-    Value(&'a dyn BinaryEncode),
+    Value(&'a dyn Payload),
     Pending(&'a PendingBody, u16),
 }
 
@@ -29,17 +29,7 @@ pub(crate) struct SegmentWrite<'a> {
     pub(crate) segment: MessageSegment,
     pub(crate) id: u32,
     pub(crate) type_id: u32,
-    pub(crate) value: &'a dyn BinaryEncode,
-}
-
-struct Raw<'b>(&'b [u8]);
-
-impl BinaryEncode for Raw<'_> {
-    fn write(&self, writer: &mut BinaryWriter) -> Result<(), Error> {
-        writer.raw(self.0);
-
-        Ok(())
-    }
+    pub(crate) value: &'a dyn Payload,
 }
 
 impl Session {
@@ -58,10 +48,12 @@ impl Session {
                 return Err(Error::Unavailable);
             }
 
-            return frames.message(message.type_id, message.id, |writer| match message.body {
-                MessageWriteBody::Value(value) => value.write(writer),
-                MessageWriteBody::Pending(pending_body, newest) => {
-                    pending_body.write_body(writer, newest)
+            return frames.write_message(message.type_id, message.id, |writer| {
+                match message.body {
+                    MessageWriteBody::Value(value) => value.encode_into(writer),
+                    MessageWriteBody::Pending(pending_body, newest) => {
+                        pending_body.write_body(writer, newest)
+                    }
                 }
             });
         };
@@ -80,7 +72,7 @@ impl Session {
         let chunk;
         let bytes = match message.body {
             MessageWriteBody::Value(value) => {
-                chunk = value.to_bytes()?;
+                chunk = value.encode_to_bytes()?;
 
                 &chunk
             }
@@ -96,7 +88,9 @@ impl Session {
             )
             .map_err(Error::of_migration)?;
 
-        frames.message(id, message.id, |writer| Raw(&body).write(writer))
+        frames.write_message(id, message.id, |writer| {
+            RawPayload(&body).encode_into(writer)
+        })
     }
 
     #[inline]
@@ -106,7 +100,7 @@ impl Session {
         segment: &SegmentWrite<'_>,
     ) -> Result<(), Error> {
         let Some(path) = &self.migration_path else {
-            return frames.segment(segment.segment, segment.id, segment.value);
+            return frames.write_segment(segment.segment, segment.id, segment.value);
         };
 
         self.write_segment_via_migration(path, frames, segment)
@@ -123,14 +117,14 @@ impl Session {
         let (_, chunk) = path
             .down(
                 segment.segment,
-                Self::receiver_for_write(segment.segment),
+                Self::select_write_receiver(segment.segment),
                 segment.type_id,
-                &segment.value.to_bytes()?,
+                &segment.value.encode_to_bytes()?,
                 self.minor(),
             )
             .map_err(Error::of_migration)?;
 
-        frames.segment(segment.segment, segment.id, &Raw(&chunk))
+        frames.write_segment(segment.segment, segment.id, &RawPayload(&chunk))
     }
 
     #[inline]
@@ -182,9 +176,9 @@ impl Session {
         type_id: u32,
         body: &Body,
     ) -> Result<Body, Error> {
-        let receiver = Self::receiver_for_read(segment);
+        let receiver = Self::select_read_receiver(segment);
         let type_id = if segment.is_response() {
-            path.oldest(receiver, type_id)
+            path.find_oldest(receiver, type_id)
                 .map_err(Error::of_migration)?
         } else {
             type_id
@@ -195,7 +189,7 @@ impl Session {
             .map_err(Error::of_migration)
     }
 
-    fn receiver_for_write(segment: MessageSegment) -> Role {
+    fn select_write_receiver(segment: MessageSegment) -> Role {
         if segment.is_response() {
             Role::Provider
         } else {
@@ -203,7 +197,7 @@ impl Session {
         }
     }
 
-    fn receiver_for_read(segment: MessageSegment) -> Role {
+    fn select_read_receiver(segment: MessageSegment) -> Role {
         if segment.is_response() {
             Role::Client
         } else {

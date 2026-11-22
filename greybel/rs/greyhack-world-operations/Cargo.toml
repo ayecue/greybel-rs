@@ -32,6 +32,9 @@ greyhack-world-assets.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 tokio = { workspace = true, features = ["sync"] }
+typecast-binary.workspace = true
+typecast-core.workspace = true
+typedef-core.workspace = true
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 scheduler = { workspace = true, features = ["tokio"] }

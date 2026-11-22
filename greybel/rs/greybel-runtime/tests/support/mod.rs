@@ -76,7 +76,7 @@ impl Harness {
         files: &[(&str, &str)],
         configure: impl FnOnce(Runtime<EditorHost<Memory>>) -> Runtime<EditorHost<Memory>>,
     ) -> Self {
-        let (editor_transport, runtime_transport, queue) = Memory::transports();
+        let (editor_transport, runtime_transport, queue) = Memory::create_transports();
         let serve = Box::pin(
             configure(Runtime::with_world_factory(
                 &runtime_transport,
@@ -180,7 +180,7 @@ impl Harness {
     /// Sends an editor request and drives the harness until its response arrives.
     pub fn request<M>(&mut self, message: &M) -> Response<M>
     where
-        M: Message<Sender = Editor>,
+        M: Message<Sender = Editor> + duplex_core::OutboundMessage<typecast_binary::Binary>,
         Pending<M>: Future,
     {
         let pending = self.editor.send(message).expect("sent");
@@ -191,7 +191,7 @@ impl Harness {
     /// Sends a request and waits for its response using real-I/O polling, up to [`RUN_TIME`].
     pub async fn request_on_io<M>(&mut self, message: &M) -> Response<M>
     where
-        M: Message<Sender = Editor>,
+        M: Message<Sender = Editor> + duplex_core::OutboundMessage<typecast_binary::Binary>,
         Pending<M>: Future,
     {
         let pending = self.editor.send(message).expect("sent");

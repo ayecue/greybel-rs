@@ -1,9 +1,9 @@
-use duplex_core::Bytes;
 use greybel_io::{Output, TextScreen};
 use greyhack_terminal_text::TerminalView;
 use greyhack_text_mesh_assets::{AtlasFile, TERMINAL_TEXT, TERMINAL_THEME};
 use text_mesh_core::LineSplitRule;
 use text_mesh_webgl::{MeshMaterial, Projection, SamplePattern, SdfUniforms};
+use typedef_core::Bytes;
 
 use crate::protocol::terminal::{
     Atlas, Color, DistanceField, Frame, Image, Material, Mesh, Scene, TextureFailure, TextureSet,

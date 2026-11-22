@@ -2,6 +2,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Typecast.Binary.Read;
+using Typecast.Binary.Write;
+using Typedef.Core.Tags;
 
 namespace Duplex;
 
@@ -9,12 +12,12 @@ public abstract class Message
 {
     public abstract MessageType GetMessageType();
 
-    public abstract void Write(DuplexWriter writer);
+    public abstract void Write(BinaryWriter writer);
 }
 
 public sealed class MessageType
 {
-    private readonly Func<DuplexReader, Message> read;
+    private readonly Func<BinaryReader, Message> read;
     private readonly Func<object?[], Message>? create;
 
     public MessageType(
@@ -25,7 +28,7 @@ public sealed class MessageType
         uint limit,
         bool responds,
         bool streams,
-        Func<DuplexReader, Message> read,
+        Func<BinaryReader, Message> read,
         IReadOnlyList<Tag>? tags = null,
         IReadOnlyList<FieldType>? fields = null,
         Func<object?[], Message>? create = null
@@ -62,7 +65,7 @@ public sealed class MessageType
 
     public IReadOnlyList<FieldType> Fields { get; }
 
-    public Message Read(DuplexReader reader) => read(reader);
+    public Message Read(BinaryReader reader) => read(reader);
 
     public Message Create(object?[] values) =>
         (create ?? throw new InvalidOperationException($"{Name} is made by its constructor only"))(
@@ -89,7 +92,7 @@ public readonly struct VersionNumber : IEquatable<VersionNumber>
 
     public Version ToVersion() => new Version(Major, Minor);
 
-    public VersionNumber WithLowerMinor(VersionNumber other) =>
+    public VersionNumber SelectLowerMinor(VersionNumber other) =>
         new VersionNumber(Major, Math.Min(Minor, other.Minor));
 
     public bool Equals(VersionNumber other) => Major == other.Major && Minor == other.Minor;
@@ -140,7 +143,11 @@ public sealed class HealthCheck
 
     public uint CloseThreshold { get; }
 
-    public HealthCheck With(uint? interval, uint? unhealthyThreshold, uint? closeThreshold) =>
+    public HealthCheck ApplyOverrides(
+        uint? interval,
+        uint? unhealthyThreshold,
+        uint? closeThreshold
+    ) =>
         new HealthCheck(
             interval ?? Interval,
             unhealthyThreshold ?? UnhealthyThreshold,

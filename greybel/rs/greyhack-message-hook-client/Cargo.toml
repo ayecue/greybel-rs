@@ -26,6 +26,9 @@ thiserror.workspace = true
 flate2.workspace = true
 futures-core.workspace = true
 tokio = { workspace = true, features = ["net", "io-util", "sync", "time", "rt", "macros"] }
+typecast-binary.workspace = true
+typecast-core.workspace = true
+typedef-core.workspace = true
 
 [dev-dependencies]
 base64.workspace = true

@@ -35,7 +35,7 @@ export class Outbox {
   }
 
   get error(): ChannelError | undefined {
-    if (this.#error === undefined && this.#closed) this.#error = ChannelError.channelEnd(ErrorCode.ClosedChannel);
+    if (this.#error === undefined && this.#closed) this.#error = ChannelError.createChannelEnd(ErrorCode.ClosedChannel);
 
     return this.#error;
   }
@@ -120,7 +120,7 @@ export class Outbox {
   }
 
   close(): void {
-    if (!this.isDrained) return this.fail(ChannelError.channelEnd(ErrorCode.ClosedChannel));
+    if (!this.isDrained) return this.fail(ChannelError.createChannelEnd(ErrorCode.ClosedChannel));
     this.#closed = true;
     this.#wakeDrainWaiters();
   }

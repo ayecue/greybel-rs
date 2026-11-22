@@ -38,7 +38,7 @@ fn should_send_nothing_a_channel_writes_in_the_clear() {
 
 #[test]
 fn should_secure_a_transport_as_the_shared_fixtures_say() {
-    let (near, far, queue) = Memory::transports_with_security(
+    let (near, far, queue) = Memory::create_secure_transports(
         identified(SecurityRole::Initiator, CLIENT_IDENTITY, PROVIDER_IDENTITY)
             .with_batch_signatures()
             .with_entropy(zeros),
@@ -58,7 +58,7 @@ fn should_secure_a_transport_as_the_shared_fixtures_say() {
 
 #[test]
 fn should_close_what_attaches_to_a_transport_it_has_no_secret_randomness_for() {
-    let (near, _far, queue) = Memory::transports_with_security(
+    let (near, _far, queue) = Memory::create_secure_transports(
         Security::new(SecurityRole::Initiator).with_entropy(|_| Err(EntropyUnavailable)),
         Security::new(SecurityRole::Responder),
     );

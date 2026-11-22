@@ -1,5 +1,6 @@
-use super::{DocumentationRef, Field, Length, Span, TagList, TypeRef};
-use crate::fingerprint::Fnv;
+use typedef_schema::{
+    DocumentationRef, ExtensionPlace, Field, Length, Span, TagList, TypeFingerprint, TypeRef,
+};
 
 /// Protocol participant role.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -68,6 +69,8 @@ pub struct Protocol {
 impl Protocol {
     /// Uses 64 KiB when neither message nor protocol specifies a client frame limit.
     pub const DEFAULT_LIMIT: u32 = 64 * 1024;
+    /// The place of a protocol's tags.
+    pub const TAG_PLACE: ExtensionPlace = ExtensionPlace("protocol");
 
     #[must_use]
     pub fn limit_of(&self, message: &Message) -> u32 {
@@ -75,7 +78,7 @@ impl Protocol {
     }
 
     #[must_use]
-    pub fn peer(&self, role: Role) -> &Peer {
+    pub fn find_peer(&self, role: Role) -> &Peer {
         &self.peers[usize::from(role.id())]
     }
 
@@ -89,7 +92,7 @@ impl Protocol {
         &self.messages
     }
 
-    pub fn inbound_messages(&self, role: Role) -> impl Iterator<Item = &Message> {
+    pub fn collect_inbound_messages(&self, role: Role) -> impl Iterator<Item = &Message> {
         self.messages
             .iter()
             .filter(move |message| message.receiver == role)
@@ -97,7 +100,7 @@ impl Protocol {
 
     #[must_use]
     pub fn channel_id(&self) -> u32 {
-        Fnv::of(self.channel.as_bytes())
+        TypeFingerprint::hash_fnv1a(self.channel.as_bytes())
     }
 }
 
@@ -218,6 +221,9 @@ pub struct Message {
 }
 
 impl Message {
+    /// The place of a message's tags.
+    pub const TAG_PLACE: ExtensionPlace = ExtensionPlace("message");
+
     #[must_use]
     pub fn sender(&self) -> Role {
         self.receiver.remote()

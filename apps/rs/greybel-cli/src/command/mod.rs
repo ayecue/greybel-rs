@@ -18,7 +18,6 @@ mod world;
 use std::process::ExitCode;
 
 use clap::{CommandFactory as _, Parser, Subcommand};
-
 pub use runtime::CommandRuntime;
 
 use crate::update::UpdateReminder;

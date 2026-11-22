@@ -1,15 +1,13 @@
 use std::fmt::Debug;
 use std::future::{Future, poll_fn};
-use std::marker::PhantomData;
 use std::pin::Pin;
 use std::task::{Context, Poll};
 
 use futures_core::Stream;
 
-use super::TypeMarker;
 use super::io::{IncomingExchange, MessageRef, OutgoingExchange, Release};
-use crate::binary::ValidatedDecode;
 use crate::channel::message::{Body, Event};
+use crate::codec::{StreamCodec, ValueCodec};
 use crate::definition::ErrorCode;
 use crate::error::{DecodeFailure, Error};
 use crate::frame::Rejection;
@@ -30,18 +28,22 @@ impl FinalEvent {
         }
     }
 
-    fn read<V: ValidatedDecode, F: ValidatedDecode + Debug>(&self) -> Result<V, Error<F>> {
-        match (self, self.failure()) {
+    fn read<V, F: Debug>(
+        &self,
+        value: ValueCodec<V>,
+        failure: ValueCodec<F>,
+    ) -> Result<V, Error<F>> {
+        match (self, self.read_failure(failure)) {
             (_, Some(failure)) => Err(failure),
-            (Self::End(body), None) => body.decode().map_err(Error::with_failure),
+            (Self::End(body), None) => body.decode(value).map_err(Error::with_failure),
             _ => unreachable!("only an end is no failure"),
         }
     }
 
-    fn failure<F: ValidatedDecode + Debug>(&self) -> Option<Error<F>> {
+    fn read_failure<F: Debug>(&self, codec: ValueCodec<F>) -> Option<Error<F>> {
         match self {
             Self::End(_) => None,
-            Self::Failure(body) => Some(match body.decode() {
+            Self::Failure(body) => Some(match body.decode(codec) {
                 Ok(failure) => Error::Failure(failure),
                 Err(error) => error.with_failure(),
             }),
@@ -66,8 +68,8 @@ impl Reader {
         self.0.with(|channel, id| channel.cancel_message(id));
     }
 
-    fn decode<T: ValidatedDecode>(&self, body: &Body) -> Result<T, Error> {
-        let value = body.decode();
+    fn decode<T>(&self, body: &Body, codec: ValueCodec<T>) -> Result<T, Error> {
+        let value = body.decode(codec);
 
         if let Err(error) = &value {
             self.0
@@ -83,20 +85,26 @@ impl Reader {
 pub struct PendingResponse<R, F: Debug = std::convert::Infallible> {
     message: MessageRef,
     settled: bool,
-    value: TypeMarker<(R, F)>,
+    response: ValueCodec<R>,
+    failure: ValueCodec<F>,
 }
 
 impl<R, F: Debug> PendingResponse<R, F> {
-    pub(crate) fn new(exchange: OutgoingExchange) -> Self {
+    pub(crate) fn new(
+        exchange: OutgoingExchange,
+        response: ValueCodec<R>,
+        failure: ValueCodec<F>,
+    ) -> Self {
         Self {
             message: MessageRef::new(exchange.channel, exchange.message, Release::Message),
             settled: false,
-            value: PhantomData,
+            response,
+            failure,
         }
     }
 }
 
-impl<R: ValidatedDecode, F: ValidatedDecode + Debug> Future for PendingResponse<R, F> {
+impl<R, F: Debug> Future for PendingResponse<R, F> {
     type Output = Result<R, Error<F>>;
 
     fn poll(self: Pin<&mut Self>, context: &mut Context<'_>) -> Poll<Self::Output> {
@@ -112,7 +120,7 @@ impl<R: ValidatedDecode, F: ValidatedDecode + Debug> Future for PendingResponse<
         this.message.release();
 
         Poll::Ready(match FinalEvent::of(event) {
-            Some(final_event) => final_event.read(),
+            Some(final_event) => final_event.read(this.response, this.failure),
             None => Err(Error::Decode(DecodeFailure::ResponseEnd)),
         })
     }
@@ -131,21 +139,15 @@ impl<R, F: Debug> Drop for PendingResponse<R, F> {
 pub struct ResponseStream<S, E, I, F: Debug = std::convert::Infallible> {
     reader: Reader,
     final_event: Option<FinalEvent>,
-    values: TypeMarker<(S, E, I, F)>,
+    codec: StreamCodec<S, E, I, F>,
 }
 
-impl<S, E, I, F> ResponseStream<S, E, I, F>
-where
-    S: ValidatedDecode,
-    E: ValidatedDecode,
-    I: ValidatedDecode,
-    F: ValidatedDecode + Debug,
-{
-    pub(crate) fn new(exchange: OutgoingExchange) -> Self {
+impl<S, E, I, F: Debug> ResponseStream<S, E, I, F> {
+    pub(crate) fn new(exchange: OutgoingExchange, codec: StreamCodec<S, E, I, F>) -> Self {
         Self {
             reader: Reader::new(exchange.channel, exchange.message),
             final_event: None,
-            values: PhantomData,
+            codec,
         }
     }
 
@@ -159,12 +161,14 @@ where
         loop {
             if let Some(final_event) = &self.final_event {
                 return Err(final_event
-                    .failure()
+                    .read_failure(self.codec.failure)
                     .unwrap_or_else(|| Error::Decode(DecodeFailure::ResponseStart)));
             }
 
             match poll_fn(|context| self.reader.poll_next(context)).await {
-                Event::Start(body) => return body.decode().map_err(Error::with_failure),
+                Event::Start(body) => {
+                    return body.decode(self.codec.start).map_err(Error::with_failure);
+                }
                 Event::Item(_) => {
                     return Err(Error::Decode(DecodeFailure::ResponseItemOrder));
                 }
@@ -189,7 +193,7 @@ where
 
         self.final_event.as_ref().map_or(
             Err(Error::ChannelEnd(ErrorCode::ClosedChannel)),
-            FinalEvent::read,
+            |final_event| final_event.read(self.codec.end, self.codec.failure),
         )
     }
 
@@ -207,14 +211,16 @@ where
                 Event::Start(_) => {}
                 Event::Item(body) => {
                     return Poll::Ready(Some(
-                        self.reader.decode(&body).map_err(Error::with_failure),
+                        self.reader
+                            .decode(&body, self.codec.item)
+                            .map_err(Error::with_failure),
                     ));
                 }
                 event => {
                     let Some(final_event) = FinalEvent::of(event) else {
                         continue;
                     };
-                    let failure = final_event.failure();
+                    let failure = final_event.read_failure(self.codec.failure);
 
                     self.final_event = Some(final_event);
 
@@ -225,13 +231,7 @@ where
     }
 }
 
-impl<S, E, I, F> Stream for ResponseStream<S, E, I, F>
-where
-    S: ValidatedDecode,
-    E: ValidatedDecode,
-    I: ValidatedDecode,
-    F: ValidatedDecode + Debug,
-{
+impl<S, E, I, F: Debug> Stream for ResponseStream<S, E, I, F> {
     type Item = Result<I, Error<F>>;
 
     fn poll_next(self: Pin<&mut Self>, context: &mut Context<'_>) -> Poll<Option<Self::Item>> {
@@ -254,15 +254,21 @@ impl<S, E, I, F: Debug> Drop for ResponseStream<S, E, I, F> {
 pub struct IncomingStream<E, I> {
     reader: Reader,
     result: Option<Result<Body, Error>>,
-    values: TypeMarker<(E, I)>,
+    end: ValueCodec<E>,
+    item: ValueCodec<I>,
 }
 
-impl<E: ValidatedDecode, I: ValidatedDecode> IncomingStream<E, I> {
-    pub(crate) fn new(exchange: &IncomingExchange) -> Self {
+impl<E, I> IncomingStream<E, I> {
+    pub(crate) fn new(
+        exchange: &IncomingExchange,
+        end: ValueCodec<E>,
+        item: ValueCodec<I>,
+    ) -> Self {
         Self {
             reader: Reader::new(std::rc::Weak::clone(&exchange.channel), exchange.message),
             result: None,
-            values: PhantomData,
+            end,
+            item,
         }
     }
 
@@ -280,7 +286,7 @@ impl<E: ValidatedDecode, I: ValidatedDecode> IncomingStream<E, I> {
         while self.next().await.is_some() {}
 
         match self.result.take() {
-            Some(Ok(body)) => body.decode(),
+            Some(Ok(body)) => body.decode(self.end),
             Some(Err(error)) => Err(error),
             None => Err(Error::ChannelEnd(ErrorCode::ClosedChannel)),
         }
@@ -298,7 +304,7 @@ impl<E: ValidatedDecode, I: ValidatedDecode> IncomingStream<E, I> {
 
             match event {
                 Event::Item(body) => {
-                    return Poll::Ready(Some(self.reader.decode(&body)));
+                    return Poll::Ready(Some(self.reader.decode(&body, self.item)));
                 }
                 Event::End(body) => {
                     self.result = Some(Ok(body));
@@ -316,7 +322,7 @@ impl<E: ValidatedDecode, I: ValidatedDecode> IncomingStream<E, I> {
     }
 }
 
-impl<E: ValidatedDecode, I: ValidatedDecode> Stream for IncomingStream<E, I> {
+impl<E, I> Stream for IncomingStream<E, I> {
     type Item = Result<I, Error>;
 
     fn poll_next(self: Pin<&mut Self>, context: &mut Context<'_>) -> Poll<Option<Self::Item>> {

@@ -187,3 +187,13 @@ fn should_exclude_timeouts_and_flavours_from_the_fingerprint() {
 
     assert_eq!(timed, untimed);
 }
+
+#[test]
+fn should_tell_an_extended_struct_from_a_flattened_one() {
+    let extended = definition("struct A { a: u8 }\nstruct B extends A { b: u8 }").fingerprint();
+
+    let flattened =
+        definition("struct A { a: u8 }\nstruct B { flatten a: A, b: u8 }").fingerprint();
+
+    assert_ne!(extended, flattened);
+}

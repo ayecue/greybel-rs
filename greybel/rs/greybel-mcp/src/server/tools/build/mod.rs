@@ -75,9 +75,9 @@ impl Server {
             build.installer.active = installer;
         }
 
-        let message = project.build(&entries, project.build_variables(), None);
+        let message = project.build(&entries, None);
         let builder = self
-            .start_builder(project.folder(), Rc::new(()))
+            .start_builder(project.folder.clone(), Rc::new(()))
             .await
             .map_err(|failure| BuildError::Build { failure })?;
         let result = builder

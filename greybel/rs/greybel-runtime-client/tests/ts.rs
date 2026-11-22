@@ -15,7 +15,7 @@ use greybel_test_support::definition::protocols::{major, typescript};
 fn should_generate_the_world_host_protocol() {
     typescript("greybel-runtime-client").assert_up_to_date(
         "src/world-host.generated.ts",
-        Module::protocol(major("world-host", 1)),
+        Module::generate_protocol(major("world-host", 1)),
     );
 }
 
@@ -23,7 +23,7 @@ fn should_generate_the_world_host_protocol() {
 fn should_generate_the_world_host_admin() {
     typescript("greybel-runtime-client").assert_up_to_date(
         "src/world-host-admin.generated.ts",
-        Module::role(major("world-host", 1), Role::Client)
+        Module::generate_role(major("world-host", 1), Role::Client)
             .with_protocol("./world-host.generated.js"),
     );
 }

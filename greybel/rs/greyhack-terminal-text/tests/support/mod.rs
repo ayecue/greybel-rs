@@ -27,7 +27,7 @@ pub struct Harness {
 
 impl Harness {
     pub fn new() -> Self {
-        let (terminal_transport, renderer_transport, queue) = Memory::transports();
+        let (terminal_transport, renderer_transport, queue) = Memory::create_transports();
         let serve = Box::pin(Renderer::new(&renderer_transport).serve());
         let terminal = Channel::new(&terminal_transport, ChannelOptions::default());
 

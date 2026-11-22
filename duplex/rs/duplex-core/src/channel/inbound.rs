@@ -1,12 +1,13 @@
 use std::rc::Rc;
 
+use typedef_core::Validation;
+
 use super::message::{
     Arrival, Body, Event, Flow, INITIAL_CREDIT, InboundState, MESSAGE_STREAM, Message,
     Notification, OutboundState, RESPONSE_STREAM, ReceiveWindow, StreamPair,
 };
 use super::router::Streaming;
 use super::state::ChannelState;
-use crate::binary::Validation;
 use crate::connection_id::ConnectionId;
 use crate::definition::ErrorCode;
 use crate::driver::Driver;
@@ -80,7 +81,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         }
 
         let Some((connection, session)) = connection.and_then(|connection| {
-            self.session_of(connection)
+            self.find_session(connection)
                 .map(|session| (connection, session))
         }) else {
             return;
@@ -109,7 +110,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
                 body: range,
             } => self.on_message_stream(&session, segment, id, body(range)),
             Frame::Rejection { id, rejection } => {
-                let exchange_id = self.messages.borrow().outbound_id(id);
+                let exchange_id = self.messages.borrow().find_outbound_id(id);
 
                 if let Some(id) = exchange_id {
                     let error = rejection.error();
@@ -124,20 +125,20 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
             } => {
                 let mut messages = self.messages.borrow_mut();
                 let target = if for_message {
-                    messages.outbound_id(id)
+                    messages.find_outbound_id(id)
                 } else {
-                    messages.inbound_id(id)
+                    messages.find_inbound_id(id)
                 };
 
                 if let Some(output) = target
                     .and_then(|id| messages.get_mut(id))
-                    .and_then(Message::output)
+                    .and_then(Message::output_mut)
                 {
                     output.grant(count);
                 }
             }
             Frame::Cancel { id } => {
-                let target = self.messages.borrow().inbound_id(id);
+                let target = self.messages.borrow().find_inbound_id(id);
 
                 if let Some(id) = target {
                     self.reject_inbound(id, ErrorCode::Cancellation);
@@ -170,7 +171,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
                 return;
             }
 
-            let requirements = Self::inbound_requirements(type_id);
+            let requirements = Self::find_inbound_requirements(type_id);
             let id = self.messages.borrow_mut().push_notification(Notification {
                 type_id,
                 connection,
@@ -182,7 +183,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
 
             return;
         };
-        let route = self.handlers.message(type_id);
+        let route = self.handlers.find_message(type_id);
         let streams = route.and_then(|route| {
             let input = match route.streaming {
                 Streaming::Items { max_size } => {
@@ -195,7 +196,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
             StreamPair::of(remote_type_id, input, output)
         });
         let deadline = self
-            .timeout_of(type_id)
+            .find_timeout(type_id)
             .and_then(|timeout| Some(self.now()? + timeout));
         let ready = InboundState::Ready {
             connection,
@@ -238,7 +239,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
             return;
         }
 
-        if let Some(dispatch) = self.handlers.notification(notification.type_id)
+        if let Some(dispatch) = self.handlers.find_notification(notification.type_id)
             && (!Self::VALIDATES_INPUT
                 || notification
                     .body
@@ -272,7 +273,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
                     return;
                 };
 
-                match self.handlers.message_dispatch(message) {
+                match self.handlers.find_message_dispatch(message) {
                     Some((dispatch, refs)) => {
                         let reads = messages.add_refs(id, refs);
 
@@ -286,7 +287,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
             Ok(start) => start,
             Err(code) => return self.reject_inbound(id, code),
         };
-        let limit = Self::inbound_requirements(message).limit;
+        let limit = Self::find_inbound_requirements(message).limit;
 
         if Self::VALIDATES_INPUT
             && let Err(error) = body.validate(&Validation::Any, limit)
@@ -316,7 +317,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
                 Event::End(body)
             };
 
-            let id = self.messages.borrow().outbound_id(exchange_id);
+            let id = self.messages.borrow().find_outbound_id(exchange_id);
 
             if let Some(id) = id {
                 self.release_on_settle(id, event, &Error::ChannelEnd(ErrorCode::ClosedChannel));
@@ -330,7 +331,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
             type_id,
             requirements,
             item_count,
-        }) = self.outbound_target(exchange_id)
+        }) = self.find_outbound_target(exchange_id)
         else {
             return;
         };
@@ -372,7 +373,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
 
             match payload {
                 Ok(body) if segment == MessageSegment::ResponseStart => {
-                    let Some(input) = entry.input() else {
+                    let Some(input) = entry.input_mut() else {
                         return;
                     };
 
@@ -406,7 +407,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
                 .messages
                 .borrow_mut()
                 .get_mut(id)
-                .and_then(Message::input)
+                .and_then(Message::input_mut)
             {
                 input.push(event);
             }
@@ -414,7 +415,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
             .messages
             .borrow_mut()
             .get_mut(id)
-            .and_then(Message::input)
+            .and_then(Message::input_mut)
         {
             input.push(event);
         }
@@ -436,7 +437,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
             type_id,
             requirements,
             item_count,
-        }) = self.input_target(exchange_id)
+        }) = self.find_input_target(exchange_id)
         else {
             return;
         };
@@ -460,7 +461,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
                 message.count_item(MESSAGE_STREAM);
             }
 
-            let Some(input) = message.input() else {
+            let Some(input) = message.input_mut() else {
                 return;
             };
 
@@ -490,23 +491,23 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         }
     }
 
-    fn outbound_target(&self, exchange_id: u32) -> Option<FrameTarget> {
+    fn find_outbound_target(&self, exchange_id: u32) -> Option<FrameTarget> {
         let messages = self.messages.borrow();
-        let id = messages.outbound_id(exchange_id)?;
+        let id = messages.find_outbound_id(exchange_id)?;
         let message = messages.get(id)?;
 
         Some(FrameTarget {
             id,
             type_id: message.type_id,
-            requirements: Self::outbound_requirements(message.type_id),
-            item_count: message.items(RESPONSE_STREAM),
+            requirements: Self::find_outbound_requirements(message.type_id),
+            item_count: message.count_items(RESPONSE_STREAM),
         })
     }
 
     /// Resolves inbound message stream `exchange_id` and refreshes its deadline.
-    fn input_target(&self, exchange_id: u32) -> Option<FrameTarget> {
+    fn find_input_target(&self, exchange_id: u32) -> Option<FrameTarget> {
         let mut messages = self.messages.borrow_mut();
-        let id = messages.inbound_id(exchange_id)?;
+        let id = messages.find_inbound_id(exchange_id)?;
         let message = messages.get_mut(id)?;
         let streams = message
             .streams
@@ -515,7 +516,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         let target = FrameTarget {
             id,
             type_id: streams.remote_type_id,
-            requirements: Self::inbound_requirements(message.type_id),
+            requirements: Self::find_inbound_requirements(message.type_id),
             item_count: streams.items[MESSAGE_STREAM],
         };
 
@@ -532,15 +533,16 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
     ) -> Result<(), Error> {
         match segment {
             MessageSegment::MessageItem | MessageSegment::ResponseItem => requirements
-                .items_of(segment)
-                .is_less_than(item_count as usize + 1),
+                .find_items(segment)
+                .verify_max_length(item_count as usize + 1),
             MessageSegment::MessageEnd => requirements
-                .items_of(MessageSegment::MessageItem)
-                .is_within(item_count as usize),
+                .find_items(MessageSegment::MessageItem)
+                .verify_length(item_count as usize),
             MessageSegment::ResponseEnd => requirements
-                .items_of(MessageSegment::ResponseItem)
-                .is_within(item_count as usize),
+                .find_items(MessageSegment::ResponseItem)
+                .verify_length(item_count as usize),
             _ => Ok(()),
         }
+        .map_err(Error::from)
     }
 }

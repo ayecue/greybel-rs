@@ -7,9 +7,11 @@ use std::future::Future;
 use std::pin::Pin;
 use std::rc::Rc;
 
-use duplex_core::{Message, ValidatedDecode, ValidatedEncode};
+use duplex_core::{InboundMessage, Message};
 use greyhack_world_programs::RouteResult;
 use greyhack_world_programs::protocol::{GameServer, ProgramId, ScriptFailure};
+use typecast_binary::Binary;
+use typecast_core::{ValidatedDecode, ValidatedEncode};
 
 use crate::operation::Operation;
 use crate::{Call, OperationResponse, ResponderOf, RouteContext, WorldContext};
@@ -232,9 +234,9 @@ impl RouteTable {
                 Sender = <GameServer as duplex_core::Peer>::Remote,
                 Exchange = OperationResponse<R>,
             > + Operation
-            + ValidatedDecode
+            + InboundMessage<Binary>
             + 'static,
-        R: ValidatedEncode + ValidatedDecode + 'static,
+        R: ValidatedEncode<Binary> + ValidatedDecode<Binary> + 'static,
         W: WorldContext + 'static,
         E: 'static,
     {
@@ -250,9 +252,9 @@ impl RouteTable {
                 Sender = <GameServer as duplex_core::Peer>::Remote,
                 Exchange = OperationResponse<R>,
             > + Operation
-            + ValidatedDecode
+            + InboundMessage<Binary>
             + 'static,
-        R: ValidatedEncode + ValidatedDecode + 'static,
+        R: ValidatedEncode<Binary> + ValidatedDecode<Binary> + 'static,
         W: WorldContext + 'static,
         E: 'static,
     {
@@ -268,9 +270,9 @@ impl RouteTable {
                 Sender = <GameServer as duplex_core::Peer>::Remote,
                 Exchange = OperationResponse<R>,
             > + Operation
-            + ValidatedDecode
+            + InboundMessage<Binary>
             + 'static,
-        R: ValidatedEncode + ValidatedDecode + 'static,
+        R: ValidatedEncode<Binary> + ValidatedDecode<Binary> + 'static,
         W: WorldContext + 'static,
         E: 'static,
     {
@@ -285,7 +287,7 @@ impl RouteTable {
         responder: ResponderOf<M>,
     ) -> Option<Box<dyn RouteCall<W, E>>>
     where
-        M: Message + ValidatedDecode + 'static,
+        M: Message + 'static,
         W: WorldContext + 'static,
         E: 'static,
     {
@@ -336,9 +338,9 @@ impl RouteTable {
                 Sender = <GameServer as duplex_core::Peer>::Remote,
                 Exchange = OperationResponse<R>,
             > + Operation
-            + ValidatedDecode
+            + InboundMessage<Binary>
             + 'static,
-        R: ValidatedEncode + ValidatedDecode + 'static,
+        R: ValidatedEncode<Binary> + ValidatedDecode<Binary> + 'static,
         W: WorldContext + 'static,
         E: 'static,
     {

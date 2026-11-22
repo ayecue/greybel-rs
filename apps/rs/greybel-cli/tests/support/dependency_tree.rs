@@ -17,7 +17,6 @@ impl DependencyTree {
         "greyhack-world-operations",
         "turso",
     ];
-
     /// Crates whose protocol `greybel` speaks with the daemon and the programs it starts, with the features it may
     /// use: the protocol, and for the daemon's crate starting the daemon process.
     pub const PROTOCOL_CRATES: &[(&str, &[&str])] = &[

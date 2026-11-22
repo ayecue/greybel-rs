@@ -72,7 +72,7 @@ impl GameServerProcess {
             .expect("the game server accepts");
 
         ServerConnection::new(Channel::new(
-            &StreamDriver::tcp(stream).expect("the connection is set up"),
+            &StreamDriver::from_tcp(stream).expect("the connection is set up"),
             ChannelOptions::default(),
         ))
     }
@@ -163,8 +163,8 @@ pub async fn connect(
             .map_err(|_| WorldServiceFailure::Unresponsive {
                 address: address.clone(),
             })?;
-    let transport =
-        StreamDriver::tcp(stream).map_err(|_| WorldServiceFailure::Unresponsive { address })?;
+    let transport = StreamDriver::from_tcp(stream)
+        .map_err(|_| WorldServiceFailure::Unresponsive { address })?;
 
     Ok(ServerConnection::new(Channel::new(
         &transport,

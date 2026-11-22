@@ -1,23 +1,12 @@
 import { ChannelError } from 'duplex-core';
 import { ChannelRole, type DaemonSession, relayOf } from 'greybel-daemon-client/web';
 import { EditorChannel as DocumentsChannel, MemoryEditor } from 'greybel-documents-host-provider';
-import {
-  AutoCompile,
-  Build,
-  BuildFailure,
-  Builds,
-  type BuildResult,
-  EditorChannel,
-  EditorRouter,
-  MultilineStringStyle,
-  Transform,
-  TranspileMode,
-  TranspileSettings
-} from 'greybel-builder';
+import { BuildFailure, Builds, type BuildResult, EditorChannel, EditorRouter, Transform } from 'greybel-builder';
+import type { Project } from 'greybel-project';
+import { URI } from 'vscode-uri';
 
 import type { PageDaemon } from './daemon.js';
-import type { Project } from './project.js';
-import type { ResolvedSettings } from './project/manifest.js';
+import type { ProjectFiles } from './project-files.js';
 
 class SilentEditor extends EditorRouter {}
 
@@ -47,35 +36,23 @@ export class Builder {
       });
   }
 
-  async transform(code: string, settings: ResolvedSettings): Promise<string> {
+  async transform(code: string, project: Project): Promise<string> {
     const { builder } = await this.#connection;
 
-    return builder.send(new Transform({ code, transpile: this.#createTranspileSettings(settings) }));
+    return builder.send(new Transform({ code, transpile: project.createTranspileSettings() }));
   }
 
   /**
-   * Builds `entries` of `project` (relative project paths) with `settings` of the root `greybel.json`, as
-   * `greybel build` does. Output paths are relative to the entries' common folder.
+   * Builds `entries` of `files` (relative project paths) with the settings of `project`, the root `greybel.json`'s,
+   * as `greybel build` does. Output paths are relative to the entries' common folder.
    */
-  async build(project: Project, entries: readonly string[], settings: ResolvedSettings): Promise<BuildResult> {
-    const { build, extensions } = settings.manifest;
+  async build(files: ProjectFiles, entries: readonly string[], project: Project): Promise<BuildResult> {
     const { builder } = await this.#connection;
 
     this.#documents.files.clear();
-    for (const [uri, code] of project.documents) this.#documents.files.set(uri, code);
+    for (const [uri, code] of files.documents) this.#documents.files.set(uri, code);
 
-    return builder.send(
-      new Build({
-        entries: entries.map((entry) => project.paths.toUri(entry)),
-        root: project.paths.rootUri,
-        extensions: [...extensions],
-        transpile: this.#createTranspileSettings(settings),
-        ingameDirectory: build.ingameDirectory,
-        outputName: build.outputName ?? undefined,
-        autoCompile: build.autoCompile ? new AutoCompile({ allowImport: build.installer.allowImport }) : undefined,
-        installerLength: build.installer.active ? build.installer.maxChars : undefined
-      })
-    );
+    return builder.send(project.createBuild(entries.map((entry) => URI.parse(files.paths.toUri(entry)))));
   }
 
   close(): void {
@@ -103,38 +80,5 @@ export class Builder {
 
   #getPath(uri: string): string | undefined {
     return URL.canParse(uri) ? decodeURIComponent(new URL(uri).pathname.slice(1)) : undefined;
-  }
-
-  #createTranspileSettings(settings: ResolvedSettings): TranspileSettings {
-    const { build, strictMode } = settings.manifest;
-
-    return new TranspileSettings({
-      mode: this.#createTranspileMode(settings),
-      obfuscation: build.obfuscation,
-      strictMode,
-      variables: { ...settings.buildVariables },
-      excludedNames: [...build.excludedNamespaces],
-      disabledSyntax: settings.disabledSyntax,
-      multilineStrings: MultilineStringStyle[build.multilineStrings]
-    });
-  }
-
-  #createTranspileMode({ manifest }: ResolvedSettings): TranspileMode {
-    const { build, format } = manifest;
-
-    switch (build.mode) {
-      case 'Uglify':
-        return new TranspileMode.Uglify({
-          disableLiteralsOptimization: build.disableLiteralsOptimization,
-          disableNamespacesOptimization: build.disableNamespacesOptimization
-        });
-      case 'Beautify':
-        return new TranspileMode.Beautify({
-          retainParentheses: format.retainParentheses,
-          indentationSpaces: format.indentation === 'Whitespace' ? format.indentationSpaces : undefined
-        });
-      default:
-        return new TranspileMode.Default();
-    }
   }
 }

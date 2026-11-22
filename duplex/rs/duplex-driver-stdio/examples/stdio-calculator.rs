@@ -46,7 +46,7 @@ impl CalculatorRouter for ConfirmedDivision {
 
 fn main() {
     run_local(async {
-        let transport = StreamDriver::stdio();
+        let transport = StreamDriver::from_stdio();
         let channel = Channel::<Calculator, _>::new(&transport, ChannelOptions::default());
 
         Upgrade.attach(&channel);

@@ -69,10 +69,11 @@ The crate that owns a protocol writes its C# from a generator test. Run the list
 
 ## Including the core in a Unity plugin
 
-Unity loads one assembly per plugin, so a plugin compiles the core sources into its own assembly. `$(DuplexDotnet)` is defined by `greybel/dotnet/Directory.Build.props`:
+Unity loads one assembly per plugin, so a plugin compiles the core sources into its own assembly, together with typedef-core's, which the generated types use. `$(DuplexDotnet)` and `$(TypedefDotnet)` are defined by `greybel/dotnet/Directory.Build.props`:
 
 ```xml
 <Compile Include="$(DuplexDotnet)duplex-core/src/**/*.cs" Exclude="$(DuplexDotnet)duplex-core/src/obj/**;$(DuplexDotnet)duplex-core/src/bin/**" LinkBase="duplex" />
+<Compile Include="$(TypedefDotnet)typedef-core/src/**/*.cs" Exclude="$(TypedefDotnet)typedef-core/src/obj/**;$(TypedefDotnet)typedef-core/src/bin/**" LinkBase="typedef" />
 ```
 
 ## Tests

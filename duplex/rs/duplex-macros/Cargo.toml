@@ -12,10 +12,14 @@ proc-macro = true
 doctest = false
 
 [dependencies]
+duplex-protocol.workspace = true
 proc-macro2.workspace = true
 quote.workspace = true
 syn = { workspace = true, features = ["full"] }
-duplex-protocol.workspace = true
+typedef-rs.workspace = true
+typecast-binary-layout.workspace = true
+typecast-rs.workspace = true
+typedef-schema.workspace = true
 
 [lints]
 workspace = true

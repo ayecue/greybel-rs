@@ -56,11 +56,8 @@ export class ShareCommand extends Feature {
   async #createWorkspace(document: Uri): Promise<SharedWorkspace> {
     const project = await this.#projects.read(document);
     const scripts = [document, ...(await this.#projects.getImportedFiles(document))];
-    const manifest = project.root === undefined ? undefined : Uri.joinPath(project.root, MANIFEST_NAME);
-    const base = this.#findBase(
-      [...scripts, ...(manifest === undefined ? [] : [manifest])],
-      project.getFolder(document)
-    );
+    const manifest = project.root === undefined ? undefined : Uri.joinPath(Uri.from(project.root), MANIFEST_NAME);
+    const base = this.#findBase([...scripts, ...(manifest === undefined ? [] : [manifest])], Uri.from(project.folder));
     const files: Record<string, string> = {};
 
     for (const script of scripts) {

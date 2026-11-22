@@ -89,12 +89,12 @@ impl Program {
         input: Vec<String>,
         debug: bool,
     ) -> Self {
-        let mut all_variables = project.run_variables();
+        let mut project = project.clone();
 
-        all_variables.extend(variables);
+        project.run_variables.extend(variables);
 
         Self {
-            launch: project.launch(&entry, place, all_variables, debug),
+            launch: project.launch(&entry, place, debug),
             memory,
             input,
             keys: Vec::new(),

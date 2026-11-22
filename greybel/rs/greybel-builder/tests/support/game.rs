@@ -36,7 +36,8 @@ pub fn in_game<F: Future<Output = ()>>(folder: impl AsRef<Path>, test: impl FnOn
 
 /// Runs `code` through `greybel-runtime` on the game at `port` and returns `(completed, printed_lines)`.
 pub async fn run_in_game(port: u16, code: &str) -> (bool, Vec<String>) {
-    let (editor_transport, runtime_transport, queue) = duplex_test_support::Memory::transports();
+    let (editor_transport, runtime_transport, queue) =
+        duplex_test_support::Memory::create_transports();
     let mut serve: Pin<Box<dyn Future<Output = ()>>> =
         Box::pin(Runtime::new(&runtime_transport).serve());
     let editor: Channel<runtime::Editor, _> =

@@ -36,6 +36,7 @@ import {
   type StopNotice
 } from 'greybel-runtime';
 import vscode, { Uri } from 'vscode';
+import { URI } from 'vscode-uri';
 
 import type { JobList } from '../jobs/job-list';
 import type { Peer } from '../launcher';
@@ -148,14 +149,14 @@ export class RuntimeDebugSession extends LoggingDebugSession {
     }
 
     const params = await this.#getParams(config, project);
-    const environment = project.getEnvironment(
+    const environment = project.createEnvironment(
       config.get('interpreter.environmentType') === 'In-Game' ? config.get('interpreter.port') : undefined
     );
 
     const name = vscode.workspace.asRelativePath(entry);
 
-    this.#previewSource = this.#preview.createSource(name, project.getLineLimits());
-    this.#connection.page.setLineLimits(project.getLineLimits());
+    this.#previewSource = this.#preview.createSource(name, project.lineLimits);
+    this.#connection.page.setLineLimits(project.lineLimits);
     this.sendResponse(response);
 
     const job = this.#jobs.start({
@@ -166,9 +167,10 @@ export class RuntimeDebugSession extends LoggingDebugSession {
 
     try {
       const exit = await this.#connection.runtime.send(
-        project.createLaunch(entry, environment, params, {
+        project.createLaunch(URI.from(entry), environment, {
           debug: !args.noDebug,
-          stopOnEntry: args.stopOnEntry ?? false
+          stopOnEntry: args.stopOnEntry ?? false,
+          params
         })
       );
 

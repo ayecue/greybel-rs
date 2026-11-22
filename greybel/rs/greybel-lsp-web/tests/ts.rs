@@ -8,8 +8,10 @@ use greybel_test_support::definition::protocols::{PROTOCOL, major, typescript};
 fn should_generate_the_protocol() {
     let major = major("language-server", 1);
 
-    typescript("greybel-lsp-web")
-        .assert_up_to_date("src/protocol.generated.ts", Module::protocol(major));
+    typescript("greybel-lsp-web").assert_up_to_date(
+        "src/protocol.generated.ts",
+        Module::generate_protocol(major),
+    );
 }
 
 #[test]
@@ -18,6 +20,6 @@ fn should_generate_the_client() {
 
     typescript("greybel-lsp-web").assert_up_to_date(
         "src/client.generated.ts",
-        Module::role(major, Role::Client).with_protocol(PROTOCOL),
+        Module::generate_role(major, Role::Client).with_protocol(PROTOCOL),
     );
 }

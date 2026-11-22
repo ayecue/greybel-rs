@@ -30,7 +30,7 @@ pub fn connected(
     Channel<Calculator, Memory>,
     MemoryQueue,
 ) {
-    let (user, calculator, queue) = Memory::between_with(user, calculator);
+    let (user, calculator, queue) = Memory::create_pair_between(user, calculator);
 
     queue.deliver();
 

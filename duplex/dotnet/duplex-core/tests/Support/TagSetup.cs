@@ -1,4 +1,5 @@
 using Duplex.Tests.Sensor;
+using Typedef.Core.Tags;
 
 namespace Duplex.Tests.Support;
 

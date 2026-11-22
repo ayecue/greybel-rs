@@ -26,7 +26,12 @@ pub struct MockMessageHook {
 
 impl MockMessageHook {
     /// Wraps `message` as a mock-plugin reply closure.
-    pub fn reply<M: Message<Sender = MessageHook> + 'static>(message: M) -> Reply {
+    pub fn reply<M>(message: M) -> Reply
+    where
+        M: Message<Sender = MessageHook>
+            + duplex_core::OutboundMessage<typecast_binary::Binary>
+            + 'static,
+    {
         Box::new(move |channel| {
             channel.send(&message).unwrap();
         })
@@ -45,7 +50,7 @@ impl MockMessageHook {
             run_local(async move {
                 let listener = TcpListener::from_std(listener).unwrap();
                 let (socket, _) = listener.accept().await.unwrap();
-                let transport = StreamDriver::tcp(socket).unwrap();
+                let transport = StreamDriver::from_tcp(socket).unwrap();
                 let channel = Channel::<MessageHook, StreamDriver>::new(
                     &transport,
                     ChannelOptions::default(),

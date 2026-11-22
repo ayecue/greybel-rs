@@ -43,11 +43,6 @@ impl Server {
 
                 self.handle_file_read(&uri, content);
             }
-            Expectation::ProjectFile(uri) => {
-                let content = response.result::<ReadFile>().flatten();
-
-                self.handle_project_file(&uri, content.as_ref());
-            }
             Expectation::Registration => {}
         }
     }

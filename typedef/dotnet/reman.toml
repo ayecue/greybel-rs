@@ -1,0 +1,7 @@
+[workspace]
+language = "dotnet"
+
+[tasks.typedef-core]
+suite = "unit"
+cwd = "typedef-core"
+run = "dotnet test --solution TypedefCore.slnx"

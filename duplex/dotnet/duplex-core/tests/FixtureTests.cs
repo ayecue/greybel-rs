@@ -2,7 +2,11 @@ using System.Text.Json.Nodes;
 using Duplex.Tests.Calculator;
 using Duplex.Tests.Layouts;
 using Duplex.Tests.Support;
+using Typecast.Binary.Errors;
+using Typecast.Binary.Read;
+using Typedef.Core.Tags;
 using static Duplex.Tests.Support.FixtureSetup;
+using BinaryReader = Typecast.Binary.Read.BinaryReader;
 
 namespace Duplex.Tests;
 
@@ -23,11 +27,11 @@ public class FixtureTests
     [MemberData(nameof(GetLayoutNames), MemberType = typeof(FixtureSetup))]
     public void Should_read_a_layout_back_as_it_was(string name)
     {
-        var reader = new DuplexReader(TestFrames.Unhex(Fixtures[name]));
+        var reader = new BinaryReader(TestFrames.Unhex(Fixtures[name]));
 
         var rewrite = LayoutCases[name].Read(reader);
 
-        reader.Finish();
+        reader.VerifyEnd();
         Assert.Equal(Fixtures[name], EncodeToHex(rewrite));
     }
 
@@ -51,7 +55,7 @@ public class FixtureTests
     [Fact]
     public void Should_read_the_defaults_of_what_minor_0_left_out()
     {
-        var reader = new DuplexReader(TestFrames.Unhex(Fixtures[DefaultsOfMinor0])) { Minor = 0 };
+        var reader = new BinaryReader(TestFrames.Unhex(Fixtures[DefaultsOfMinor0])) { Minor = 0 };
 
         var defaults = DefaultLayout.Read(reader);
 
@@ -63,7 +67,7 @@ public class FixtureTests
     {
         var notes = new[] { "progressBody", "progressAbsentBody", "progressNullBody" }
             .Select(name =>
-                Calculator.Progress.Read(new DuplexReader(TestFrames.Unhex(Fixtures[name]))).Note
+                Calculator.Progress.Read(new BinaryReader(TestFrames.Unhex(Fixtures[name]))).Note
             )
             .Select(note => note.HasValue ? note.Value ?? "null" : "absent");
 
@@ -73,11 +77,11 @@ public class FixtureTests
     [Fact]
     public void Should_refuse_a_text_that_is_not_utf8()
     {
-        var reader = new DuplexReader(TestFrames.Unhex(Fixtures[MalformedTextBody]));
+        var reader = new BinaryReader(TestFrames.Unhex(Fixtures[MalformedTextBody]));
 
         var read = () => Log.Read(reader);
 
-        Assert.Throws<MalformedException>(read);
+        Assert.Throws<DecodeException>(read);
     }
 
     [Fact]

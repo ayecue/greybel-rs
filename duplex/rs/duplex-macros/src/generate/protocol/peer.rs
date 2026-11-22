@@ -1,19 +1,19 @@
-use duplex_protocol::{Role, Symbol};
+use duplex_protocol::Role;
 use proc_macro2::TokenStream as TokenStream2;
 use quote::quote;
+use typedef_rs::{RustDocumentation, RustIdent};
 
 use super::ProtocolBuilder;
-use crate::generate::names::NameProvider;
 
 impl<'a> ProtocolBuilder<'a> {
     pub(super) fn generate_peer(&self, role: Role) -> TokenStream2 {
         let core = self.core;
         let protocol = self.plan.protocol();
-        let peer = protocol.peer(role);
-        let docs = NameProvider::docs(&peer.docs);
-        let ident = NameProvider::pascal(Symbol::Declared(&peer.name));
-        let protocol_ident = NameProvider::pascal(Symbol::Declared(&protocol.name));
-        let remote = NameProvider::pascal(Symbol::Declared(&protocol.peer(role.remote()).name));
+        let peer = protocol.find_peer(role);
+        let docs = peer.docs.to_doc_attributes();
+        let ident = peer.name.to_pascal_ident();
+        let protocol_ident = protocol.name.to_pascal_ident();
+        let remote = protocol.find_peer(role.remote()).name.to_pascal_ident();
         let (role, open_type) = match role {
             Role::Client => (
                 quote!(#core::Role::Client),
@@ -59,7 +59,7 @@ impl<'a> ProtocolBuilder<'a> {
             .map(
                 |id| match outbound_messages.iter().find(|message| message.id == id) {
                     Some(message) => {
-                        let body = Self::body(message, &quote!('static));
+                        let body = Self::generate_body(message, &quote!('static));
 
                         (
                             quote!(<#body as #core::Message>::REQUIREMENTS),

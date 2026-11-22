@@ -6,7 +6,6 @@ use std::rc::{Rc, Weak};
 
 use duplex_core::{
     Channel, Dispatch, Driver, NextMessage, NextNotification, NotificationMessage, Responder,
-    ValidatedDecode, ValidatedEncode,
 };
 use greyhack_world::World;
 use greyhack_world_core::WorldError;
@@ -18,6 +17,8 @@ use greyhack_world_router::{
     RouteKind,
 };
 use scheduler::{LocalTask, Scheduler};
+use typecast_binary::Binary;
+use typecast_core::{ValidatedDecode, ValidatedEncode};
 
 use crate::server::ServerState;
 use crate::{OperationError, Result};
@@ -96,9 +97,9 @@ impl Connection {
                 Sender = <GameServer as duplex_core::Peer>::Remote,
                 Exchange = OperationResponse<R>,
             > + Operation
-            + ValidatedDecode
+            + duplex_core::InboundMessage<Binary>
             + 'static,
-        R: ValidatedEncode + ValidatedDecode + 'static,
+        R: ValidatedEncode<Binary> + ValidatedDecode<Binary> + 'static,
     {
         let connection = Rc::clone(self);
         let run = Rc::new(run);
@@ -285,7 +286,7 @@ impl Connection {
 }
 
 impl Dispatch for Connection {
-    fn message<M: duplex_core::Message + ValidatedDecode + 'static>(
+    fn dispatch_message<M: duplex_core::Message + 'static>(
         self: Rc<Self>,
         message: M,
         responder: ResponderOf<M>,
@@ -314,7 +315,7 @@ impl Dispatch for Connection {
         }
     }
 
-    fn notification<N: NotificationMessage + 'static>(
+    fn dispatch_notification<N: NotificationMessage + 'static>(
         &self,
         message: N::Ref<'_>,
         next: NextNotification<N>,
@@ -324,7 +325,7 @@ impl Dispatch for Connection {
 }
 
 /// Responds to a lifecycle message and applies the tree's throttle.
-fn respond_lifecycle<D: Driver, R: ValidatedEncode>(
+fn respond_lifecycle<D: Driver, R>(
     state: &ServerState,
     channel: &Channel<GameServer, D>,
     (connection, program): (u32, Option<ProgramId>),

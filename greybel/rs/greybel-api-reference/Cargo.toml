@@ -19,6 +19,9 @@ greyscript-meta.workspace = true
 meta-utils.workspace = true
 pulldown-cmark.workspace = true
 tokio = { workspace = true, features = ["sync"] }
+typecast-binary.workspace = true
+typecast-core.workspace = true
+typedef-core.workspace = true
 
 [dev-dependencies]
 duplex-test-support = { workspace = true, features = ["tokio"] }

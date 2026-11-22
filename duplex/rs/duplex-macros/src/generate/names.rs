@@ -1,35 +1,20 @@
-use duplex_protocol::{DocumentationRef, Field, Symbol};
-use proc_macro2::{Span, TokenStream as TokenStream2};
-use quote::quote;
+use duplex_protocol::Symbol;
 use syn::Ident;
+use typedef_rs::RustIdent;
 
-pub struct NameProvider;
+/// A name a protocol generates, such as a router, handler or `Ref` type, as a Rust identifier.
+pub trait SymbolIdent {
+    fn to_pascal_ident(self) -> Ident;
 
-impl NameProvider {
-    pub fn ident(name: &str) -> Ident {
-        syn::parse_str::<Ident>(name).unwrap_or_else(|_| Ident::new_raw(name, Span::call_site()))
+    fn to_snake_ident(self) -> Ident;
+}
+
+impl SymbolIdent for Symbol<'_> {
+    fn to_pascal_ident(self) -> Ident {
+        self.to_pascal().to_ident()
     }
 
-    pub fn pascal(symbol: Symbol<'_>) -> Ident {
-        Self::ident(&symbol.pascal())
-    }
-
-    pub fn snake(symbol: Symbol<'_>) -> Ident {
-        Self::ident(&symbol.name().snake())
-    }
-
-    /// Returns the borrowed `Ref` type identifier for declaration `name`.
-    pub fn reference(name: &str) -> Ident {
-        Self::ident(&format!("{}Ref", Symbol::Declared(name).pascal()))
-    }
-
-    pub fn field(field: &Field) -> Ident {
-        Self::snake(Symbol::Field(field))
-    }
-
-    pub fn docs(docs: &DocumentationRef) -> TokenStream2 {
-        let lines = docs.lines().iter().map(|line| format!(" {line}"));
-
-        quote! { #(#[doc = #lines])* }
+    fn to_snake_ident(self) -> Ident {
+        self.name().to_snake().to_ident()
     }
 }

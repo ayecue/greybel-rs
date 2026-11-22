@@ -1,11 +1,11 @@
 use std::io::{Read as _, Write as _};
 
-use duplex_core::Bytes;
 use flate2::Compression;
 use flate2::read::GzDecoder;
 use flate2::write::GzEncoder;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
+use typedef_core::Bytes;
 
 /// Encodes and decodes game fields named `zip*` that carry text or JSON in protocol `bytes`.
 pub trait Payload: Sized {

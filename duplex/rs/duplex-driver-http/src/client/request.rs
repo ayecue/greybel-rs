@@ -34,7 +34,7 @@ impl ClientRequest {
             Some(id) => TransportId::parse(id.as_bytes())
                 .map_or(TransportClaim::Invalid, TransportClaim::Transport),
         };
-        let last_batch = headers.get(RECEIVED_HEADER).and_then(Self::number);
+        let last_batch = headers.get(RECEIVED_HEADER).and_then(Self::parse_number);
 
         Self {
             transport,
@@ -43,7 +43,7 @@ impl ClientRequest {
         }
     }
 
-    fn number(value: &HeaderValue) -> Option<u64> {
+    fn parse_number(value: &HeaderValue) -> Option<u64> {
         value.to_str().ok()?.trim().parse().ok()
     }
 }

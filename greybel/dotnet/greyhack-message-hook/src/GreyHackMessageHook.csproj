@@ -54,7 +54,8 @@
     <PackageReference Include="MonoMod" Version="22.7.31.1" />
   </ItemGroup>
 
-  <!-- The proxy and the duplex core, compiled into the plugin (Unity loads one assembly per plugin). -->
+  <!-- The proxy, the duplex core, typecast's core, binary encoding and streams, and the typedef core, compiled into the
+       plugin (Unity loads one assembly per plugin). -->
   <ItemGroup>
     <Compile
       Include="$(GreybelDotnet)greyhack-message-hook-proxy/src/**/*.cs"
@@ -65,6 +66,26 @@
       Include="$(DuplexDotnet)duplex-core/src/**/*.cs"
       Exclude="$(DuplexDotnet)duplex-core/src/obj/**;$(DuplexDotnet)duplex-core/src/bin/**"
       LinkBase="duplex"
+    />
+    <Compile
+      Include="$(TypecastDotnet)typecast-binary/src/**/*.cs"
+      Exclude="$(TypecastDotnet)typecast-binary/src/obj/**;$(TypecastDotnet)typecast-binary/src/bin/**"
+      LinkBase="typecast"
+    />
+    <Compile
+      Include="$(TypecastDotnet)typecast-core/src/**/*.cs"
+      Exclude="$(TypecastDotnet)typecast-core/src/obj/**;$(TypecastDotnet)typecast-core/src/bin/**"
+      LinkBase="typecast"
+    />
+    <Compile
+      Include="$(TypecastDotnet)typecast-stream/src/**/*.cs"
+      Exclude="$(TypecastDotnet)typecast-stream/src/obj/**;$(TypecastDotnet)typecast-stream/src/bin/**"
+      LinkBase="typecast"
+    />
+    <Compile
+      Include="$(TypedefDotnet)typedef-core/src/**/*.cs"
+      Exclude="$(TypedefDotnet)typedef-core/src/obj/**;$(TypedefDotnet)typedef-core/src/bin/**"
+      LinkBase="typedef"
     />
   </ItemGroup>
 

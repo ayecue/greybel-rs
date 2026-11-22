@@ -1,7 +1,10 @@
 use duplex_protocol::{
-    Definition, HealthCheckSetting, Length, Literal, NumberKind, Payload, Range, Response,
-    ResponseBody, Role, Security, SecurityLevel, Status, Stream, StringRequirementContainer,
-    TypeKind, TypeRef, Value, Version,
+    Definition, HealthCheckSetting, Response, ResponseBody, Role, Security, SecurityLevel, Status,
+    Stream,
+};
+use typedef_schema::{
+    Length, Literal, NumberKind, Payload, Range, StringRequirementContainer, TypeKind, TypeRef,
+    Value, Version,
 };
 
 use crate::support::{SHOP, definition, error_message, protocol, protocol_source, struct_fields};
@@ -33,7 +36,7 @@ fn should_find_the_peers_by_their_role() {
     let definition = definition(SHOP);
     let protocol = protocol(&definition);
 
-    let peers = [Role::Client, Role::Provider].map(|role| protocol.peer(role).name.as_str());
+    let peers = [Role::Client, Role::Provider].map(|role| protocol.find_peer(role).name.as_str());
 
     assert_eq!(peers, ["Customer", "Counter"]);
 }
@@ -101,7 +104,8 @@ fn should_read_the_payloads_of_variants() {
     let definition = definition(source);
 
     let TypeKind::Union(variants) = &definition
-        .declaration("Receipt")
+        .schema()
+        .find_declaration("Receipt")
         .expect("the definition declares `Receipt`")
         .kind
     else {
@@ -124,7 +128,7 @@ fn should_read_doc_comments_and_drop_other_comments() {
     let definition = definition(source);
 
     assert_eq!(
-        definition.types()[0].docs.lines(),
+        definition.schema().types()[0].docs.lines(),
         ["The first line.", "", " Indented."]
     );
 }
@@ -136,7 +140,7 @@ fn should_allow_a_definition_of_types_only() {
     let definition = definition(source);
 
     assert!(definition.protocol().is_none());
-    assert_eq!(definition.types().len(), 1);
+    assert_eq!(definition.schema().types().len(), 1);
 }
 
 #[test]
@@ -166,7 +170,10 @@ fn should_require_a_client_and_a_provider() {
 
     let message = error_message(Definition::parse(&source));
 
-    assert_eq!(message, "1:15: the protocol has a client and a provider");
+    assert_eq!(
+        message,
+        "1:15: the protocol needs both a client and a provider"
+    );
 }
 
 #[test]
@@ -175,7 +182,7 @@ fn should_reject_a_second_peer_of_a_role() {
 
     let message = error_message(Definition::parse(&source));
 
-    assert_eq!(message, "1:46: the protocol has one client");
+    assert_eq!(message, "1:46: the protocol has more than one client");
 }
 
 #[test]
@@ -300,10 +307,10 @@ fn should_reject_streams_out_of_place() {
     assert_eq!(
         errors,
         [
-            "1:76: a stream is a message's last field",
-            "1:64: a message's stream starts with no value: its other fields are its start",
-            "1:45: `R` streams, so it declares a response: what its receiver makes of it",
-            "1:57: a stream is neither optional nor flattened",
+            "1:76: a stream must be the message's last field",
+            "1:64: a message's stream can't declare a start value; the message's other fields serve as its start",
+            "1:45: `R` has a stream, so it must declare a response: the result its receiver reports",
+            "1:57: a stream can't be optional or flattened",
         ]
     );
 }
@@ -314,7 +321,10 @@ fn should_reject_a_type_named_as_a_keyword_of_responses() {
 
     let message = error_message(Definition::parse(source));
 
-    assert_eq!(message, "2:1: `Stream` is a keyword of responses");
+    assert_eq!(
+        message,
+        "2:1: the name `Stream` is reserved as a keyword of responses"
+    );
 }
 
 #[test]
@@ -323,7 +333,7 @@ fn should_read_the_values_given_to_members() {
 
     let definition = definition(source);
 
-    let TypeKind::Enumeration(members) = &definition.types()[0].kind else {
+    let TypeKind::Enumeration(members) = &definition.schema().types()[0].kind else {
         panic!("an enumeration");
     };
     let values: Vec<_> = members
@@ -361,7 +371,10 @@ fn should_reject_a_value_past_u32() {
 
     let message = error_message(Definition::parse(source));
 
-    assert_eq!(message, "1:14: `4294967296` is a number below 2^32");
+    assert_eq!(
+        message,
+        "1:14: `4294967296` is too large; the maximum is 4,294,967,295"
+    );
 }
 
 #[test]
@@ -388,14 +401,14 @@ fn should_read_an_unsupported_version() {
 }
 
 #[test]
-fn should_use_only_the_core_for_now() {
+fn should_reject_an_import_without_a_schema_library() {
     let source = "use documents 1.0 as docs;\nstruct S {}";
 
     let message = error_message(Definition::parse(source));
 
     assert_eq!(
         message,
-        "1:1: `use` names `core` only; `documents` can't be used yet"
+        "1:1: no schema folder `documents` in an empty schema library"
     );
 }
 
@@ -407,7 +420,7 @@ fn should_require_a_protocol_to_use_the_core() {
 
     assert_eq!(
         message,
-        "1:1: a protocol names the core it builds on, as `use core 1.0;`"
+        "1:1: a protocol must declare the core version it builds on, such as `use core 1.0;`"
     );
 }
 
@@ -436,7 +449,7 @@ fn should_reject_a_refusal_that_is_no_enumeration_or_union() {
 
     assert_eq!(
         message,
-        "1:15: a refusal is a declared enumeration or union"
+        "1:15: the refusal type must be a declared enumeration or union"
     );
 }
 
@@ -446,7 +459,10 @@ fn should_reject_a_second_payload_of_a_kind() {
 
     let message = error_message(Definition::parse(&source));
 
-    assert_eq!(message, "1:44: the protocol declares one `ack` payload");
+    assert_eq!(
+        message,
+        "1:44: the protocol declares more than one `ack` payload"
+    );
 }
 
 #[test]
@@ -551,8 +567,11 @@ fn should_parse_defaults_and_constants() {
             Some(Literal::Bool(true)),
         ]
     );
-    assert_eq!(definition.default_of(&fields[0]), Some(Value::Integer(-3)));
-    assert_eq!(definition.constants()[0].name, "LIMIT");
+    assert_eq!(
+        definition.schema().resolve_default(&fields[0]),
+        Some(Value::Integer(-3))
+    );
+    assert_eq!(definition.schema().constants()[0].name, "LIMIT");
 }
 
 #[test]
@@ -609,7 +628,7 @@ fn should_reject_a_timeout_of_a_notification() {
 
     assert_eq!(
         message,
-        "1:72: `A` is a notification: no response to time out"
+        "1:72: `A` is a notification, so it has no response to time out"
     );
 }
 
@@ -627,9 +646,9 @@ fn should_reject_durations_and_sizes_out_of_range_or_of_other_units() {
     assert_eq!(
         messages,
         [
-            "1:59: `h` is no unit of a duration: `ms`, `s`, `m`",
-            "1:59: `0s` is a duration above 0 and below 2^32",
-            "1:63: `8GiB` is a size above 0 and below 2^32",
+            "1:59: `h` isn't a unit of a duration; use `ms`, `s`, `m`",
+            "1:59: `0s` is out of range; a duration must be between 1 and 4,294,967,295",
+            "1:63: `8GiB` is out of range; a size must be between 1 and 4,294,967,295",
         ]
     );
 }

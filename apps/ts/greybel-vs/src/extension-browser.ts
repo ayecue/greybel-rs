@@ -13,7 +13,7 @@ export async function activate(context: ExtensionContext) {
     new BrowserWorkerFactory(),
     new LanguageServer(extensionUri)
   );
-  const features = await FeatureContainer.create(extensionUri, programs, context.workspaceState, {
+  const features = FeatureContainer.create(extensionUri, programs, context.workspaceState, {
     unavailability:
       'VS Code for the Web has no connection to Grey Hack. Use VS Code on the desktop to import into the game.'
   });

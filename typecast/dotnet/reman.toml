@@ -1,0 +1,22 @@
+[workspace]
+language = "dotnet"
+
+[tasks.typecast-binary]
+suite = "unit"
+cwd = "typecast-binary"
+run = "dotnet test --solution TypecastBinary.slnx"
+
+[tasks.typecast-core]
+suite = "unit"
+cwd = "typecast-core"
+run = "dotnet test --solution TypecastCore.slnx"
+
+[tasks.typecast-stream]
+suite = "unit"
+cwd = "typecast-stream"
+run = "dotnet test --solution TypecastStream.slnx"
+
+[tasks.typecast-json]
+suite = "unit"
+cwd = "typecast-json"
+run = "dotnet test --solution TypecastJson.slnx"

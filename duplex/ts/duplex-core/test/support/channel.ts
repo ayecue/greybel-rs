@@ -393,7 +393,7 @@ export class Delayer extends provider.CalculatorRouter {
     });
   }
 
-  arrived(): Promise<void> {
+  awaitArrival(): Promise<void> {
     return this.delayed.length > 0 ? Promise.resolve() : new Promise((resolve) => (this.#arrived = resolve));
   }
 }

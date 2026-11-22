@@ -3,43 +3,43 @@
 use std::path::Path;
 
 use duplex_cs::Module;
-use duplex_test_support::conformance::definition;
-use duplex_test_support::generated::major;
+use duplex_test_support::conformance::resolve_definition_path;
+use duplex_test_support::generated::load_major;
 
 use crate::support::cs::csharp;
 
 #[test]
 fn should_generate_the_core_definition_for_the_cs_core() {
-    let major = major(Path::new(env!("DUPLEX")).join("core"), 1);
+    let major = load_major(Path::new(env!("DUPLEX")).join("core"), 1);
 
-    let module = Module::types(major, "Duplex");
+    let module = Module::generate_types(major, "Duplex");
 
     csharp().assert_up_to_date("src/Definition.g.cs", &module);
 }
 
 #[test]
 fn should_generate_the_calculator_for_the_cs_tests() {
-    let major = major(definition("calculator"), 1);
+    let major = load_major(resolve_definition_path("calculator"), 1);
 
-    let module = Module::protocol(major, "Duplex.Tests.Calculator");
+    let module = Module::generate_protocol(major, "Duplex.Tests.Calculator");
 
     csharp().assert_up_to_date("tests/Generated/Calculator.g.cs", &module);
 }
 
 #[test]
 fn should_generate_the_layouts_for_the_cs_tests() {
-    let major = major(definition("layouts"), 1);
+    let major = load_major(resolve_definition_path("layouts"), 1);
 
-    let module = Module::types(major, "Duplex.Tests.Layouts");
+    let module = Module::generate_types(major, "Duplex.Tests.Layouts");
 
     csharp().assert_up_to_date("tests/Generated/Layouts.g.cs", &module);
 }
 
 #[test]
 fn should_generate_the_sensor_for_the_cs_tests() {
-    let major = major(definition("tags"), 1);
+    let major = load_major(resolve_definition_path("tags"), 1);
 
-    let module = Module::protocol(major, "Duplex.Tests.Sensor");
+    let module = Module::generate_protocol(major, "Duplex.Tests.Sensor");
 
     csharp().assert_up_to_date("tests/Generated/Sensor.g.cs", &module);
 }

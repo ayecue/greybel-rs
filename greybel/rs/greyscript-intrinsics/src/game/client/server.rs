@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use duplex_core::{Error, PendingResponse, ValidatedDecode};
+use duplex_core::{Error, PendingResponse};
 use greybel_interpreter::{IntoNativeResult, NativeFuture, NativeOutput, Value, Vm};
 use greyhack_behaviour::Refusal;
 
@@ -32,7 +32,7 @@ pub(in crate::game) fn respond<R, T>(
     finish: impl FnOnce(&mut Vm, R) -> T + 'static,
 ) -> NativeFuture
 where
-    R: ValidatedDecode + 'static,
+    R: 'static,
     T: IntoNativeResult + 'static,
 {
     settle(request, move |vm, result| match result {
@@ -51,7 +51,7 @@ pub(in crate::game) fn settle<R, T>(
     finish: impl FnOnce(&mut Vm, Result<R, ScriptFailure>) -> T + 'static,
 ) -> NativeFuture
 where
-    R: ValidatedDecode + 'static,
+    R: 'static,
     T: IntoNativeResult + 'static,
 {
     Box::pin(async move {
@@ -78,7 +78,7 @@ pub(in crate::game) async fn operate<R>(
     request: Result<Operation<R>, Error>,
 ) -> Result<R, IntrinsicError>
 where
-    R: ValidatedDecode + 'static,
+    R: 'static,
 {
     match request {
         Ok(request) => request.await.map_err(|error| match error {

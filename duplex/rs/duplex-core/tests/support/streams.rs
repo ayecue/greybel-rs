@@ -4,7 +4,7 @@ use std::rc::Rc;
 use duplex_core::{Channel, ChannelOptions, Error, IncomingStream, Responder};
 use duplex_test_support::conformance::calculator::{Calculator, Count, Phase, Sum, User};
 use duplex_test_support::conformance::sum_terms;
-use duplex_test_support::{Memory, MemoryQueue, TaskQueue, recorder};
+use duplex_test_support::{Memory, MemoryQueue, TaskQueue, create_recorder};
 
 pub const WINDOW: u32 = 32;
 
@@ -57,7 +57,7 @@ pub fn pair() -> (
         stream_window: Some(WINDOW),
         ..ChannelOptions::default()
     };
-    let (user, calculator, queue) = Memory::connected_pair_with_options::<User>(options);
+    let (user, calculator, queue) = Memory::create_connected_pair_with_options::<User>(options);
 
     (user, calculator, queue)
 }
@@ -65,7 +65,7 @@ pub fn pair() -> (
 pub type KeptSums = Rc<RefCell<Vec<(IncomingStream<(), i64>, Responder<i64>)>>>;
 
 pub fn summing_later(calculator: &Channel<Calculator, Memory>) -> KeptSums {
-    let (kept, record) = recorder();
+    let (kept, record) = create_recorder();
 
     calculator.handle(move |_: Sum, (terms, responder), _next| record((terms, responder)));
 

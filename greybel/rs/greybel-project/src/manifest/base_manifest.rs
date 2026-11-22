@@ -1,17 +1,15 @@
 use serde_json::json;
 
-use super::{Manifest, RunSettings};
+use super::Manifest;
 
-/// The `greybel.json` a new project starts with: its schema, its entry files and the simulated world's seed. Other
-/// settings use their defaults, which the schema describes.
+/// The `greybel.json` a new project starts with: its entry files and the simulated world's seed. Other settings use
+/// their defaults.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BaseManifest {
     entries: Vec<String>,
 }
 
 impl BaseManifest {
-    pub const SCHEMA_URL: &str = "https://documentation.greyscript.org/greybel.schema.json";
-
     /// `entries` are build and run paths relative to the project folder.
     #[must_use]
     pub fn new(entries: Vec<String>) -> Self {
@@ -22,16 +20,17 @@ impl BaseManifest {
     /// file with one. `None` when neither exists.
     #[must_use]
     pub fn detect_entry<'a>(files: impl IntoIterator<Item = &'a str>) -> Option<String> {
+        let extensions = Manifest::default().extensions;
         let sources: Vec<&str> = files
             .into_iter()
             .filter(|file| {
                 file.rsplit_once('.').is_some_and(|(stem, extension)| {
-                    !stem.is_empty() && Manifest::DEFAULT_EXTENSIONS.contains(&extension)
+                    !stem.is_empty() && extensions.iter().any(|candidate| candidate == extension)
                 })
             })
             .collect();
 
-        Manifest::DEFAULT_EXTENSIONS
+        extensions
             .iter()
             .map(|extension| format!("main.{extension}"))
             .find(|main| sources.contains(&main.as_str()))
@@ -49,7 +48,6 @@ impl BaseManifest {
     #[must_use]
     pub fn manifest(&self) -> Manifest {
         Manifest {
-            schema: Some(Self::SCHEMA_URL.to_owned()),
             entries: self.entries.clone(),
             ..Manifest::default()
         }
@@ -59,9 +57,8 @@ impl BaseManifest {
     #[must_use]
     pub fn text(&self) -> String {
         let value = json!({
-            "$schema": Self::SCHEMA_URL,
             "entries": self.entries,
-            "run": { "seed": RunSettings::DEFAULT_SEED },
+            "run": { "seed": Manifest::default().run.seed },
         });
 
         format!(

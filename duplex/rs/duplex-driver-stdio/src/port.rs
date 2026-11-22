@@ -1,6 +1,7 @@
-use duplex_core::{Driver, OutboundBatch, Port, PortSender, Transport, WeakTransport};
+use duplex_core::{Driver, Port, PortSender, Transport, WeakTransport};
 use scheduler::TokioScheduler;
 use tokio::task::{self, JoinHandle};
+use typecast_stream::OutboundRecord;
 
 /// Drives a channel spawned by another transport on the current thread through its `Port`.
 pub struct PortDriver {
@@ -12,7 +13,7 @@ pub struct PortDriver {
 impl PortDriver {
     /// Creates a `port` transport using the current Tokio `LocalSet`.
     #[must_use]
-    pub fn transport(port: Port) -> Transport<Self> {
+    pub fn create_transport(port: Port) -> Transport<Self> {
         Transport::new(|transport| Self::new(port, transport))
     }
 
@@ -43,7 +44,7 @@ impl Driver for PortDriver {
         "port"
     }
 
-    fn send(&self, batch: OutboundBatch) {
+    fn send(&self, batch: OutboundRecord) {
         let _ = self.sender.send(batch.as_slice());
     }
 
@@ -52,7 +53,7 @@ impl Driver for PortDriver {
     }
 
     fn random(&self) -> [u8; 16] {
-        duplex_tokio::random_bytes()
+        duplex_tokio::generate_random_bytes()
     }
 }
 

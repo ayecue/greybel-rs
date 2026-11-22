@@ -60,7 +60,7 @@ impl<D: Driver> TransportState<D> {
                 .as_ref()
                 .is_none_or(|(current_id, _)| *current_id != endpoint)
             {
-                current = Some((endpoint, self.endpoint(endpoint)));
+                current = Some((endpoint, self.resolve_endpoint(endpoint)));
             }
 
             if let Some((_, Some(hit))) = &current {

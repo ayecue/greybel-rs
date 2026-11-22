@@ -259,7 +259,7 @@ impl ProgramLauncher for NativeDaemon {
                 .await
                 .map_err(|error| format!("{endpoint} can't be reached: {error}"))?;
 
-            StreamDriver::tcp(stream).map_err(|error| error.to_string())
+            StreamDriver::from_tcp(stream).map_err(|error| error.to_string())
         })
     }
 }

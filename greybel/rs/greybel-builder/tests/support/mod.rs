@@ -48,7 +48,7 @@ pub struct Harness {
 
 impl Harness {
     pub fn new(files: &[(&str, &str)]) -> Self {
-        let (editor_transport, builder_transport, queue) = Memory::transports();
+        let (editor_transport, builder_transport, queue) = Memory::create_transports();
         let serve = Box::pin(Builder::new(&builder_transport).serve());
         let editor = Channel::new(&editor_transport, ChannelOptions::default());
         let documents = Channel::new(&editor_transport, ChannelOptions::default());
@@ -85,7 +85,7 @@ impl Harness {
     /// Sends `message` and waits for the builder's response.
     pub fn request<M>(&mut self, message: &M) -> Response<M>
     where
-        M: Message<Sender = Editor>,
+        M: Message<Sender = Editor> + duplex_core::OutboundMessage<typecast_binary::Binary>,
         Pending<M>: Future,
     {
         let pending = self.editor.send(message).expect("sent");
@@ -97,7 +97,7 @@ impl Harness {
     /// elapses. Used for operations waiting on real I/O, such as Grey Hack.
     pub async fn request_on_io<M>(&mut self, message: &M) -> Response<M>
     where
-        M: Message<Sender = Editor>,
+        M: Message<Sender = Editor> + duplex_core::OutboundMessage<typecast_binary::Binary>,
         Pending<M>: Future,
     {
         let pending = self.editor.send(message).expect("sent");

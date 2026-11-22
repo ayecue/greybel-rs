@@ -137,7 +137,11 @@ impl<D: Driver> TaskReporter<D> {
         }
     }
 
-    fn send<M: duplex_core::Message<Sender = Program>>(&self, message: &M) {
+    fn send<M>(&self, message: &M)
+    where
+        M: duplex_core::Message<Sender = Program>
+            + duplex_core::OutboundMessage<typecast_binary::Binary>,
+    {
         if let Some(channel) = &self.channel {
             let _ = channel.send(message);
         }

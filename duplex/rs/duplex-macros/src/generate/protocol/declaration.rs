@@ -1,22 +1,22 @@
-use duplex_protocol::{Encoding, Flavour, HealthCheckSetting, Role, SecurityLevel, Status, Symbol};
+use duplex_protocol::{Flavour, HealthCheckSetting, Role, SecurityLevel, Status};
 use proc_macro2::TokenStream as TokenStream2;
 use quote::quote;
+use typedef_rs::{RustDocumentation, RustIdent, RustMetadata};
+use typedef_schema::TypeShape;
 
 use super::ProtocolBuilder;
-use crate::generate::names::NameProvider;
-use crate::generate::tags::TagsBuilder;
 
 impl<'a> ProtocolBuilder<'a> {
     pub(super) fn generate_protocol(&self) -> TokenStream2 {
         let core = self.core;
         let plan = self.plan.plan;
         let protocol = self.plan.protocol();
-        let docs = NameProvider::docs(&protocol.docs);
-        let ident = NameProvider::pascal(Symbol::Declared(&protocol.name));
+        let docs = protocol.docs.to_doc_attributes();
+        let ident = protocol.name.to_pascal_ident();
         let channel = &protocol.channel;
-        let tags = TagsBuilder::new(core, self.types.definition()).tags(&protocol.tags);
+        let tags = RustMetadata::new(self.types.rust().schema()).generate_tags(&protocol.tags);
         let channel_id = plan.channel_id;
-        let version = Self::version(core, plan.version.major, plan.version.minor);
+        let version = Self::generate_version(core, plan.version.major, plan.version.minor);
         let versions = plan.versions.iter().map(|version| {
             let fingerprint = version.fingerprint;
             let status = match version.status {
@@ -27,15 +27,15 @@ impl<'a> ProtocolBuilder<'a> {
 
             quote! { #core::VersionInfo { fingerprint: #fingerprint, status: #status } }
         });
-        let payload = |payload: &Option<Encoding<'_>>, no_payload: TokenStream2| {
+        let payload = |payload: &Option<TypeShape<'_>>, no_payload: TokenStream2| {
             payload
                 .as_ref()
-                .map_or(no_payload, |payload| self.types.owned_type(payload))
+                .map_or(no_payload, |payload| self.types.rust().map_type(payload))
         };
         let flavours = protocol
             .flavours
             .iter()
-            .map(|flavour| Self::flavour(core, flavour));
+            .map(|flavour| Self::generate_flavour(core, flavour));
         let handshake = protocol.handshake.is_declared();
         let security = quote::format_ident!(
             "{}",
@@ -49,7 +49,7 @@ impl<'a> ProtocolBuilder<'a> {
         let open = payload(&plan.open, quote!(()));
         let ack = payload(&plan.ack, quote!(()));
         let refusal = payload(&plan.refusal, quote!(::std::convert::Infallible));
-        let requires = if plan.inbound_messages(Role::Client).next().is_some() {
+        let requires = if plan.collect_inbound_messages(Role::Client).next().is_some() {
             quote!(#core::Capabilities::PERSISTENT)
         } else {
             quote!(#core::Capabilities::NONE)
@@ -72,8 +72,8 @@ impl<'a> ProtocolBuilder<'a> {
             #[derive(::std::fmt::Debug, ::std::clone::Clone, ::std::marker::Copy)]
             pub struct #ident;
 
-            impl #core::Metadata for #ident {
-                const TAGS: &'static [#core::Tag] = #tags;
+            impl ::typedef_core::Metadata for #ident {
+                const TAGS: &'static [::typedef_core::Tag] = #tags;
             }
 
             impl #core::Protocol for #ident {
@@ -93,7 +93,7 @@ impl<'a> ProtocolBuilder<'a> {
         }
     }
 
-    pub(super) fn flavour(core: &TokenStream2, flavour: &Flavour) -> TokenStream2 {
+    pub(super) fn generate_flavour(core: &TokenStream2, flavour: &Flavour) -> TokenStream2 {
         let transport = &flavour.transport;
         let health_check = match flavour.health_check {
             None => quote!(::std::option::Option::None),
@@ -157,7 +157,7 @@ impl<'a> ProtocolBuilder<'a> {
         }
     }
 
-    pub(super) fn version(core: &TokenStream2, major: u16, minor: u16) -> TokenStream2 {
+    pub(super) fn generate_version(core: &TokenStream2, major: u16, minor: u16) -> TokenStream2 {
         quote!(#core::Version { major: #major, minor: #minor })
     }
 }

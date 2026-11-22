@@ -1,30 +1,40 @@
+use typedef_schema::{
+    DefinitionError, DocumentationRef, Field, SchemaParser, Span, TagList, TokenKind, TypeRef,
+};
+
 use super::{
     ACK, CLOSE_THRESHOLD, FLAVOUR, HEALTH_CHECK, INTERVAL, LEFT_OUT, LIMIT, MAX_MESSAGE, MESSAGE,
-    OFF, OPEN, Parser, REFUSE, RENAMES, RESULT, SECURITY, SIGNED_KEYWORD, STREAM, STREAM_WINDOW,
-    TIMEOUT, UNHEALTHY_THRESHOLD,
+    OFF, OPEN, REFUSE, RENAMES, RESULT, SECURITY, SIGNED_KEYWORD, STREAM, STREAM_WINDOW, TIMEOUT,
+    UNHEALTHY_THRESHOLD,
 };
-use crate::error::DefinitionError;
 use crate::model::{
-    DocumentationRef, Field, Flavour, Handshake, HealthCheckSetting, Message, Peer, Protocol,
-    Response, ResponseBody, Role, Security, SecurityLevel, Span, Stream, StreamField, TagList,
-    TypeRef,
+    Flavour, Handshake, HealthCheckSetting, Message, Peer, Protocol, Response, ResponseBody, Role,
+    Security, SecurityLevel, Stream, StreamField,
 };
-use crate::syntax::lexer::TokenKind;
 
-impl Parser {
-    pub(super) fn protocol(
+/// Parses the protocol of a duplex definition with the token and type methods of the schema language's parser.
+pub(super) struct ProtocolParser<'p> {
+    parser: &'p mut SchemaParser,
+}
+
+impl<'p> ProtocolParser<'p> {
+    pub(super) fn new(parser: &'p mut SchemaParser) -> Self {
+        Self { parser }
+    }
+
+    pub(super) fn parse_protocol(
         &mut self,
         docs: DocumentationRef,
         tags: TagList,
         span: Span,
     ) -> Result<Protocol, DefinitionError> {
-        let name = self.name()?;
+        let name = self.parser.parse_name()?;
 
-        self.expect('=')?;
+        self.parser.expect('=')?;
 
-        let channel = self.text()?;
+        let channel = self.parser.parse_text()?;
 
-        self.expect('{')?;
+        self.parser.expect('{')?;
 
         let mut peers: [Option<Peer>; 2] = [None, None];
         let mut handshake = Handshake::default();
@@ -33,37 +43,37 @@ impl Parser {
         let mut limit = None;
         let mut messages = Vec::new();
 
-        while !self.consume('}') {
-            let docs = self.docs();
-            let token = self.peek().clone();
+        while !self.parser.consume('}') {
+            let docs = self.parser.parse_docs();
+            let token = self.parser.peek().clone();
 
-            if self.consume_keyword(FLAVOUR) {
-                flavours.push(self.flavour(token.span)?);
+            if self.parser.consume_keyword(FLAVOUR) {
+                flavours.push(self.parse_flavour(token.span)?);
                 continue;
             }
 
-            if self.consume_keyword(SECURITY) {
+            if self.parser.consume_keyword(SECURITY) {
                 if security.is_some() {
                     return Err(DefinitionError::new(
                         token.span,
-                        "the protocol declares its security once",
+                        "the protocol declares `security` more than once",
                     ));
                 }
 
-                security = Some(self.security()?);
+                security = Some(self.parse_security()?);
                 continue;
             }
 
-            if self.consume_keyword(LIMIT) {
+            if self.parser.consume_keyword(LIMIT) {
                 if limit.is_some() {
                     return Err(DefinitionError::new(
                         token.span,
-                        "the protocol declares its limit once",
+                        "the protocol declares `limit` more than once",
                     ));
                 }
 
-                limit = Some(self.size()?);
-                self.expect(';')?;
+                limit = Some(self.parser.parse_size()?);
+                self.parser.expect(';')?;
                 continue;
             }
 
@@ -71,7 +81,7 @@ impl Parser {
                 if !docs.is_empty() {
                     return Err(DefinitionError::new(
                         token.span,
-                        "a handshake's payload takes no doc comment; its type's does",
+                        "a handshake payload can't have a doc comment; document its type instead",
                     ));
                 }
 
@@ -83,13 +93,13 @@ impl Parser {
 
                     return Err(DefinitionError::new(
                         token.span,
-                        format!("the protocol declares one `{keyword}` payload"),
+                        format!("the protocol declares more than one `{keyword}` payload"),
                     ));
                 }
 
-                self.bump();
-                *slot = Some(self.type_ref()?);
-                self.expect(';')?;
+                self.parser.advance();
+                *slot = Some(self.parser.parse_type_ref()?);
+                self.parser.expect(';')?;
                 continue;
             }
 
@@ -98,23 +108,23 @@ impl Parser {
                 _ => None,
             };
             let Some(role) = role else {
-                return Err(self.token_error(
+                return Err(self.parser.create_token_error(
                     "`client`, `provider`, `open`, `ack`, `refuse`, `flavour`, `security`, `limit` or `}`",
                 ));
             };
 
-            self.bump();
+            self.parser.advance();
 
             let slot = &mut peers[usize::from(role.id())];
 
             if slot.is_some() {
                 return Err(DefinitionError::new(
                     token.span,
-                    format!("the protocol has one {}", role.keyword()),
+                    format!("the protocol has more than one {}", role.keyword()),
                 ));
             }
 
-            let name = self.name()?;
+            let name = self.parser.parse_name()?;
 
             *slot = Some(Peer {
                 docs,
@@ -122,12 +132,12 @@ impl Parser {
                 role,
                 span: token.span,
             });
-            self.expect('{')?;
+            self.parser.expect('{')?;
 
             let mut id = 0;
 
-            while !self.consume('}') {
-                messages.push(self.message(id, role)?);
+            while !self.parser.consume('}') {
+                messages.push(self.parse_message(id, role)?);
                 id += 1;
             }
         }
@@ -135,7 +145,7 @@ impl Parser {
         let [Some(client), Some(provider)] = peers else {
             return Err(DefinitionError::new(
                 span,
-                "the protocol has a client and a provider",
+                "the protocol needs both a client and a provider",
             ));
         };
 
@@ -154,9 +164,9 @@ impl Parser {
         })
     }
 
-    pub(super) fn security(&mut self) -> Result<Security, DefinitionError> {
-        let span = self.peek().span;
-        let keyword = self.name()?;
+    fn parse_security(&mut self) -> Result<Security, DefinitionError> {
+        let span = self.parser.peek().span;
+        let keyword = self.parser.parse_name()?;
         let level = SecurityLevel::ALL
             .into_iter()
             .find(|level| level.keyword() == keyword)
@@ -164,30 +174,30 @@ impl Parser {
                 DefinitionError::new(
                     span,
                     format!(
-                        "a protocol's security is `encrypted` or `authenticated`, not `{keyword}`"
+                        "`{keyword}` isn't a security level; use `encrypted` or `authenticated`"
                     ),
                 )
             })?;
-        let signed = self.consume_keyword(SIGNED_KEYWORD);
+        let signed = self.parser.consume_keyword(SIGNED_KEYWORD);
 
-        self.expect(';')?;
+        self.parser.expect(';')?;
 
         Ok(Security { level, signed })
     }
 
-    pub(super) fn flavour(&mut self, span: Span) -> Result<Flavour, DefinitionError> {
-        let transport = self.name()?;
+    fn parse_flavour(&mut self, span: Span) -> Result<Flavour, DefinitionError> {
+        let transport = self.parser.parse_name()?;
 
-        self.expect('{')?;
+        self.parser.expect('{')?;
 
         let mut health_check = None;
         let mut stream_window = None;
         let mut timeout = None;
         let mut max_message = None;
 
-        while !self.consume('}') {
-            let setting = self.peek().span;
-            let name = self.name()?;
+        while !self.parser.consume('}') {
+            let setting = self.parser.peek().span;
+            let name = self.parser.parse_name()?;
             let set = match name.as_str() {
                 HEALTH_CHECK => health_check.is_some(),
                 STREAM_WINDOW => stream_window.is_some(),
@@ -197,7 +207,7 @@ impl Parser {
                     return Err(DefinitionError::new(
                         setting,
                         format!(
-                            "a flavour sets `{HEALTH_CHECK}`, `{STREAM_WINDOW}`, `{TIMEOUT}` or `{MAX_MESSAGE}`, not `{name}`"
+                            "`{name}` isn't a flavour setting; use `{HEALTH_CHECK}`, `{STREAM_WINDOW}`, `{TIMEOUT}` or `{MAX_MESSAGE}`"
                         ),
                     ));
                 }
@@ -206,30 +216,30 @@ impl Parser {
             if set {
                 return Err(DefinitionError::new(
                     setting,
-                    format!("the flavour sets `{name}` once"),
+                    format!("the flavour sets `{name}` more than once"),
                 ));
             }
 
-            self.expect('=')?;
+            self.parser.expect('=')?;
             match name.as_str() {
-                HEALTH_CHECK => health_check = Some(self.health_check()?),
+                HEALTH_CHECK => health_check = Some(self.parse_health_check()?),
                 STREAM_WINDOW => {
-                    let window = self.number()?;
+                    let window = self.parser.parse_number()?;
 
                     if window == 0 {
                         return Err(DefinitionError::new(
                             setting,
-                            "a stream's window fits an item at least",
+                            "a stream window must be at least 1",
                         ));
                     }
 
                     stream_window = Some(window);
                 }
-                TIMEOUT => timeout = Some(self.duration()?),
-                _ => max_message = Some(self.size()?),
+                TIMEOUT => timeout = Some(self.parse_duration()?),
+                _ => max_message = Some(self.parser.parse_size()?),
             }
 
-            self.expect(';')?;
+            self.parser.expect(';')?;
         }
 
         Ok(Flavour {
@@ -242,18 +252,18 @@ impl Parser {
         })
     }
 
-    pub(super) fn health_check(&mut self) -> Result<HealthCheckSetting, DefinitionError> {
-        if self.consume_keyword(OFF) {
+    fn parse_health_check(&mut self) -> Result<HealthCheckSetting, DefinitionError> {
+        if self.parser.consume_keyword(OFF) {
             return Ok(HealthCheckSetting::Off);
         }
 
-        self.expect('{')?;
+        self.parser.expect('{')?;
 
         let (mut interval, mut unhealthy_threshold, mut close_threshold) = (None, None, None);
 
-        while !self.consume('}') {
-            let span = self.peek().span;
-            let name = self.name()?;
+        while !self.parser.consume('}') {
+            let span = self.parser.peek().span;
+            let name = self.parser.parse_name()?;
             let slot = match name.as_str() {
                 INTERVAL => &mut interval,
                 UNHEALTHY_THRESHOLD => &mut unhealthy_threshold,
@@ -262,7 +272,7 @@ impl Parser {
                     return Err(DefinitionError::new(
                         span,
                         format!(
-                            "a health check sets `{INTERVAL}`, `{UNHEALTHY_THRESHOLD}` or `{CLOSE_THRESHOLD}`, not `{name}`"
+                            "`{name}` isn't a health check setting; use `{INTERVAL}`, `{UNHEALTHY_THRESHOLD}` or `{CLOSE_THRESHOLD}`"
                         ),
                     ));
                 }
@@ -271,18 +281,18 @@ impl Parser {
             if slot.is_some() {
                 return Err(DefinitionError::new(
                     span,
-                    format!("the health check sets `{name}` once"),
+                    format!("the health check sets `{name}` more than once"),
                 ));
             }
 
-            self.expect('=')?;
+            self.parser.expect('=')?;
             *slot = Some(if name == INTERVAL {
-                self.duration()?
+                self.parse_duration()?
             } else {
-                self.number()?
+                self.parser.parse_number()?
             });
-            if !self.consume(',') {
-                self.expect('}')?;
+            if !self.parser.consume(',') {
+                self.parser.expect('}')?;
                 break;
             }
         }
@@ -294,11 +304,8 @@ impl Parser {
         })
     }
 
-    pub(super) fn handshake_slot<'h>(
-        &self,
-        handshake: &'h mut Handshake,
-    ) -> Option<&'h mut Option<TypeRef>> {
-        let TokenKind::Ident(keyword) = &self.peek().kind else {
+    fn handshake_slot<'h>(&self, handshake: &'h mut Handshake) -> Option<&'h mut Option<TypeRef>> {
+        let TokenKind::Ident(keyword) = &self.parser.peek().kind else {
             return None;
         };
 
@@ -310,26 +317,26 @@ impl Parser {
         }
     }
 
-    pub(super) fn message(&mut self, id: u32, receiver: Role) -> Result<Message, DefinitionError> {
-        let docs = self.docs();
-        let tags = self.tags()?;
-        let token = self.peek().clone();
+    fn parse_message(&mut self, id: u32, receiver: Role) -> Result<Message, DefinitionError> {
+        let docs = self.parser.parse_docs();
+        let tags = self.parser.parse_tags()?;
+        let token = self.parser.peek().clone();
 
-        if !self.consume_keyword(MESSAGE) {
-            return Err(self.token_error("`message` or `}`"));
+        if !self.parser.consume_keyword(MESSAGE) {
+            return Err(self.parser.create_token_error("`message` or `}`"));
         }
 
-        let name = self.name()?;
-        let renames = if self.consume_keyword(RENAMES) {
-            Some(self.name()?)
+        let name = self.parser.parse_name()?;
+        let renames = if self.parser.consume_keyword(RENAMES) {
+            Some(self.parser.parse_name()?)
         } else {
             None
         };
-        let (fields, stream) = self.message_fields()?;
-        let response = if self.peek().kind == TokenKind::Arrow {
-            self.bump();
+        let (fields, stream) = self.parse_message_fields()?;
+        let response = if self.parser.peek().kind == TokenKind::Arrow {
+            self.parser.advance();
 
-            Some(self.response()?)
+            Some(self.parse_response()?)
         } else {
             None
         };
@@ -338,7 +345,7 @@ impl Parser {
             return Err(DefinitionError::new(
                 token.span,
                 format!(
-                    "`{name}` streams, so it declares a response: what its receiver makes of it"
+                    "`{name}` has a stream, so it must declare a response: the result its receiver reports"
                 ),
             ));
         }
@@ -346,27 +353,27 @@ impl Parser {
         let (mut timeout, mut limit) = (None, None);
 
         loop {
-            let span = self.peek().span;
+            let span = self.parser.peek().span;
 
-            if self.consume_keyword(TIMEOUT) {
+            if self.parser.consume_keyword(TIMEOUT) {
                 if response.is_none() {
                     return Err(DefinitionError::new(
                         span,
-                        format!("`{name}` is a notification: no response to time out"),
+                        format!("`{name}` is a notification, so it has no response to time out"),
                     ));
                 }
 
-                if timeout.replace(self.duration()?).is_some() {
+                if timeout.replace(self.parse_duration()?).is_some() {
                     return Err(DefinitionError::new(
                         span,
-                        format!("`{name}` has one timeout"),
+                        format!("`{name}` declares more than one timeout"),
                     ));
                 }
-            } else if self.consume_keyword(LIMIT) {
-                if limit.replace(self.size()?).is_some() {
+            } else if self.parser.consume_keyword(LIMIT) {
+                if limit.replace(self.parser.parse_size()?).is_some() {
                     return Err(DefinitionError::new(
                         span,
-                        format!("`{name}` has one limit"),
+                        format!("`{name}` declares more than one limit"),
                     ));
                 }
             } else {
@@ -390,58 +397,73 @@ impl Parser {
         })
     }
 
-    pub(super) fn message_fields(
+    fn parse_message_fields(
         &mut self,
     ) -> Result<(Vec<Field>, Option<StreamField>), DefinitionError> {
         let mut stream = None;
-        let fields = self.field_list(|parser, docs, name, span| {
+        let fields = self.parser.parse_field_list(|parser, head| {
             if stream.is_some() {
                 return Err(DefinitionError::new(
-                    span,
-                    "a stream is a message's last field",
+                    head.span,
+                    "a stream must be the message's last field",
                 ));
             }
 
+            if !parser.is_keyword(STREAM) {
+                return Ok(Some(head));
+            }
+
+            if head.optional || head.flatten {
+                return Err(DefinitionError::new(
+                    head.span,
+                    "a stream can't be optional or flattened",
+                ));
+            }
+
+            if !head.tags.is_empty() {
+                return Err(DefinitionError::new(head.span, "a stream can't have tags"));
+            }
+
             let stream_span = parser.peek().span;
-            let parsed_stream = parser.stream()?;
+            let parsed_stream = ProtocolParser::new(parser).parse_stream()?;
 
             if parsed_stream.start.is_some() {
                 return Err(DefinitionError::new(
                     stream_span,
-                    "a message's stream starts with no value: its other fields are its start",
+                    "a message's stream can't declare a start value; the message's other fields serve as its start",
                 ));
             }
 
             stream = Some(StreamField {
-                docs,
-                name,
+                docs: head.docs,
+                name: head.name,
                 stream: parsed_stream,
-                span,
+                span: head.span,
             });
 
-            Ok(())
+            Ok(None)
         })?;
 
         Ok((fields, stream))
     }
 
-    pub(super) fn response(&mut self) -> Result<Response, DefinitionError> {
-        if !self.consume_keyword(RESULT) {
+    fn parse_response(&mut self) -> Result<Response, DefinitionError> {
+        if !self.parser.consume_keyword(RESULT) {
             return Ok(Response {
-                body: self.response_body()?,
+                body: self.parse_response_body()?,
                 failure: None,
             });
         }
 
-        self.expect('<')?;
+        self.parser.expect('<')?;
 
-        let body = self.response_body()?;
+        let body = self.parse_response_body()?;
 
-        self.expect(',')?;
+        self.parser.expect(',')?;
 
-        let failure = self.type_ref()?;
+        let failure = self.parser.parse_type_ref()?;
 
-        self.expect('>')?;
+        self.parser.expect('>')?;
 
         Ok(Response {
             body,
@@ -449,34 +471,36 @@ impl Parser {
         })
     }
 
-    pub(super) fn response_body(&mut self) -> Result<ResponseBody, DefinitionError> {
-        if self.is_keyword(STREAM) {
-            return Ok(ResponseBody::Stream(self.stream()?));
+    fn parse_response_body(&mut self) -> Result<ResponseBody, DefinitionError> {
+        if self.parser.is_keyword(STREAM) {
+            return Ok(ResponseBody::Stream(self.parse_stream()?));
         }
 
-        Ok(ResponseBody::Value(self.type_ref()?))
+        Ok(ResponseBody::Value(self.parser.parse_type_ref()?))
     }
 
-    pub(super) fn stream(&mut self) -> Result<Stream, DefinitionError> {
-        if !self.consume_keyword(STREAM) {
-            return Err(self.token_error("`Stream`"));
+    fn parse_stream(&mut self) -> Result<Stream, DefinitionError> {
+        if !self.parser.consume_keyword(STREAM) {
+            return Err(self.parser.create_token_error("`Stream`"));
         }
 
-        let (start, end) = if self.consume('(') {
-            let start = self.left_out_or_type()?;
+        let (start, end) = if self.parser.consume('(') {
+            let start = self.parse_left_out_or_type()?;
 
-            self.expect(',')?;
+            self.parser.expect(',')?;
 
-            let end = self.left_out_or_type()?;
+            let end = self.parse_left_out_or_type()?;
 
-            self.expect(')')?;
+            self.parser.expect(')')?;
 
             (start, end)
         } else {
             (None, None)
         };
-        let item = self.argument()?;
-        let items = self.length_requirement(Self::count_bound)?;
+        let item = self.parser.parse_type_argument()?;
+        let items = self
+            .parser
+            .parse_length_requirement(SchemaParser::parse_count_bound)?;
 
         Ok(Stream {
             start,
@@ -486,11 +510,19 @@ impl Parser {
         })
     }
 
-    pub(super) fn left_out_or_type(&mut self) -> Result<Option<TypeRef>, DefinitionError> {
-        if self.consume_keyword(LEFT_OUT) {
+    fn parse_left_out_or_type(&mut self) -> Result<Option<TypeRef>, DefinitionError> {
+        if self.parser.consume_keyword(LEFT_OUT) {
             return Ok(None);
         }
 
-        self.type_ref().map(Some)
+        self.parser.parse_type_ref().map(Some)
+    }
+
+    fn parse_duration(&mut self) -> Result<u32, DefinitionError> {
+        self.parser.parse_number_with_unit(
+            &[("ms", 1), ("s", 1_000), ("m", 60_000)],
+            "a duration",
+            1,
+        )
     }
 }

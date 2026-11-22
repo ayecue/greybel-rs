@@ -1,4 +1,4 @@
-import type { Project } from '../project.js';
+import type { ProjectFiles } from '../project-files.js';
 import { ProjectContent } from '../project/content.js';
 import type { PathResolver } from '../project/paths.js';
 import type { FileStamp, FolderRecord, FolderStore } from './folder-store.js';
@@ -144,7 +144,7 @@ export class LocalFolder {
     return content;
   }
 
-  async planSave(project: Project): Promise<SavePlan> {
+  async planSave(project: ProjectFiles): Promise<SavePlan> {
     const { files } = project.content;
     const writes = [...files]
       .filter(([path, code]) => this.#stamps.get(path)?.hash !== LocalFolder.#hash(code))
@@ -166,7 +166,7 @@ export class LocalFolder {
     return { writes, deletions, conflicts };
   }
 
-  async save(project: Project, plan: SavePlan): Promise<void> {
+  async save(project: ProjectFiles, plan: SavePlan): Promise<void> {
     for (const path of plan.writes) {
       const code = project.read(path);
 
@@ -197,7 +197,7 @@ export class LocalFolder {
   }
 
   /** Compares disk files with their stamps; `project` identifies changes made in the page. */
-  async findChanges(project: Project): Promise<DiskChangeSet> {
+  async findChanges(project: ProjectFiles): Promise<DiskChangeSet> {
     const files = await this.#listFiles();
     const updates = new Map<string, string>();
     const conflicts: string[] = [];

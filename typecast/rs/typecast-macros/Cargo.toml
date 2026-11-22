@@ -1,0 +1,35 @@
+[package]
+name = "typecast-macros"
+description = "Procedural macro generating the Rust declarations of one major of a typedef schema folder with typecast's binary and JSON codecs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+autotests = false
+
+[lib]
+proc-macro = true
+doctest = false
+
+[dependencies]
+proc-macro2.workspace = true
+quote.workspace = true
+syn.workspace = true
+typecast-binary-layout.workspace = true
+typecast-rs.workspace = true
+typedef-rs.workspace = true
+typedef-schema.workspace = true
+
+[dev-dependencies]
+typecast-binary.workspace = true
+typecast-core.workspace = true
+typecast-json.workspace = true
+typedef-core.workspace = true
+
+[[test]]
+name = "main"
+path = "tests/main.rs"
+
+[lints]
+workspace = true

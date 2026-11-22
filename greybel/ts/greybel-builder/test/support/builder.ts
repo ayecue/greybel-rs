@@ -38,7 +38,7 @@ export function start(files: Array<[string, string]>): EditorChannel {
 
   children.push(child);
 
-  const transport = Transport.of(StreamDriver.child(child));
+  const transport = Transport.resolve(StreamDriver.fromChild(child));
   const editor = new EditorChannel(transport).use(new SilentEditor());
 
   new DocumentsChannel(transport).use(new MemoryEditor(files));

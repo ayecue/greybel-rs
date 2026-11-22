@@ -20,6 +20,8 @@ duplex-core.workspace = true
 tokio = { workspace = true, features = ["rt", "io-util", "io-std", "net", "sync", "time"] }
 duplex-tokio.workspace = true
 scheduler = { workspace = true, features = ["tokio"] }
+typecast-stream.workspace = true
+typecast-binary.workspace = true
 
 [target.'cfg(unix)'.dependencies]
 rustix = { workspace = true, features = ["fs"] }

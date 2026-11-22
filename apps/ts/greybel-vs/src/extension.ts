@@ -46,7 +46,7 @@ export async function activate(context: ExtensionContext) {
       startError === undefined
         ? `greybel ${ToolchainVersion.VERSION}, which isn't installed`
         : `greybel, which can't run on this system (${startError.message})`;
-    const features = await FeatureContainer.create(extensionUri, programs, context.workspaceState, {
+    const features = FeatureContainer.create(extensionUri, programs, context.workspaceState, {
       unavailability: `Grey Hack needs ${reason}.`
     });
     const daemonUpdate = new DaemonUpdate(true);
@@ -73,7 +73,7 @@ export async function activate(context: ExtensionContext) {
   const daemonUpdate = new DaemonUpdate();
   const programs: ProgramSuite = new NativeProgramSuite(extensionUri, native, (failure) => daemonUpdate.offer(failure));
   const setupTool = new SetupTool(native);
-  const features = await FeatureContainer.create(extensionUri, programs, context.workspaceState, {
+  const features = FeatureContainer.create(extensionUri, programs, context.workspaceState, {
     tool: setupTool,
     createSetup: (post) => new SetupSession(setupTool, post)
   });

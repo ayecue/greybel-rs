@@ -12,7 +12,7 @@ fn main() {
         .expect("Tokio's runtime builds");
 
     LocalSet::new().block_on(&runtime, async {
-        let transport = StreamDriver::stdio();
+        let transport = StreamDriver::from_stdio();
 
         Renderer::new(&transport).serve().await;
     });

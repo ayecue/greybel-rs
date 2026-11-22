@@ -12,9 +12,10 @@ autotests = false
 doctest = false
 
 [dependencies]
-regex-automata.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
+typecast-binary-layout.workspace = true
+typedef-schema.workspace = true
 
 [dev-dependencies]
 duplex-test-support.workspace = true

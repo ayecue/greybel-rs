@@ -1,5 +1,8 @@
+use typecast_binary::BinaryWriter;
+use typecast_core::Encode;
+
 use super::{Control, Rejection};
-use crate::binary::{BinaryEncode, BinaryWriter};
+use crate::codec::Payload;
 use crate::definition::{FrameKind, Requirement, Violation};
 use crate::error::Error;
 use crate::protocol::MessageSegment;
@@ -48,7 +51,7 @@ impl<'w> FrameEncoder<'w> {
         self.limit = limit;
     }
 
-    fn within(limit: usize, writer: &BinaryWriter, start: usize) -> Result<(), Error> {
+    fn verify_within(limit: usize, writer: &BinaryWriter, start: usize) -> Result<(), Error> {
         if writer.len() - start > limit {
             return Err(Error::Invalid(Violation {
                 path: Vec::new(),
@@ -63,18 +66,18 @@ impl<'w> FrameEncoder<'w> {
         self.last
     }
 
-    pub(crate) fn raw(&mut self, kind: u8, payload: &[u8]) -> Result<(), Error> {
+    pub(crate) fn write_raw(&mut self, kind: u8, payload: &[u8]) -> Result<(), Error> {
         let start = self.writer.len();
 
-        self.writer.byte(kind);
-        self.writer.length(payload.len())?;
-        self.writer.raw(payload);
+        self.writer.write_byte(kind);
+        self.writer.write_length(payload.len())?;
+        self.writer.write_raw(payload);
         self.last = Some(start);
 
         Ok(())
     }
 
-    pub(crate) fn message(
+    pub(crate) fn write_message(
         &mut self,
         type_id: u32,
         id: Option<u32>,
@@ -82,30 +85,30 @@ impl<'w> FrameEncoder<'w> {
     ) -> Result<(), Error> {
         let limit = self.limit;
 
-        self.frame(FrameKind::Message, |writer| {
+        self.write_frame(FrameKind::Message, |writer| {
             let key = MessageKey {
                 type_id,
                 has_id: id.is_some(),
             };
 
-            writer.u32(key.to_u32());
+            writer.write_u32(key.to_u32());
             if let Some(id) = id {
-                writer.u32(id);
+                writer.write_u32(id);
             }
 
             let start = writer.len();
 
             write(writer)?;
 
-            Self::within(limit, writer, start)
+            Self::verify_within(limit, writer, start)
         })
     }
 
-    pub(crate) fn segment<V: BinaryEncode + ?Sized>(
+    pub(crate) fn write_segment(
         &mut self,
         segment: MessageSegment,
         id: u32,
-        value: &V,
+        value: &dyn Payload,
     ) -> Result<(), Error> {
         assert!(
             segment != MessageSegment::Message,
@@ -115,54 +118,59 @@ impl<'w> FrameEncoder<'w> {
         let kind = segment.frame_kind();
         let limit = self.limit;
 
-        self.frame(kind, |writer| {
-            writer.u32(id);
+        self.write_frame(kind, |writer| {
+            writer.write_u32(id);
             if segment == MessageSegment::Failure {
-                writer.u32(DECLARED_FAILURE);
+                writer.write_u32(DECLARED_FAILURE);
             }
 
             let start = writer.len();
 
-            value.write(writer)?;
+            value.encode_into(writer)?;
 
-            Self::within(limit, writer, start)
+            Self::verify_within(limit, writer, start)
         })
     }
 
-    pub(crate) fn credit(&mut self, kind: FrameKind, id: u32, count: u32) -> Result<(), Error> {
-        self.frame(kind, |writer| {
-            writer.u32(id);
-            writer.u32(count);
+    pub(crate) fn write_credit(
+        &mut self,
+        kind: FrameKind,
+        id: u32,
+        count: u32,
+    ) -> Result<(), Error> {
+        self.write_frame(kind, |writer| {
+            writer.write_u32(id);
+            writer.write_u32(count);
 
             Ok(())
         })
     }
 
-    pub(crate) fn rejection(&mut self, id: u32, rejection: &Rejection) -> Result<(), Error> {
-        self.frame(FrameKind::Failure, |writer| {
-            writer.u32(id);
-            writer.u32(u32::from(rejection.code()));
+    pub(crate) fn write_rejection(&mut self, id: u32, rejection: &Rejection) -> Result<(), Error> {
+        self.write_frame(FrameKind::Failure, |writer| {
+            writer.write_u32(id);
+            writer.write_u32(u32::from(rejection.code()));
 
             match rejection {
-                Rejection::Invalid(violation) => violation.write(writer),
+                Rejection::Invalid(violation) => Ok(violation.encode(writer)?),
                 Rejection::Code(_) => Ok(()),
             }
         })
     }
 
-    pub(crate) fn cancel(&mut self, id: u32) -> Result<(), Error> {
-        self.frame(FrameKind::Cancel, |writer| {
-            writer.u32(id);
+    pub(crate) fn write_cancel(&mut self, id: u32) -> Result<(), Error> {
+        self.write_frame(FrameKind::Cancel, |writer| {
+            writer.write_u32(id);
 
             Ok(())
         })
     }
 
-    pub(crate) fn control(&mut self, control: &Control) -> Result<(), Error> {
-        self.frame(control.kind(), |writer| control.write(writer))
+    pub(crate) fn write_control(&mut self, control: &Control) -> Result<(), Error> {
+        self.write_frame(control.kind(), |writer| control.write(writer))
     }
 
-    fn frame(
+    fn write_frame(
         &mut self,
         kind: FrameKind,
         write: impl FnOnce(&mut BinaryWriter) -> Result<(), Error>,
@@ -170,10 +178,11 @@ impl<'w> FrameEncoder<'w> {
         let start = self.writer.len();
 
         self.writer.set_minor(self.minor);
-        self.writer.byte(kind.byte());
+        self.writer.write_byte(kind.byte());
 
         let length = self.writer.reserve_length();
-        let outcome = write(self.writer).and_then(|()| self.writer.finish_reserved_length(length));
+        let outcome =
+            write(self.writer).and_then(|()| Ok(self.writer.finish_reserved_length(length)?));
 
         if outcome.is_err() {
             self.writer.truncate(start);

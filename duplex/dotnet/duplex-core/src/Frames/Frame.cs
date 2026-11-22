@@ -1,6 +1,9 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using Typecast.Binary.Errors;
+using Typecast.Binary.Read;
+using Typecast.Binary.Write;
 
 namespace Duplex;
 
@@ -45,7 +48,7 @@ internal sealed class Frame
 
     public uint? Id { get; set; }
 
-    public DuplexReader? Body { get; set; }
+    public BinaryReader? Body { get; set; }
 
     public ErrorCode? Code { get; set; }
 
@@ -96,18 +99,18 @@ internal static class FrameLayout
 
 internal sealed class FrameReader
 {
-    private readonly DuplexReader reader;
+    private readonly BinaryReader reader;
     private readonly int end;
 
     public FrameReader(byte[] batch, int start, int end)
     {
-        reader = new DuplexReader(batch, start, end);
+        reader = new BinaryReader(batch, start, end);
         this.end = end;
     }
 
-    public ushort CoreMinor { get; set; } = DuplexWriter.Newest;
+    public ushort CoreMinor { get; set; } = BinaryWriter.Newest;
 
-    public ushort ProtocolMinor { get; set; } = DuplexWriter.Newest;
+    public ushort ProtocolMinor { get; set; } = BinaryWriter.Newest;
 
     public int LastFrameStart { get; private set; }
 
@@ -129,7 +132,7 @@ internal sealed class FrameReader
                 + reader.Offset;
             if (frameEnd > end)
             {
-                throw new MalformedException("a frame past the end of its slice");
+                throw new DecodeException("a frame past the end of its slice");
             }
             LastFrameStart = start;
             LastFrameLength = frameEnd - start;
@@ -178,7 +181,7 @@ internal sealed class FrameReader
                 }
                 if (!Enum.IsDefined(typeof(ErrorCode), code))
                 {
-                    throw new MalformedException($"no error code {code}");
+                    throw new DecodeException($"no error code {code}");
                 }
                 var error = (ErrorCode)code;
                 var violation = error == ErrorCode.Invalid ? Violation.Read(reader) : null;
@@ -227,7 +230,7 @@ internal sealed class FrameReader
                 var ack = Ack.Read(reader);
                 if (ack.Connection == 0)
                 {
-                    throw new MalformedException("an ack of connection 0");
+                    throw new DecodeException("an ack of connection 0");
                 }
                 return new Frame(kind)
                 {
@@ -272,12 +275,12 @@ internal sealed class FrameReader
         }
     }
 
-    private DuplexReader ReadBody(int frameEnd) =>
-        new DuplexReader(reader.Buffer, reader.Offset, frameEnd) { Minor = reader.Minor };
+    private BinaryReader ReadBody(int frameEnd) =>
+        new BinaryReader(reader.Buffer, reader.Offset, frameEnd) { Minor = reader.Minor };
 
     public static FrameHead? ReadHead(byte[] bytes)
     {
-        var reader = new DuplexReader(bytes);
+        var reader = new BinaryReader(bytes);
         try
         {
             var head = reader.ReadByte();
@@ -292,13 +295,13 @@ internal sealed class FrameReader
             var frameKind = (FrameKind)kind;
             return new FrameHead(frameKind, length, ReadId(frameKind, reader));
         }
-        catch (MalformedException)
+        catch (DecodeException)
         {
             return null;
         }
     }
 
-    private static uint? ReadId(FrameKind kind, DuplexReader reader)
+    private static uint? ReadId(FrameKind kind, BinaryReader reader)
     {
         try
         {
@@ -311,7 +314,7 @@ internal sealed class FrameReader
             var key = reader.ReadU32();
             return key % 2 == 1 ? reader.ReadU32() : null;
         }
-        catch (MalformedException)
+        catch (DecodeException)
         {
             return null;
         }

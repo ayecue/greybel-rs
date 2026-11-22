@@ -358,7 +358,7 @@ describe('cancelling', () => {
     const controller = new AbortController();
     const sum = user.send(new client.Add({ a: 1n, b: 2n }), { signal: controller.signal });
 
-    await delayer.arrived();
+    await delayer.awaitArrival();
 
     const [delayed] = delayer.delayed;
     const aborted = new Promise((resolve) => delayed!.signal.addEventListener('abort', resolve));

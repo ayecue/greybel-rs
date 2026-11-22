@@ -1,5 +1,5 @@
-use duplex_core::Bytes;
 use greyhack_message_hook_client::Payload;
+use typedef_core::Bytes;
 
 #[test]
 fn should_round_trip_text() {

@@ -1,6 +1,6 @@
 [package]
 name = "greybel-project"
-description = "A GreyScript project's greybel.json: its settings with their defaults, where it is found, its JSON Schema, and the builds and runs it describes"
+description = "A GreyScript project's greybel.json: its settings with their defaults, generated from schemas/greybel, where it is found, and the builds and runs it describes"
 version = "0.1.1"
 edition.workspace = true
 license.workspace = true
@@ -18,10 +18,22 @@ greybel-core.workspace = true
 greybel-documents.workspace = true
 greybel-runtime = { workspace = true, optional = true, features = ["protocol"] }
 greybel-type-analyzer.workspace = true
-schemars.workspace = true
-serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
+typecast-core.workspace = true
+typecast-json.workspace = true
+typecast-macros.workspace = true
+typedef-core.workspace = true
+
+[dev-dependencies]
+greybel-test-support.workspace = true
+oxc_allocator.workspace = true
+typecast-ts.workspace = true
+typedef-schema.workspace = true
+typedef-ts.workspace = true
+typecast-core.workspace = true
+typecast-json.workspace = true
+typedef-core.workspace = true
 
 [features]
 # Builds and imports as greybel-builder's protocol describes them.

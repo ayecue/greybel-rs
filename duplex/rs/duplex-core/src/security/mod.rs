@@ -3,8 +3,8 @@ mod noise;
 
 use handshake::{Handshake, HandshakeOutcome, HandshakeRefusal, SIGNATURE_LEN, Step};
 use noise::KEY_LEN;
+use typecast_binary::BinaryReader;
 
-use crate::binary::BinaryReader;
 use crate::frame::CORE_MAJOR;
 use crate::protocol::SecurityLevel;
 
@@ -115,7 +115,7 @@ impl Security {
 
     /// Derives the Ed25519 public key from `secret`.
     #[must_use]
-    pub fn public_key(secret: [u8; KEY_LEN]) -> [u8; KEY_LEN] {
+    pub fn derive_public_key(secret: [u8; KEY_LEN]) -> [u8; KEY_LEN] {
         ed25519_dalek::SigningKey::from_bytes(&secret)
             .verifying_key()
             .to_bytes()
@@ -168,7 +168,7 @@ impl Secure {
         let State::Ready(outcome) = &mut self.state else {
             return None;
         };
-        let header = Self::header_len(batch)?;
+        let header = Self::measure_header(batch)?;
         let (header, body) = batch.split_at(header);
         let mut envelope = header.to_vec();
 
@@ -184,7 +184,7 @@ impl Secure {
     }
 
     pub(crate) fn receive(&mut self, envelope: &[u8]) -> ReceiveOutcome {
-        let Some(header) = Self::header_len(envelope) else {
+        let Some(header) = Self::measure_header(envelope) else {
             return ReceiveOutcome::Nothing;
         };
 
@@ -250,10 +250,10 @@ impl Secure {
         [&[CORE_MAJOR, NO_SLICES], message].concat()
     }
 
-    fn header_len(batch: &[u8]) -> Option<usize> {
+    fn measure_header(batch: &[u8]) -> Option<usize> {
         let mut reader = BinaryReader::new(batch.get(1..)?);
 
-        reader.u32().ok()?;
+        reader.read_u32().ok()?;
 
         Some(1 + reader.position())
     }

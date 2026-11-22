@@ -85,7 +85,7 @@ impl Handshake {
         security: &Security,
         message: &[u8],
     ) -> Result<Step, HandshakeRefusal> {
-        let (remote_ephemeral, payload) = Self::key(message)?;
+        let (remote_ephemeral, payload) = Self::derive_key(message)?;
 
         self.state.mix_hash(&remote_ephemeral);
         self.state
@@ -117,7 +117,7 @@ impl Handshake {
         security: &Security,
         message: &[u8],
     ) -> Result<Step, HandshakeRefusal> {
-        let (remote_ephemeral, remainder) = Self::key(message)?;
+        let (remote_ephemeral, remainder) = Self::derive_key(message)?;
 
         self.state.mix_hash(&remote_ephemeral);
         self.state.mix_key(&self.ephemeral.agree(&remote_ephemeral));
@@ -212,7 +212,7 @@ impl Handshake {
             let signature =
                 Signature::from_slice(signature).map_err(|_| HandshakeRefusal::Invalid)?;
 
-            key.verify(&Self::signature_input(&signed_hash), &signature)
+            key.verify(&Self::create_signature_input(&signed_hash), &signature)
                 .map_err(|_| HandshakeRefusal::UnknownIdentity)?;
 
             Some(key)
@@ -243,17 +243,17 @@ impl Handshake {
         let mut identity_payload = vec![flags | IDENTITY_FLAG];
 
         identity_payload.extend(identity.public());
-        identity_payload.extend(identity.sign(&Self::signature_input(&hash)));
+        identity_payload.extend(identity.sign(&Self::create_signature_input(&hash)));
         debug_assert_eq!(identity_payload.len(), 1 + KEY_LEN + SIGNATURE_LEN);
 
         identity_payload
     }
 
-    fn signature_input(hash: &Hash) -> Vec<u8> {
+    fn create_signature_input(hash: &Hash) -> Vec<u8> {
         [IDENTITY_CONTEXT, hash.as_slice()].concat()
     }
 
-    fn key(message: &[u8]) -> Result<([u8; KEY_LEN], &[u8]), HandshakeRefusal> {
+    fn derive_key(message: &[u8]) -> Result<([u8; KEY_LEN], &[u8]), HandshakeRefusal> {
         let (key, remainder) = message
             .split_at_checked(KEY_LEN)
             .ok_or(HandshakeRefusal::Invalid)?;

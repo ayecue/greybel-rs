@@ -15,6 +15,7 @@ rust-version = "1.93"
 repository = "https://github.com/ayecue/greybel-rs"
 
 [workspace.dependencies]
+typedef-schema = { path = "../../typedef/rs/typedef-schema" }
 greybel-builder = { path = "../../greybel/rs/greybel-builder", default-features = false }
 greybel-core = { path = "../../greybel/rs/greybel-core" }
 greybel-documents = { path = "../../greybel/rs/greybel-documents" }

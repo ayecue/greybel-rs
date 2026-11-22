@@ -18,7 +18,7 @@ pub const SECURE_FIXTURES: [&str; 5] = [
 pub fn identified(role: SecurityRole, identity: [u8; 32], trusted: [u8; 32]) -> Security {
     Security::new(role)
         .with_identity(identity)
-        .with_pinned_keys(vec![Security::public_key(trusted)])
+        .with_pinned_keys(vec![Security::derive_public_key(trusted)])
 }
 
 #[allow(clippy::unnecessary_wraps)]
@@ -29,7 +29,7 @@ pub fn zeros(bytes: &mut [u8]) -> Result<(), EntropyUnavailable> {
 }
 
 pub fn authenticated() -> (Transport<Memory>, Transport<Memory>, MemoryQueue) {
-    Memory::transports_with_security(
+    Memory::create_secure_transports(
         identified(SecurityRole::Initiator, CLIENT_IDENTITY, PROVIDER_IDENTITY),
         identified(SecurityRole::Responder, PROVIDER_IDENTITY, CLIENT_IDENTITY),
     )

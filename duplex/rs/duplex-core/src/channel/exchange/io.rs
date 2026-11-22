@@ -1,8 +1,8 @@
 use std::rc::Weak;
 use std::task::{Context, Poll};
 
-use crate::binary::ValidatedEncode;
 use crate::channel::message::Event;
+use crate::codec::Payload;
 use crate::definition::ErrorCode;
 use crate::error::Error;
 use crate::frame::Rejection;
@@ -14,7 +14,7 @@ pub(crate) trait ItemSource {
     /// Writes the next item using `write`, or returns `None` when exhausted.
     fn write_next(
         &mut self,
-        write: &mut dyn FnMut(&dyn ValidatedEncode) -> Result<(), Error>,
+        write: &mut dyn FnMut(&dyn Payload) -> Result<(), Error>,
     ) -> Option<Result<(), Error>>;
 }
 
@@ -32,7 +32,7 @@ pub(crate) trait ChannelIo {
     fn poll_stream_item(
         &self,
         id: EntryId,
-        value: &dyn ValidatedEncode,
+        value: &dyn Payload,
         context: &mut Context<'_>,
     ) -> Poll<Result<(), Error>>;
 
@@ -40,7 +40,7 @@ pub(crate) trait ChannelIo {
     fn poll_response_item(
         &self,
         id: EntryId,
-        value: &dyn ValidatedEncode,
+        value: &dyn Payload,
         context: &mut Context<'_>,
     ) -> Poll<Result<(), Error>>;
 
@@ -51,7 +51,7 @@ pub(crate) trait ChannelIo {
         &self,
         id: EntryId,
         segment: MessageSegment,
-        value: &dyn ValidatedEncode,
+        value: &dyn Payload,
     ) -> Result<(), Error>;
 
     fn write_items(&self, id: EntryId, items: &mut dyn ItemSource) -> Result<(), Error>;
@@ -59,11 +59,11 @@ pub(crate) trait ChannelIo {
         &self,
         id: EntryId,
         segment: MessageSegment,
-        value: &dyn ValidatedEncode,
+        value: &dyn Payload,
     ) -> Result<(), Error>;
 
     /// Writes the final response segment and releases the responder message reference.
-    fn settle(&self, id: EntryId, segment: MessageSegment, value: &dyn ValidatedEncode);
+    fn settle(&self, id: EntryId, segment: MessageSegment, value: &dyn Payload);
     /// Rejects the message and releases the responder message reference.
     fn reject(&self, id: EntryId, rejection: Rejection);
     fn is_finished(&self, id: EntryId) -> bool;

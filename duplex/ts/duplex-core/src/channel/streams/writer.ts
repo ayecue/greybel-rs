@@ -18,19 +18,19 @@ export class StreamWriter<E, I> {
   }
 
   send(item: I): Promise<void> {
-    if (this.#ended) return Promise.reject(ChannelError.channelEnd(ErrorCode.ClosedChannel));
+    if (this.#ended) return Promise.reject(ChannelError.createChannelEnd(ErrorCode.ClosedChannel));
 
     return this.#outbox.send(item);
   }
 
   sendAll(items: Iterable<I>): Promise<void> {
-    if (this.#ended) return Promise.reject(ChannelError.channelEnd(ErrorCode.ClosedChannel));
+    if (this.#ended) return Promise.reject(ChannelError.createChannelEnd(ErrorCode.ClosedChannel));
 
     return this.#outbox.sendAll(items);
   }
 
   async end(value: E): Promise<void> {
-    if (this.#ended) throw ChannelError.channelEnd(ErrorCode.ClosedChannel);
+    if (this.#ended) throw ChannelError.createChannelEnd(ErrorCode.ClosedChannel);
     this.#ended = true;
     await this.#outbox.end();
 

@@ -3,17 +3,21 @@ import { join } from 'node:path';
 
 import { inject } from 'vitest';
 
-import { BinaryReader, BinaryWriter, ChannelError } from '../../src/index.js';
+import { BinaryReader, BinaryWriter } from 'typecast-binary';
+
+import { ChannelError } from '../../src/index.js';
 import * as client from '../calculator.client.generated.js';
 import { DivisionFailure, Phase, Quotient, Step } from '../calculator.generated.js';
 import * as provider from '../calculator.provider.generated.js';
 import {
   CharacterLayout,
   DefaultLayout,
+  EntryLayout,
   Example,
   Flags,
   Keyword,
   KeywordLayout,
+  LabelLayout,
   NumberLayout,
   PrintLayout,
   Raw,
@@ -44,7 +48,7 @@ export function read<T>(layout: Layout<T>, bytes: string): T {
   const reader = new BinaryReader(unhex(bytes));
   const value = layout.read(reader);
 
-  reader.finish();
+  reader.verifyEnd();
 
   return value;
 }
@@ -124,7 +128,19 @@ export const layouts: [string, { write(writer: BinaryWriter): void }, Layout<unk
     }),
     Raw
   ],
-  ['signals', new SignalLayout({ first: Signal.Kill, all: [Signal.Hang, Signal.Kill] }), SignalLayout]
+  ['signals', new SignalLayout({ first: Signal.Kill, all: [Signal.Hang, Signal.Kill] }), SignalLayout],
+  [
+    'entries',
+    new EntryLayout({
+      names: new Map([
+        [Signal.Hang, 'hang'],
+        [Signal.Kill, 'kill']
+      ]),
+      counts: { ab: 3 }
+    }),
+    EntryLayout
+  ],
+  ['label', new LabelLayout({ text: 'test', count: 300, flag: true, label: 'a' }), LabelLayout]
 ];
 
 export const bodies: Record<string, () => string> = {

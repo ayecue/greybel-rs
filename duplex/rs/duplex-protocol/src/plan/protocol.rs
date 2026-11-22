@@ -1,10 +1,10 @@
-use super::{Encoding, FieldsPlan, Source};
+use typecast_binary_layout::{BinaryLayout, FieldsPlan};
+use typedef_schema::{Length, MinorVersionTable, TypeShape, Version};
+
 use crate::model::{
-    Definition, Length, Message, Peer, Protocol, Response, ResponseBody, Role, Status, Stream,
-    Version,
+    Definition, Message, Peer, Protocol, Response, ResponseBody, Role, Status, Stream,
 };
 use crate::names::MessageSegment;
-use crate::versions::MinorVersionTable;
 
 /// Resolved protocol generation plan.
 #[derive(Debug, Clone, PartialEq)]
@@ -18,9 +18,9 @@ pub struct ProtocolPlan<'d> {
     pub versions: Vec<VersionPlan<'d>>,
     /// Message plans grouped by sender role: client first, then provider.
     pub messages: Vec<MessagePlan<'d>>,
-    pub open: Option<Encoding<'d>>,
-    pub ack: Option<Encoding<'d>>,
-    pub refusal: Option<Encoding<'d>>,
+    pub open: Option<TypeShape<'d>>,
+    pub ack: Option<TypeShape<'d>>,
+    pub refusal: Option<TypeShape<'d>>,
 }
 
 /// Generation metadata for one protocol minor.
@@ -54,22 +54,22 @@ pub struct MessagePlan<'d> {
 #[derive(Debug, Clone, PartialEq)]
 pub struct ResponsePlan<'d> {
     pub body: ResponseBodyPlan<'d>,
-    pub failure: Option<Encoding<'d>>,
+    pub failure: Option<TypeShape<'d>>,
 }
 
 /// Resolved successful response body layout.
 #[derive(Debug, Clone, PartialEq)]
 pub enum ResponseBodyPlan<'d> {
-    Value(Encoding<'d>),
+    Value(TypeShape<'d>),
     Stream(StreamPlan<'d>),
 }
 
 /// Resolved stream layout.
 #[derive(Debug, Clone, PartialEq)]
 pub struct StreamPlan<'d> {
-    pub start: Option<Encoding<'d>>,
-    pub end: Option<Encoding<'d>>,
-    pub item: Encoding<'d>,
+    pub start: Option<TypeShape<'d>>,
+    pub end: Option<TypeShape<'d>>,
+    pub item: TypeShape<'d>,
     pub items: Length,
     /// Maximum encoded item size visible to the receiver. The frame limit caps client streams; provider streams use
     /// the item type bound.
@@ -78,15 +78,15 @@ pub struct StreamPlan<'d> {
 
 impl<'d> StreamPlan<'d> {
     fn of(definition: &'d Definition, stream: &'d Stream, sender: Role, limit: u32) -> Self {
-        let encoding = |ty: &'d Option<_>| ty.as_ref().map(|ty| Encoding::of(definition, ty));
+        let shape = |ty: &'d Option<_>| ty.as_ref().map(|ty| definition.schema.resolve_shape(ty));
         let item_size = definition
-            .max_size(&stream.item)
+            .compute_max_size(&stream.item)
             .map(|size| u32::try_from(size).unwrap_or(u32::MAX));
 
         Self {
-            start: encoding(&stream.start),
-            end: encoding(&stream.end),
-            item: Encoding::of(definition, &stream.item),
+            start: shape(&stream.start),
+            end: shape(&stream.end),
+            item: definition.schema.resolve_shape(&stream.item),
             items: stream.items,
             item_size: match sender {
                 Role::Client => Some(item_size.map_or(limit, |size| size.min(limit))),
@@ -100,7 +100,9 @@ impl<'d> ResponsePlan<'d> {
     fn of(definition: &'d Definition, response: &'d Response, sender: Role, limit: u32) -> Self {
         Self {
             body: match &response.body {
-                ResponseBody::Value(ty) => ResponseBodyPlan::Value(Encoding::of(definition, ty)),
+                ResponseBody::Value(ty) => {
+                    ResponseBodyPlan::Value(definition.schema.resolve_shape(ty))
+                }
                 ResponseBody::Stream(stream) => {
                     ResponseBodyPlan::Stream(StreamPlan::of(definition, stream, sender, limit))
                 }
@@ -108,34 +110,34 @@ impl<'d> ResponsePlan<'d> {
             failure: response
                 .failure
                 .as_ref()
-                .map(|failure| Encoding::of(definition, failure)),
+                .map(|failure| definition.schema.resolve_shape(failure)),
         }
     }
 }
 
 impl<'d> ProtocolPlan<'d> {
-    pub(crate) fn of(major: MinorVersionTable<'d>, protocol: &'d Protocol) -> Self {
+    pub(crate) fn of(
+        major: MinorVersionTable<'d, Definition>,
+        layout: &BinaryLayout<'d>,
+        protocol: &'d Protocol,
+    ) -> Self {
         let latest = major.latest();
         let definition: &'d Definition = &latest.definition;
-        let source = Source {
-            definition,
-            additions: &latest.additions,
-        };
         let messages = protocol
             .messages()
             .iter()
             .map(|message| {
-                let sender = protocol.peer(message.sender());
-                let receiver = protocol.peer(message.receiver);
+                let sender = protocol.find_peer(message.sender());
+                let receiver = protocol.find_peer(message.receiver);
                 let limit = protocol.limit_of(message);
 
                 MessagePlan {
                     message,
                     id: message.id,
-                    since: latest.additions.message(message),
+                    since: latest.additions.resolve_message_minor(message),
                     sender,
                     receiver,
-                    body: FieldsPlan::of(source, &message.fields),
+                    body: layout.plan_fields(&message.fields.iter().collect::<Vec<_>>()),
                     limit,
                     stream: message
                         .stream
@@ -150,10 +152,10 @@ impl<'d> ProtocolPlan<'d> {
         let Some(core) = definition.core() else {
             unreachable!("the constraints give every protocol a core");
         };
-        let encoding = |payload: &'d Option<_>| {
+        let shape = |payload: &'d Option<_>| {
             payload
                 .as_ref()
-                .map(|payload| Encoding::of(definition, payload))
+                .map(|payload| definition.schema.resolve_shape(payload))
         };
 
         Self {
@@ -171,18 +173,18 @@ impl<'d> ProtocolPlan<'d> {
                 })
                 .collect(),
             messages,
-            open: encoding(&protocol.handshake.open),
-            ack: encoding(&protocol.handshake.ack),
-            refusal: encoding(&protocol.handshake.refusal),
+            open: shape(&protocol.handshake.open),
+            ack: shape(&protocol.handshake.ack),
+            refusal: shape(&protocol.handshake.refusal),
         }
     }
 
     #[must_use]
-    pub fn role(&self, role: Role) -> RolePlan<'_, 'd> {
+    pub fn select_role(&self, role: Role) -> RolePlan<'_, 'd> {
         RolePlan { plan: self, role }
     }
 
-    pub fn inbound_messages(&self, role: Role) -> impl Iterator<Item = &MessagePlan<'d>> {
+    pub fn collect_inbound_messages(&self, role: Role) -> impl Iterator<Item = &MessagePlan<'d>> {
         self.messages
             .iter()
             .filter(move |message| message.message.receiver == role)
@@ -196,7 +198,7 @@ impl<'d> MessagePlan<'d> {
     }
 
     #[must_use]
-    pub fn response_value(&self) -> Option<&Encoding<'d>> {
+    pub fn response_value(&self) -> Option<&TypeShape<'d>> {
         match &self.response.as_ref()?.body {
             ResponseBodyPlan::Value(value) => Some(value),
             ResponseBodyPlan::Stream(_) => None,
@@ -212,7 +214,7 @@ impl<'d> MessagePlan<'d> {
     }
 
     #[must_use]
-    pub fn failure(&self) -> Option<&Encoding<'d>> {
+    pub fn failure(&self) -> Option<&TypeShape<'d>> {
         self.response.as_ref()?.failure.as_ref()
     }
 
@@ -230,7 +232,7 @@ impl<'d> MessagePlan<'d> {
     }
 
     #[must_use]
-    pub fn segment(&self, segment: MessageSegment) -> Option<&Encoding<'d>> {
+    pub fn find_segment(&self, segment: MessageSegment) -> Option<&TypeShape<'d>> {
         match segment {
             MessageSegment::Message => None,
             MessageSegment::MessageItem => self.stream.as_ref().map(|stream| &stream.item),
@@ -263,15 +265,17 @@ impl<'p, 'd> RolePlan<'p, 'd> {
 
     #[must_use]
     pub fn local(&self) -> &'d Peer {
-        self.plan.protocol.peer(self.role)
+        self.plan.protocol.find_peer(self.role)
     }
 
     #[must_use]
     pub fn remote(&self) -> &'d Peer {
-        self.plan.protocol.peer(self.role.remote())
+        self.plan.protocol.find_peer(self.role.remote())
     }
 
-    pub fn inbound_messages(&self) -> impl Iterator<Item = &'p MessagePlan<'d>> + use<'p, 'd> {
-        self.plan.inbound_messages(self.role)
+    pub fn collect_inbound_messages(
+        &self,
+    ) -> impl Iterator<Item = &'p MessagePlan<'d>> + use<'p, 'd> {
+        self.plan.collect_inbound_messages(self.role)
     }
 }

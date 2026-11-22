@@ -19,7 +19,7 @@ export class MigrationPath {
 
       const newer = migration.newerType(current);
 
-      if (newer === undefined) throw ChannelError.unavailable();
+      if (newer === undefined) throw ChannelError.createUnavailable();
       current = newer;
     }
 
@@ -37,7 +37,7 @@ export class MigrationPath {
 
       const older = migration.olderType(current);
 
-      if (older === undefined) throw ChannelError.unavailable();
+      if (older === undefined) throw ChannelError.createUnavailable();
       current = older;
     }
 
@@ -50,7 +50,7 @@ export class MigrationPath {
     for (const migration of this.migrations) {
       const newer = migration.newerType(current);
 
-      if (newer === undefined) throw ChannelError.unavailable();
+      if (newer === undefined) throw ChannelError.createUnavailable();
       current = newer;
     }
 
@@ -63,7 +63,7 @@ export class MigrationPath {
     for (let index = this.migrations.length - 1; index >= 0; index--) {
       const older = this.migrations[index]!.olderType(current);
 
-      if (older === undefined) throw ChannelError.unavailable();
+      if (older === undefined) throw ChannelError.createUnavailable();
       current = older;
     }
 
@@ -78,7 +78,7 @@ export class MigrationTable {
     this.#migrations.set(migration.older.version.major, migration);
   }
 
-  path(major: number, native: number): MigrationPath | undefined {
+  findPath(major: number, native: number): MigrationPath | undefined {
     const steps: Migration[] = [];
 
     for (let from = major; from < native; from++) {
@@ -94,7 +94,7 @@ export class MigrationTable {
   getReachableMajors(native: number): number[] {
     const majors: number[] = [];
 
-    for (let major = 0; major < native; major++) if (this.path(major, native) !== undefined) majors.push(major);
+    for (let major = 0; major < native; major++) if (this.findPath(major, native) !== undefined) majors.push(major);
     majors.push(native);
 
     return majors;

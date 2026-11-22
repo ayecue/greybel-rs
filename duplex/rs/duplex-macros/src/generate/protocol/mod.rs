@@ -1,26 +1,26 @@
 mod channel;
 mod declaration;
 mod message;
+mod message_field_type_mapper;
 mod peer;
 mod router;
 
 use duplex_protocol::{Role, RolePlan};
 use proc_macro2::TokenStream as TokenStream2;
 use quote::quote;
-
-use super::rust_type::RustTypeMapper;
+use typecast_rs::BinaryTypeMapper;
 
 pub struct ProtocolBuilder<'a> {
     core: &'a TokenStream2,
     plan: RolePlan<'a, 'a>,
-    types: &'a RustTypeMapper<'a>,
+    types: &'a BinaryTypeMapper<'a>,
 }
 
 impl<'a> ProtocolBuilder<'a> {
     pub fn new(
         core: &'a TokenStream2,
         plan: RolePlan<'a, 'a>,
-        types: &'a RustTypeMapper<'a>,
+        types: &'a BinaryTypeMapper<'a>,
     ) -> Self {
         Self { core, plan, types }
     }

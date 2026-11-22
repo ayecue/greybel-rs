@@ -3,13 +3,13 @@ mod protocol;
 
 use std::fmt::{self, Display, Formatter};
 
-use duplex_protocol::{MigrationPlan, MinorVersionTable, Plan, Role, Status};
+use duplex_protocol::{Definition, MigrationPlan, Plan, Role, Status};
 use oxc_allocator::Allocator;
+use typecast_ts::{BinaryCodec, BinaryStatementBuilder};
+use typedef_schema::MinorVersionTable;
+use typedef_ts::{Ts, TsDeclarationBuilder};
 
-use crate::ast::Ts;
-use crate::codec::Codec;
-use crate::declaration::{MigrationClass, RoleDeclarationBuilder, TypeDeclarationBuilder};
-use crate::types::TsTypeMapper;
+use crate::declaration::{MigrationClass, RoleDeclarationBuilder};
 
 const CORE: &str = "duplex-core";
 const GENERATOR: &str = env!("CARGO_PKG_NAME");
@@ -24,18 +24,16 @@ enum Content {
 
 #[derive(Clone, Copy)]
 struct Migration<'a> {
-    older: MinorVersionTable<'a>,
+    older: MinorVersionTable<'a, Definition>,
     older_module: &'a str,
     newer_module: &'a str,
 }
 
 /// TypeScript module for one definition major version.
 pub struct Module<'a> {
-    major: MinorVersionTable<'a>,
+    major: MinorVersionTable<'a, Definition>,
     content: Content,
     core: &'a str,
-    core_types: Option<&'a str>,
-    core_message: Option<&'a str>,
     types: Option<&'a str>,
     protocol: Option<&'a str>,
     migration: Option<Migration<'a>>,
@@ -44,7 +42,7 @@ pub struct Module<'a> {
 impl<'a> Module<'a> {
     /// Returns a module declaring major-version types and binary codecs.
     #[must_use]
-    pub fn types(major: MinorVersionTable<'a>) -> Self {
+    pub fn generate_types(major: MinorVersionTable<'a, Definition>) -> Self {
         Self::new(major, Content::Types)
     }
 
@@ -54,7 +52,7 @@ impl<'a> Module<'a> {
     ///
     /// Panics if the major lacks a supported protocol.
     #[must_use]
-    pub fn protocol(major: MinorVersionTable<'a>) -> Self {
+    pub fn generate_protocol(major: MinorVersionTable<'a, Definition>) -> Self {
         Self::with_protocol_types(major, Content::Protocol)
     }
 
@@ -64,11 +62,11 @@ impl<'a> Module<'a> {
     ///
     /// Panics if the major lacks a supported protocol.
     #[must_use]
-    pub fn role(major: MinorVersionTable<'a>, role: Role) -> Self {
+    pub fn generate_role(major: MinorVersionTable<'a, Definition>, role: Role) -> Self {
         Self::with_protocol_types(major, Content::Role(role))
     }
 
-    fn with_protocol_types(major: MinorVersionTable<'a>, content: Content) -> Self {
+    fn with_protocol_types(major: MinorVersionTable<'a, Definition>, content: Content) -> Self {
         let latest = major.latest();
 
         assert!(
@@ -91,9 +89,9 @@ impl<'a> Module<'a> {
     ///
     /// Panics if the majors are nonconsecutive or cannot migrate.
     #[must_use]
-    pub fn migration(
-        older: MinorVersionTable<'a>,
-        newer: MinorVersionTable<'a>,
+    pub fn generate_migration(
+        older: MinorVersionTable<'a, Definition>,
+        newer: MinorVersionTable<'a, Definition>,
         older_module: &'a str,
         newer_module: &'a str,
     ) -> Self {
@@ -116,13 +114,11 @@ impl<'a> Module<'a> {
         }
     }
 
-    fn new(major: MinorVersionTable<'a>, content: Content) -> Self {
+    fn new(major: MinorVersionTable<'a, Definition>, content: Content) -> Self {
         Self {
             major,
             content,
             core: CORE,
-            core_types: None,
-            core_message: None,
             types: None,
             protocol: None,
             migration: None,
@@ -133,23 +129,6 @@ impl<'a> Module<'a> {
     #[must_use]
     pub fn with_core(mut self, core: &'a str) -> Self {
         self.core = core;
-
-        self
-    }
-
-    /// Sets a separate core-type import path for generated core modules whose index re-exports those types.
-    #[must_use]
-    pub fn with_core_types(mut self, core_types: &'a str) -> Self {
-        self.core_types = Some(core_types);
-
-        self
-    }
-
-    /// Sets a separate import path for `Message` and generated-class `BODY` keys. Generated core modules use this
-    /// instead of importing them from the main core module.
-    #[must_use]
-    pub fn with_core_message(mut self, core_message: &'a str) -> Self {
-        self.core_message = Some(core_message);
 
         self
     }
@@ -216,34 +195,24 @@ impl Display for Module<'_> {
         let plan = self.plan();
         let allocator = Allocator::default();
         let ts = Ts::new(&allocator);
-        let codec = Codec::new(&ts, &plan);
+        let codec = BinaryStatementBuilder::new(&ts, &plan.layout);
 
-        ts.header(&self.header());
+        ts.add_header(&self.header());
 
-        let mut body = self.imports(&ts, &plan);
+        let mut body = self.generate_imports(&ts, &plan);
 
         if self.declares_types() || self.declares_protocol() {
-            body.extend(codec.patterns());
+            body.extend(codec.requirements().patterns());
         }
 
         if self.declares_types() {
-            let types = TsTypeMapper::new(&ts);
+            let binary = BinaryCodec::new(&codec);
 
-            for constant in &plan.constants {
-                let value = types.value(&constant.value, &constant.ty);
-
-                body.push(ts.exported_const(
-                    ts.docs(&constant.constant.docs),
-                    &constant.constant.name,
-                    value,
-                ));
-            }
-
-            let declarations = TypeDeclarationBuilder::new(&ts, &codec);
-
-            for declaration in &plan.types {
-                body.extend(declarations.declaration(declaration));
-            }
+            body.extend(
+                TsDeclarationBuilder::new(codec.types(), plan.definition.schema())
+                    .with_codec(&binary)
+                    .generate_declarations(),
+            );
         }
 
         if let Some(migration) = self.migration {
@@ -256,11 +225,13 @@ impl Display for Module<'_> {
 
         if let Some(protocol) = plan.protocol.as_ref().filter(|_| self.migration.is_none()) {
             if self.declares_protocol() {
-                body.extend(Self::protocol_declarations(&ts, &codec, protocol));
+                body.extend(Self::generate_protocol_declarations(&ts, &codec, protocol));
             }
 
             if let Content::Role(role) = self.content {
-                body.extend(RoleDeclarationBuilder::new(&ts, protocol.role(role)).declarations());
+                body.extend(
+                    RoleDeclarationBuilder::new(&ts, protocol.select_role(role)).declarations(),
+                );
             }
         }
 

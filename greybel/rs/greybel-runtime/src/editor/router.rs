@@ -1,4 +1,4 @@
-use duplex_core::{Driver, NextMessage, NextNotification, Responder, ValidatedEncode};
+use duplex_core::{Driver, NextMessage, NextNotification, Responder};
 
 use super::EditorHost;
 use crate::protocol::{
@@ -13,9 +13,7 @@ use crate::runtime::{Command, Controller, Reply};
 pub(super) struct RunnerHandler<D: Driver>(pub(super) Controller<EditorHost<D>>);
 
 /// Creates a callback mapping `Ok` to a response and `Err` to a declared failure.
-fn reply<R: ValidatedEncode + 'static, F: ValidatedEncode + 'static>(
-    responder: Responder<R, F>,
-) -> Reply<Result<R, F>> {
+fn reply<R: 'static, F: 'static>(responder: Responder<R, F>) -> Reply<Result<R, F>> {
     Box::new(move |result| match result {
         Ok(response) => responder.respond(response),
         Err(failure) => responder.fail(failure),

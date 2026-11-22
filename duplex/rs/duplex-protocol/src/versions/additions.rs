@@ -1,63 +1,37 @@
-use crate::model::{Field, FieldId, Member, MemberId, Message, Role, Variant, VariantId};
+use typedef_schema::AdditionTable;
 
-/// Introducing minor version by declaration item, with 0 for initial major-version items.
+use crate::model::{Message, Role};
+
+/// The minor that introduced each field, variant, member and message of a protocol definition, with 0 for those of the
+/// major's first version.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct AdditionTable {
-    fields: Vec<u16>,
-    variants: Vec<u16>,
-    members: Vec<u16>,
+pub struct ProtocolAdditionTable {
+    types: AdditionTable,
     messages: [Vec<u16>; 2],
 }
 
-impl AdditionTable {
+impl ProtocolAdditionTable {
     #[must_use]
-    pub fn field(&self, field: &Field) -> u16 {
-        Self::get(&self.fields, field.id.index())
-    }
-
-    #[must_use]
-    pub fn variant(&self, variant: &Variant) -> u16 {
-        Self::get(&self.variants, variant.id.index())
+    pub fn types(&self) -> &AdditionTable {
+        &self.types
     }
 
     #[must_use]
-    pub fn member(&self, member: &Member) -> u16 {
-        Self::get(&self.members, member.id.index())
+    pub fn resolve_message_minor(&self, message: &Message) -> u16 {
+        self.messages[usize::from(message.receiver.id())]
+            .get(message.id as usize)
+            .copied()
+            .unwrap_or(0)
     }
 
-    #[must_use]
-    pub fn message(&self, message: &Message) -> u16 {
-        Self::get(
-            &self.messages[usize::from(message.receiver.id())],
-            message.id as usize,
-        )
-    }
-
-    pub(crate) fn set_field(&mut self, id: FieldId, minor: u16) {
-        Self::set(&mut self.fields, id.index(), minor);
-    }
-
-    pub(crate) fn set_variant(&mut self, id: VariantId, minor: u16) {
-        Self::set(&mut self.variants, id.index(), minor);
-    }
-
-    pub(crate) fn set_member(&mut self, id: MemberId, minor: u16) {
-        Self::set(&mut self.members, id.index(), minor);
+    pub(crate) fn set_types(&mut self, types: AdditionTable) {
+        self.types = types;
     }
 
     pub(crate) fn set_message(&mut self, receiver: Role, id: u32, minor: u16) {
-        Self::set(
-            &mut self.messages[usize::from(receiver.id())],
-            id as usize,
-            minor,
-        );
-    }
+        let minors = &mut self.messages[usize::from(receiver.id())];
+        let index = id as usize;
 
-    fn get(minors: &[u16], index: usize) -> u16 {
-        minors.get(index).copied().unwrap_or(0)
-    }
-
-    fn set(minors: &mut Vec<u16>, index: usize, minor: u16) {
         if minors.len() <= index {
             minors.resize(index + 1, 0);
         }

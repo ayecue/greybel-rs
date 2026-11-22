@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 
-import { fixture } from './workspace';
+import { fixture, waitFor } from './workspace';
 
 /** A folder of the fixture workspace without a greybel.json, removed after each test. */
 export const FOLDER = 'new-project';
@@ -34,4 +34,11 @@ export async function stubReplacePrompt(response: string | undefined, run: () =>
   }
 
   return prompts;
+}
+
+/** The diagnostics of `uri`, once there are any. */
+export async function waitForDiagnostics(uri: vscode.Uri): Promise<readonly vscode.Diagnostic[]> {
+  await waitFor(`diagnostics of ${uri.path}`, () => vscode.languages.getDiagnostics(uri).length > 0);
+
+  return vscode.languages.getDiagnostics(uri);
 }

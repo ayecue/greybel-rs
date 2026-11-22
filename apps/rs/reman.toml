@@ -1,8 +1,7 @@
 [workspace]
 language = "rust"
 
-# `cargo reman generate`: greybel-vs-assets' copies of greybel.schema.json and the snippets, written from the Rust
-# sources.
+# `cargo reman generate`: greybel-vs-assets' copy of the snippets, written from the Rust sources.
 [tasks.assets]
 suite = "generate"
 cwd = "greybel-vs-assets"

@@ -8,7 +8,7 @@ pub mod host;
 use std::borrow::Cow;
 use std::time::Duration;
 
-use duplex_core::{Bytes, FieldAccess, Message, Metadata, ValueRef};
+use duplex_core::Message;
 pub use greybel_test_support::game::message_hook::{Handler, MockMessageHook, Reply};
 use greyhack_message_hook_client::protocol::provider::{
     AddResourceToBuildRpc, AddScriptToBuildRpc, AddedResourceToBuildRpc, AddedScriptToBuildRpc,
@@ -22,6 +22,7 @@ use greyhack_message_hook_client::{
     Payload, ScriptType, StepMode,
 };
 use tokio::sync::mpsc::UnboundedReceiver;
+use typedef_core::{Bytes, FieldAccess, Metadata, ValueRef};
 
 pub const PID: i32 = 4242;
 
@@ -90,7 +91,11 @@ pub trait Incoming {
 pub trait Outgoing {
     fn message<M>(message: M) -> Self
     where
-        M: Message<Sender = MessageHook> + Metadata + FieldAccess + 'static;
+        M: Message<Sender = MessageHook>
+            + duplex_core::OutboundMessage<typecast_binary::Binary>
+            + Metadata
+            + FieldAccess
+            + 'static;
 }
 
 impl Incoming for MessageHookNotification {
@@ -103,7 +108,7 @@ impl Incoming for MessageHookNotification {
             return None;
         }
 
-        match self.field(name) {
+        match self.find_field(name) {
             Some(ValueRef::Text(text)) => Some(text.to_owned().into()),
             value => panic!("expected the text field {name}, got {value:?}"),
         }
@@ -113,7 +118,11 @@ impl Incoming for MessageHookNotification {
 impl Outgoing for Reply {
     fn message<M>(message: M) -> Self
     where
-        M: Message<Sender = MessageHook> + Metadata + FieldAccess + 'static,
+        M: Message<Sender = MessageHook>
+            + duplex_core::OutboundMessage<typecast_binary::Binary>
+            + Metadata
+            + FieldAccess
+            + 'static,
     {
         MockMessageHook::reply(message)
     }

@@ -23,7 +23,9 @@
   },
   "dependencies": {
     "duplex-core": "^0.1.0",
-    "greybel-daemon-client": "workspace:^"
+    "greybel-daemon-client": "workspace:^",
+    "typecast-binary": "^0.1.0",
+    "typedef-core": "^0.1.0"
   },
   "devDependencies": {
     "@types/node": "^24.19.2"

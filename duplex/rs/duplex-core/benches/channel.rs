@@ -8,13 +8,13 @@ use calculator::{
 use criterion::{Criterion, criterion_group, criterion_main};
 use duplex_core::{Bundle, SendOptions};
 use duplex_test_support::conformance::{Adder, calculator, count_to, sum_terms};
-use duplex_test_support::future::ready_output;
+use duplex_test_support::future::poll_ready_output;
 use duplex_test_support::{Memory, TaskQueue};
 
 const MESSAGES: i64 = 1000;
 
 fn responses(criterion: &mut Criterion) {
-    let (user, calculator, queue) = Memory::connected_pair::<User>();
+    let (user, calculator, queue) = Memory::create_connected_pair::<User>();
 
     queue.seal();
     Adder.attach(&calculator);
@@ -26,14 +26,14 @@ fn responses(criterion: &mut Criterion) {
 
             queue.deliver();
             for response in pending {
-                black_box(ready_output(response).expect("the provider responds"));
+                black_box(poll_ready_output(response).expect("the provider responds"));
             }
         });
     });
 }
 
 fn keyed_responses(criterion: &mut Criterion) {
-    let (user, calculator, queue) = Memory::connected_pair::<User>();
+    let (user, calculator, queue) = Memory::create_connected_pair::<User>();
 
     queue.seal();
     Adder.attach(&calculator);
@@ -54,14 +54,14 @@ fn keyed_responses(criterion: &mut Criterion) {
 
             queue.deliver();
             for response in pending {
-                black_box(ready_output(response).expect("the provider responds"));
+                black_box(poll_ready_output(response).expect("the provider responds"));
             }
         });
     });
 }
 
 fn notifications(criterion: &mut Criterion) {
-    let (user, calculator, queue) = Memory::connected_pair::<User>();
+    let (user, calculator, queue) = Memory::create_connected_pair::<User>();
 
     queue.seal();
     calculator.on::<Log>(|log, _next| {
@@ -84,7 +84,7 @@ fn notifications(criterion: &mut Criterion) {
 }
 
 fn nested_notifications(criterion: &mut Criterion) {
-    let (user, calculator, queue) = Memory::connected_pair::<User>();
+    let (user, calculator, queue) = Memory::create_connected_pair::<User>();
 
     queue.seal();
     user.on::<Progress>(|progress, _next| {
@@ -120,7 +120,7 @@ fn nested_notifications(criterion: &mut Criterion) {
 }
 
 fn streamed_response(criterion: &mut Criterion) {
-    let (user, calculator, queue) = Memory::connected_pair::<User>();
+    let (user, calculator, queue) = Memory::create_connected_pair::<User>();
 
     queue.seal();
 
@@ -154,7 +154,7 @@ fn streamed_response(criterion: &mut Criterion) {
 }
 
 fn message_stream(criterion: &mut Criterion) {
-    let (user, calculator, queue) = Memory::connected_pair::<User>();
+    let (user, calculator, queue) = Memory::create_connected_pair::<User>();
 
     queue.seal();
 
@@ -177,13 +177,13 @@ fn message_stream(criterion: &mut Criterion) {
                 terms.finish().await.expect("the stream ends");
             });
             tasks.run(&queue);
-            assert_eq!(ready_output(sum), Ok(500_500));
+            assert_eq!(poll_ready_output(sum), Ok(500_500));
         });
     });
 }
 
 fn validated_responses(criterion: &mut Criterion) {
-    let (user, calculator, queue) = Memory::connected_pair::<User>();
+    let (user, calculator, queue) = Memory::create_connected_pair::<User>();
 
     queue.seal();
     calculator.handle(|divide: Divide, response, _next| {
@@ -206,7 +206,7 @@ fn validated_responses(criterion: &mut Criterion) {
 
             queue.deliver();
             for response in pending {
-                black_box(ready_output(response).expect("the provider responds"));
+                black_box(poll_ready_output(response).expect("the provider responds"));
             }
         });
     });

@@ -3,18 +3,15 @@ mod segments;
 use duplex_protocol::{MessagePlan, MessageSegment, Protocol, ProtocolPlan, Symbol};
 use oxc_ast::ast::{ClassElement, Statement};
 use oxc_span::SPAN;
-
-use super::members::MemberBuilder;
-use super::tags::TagExpressionContainer;
-use crate::ast::{ModifierContainer, Parameter, Ts};
-use crate::codec::Codec;
+use typecast_ts::{BinaryMemberBuilder, BinaryStatementBuilder};
+use typedef_ts::{ModifierContainer, Parameter, Ts, TsFieldMemberBuilder, TsMetadata};
 
 const MESSAGE: &str = "Message";
 const OBJECT: &str = "object";
 
 pub(crate) struct MessageClass<'p, 't, 'a> {
     ts: &'t Ts<'a>,
-    codec: &'t Codec<'t, 'a>,
+    codec: &'t BinaryStatementBuilder<'t, 'a>,
     protocol: &'p ProtocolPlan<'p>,
     plan: &'p MessagePlan<'p>,
 }
@@ -22,7 +19,7 @@ pub(crate) struct MessageClass<'p, 't, 'a> {
 impl<'p, 't, 'a> MessageClass<'p, 't, 'a> {
     pub(crate) fn new(
         ts: &'t Ts<'a>,
-        codec: &'t Codec<'t, 'a>,
+        codec: &'t BinaryStatementBuilder<'t, 'a>,
         protocol: &'p ProtocolPlan<'p>,
         plan: &'p MessagePlan<'p>,
     ) -> Self {
@@ -37,7 +34,7 @@ impl<'p, 't, 'a> MessageClass<'p, 't, 'a> {
     fn sender(&self) -> String {
         format!(
             "{}.{}",
-            Symbol::Peers(self.protocol.protocol).pascal(),
+            Symbol::Peers(self.protocol.protocol).to_pascal(),
             self.plan.sender.name
         )
     }
@@ -59,11 +56,11 @@ impl<'p, 't, 'a> MessageClass<'p, 't, 'a> {
         .into_iter()
         .filter(|(_, set)| *set)
         .map(|(name, _)| {
-            ts.property(
+            ts.create_property(
                 SPAN,
                 name,
                 None,
-                Some(ts.boolean_literal(true)),
+                Some(ts.create_boolean_literal(true)),
                 ModifierContainer::STATIC_READONLY.with_override(true),
             )
         })
@@ -74,72 +71,79 @@ impl<'p, 't, 'a> MessageClass<'p, 't, 'a> {
         let ts = self.ts;
         let message = self.plan.message;
         let name = &message.name;
-        let members = MemberBuilder::new(self.codec, ts, &self.plan.body, name.clone());
+        let types = self.codec.types();
+        let schema = self.codec.layout().schema();
+        let members = TsFieldMemberBuilder::new(types, schema, &message.fields, name.clone());
+        let binary = BinaryMemberBuilder::new(self.codec, &self.plan.body, name.clone());
         let fields = if members.has_properties() {
-            ts.ty(&members.fields_type(), Vec::new())
+            ts.create_type(&members.format_fields_type(), Vec::new())
         } else {
-            ts.ty(OBJECT, Vec::new())
+            ts.create_type(OBJECT, Vec::new())
         };
         let sender = self.sender();
-        let mut arguments = vec![ts.ty(&sender, Vec::new()), fields];
+        let mut arguments = vec![ts.create_type(&sender, Vec::new()), fields];
 
-        arguments.extend(Self::exchange(ts, self.plan));
+        arguments.extend(Self::generate_exchange(ts, self.plan));
 
         let constructor = if members.has_properties() {
-            ts.constructor(
+            ts.create_constructor(
                 vec![Parameter::new(
                     "body",
-                    ts.ty(&members.fields_type(), Vec::new()),
+                    ts.create_type(&members.format_fields_type(), Vec::new()),
                 )],
-                vec![ts.expression(ts.call(ts.super_(), vec![ts.id("body")]))],
+                vec![ts.create_expression_statement(
+                    ts.create_call(ts.create_super(), vec![ts.create_id("body")]),
+                )],
             )
         } else {
-            ts.constructor(
+            ts.create_constructor(
                 Vec::new(),
-                vec![ts.expression(ts.call(ts.super_(), vec![ts.object(Vec::new())]))],
+                vec![ts.create_expression_statement(
+                    ts.create_call(ts.create_super(), vec![ts.create_object(Vec::new())]),
+                )],
             )
         };
         let mut elements = vec![
-            ts.property(
+            ts.create_property(
                 SPAN,
                 "id",
                 None,
-                Some(ts.number_literal(self.plan.id)),
+                Some(ts.create_number_literal(self.plan.id)),
                 ModifierContainer::STATIC_READONLY,
             ),
-            ts.property(
+            ts.create_property(
                 SPAN,
                 "since",
                 None,
-                Some(ts.number_literal(self.plan.since)),
+                Some(ts.create_number_literal(self.plan.since)),
                 ModifierContainer::STATIC_READONLY,
             ),
-            ts.property(
+            ts.create_property(
                 SPAN,
                 "sender",
                 None,
-                Some(ts.path(&sender)),
+                Some(ts.create_path(&sender)),
                 ModifierContainer::STATIC_READONLY,
             ),
             constructor,
         ];
 
         if let Some(timeout) = message.timeout {
-            elements.push(ts.property(
+            elements.push(ts.create_property(
                 SPAN,
                 "timeout",
                 None,
-                Some(ts.number_literal(timeout)),
+                Some(ts.create_number_literal(timeout)),
                 ModifierContainer::STATIC_READONLY,
             ));
         }
 
         if self.plan.limit != Protocol::DEFAULT_LIMIT {
-            elements.push(ts.property(
+            elements.push(ts.create_property(
                 SPAN,
                 "limit",
                 None,
-                Some(ts.number_literal(self.plan.limit)),
+                Some(ts.create_number_literal(self.plan.limit)),
                 ModifierContainer::STATIC_READONLY.with_override(true),
             ));
         }
@@ -153,16 +157,18 @@ impl<'p, 't, 'a> MessageClass<'p, 't, 'a> {
             let Some(stream) = stream.filter(|stream| !stream.items.is_any()) else {
                 continue;
             };
-            let max = stream
-                .items
-                .max
-                .map_or_else(|| ts.id("Infinity"), |max| ts.number_literal(max));
+            let max = stream.items.max.map_or_else(
+                || ts.create_id("Infinity"),
+                |max| ts.create_number_literal(max),
+            );
 
-            elements.push(ts.property(
+            elements.push(ts.create_property(
                 SPAN,
                 name,
                 None,
-                Some(ts.as_const(ts.array_literal(vec![ts.number_literal(stream.items.min), max]))),
+                Some(ts.create_as_const(
+                    ts.create_array_literal(vec![ts.create_number_literal(stream.items.min), max]),
+                )),
                 ModifierContainer::STATIC_READONLY.with_override(true),
             ));
         }
@@ -175,39 +181,44 @@ impl<'p, 't, 'a> MessageClass<'p, 't, 'a> {
                 continue;
             };
 
-            elements.push(ts.property(
+            elements.push(ts.create_property(
                 SPAN,
                 name,
                 None,
-                Some(ts.number_literal(size)),
+                Some(ts.create_number_literal(size)),
                 ModifierContainer::STATIC_READONLY.with_override(true),
             ));
         }
 
-        let tags = TagExpressionContainer::new(ts, self.codec.plan().definition);
+        let metadata = TsMetadata::new(types, schema);
 
-        elements.extend(tags.statics(&message.tags, tags.fields(&self.plan.body), true));
-        elements.extend(members.getters());
-        elements.push(members.write(true, Vec::new()));
-        elements.push(members.read());
+        elements.extend(metadata.generate_statics(
+            &message.docs,
+            &message.tags,
+            metadata.generate_field_tags(members.properties()),
+            true,
+        ));
+        elements.extend(members.generate_getters());
+        elements.push(binary.generate_write(false, Vec::new()));
+        elements.push(binary.generate_read());
         elements.extend(self.flags());
         for segment in MessageSegment::ALL {
-            if let Some(encoding) = self.plan.segment(segment) {
-                elements.extend(self.segment_methods(segment, encoding));
+            if let Some(shape) = self.plan.find_segment(segment) {
+                elements.extend(self.generate_segment_methods(segment, shape));
             }
         }
 
-        let mut statements = vec![ts.class(
-            ts.docs(&message.docs),
+        let mut statements = vec![ts.create_class(
+            ts.attach_docs(&message.docs),
             name,
             false,
-            Some((ts.id(MESSAGE), arguments)),
+            Some((ts.create_id(MESSAGE), arguments)),
             elements,
         )];
-        let interfaces = members.interfaces();
+        let interfaces = members.generate_interfaces();
 
         if !interfaces.is_empty() {
-            statements.push(ts.namespace(name, interfaces));
+            statements.push(ts.create_namespace(name, interfaces));
         }
 
         statements

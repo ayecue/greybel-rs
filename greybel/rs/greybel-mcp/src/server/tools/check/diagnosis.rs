@@ -29,7 +29,7 @@ impl Diagnosis {
         let mut options = Analyzer::document_options(Dialect::GreyScript);
 
         options.parser.strict_mode = project.manifest.strict_mode;
-        options.parser.syntax_features = project.manifest.syntax.features();
+        options.parser.syntax_features = project.manifest.syntax_settings().features();
 
         let mut workspace = Workspace::with_database(Database::default(), options);
 

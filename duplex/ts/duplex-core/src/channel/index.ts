@@ -1,6 +1,6 @@
 import { Emitter, type Callback, type Disposable } from 'emitter';
 
-import { BinaryWriter } from '../binary/writer.js';
+import { BinaryWriter } from 'typecast-binary';
 import { ID_BYTES } from '../const.js';
 import { ErrorCode } from '../definition.generated.js';
 import { Capabilities, type Driver } from '../driver/index.js';
@@ -39,6 +39,7 @@ import { ChannelSettings, type ChannelOptions } from './options.js';
 import type { Router } from './router.js';
 import { RouterChain } from './routes.js';
 import type { ResponseStream, StreamWriter } from './streams/index.js';
+import { HandshakeValue } from '../protocol/payload-codec.js';
 
 export type { SendOptions } from './message-exchange.js';
 
@@ -95,7 +96,7 @@ export abstract class Channel<P extends Protocol, L extends PeerOf<P>> {
     }
 
     this.#protocol = protocol;
-    this.#transport = transport instanceof Transport ? transport : Transport.of(transport);
+    this.#transport = transport instanceof Transport ? transport : Transport.resolve(transport);
     this.#settings = new ChannelSettings(options, protocol.flavours?.[driver.transport], driver.streamWindow);
     this.#connection = Channel.#createConnection(
       driver,
@@ -222,7 +223,7 @@ export abstract class Channel<P extends Protocol, L extends PeerOf<P>> {
 
   #routeOpen(id: number, open: OpenOf<P>): void {
     const applyOutcome = (outcome: OpenOutcome): void =>
-      this.#connection.onOpenResult(id, outcome, this.#transport.driver.random());
+      this.#connection.onOpenResult(id, outcome, this.#transport.driver.createRandomBytes());
 
     if (this.#protocol.handshake === undefined)
       return applyOutcome({ kind: OpenOutcomeKind.Acceptance, ack: undefined });
@@ -270,17 +271,33 @@ export abstract class Channel<P extends Protocol, L extends PeerOf<P>> {
     const handshake = protocol.handshake;
 
     if (role !== Role.Client)
-      return new Connection(new ConnectionInit(0), flavour, handshake, settings.healthCheck, undefined, events);
+      return new Connection(
+        new ConnectionInit(0),
+        flavour,
+        handshake,
+        settings.codec,
+        settings.healthCheck,
+        undefined,
+        events
+      );
 
-    const random = driver.random();
+    const random = driver.createRandomBytes();
     const id = new DataView(random.buffer, random.byteOffset, random.byteLength).getUint32(
       random.byteLength - ID_BYTES,
       true
     );
     const writer = new BinaryWriter();
 
-    handshake?.writeOpen(writer, open as never);
+    if (handshake !== undefined) settings.codec.encodeHandshake(handshake, HandshakeValue.Open, open, writer);
 
-    return new Connection(new ConnectionInit(id), flavour, handshake, settings.healthCheck, writer.asBytes(), events);
+    return new Connection(
+      new ConnectionInit(id),
+      flavour,
+      handshake,
+      settings.codec,
+      settings.healthCheck,
+      writer.getBytes(),
+      events
+    );
   }
 }

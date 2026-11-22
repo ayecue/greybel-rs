@@ -6,6 +6,7 @@ using System.Reflection;
 using Duplex;
 using GreyHackMessageHook.Game;
 using Newtonsoft.Json.Linq;
+using Typedef.Core.Tags;
 
 namespace GreyHackMessageHook.Protocol;
 

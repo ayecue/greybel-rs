@@ -1,39 +1,38 @@
-mod conversion;
-
-use std::cell::RefCell;
-use std::collections::BTreeMap;
-
 use duplex_protocol::{
-    Direction, Encoding, MessageMigration, MessagePlan, MessageSegment, MigrationPlan, Plan,
-    ProtocolPlan, Rewrite, Role, Symbol,
+    MessageMigration, MessagePlan, MessageSegment, MigrationPlan, Plan, ProtocolPlan, Role, Symbol,
 };
 use proc_macro2::TokenStream as TokenStream2;
 use quote::{format_ident, quote};
-use syn::{Ident, Path};
+use syn::Path;
+use typecast_rs::BinaryTypeMapper;
+use typedef_rs::{RustIdent, RustMigrationBuilder};
+use typedef_schema::{Direction, Rewrite, TypeShape};
 
-use super::names::NameProvider;
-use super::rust_type::RustTypeMapper;
+use super::names::SymbolIdent;
 
 pub struct Side<'a> {
-    plan: &'a Plan<'a>,
     protocol: &'a ProtocolPlan<'a>,
     path: &'a Path,
-    types: RustTypeMapper<'a>,
+    types: BinaryTypeMapper<'a>,
 }
 
 impl<'a> Side<'a> {
-    pub fn new(core: &'a TokenStream2, plan: &'a Plan<'a>, path: &'a Path) -> Option<Self> {
+    pub fn new(plan: &'a Plan<'a>, path: &'a Path) -> Option<Self> {
         Some(Self {
-            plan,
             protocol: plan.protocol.as_ref()?,
             path,
-            types: RustTypeMapper::new(core, plan, Some(path)),
+            types: BinaryTypeMapper::new(&plan.layout, Some(path)),
         })
     }
 
-    fn peer(&self, role: Role) -> TokenStream2 {
+    fn generate_peer(&self, role: Role) -> TokenStream2 {
         let path = self.path;
-        let peer = NameProvider::pascal(Symbol::Declared(&self.protocol.protocol.peer(role).name));
+        let peer = self
+            .protocol
+            .protocol
+            .find_peer(role)
+            .name
+            .to_pascal_ident();
 
         quote!(#path::#peer)
     }
@@ -44,14 +43,13 @@ pub struct MigrationBuilder<'a> {
     plan: MigrationPlan<'a, 'a>,
     older: Side<'a>,
     newer: Side<'a>,
-    conversions: RefCell<BTreeMap<(Direction, String, String), TokenStream2>>,
 }
 
 struct Rewritten<'p, 'd> {
     migration: &'p MessageMigration<'p, 'd>,
     segment: MessageSegment,
     direction: Direction,
-    migrate: Option<Rewrite<&'p Encoding<'d>>>,
+    migrate: Option<Rewrite<&'p TypeShape<'d>>>,
 }
 
 impl<'a> MigrationBuilder<'a> {
@@ -66,7 +64,6 @@ impl<'a> MigrationBuilder<'a> {
             plan,
             older,
             newer,
-            conversions: RefCell::default(),
         }
     }
 
@@ -74,30 +71,41 @@ impl<'a> MigrationBuilder<'a> {
         let core = self.core;
         let protocol = self.newer.protocol.protocol;
         let from = self.older.protocol.version.major;
-        let name = Symbol::Migration(protocol, from).pascal();
-        let trait_ident = NameProvider::ident(&name);
+        let name = Symbol::Migration(protocol, from).to_pascal();
+        let trait_ident = name.to_ident();
         let migrate = format_ident!("{name}Rewrite");
-        let conversions_ident = format_ident!("{name}Conversions");
+        let conversions =
+            RustMigrationBuilder::new(&self.plan.types, self.older.path, self.newer.path);
         let rewritten = self.rewritten();
         let methods: Vec<TokenStream2> = rewritten
             .iter()
-            .map(|rewritten| self.method(rewritten, &conversions_ident))
+            .map(|rewritten| self.generate_method(rewritten, &conversions))
             .collect();
+        let type_methods = conversions.generate_methods(&self.plan.resolve_conversions());
         let migration_cases: Vec<TokenStream2> = rewritten
             .iter()
-            .map(|rewritten| self.rewrite_case(rewritten))
+            .map(|rewritten| self.generate_rewrite_case(rewritten))
             .chain(self.passthrough())
             .collect();
-        let provider = |side: &Side<'_>| side.peer(Role::Provider);
+        let codec_bounds: Vec<TokenStream2> = rewritten
+            .iter()
+            .map(|rewritten| {
+                let (from_type, to_type) = self.generate_types(rewritten);
+
+                quote! {
+                    #from_type: ::typecast_core::Decode<C>,
+                    #to_type: ::typecast_core::Encode<C>,
+                }
+            })
+            .collect();
+        let provider = |side: &Side<'_>| side.generate_peer(Role::Provider);
         let (older_provider, newer_provider) = (provider(&self.older), provider(&self.newer));
         let older_messages = self.plan.messages.iter().map(|migration| {
-            let role = Self::role(core, migration.older.message.receiver);
+            let role = Self::generate_role(core, migration.older.message.receiver);
             let (older, newer) = (migration.older.id, migration.newer.id);
 
             quote! { (#role, #newer) => ::std::option::Option::Some(#older), }
         });
-        let conversions = self.conversions.borrow();
-        let conversions = conversions.values();
         let docs = format!(
             " Rewrites what clients of `{}` {from}.x send and are sent, up to {}.x.",
             protocol.name,
@@ -109,9 +117,15 @@ impl<'a> MigrationBuilder<'a> {
             pub trait #trait_ident: 'static {
                 #(#methods)*
 
-                fn attach<D: #core::Driver>(self, channel: &#core::Channel<#newer_provider, D>)
+                #(#type_methods)*
+
+                fn attach<D: #core::Driver, C: ::typecast_core::Codec>(
+                    self,
+                    channel: &#core::Channel<#newer_provider, D, C>,
+                )
                 where
                     Self: Sized,
+                    #(#codec_bounds)*
                 {
                     channel.migrate(#migrate(self));
                 }
@@ -119,14 +133,11 @@ impl<'a> MigrationBuilder<'a> {
 
             struct #migrate<M>(M);
 
-            struct #conversions_ident;
-
-            impl #conversions_ident {
-                #(#conversions)*
-            }
-
             #[allow(unused_variables, unreachable_code, unreachable_patterns, clippy::match_single_binding)]
-            impl<M: #trait_ident> #core::Migration for #migrate<M> {
+            impl<M: #trait_ident, C: ::typecast_core::Codec> #core::Migration<C> for #migrate<M>
+            where
+                #(#codec_bounds)*
+            {
                 type Older = #older_provider;
                 type Newer = #newer_provider;
 
@@ -135,8 +146,8 @@ impl<'a> MigrationBuilder<'a> {
                     segment: #core::MessageSegment,
                     receiver: #core::Role,
                     type_id: u32,
-                    reader: &mut #core::BinaryReader<'_>,
-                    writer: &mut #core::BinaryWriter,
+                    reader: &mut <C as ::typecast_core::Codec>::Reader<'_>,
+                    writer: &mut <C as ::typecast_core::Codec>::Writer,
                 ) -> ::std::result::Result<u32, #core::ErrorCode> {
                     match (receiver, segment, type_id) {
                         #(#migration_cases)*
@@ -144,7 +155,7 @@ impl<'a> MigrationBuilder<'a> {
                     }
                 }
 
-                fn older_message(&self, receiver: #core::Role, type_id: u32) -> ::std::option::Option<u32> {
+                fn find_older_message(&self, receiver: #core::Role, type_id: u32) -> ::std::option::Option<u32> {
                     match (receiver, type_id) {
                         #(#older_messages)*
                         _ => ::std::option::Option::None,
@@ -161,7 +172,7 @@ impl<'a> MigrationBuilder<'a> {
             .messages
             .iter()
             .flat_map(|migration| {
-                let role = Self::role(core, migration.older.message.receiver);
+                let role = Self::generate_role(core, migration.older.message.receiver);
 
                 migration.passthrough.iter().map(move |&segment| {
                     let up = Self::goes_up(migration, segment);
@@ -170,7 +181,7 @@ impl<'a> MigrationBuilder<'a> {
                     } else {
                         (migration.newer.id, migration.older.id)
                     };
-                    let segment = Self::segment(core, segment);
+                    let segment = Self::generate_segment(core, segment);
 
                     quote! {
                         (#role, #segment, #from_id) => ::std::result::Result::Ok(#to_id),
@@ -212,38 +223,38 @@ impl<'a> MigrationBuilder<'a> {
         up != segment.is_response()
     }
 
-    fn role(core: &TokenStream2, role: Role) -> TokenStream2 {
+    fn generate_role(core: &TokenStream2, role: Role) -> TokenStream2 {
         match role {
             Role::Client => quote!(#core::Role::Client),
             Role::Provider => quote!(#core::Role::Provider),
         }
     }
 
-    fn segment(core: &TokenStream2, segment: MessageSegment) -> TokenStream2 {
-        let variant = format_ident!("{}", segment.pascal());
+    fn generate_segment(core: &TokenStream2, segment: MessageSegment) -> TokenStream2 {
+        let variant = format_ident!("{}", segment.to_pascal());
 
         quote!(#core::MessageSegment::#variant)
     }
 
-    fn side(&self, newer: bool) -> &Side<'a> {
+    fn select_side(&self, newer: bool) -> &Side<'a> {
         if newer { &self.newer } else { &self.older }
     }
 
-    fn message_type(side: &Side<'_>, plan: &MessagePlan<'_>) -> TokenStream2 {
+    fn generate_message_type(side: &Side<'_>, plan: &MessagePlan<'_>) -> TokenStream2 {
         let path = side.path;
-        let ident = NameProvider::pascal(Symbol::Declared(&plan.message.name));
+        let ident = plan.message.name.to_pascal_ident();
 
-        if RustTypeMapper::borrows(&plan.body) {
+        if BinaryTypeMapper::borrows(&plan.body) {
             quote!(#path::#ident<'static>)
         } else {
             quote!(#path::#ident)
         }
     }
 
-    fn types(&self, rewritten: &Rewritten<'_, '_>) -> (TokenStream2, TokenStream2) {
+    fn generate_types(&self, rewritten: &Rewritten<'_, '_>) -> (TokenStream2, TokenStream2) {
         let (from, to) = (
-            self.side(rewritten.direction.from_newer()),
-            self.side(!rewritten.direction.from_newer()),
+            self.select_side(rewritten.direction.is_from_newer()),
+            self.select_side(!rewritten.direction.is_from_newer()),
         );
 
         match rewritten.migrate {
@@ -251,50 +262,52 @@ impl<'a> MigrationBuilder<'a> {
                 let message = rewritten.migration.message;
 
                 (
-                    Self::message_type(from, message.from),
-                    Self::message_type(to, message.to),
+                    Self::generate_message_type(from, message.from),
+                    Self::generate_message_type(to, message.to),
                 )
             }
             Some(migrate) => (
-                from.types.owned_type(migrate.from),
-                to.types.owned_type(migrate.to),
+                from.types.rust().map_type(migrate.from),
+                to.types.rust().map_type(migrate.to),
             ),
         }
     }
 
-    fn rewrite_case(&self, rewritten: &Rewritten<'_, '_>) -> TokenStream2 {
+    fn generate_rewrite_case(&self, rewritten: &Rewritten<'_, '_>) -> TokenStream2 {
         let core = self.core;
         let migration = rewritten.migration;
-        let role = Self::role(core, migration.older.message.receiver);
-        let segment = Self::segment(core, rewritten.segment);
-        let (from_id, to_id) = if rewritten.direction.from_newer() {
+        let role = Self::generate_role(core, migration.older.message.receiver);
+        let segment = Self::generate_segment(core, rewritten.segment);
+        let (from_id, to_id) = if rewritten.direction.is_from_newer() {
             (migration.newer.id, migration.older.id)
         } else {
             (migration.older.id, migration.newer.id)
         };
-        let (from_type, _) = self.types(rewritten);
-        let method =
-            NameProvider::snake(Symbol::Migrate(migration.newer.message, rewritten.segment));
+        let (from_type, _) = self.generate_types(rewritten);
+        let method = Symbol::Migrate(migration.newer.message, rewritten.segment).to_snake_ident();
 
         quote! {
             (#role, #segment, #from_id) => {
-                let value = <#from_type as #core::BinaryDecode>::read(reader)
+                let value = <#from_type as ::typecast_core::Decode<C>>::decode(reader)
                     .map_err(|_| #core::ErrorCode::MalformedMessage)?;
                 let value = self.0.#method(value)?;
-                #core::BinaryEncode::write(&value, writer)
-                    .map_err(|error| #core::ErrorCode::of_migration(&error))?;
+                ::typecast_core::Encode::<C>::encode(&value, writer)
+                    .map_err(#core::ErrorCode::of_migration)?;
                 ::std::result::Result::Ok(#to_id)
             }
         }
     }
 
-    fn method(&self, rewritten: &Rewritten<'_, '_>, conversions: &Ident) -> TokenStream2 {
+    fn generate_method(
+        &self,
+        rewritten: &Rewritten<'_, '_>,
+        conversions: &RustMigrationBuilder<'_>,
+    ) -> TokenStream2 {
         let core = self.core;
         let migration = rewritten.migration;
         let name = &migration.older.message.name;
-        let method =
-            NameProvider::snake(Symbol::Migrate(migration.newer.message, rewritten.segment));
-        let (from_type, to_type) = self.types(rewritten);
+        let method = Symbol::Migrate(migration.newer.message, rewritten.segment).to_snake_ident();
+        let (from_type, to_type) = self.generate_types(rewritten);
         let docs = match rewritten.segment {
             MessageSegment::Message => format!(" Rewrites `{name}`."),
             MessageSegment::MessageItem => format!(" Rewrites an item of the stream of `{name}`."),
@@ -313,17 +326,16 @@ impl<'a> MigrationBuilder<'a> {
         let (body, parameter) = match rewritten.migrate {
             None => {
                 let message = migration.message;
-                let body = message.by_default.then(|| {
-                    let fields = self.convert_fields(
+                let body = message.automatic.then(|| {
+                    let fields = conversions.convert_fields(
                         message.direction,
-                        &message.from.body,
-                        &message.to.body,
+                        &MigrationPlan::collect_fields(message.from),
+                        &MigrationPlan::collect_fields(message.to),
                         &|field| quote!(message.#field),
                         true,
-                        conversions,
                     );
-                    let to_path = self.side(!message.direction.from_newer()).path;
-                    let ident = NameProvider::pascal(Symbol::Declared(&message.to.message.name));
+                    let to_path = self.select_side(!message.direction.is_from_newer()).path;
+                    let ident = message.to.message.name.to_pascal_ident();
 
                     quote! {{ ::std::result::Result::Ok(#to_path::#ident { #fields }) }}
                 });
@@ -336,14 +348,13 @@ impl<'a> MigrationBuilder<'a> {
                 (body, parameter)
             }
             Some(migrate) => {
-                let body = migrate.by_default.then(|| {
-                    let value = self.convert(
+                let body = migrate.automatic.then(|| {
+                    let value = conversions.convert(
                         migrate.direction,
                         migrate.from,
                         migrate.to,
                         &quote!(value),
                         false,
-                        conversions,
                     );
 
                     quote! {{ ::std::result::Result::Ok(#value) }}

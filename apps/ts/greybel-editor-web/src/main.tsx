@@ -1,3 +1,4 @@
+import { Manifest, ManifestText, VsCodeSettingTable } from 'greybel-project';
 import { render } from 'preact';
 
 import { EditorRoot } from './components/editor-root.js';
@@ -6,9 +7,7 @@ import { ManifestHelp } from './editor/manifest-help.js';
 import { FolderStore } from './files/folder-store.js';
 import { LocalFolder } from './files/local-folder.js';
 import { TooltipHighlighter } from './editor/tooltip/highlighter.js';
-import schemaText from './greybel.schema.json?raw';
 import { Layout } from './layout.js';
-import type { JsonObject } from './project/json.js';
 import { LanguageServerSettings } from './project/language-server-settings.js';
 import { ProjectContent } from './project/content.js';
 import { PathResolver } from './project/paths.js';
@@ -22,7 +21,6 @@ const root = document.getElementById('editor-app');
 
 if (root === null) throw new Error('The page has no #editor-app element.');
 
-const schema = JSON.parse(schemaText) as JsonObject;
 const paths = new PathResolver();
 const wasm = new WasmLoader();
 const services: ServiceContainer = {
@@ -33,8 +31,8 @@ const services: ServiceContainer = {
   daemon: new PageDaemon(wasm),
   layout: new Layout(document.documentElement, localStorage),
   highlighter: new TooltipHighlighter(),
-  manifestHelp: new ManifestHelp(schema),
-  languageServerSettings: new LanguageServerSettings(schema),
+  manifestHelp: new ManifestHelp(Manifest, JSON.parse(ManifestText.write(new Manifest({})))),
+  languageServerSettings: new LanguageServerSettings(new VsCodeSettingTable()),
   watches: new WatchList(localStorage)
 };
 

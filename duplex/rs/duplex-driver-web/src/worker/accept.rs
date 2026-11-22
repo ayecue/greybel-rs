@@ -29,7 +29,7 @@ impl Accept {
         let (sender, receiver) = oneshot::channel();
         let sender = RefCell::new(Some(sender));
         let listener = Closure::new(move |event: MessageEvent| {
-            let Some(scope) = Self::scope(&event) else {
+            let Some(scope) = Self::read_scope(&event) else {
                 return;
             };
 
@@ -46,7 +46,7 @@ impl Accept {
         }
     }
 
-    pub(super) fn scope(event: &MessageEvent) -> Option<WorkerScope> {
+    pub(super) fn read_scope(event: &MessageEvent) -> Option<WorkerScope> {
         let channels = event.data().dyn_into::<js_sys::Uint32Array>().ok()?;
         let ports: Vec<MessagePort> = event
             .ports()
@@ -67,13 +67,13 @@ impl Accept {
             .map(|(channel, port)| {
                 (
                     channel,
-                    PostMessage::transport(port.clone().unchecked_into()),
+                    PostMessage::create_transport(port.clone().unchecked_into()),
                 )
             })
             .collect::<Rc<[_]>>();
 
         Some(WorkerScope::new(
-            PostMessage::transport(own.clone().unchecked_into()),
+            PostMessage::create_transport(own.clone().unchecked_into()),
             relays,
         ))
     }

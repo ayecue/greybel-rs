@@ -55,7 +55,7 @@ export class Transport {
     let guard: TransportSecurity | undefined;
 
     try {
-      guard = TransportSecurity.of(options.security);
+      guard = TransportSecurity.create(options.security);
     } catch (error) {
       if (!(error instanceof EntropyUnavailable)) throw error;
     }
@@ -77,7 +77,7 @@ export class Transport {
     driver.send(firstHandshakeMessage);
   }
 
-  static of(driver: Driver): Transport {
+  static resolve(driver: Driver): Transport {
     return Transport.#transports.get(driver) ?? new Transport(driver);
   }
 

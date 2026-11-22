@@ -14,6 +14,9 @@ doctest = false
 [dependencies]
 greybel-documents = { workspace = true, optional = true }
 duplex-core.workspace = true
+typecast-binary.workspace = true
+typecast-core.workspace = true
+typedef-core.workspace = true
 
 [features]
 default = ["program"]

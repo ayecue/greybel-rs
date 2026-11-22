@@ -19,6 +19,9 @@ greyhack-terminal-text.workspace = true
 greyhack-text-mesh-assets.workspace = true
 text-mesh-core.workspace = true
 text-mesh-webgl.workspace = true
+typecast-binary.workspace = true
+typecast-core.workspace = true
+typedef-core.workspace = true
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 duplex-driver-web.workspace = true

@@ -1,4 +1,4 @@
-import { BinaryReader } from '../binary/reader.js';
+import { BinaryReader, PAYLOAD, SHIFT } from 'typecast-binary';
 import { DECLARED_FAILURE, ERR_CUT_SHORT, FRAME_KIND_MASK, LAST_FRAME } from '../const.js';
 import { Ack, Close, ErrorCode, FrameKind, Open, Refuse, type Version, Violation } from '../definition.generated.js';
 import type { VersionNumber } from '../protocol/index.js';
@@ -56,8 +56,8 @@ export class FrameReader {
     reader.end = this.#end;
     if (reader.unreadLength === 0) return undefined;
 
-    const kind = reader.byte();
-    const length = (kind & LAST_FRAME) === 0 ? reader.length() : reader.unreadLength;
+    const kind = reader.readByte();
+    const length = (kind & LAST_FRAME) === 0 ? reader.readLength() : reader.unreadLength;
     const start = reader.offset;
     const end = start + length;
 
@@ -76,8 +76,8 @@ export class FrameReader {
       if (reader.unreadLength === 0) return undefined;
 
       const start = reader.offset;
-      const byte = reader.byte();
-      const end = ((byte & LAST_FRAME) === 0 ? reader.length() : reader.unreadLength) + reader.offset;
+      const byte = reader.readByte();
+      const end = ((byte & LAST_FRAME) === 0 ? reader.readLength() : reader.unreadLength) + reader.offset;
 
       if (end > sliceEnd) throw new RangeError(ERR_CUT_SHORT);
       this.lastFrameStart = start;
@@ -102,12 +102,12 @@ export class FrameReader {
   static #readFrame(kind: number, reader: BinaryReader): Frame | undefined {
     switch (kind) {
       case FrameKind.Message: {
-        const key = reader.u32();
+        const key = reader.readU32();
 
         return {
           kind,
-          typeId: MessageKey.typeId(key),
-          id: MessageKey.hasId(key) ? reader.u32() : undefined,
+          typeId: MessageKey.getTypeId(key),
+          id: MessageKey.hasId(key) ? reader.readU32() : undefined,
           body: reader
         };
       }
@@ -117,10 +117,10 @@ export class FrameReader {
       case FrameKind.ResponseItem:
       case FrameKind.MessageItem:
       case FrameKind.MessageEnd:
-        return { kind, id: reader.u32(), body: reader };
+        return { kind, id: reader.readU32(), body: reader };
       case FrameKind.Failure: {
-        const id = reader.u32();
-        const code = reader.u32();
+        const id = reader.readU32();
+        const code = reader.readU32();
 
         if (code === DECLARED_FAILURE) return { kind, id, code: undefined, body: reader };
         if (ErrorCode[code] === undefined) throw new RangeError(`no error code ${code}`);
@@ -131,15 +131,15 @@ export class FrameReader {
 
       case FrameKind.ResponseCredit:
       case FrameKind.MessageCredit: {
-        const id = reader.u32();
+        const id = reader.readU32();
 
-        return { kind, id, count: reader.u32() };
+        return { kind, id, count: reader.readU32() };
       }
 
       case FrameKind.Cancel:
-        return { kind, id: reader.u32() };
+        return { kind, id: reader.readU32() };
       case FrameKind.Fragment: {
-        const isLastPiece = reader.boolean();
+        const isLastPiece = reader.readBool();
 
         return { kind, isLastPiece, bytes: reader.buffer.subarray(reader.offset, reader.end) };
       }
@@ -202,33 +202,48 @@ export class FrameReader {
     return kind >= FrameKind.Listen && kind <= FrameKind.Close;
   }
 
-  static head(bytes: Uint8Array): FrameHead | undefined {
+  /** The end of the frame at `offset` of `bytes`: its kind byte, varuint body length and body. */
+  static getEnd(bytes: Uint8Array, offset: number): number | undefined {
+    const payload = BinaryReader.findVaruintEnd(bytes, offset + 1);
+
+    if (payload === undefined) return undefined;
+
+    let length = 0;
+
+    for (let index = offset + 1, shift = 0; index < payload; index++, shift += SHIFT) {
+      length += (bytes[index]! & PAYLOAD) * 2 ** shift;
+    }
+
+    return payload + length;
+  }
+
+  static readHead(bytes: Uint8Array): FrameHead | undefined {
     const reader = new BinaryReader(bytes);
     let kind: number;
     let length: number;
 
     try {
-      const byte = reader.byte();
+      const byte = reader.readByte();
 
       kind = byte & FRAME_KIND_MASK;
-      length = ((byte & LAST_FRAME) === 0 ? reader.length() : reader.unreadLength) + reader.offset;
+      length = ((byte & LAST_FRAME) === 0 ? reader.readLength() : reader.unreadLength) + reader.offset;
     } catch {
       return undefined;
     }
 
     if (FrameKind[kind] === undefined) return undefined;
 
-    return { kind, length, id: FrameReader.#idAt(kind, reader) };
+    return { kind, length, id: FrameReader.#readId(kind, reader) };
   }
 
-  static #idAt(kind: number, reader: BinaryReader): number | undefined {
+  static #readId(kind: number, reader: BinaryReader): number | undefined {
     try {
       if (kind !== FrameKind.Message)
-        return FrameReader.isControl(kind) || kind === FrameKind.Fragment ? undefined : reader.u32();
+        return FrameReader.isControl(kind) || kind === FrameKind.Fragment ? undefined : reader.readU32();
 
-      const key = reader.u32();
+      const key = reader.readU32();
 
-      return MessageKey.hasId(key) ? reader.u32() : undefined;
+      return MessageKey.hasId(key) ? reader.readU32() : undefined;
     } catch {
       return undefined;
     }

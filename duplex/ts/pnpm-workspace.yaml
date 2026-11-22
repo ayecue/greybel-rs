@@ -7,6 +7,10 @@ overrides:
   emitter: link:../../common/ts/emitter
   handle-error: link:../../common/ts/handle-error
   presets: link:../../common/ts/presets
+  typecast-binary: link:../../typecast/ts/typecast-binary
+  typecast-core: link:../../typecast/ts/typecast-core
+  typecast-stream: link:../../typecast/ts/typecast-stream
+  typedef-core: link:../../typedef/ts/typedef-core
 
 allowBuilds:
   '@playwright/browser-chromium': true

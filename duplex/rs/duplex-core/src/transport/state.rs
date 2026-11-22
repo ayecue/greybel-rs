@@ -3,6 +3,7 @@ use std::rc::{Rc, Weak};
 use std::time::Duration;
 
 use scheduler::{Clock, Scheduler};
+use typecast_stream::OutboundPool;
 
 use super::Endpoint;
 use super::aliases::RemoteAliasTable;
@@ -11,7 +12,7 @@ use super::outbox::{FlushState, OutboxContainer};
 use super::security::TransportSecurity;
 use super::work_queue::WorkQueue;
 use crate::definition::{ErrorCode, Role};
-use crate::driver::{BatchPool, Driver};
+use crate::driver::Driver;
 use crate::hub::{Hub, HubState, ProcessResult, Schedulable};
 use crate::keys::{EndpointId, TransportId};
 
@@ -21,7 +22,7 @@ pub(crate) struct TransportState<D: Driver> {
     endpoints: EndpointTable,
     pub(super) remote_aliases: RefCell<RemoteAliasTable>,
     pub(super) outboxes: RefCell<OutboxContainer>,
-    pub(super) batches: Rc<BatchPool>,
+    pub(super) batches: Rc<OutboundPool>,
     pub(super) flush: RefCell<FlushState>,
     pub(super) scheduled: Cell<bool>,
     pub(super) security: TransportSecurity,
@@ -38,7 +39,7 @@ impl<D: Driver> TransportState<D> {
             driver,
             endpoints: EndpointTable::default(),
             remote_aliases: RefCell::default(),
-            outboxes: RefCell::new(OutboxContainer::with_capacity(D::RESERVED_PREFIX_BYTES)),
+            outboxes: RefCell::new(OutboxContainer::with_capacity(D::RESERVED_HEADER_BYTES)),
             batches: Rc::default(),
             flush: RefCell::default(),
             scheduled: Cell::new(false),
@@ -112,7 +113,7 @@ impl<D: Driver> TransportState<D> {
         self.endpoints.find(channel, role)
     }
 
-    pub(crate) fn endpoint(&self, handle: EndpointId) -> Option<Rc<dyn Endpoint>> {
+    pub(crate) fn resolve_endpoint(&self, handle: EndpointId) -> Option<Rc<dyn Endpoint>> {
         self.endpoints.get(handle)
     }
 

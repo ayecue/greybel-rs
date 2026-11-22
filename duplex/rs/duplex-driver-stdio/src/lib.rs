@@ -1,4 +1,4 @@
-//! Tokio `duplex-core` drivers for length-prefixed byte streams ([`StreamDriver`]) and spawned-channel ports
+//! Tokio `duplex-core` drivers for byte streams of records with length headers ([`StreamDriver`]) and spawned-channel ports
 //! ([`PortDriver`]).
 
 #![warn(missing_docs)]

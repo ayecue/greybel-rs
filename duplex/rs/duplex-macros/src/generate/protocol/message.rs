@@ -1,27 +1,28 @@
-use duplex_protocol::{Encoding, MessagePlan, Protocol, ResponseBodyPlan, StreamPlan, Symbol};
+use duplex_protocol::{MessagePlan, Protocol, ResponseBodyPlan, StreamPlan};
 use proc_macro2::TokenStream as TokenStream2;
 use quote::quote;
+use typecast_rs::{BinaryCodec, BinaryTypeMapper, Form, RefIdent};
+use typedef_rs::{RustDeclarationBuilder, RustIdent, RustValidation, StructItem};
+use typedef_schema::TypeShape;
 
 use super::ProtocolBuilder;
-use crate::generate::declaration::DeclarationBuilder;
-use crate::generate::names::NameProvider;
-use crate::generate::rust_type::{Form, RustTypeMapper};
+use super::message_field_type_mapper::MessageFieldTypeMapper;
 
 impl<'a> ProtocolBuilder<'a> {
-    pub(super) fn exchange(&self, plan: &MessagePlan<'_>) -> (TokenStream2, TokenStream2) {
+    pub(super) fn generate_exchange(&self, plan: &MessagePlan<'_>) -> (TokenStream2, TokenStream2) {
         let core = self.core;
-        let value = |encoding: Option<&Encoding<'_>>| {
-            encoding.map_or_else(|| quote!(()), |encoding| self.types.owned_type(encoding))
+        let value = |shape: Option<&TypeShape<'_>>| {
+            shape.map_or_else(|| quote!(()), |shape| self.types.rust().map_type(shape))
         };
         let failure = plan.failure().map_or_else(
             || quote!(::std::convert::Infallible),
-            |failure| self.types.owned_type(failure),
+            |failure| self.types.rust().map_type(failure),
         );
         let (exchange, responder) = match &plan.response {
             None => (quote!(#core::NoResponse), quote!(())),
             Some(response) => match &response.body {
                 ResponseBodyPlan::Value(response) => {
-                    let response = self.types.owned_type(response);
+                    let response = self.types.rust().map_type(response);
 
                     (
                         quote!(#core::ValueResponse<#response, #failure>),
@@ -34,7 +35,7 @@ impl<'a> ProtocolBuilder<'a> {
                     let (start, end, item) = (
                         value(start.as_ref()),
                         value(end.as_ref()),
-                        self.types.owned_type(item),
+                        self.types.rust().map_type(item),
                     );
 
                     (
@@ -47,7 +48,7 @@ impl<'a> ProtocolBuilder<'a> {
         let Some(StreamPlan { end, item, .. }) = &plan.stream else {
             return (exchange, responder);
         };
-        let (end, item) = (value(end.as_ref()), self.types.owned_type(item));
+        let (end, item) = (value(end.as_ref()), self.types.rust().map_type(item));
 
         (
             quote!(#core::StreamExchange<#end, #item, #exchange>),
@@ -58,19 +59,28 @@ impl<'a> ProtocolBuilder<'a> {
     pub(super) fn generate_message(&self, plan: &'a MessagePlan<'a>) -> TokenStream2 {
         let core = self.core;
         let message = plan.message;
-        let body = DeclarationBuilder::new(core, self.types).structure(
-            &message.docs,
-            &message.tags,
-            &message.name,
+        let field_types = MessageFieldTypeMapper::new(self.types, &plan.body);
+        let body = RustDeclarationBuilder::new(self.types.rust(), self.types.validation())
+            .generate_structure(
+                &StructItem {
+                    docs: &message.docs,
+                    tags: &message.tags,
+                    name: &message.name,
+                    fields: message.fields.iter().collect(),
+                },
+                &field_types,
+            );
+        let body_codec = BinaryCodec::new(self.types).generate_structure(
+            &Self::generate_body(plan, &quote!('a)),
+            field_types.lifetime.as_ref(),
             &plan.body,
-            true,
+            field_types.form(),
         );
-        let ty = Self::body(plan, &quote!('_));
-        let owned_ty = Self::body(plan, &quote!('static));
+        let ty = Self::generate_body(plan, &quote!('_));
         let id = plan.id;
         let since = plan.since;
-        let sender = NameProvider::pascal(Symbol::Declared(&plan.sender.name));
-        let (exchange, _) = self.exchange(plan);
+        let sender = plan.sender.name.to_pascal_ident();
+        let (exchange, _) = self.generate_exchange(plan);
         let timeout = message.timeout.map(|timeout| {
             let timeout = u64::from(timeout);
 
@@ -79,11 +89,13 @@ impl<'a> ProtocolBuilder<'a> {
                     ::std::option::Option::Some(::std::time::Duration::from_millis(#timeout));
             }
         });
-        let requirements = self.requirements(plan);
-        let notification = self.notification(plan);
+        let requirements = self.generate_requirements(plan);
+        let notification = self.generate_notification(plan);
 
         quote! {
             #body
+
+            #body_codec
 
             #notification
 
@@ -94,15 +106,6 @@ impl<'a> ProtocolBuilder<'a> {
                 #requirements
                 type Sender = #sender;
                 type Exchange = #exchange;
-
-                fn transcode(
-                    reader: &mut #core::BinaryReader<'_>,
-                    writer: &mut #core::BinaryWriter,
-                ) -> ::std::result::Result<(), #core::Error> {
-                    let message = <#owned_ty as #core::BinaryDecode>::read(reader)?;
-                    reader.finish()?;
-                    #core::BinaryEncode::write(&message, writer)
-                }
             }
         }
     }
@@ -114,45 +117,45 @@ impl<'a> ProtocolBuilder<'a> {
     /// Returns whether notification handlers take `plan` as borrowed `Ref` rather than an owned message.
     /// Strings, bytes, and records borrow; lists of plain values do not.
     pub(super) fn has_reference(&self, plan: &MessagePlan<'_>) -> bool {
-        !self.types.fields_are(&plan.body, RustTypeMapper::is_plain)
+        !self.types.is_plain_body(&plan.body)
     }
 
     /// Returns the notification handler argument type for `plan`, applying `lifetime` to borrowed data.
-    pub(super) fn notification_ref(
+    pub(super) fn generate_notification_ref(
         &self,
         plan: &MessagePlan<'_>,
         lifetime: &TokenStream2,
     ) -> TokenStream2 {
         if self.has_reference(plan) {
-            let ident = NameProvider::reference(&plan.message.name);
+            let ident = plan.message.name.to_ref_ident();
 
             quote!(#ident<#lifetime>)
         } else {
-            Self::body(plan, &quote!('static))
+            Self::generate_body(plan, &quote!('static))
         }
     }
 
-    fn notification(&self, plan: &'a MessagePlan<'a>) -> Option<TokenStream2> {
+    fn generate_notification(&self, plan: &'a MessagePlan<'a>) -> Option<TokenStream2> {
         if !Self::is_notification(plan) {
             return None;
         }
 
         let core = self.core;
-        let builder = DeclarationBuilder::new(core, self.types);
-        let owned_ty = Self::body(plan, &quote!('static));
+        let owned_ty = Self::generate_body(plan, &quote!('static));
+        let builder = BinaryCodec::new(self.types);
         let reference = if self.has_reference(plan) {
-            let form = if RustTypeMapper::borrows(&plan.body) {
+            let form = if BinaryTypeMapper::borrows(&plan.body) {
                 Form::Reference
             } else {
                 Form::Value
             };
 
-            builder.reference(&plan.message.name, &plan.body, &owned_ty, form)
+            builder.generate_reference(&plan.message.name, &plan.body, &owned_ty, form)
         } else {
-            builder.borrow_decode(&owned_ty)
+            BinaryCodec::borrow_decode(&owned_ty)
         };
-        let ty = Self::body(plan, &quote!('_));
-        let notification = self.notification_ref(plan, &quote!('a));
+        let ty = Self::generate_body(plan, &quote!('_));
+        let notification = self.generate_notification_ref(plan, &quote!('a));
 
         Some(quote! {
             #reference
@@ -163,18 +166,18 @@ impl<'a> ProtocolBuilder<'a> {
         })
     }
 
-    fn requirements(&self, plan: &MessagePlan<'_>) -> Option<TokenStream2> {
+    fn generate_requirements(&self, plan: &MessagePlan<'_>) -> Option<TokenStream2> {
         let core = self.core;
-        let any = quote!(#core::Validation::Any);
-        let validation = |encoding: Option<&Encoding<'_>>| {
-            encoding
-                .filter(|encoding| self.types.requires(encoding))
-                .map(|encoding| self.types.validation(encoding))
+        let any = quote!(::typedef_core::Validation::Any);
+        let validation = |shape: Option<&TypeShape<'_>>| {
+            shape
+                .filter(|shape| self.types.validation().requires(shape))
+                .map(|shape| self.types.validation().generate_validation(shape))
         };
         let items = |stream: Option<&StreamPlan<'_>>| {
             stream
                 .filter(|stream| !stream.items.is_any())
-                .map(|stream| RustTypeMapper::items(core, stream.items, &any))
+                .map(|stream| RustValidation::generate_items_validation(stream.items, &any))
         };
         let response = plan.response.as_ref();
         let response_stream = response.and_then(|response| match &response.body {
@@ -245,10 +248,10 @@ impl<'a> ProtocolBuilder<'a> {
         })
     }
 
-    pub(super) fn body(plan: &MessagePlan<'_>, lifetime: &TokenStream2) -> TokenStream2 {
-        let ident = NameProvider::pascal(Symbol::Declared(&plan.message.name));
+    pub(super) fn generate_body(plan: &MessagePlan<'_>, lifetime: &TokenStream2) -> TokenStream2 {
+        let ident = plan.message.name.to_pascal_ident();
 
-        if RustTypeMapper::borrows(&plan.body) {
+        if BinaryTypeMapper::borrows(&plan.body) {
             quote!(#ident<#lifetime>)
         } else {
             quote!(#ident)

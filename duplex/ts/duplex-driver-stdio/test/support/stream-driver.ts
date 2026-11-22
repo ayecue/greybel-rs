@@ -1,4 +1,4 @@
-import { BatchStream } from 'duplex-core';
+import { LengthEnvelope } from 'typecast-binary';
 
 export function stubReceiver(): {
   batches: number[][];
@@ -20,5 +20,5 @@ export function stubReceiver(): {
 }
 
 export function encode(batch: number[]): Uint8Array {
-  return new Uint8Array([...BatchStream.getLengthPrefix(new Uint8Array(batch)), ...batch]);
+  return new Uint8Array([...LengthEnvelope.instance.createHeader(batch.length), ...batch]);
 }

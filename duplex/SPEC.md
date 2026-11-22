@@ -42,7 +42,7 @@ When the driver supports read pausing, pause transport reads above 4096 queued i
 
 ### Batches and slices
 
-A batch contains `BatchHeader` followed by slices. Stream transports prefix it with a varuint length of at most four bytes. Batches are at most 64 MiB.
+A batch contains `BatchHeader` followed by slices. Stream transports put a header before it: its length as a varuint of at most four bytes. Batches are at most 64 MiB.
 
 A slice contains frames for one `Route`: sender role, channel, and connection. The connection is `0` before establishment. The slice's varuint key selects its route:
 

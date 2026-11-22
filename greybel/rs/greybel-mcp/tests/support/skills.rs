@@ -1,11 +1,13 @@
 //! What the bundled skills mention, and what the server's tools and `greybel.json` define.
 
 use std::collections::BTreeSet;
+use std::path::Path;
 use std::sync::Arc;
 
 use greybel_mcp::ServerOptions;
 use greybel_mcp::skills::SkillLibrary;
 use serde_json::{Value, json};
+use typedef_schema::{Name, Payload, Schema, TypeKind, VersionHistory};
 
 use super::setup::StaticRelease;
 use super::{Client, options};
@@ -91,6 +93,39 @@ pub fn backticked_words(text: &str) -> BTreeSet<String> {
 }
 
 /// The property names and string constants of a JSON schema, at any depth.
+/// The keys and values `greybel.json` has: the fields of `schemas/greybel`'s structs and the texts of its members and
+/// variants.
+pub fn manifest_words(words: &mut BTreeSet<String>) {
+    let folder = Path::new(env!("SCHEMAS")).join("greybel");
+    let history = VersionHistory::<Schema>::load(&folder).expect("schemas/greybel loads");
+    let schema = &history.latest().expect("a version").definition;
+    let field_keys = |fields: &[typedef_schema::Field]| {
+        fields
+            .iter()
+            .map(|field| Name::of_snake(&field.name).to_camel())
+            .collect::<Vec<_>>()
+    };
+
+    for declaration in schema.types() {
+        match &declaration.kind {
+            TypeKind::Struct { fields, .. } => words.extend(field_keys(fields.as_slice())),
+            TypeKind::Enumeration(members) => words.extend(
+                members
+                    .iter()
+                    .map(|member| declaration.to_item_text(&member.name)),
+            ),
+            TypeKind::Union(variants) => {
+                for variant in variants {
+                    words.insert(declaration.to_item_text(&variant.name));
+                    if let Payload::Fields(fields) = &variant.payload {
+                        words.extend(field_keys(fields.as_slice()));
+                    }
+                }
+            }
+        }
+    }
+}
+
 pub fn schema_words(schema: &Value, words: &mut BTreeSet<String>) {
     match schema {
         Value::Object(fields) => {

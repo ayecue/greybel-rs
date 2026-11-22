@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/TypedefCore.csproj" />
+  <Project Path="tests/TypedefCore.Tests.csproj" />
+</Solution>

@@ -1,8 +1,9 @@
 use std::cell::RefCell;
 use std::hash::{BuildHasher, RandomState};
 
-use duplex_core::{Driver, InboundBufferManager, OutboundBatch, Transport, WeakTransport};
+use duplex_core::{Driver, Transport, WeakTransport};
 use scheduler::{Clock, WebScheduler};
+use typecast_stream::{BufferPool, OutboundRecord};
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::*;
 use web_sys::{MessageEvent, MessagePort};
@@ -22,14 +23,14 @@ pub struct PostMessage {
 impl PostMessage {
     /// Creates a transport with channels communicating through `target`.
     #[must_use]
-    pub fn transport(target: MessageTarget) -> Transport<Self> {
+    pub fn create_transport(target: MessageTarget) -> Transport<Self> {
         Transport::new(|transport| Self::new(target, transport))
     }
 
     /// Creates a `target` transport secured by `security`.
     #[cfg(feature = "security")]
     #[must_use]
-    pub fn transport_with_security(
+    pub fn create_secure_transport(
         target: MessageTarget,
         security: duplex_core::Security,
     ) -> Transport<Self> {
@@ -37,7 +38,7 @@ impl PostMessage {
     }
 
     fn new(target: MessageTarget, transport: WeakTransport<Self>) -> Self {
-        let listener = Self::listener(transport);
+        let listener = Self::create_listener(transport);
         let _ = target.add_event_listener_with_callback(MESSAGE, listener.as_ref().unchecked_ref());
 
         if let Some(port) = target.dyn_ref::<MessagePort>() {
@@ -53,19 +54,19 @@ impl PostMessage {
         }
     }
 
-    fn listener(transport: WeakTransport<Self>) -> Closure<dyn FnMut(MessageEvent)> {
-        let mut buffers = InboundBufferManager::default();
+    fn create_listener(transport: WeakTransport<Self>) -> Closure<dyn FnMut(MessageEvent)> {
+        let mut buffers = BufferPool::default();
 
         Closure::new(move |event: MessageEvent| {
-            if let Some(payload) = Self::bytes(&event.data()) {
+            if let Some(payload) = Self::to_bytes(&event.data()) {
                 let length = payload.length() as usize;
 
-                transport.receive(buffers.batch(length, |batch| payload.copy_to(batch)));
+                transport.receive(buffers.create_record(length, |batch| payload.copy_to(batch)));
             }
         })
     }
 
-    fn bytes(data: &JsValue) -> Option<js_sys::Uint8Array> {
+    fn to_bytes(data: &JsValue) -> Option<js_sys::Uint8Array> {
         if data.is_instance_of::<js_sys::Uint8Array>() {
             Some(data.clone().unchecked_into())
         } else if data.is_instance_of::<js_sys::ArrayBuffer>() {
@@ -85,7 +86,7 @@ impl Driver for PostMessage {
         "worker"
     }
 
-    fn send(&self, batch: OutboundBatch) {
+    fn send(&self, batch: OutboundRecord) {
         let batch = js_sys::Uint8Array::from(batch.as_slice());
         let transfer = js_sys::Array::of1(&batch.buffer());
 

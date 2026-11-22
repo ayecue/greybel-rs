@@ -75,15 +75,7 @@ pub struct BuildCommand {
 impl BuildCommand {
     pub fn run(self, runtime: &CommandRuntime) -> Result<(), Failure> {
         let (project, entries) = self.entries()?;
-
-        if entries.is_empty() {
-            return Err(Failure::input(match &self.filepath {
-                Some(pattern) => format!("No files match {pattern}."),
-                None => "Name the files to build, or the entries of greybel.json.".to_owned(),
-            }));
-        }
-
-        let project = self.project(project);
+        let mut project = self.project(project);
 
         if project.manifest.build.output_name.is_some() && entries.len() > 1 {
             return Err(Failure::input(
@@ -91,12 +83,10 @@ impl BuildCommand {
             ));
         }
 
-        let variables = self
-            .variables
-            .read(&project, &project.manifest.build.variables)?;
+        self.variables.apply(&mut project.build_variables)?;
+
         let message = project.build(
             &entries,
-            variables,
             self.create_ingame.then_some(self.message_hook.port),
         );
         let root = project
@@ -136,21 +126,26 @@ impl BuildCommand {
     }
 
     /// Files to build and the project they are in: those `filepath` names in the project of the first, or the
-    /// entries of the current folder's project.
+    /// entries of the current folder's project. Fails without files.
     fn entries(&self) -> Result<(Project, Vec<Uri>), Failure> {
         let Some(pattern) = &self.filepath else {
             let project = self.project.current_project()?;
-            let entries = project.entries(&FsProvider::current_folder());
+            let entries = project.entries();
+
+            if entries.is_empty() {
+                return Err(Failure::input(
+                    "Name the files to build, or the entries of greybel.json.",
+                ));
+            }
 
             return Ok((project, entries));
         };
         let entries = EntryPattern(pattern).files();
-        let project = match entries.first() {
-            Some(entry) => self.project.project_of(entry)?,
-            None => Project::default(),
+        let Some(first) = entries.first() else {
+            return Err(Failure::input(format!("No files match {pattern}.")));
         };
 
-        Ok((project, entries))
+        Ok((self.project.project_of(first)?, entries))
     }
 
     /// Apply option overrides to `project` and return it.

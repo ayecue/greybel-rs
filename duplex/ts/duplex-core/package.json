@@ -33,6 +33,9 @@
     "@noble/curves": "^2.4.0",
     "@noble/hashes": "^2.4.0",
     "emitter": "^0.1.0",
-    "handle-error": "^0.1.0"
+    "handle-error": "^0.1.0",
+    "typecast-binary": "^0.1.0",
+    "typecast-stream": "^0.1.0",
+    "typedef-core": "^0.1.0"
   }
 }

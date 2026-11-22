@@ -21,6 +21,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "duplex-core": "^0.1.0"
+    "duplex-core": "^0.1.0",
+    "typecast-binary": "^0.1.0",
+    "typedef-core": "^0.1.0"
   }
 }

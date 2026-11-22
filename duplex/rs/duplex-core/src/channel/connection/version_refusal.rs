@@ -34,7 +34,7 @@ pub enum VersionConflict {
     OlderProvider,
     /// The provider is newer than the client requires, or no longer supports the client's version.
     NewerProvider,
-    /// Both are at the same version, but their definitions differ, as for unreleased builds.
+    /// The provider accepts the client's version, but their definitions of it differ, as for unreleased builds.
     DefinitionDifference,
 }
 
@@ -117,11 +117,17 @@ impl fmt::Display for VersionRefusal {
                     "client"
                 }
             ),
-            VersionConflict::DefinitionDifference => write!(
+            VersionConflict::DefinitionDifference if provider == client => write!(
                 formatter,
                 "The provider{core} and the client are both at version {}.{} but their definitions differ; rebuild \
                  one of them.",
                 provider.major, provider.minor
+            ),
+            VersionConflict::DefinitionDifference => write!(
+                formatter,
+                "The provider{core} at version {}.{} accepts the client's version {}.{} but their definitions of it \
+                 differ; rebuild one of them.",
+                provider.major, provider.minor, client.major, client.minor
             ),
         }
     }

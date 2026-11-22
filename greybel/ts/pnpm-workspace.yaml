@@ -8,6 +8,11 @@ overrides:
   handle-error: link:../../common/ts/handle-error
   presets: link:../../common/ts/presets
   wasm-host: link:../../common/ts/wasm-host
+  typecast-binary: link:../../typecast/ts/typecast-binary
+  typecast-core: link:../../typecast/ts/typecast-core
+  typecast-json: link:../../typecast/ts/typecast-json
+  typecast-stream: link:../../typecast/ts/typecast-stream
+  typedef-core: link:../../typedef/ts/typedef-core
   duplex-core: link:../../duplex/ts/duplex-core
   duplex-driver-stdio: link:../../duplex/ts/duplex-driver-stdio
   duplex-driver-worker: link:../../duplex/ts/duplex-driver-worker

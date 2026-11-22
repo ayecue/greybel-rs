@@ -156,7 +156,7 @@ export class Handshake {
   }
 
   #validateIdentityPayload(ciphertext: Uint8Array): Uint8Array | undefined {
-    const signatureInput = Handshake.#signatureInput(this.#state.hash);
+    const signatureInput = Handshake.#createSignatureInput(this.#state.hash);
     const identityPayload = Handshake.#requirePlaintext(this.#state.decryptAndHash(ciphertext));
     const flags = identityPayload[0];
     const signsBatches = this.#options.signBatches === true;
@@ -195,12 +195,12 @@ export class Handshake {
 
     if (identity === undefined) return Uint8Array.of(flags);
 
-    const signature = ed25519.sign(Handshake.#signatureInput(this.#state.hash), identity);
+    const signature = ed25519.sign(Handshake.#createSignatureInput(this.#state.hash), identity);
 
     return concatBytes(Uint8Array.of(flags | IDENTITY_FLAG), ed25519.getPublicKey(identity), signature);
   }
 
-  static #signatureInput(hash: Uint8Array): Uint8Array {
+  static #createSignatureInput(hash: Uint8Array): Uint8Array {
     return concatBytes(IDENTITY_CONTEXT, hash);
   }
 

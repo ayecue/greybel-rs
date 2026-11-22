@@ -4,7 +4,7 @@ import vscode, { Range, TextEditor } from 'vscode';
 import { BuildFailureReporter } from '../builder/error-message';
 import type { BuilderTaskRunner } from '../builder/task-runner';
 import { Feature } from '../feature';
-import type { BuildMode, ProjectReader } from '../project';
+import { BuildMode, type ProjectReader } from '../project';
 
 enum TransformOutput {
   Editor,
@@ -29,10 +29,10 @@ export class TransformCommand extends Feature {
         this.#transform(editor, undefined, TransformOutput.Editor)
       ),
       vscode.commands.registerTextEditorCommand('greybel.uglify.write', (editor) =>
-        this.#transform(editor, 'Uglify', TransformOutput.Editor)
+        this.#transform(editor, BuildMode.Uglify, TransformOutput.Editor)
       ),
       vscode.commands.registerTextEditorCommand('greybel.beautify.write', (editor) =>
-        this.#transform(editor, 'Beautify', TransformOutput.Editor)
+        this.#transform(editor, BuildMode.Beautify, TransformOutput.Editor)
       )
     );
   }
@@ -46,7 +46,7 @@ export class TransformCommand extends Feature {
       code = await this.#tasks.transform(
         new Transform({
           code: editor.document.getText(),
-          transpile: project.getTranspileSettings(mode)
+          transpile: project.createTranspileSettings(mode)
         })
       );
     } catch (error) {

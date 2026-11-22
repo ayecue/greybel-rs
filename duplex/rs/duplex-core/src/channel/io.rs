@@ -3,7 +3,7 @@ use std::task::{Context, Poll};
 use super::exchange::{ChannelIo, ItemSource};
 use super::message::{Event, Flow, Message, OutboundState, OutputHandle};
 use super::state::ChannelState;
-use crate::binary::ValidatedEncode;
+use crate::codec::Payload;
 use crate::definition::{ErrorCode, FrameKind};
 use crate::driver::Driver;
 use crate::error::Error;
@@ -11,7 +11,7 @@ use crate::frame::Rejection;
 use crate::keys::EntryId;
 use crate::protocol::{MessageSegment, Peer};
 
-fn closed_error() -> Error {
+fn create_closed_error() -> Error {
     Error::ChannelEnd(ErrorCode::ClosedChannel)
 }
 
@@ -25,10 +25,10 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
             .messages
             .borrow_mut()
             .get_mut(id)
-            .and_then(Message::output)
+            .and_then(Message::output_mut)
         {
             Some(output) => poll(output),
-            None => Poll::Ready(Err(closed_error())),
+            None => Poll::Ready(Err(create_closed_error())),
         }
     }
 
@@ -37,7 +37,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
             .messages
             .borrow_mut()
             .get_mut(id)
-            .and_then(|message| message.input()?.start());
+            .and_then(|message| message.input_mut()?.start());
 
         if let Some(count) = count {
             self.write_credit(id, count);
@@ -63,14 +63,14 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         let Some((kind, connection, exchange_id)) = target else {
             return;
         };
-        let Some(session) = self.session_of(connection) else {
+        let Some(session) = self.find_session(connection) else {
             return;
         };
         let _ = self.write_frame(
             self.settings.bundle,
             Some(connection),
             session.minor(),
-            |frames| frames.credit(kind, exchange_id, count),
+            |frames| frames.write_credit(kind, exchange_id, count),
         );
     }
 
@@ -125,8 +125,8 @@ impl<P: Peer, D: Driver> ChannelIo for ChannelState<P, D> {
     fn poll_event(&self, id: EntryId, context: &mut Context<'_>) -> Poll<Event> {
         let (event, credit) = {
             let mut messages = self.messages.borrow_mut();
-            let Some(input) = messages.get_mut(id).and_then(Message::input) else {
-                return Poll::Ready(Event::Error(closed_error()));
+            let Some(input) = messages.get_mut(id).and_then(Message::input_mut) else {
+                return Poll::Ready(Event::Error(create_closed_error()));
             };
             let Poll::Ready(event) = input.poll(context) else {
                 return Poll::Pending;
@@ -149,7 +149,7 @@ impl<P: Peer, D: Driver> ChannelIo for ChannelState<P, D> {
     fn poll_stream_item(
         &self,
         id: EntryId,
-        value: &dyn ValidatedEncode,
+        value: &dyn Payload,
         context: &mut Context<'_>,
     ) -> Poll<Result<(), Error>> {
         self.write_message_item(id, value, context)
@@ -158,7 +158,7 @@ impl<P: Peer, D: Driver> ChannelIo for ChannelState<P, D> {
     fn poll_response_item(
         &self,
         id: EntryId,
-        value: &dyn ValidatedEncode,
+        value: &dyn Payload,
         context: &mut Context<'_>,
     ) -> Poll<Result<(), Error>> {
         self.write_response_item(id, value, context)
@@ -184,7 +184,7 @@ impl<P: Peer, D: Driver> ChannelIo for ChannelState<P, D> {
         &self,
         id: EntryId,
         segment: MessageSegment,
-        value: &dyn ValidatedEncode,
+        value: &dyn Payload,
     ) -> Result<(), Error> {
         self.write_message_stream(id, segment, value)
     }
@@ -193,7 +193,7 @@ impl<P: Peer, D: Driver> ChannelIo for ChannelState<P, D> {
         match self.is_outbound(id) {
             Some(true) => self.write_message_items(id, items),
             Some(false) => self.write_response_items(id, items),
-            _ => Err(closed_error()),
+            _ => Err(create_closed_error()),
         }
     }
 
@@ -201,12 +201,12 @@ impl<P: Peer, D: Driver> ChannelIo for ChannelState<P, D> {
         &self,
         id: EntryId,
         segment: MessageSegment,
-        value: &dyn ValidatedEncode,
+        value: &dyn Payload,
     ) -> Result<(), Error> {
         self.write_response(id, segment, value)
     }
 
-    fn settle(&self, id: EntryId, segment: MessageSegment, value: &dyn ValidatedEncode) {
+    fn settle(&self, id: EntryId, segment: MessageSegment, value: &dyn Payload) {
         let _ = self.write_response_and_release(id, segment, value, true);
     }
 

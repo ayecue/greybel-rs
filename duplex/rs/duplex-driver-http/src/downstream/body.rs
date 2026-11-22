@@ -15,11 +15,11 @@ pub enum ResponseBody {
 }
 
 impl ResponseBody {
-    pub(crate) fn empty() -> Self {
+    pub(crate) fn create_empty() -> Self {
         Self::Full(None)
     }
 
-    pub(crate) fn full(bytes: impl Into<Bytes>) -> Self {
+    pub(crate) fn create_full(bytes: impl Into<Bytes>) -> Self {
         Self::Full(Some(bytes.into()))
     }
 }

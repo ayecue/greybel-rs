@@ -1,5 +1,6 @@
 use super::{ConnectionEnd, ConnectionState, Effect, Health, VersionTable};
 use crate::channel::HealthCheck;
+use crate::codec::HandshakeCodec;
 use crate::connection_id::ConnectionId;
 use crate::definition::{ErrorCode, Version};
 use crate::frame::Control;
@@ -12,6 +13,7 @@ pub(crate) struct ConnectionContext<Pr: Protocol> {
     pub(crate) health_check: Option<HealthCheck>,
     pub(crate) missed_checks: usize,
     pub(crate) activity_since_check: bool,
+    pub(crate) handshake: HandshakeCodec<Pr>,
     effects: Vec<Effect<Pr>>,
 }
 
@@ -38,6 +40,7 @@ impl<Pr: Protocol> ConnectionContext<Pr> {
         side: Side,
         versions: VersionTable,
         health_check: Option<HealthCheck>,
+        handshake: HandshakeCodec<Pr>,
     ) -> Self {
         Self {
             side,
@@ -45,6 +48,7 @@ impl<Pr: Protocol> ConnectionContext<Pr> {
             health_check,
             missed_checks: 0,
             activity_since_check: false,
+            handshake,
             effects: Vec::new(),
         }
     }
@@ -95,7 +99,7 @@ impl<Pr: Protocol> ConnectionContext<Pr> {
         state
     }
 
-    pub(crate) fn health(&self, state: &ConnectionState<Pr>) -> Health {
+    pub(crate) fn resolve_health(&self, state: &ConnectionState<Pr>) -> Health {
         match (self.health_check, state) {
             (Some(health_check), ConnectionState::Active(_))
                 if self.missed_checks > health_check.unhealthy_threshold =>

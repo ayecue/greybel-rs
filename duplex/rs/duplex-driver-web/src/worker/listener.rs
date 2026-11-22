@@ -25,7 +25,7 @@ impl WorkerListener {
     pub(super) fn listen(scope: MessageTarget) -> Self {
         let (sender, receiver) = mpsc::unbounded();
         let listener = Closure::new(move |event: MessageEvent| {
-            if let Some(scope) = Accept::scope(&event) {
+            if let Some(scope) = Accept::read_scope(&event) {
                 let _ = sender.unbounded_send(scope);
             }
         });

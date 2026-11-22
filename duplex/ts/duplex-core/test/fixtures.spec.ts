@@ -5,7 +5,9 @@ import { Ajv2020 } from 'ajv/dist/2020.js';
 import { afterEach, beforeEach, describe, expect, inject, it, vi } from 'vitest';
 
 import { FrameKind } from '../src/definition.generated.js';
-import { BinaryReader, BinaryWriter, ChannelError, ErrorCode, Role } from '../src/index.js';
+import { BinaryReader, BinaryWriter } from 'typecast-binary';
+
+import { ChannelError, ErrorCode, Role } from '../src/index.js';
 import * as client from './calculator.client.generated.js';
 import { DivisionFailure, Phase } from './calculator.generated.js';
 import * as provider from './calculator.provider.generated.js';
@@ -60,7 +62,7 @@ describe('defaults', () => {
     writer.minor = 0;
     new DefaultLayout({ level: 1, precision: 4 }).write(writer);
 
-    const reader = new BinaryReader(writer.asBytes());
+    const reader = new BinaryReader(writer.getBytes());
 
     reader.minor = 0;
 
@@ -74,7 +76,7 @@ describe('defaults', () => {
 
     writer.minor = 0;
     new DefaultLayout({}).write(writer);
-    expect(hex(writer.asBytes())).toBe(fixtures[DEFAULTS_OF_MINOR_0]);
+    expect(hex(writer.getBytes())).toBe(fixtures[DEFAULTS_OF_MINOR_0]);
   });
 });
 
@@ -103,7 +105,7 @@ describe('binary layouts', () => {
 
   it('should refuse to write a text with half a surrogate pair', () => {
     const writer = new BinaryWriter();
-    const writing = () => writer.string('a\ud800b');
+    const writing = () => writer.writeString('a\ud800b');
 
     expect(writing).toThrow(TypeError);
   });
@@ -156,7 +158,7 @@ describe('binary layouts', () => {
 
     sent.write(writer);
 
-    const reading = () => provider.Progress.read(new BinaryReader(writer.asBytes()));
+    const reading = () => provider.Progress.read(new BinaryReader(writer.getBytes()));
 
     expect(reading).toThrow('a record key is `__proto__`');
   });
@@ -185,10 +187,25 @@ describe('binary layouts', () => {
 
   it('should write and read every 64-bit integer, as Rust does', () => {
     const extremes: [string, (writer: BinaryWriter) => void, (reader: BinaryReader) => bigint, bigint][] = [
-      ['ffffffffffffffffff01', (writer) => writer.u64(2n ** 64n - 1n), (reader) => reader.u64(), 2n ** 64n - 1n],
-      ['ffffffffffffffffff01', (writer) => writer.i64(-(2n ** 63n)), (reader) => reader.i64(), -(2n ** 63n)],
-      ['feffffffffffffffff01', (writer) => writer.i64(2n ** 63n - 1n), (reader) => reader.i64(), 2n ** 63n - 1n],
-      ['ffffffffffffffff', (writer) => writer.fixed64(2n ** 64n - 1n), (reader) => reader.fixed64(), 2n ** 64n - 1n]
+      [
+        'ffffffffffffffffff01',
+        (writer) => writer.writeU64(2n ** 64n - 1n),
+        (reader) => reader.readU64(),
+        2n ** 64n - 1n
+      ],
+      ['ffffffffffffffffff01', (writer) => writer.writeI64(-(2n ** 63n)), (reader) => reader.readI64(), -(2n ** 63n)],
+      [
+        'feffffffffffffffff01',
+        (writer) => writer.writeI64(2n ** 63n - 1n),
+        (reader) => reader.readI64(),
+        2n ** 63n - 1n
+      ],
+      [
+        'ffffffffffffffff',
+        (writer) => writer.writeFixed64(2n ** 64n - 1n),
+        (reader) => reader.readFixed64(),
+        2n ** 64n - 1n
+      ]
     ];
 
     for (const [bytes, write, readValue, value] of extremes) {
@@ -214,43 +231,43 @@ describe('binary layouts', () => {
     for (const value of values) {
       const bytes = varuint(zigzag(value));
 
-      expect(written((writer) => writer.i64(value))).toBe(bytes);
-      expect(read({ read: (reader) => reader.i64() }, bytes)).toBe(value);
+      expect(written((writer) => writer.writeI64(value))).toBe(bytes);
+      expect(read({ read: (reader) => reader.readI64() }, bytes)).toBe(value);
     }
 
-    expect(() => new BinaryWriter().i64(5 as unknown as bigint)).toThrow(RangeError);
+    expect(() => new BinaryWriter().writeI64(5 as unknown as bigint)).toThrow(RangeError);
   });
 
   it('should refuse integers beyond their kind', () => {
     const writer = new BinaryWriter();
 
-    expect(() => writer.u16(65_536)).toThrow(RangeError);
-    expect(() => writer.u64(2n ** 64n)).toThrow(RangeError);
-    expect(() => writer.i64(2n ** 63n)).toThrow(RangeError);
-    expect(() => writer.fixed64(-1n)).toThrow(RangeError);
-    expect(() => read({ read: (reader) => reader.u64() }, 'ffffffffffffffffff02')).toThrow(RangeError);
+    expect(() => writer.writeU16(65_536)).toThrow(RangeError);
+    expect(() => writer.writeU64(2n ** 64n)).toThrow(RangeError);
+    expect(() => writer.writeI64(2n ** 63n)).toThrow(RangeError);
+    expect(() => writer.writeFixed64(-1n)).toThrow(RangeError);
+    expect(() => read({ read: (reader) => reader.readU64() }, 'ffffffffffffffffff02')).toThrow(RangeError);
   });
 
   it('should zigzag signed integers', () => {
-    const values = [-1n, 1n, -64n, 64n, -(2n ** 52n) - 3n].map((value) => written((writer) => writer.i64(value)));
+    const values = [-1n, 1n, -64n, 64n, -(2n ** 52n) - 3n].map((value) => written((writer) => writer.writeI64(value)));
 
     expect(values.slice(0, 4)).toEqual(['01', '02', '7f', '8001']);
-    expect(read({ read: (reader) => reader.i64() }, values[4]!)).toBe(-(2n ** 52n) - 3n);
+    expect(read({ read: (reader) => reader.readI64() }, values[4]!)).toBe(-(2n ** 52n) - 3n);
   });
 
   it('should refuse a text of more than one code point as a character', () => {
-    expect(() => new BinaryWriter().char('ab')).toThrow(RangeError);
-    expect(() => new BinaryWriter().char('\ud800')).toThrow(RangeError);
+    expect(() => new BinaryWriter().writeChar('ab')).toThrow(RangeError);
+    expect(() => new BinaryWriter().writeChar('\ud800')).toThrow(RangeError);
   });
 
   it('should write a length of several bytes in front of what it measures', () => {
     const writer = new BinaryWriter();
 
-    writer.byte(0);
-    writer.raw(new Uint8Array(300).fill(7));
+    writer.writeByte(0);
+    writer.writeRaw(new Uint8Array(300).fill(7));
     writer.finishLength(0);
 
-    const bytes = writer.asBytes();
+    const bytes = writer.getBytes();
 
     expect(hex(bytes.subarray(0, 3))).toBe('ac0207');
     expect(bytes.length).toBe(302);

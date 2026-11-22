@@ -18,6 +18,7 @@ scheduler = { workspace = true, features = ["tokio"] }
 tokio = { workspace = true, features = ["rt", "net", "sync", "time"] }
 tokio-tungstenite.workspace = true
 futures-util = { workspace = true, features = ["sink"] }
+typecast-stream.workspace = true
 
 [dev-dependencies]
 duplex-test-support = { workspace = true, features = ["tokio"] }

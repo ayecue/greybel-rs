@@ -1,6 +1,7 @@
 import { COMMON_BUNDLE_ID } from '../const.js';
 import { DEFAULT_STREAM_WINDOW } from '../driver/index.js';
 import type { TransportFlavour } from '../protocol/index.js';
+import { BinaryPayloadCodec, type PayloadCodec } from '../protocol/payload-codec.js';
 
 export { DEFAULT_STREAM_WINDOW };
 
@@ -19,6 +20,8 @@ export interface ChannelOptions {
   maxMessage?: number;
 
   unvalidated?: boolean;
+  /** The codec of the payloads, binary by default; both peers must use the same one. */
+  codec?: PayloadCodec;
 }
 
 export interface Limits {
@@ -40,11 +43,11 @@ export type Bundle = 'common' | { readonly key: number };
 export const Bundle = {
   COMMON: 'common' as Bundle,
 
-  key(key: number): Bundle {
+  createKeyed(key: number): Bundle {
     return { key };
   },
 
-  id(bundle: Bundle): number {
+  getId(bundle: Bundle): number {
     return bundle === 'common' ? COMMON_BUNDLE_ID : bundle.key;
   }
 };
@@ -61,6 +64,7 @@ export class ChannelSettings {
   readonly timeout: number | undefined;
   readonly maxMessage: number;
   readonly validating: boolean;
+  readonly codec: PayloadCodec;
 
   constructor(options: ChannelOptions, flavour: TransportFlavour | undefined, window: number) {
     const healthCheck = options.healthCheck ?? flavour?.healthCheck;
@@ -72,5 +76,6 @@ export class ChannelSettings {
     this.timeout = flavour?.timeout;
     this.maxMessage = options.maxMessage ?? flavour?.maxMessage ?? DEFAULT_MAX_MESSAGE;
     this.validating = options.unvalidated !== true;
+    this.codec = options.codec ?? BinaryPayloadCodec.INSTANCE;
   }
 }

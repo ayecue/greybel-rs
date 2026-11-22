@@ -1,4 +1,4 @@
-use duplex_core::{Responder, ValidatedEncode};
+use duplex_core::Responder;
 
 use crate::protocol::{Build, BuildFailure, BuildResult, CheckGame, GameSession, Import};
 
@@ -16,7 +16,7 @@ pub(super) trait Settle<R, F> {
     fn settle(self, result: Result<R, F>);
 }
 
-impl<R: ValidatedEncode, F: ValidatedEncode> Settle<R, F> for Responder<R, F> {
+impl<R, F> Settle<R, F> for Responder<R, F> {
     fn settle(self, result: Result<R, F>) {
         match result {
             Ok(response) => self.respond(response),

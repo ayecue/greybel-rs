@@ -68,11 +68,11 @@ export abstract class Driver {
     return () => clearTimeout(timer);
   }
 
-  now(): number {
+  getTime(): number {
     return performance.now();
   }
 
-  random(): Uint8Array {
+  createRandomBytes(): Uint8Array {
     return crypto.getRandomValues(new Uint8Array(CONNECTION_RANDOM_BYTES));
   }
 

@@ -1,20 +1,20 @@
 use duplex_protocol::{Flavour, HealthCheckSetting, ProtocolPlan, Role, Status, Symbol};
 use oxc_ast::ast::{Expression, Statement};
+use typecast_ts::BinaryStatementBuilder;
+use typedef_ts::{EnumMember, Ts, TsMetadata};
 
 use super::Module;
-use crate::ast::{EnumMember, Ts};
-use crate::codec::Codec;
-use crate::declaration::{HandshakeClass, MessageClass, TagExpressionContainer};
+use crate::declaration::{HandshakeClass, MessageClass};
 
 impl Module<'_> {
-    pub(super) fn protocol_declarations<'t>(
+    pub(super) fn generate_protocol_declarations<'t>(
         ts: &'t Ts<'t>,
-        codec: &'t Codec<'t, 't>,
+        codec: &'t BinaryStatementBuilder<'t, 't>,
         plan: &ProtocolPlan<'_>,
     ) -> Vec<Statement<'t>> {
         let protocol = plan.protocol;
-        let peers = Symbol::Peers(protocol).pascal();
-        let docs = ts.doc(format!("Peer role IDs for `{}`.", protocol.name));
+        let peers = Symbol::Peers(protocol).to_pascal();
+        let docs = ts.attach_doc(format!("Peer role IDs for `{}`.", protocol.name));
         let members = protocol
             .peers()
             .iter()
@@ -24,7 +24,7 @@ impl Module<'_> {
                 value: u32::from(peer.role.id()),
             })
             .collect();
-        let mut statements = vec![ts.enumeration(docs, &peers, members)];
+        let mut statements = vec![ts.create_enumeration(docs, &peers, members)];
 
         for message in &plan.messages {
             statements.extend(MessageClass::new(ts, codec, plan, message).declaration());
@@ -33,75 +33,82 @@ impl Module<'_> {
         let handshake = protocol.handshake.is_declared().then(|| {
             statements.push(HandshakeClass::new(ts, codec, plan).declaration());
 
-            ts.id(&Symbol::Handshake(protocol).pascal())
+            ts.create_id(&Symbol::Handshake(protocol).to_pascal())
         });
         let version = |major: u16, minor: u16| {
-            ts.object(vec![
-                ("major", ts.number_literal(major)),
-                ("minor", ts.number_literal(minor)),
+            ts.create_object(vec![
+                ("major", ts.create_number_literal(major)),
+                ("minor", ts.create_number_literal(minor)),
             ])
         };
         let versions = plan
             .versions
             .iter()
             .map(|version| {
-                let mut properties = vec![("fingerprint", ts.number_literal(version.fingerprint))];
+                let mut properties =
+                    vec![("fingerprint", ts.create_number_literal(version.fingerprint))];
 
                 match version.status {
                     Status::Current => {}
                     Status::Deprecation(note) => {
-                        properties.push(("deprecationNote", ts.string_literal(note)));
+                        properties.push(("deprecationNote", ts.create_string_literal(note)));
                     }
                     Status::Unavailable => {
-                        properties.push(("unsupported", ts.boolean_literal(true)));
+                        properties.push(("unsupported", ts.create_boolean_literal(true)));
                     }
                 }
 
-                ts.object(properties)
+                ts.create_object(properties)
             })
             .collect();
         let inbound_messages = Role::ALL
             .map(|role| {
-                ts.array_literal(
-                    plan.inbound_messages(role)
-                        .map(|message| ts.id(&message.message.name))
+                ts.create_array_literal(
+                    plan.collect_inbound_messages(role)
+                        .map(|message| ts.create_id(&message.message.name))
                         .collect(),
                 )
             })
             .into_iter()
             .collect();
         let mut properties = vec![
-            ("channel", ts.string_literal(&protocol.channel)),
-            ("channelId", ts.number_literal(plan.channel_id)),
+            ("channel", ts.create_string_literal(&protocol.channel)),
+            ("channelId", ts.create_number_literal(plan.channel_id)),
             ("version", version(plan.version.major, plan.version.minor)),
             ("core", version(plan.core.major, plan.core.minor)),
-            ("versions", ts.array_literal(versions)),
+            ("versions", ts.create_array_literal(versions)),
             (
                 "peers",
-                ts.array_literal(
+                ts.create_array_literal(
                     protocol
                         .peers()
                         .iter()
-                        .map(|peer| ts.path(&format!("{peers}.{}", peer.name)))
+                        .map(|peer| ts.create_path(&format!("{peers}.{}", peer.name)))
                         .collect(),
                 ),
             ),
-            ("messages", ts.array_literal(inbound_messages)),
+            ("messages", ts.create_array_literal(inbound_messages)),
         ];
 
         properties.extend(handshake.map(|handshake| ("handshake", handshake)));
         properties.push((
             "tags",
-            TagExpressionContainer::new(ts, codec.plan().definition).tags(&protocol.tags),
+            TsMetadata::new(codec.types(), codec.layout().schema()).generate_tags(&protocol.tags),
         ));
-        if plan.inbound_messages(Role::Client).next().is_some() {
-            properties.push(("requiredCapabilities", ts.path("Capabilities.PERSISTENT")));
+        if plan.collect_inbound_messages(Role::Client).next().is_some() {
+            properties.push((
+                "requiredCapabilities",
+                ts.create_path("Capabilities.PERSISTENT"),
+            ));
         }
 
         if let Some(security) = protocol.security {
-            properties.push(("security", ts.string_literal(security.level.keyword())));
+            properties.push((
+                "security",
+                ts.create_string_literal(security.level.keyword()),
+            ));
             if security.signed {
-                properties.push(("signed", ts.boolean_literal(true)));
+                properties.push(("signed", ts.create_boolean_literal(true)));
             }
         }
 
@@ -109,34 +116,43 @@ impl Module<'_> {
             let flavours = protocol
                 .flavours
                 .iter()
-                .map(|flavour| (flavour.transport.as_str(), Self::flavour(ts, flavour)))
+                .map(|flavour| {
+                    (
+                        flavour.transport.as_str(),
+                        Self::generate_flavour(ts, flavour),
+                    )
+                })
                 .collect();
 
-            properties.push(("flavours", ts.object(flavours)));
+            properties.push(("flavours", ts.create_object(flavours)));
         }
 
-        let constant = ts.as_const(ts.object(properties));
+        let constant = ts.create_as_const(ts.create_object(properties));
 
-        statements.push(ts.exported_const(ts.docs(&protocol.docs), &protocol.name, constant));
+        statements.push(ts.create_exported_const(
+            ts.attach_docs(&protocol.docs),
+            &protocol.name,
+            constant,
+        ));
 
         statements
     }
 
-    pub(super) fn flavour<'a>(ts: &Ts<'a>, flavour: &Flavour) -> Expression<'a> {
+    pub(super) fn generate_flavour<'a>(ts: &Ts<'a>, flavour: &Flavour) -> Expression<'a> {
         let health_check = flavour.health_check.map(|health_check| match health_check {
-            HealthCheckSetting::Off => ts.boolean_literal(false),
+            HealthCheckSetting::Off => ts.create_boolean_literal(false),
             HealthCheckSetting::On {
                 interval,
                 unhealthy_threshold,
                 close_threshold,
-            } => ts.object(
+            } => ts.create_object(
                 [
                     ("interval", interval),
                     ("unhealthyThreshold", unhealthy_threshold),
                     ("closeThreshold", close_threshold),
                 ]
                 .into_iter()
-                .filter_map(|(name, value)| Some((name, ts.number_literal(value?))))
+                .filter_map(|(name, value)| Some((name, ts.create_number_literal(value?))))
                 .collect(),
             ),
         });
@@ -146,9 +162,9 @@ impl Module<'_> {
             ("maxMessage", flavour.max_message),
         ]
         .into_iter()
-        .filter_map(|(name, value)| Some((name, ts.number_literal(value?))));
+        .filter_map(|(name, value)| Some((name, ts.create_number_literal(value?))));
 
-        ts.object(
+        ts.create_object(
             health_check
                 .map(|value| ("healthCheck", value))
                 .into_iter()

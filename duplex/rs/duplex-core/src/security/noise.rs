@@ -32,7 +32,7 @@ impl CipherState {
             return plaintext.to_vec();
         };
         let cipher = ChaCha20Poly1305::new(Key::from_slice(key));
-        let nonce = Self::nonce(self.nonce);
+        let nonce = Self::create_nonce(self.nonce);
 
         self.nonce += 1;
 
@@ -54,7 +54,7 @@ impl CipherState {
         let cipher = ChaCha20Poly1305::new(Key::from_slice(key));
         let plaintext = cipher
             .decrypt(
-                &Self::nonce(self.nonce),
+                &Self::create_nonce(self.nonce),
                 Payload {
                     msg: ciphertext,
                     aad: ad,
@@ -67,7 +67,7 @@ impl CipherState {
         Some(plaintext)
     }
 
-    fn nonce(counter: u64) -> Nonce {
+    fn create_nonce(counter: u64) -> Nonce {
         let mut nonce = [0; NONCE_LEN];
 
         nonce[COUNTER_OFFSET..].copy_from_slice(&counter.to_le_bytes());

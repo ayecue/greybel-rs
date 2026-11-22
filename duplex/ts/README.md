@@ -8,7 +8,7 @@ This pnpm workspace contains the TypeScript core, generated-code support, and cl
 |---|---|
 | [`duplex-core`](duplex-core/) | Client and provider channels over any driver, plus the binary readers and writers used by generated code |
 | [`duplex-driver-worker`](duplex-driver-worker/) | `MessageTargetDriver` for one batch per `postMessage`, and `WorkerHost`/`WorkerScope` for worker-owned channels and relays |
-| [`duplex-driver-stdio`](duplex-driver-stdio/) | Node `StreamDriver` for length-prefixed batches over standard input/output, child processes, and TCP connections |
+| [`duplex-driver-stdio`](duplex-driver-stdio/) | Node `StreamDriver` for batches with length headers over standard input/output, child processes, and TCP connections |
 | [`duplex-driver-http`](duplex-driver-http/) | Browser and Node `HttpDriver` client; POST batches upstream and long polls, server-sent events, or a streamed binary body downstream |
 | [`duplex-driver-websocket`](duplex-driver-websocket/) | Browser and Node `WebSocketDriver` client; one binary WebSocket message per batch |
 
@@ -127,7 +127,7 @@ Generated declarations expose definition tags without affecting their binary lay
 | Union variant | The variant class's `fields` and `tags` |
 | Enum member | The enum namespace's `members` |
 
-Use `findTag`, `findAllTags`, and `fieldWithTag` from `duplex-core` to query this metadata. Tag declaration rules are canonical in [`protocols/README.md`](../../protocols/README.md#tags).
+Use `findTag`, `findAllTags`, and `findFieldByTag` from `typedef-core` to query this metadata. Tag declaration rules are canonical in [`protocols/README.md`](../../protocols/README.md#tags).
 
 ## Worker channels
 

@@ -75,17 +75,15 @@ impl Server {
             build.excluded_namespaces = names;
         }
 
-        let variables = project.build_variables();
-
         let builder = self
-            .start_builder(project.folder(), Rc::new(()))
+            .start_builder(project.folder.clone(), Rc::new(()))
             .await
             .map_err(|failure| TransformError::Transform { failure })?;
 
         builder
             .transform(&Transform {
                 code: params.code.into(),
-                transpile: project.transpile_settings(variables),
+                transpile: project.transpile_settings(),
             })
             .await
             .map_err(|failure| TransformError::Transform { failure })

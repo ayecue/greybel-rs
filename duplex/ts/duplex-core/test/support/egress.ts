@@ -22,7 +22,7 @@ export function write(
   const frames = egress.begin(route, bundle, 0, maxFrame);
 
   try {
-    frames.rawFrame(0, payload);
+    frames.writeRawFrame(0, payload);
   } finally {
     egress.commitFrame();
   }
@@ -40,7 +40,7 @@ function* framesOf(sent: readonly Uint8Array[], channel?: number): Generator<{ b
   const aliases = new InboundAliasTable();
 
   for (const bytes of sent) {
-    const batch = BatchReader.of(bytes)!;
+    const batch = BatchReader.read(bytes)!;
 
     for (let slice = batch.next(); slice !== undefined; slice = batch.next()) {
       const route = aliases.getRoute(slice.key);

@@ -3,9 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use calculator::{Add, CalculatorRouter};
-use duplex_core::{
-    IncomingStream, NextMessage, PendingConnection, Responder, StreamResponder, ValidatedEncode,
-};
+use duplex_core::{IncomingStream, NextMessage, PendingConnection, Responder, StreamResponder};
 use login::{Credentials, Denial, Login, ServiceRouter, Session, Whoami};
 
 /// Calculator major 1 provider bindings.
@@ -76,7 +74,7 @@ pub mod layouts {
 
 /// Returns the path for conformance definition `name`.
 #[must_use]
-pub fn definition(name: &str) -> PathBuf {
+pub fn resolve_definition_path(name: &str) -> PathBuf {
     Path::new(env!("DUPLEX")).join("conformance").join(name)
 }
 
@@ -90,11 +88,7 @@ impl CalculatorRouter for Adder {
 }
 
 /// Sends `start`, integers 1 through `to`, and their sum in a `Count` response.
-pub async fn count_to<S: ValidatedEncode>(
-    to: u32,
-    start: S,
-    responder: StreamResponder<S, u64, u32>,
-) {
+pub async fn count_to<S>(to: u32, start: S, responder: StreamResponder<S, u64, u32>) {
     let mut items = responder.start(start);
 
     for number in 1..=to {
@@ -122,7 +116,7 @@ pub async fn sum_terms((mut terms, responder): (IncomingStream<(), i64>, Respond
 
 /// Returns valid credentials for user `ada` and token `t0k`.
 #[must_use]
-pub fn credentials() -> Credentials {
+pub fn create_credentials() -> Credentials {
     Credentials {
         user: "ada".to_owned(),
         token: "t0k".to_owned(),

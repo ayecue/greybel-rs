@@ -10,8 +10,8 @@ use duplex_test_support::conformance::calculator::{
     UserChannel,
 };
 use duplex_test_support::frames::Frame;
-use duplex_test_support::future::{poll, ready_output};
-use duplex_test_support::{Memory, recorder};
+use duplex_test_support::future::{poll, poll_ready_output};
+use duplex_test_support::{Memory, create_recorder};
 
 use crate::support::{
     CONNECTION, Logger, add_request, batch, healths, keep_add_requests, log, logs,
@@ -20,7 +20,7 @@ use crate::support::{
 
 #[test]
 fn should_wait_for_the_task_to_end_before_posting() {
-    let (user, _calculator, queue) = Memory::connected_pair::<User>();
+    let (user, _calculator, queue) = Memory::create_connected_pair::<User>();
 
     user.send(&log("adding"))
         .expect("the log notification is sent");
@@ -29,7 +29,7 @@ fn should_wait_for_the_task_to_end_before_posting() {
 
 #[test]
 fn should_post_a_full_batch_at_once() {
-    let (user, _calculator, queue) = Memory::connected_pair::<User>();
+    let (user, _calculator, queue) = Memory::create_connected_pair::<User>();
 
     user.send(&log(&"x".repeat(70_000)))
         .expect("the log notification is sent");
@@ -38,7 +38,7 @@ fn should_post_a_full_batch_at_once() {
 
 #[test]
 fn should_carry_a_message_past_a_batch_in_batches_of_a_batch_at_most() {
-    let (user, calculator, queue) = Memory::connected_pair::<User>();
+    let (user, calculator, queue) = Memory::create_connected_pair::<User>();
     let logged = logs(&calculator);
     let text = "x".repeat(1 << 20);
 
@@ -58,7 +58,7 @@ fn should_fail_a_message_past_the_most_a_message_takes_and_send_nothing() {
         max_message: Some(1024),
         ..ChannelOptions::default()
     };
-    let (user, _calculator, queue) = Memory::connected_pair_with_options::<User>(options);
+    let (user, _calculator, queue) = Memory::create_connected_pair_with_options::<User>(options);
 
     let sent = user.send(&log(&"x".repeat(2048)));
 
@@ -68,7 +68,7 @@ fn should_fail_a_message_past_the_most_a_message_takes_and_send_nothing() {
 
 #[test]
 fn should_resolve_a_reply_once_the_peer_replies() {
-    let (user, calculator, queue) = Memory::connected_pair::<User>();
+    let (user, calculator, queue) = Memory::create_connected_pair::<User>();
     let pending = keep_add_requests(&calculator);
     let mut reply = user.send(&Add { a: 2, b: 2 }).expect("the request is sent");
 
@@ -82,12 +82,12 @@ fn should_resolve_a_reply_once_the_peer_replies() {
 
     response.respond(add.a * add.b);
     queue.deliver();
-    assert_eq!(ready_output(reply), Ok(4));
+    assert_eq!(poll_ready_output(reply), Ok(4));
 }
 
 #[test]
 fn should_fail_failed_and_unresponded_requests() {
-    let (user, calculator, queue) = Memory::connected_pair::<User>();
+    let (user, calculator, queue) = Memory::create_connected_pair::<User>();
 
     calculator.handle(|_: Add, response, _next| drop(response));
     calculator.handle(|_: Divide, response, _next| response.fail(DivisionFailure::ByZero));
@@ -103,19 +103,19 @@ fn should_fail_failed_and_unresponded_requests() {
 
     queue.deliver();
     assert_eq!(
-        ready_output(failed),
+        poll_ready_output(failed),
         Err(Error::Failure(DivisionFailure::ByZero))
     );
     assert_eq!(
-        ready_output(unresponded),
+        poll_ready_output(unresponded),
         Err(Error::Rejection(ErrorCode::DroppedMessage))
     );
 }
 
 #[test]
 fn should_tell_a_removed_health_listener_no_more_changes() {
-    let (user, _calculator, queue) = Memory::connected_pair::<User>();
-    let (removed, record) = recorder();
+    let (user, _calculator, queue) = Memory::create_connected_pair::<User>();
+    let (removed, record) = create_recorder();
     let id = user.on_health(record);
     let kept = healths(&user);
 
@@ -131,7 +131,7 @@ fn should_tell_a_removed_health_listener_no_more_changes() {
 
 #[test]
 fn should_post_at_once_on_close() {
-    let (user, _calculator, queue) = Memory::connected_pair::<User>();
+    let (user, _calculator, queue) = Memory::create_connected_pair::<User>();
 
     user.close(ErrorCode::ClosedChannel);
 
@@ -142,12 +142,12 @@ fn should_post_at_once_on_close() {
 
 #[test]
 fn should_fail_pending_requests_when_the_client_drops() {
-    let (user, _calculator, queue) = Memory::connected_pair::<User>();
+    let (user, _calculator, queue) = Memory::create_connected_pair::<User>();
     let reply = user.send(&Add { a: 1, b: 2 }).expect("the request is sent");
 
     drop(user);
     assert_eq!(
-        ready_output(reply),
+        poll_ready_output(reply),
         Err(Error::ChannelEnd(ErrorCode::ClosedChannel))
     );
     assert_eq!(
@@ -167,14 +167,14 @@ fn should_fail_pending_requests_when_the_client_drops() {
 
 #[test]
 fn should_resolve_closed_with_the_reason_once_closed() {
-    let (user, _calculator, _queue) = Memory::connected_pair::<User>();
+    let (user, _calculator, _queue) = Memory::create_connected_pair::<User>();
     let mut closed = user.close_event();
     let waiting = poll(&mut closed);
 
     user.close(ErrorCode::Panic);
     assert!(waiting.is_pending());
-    assert_eq!(ready_output(closed), ErrorCode::Panic);
-    assert_eq!(ready_output(user.close_event()), ErrorCode::Panic);
+    assert_eq!(poll_ready_output(closed), ErrorCode::Panic);
+    assert_eq!(poll_ready_output(user.close_event()), ErrorCode::Panic);
 }
 
 #[test]
@@ -194,7 +194,7 @@ fn should_run_the_health_check_on_a_timer_of_the_driver() {
 
 #[test]
 fn should_end_the_providers_connection_when_the_client_drops() {
-    let (user, calculator, queue) = Memory::connected_pair::<User>();
+    let (user, calculator, queue) = Memory::create_connected_pair::<User>();
     let _reply = user.send(&Add { a: 1, b: 2 }).expect("the request is sent");
 
     drop(user);
@@ -204,7 +204,7 @@ fn should_end_the_providers_connection_when_the_client_drops() {
 
 #[test]
 fn should_drop_a_response_for_an_ended_connection() {
-    let (user, calculator, queue) = Memory::connected_pair::<User>();
+    let (user, calculator, queue) = Memory::create_connected_pair::<User>();
     let pending = keep_add_requests(&calculator);
     let _reply = user.send(&Add { a: 2, b: 2 }).expect("the request is sent");
 
@@ -223,7 +223,7 @@ fn should_drop_a_response_for_an_ended_connection() {
 
 #[test]
 fn should_send_through_the_peers_channel_trait_without_the_drivers_type() {
-    let (user, calculator, queue) = Memory::connected_pair::<User>();
+    let (user, calculator, queue) = Memory::create_connected_pair::<User>();
     let channel: Rc<dyn UserChannel> = Rc::new(user);
 
     Adder.attach(&calculator);
@@ -233,12 +233,12 @@ fn should_send_through_the_peers_channel_trait_without_the_drivers_type() {
         .expect("the request is sent");
 
     queue.deliver();
-    assert_eq!(ready_output(added), Ok(5));
+    assert_eq!(poll_ready_output(added), Ok(5));
 }
 
 #[test]
 fn should_run_routers_in_order_passing_on_what_they_do_not_handle() {
-    let (user, calculator, queue) = Memory::connected_pair::<User>();
+    let (user, calculator, queue) = Memory::create_connected_pair::<User>();
     let logged = Rc::new(RefCell::new(Vec::new()));
 
     Logger(Rc::clone(&logged)).attach(&calculator);
@@ -257,9 +257,9 @@ fn should_run_routers_in_order_passing_on_what_they_do_not_handle() {
 
     queue.deliver();
     assert_eq!(*logged.borrow(), ["adding"]);
-    assert_eq!(ready_output(added), Ok(3));
+    assert_eq!(poll_ready_output(added), Ok(3));
     assert_eq!(
-        ready_output(divided),
+        poll_ready_output(divided),
         Err(Error::Rejection(ErrorCode::UnhandledMessage))
     );
 }
@@ -278,8 +278,8 @@ fn should_drop_a_held_request_whose_reply_is_dropped() {
 #[test]
 fn should_take_a_burst_of_messages_its_default_limits_allow() {
     const BURST: i64 = 8192;
-    let (user, calculator, queue) = Memory::connected_pair::<User>();
-    let (waiting, record) = recorder();
+    let (user, calculator, queue) = Memory::create_connected_pair::<User>();
+    let (waiting, record) = create_recorder();
 
     calculator.handle(move |add: Add, response, _next| record((add, response)));
 
@@ -295,18 +295,18 @@ fn should_take_a_burst_of_messages_its_default_limits_allow() {
 
     queue.deliver();
 
-    let sums: Vec<_> = sums.into_iter().map(ready_output).collect();
+    let sums: Vec<_> = sums.into_iter().map(poll_ready_output).collect();
 
     assert_eq!(sums, (1..=BURST).map(Ok).collect::<Vec<_>>());
 }
 
 #[test]
 fn should_hand_a_notification_to_its_handlers_borrowing_what_it_came_in() {
-    let (user, calculator, queue) = Memory::connected_pair::<User>();
+    let (user, calculator, queue) = Memory::create_connected_pair::<User>();
 
     queue.deliver();
 
-    let (received, record) = recorder();
+    let (received, record) = create_recorder();
 
     user.on::<Progress>(move |progress, next| {
         record(progress.clone().into_owned());
@@ -340,7 +340,7 @@ fn should_hand_a_notification_to_its_handlers_borrowing_what_it_came_in() {
 #[test]
 fn should_take_a_burst_past_what_it_responds_to_at_once_when_its_handlers_keep_up() {
     const BURST: i64 = 10_000;
-    let (user, calculator, queue) = Memory::connected_pair::<User>();
+    let (user, calculator, queue) = Memory::create_connected_pair::<User>();
 
     Adder.attach(&calculator);
 
@@ -350,15 +350,15 @@ fn should_take_a_burst_past_what_it_responds_to_at_once_when_its_handlers_keep_u
 
     queue.deliver();
 
-    let sums: Vec<_> = sums.into_iter().map(ready_output).collect();
+    let sums: Vec<_> = sums.into_iter().map(poll_ready_output).collect();
 
     assert_eq!(sums, (1..=BURST).map(Ok).collect::<Vec<_>>());
 }
 
 #[test]
 fn should_deliver_a_response_after_two_thousand_earlier_notifications() {
-    let (user, _calculator, queue) = Memory::connected_pair::<User>();
-    let (received, record) = recorder();
+    let (user, _calculator, queue) = Memory::create_connected_pair::<User>();
+    let (received, record) = create_recorder();
 
     user.on::<Progress>(move |_, _next| record(()));
 
@@ -381,13 +381,13 @@ fn should_deliver_a_response_after_two_thousand_earlier_notifications() {
     assert_eq!(received.borrow().len(), 0);
     queue.run_tasks();
     assert_eq!(received.borrow().len(), 2000);
-    assert_eq!(ready_output(response), Ok(3));
+    assert_eq!(poll_ready_output(response), Ok(3));
 }
 
 #[test]
 fn should_keep_response_order_when_notification_handlers_exceed_a_cycle() {
-    let (user, _calculator, queue) = Memory::connected_pair::<User>();
-    let (received, record) = recorder();
+    let (user, _calculator, queue) = Memory::create_connected_pair::<User>();
+    let (received, record) = create_recorder();
 
     user.on::<Progress>({
         let queue = queue.clone();
@@ -418,12 +418,12 @@ fn should_keep_response_order_when_notification_handlers_exceed_a_cycle() {
     assert!(poll(&mut response).is_pending());
     queue.run_tasks();
     assert_eq!(received.borrow().len(), 2000);
-    assert_eq!(ready_output(response), Ok(3));
+    assert_eq!(poll_ready_output(response), Ok(3));
 }
 
 #[test]
 fn should_deliver_an_unqueued_response_in_the_same_read() {
-    let (user, _calculator, queue) = Memory::connected_pair::<User>();
+    let (user, _calculator, queue) = Memory::create_connected_pair::<User>();
     let response = user.send(&Add { a: 1, b: 2 }).expect("the request is sent");
 
     queue.take();
@@ -436,13 +436,13 @@ fn should_deliver_an_unqueued_response_in_the_same_read() {
     );
     queue.step();
 
-    assert_eq!(ready_output(response), Ok(3));
+    assert_eq!(poll_ready_output(response), Ok(3));
 }
 
 #[test]
 fn should_neither_time_out_nor_cancel_a_received_response_waiting_for_earlier_work() {
-    let (user, _calculator, queue) = Memory::connected_pair::<User>();
-    let (received, record) = recorder();
+    let (user, _calculator, queue) = Memory::create_connected_pair::<User>();
+    let (received, record) = create_recorder();
 
     user.on::<Progress>(move |_, _next| record(()));
 

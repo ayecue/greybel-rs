@@ -49,23 +49,23 @@ impl<Pr: Protocol> Default for HookManager<Pr> {
 
 impl<Pr: Protocol> HookManager<Pr> {
     pub(crate) fn on_open(&self, listener: Rc<Listener<ConnectionInit>>) -> HookId {
-        Self::id(Hook::Open, self.open.add(listener))
+        Self::create_id(Hook::Open, self.open.add(listener))
     }
 
     pub(crate) fn on_ack(&self, listener: Rc<Listener<ConnectionActive<Pr>>>) -> HookId {
-        Self::id(Hook::Ack, self.ack.add(listener))
+        Self::create_id(Hook::Ack, self.ack.add(listener))
     }
 
     pub(crate) fn on_failure(&self, listener: Rc<Listener<ConnectionFailure<Pr>>>) -> HookId {
-        Self::id(Hook::Failure, self.failure.add(listener))
+        Self::create_id(Hook::Failure, self.failure.add(listener))
     }
 
     pub(crate) fn on_close(&self, listener: Rc<Listener<ConnectionEnd>>) -> HookId {
-        Self::id(Hook::Close, self.close.add(listener))
+        Self::create_id(Hook::Close, self.close.add(listener))
     }
 
     pub(crate) fn on_health(&self, listener: Rc<dyn Fn(Health)>) -> HookId {
-        Self::id(Hook::Health, self.health.add(listener))
+        Self::create_id(Hook::Health, self.health.add(listener))
     }
 
     pub(crate) fn remove(&self, id: HookId) {
@@ -99,13 +99,13 @@ impl<Pr: Protocol> HookManager<Pr> {
         }
     }
 
-    pub(crate) fn health(&self, health: Health) {
+    pub(crate) fn notify_health(&self, health: Health) {
         for hook in self.health.snapshot() {
             hook(health);
         }
     }
 
-    fn id(hook: Hook, handle: HookKey) -> HookId {
+    fn create_id(hook: Hook, handle: HookKey) -> HookId {
         HookId { hook, handle }
     }
 }

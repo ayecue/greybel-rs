@@ -2,7 +2,7 @@ import type { Transport } from '@codemirror/lsp-client';
 import { ClientMessage, ClientRouter, type ClientChannel, type ServerMessage } from 'greybel-lsp-web';
 import picomatch from 'picomatch';
 
-import type { Project } from '../project.js';
+import type { ProjectFiles } from '../project-files.js';
 
 interface JsonRpcMessage {
   readonly id?: number | string;
@@ -22,13 +22,13 @@ interface FilePattern {
 /** Answers greybel-lsp's file read and search requests from the project. */
 export class ServerTransport extends ClientRouter implements Transport {
   readonly #channel: ClientChannel;
-  readonly #project: Project;
+  readonly #files: ProjectFiles;
   readonly #handlers = new Set<(message: string) => void>();
 
-  constructor(channel: ClientChannel, project: Project) {
+  constructor(channel: ClientChannel, files: ProjectFiles) {
     super();
     this.#channel = channel.use(this);
-    this.#project = project;
+    this.#files = files;
   }
 
   send(message: string): void {
@@ -66,17 +66,17 @@ export class ServerTransport extends ClientRouter implements Transport {
   }
 
   #readFile({ uri }: FileQuery): string | null {
-    const path = this.#project.paths.toPath(uri);
+    const path = this.#files.paths.toPath(uri);
 
-    return (path === undefined ? undefined : this.#project.read(path)) ?? null;
+    return (path === undefined ? undefined : this.#files.read(path)) ?? null;
   }
 
   #findFiles({ include, exclude }: FilePattern): string[] {
     const isIncluded = picomatch(include, { dot: true });
     const isExcluded = exclude === undefined ? () => false : picomatch(exclude, { dot: true });
 
-    return this.#project.filePaths
+    return this.#files.filePaths
       .filter((path) => isIncluded(path) && !isExcluded(path))
-      .map((path) => this.#project.paths.toUri(path));
+      .map((path) => this.#files.paths.toUri(path));
   }
 }

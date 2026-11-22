@@ -1,0 +1,63 @@
+[workspace]
+resolver = "3"
+members = ["typedef-*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+rust-version = "1.93"
+repository = "https://github.com/ayecue/greybel-rs"
+
+[workspace.dependencies]
+typedef-core = { path = "typedef-core" }
+typedef-cs = { path = "typedef-cs" }
+typedef-macros = { path = "typedef-macros" }
+typedef-rs = { path = "typedef-rs" }
+typedef-ts = { path = "typedef-ts" }
+typedef-schema = { path = "typedef-schema" }
+typedef-test-support = { path = "typedef-test-support" }
+
+logos = "0.16"
+oxc_allocator = "0.155"
+oxc_ast = "0.155"
+oxc_codegen = { version = "0.155", default-features = false }
+oxc_span = "0.155"
+prettyplease = "0.2"
+proc-macro2 = "1"
+quote = "1"
+serde_json = "1"
+regex-automata = { version = "0.4", default-features = false, features = ["std", "syntax", "dfa-build", "unicode"] }
+syn = "2"
+thiserror = "2"
+
+# Retain local line tables, omitting other debug info and all dependency debug info.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+# Binaries choose their own panic behavior.
+[profile.release]
+lto = "fat"
+codegen-units = 1
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+# Parse and check errors are documented by their types instead of each method.
+missing_errors_doc = "allow"
+# Panics are documented where callers can cause them; internal invariants and test failures aren't.
+missing_panics_doc = "allow"
+# `#[must_use]` goes where dropping the result loses something, not on every getter.
+must_use_candidate = "allow"
+single_match_else = "allow"
+# Generators emit one declaration per function.
+too_many_lines = "allow"
+# Builders name the lifetime their methods return.
+elidable_lifetime_names = "allow"
+similar_names = "allow"

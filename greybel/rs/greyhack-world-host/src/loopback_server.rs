@@ -145,7 +145,7 @@ impl LoopbackWorldServer {
             activity,
         });
         let reporter = TaskReporter::<StreamDriver>::has_supervisor()
-            .then(|| TaskReporter::from_env(&StreamDriver::stdio()));
+            .then(|| TaskReporter::from_env(&StreamDriver::from_stdio()));
 
         if let Some(reporter) = &reporter {
             reporter.ready(Some(&format!("127.0.0.1:{port}")));
@@ -172,7 +172,7 @@ impl LoopbackWorldServer {
                     continue;
                 };
 
-                if let Ok(transport) = StreamDriver::tcp(stream) {
+                if let Ok(transport) = StreamDriver::from_tcp(stream) {
                     host.host.attach(&transport);
                 }
             }

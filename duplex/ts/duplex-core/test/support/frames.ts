@@ -1,4 +1,4 @@
-import { BinaryWriter } from '../../src/binary/writer.js';
+import { BinaryWriter } from 'typecast-binary';
 import { DECLARED_FAILURE, NO_CONNECTION } from '../../src/const.js';
 import { FrameKind, type ErrorCode, type Role } from '../../src/definition.generated.js';
 import { BatchReader, BatchWriter } from '../../src/frame/batch.js';
@@ -8,6 +8,7 @@ import { FrameReader, type SegmentKind } from '../../src/frame/reader.js';
 import { SliceKeyKind, type SliceKey } from '../../src/frame/route.js';
 import { InboundAliasTable } from '../../src/transport/aliases.js';
 import { CORE } from '../../src/protocol/index.js';
+import { BinaryPayloadCodec } from '../../src/protocol/payload-codec.js';
 import type { AnyMessage } from '../../src/protocol/message.js';
 
 export type TestFrame =
@@ -39,11 +40,11 @@ export function written(write: (writer: BinaryWriter) => void): string {
 
   write(writer);
 
-  return hex(writer.asBytes());
+  return hex(writer.getBytes());
 }
 
 export function body(message: AnyMessage): string {
-  return written((writer) => message.write(writer));
+  return written((writer) => BinaryPayloadCodec.INSTANCE.encodeMessage(message, writer));
 }
 
 export class TestAliases {
@@ -54,7 +55,7 @@ export class TestAliases {
   }
 
   readKeyed(posted: unknown): { key: SliceKey; batch: TestBatch }[] {
-    const batch = BatchReader.of(posted);
+    const batch = BatchReader.read(posted);
 
     if (batch === undefined) throw new TypeError(`no batch: ${String(posted)}`);
 
@@ -125,7 +126,7 @@ export function encode(batch: TestBatch, unknown: readonly UnknownFrame[] = []):
   const slice = new BatchWriter(output, CORE.major, 1);
 
   if (last === undefined) throw new TypeError('a batch of no frames');
-  slice.slice({ kind: SliceKeyKind.NoAlias, route }, writer.asBytes(), 0, writer.size, last);
+  slice.writeSlice({ kind: SliceKeyKind.NoAlias, route }, writer.getBytes(), 0, writer.size, last);
 
   return output.copyBytes();
 }
@@ -139,21 +140,22 @@ function encodeFrames(
   const segment = (kind: FrameKind, id: number, body: string, failure = false) => {
     const payload = new BinaryWriter();
 
-    payload.u32(id);
-    if (failure) payload.u32(DECLARED_FAILURE);
-    payload.raw(unhex(body));
-    frames.rawFrame(kind, payload.asBytes());
+    payload.writeU32(id);
+    if (failure) payload.writeU32(DECLARED_FAILURE);
+    payload.writeRaw(unhex(body));
+    frames.writeRawFrame(kind, payload.getBytes());
   };
 
   const writeUnknown = (at: number) => {
-    for (const frame of unknown.filter((frame) => frame.at === at)) frames.rawFrame(frame.kind, unhex(frame.payload));
+    for (const frame of unknown.filter((frame) => frame.at === at))
+      frames.writeRawFrame(frame.kind, unhex(frame.payload));
   };
 
   for (const [index, frame] of testFrames.entries()) {
     writeUnknown(index);
     switch (frame.kind) {
       case FrameKind.Message:
-        frames.encodedMessage(frame.typeId, frame.id, unhex(frame.body));
+        frames.writeEncodedMessage(frame.typeId, frame.id, unhex(frame.body));
         break;
       case FrameKind.ResponseEnd:
       case FrameKind.ResponseStart:
@@ -164,20 +166,20 @@ function encodeFrames(
         break;
       case FrameKind.Failure:
         if (frame.code === undefined) segment(FrameKind.Failure, frame.id, frame.body, true);
-        else if (frame.body === '') frames.rejection(frame.id, frame.code);
+        else if (frame.body === '') frames.writeRejection(frame.id, frame.code);
         else {
           const payload = new BinaryWriter();
 
-          payload.u32(frame.id);
-          payload.u32(frame.code);
-          payload.raw(unhex(frame.body));
-          frames.rawFrame(FrameKind.Failure, payload.asBytes());
+          payload.writeU32(frame.id);
+          payload.writeU32(frame.code);
+          payload.writeRaw(unhex(frame.body));
+          frames.writeRawFrame(FrameKind.Failure, payload.getBytes());
         }
 
         break;
       case FrameKind.ResponseCredit:
       case FrameKind.MessageCredit:
-        frames.credit(frame.kind, frame.id, frame.count);
+        frames.writeCredit(frame.kind, frame.id, frame.count);
         break;
       case FrameKind.Cancel:
         frames.cancel(frame.id);
@@ -188,12 +190,12 @@ function encodeFrames(
 
         payload[0] = frame.ends ? 1 : 0;
         payload.set(bytes, 1);
-        frames.rawFrame(FrameKind.Fragment, payload);
+        frames.writeRawFrame(FrameKind.Fragment, payload);
         break;
       }
 
       default:
-        frames.control(frame);
+        frames.writeControl(frame);
     }
   }
 

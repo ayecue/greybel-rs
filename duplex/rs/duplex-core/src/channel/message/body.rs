@@ -1,7 +1,10 @@
 use std::ops::Range;
 use std::rc::Rc;
 
-use crate::binary::{BinaryReader, BorrowDecode, ValidatedDecode, Validation};
+use typecast_core::Codec;
+use typedef_core::Validation;
+
+use crate::codec::{InboundMessage, InboundNotification, ValueCodec};
 use crate::definition::{Requirement, Violation};
 use crate::error::Error;
 
@@ -19,7 +22,7 @@ impl Body {
     pub(crate) fn from_chunk(bytes: Vec<u8>) -> Self {
         let length = bytes.len();
 
-        Self::new(bytes.into(), 0..length, crate::binary::BinaryWriter::NEWEST)
+        Self::new(bytes.into(), 0..length, typecast_core::NEWEST_MINOR)
     }
 
     pub(crate) fn bytes(&self) -> &[u8] {
@@ -59,26 +62,18 @@ impl Body {
         Ok(())
     }
 
-    /// Decodes a body-borrowing value; `decode` returns an owned value.
-    pub(crate) fn decode_ref<'a, M: BorrowDecode<'a>>(&'a self) -> Result<M, Error> {
-        let mut reader = BinaryReader::new(self.bytes())
-            .with_minor(self.minor)
-            .with_validation(self.validating);
-        let value = M::read_ref_with_validation(&mut reader, self.validation)?;
-
-        reader.finish()?;
-
-        Ok(value)
+    pub(crate) fn decode<T>(&self, codec: ValueCodec<T>) -> Result<T, Error> {
+        codec.decode(self.bytes(), self.minor, self.validating, self.validation)
     }
 
-    pub(crate) fn decode<M: ValidatedDecode>(&self) -> Result<M, Error> {
-        let mut reader = BinaryReader::new(self.bytes())
-            .with_minor(self.minor)
-            .with_validation(self.validating);
-        let value = M::read_with_validation(&mut reader, self.validation)?;
+    /// Decodes a notification borrowing the body; `decode` returns an owned value.
+    pub(crate) fn decode_ref<C: Codec, N: InboundNotification<C>>(
+        &self,
+    ) -> Result<N::Ref<'_>, Error> {
+        N::decode_ref(self.bytes(), self.minor, self.validating, self.validation)
+    }
 
-        reader.finish()?;
-
-        Ok(value)
+    pub(crate) fn decode_message<C: Codec, M: InboundMessage<C>>(&self) -> Result<M, Error> {
+        M::decode_body(self.bytes(), self.minor, self.validating, self.validation)
     }
 }

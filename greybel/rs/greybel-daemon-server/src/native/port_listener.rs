@@ -110,7 +110,7 @@ impl AcceptLoop {
             tokio::select! {
                 accepted = active.accept() => match accepted {
                     Ok((stream, _)) => {
-                        if let Ok(transport) = StreamDriver::tcp(stream) {
+                        if let Ok(transport) = StreamDriver::from_tcp(stream) {
                             daemon.attach(transport);
                         }
                     }

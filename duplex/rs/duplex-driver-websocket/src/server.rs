@@ -101,7 +101,7 @@ impl WebSocketServer {
         let check = move |request: &Request, response: Response| {
             Self::check(options, request)
                 .map(|()| response)
-                .map_err(Self::refusal)
+                .map_err(Self::create_refusal)
         };
         let socket = tokio_tungstenite::accept_hdr_async_with_config(stream, check, Some(config))
             .await
@@ -132,7 +132,7 @@ impl WebSocketServer {
         Ok(())
     }
 
-    fn refusal(status: StatusCode) -> ErrorResponse {
+    fn create_refusal(status: StatusCode) -> ErrorResponse {
         let mut response = ErrorResponse::new(None);
 
         *response.status_mut() = status;

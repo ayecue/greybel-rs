@@ -12,7 +12,7 @@ use crate::protocol::Peer;
 impl<P: Peer, D: Driver> ChannelState<P, D> {
     /// Resets received message `message` deadline from its configured timeout.
     pub(super) fn refresh_deadline_of(&self, message: &mut Message) {
-        let Some(timeout) = self.timeout_of(message.type_id) else {
+        let Some(timeout) = self.find_timeout(message.type_id) else {
             return;
         };
 
@@ -22,7 +22,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
     }
 
     /// Returns the declared message timeout or the channel default.
-    pub(super) fn timeout_of(&self, type_id: u32) -> Option<Duration> {
+    pub(super) fn find_timeout(&self, type_id: u32) -> Option<Duration> {
         <P::Remote as Peer>::TIMEOUTS
             .get(type_id as usize)
             .copied()
@@ -63,7 +63,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         let Some(now) = self.now() else {
             return;
         };
-        let due = self.messages.borrow().due(now);
+        let due = self.messages.borrow().collect_due(now);
 
         for id in due {
             let waits = {
@@ -77,7 +77,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
                     .and_then(|streams| streams.output.as_ref())
                     .is_some_and(OutputHandle::is_pending);
 
-                if waits && let Some(timeout) = self.timeout_of(message.type_id) {
+                if waits && let Some(timeout) = self.find_timeout(message.type_id) {
                     message.set_deadline(now + timeout);
                 }
 

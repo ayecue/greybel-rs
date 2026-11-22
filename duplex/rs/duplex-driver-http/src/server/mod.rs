@@ -11,7 +11,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use cors::Cors;
-use duplex_core::{InboundBufferManager, Transport};
+use duplex_core::Transport;
 use duplex_tokio::Acceptor;
 use hyper::StatusCode;
 use hyper::server::conn::http1;
@@ -21,6 +21,7 @@ pub use options::HttpOptions;
 use tokio::net::{TcpListener, ToSocketAddrs};
 use tokio::sync::mpsc::{self, UnboundedReceiver, UnboundedSender};
 use tokio::task::{self, JoinHandle};
+use typecast_stream::BufferPool;
 
 use crate::client::{Client, TransportId};
 use crate::downstream::Downstream;
@@ -39,7 +40,7 @@ pub struct HttpServer<M: Downstream> {
 pub(crate) struct Server<M: Downstream> {
     pub(crate) options: HttpOptions,
     pub(crate) cors: Cors,
-    pub(crate) buffers: RefCell<InboundBufferManager>,
+    pub(crate) buffers: RefCell<BufferPool>,
     clients: RefCell<HashMap<TransportId, Rc<Client>>>,
     transport_tx: UnboundedSender<Transport<HttpDriver<M>>>,
     downstream: PhantomData<fn() -> M>,
@@ -146,7 +147,7 @@ impl<M: Downstream> Server<M> {
         }
 
         let id = loop {
-            let id = TransportId::random().ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
+            let id = TransportId::create_random().ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
 
             if !self.clients.borrow().contains_key(&id) {
                 break id;

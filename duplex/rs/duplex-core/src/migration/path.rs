@@ -1,6 +1,7 @@
 use std::rc::Rc;
 
-use crate::binary::BinaryWriter;
+use typecast_core::NEWEST_MINOR;
+
 use crate::channel::VersionTable;
 use crate::definition::{ErrorCode, Role};
 use crate::migration::MigrationStep;
@@ -17,7 +18,7 @@ impl MigrationTable {
         self.0.sort_by_key(|migration| migration.from().major);
     }
 
-    pub(crate) fn path(&self, major: u16, native: u16) -> Option<MigrationPath> {
+    pub(crate) fn find_path(&self, major: u16, native: u16) -> Option<MigrationPath> {
         let links: Vec<Rc<dyn MigrationStep>> = (major..native)
             .map(|from| {
                 self.0
@@ -30,9 +31,9 @@ impl MigrationTable {
         (!links.is_empty()).then(|| MigrationPath(links.into()))
     }
 
-    pub(crate) fn majors(&self, native: u16) -> Vec<u16> {
+    pub(crate) fn collect_majors(&self, native: u16) -> Vec<u16> {
         let mut majors: Vec<u16> = (0..native)
-            .filter(|&major| self.path(major, native).is_some())
+            .filter(|&major| self.find_path(major, native).is_some())
             .collect();
 
         majors.push(native);
@@ -68,14 +69,7 @@ impl MigrationPath {
             .0
             .split_first()
             .expect("a migration path has at least one step");
-        let mut rewritten = first.migrate(
-            segment,
-            receiver,
-            type_id,
-            body,
-            minor,
-            BinaryWriter::NEWEST,
-        )?;
+        let mut rewritten = first.migrate(segment, receiver, type_id, body, minor, NEWEST_MINOR)?;
 
         for link in remainder {
             let (type_id, body) = rewritten;
@@ -85,8 +79,8 @@ impl MigrationPath {
                 receiver,
                 type_id,
                 &body,
-                BinaryWriter::NEWEST,
-                BinaryWriter::NEWEST,
+                NEWEST_MINOR,
+                NEWEST_MINOR,
             )?;
         }
 
@@ -109,18 +103,14 @@ impl MigrationPath {
             .next()
             .expect("a migration path has at least one step");
         let write_minor = |step: usize| {
-            if step == last {
-                minor
-            } else {
-                BinaryWriter::NEWEST
-            }
+            if step == last { minor } else { NEWEST_MINOR }
         };
         let mut rewritten = first.migrate(
             segment,
             receiver,
             type_id,
             body,
-            BinaryWriter::NEWEST,
+            NEWEST_MINOR,
             write_minor(0),
         )?;
 
@@ -132,7 +122,7 @@ impl MigrationPath {
                 receiver,
                 type_id,
                 &body,
-                BinaryWriter::NEWEST,
+                NEWEST_MINOR,
                 write_minor(step),
             )?;
         }
@@ -140,9 +130,9 @@ impl MigrationPath {
         Ok(rewritten)
     }
 
-    pub(crate) fn oldest(&self, receiver: Role, type_id: u32) -> Result<u32, ErrorCode> {
+    pub(crate) fn find_oldest(&self, receiver: Role, type_id: u32) -> Result<u32, ErrorCode> {
         self.0.iter().rev().try_fold(type_id, |type_id, link| {
-            link.older_message(receiver, type_id)
+            link.find_older_message(receiver, type_id)
                 .ok_or(ErrorCode::UnsupportedVersion)
         })
     }

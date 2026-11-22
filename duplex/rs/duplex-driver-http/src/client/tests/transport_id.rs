@@ -2,7 +2,7 @@ use super::TransportId;
 
 #[test]
 fn should_read_back_the_id_it_writes() {
-    let id = TransportId::random().expect("the system has entropy");
+    let id = TransportId::create_random().expect("the system has entropy");
 
     let header = id.to_header();
 

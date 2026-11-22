@@ -1,9 +1,9 @@
-use duplex_protocol::{Role, Status, TypeKind, Version, VersionHistory};
+use duplex_protocol::{Definition, Role, Status};
 use duplex_test_support::TempFolder;
+use typedef_schema::{TypeKind, Version, VersionHistory};
 
-use crate::support::plan::struct_fields_plan;
 use crate::support::versions::{PROTOCOL, field_since};
-use crate::support::{error_message, plan, protocol, version_history};
+use crate::support::{error_message, protocol, version_history};
 
 #[test]
 fn should_give_fields_added_by_a_minor_its_minor() {
@@ -24,37 +24,40 @@ fn should_give_fields_added_by_a_minor_its_minor() {
 }
 
 #[test]
-fn should_plan_the_fields_of_each_minor_in_a_block() {
-    let versions = version_history(&[
-        (1, 0, "struct Point { x: f64, shown: bool }"),
-        (
-            1,
-            1,
-            "struct Point { x: f64, shown: bool, y?: f64, z?: bool }",
-        ),
-    ])
-    .expect("the comparison accepts optional fields appended by a minor");
+fn should_reject_a_minor_renaming_a_type_a_message_reaches() {
+    let older = format!("{PROTOCOL}struct Point {{ x: f64 }}");
+    let newer = "use core 1.0;\nprotocol P = \"p\" { client C { message Note { point: Spot } } provider D {} }\nstruct Spot { x: f64, up?: f64 }";
 
-    let plan = plan(&versions);
-
-    let blocks: Vec<(u16, usize, Vec<u8>)> = struct_fields_plan(&plan, 0)
-        .blocks
-        .iter()
-        .map(|block| (block.since, block.fields.len(), block.flags.clone()))
-        .collect();
-
-    assert_eq!(blocks, [(0, 2, vec![0b1]), (1, 2, vec![0b111])]);
+    assert_eq!(
+        error_message(version_history(&[(1, 0, &older), (1, 1, newer)])),
+        "test/1.1.protocol:3:1: renames the type `Point` to `Spot`; only a new major version (2.0) may do that"
+    );
 }
 
 #[test]
-fn should_follow_renamed_types_and_fields_by_their_position() {
-    let older = format!("{PROTOCOL}struct Point {{ x: f64 }}");
-    let newer = "use core 1.0;\nprotocol P = \"p\" { client C { message Note { spot: Spot } } provider D {} }\nstruct Spot { across: f64, up?: f64 }";
+fn should_reject_a_minor_renaming_a_field_variant_or_member() {
+    let changes = [
+        "struct S { b: u8 }\nunion U { X }\nenum E { M }",
+        "struct S { a: u8 }\nunion U { Y }\nenum E { M }",
+        "struct S { a: u8 }\nunion U { X }\nenum E { N }",
+    ];
 
-    let versions = version_history(&[(1, 0, &older), (1, 1, newer)])
-        .expect("the comparison accepts renamed types and fields");
+    let messages = changes.map(|changed| {
+        error_message(version_history(&[
+            (1, 0, "struct S { a: u8 }\nunion U { X }\nenum E { M }"),
+            (1, 1, changed),
+        ]))
+    });
 
-    assert_eq!(field_since(&versions, 1, "Spot"), [0, 1]);
+    assert_eq!(
+        messages.map(|message| message.split(": ").nth(1).map(str::to_owned)),
+        [
+            "renames the field `a` to `b`; only a new major version (2.0) may do that",
+            "renames the variant `X` to `Y`; only a new major version (2.0) may do that",
+            "renames the member `M` to `N`; only a new major version (2.0) may do that",
+        ]
+        .map(|message| Some(message.to_owned()))
+    );
 }
 
 #[test]
@@ -76,20 +79,26 @@ fn should_give_messages_variants_and_members_added_by_a_minor_its_minor() {
         .expect("the comparison accepts appended messages, variants, and members");
 
     let latest = versions
-        .major(1)
+        .find_major(1)
         .expect("the versions have major 1")
         .latest();
     let (definition, additions) = (&latest.definition, &latest.additions);
     let messages: Vec<(&str, u16)> = protocol(definition)
         .messages()
         .iter()
-        .map(|message| (message.name.as_str(), additions.message(message)))
+        .map(|message| {
+            (
+                message.name.as_str(),
+                additions.resolve_message_minor(message),
+            )
+        })
         .collect();
 
     assert_eq!(messages, [("A", 0), ("A2", 1), ("B", 0)]);
 
     let TypeKind::Union(variants) = &definition
-        .declaration("U")
+        .schema()
+        .find_declaration("U")
         .expect("the latest definition declares `U`")
         .kind
     else {
@@ -99,13 +108,14 @@ fn should_give_messages_variants_and_members_added_by_a_minor_its_minor() {
     assert_eq!(
         variants
             .iter()
-            .map(|variant| additions.variant(variant))
+            .map(|variant| additions.types().resolve_variant_minor(variant))
             .collect::<Vec<_>>(),
         [0, 1]
     );
 
     let TypeKind::Enumeration(members) = &definition
-        .declaration("E")
+        .schema()
+        .find_declaration("E")
         .expect("the latest definition declares `E`")
         .kind
     else {
@@ -115,7 +125,7 @@ fn should_give_messages_variants_and_members_added_by_a_minor_its_minor() {
     assert_eq!(
         members
             .iter()
-            .map(|member| additions.member(member))
+            .map(|member| additions.types().resolve_member_minor(member))
             .collect::<Vec<_>>(),
         [0, 1]
     );
@@ -170,7 +180,7 @@ fn should_reject_a_minor_adding_a_required_field() {
 
     assert_eq!(
         message,
-        "test/1.1.protocol:1:19: adds `b`, which is neither optional nor has a default; a minor version adds fields older peers can omit; only a new major, 2.0, may"
+        "test/1.1.protocol:1:19: adds the field `b` without making it optional or giving it a default; a minor version may only add fields that older peers can omit; only a new major version (2.0) may do that"
     );
 }
 
@@ -203,10 +213,8 @@ fn should_reject_a_minor_changing_a_default() {
     });
 
     assert!(
-        messages
-            .iter()
-            .all(|message| message
-                .contains("changes the default of `a`; only a new major, 2.0, may")),
+        messages.iter().all(|message| message
+            .contains("changes the default of `a`; only a new major version (2.0) may do that")),
         "{messages:?}"
     );
 }
@@ -243,11 +251,11 @@ fn should_reject_a_minor_breaking_the_layout() {
     assert_eq!(
         messages.map(|message| message.split(": ").nth(1).map(str::to_owned)),
         [
-            "changes whether `b` is optional; only a new major, 2.0, may",
-            "changes the type of `a`; only a new major, 2.0, may",
-            "changes whether `a` is optional; only a new major, 2.0, may",
-            "removes the field `a`; only a new major, 2.0, may",
-            "changes whether `S` is a struct, a union or an enumeration; only a new major, 2.0, may",
+            "renames the field `a` to `b`; only a new major version (2.0) may do that",
+            "changes the type of `a`; only a new major version (2.0) may do that",
+            "changes whether `a` is optional; only a new major version (2.0) may do that",
+            "removes the field `a`; only a new major version (2.0) may do that",
+            "changes whether `S` is a struct, a union or an enumeration; only a new major version (2.0) may do that",
         ]
         .map(|message| Some(message.to_owned()))
     );
@@ -275,11 +283,11 @@ fn should_reject_a_minor_changing_how_a_message_streams() {
     assert_eq!(
         messages.map(|message| message.split(": ").nth(1).map(str::to_owned)),
         [
-            "changes whether `R` streams its response; only a new major, 2.0, may",
-            "changes whether the response of `R` starts with a value; only a new major, 2.0, may",
-            "changes whether the stream of `R` ends with a value; only a new major, 2.0, may",
-            "changes whether `R` streams; only a new major, 2.0, may",
-            "changes the type of the items of the stream of `R`; only a new major, 2.0, may",
+            "changes whether `R` streams its response; only a new major version (2.0) may do that",
+            "changes whether the response of `R` starts with a value; only a new major version (2.0) may do that",
+            "changes whether the stream of `R` ends with a value; only a new major version (2.0) may do that",
+            "changes whether `R` streams; only a new major version (2.0) may do that",
+            "changes the type of the items of the stream of `R`; only a new major version (2.0) may do that",
         ]
         .map(|message| Some(message.to_owned()))
     );
@@ -338,7 +346,7 @@ fn should_reject_a_minor_adding_to_what_a_handshake_carries() {
     let message = error_message(version_history(&sources));
 
     assert!(
-        message.contains("adds `token` to what a handshake carries"),
+        message.contains("adds `token` to a handshake payload"),
         "{message}"
     );
 }
@@ -361,7 +369,7 @@ fn should_reject_a_minor_moving_to_another_core_major() {
     let message = error_message(version_history(&sources));
 
     assert!(
-        message.contains("uses the core 2.0, of another major than the previous version's 1.0"),
+        message.contains("uses core 2.0, a different major than the previous version's core 1.0"),
         "{message}"
     );
 }
@@ -394,9 +402,9 @@ fn should_count_each_major_s_minors_up_from_0() {
     assert_eq!(
         messages,
         [
-            "test: has 1.1 where 1.0 comes",
-            "test: has 1.2 where 1.1 comes",
-            "test: has 2.1 where 2.0 comes",
+            "test: has version 1.1 where 1.0 is expected next",
+            "test: has version 1.2 where 1.1 is expected next",
+            "test: has version 2.1 where 2.0 is expected next",
         ]
     );
 }
@@ -434,10 +442,10 @@ fn should_record_each_version_s_status() {
     let versions =
         version_history(&sources).expect("the comparison accepts version-specific statuses");
 
-    let major = versions.major(1).expect("the versions have major 1");
+    let major = versions.find_major(1).expect("the versions have major 1");
 
     assert_eq!(
-        [major.status(0), major.status(1)],
+        [0, 1].map(|minor| major.get(minor).map(|version| version.definition.status())),
         [
             Some(&Status::Unavailable),
             Some(&Status::Deprecation("use 2.0".to_owned()))
@@ -455,8 +463,8 @@ fn should_release_the_unreleased_versions_of_a_folder() {
         ],
     );
 
-    let released =
-        VersionHistory::release(folder.path()).expect("the folder's versions are released");
+    let released = VersionHistory::<Definition>::release(folder.path())
+        .expect("the folder's versions are released");
 
     assert_eq!(released, [Version::new(1, 0), Version::new(1, 1)]);
 }
@@ -471,9 +479,11 @@ fn should_name_the_loaded_versions_after_their_folder() {
         ],
     );
 
-    VersionHistory::release(folder.path()).expect("the folder's versions are released");
+    VersionHistory::<Definition>::release(folder.path())
+        .expect("the folder's versions are released");
 
-    let loaded = VersionHistory::load(folder.path()).expect("the released versions load");
+    let loaded =
+        VersionHistory::<Definition>::load(folder.path()).expect("the released versions load");
 
     assert_eq!(
         loaded.name(),
@@ -495,10 +505,11 @@ fn should_release_nothing_once_every_version_is_released() {
         ],
     );
 
-    VersionHistory::release(folder.path()).expect("the folder's versions are released");
+    VersionHistory::<Definition>::release(folder.path())
+        .expect("the folder's versions are released");
 
-    let released =
-        VersionHistory::release(folder.path()).expect("the folder's versions are released");
+    let released = VersionHistory::<Definition>::release(folder.path())
+        .expect("the folder's versions are released");
 
     assert_eq!(released, []);
 }
@@ -513,7 +524,7 @@ fn should_require_every_version_but_the_latest_to_be_released() {
         ],
     );
 
-    let message = VersionHistory::load(folder.path())
+    let message = VersionHistory::<Definition>::load(folder.path())
         .err()
         .map(|error| error.to_string());
 
@@ -528,11 +539,12 @@ fn should_require_every_version_but_the_latest_to_be_released() {
 fn should_reject_a_released_version_whose_layout_changed() {
     let folder = TempFolder::new("changed", [("1.0.protocol", "struct S { a: u8 }")]);
 
-    VersionHistory::release(folder.path()).expect("the folder's versions are released");
+    VersionHistory::<Definition>::release(folder.path())
+        .expect("the folder's versions are released");
     std::fs::write(folder.path().join("1.0.protocol"), "struct S { a: u16 }")
         .expect("the changed protocol file is written");
 
-    let message = VersionHistory::load(folder.path())
+    let message = VersionHistory::<Definition>::load(folder.path())
         .err()
         .map(|error| error.to_string());
 
@@ -548,13 +560,47 @@ fn should_reject_a_released_version_whose_layout_changed() {
 fn should_reject_a_file_not_named_by_its_version() {
     let folder = TempFolder::new("named", [("latest.protocol", "struct S {}")]);
 
-    let message = VersionHistory::load(folder.path())
+    let message = VersionHistory::<Definition>::load(folder.path())
         .err()
         .map(|error| error.to_string());
 
     assert!(
-        message.as_deref().is_some_and(|message| message
-            .ends_with("`latest.protocol` isn't named by its version, as `1.0.protocol`")),
+        message.as_deref().is_some_and(|message| message.ends_with(
+            "`latest.protocol` must be named after its version, such as `1.0.protocol`"
+        )),
         "{message:?}"
+    );
+}
+
+#[test]
+fn should_reject_a_minor_changing_the_struct_a_struct_extends() {
+    let changes = [
+        "struct A { a: u8 }\nstruct C { c: u8 }\nstruct B { b: u8 }",
+        "struct A { a: u8 }\nstruct C { c: u8 }\nstruct B extends C { b: u8 }",
+    ];
+
+    let messages = changes.map(|changed| {
+        error_message(version_history(&[
+            (
+                1,
+                0,
+                "struct A { a: u8 }\nstruct C { c: u8 }\nstruct B extends A { b: u8 }",
+            ),
+            (1, 1, changed),
+        ]))
+    });
+
+    assert_eq!(
+        messages.map(|message| message.split(": ").nth(1).map(str::to_owned)),
+        [
+            Some(
+                "changes whether `B` extends a struct; only a new major version (2.0) may do that"
+                    .to_owned()
+            ),
+            Some(
+                "`C` replaces both `C` and `A`; only a new major version (2.0) may do that"
+                    .to_owned()
+            ),
+        ]
     );
 }

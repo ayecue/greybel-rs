@@ -1,0 +1,184 @@
+mod analysis;
+mod validations;
+
+use std::cell::RefCell;
+use std::collections::HashSet;
+
+use proc_macro2::TokenStream as TokenStream2;
+use quote::quote;
+use syn::Path;
+use typecast_binary_layout::{BinaryLayout, FieldPlan};
+use typedef_rs::{RustTypeMapper, RustValidation};
+use typedef_schema::TypeShape;
+
+use crate::binary::ref_ident::RefIdent;
+
+/// Rust field value representation.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Form {
+    /// Owned value.
+    Value,
+    /// Message-body value using `Cow` for strings and lists.
+    Reference,
+    /// Input-borrowed value for notification handlers.
+    Ref,
+}
+
+/// The Rust types of the binary codec: typedef's owned types, and the borrowing forms messages and `Ref` types
+/// decode into.
+pub struct BinaryTypeMapper<'a> {
+    layout: &'a BinaryLayout<'a>,
+    rust: RustTypeMapper<'a>,
+    validation: RustValidation<'a>,
+    path_names: RefCell<HashSet<&'a str>>,
+}
+
+impl<'a> BinaryTypeMapper<'a> {
+    pub fn new(layout: &'a BinaryLayout<'a>, types: Option<&'a Path>) -> Self {
+        let schema = layout.schema();
+
+        Self {
+            layout,
+            rust: RustTypeMapper::new(schema, types),
+            validation: RustValidation::new(schema, layout.requirements()),
+            path_names: RefCell::default(),
+        }
+    }
+
+    pub fn layout(&self) -> &'a BinaryLayout<'a> {
+        self.layout
+    }
+
+    pub fn rust(&self) -> &RustTypeMapper<'a> {
+        &self.rust
+    }
+
+    pub fn validation(&self) -> &RustValidation<'a> {
+        &self.validation
+    }
+
+    pub fn map_declared_ref(&self, name: &str) -> TokenStream2 {
+        let ty = self.rust.map_sibling_type(&name.to_ref_ident());
+
+        quote!(#ty<'a>)
+    }
+
+    pub fn map_cow_type(&self, ty: &TypeShape<'_>) -> TokenStream2 {
+        match ty {
+            TypeShape::String(_) => quote!(::std::borrow::Cow<'a, str>),
+            TypeShape::List(item, _) => {
+                let item = self.rust.map_type(item);
+
+                quote!(::std::borrow::Cow<'a, [#item]>)
+            }
+            TypeShape::Nullable(inner) => {
+                let inner = self.map_cow_type(inner);
+
+                quote!(::std::option::Option<#inner>)
+            }
+            _ => self.rust.map_type(ty),
+        }
+    }
+
+    /// Returns the Rust type for an input-borrowing decoded value.
+    pub fn map_reference(&self, ty: &TypeShape<'_>) -> TokenStream2 {
+        match ty {
+            TypeShape::String(_) => quote!(&'a str),
+            TypeShape::Bytes(_) => quote!(&'a [u8]),
+            TypeShape::List(item, _) => {
+                let item = self.map_reference(item);
+
+                quote!(::std::vec::Vec<#item>)
+            }
+            TypeShape::Record { key, value, .. } => {
+                let (key, value) = (self.map_reference(key), self.map_reference(value));
+
+                quote!(::std::collections::BTreeMap<#key, #value>)
+            }
+            TypeShape::Nullable(inner) => {
+                let inner = self.map_reference(inner);
+
+                quote!(::std::option::Option<#inner>)
+            }
+            TypeShape::Struct(name) | TypeShape::Union(name) if !self.is_plain(ty) => {
+                self.map_declared_ref(name)
+            }
+            _ => self.rust.map_type(ty),
+        }
+    }
+
+    /// Converts `value` from borrowed `ty` representation to owned representation. `Form::Reference` wraps strings and
+    /// lists in `Cow`.
+    pub fn to_owned_value(
+        &self,
+        value: &TokenStream2,
+        ty: &TypeShape<'_>,
+        form: Form,
+    ) -> TokenStream2 {
+        match ty {
+            TypeShape::String(_) if form == Form::Reference => {
+                quote!(::std::borrow::Cow::Owned(::std::string::String::from(#value)))
+            }
+            TypeShape::String(_) => quote!(::std::string::String::from(#value)),
+            TypeShape::Bytes(_) => quote!(::typedef_core::Bytes(::std::vec::Vec::from(#value))),
+            TypeShape::List(item, _) => {
+                let list = if self.is_plain(item) {
+                    value.clone()
+                } else {
+                    let item = self.to_owned_value(&quote!(item), item, Form::Value);
+
+                    quote! {
+                        ::std::iter::Iterator::collect(
+                            ::std::iter::Iterator::map(::std::iter::IntoIterator::into_iter(#value), |item| #item),
+                        )
+                    }
+                };
+
+                if form == Form::Reference {
+                    quote!(::std::borrow::Cow::Owned(#list))
+                } else {
+                    list
+                }
+            }
+            TypeShape::Record {
+                key: key_shape,
+                value: value_shape,
+                ..
+            } => {
+                let key = self.to_owned_value(&quote!(key), key_shape, Form::Value);
+                let entry = self.to_owned_value(&quote!(value), value_shape, Form::Value);
+
+                quote! {
+                    ::std::iter::Iterator::collect(
+                        ::std::iter::Iterator::map(::std::iter::IntoIterator::into_iter(#value), |(key, value)| {
+                            (#key, #entry)
+                        }),
+                    )
+                }
+            }
+            TypeShape::Nullable(inner) => {
+                let inner = self.to_owned_value(&quote!(value), inner, form);
+
+                quote!(::std::option::Option::map(#value, |value| #inner))
+            }
+            TypeShape::Struct(_) | TypeShape::Union(_) if !self.is_plain(ty) => {
+                quote!((#value).into_owned())
+            }
+            _ => value.clone(),
+        }
+    }
+
+    pub fn map_field(&self, field: &FieldPlan<'_>, form: Form) -> TokenStream2 {
+        let ty = match form {
+            Form::Value => self.rust.map_type(&field.ty),
+            Form::Reference => self.map_cow_type(&field.ty),
+            Form::Ref => self.map_reference(&field.ty),
+        };
+
+        if field.field.optional {
+            quote!(::std::option::Option<#ty>)
+        } else {
+            ty
+        }
+    }
+}

@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using Typecast.Binary.Errors;
 
 namespace Duplex;
 
@@ -88,7 +89,7 @@ public sealed class Transport
             {
                 slice = reader.Next();
             }
-            catch (MalformedException)
+            catch (DecodeException)
             {
                 return;
             }

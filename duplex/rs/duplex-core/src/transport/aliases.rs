@@ -26,7 +26,7 @@ impl Default for LocalAliasManager {
 }
 
 impl LocalAliasManager {
-    pub(super) fn key(&mut self, route: Route) -> SliceKey {
+    pub(super) fn assign_key(&mut self, route: Route) -> SliceKey {
         if route.connection.is_none() {
             return SliceKey::NoAlias(route);
         }

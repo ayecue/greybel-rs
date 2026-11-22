@@ -18,7 +18,7 @@ fn main() {
         let stream = TcpStream::connect(("127.0.0.1", port))
             .await
             .expect("the calculator accepts");
-        let transport = StreamDriver::tcp(stream).expect("the connection is set up");
+        let transport = StreamDriver::from_tcp(stream).expect("the connection is set up");
         let channel = Channel::<User, _>::new(&transport, ChannelOptions::default());
         let (progress, mut phases) = mpsc::unbounded_channel();
 

@@ -2,15 +2,16 @@
 
 use std::fmt::Write;
 
-use duplex_core::{BinaryDecode, BinaryEncode, BinaryReader, BinaryWriter, Error};
+use typecast_binary::{Binary, BinaryReader, BinaryWriter, Error};
+use typecast_core::{Decode, Encode};
 
 /// Encodes `value` with the latest protocol minor.
-pub fn bytes<T: BinaryEncode + ?Sized>(value: &T) -> Vec<u8> {
+pub fn bytes<T: Encode<Binary> + ?Sized>(value: &T) -> Vec<u8> {
     encode(value, BinaryWriter::new())
 }
 
 /// Encodes `value` with protocol minor `minor`.
-pub fn bytes_at<T: BinaryEncode + ?Sized>(value: &T, minor: u16) -> Vec<u8> {
+pub fn bytes_at<T: Encode<Binary> + ?Sized>(value: &T, minor: u16) -> Vec<u8> {
     let mut writer = BinaryWriter::new();
 
     writer.set_minor(minor);
@@ -18,18 +19,18 @@ pub fn bytes_at<T: BinaryEncode + ?Sized>(value: &T, minor: u16) -> Vec<u8> {
     encode(value, writer)
 }
 
-fn encode<T: BinaryEncode + ?Sized>(value: &T, mut writer: BinaryWriter) -> Vec<u8> {
-    value.write(&mut writer).expect("the test value is encode");
+fn encode<T: Encode<Binary> + ?Sized>(value: &T, mut writer: BinaryWriter) -> Vec<u8> {
+    value.encode(&mut writer).expect("the test value is encode");
 
     writer.into_bytes()
 }
 
 /// Decodes one `T` from `bytes`, rejecting trailing bytes.
-pub fn decode<T: BinaryDecode>(bytes: &[u8]) -> Result<T, Error> {
+pub fn decode<T: Decode<Binary>>(bytes: &[u8]) -> Result<T, Error> {
     let mut reader = BinaryReader::new(bytes);
-    let value = T::read(&mut reader)?;
+    let value = T::decode(&mut reader)?;
 
-    reader.finish()?;
+    reader.verify_end()?;
 
     Ok(value)
 }

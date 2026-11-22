@@ -10,7 +10,7 @@ Runs on pull requests, on pushes to `main` and manually.
 | Job | Runs |
 |---|---|
 | `changes` | `cargo reman check --since <base>` and `cargo reman impact --since <base>` |
-| `lint` | `cargo reman lint --task rustfmt --task clippy --task format --task csharpier`; op-lint is not part of CI |
+| `lint` | `cargo reman lint --task rustfmt --task clippy --task format --task generated --task csharpier`: `generated` runs each TypeScript package's `generate` script with `--check`, failing when a generated file such as greybel-vs's `package.json` settings is stale; op-lint is not part of CI |
 | `rust` | `cargo reman test unit integration --language rust` |
 | `dotnet` | `cargo reman test unit --language dotnet` |
 | `typescript` | `cargo reman run build --language typescript`, the TypeScript unit tests, greybel-vs in VS Code (desktop and web, under xvfb), and the production builds of the sites as the `sites` artifact |

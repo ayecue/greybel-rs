@@ -30,7 +30,7 @@ impl Stdio {
             Some((fd, Kind::Pipe)) => pipe::Receiver::from_owned_fd(fd)
                 .map(|reader| Box::new(reader) as Box<dyn AsyncRead + Unpin>)
                 .ok(),
-            Some((fd, Kind::Socket)) => Self::socket(fd)
+            Some((fd, Kind::Socket)) => Self::from_socket(fd)
                 .map(|reader| Box::new(reader) as Box<dyn AsyncRead + Unpin>)
                 .ok(),
             _ => None,
@@ -40,7 +40,7 @@ impl Stdio {
             Some((fd, Kind::Pipe)) => pipe::Sender::from_owned_fd(fd)
                 .map(|writer| Box::new(writer) as Box<dyn AsyncWrite + Unpin>)
                 .ok(),
-            Some((fd, Kind::Socket)) => Self::socket(fd)
+            Some((fd, Kind::Socket)) => Self::from_socket(fd)
                 .map(|writer| Box::new(writer) as Box<dyn AsyncWrite + Unpin>)
                 .ok(),
             _ => None,
@@ -80,7 +80,7 @@ impl Stdio {
         Some((OwnedFd::from(file), kind))
     }
 
-    fn socket(fd: OwnedFd) -> io::Result<UnixStream> {
+    fn from_socket(fd: OwnedFd) -> io::Result<UnixStream> {
         let socket = std::os::unix::net::UnixStream::from(fd);
 
         socket.set_nonblocking(true)?;

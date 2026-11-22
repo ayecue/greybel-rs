@@ -1,4 +1,7 @@
-use crate::binary::{BinaryDecode, BinaryEncode, BinaryReader, BinaryWriter, Fixed32};
+use typecast_binary::{BinaryReader, BinaryWriter};
+use typecast_core::{Decode, Encode};
+use typedef_core::Fixed32;
+
 use crate::connection_id::ConnectionId;
 use crate::definition::{Ack, Close, ErrorCode, FrameKind, Open, Refuse, Version};
 use crate::error::{DecodeFailure, Error};
@@ -73,8 +76,8 @@ impl Control {
                     protocol: *protocol,
                     fingerprint: Fixed32(*fingerprint),
                 }
-                .write(writer)?;
-                writer.raw(payload);
+                .encode(writer)?;
+                writer.write_raw(payload);
 
                 Ok(())
             }
@@ -95,8 +98,8 @@ impl Control {
                     fingerprint: Fixed32(*fingerprint),
                     deprecation: deprecation.clone(),
                 }
-                .write(writer)?;
-                writer.raw(payload);
+                .encode(writer)?;
+                writer.write_raw(payload);
 
                 Ok(())
             }
@@ -115,12 +118,12 @@ impl Control {
                     protocol: *protocol,
                     majors: majors.clone(),
                 }
-                .write(writer)?;
-                writer.raw(payload);
+                .encode(writer)?;
+                writer.write_raw(payload);
 
                 Ok(())
             }
-            Self::Close { reason } => Close { reason: *reason }.write(writer),
+            Self::Close { reason } => Ok(Close { reason: *reason }.encode(writer)?),
         }
     }
 
@@ -159,7 +162,7 @@ impl Control {
                     core,
                     protocol,
                     fingerprint,
-                } = Open::read(reader)?;
+                } = Open::decode(reader)?;
 
                 Self::Open {
                     id: id.0,
@@ -177,7 +180,7 @@ impl Control {
                     protocol,
                     fingerprint,
                     deprecation,
-                } = Ack::read(reader)?;
+                } = Ack::decode(reader)?;
 
                 Self::Ack {
                     id: id.0,
@@ -197,7 +200,7 @@ impl Control {
                     core,
                     protocol,
                     majors,
-                } = Refuse::read(reader)?;
+                } = Refuse::decode(reader)?;
 
                 Self::Refuse {
                     id: id.0,
@@ -211,7 +214,7 @@ impl Control {
             FrameKind::Ping => Self::Ping,
             FrameKind::Pong => Self::Pong,
             FrameKind::Close => Self::Close {
-                reason: Close::read(reader)?.reason,
+                reason: Close::decode(reader)?.reason,
             },
         })
     }

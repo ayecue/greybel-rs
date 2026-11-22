@@ -21,7 +21,7 @@ export async function exchanged(link: MemoryLink): Promise<void> {
 export const UNVALIDATED: ChannelOptions = { ...NO_CHECKS, unvalidated: true };
 
 export function invalid(path: number[], requirement: Requirement): ChannelError<never> {
-  return ChannelError.invalid(new Violation({ path, requirement }));
+  return ChannelError.createInvalid(new Violation({ path, requirement }));
 }
 
 export function connected(user: ChannelOptions = NO_CHECKS, calculator: ChannelOptions = NO_CHECKS) {

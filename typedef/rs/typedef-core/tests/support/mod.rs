@@ -1,0 +1,63 @@
+#[rustfmt::skip]
+#[allow(clippy::pedantic, dead_code, reason = "generated code, as typedef-rs writes it")]
+pub mod declarations;
+#[rustfmt::skip]
+#[allow(clippy::pedantic, dead_code, reason = "generated code, as typedef-rs writes it")]
+pub mod migration;
+pub mod upgrade;
+
+use typedef_core::{Pattern, Tag, TagValue, Validation};
+
+/// `[a-z]+` as a table: state 1 starts, state 2 has read a letter and accepts; every class but letters is dead.
+pub static LOWERCASE: Pattern = Pattern {
+    classes: LOWERCASE_CLASSES,
+    start: 1,
+    base: &[0, 0, 1],
+    next: &[2, 2],
+    owner: &[1, 2],
+    acceptance: &[false, false, true],
+};
+
+/// Byte classes of `LOWERCASE`: class 0 for `a`..=`z`, class 1 for the others.
+const LOWERCASE_CLASSES: [u8; 256] = {
+    let mut classes = [1; 256];
+    let mut byte = b'a';
+
+    while byte <= b'z' {
+        classes[byte as usize] = 0;
+        byte += 1;
+    }
+
+    classes
+};
+
+pub const NAME: Validation = Validation::Length {
+    min: 1,
+    max: 8,
+    pattern: Some(&LOWERCASE),
+};
+
+pub const SCORE: Validation = Validation::Integer { min: 0, max: 100 };
+
+pub const SCORES: Validation = Validation::Items {
+    min: 0,
+    max: 3,
+    item: &SCORE,
+};
+
+pub const SCORED_NAMES: Validation = Validation::Entries {
+    min: 0,
+    max: 3,
+    key: &NAME,
+    value: &SCORE,
+};
+
+pub const RANGE: Tag = Tag {
+    name: "range",
+    value: TagValue::Integer(5),
+};
+
+pub const HIDDEN: Tag = Tag {
+    name: "hidden",
+    value: TagValue::Flag,
+};

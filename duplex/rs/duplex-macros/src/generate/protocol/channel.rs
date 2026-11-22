@@ -1,26 +1,27 @@
 use duplex_protocol::{Role, Symbol};
 use proc_macro2::TokenStream as TokenStream2;
 use quote::quote;
+use typedef_rs::RustIdent;
 
 use super::ProtocolBuilder;
-use crate::generate::names::NameProvider;
+use crate::generate::names::SymbolIdent;
 
 impl<'a> ProtocolBuilder<'a> {
     /// Generates a driver-erased channel trait for messages sent by `role`, so callers can use `dyn {Peer}Channel`
     /// without naming the driver type.
     pub(super) fn generate_channel(&self, role: Role) -> TokenStream2 {
         let core = self.core;
-        let local = self.plan.protocol().peer(role);
-        let peer = NameProvider::pascal(Symbol::Declared(&local.name));
-        let channel = NameProvider::pascal(Symbol::Channel(local));
+        let local = self.plan.protocol().find_peer(role);
+        let peer = local.name.to_pascal_ident();
+        let channel = Symbol::Channel(local).to_pascal_ident();
         let messages: Vec<_> = self
             .plan
             .plan
-            .inbound_messages(role.remote())
+            .collect_inbound_messages(role.remote())
             .map(|message| {
-                let method = NameProvider::snake(Symbol::Send(message.message));
-                let body = Self::body(message, &quote!('_));
-                let static_body = Self::body(message, &quote!('static));
+                let method = Symbol::Send(message.message).to_snake_ident();
+                let body = Self::generate_body(message, &quote!('_));
+                let static_body = Self::generate_body(message, &quote!('static));
                 let docs = format!(" Sends `{}`.", message.message.name);
                 let handle = quote! {
                     ::std::result::Result<
@@ -32,6 +33,20 @@ impl<'a> ProtocolBuilder<'a> {
                 (method, body, handle, docs)
             })
             .collect();
+        let bounds = self
+            .plan
+            .plan
+            .collect_inbound_messages(role.remote())
+            .map(|message| {
+                let body = Self::generate_body(message, &quote!('a));
+                let sender = message.sender.name.to_pascal_ident();
+                let (exchange, _) = self.generate_exchange(message);
+
+                quote! {
+                    for<'a> #body: #core::Message<Sender = #sender, Exchange = #exchange>
+                        + #core::OutboundMessage<C>,
+                }
+            });
         let declarations = messages.iter().map(|(method, body, handle, docs)| {
             quote! {
                 #[doc = #docs]
@@ -57,7 +72,10 @@ impl<'a> ProtocolBuilder<'a> {
                 #(#declarations)*
             }
 
-            impl<D: #core::Driver> #channel for #core::Channel<#peer, D> {
+            impl<D: #core::Driver, C: ::typecast_core::Codec> #channel for #core::Channel<#peer, D, C>
+            where
+                #(#bounds)*
+            {
                 #(#implementations)*
             }
         }

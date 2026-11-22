@@ -1,6 +1,8 @@
 mod options;
 
-use greybel_project::{DiagnosticSettings, SyntaxSettings};
+use std::collections::BTreeMap;
+
+use greybel_project::{DiagnosticCode, DiagnosticLevel, SyntaxFeature};
 use greybel_type_analyzer::InlayHintOptions;
 use serde::{Deserialize, Deserializer};
 
@@ -14,7 +16,8 @@ pub struct Settings {
     pub hoverdocs: bool,
     pub diagnostic: bool,
     pub strict_mode: bool,
-    pub syntax: SyntaxSettings,
+    #[serde(deserialize_with = "Settings::syntax")]
+    pub syntax: BTreeMap<SyntaxFeature, bool>,
     pub transpiler: TranspilerSettings,
     pub type_analyzer: TypeAnalyzerSettings,
 }
@@ -44,7 +47,8 @@ pub enum IndentationKind {
 #[serde(rename_all = "camelCase", default)]
 pub struct TypeAnalyzerSettings {
     pub exclude: String,
-    pub diagnostics: DiagnosticSettings,
+    #[serde(deserialize_with = "TypeAnalyzerSettings::diagnostics")]
+    pub diagnostics: BTreeMap<DiagnosticCode, DiagnosticLevel>,
     pub inlay_hints: InlayHintSettings,
 }
 
@@ -74,7 +78,7 @@ impl Default for TypeAnalyzerSettings {
     fn default() -> Self {
         Self {
             exclude: "**/{node_modules,.*}/**".to_owned(),
-            diagnostics: DiagnosticSettings::default(),
+            diagnostics: BTreeMap::new(),
             inlay_hints: InlayHintSettings::default(),
         }
     }
@@ -89,7 +93,7 @@ impl Default for Settings {
             hoverdocs: true,
             diagnostic: true,
             strict_mode: false,
-            syntax: SyntaxSettings::default(),
+            syntax: BTreeMap::new(),
             transpiler: TranspilerSettings::default(),
             type_analyzer: TypeAnalyzerSettings::default(),
         }
@@ -128,6 +132,30 @@ impl Settings {
             .into_iter()
             .map(|extension| extension.trim().trim_start_matches('.').to_owned())
             .filter(|extension| !extension.is_empty())
+            .collect())
+    }
+
+    /// The syntax features turned on or off, without the names this version doesn't know, as editor settings for
+    /// another version can have.
+    fn syntax<'de, D: Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<BTreeMap<SyntaxFeature, bool>, D::Error> {
+        Ok(BTreeMap::<String, bool>::deserialize(deserializer)?
+            .into_iter()
+            .filter_map(|(name, on)| Some((name.parse().ok()?, on)))
+            .collect())
+    }
+}
+
+impl TypeAnalyzerSettings {
+    /// The diagnostic levels by code, without the codes and levels this version doesn't know, as editor settings for
+    /// another version can have.
+    fn diagnostics<'de, D: Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<BTreeMap<DiagnosticCode, DiagnosticLevel>, D::Error> {
+        Ok(BTreeMap::<String, String>::deserialize(deserializer)?
+            .into_iter()
+            .filter_map(|(code, level)| Some((code.parse().ok()?, level.parse().ok()?)))
             .collect())
     }
 }

@@ -1,6 +1,6 @@
 use greybel_bundler::{Build, BuildError, BuildOptions, Destination};
 use greybel_documents_memory_provider::MemoryProvider;
-use greybel_test_support::future::ready_output;
+use greybel_test_support::future::poll_ready_output;
 use greybel_transpiler::{BuildMode, UglifyOptions};
 
 use crate::support::{MAIN, auto_compiled, build, build_with, options, paths, project, uri};
@@ -124,7 +124,7 @@ fn should_retain_api_names_and_params_when_uglifying() {
 fn should_build_the_same_asynchronously() {
     let build = Build::new(options(), &mut fastrand::Rng::with_seed(7));
     let provider = project();
-    let output = ready_output(build.run_async(&[uri(MAIN)], &provider)).expect("builds");
+    let output = poll_ready_output(build.run_async(&[uri(MAIN)], &provider)).expect("builds");
 
     assert_eq!(output, build.run(&[uri(MAIN)], &provider).expect("builds"));
 }

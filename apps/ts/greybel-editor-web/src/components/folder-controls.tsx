@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ProjectEditor } from '../editor/view.js';
 import { Archive } from '../files/archive.js';
 import { LocalFolder } from '../files/local-folder.js';
-import type { Project } from '../project.js';
+import type { ProjectFiles } from '../project-files.js';
 import type { ProjectContent } from '../project/content.js';
 import { useServices } from './services.js';
 
@@ -11,7 +11,7 @@ import { useServices } from './services.js';
 const STORE_DELAY = 500;
 
 export interface FolderControlsConfiguration {
-  readonly project: Project;
+  readonly files: ProjectFiles;
   readonly editor: ProjectEditor | undefined;
   readonly folder: LocalFolder | undefined;
   /** Replaces the page's project with `content`, opened from `folder` or without one. */
@@ -31,7 +31,7 @@ function listPaths(paths: readonly string[]): string {
  * Opening a local folder, saving the project back to it, and downloading the project as a ZIP file. Browsers
  * without folder access open a folder read-only through `<input webkitdirectory>`.
  */
-export function FolderControls({ project, editor, folder, onOpen, onNotice }: FolderControlsConfiguration) {
+export function FolderControls({ files, editor, folder, onOpen, onNotice }: FolderControlsConfiguration) {
   const { paths, folders } = useServices();
   const input = useRef<HTMLInputElement>(null);
   const [hasRequest, setRequest] = useState(false);
@@ -40,16 +40,16 @@ export function FolderControls({ project, editor, folder, onOpen, onNotice }: Fo
     if (folder === undefined) return;
 
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const unsubscribe = project.subscribe(() => {
+    const unsubscribe = files.subscribe(() => {
       clearTimeout(timer);
-      timer = setTimeout(() => void folder.store(project.content), STORE_DELAY);
+      timer = setTimeout(() => void folder.store(files.content), STORE_DELAY);
     });
 
     return () => {
       clearTimeout(timer);
       unsubscribe();
     };
-  }, [folder, project]);
+  }, [folder, files]);
 
   useEffect(() => {
     if (folder === undefined || editor === undefined) return;
@@ -58,11 +58,11 @@ export function FolderControls({ project, editor, folder, onOpen, onNotice }: Fo
     const reload = async () => {
       if (!(await folder.hasPermission())) return;
 
-      const changes = await folder.findChanges(project);
+      const changes = await folder.findChanges(files);
 
       for (const [path, code] of changes.updates) {
-        if (project.has(path)) editor.replace(path, code);
-        else project.create(path, code);
+        if (files.has(path)) editor.replace(path, code);
+        else files.create(path, code);
       }
 
       const conflicts = changes.conflicts.filter((path) => !reportedConflicts.has(path));
@@ -78,7 +78,7 @@ export function FolderControls({ project, editor, folder, onOpen, onNotice }: Fo
 
       if (changes.updates.size === 0) return;
 
-      await folder.store(project.content);
+      await folder.store(files.content);
     };
 
     const onFocus = () => void reload().catch((error: unknown) => onNotice(describe(error)));
@@ -86,7 +86,7 @@ export function FolderControls({ project, editor, folder, onOpen, onNotice }: Fo
     window.addEventListener('focus', onFocus);
 
     return () => window.removeEventListener('focus', onFocus);
-  }, [folder, editor, project]);
+  }, [folder, editor, files]);
 
   const openFolder = async () => {
     if (!LocalFolder.isSupported) {
@@ -130,7 +130,7 @@ export function FolderControls({ project, editor, folder, onOpen, onNotice }: Fo
         return;
       }
 
-      const plan = await folder.planSave(project);
+      const plan = await folder.planSave(files);
 
       if (plan.writes.length === 0 && plan.deletions.length === 0) {
         onNotice(`${folder.name} is up to date.`);
@@ -144,7 +144,7 @@ export function FolderControls({ project, editor, folder, onOpen, onNotice }: Fo
       ].filter((warning) => warning !== '');
 
       if (warnings.length > 0 && !confirm(`${warnings.join('\n')}\n\nSave to disk?`)) return;
-      await folder.save(project, plan);
+      await folder.save(files, plan);
       onNotice(`Saved ${plan.writes.length} file(s) to ${folder.name}.`);
     } catch (error) {
       onNotice(describe(error));
@@ -156,7 +156,7 @@ export function FolderControls({ project, editor, folder, onOpen, onNotice }: Fo
   const download = () => {
     const archive = new Archive();
 
-    for (const [path, code] of project.content.files) archive.add(path, code);
+    for (const [path, code] of files.content.files) archive.add(path, code);
     archive.download(`${folder?.name ?? 'project'}.zip`);
   };
 

@@ -1,22 +1,19 @@
 use greybel_project::{BaseManifest, Manifest};
 
 #[test]
-fn should_write_the_schema_the_entries_and_the_seed() {
+fn should_write_the_entries_and_the_seed() {
     let base = BaseManifest::new(vec!["main.src".to_owned()]);
 
     assert_eq!(
         base.text(),
-        format!(
-            "{{\n  \"$schema\": \"{}\",\n  \"entries\": [\n    \"main.src\"\n  ],\n  \"run\": {{\n    \"seed\": \"test\"\n  }}\n}}\n",
-            BaseManifest::SCHEMA_URL
-        )
+        "{\n  \"entries\": [\n    \"main.src\"\n  ],\n  \"run\": {\n    \"seed\": \"test\"\n  }\n}\n"
     );
 }
 
 #[test]
 fn should_read_back_as_its_manifest() {
     let base = BaseManifest::new(vec!["src/app.src".to_owned()]);
-    let manifest: Manifest = serde_json::from_str(&base.text()).expect("a manifest");
+    let manifest = Manifest::parse(&base.text()).expect("a manifest");
 
     assert_eq!(manifest, base.manifest());
     assert_eq!(manifest.entries, ["src/app.src"]);

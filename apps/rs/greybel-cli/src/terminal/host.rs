@@ -19,10 +19,7 @@ use crate::report::{self, HookVersionWarning};
 
 /// The terminal of a runtime that the machine's daemon starts: the program's output goes to this process's terminal,
 /// its input comes from the keyboard, and its files from disk, with `memory` read first.
-pub struct TerminalRuntime;
-
-/// Where a terminal runtime starts, which files it reads first, and how it shows output.
-pub struct TerminalSetup {
+pub struct TerminalRuntime {
     pub launcher: ProgramLauncher,
     pub world: RuntimeWorld,
     pub memory: Arc<BTreeMap<Uri, String>>,
@@ -34,33 +31,33 @@ pub struct TerminalSetup {
 }
 
 impl TerminalRuntime {
-    /// Starts the runtime of `setup` for launches in `environment`: the world of its seed for a simulated one, none for
-    /// Grey Hack. Returns it with its debugger stop receiver.
+    /// Starts the runtime for launches in `environment`: the world of its seed for a simulated one, none for Grey
+    /// Hack. Returns it with its debugger stop receiver.
     ///
     /// # Errors
     ///
     /// Returns why the runtime couldn't start.
     pub async fn start(
-        setup: TerminalSetup,
+        self,
         environment: &Environment,
     ) -> Result<(RuntimeClient, UnboundedReceiver<StopNotice>), LaunchError> {
         let (stops, receiver) = mpsc::unbounded_channel();
         let clock: Rc<dyn Clock> = Rc::new(TokioScheduler::new());
         let stdout: Rc<dyn Stdout> = Rc::new(BufferedStdout::new(
-            RichTextScreen::new(setup.split_rule, setup.capture),
+            RichTextScreen::new(self.split_rule, self.capture),
             clock,
         ));
         let stdin = Rc::new(TerminalStdin::new(Rc::clone(&stdout)));
         let documents =
-            FsProvider::new(PathResolution::new(Vec::<String>::new()).with_folders([setup.root]))
-                .with_memory(setup.memory);
+            FsProvider::new(PathResolution::new(Vec::<String>::new()).with_folders([self.root]))
+                .with_memory(self.memory);
         let seed = match environment {
             Environment::Mock { seed, .. } => Some(seed.as_ref()),
             Environment::Game { .. } => None,
         };
         let runtime = RuntimeClient::start(
-            &setup.launcher,
-            &setup.world,
+            &self.launcher,
+            &self.world,
             seed,
             Io { stdout, stdin },
             documents,

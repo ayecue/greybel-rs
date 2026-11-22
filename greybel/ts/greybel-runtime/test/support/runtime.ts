@@ -67,7 +67,7 @@ export function start(files: Array<[string, string]>) {
 
   children.push(child);
 
-  const transport = Transport.of(StreamDriver.child(child));
+  const transport = Transport.resolve(StreamDriver.fromChild(child));
   const recorder = new StopRecorder();
   const screen = new Screen();
   const editor = new EditorChannel(transport).use(recorder);

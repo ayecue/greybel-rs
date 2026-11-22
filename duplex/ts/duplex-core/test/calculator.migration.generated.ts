@@ -2,7 +2,7 @@
 import { ChannelError, MessageSegment, Migration, type IMessage } from "../src/index.js";
 import * as older from "./calculator.generated.js";
 import * as newer from "./calculator.v2.generated.js";
-/** Rewrites what clients of `Calculation` 1.x send and are sent, between 1.x and 2.x: a method for each segment of a message both majors have, by default when their layouts and names are the same. */
+/** Rewrites what clients of `Calculation` 1.x send and are sent, between 1.x and 2.x: a method for each segment of a message both majors have, with a body when their fields, variants and members pair up by name or `renames`. */
 export abstract class CalculationMigration1 extends Migration<typeof older.Calculation, typeof newer.Calculation> {
   constructor() {
     super(older.Calculation, newer.Calculation);
@@ -22,10 +22,10 @@ export abstract class CalculationMigration1 extends Migration<typeof older.Calcu
     });
   }
   migrateDivideResponseEnd(value: newer.Quotient): older.Quotient {
-    return CalculationMigration1.downQuotient(value);
+    return this.downQuotient(value);
   }
   migrateDivideFailure(value: newer.DivisionFailure): older.DivisionFailure {
-    return CalculationMigration1.downDivisionFailure(value);
+    return this.downDivisionFailure(value);
   }
   migrateRestart(_message: older.Reset): newer.Restart {
     return new newer.Restart();
@@ -34,7 +34,7 @@ export abstract class CalculationMigration1 extends Migration<typeof older.Calcu
     return new newer.Count({ to: message.to });
   }
   migrateCountResponseStart(value: newer.Phase): older.Phase {
-    return CalculationMigration1.downPhase(value);
+    return this.downPhase(value);
   }
   migrateCountResponseItem(value: number): number {
     return value;
@@ -59,9 +59,9 @@ export abstract class CalculationMigration1 extends Migration<typeof older.Calcu
   }
   migrateProgress(message: newer.Progress): older.Progress {
     return new older.Progress({
-      phase: CalculationMigration1.downPhase(message.phase),
+      phase: this.downPhase(message.phase),
       doneShare: message.doneShare,
-      steps: message.steps.map((item) => CalculationMigration1.downStep(item)),
+      steps: message.steps.map((item) => this.downStep(item)),
       counts: message.counts,
       note: message.note,
       eta: message.eta
@@ -176,15 +176,15 @@ export abstract class CalculationMigration1 extends Migration<typeof older.Calcu
     if (type === older.Sum && segment === MessageSegment.MessageEnd) {
       return value;
     }
-    throw ChannelError.unavailable();
+    throw ChannelError.createUnavailable();
   }
-  static downDivisionFailure(value: newer.DivisionFailure): older.DivisionFailure {
+  downDivisionFailure(value: newer.DivisionFailure): older.DivisionFailure {
     return (value as unknown) as older.DivisionFailure;
   }
-  static downPhase(value: newer.Phase): older.Phase {
+  downPhase(value: newer.Phase): older.Phase {
     return (value as unknown) as older.Phase;
   }
-  static downQuotient(value: newer.Quotient): older.Quotient {
+  downQuotient(value: newer.Quotient): older.Quotient {
     if (value instanceof newer.Quotient.Exact) {
       return new older.Quotient.Exact({ value: value.value });
     }
@@ -196,10 +196,10 @@ export abstract class CalculationMigration1 extends Migration<typeof older.Calcu
     }
     throw new RangeError("no variant of `Quotient`");
   }
-  static downStep(value: newer.Step): older.Step {
+  downStep(value: newer.Step): older.Step {
     return new older.Step({
       name: value.name,
-      result: value.result === null ? null : CalculationMigration1.downQuotient(value.result),
+      result: value.result === null ? null : this.downQuotient(value.result),
       duration: value.duration
     });
   }

@@ -22,7 +22,7 @@ impl BuilderProgram {
             .expect("Tokio's runtime builds");
 
         LocalSet::new().block_on(&runtime, async {
-            let transport = StreamDriver::stdio();
+            let transport = StreamDriver::from_stdio();
             let reporter = TaskReporter::from_env(&transport);
 
             tokio::select! {

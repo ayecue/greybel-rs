@@ -1,12 +1,11 @@
 import { CompletionContext, type CompletionResult, type CompletionSource } from '@codemirror/autocomplete';
 import { EditorState } from '@codemirror/state';
+import { Manifest, ManifestText } from 'greybel-project';
 import { describe, expect, it } from 'vitest';
 
 import { ManifestHelp } from '../src/editor/manifest-help.js';
-import schemaText from '../src/greybel.schema.json?raw';
-import type { JsonObject } from '../src/project/json.js';
 
-const help = new ManifestHelp(JSON.parse(schemaText) as JsonObject);
+const help = new ManifestHelp(Manifest, JSON.parse(ManifestText.write(new Manifest({}))));
 
 /** `|` marks the cursor. */
 async function getCompletions(text: string): Promise<string[]> {

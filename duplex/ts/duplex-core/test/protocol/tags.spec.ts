@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { findTag, findAllTags, fieldWithTag } from '../../src/index.js';
+import { FieldTagContainer, Tag } from 'typedef-core';
 import { Calibrate, Kind, Position, Reading, Sensor, Shape, Silence, Unit } from '../sensor.generated.js';
 
 describe('tags', () => {
@@ -31,8 +31,8 @@ describe('tags', () => {
     ]);
     expect(Reading.fields[1]?.tags).toEqual([{ name: 'recipient' }, { name: 'offset', value: -3n }]);
     expect(Reading.fields[2]?.tags).toEqual([{ name: 'sorted', value: true }]);
-    expect(fieldWithTag(Reading.fields, 'recipient')?.property).toBe('station');
-    expect(findAllTags(Reading.fields[0]?.tags ?? [], 'alias')).toHaveLength(2);
+    expect(FieldTagContainer.findByTag(Reading.fields, 'recipient')?.property).toBe('station');
+    expect(Tag.findAll(Reading.fields[0]?.tags ?? [], 'alias')).toHaveLength(2);
   });
 
   it('should retain the tags of types, variants and members', () => {
@@ -52,12 +52,27 @@ describe('tags', () => {
       { name: 'Kelvin', value: 7, tags: [] }
     ]);
     expect(Shape.Point.tags).toEqual([{ name: 'alias', value: 'dot' }]);
-    expect(findTag(Shape.Box.fields[0]?.tags ?? [], 'recipient')).toEqual({ name: 'recipient' });
-    expect(Shape.Circle.fields).toEqual([{ name: 'value', property: 'value', tags: [] }]);
+    expect(Tag.find(Shape.Box.fields[0]?.tags ?? [], 'recipient')).toEqual({ name: 'recipient' });
+    expect(Shape.Circle.fields).toEqual([{ name: 'value', property: 'value', type: { kind: 'number' }, tags: [] }]);
+  });
+
+  it('should describe the type of a field with the declaration it refers to', () => {
+    const position = Reading.fields.find((field) => field.property === 'position')?.type;
+    const unit = Reading.fields.find((field) => field.property === 'unit')?.type;
+
+    expect(position?.kind === 'struct' && position.of()).toBe(Position);
+    expect(unit?.kind === 'enumeration' && unit.of().members.map((member) => member.name)).toEqual([
+      'Celsius',
+      'Kelvin'
+    ]);
+    expect(Reading.fields.find((field) => field.property === 'labels')?.type).toEqual({
+      kind: 'list',
+      item: { kind: 'string' }
+    });
   });
 
   it("should read a message's fields by their properties", () => {
-    const reading = new Reading({
+    const message = new Reading({
       value: 1.5,
       station: 3,
       labels: ['north'],
@@ -65,7 +80,7 @@ describe('tags', () => {
       shape: new Shape.Box({ width: 4, height: 5 }),
       unit: Unit.Kelvin
     });
-    const values = Reading.fields.map((field) => (reading as unknown as Record<string, unknown>)[field.property]);
+    const values = Reading.fields.map((field) => (message as unknown as Record<string, unknown>)[field.property]);
 
     expect(values.slice(0, 3)).toEqual([1.5, 3, ['north']]);
   });

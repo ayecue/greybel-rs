@@ -59,7 +59,7 @@ impl HubState {
         }
 
         let front = self.queue.borrow().front().copied();
-        let Some(transport) = front.and_then(|front| self.transport(front)) else {
+        let Some(transport) = front.and_then(|front| self.find_transport(front)) else {
             return;
         };
 
@@ -96,7 +96,7 @@ impl HubState {
                     Rc::clone(transport)
                 }
                 _ => {
-                    let Some(transport) = self.transport(handle) else {
+                    let Some(transport) = self.find_transport(handle) else {
                         continue;
                     };
 

@@ -42,7 +42,7 @@ describe('response ordering', () => {
     const received: client.Progress[] = [];
     let now = 0;
 
-    vi.spyOn(driver, 'now').mockImplementation(() => now);
+    vi.spyOn(driver, 'getTime').mockImplementation(() => now);
     user.use(
       new (class extends client.UserRouter {
         override onProgress(message: client.Progress): void {

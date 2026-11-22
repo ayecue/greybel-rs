@@ -1,0 +1,87 @@
+using Typedef.Core.Tests.Declarations;
+using Typedef.Core.Values;
+
+namespace Typedef.Core.Tests;
+
+public class DeclarationTests
+{
+    [Fact]
+    public void ShouldDefaultListsAndRecordsToTheirLiterals()
+    {
+        var settings = new Settings();
+
+        Assert.Equal(["src", "gs"], settings.Extensions);
+        Assert.Equal(
+            new Dictionary<Level, Signal> { [Level.Error] = Signal.Kill },
+            settings.Levels
+        );
+        Assert.Empty(settings.Variables);
+        Assert.Null(settings.LineLimits);
+    }
+
+    [Fact]
+    public void ShouldKeepGivenListsAndRecords()
+    {
+        var settings = new Settings(extensions: [], levels: new Dictionary<Level, Signal>());
+
+        Assert.Empty(settings.Extensions);
+        Assert.Empty(settings.Levels);
+    }
+
+    [Fact]
+    public void ShouldPassTheFieldsAStructExtendsToItsBase()
+    {
+        var program = new GameProgram("backup");
+        var scheduled = new ScheduledProgram("backup", ["-v"], "guest", 5);
+
+        Assert.Equal(("backup", 0, "root"), (program.Name, program.Params.Count, program.User));
+        Assert.IsAssignableFrom<Program>(scheduled);
+        Assert.Equal(
+            ["name", "params", "user", "delay"],
+            ScheduledProgram.StructType.Fields.Select(field => field.Name)
+        );
+        Assert.Equal(["-v"], scheduled.Params);
+        Assert.Equal(("guest", 5u), (scheduled.User, scheduled.Delay));
+    }
+
+    [Fact]
+    public void ShouldApplyOnlyTheChangesOfAnOverlay()
+    {
+        var overlay = new SettingsOverlay(
+            greeting: "hi",
+            levels: new Dictionary<Level, Signal> { [Level.Warning] = Signal.Hang },
+            lineLimits: new LineLimitsOverlay(tagsPerLine: 4u)
+        );
+
+        var settings = overlay.Apply(new Settings());
+
+        Assert.Equal(("tool", "hi"), (settings.Name, settings.Greeting));
+        Assert.Equal(
+            new Dictionary<Level, Signal>
+            {
+                [Level.Error] = Signal.Kill,
+                [Level.Warning] = Signal.Hang,
+            },
+            settings.Levels
+        );
+        Assert.Equal(
+            (256u, (uint?)4u),
+            (settings.LineLimits!.TextPerLine, settings.LineLimits.TagsPerLine)
+        );
+    }
+
+    [Fact]
+    public void ShouldClearANullableStructAnOverlaySetsToNull()
+    {
+        var original = new SettingsOverlay(lineLimits: new LineLimitsOverlay()).Apply(
+            new Settings()
+        );
+
+        var settings = new SettingsOverlay(
+            lineLimits: new Optional<LineLimitsOverlay?>(null)
+        ).Apply(original);
+
+        Assert.NotNull(original.LineLimits);
+        Assert.Null(settings.LineLimits);
+    }
+}

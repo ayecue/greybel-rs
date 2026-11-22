@@ -24,6 +24,7 @@ pub use version_refusal::{VersionConflict, VersionRefusal, VersionSubject};
 pub(crate) use versions::VersionTable;
 
 use crate::channel::HealthCheck;
+use crate::codec::HandshakeCodec;
 use crate::connection_id::ConnectionId;
 use crate::definition::ErrorCode;
 use crate::error::Error;
@@ -61,29 +62,46 @@ pub(crate) struct Connection<Pr: Protocol> {
 pub(crate) type EffectContainer<Pr> = Vec<Effect<Pr>>;
 
 impl<Pr: Protocol> Connection<Pr> {
-    pub(crate) fn client(
+    pub(crate) fn create_client(
         id: u32,
         versions: VersionTable,
         open_payload: Vec<u8>,
         health_check: Option<HealthCheck>,
+        handshake: HandshakeCodec<Pr>,
     ) -> Self {
-        Self::new(id, versions, health_check, Side::Client { open_payload })
+        Self::new(
+            id,
+            versions,
+            health_check,
+            Side::Client { open_payload },
+            handshake,
+        )
     }
 
-    pub(crate) fn provider(versions: VersionTable, health_check: Option<HealthCheck>) -> Self {
+    pub(crate) fn create_provider(
+        versions: VersionTable,
+        health_check: Option<HealthCheck>,
+        handshake: HandshakeCodec<Pr>,
+    ) -> Self {
         let side = Side::Provider {
             ack: None,
             negotiated_open: None,
             migrations: MigrationTable::default(),
         };
 
-        Self::new(0, versions, health_check, side)
+        Self::new(0, versions, health_check, side, handshake)
     }
 
-    fn new(id: u32, versions: VersionTable, health_check: Option<HealthCheck>, side: Side) -> Self {
+    fn new(
+        id: u32,
+        versions: VersionTable,
+        health_check: Option<HealthCheck>,
+        side: Side,
+        handshake: HandshakeCodec<Pr>,
+    ) -> Self {
         Self {
             state: ConnectionInit { id }.into(),
-            context: ConnectionContext::new(side, versions, health_check),
+            context: ConnectionContext::new(side, versions, health_check, handshake),
         }
     }
 
@@ -135,7 +153,7 @@ impl<Pr: Protocol> Connection<Pr> {
             return Vec::new();
         }
 
-        let before = self.context.health(&self.state);
+        let before = self.context.resolve_health(&self.state);
 
         self.context.record_activity();
         self.emit_health_change(before);
@@ -174,7 +192,7 @@ impl<Pr: Protocol> Connection<Pr> {
     }
 
     pub(crate) fn health(&self) -> Health {
-        self.context.health(&self.state)
+        self.context.resolve_health(&self.state)
     }
 
     fn transition(

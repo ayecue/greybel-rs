@@ -1,11 +1,9 @@
 use std::borrow::Borrow;
 use std::future::poll_fn;
 use std::iter::Peekable;
-use std::marker::PhantomData;
 
-use super::TypeMarker;
 use super::io::{IncomingExchange, ItemSource, MessageRef, OutgoingExchange, Release};
-use crate::binary::ValidatedEncode;
+use crate::codec::{Payload, StreamCodec, ValueCodec};
 use crate::definition::ErrorCode;
 use crate::error::Error;
 use crate::protocol::MessageSegment;
@@ -35,7 +33,7 @@ impl Respond {
                 .unwrap_or(true)
     }
 
-    fn segment(&self, segment: MessageSegment, value: &dyn ValidatedEncode) -> Result<(), Error> {
+    fn write_segment(&self, segment: MessageSegment, value: &dyn Payload) -> Result<(), Error> {
         if self.settled {
             return Err(Error::ChannelEnd(ErrorCode::ClosedChannel));
         }
@@ -44,7 +42,7 @@ impl Respond {
             .try_with(|channel, id| channel.respond(id, segment, value))
     }
 
-    async fn item(&self, value: &dyn ValidatedEncode) -> Result<(), Error> {
+    async fn write_item(&self, value: &dyn Payload) -> Result<(), Error> {
         if self.settled {
             return Err(Error::ChannelEnd(ErrorCode::ClosedChannel));
         }
@@ -58,7 +56,7 @@ impl Respond {
         .await
     }
 
-    fn settle(&mut self, segment: MessageSegment, value: &dyn ValidatedEncode) {
+    fn settle(&mut self, segment: MessageSegment, value: &dyn Payload) {
         if !std::mem::replace(&mut self.settled, true) {
             self.message
                 .with(|channel, id| channel.settle(id, segment, value));
@@ -88,7 +86,7 @@ impl Writer {
         Self(MessageRef::new(channel, id, Release::Output))
     }
 
-    async fn item(&self, value: &dyn ValidatedEncode) -> Result<(), Error> {
+    async fn write_item(&self, value: &dyn Payload) -> Result<(), Error> {
         poll_fn(|context| {
             self.0.poll(
                 |channel, id| channel.poll_stream_item(id, value, context),
@@ -106,7 +104,7 @@ impl Writer {
         .await
     }
 
-    fn write(&self, segment: MessageSegment, value: &dyn ValidatedEncode) -> Result<(), Error> {
+    fn write(&self, segment: MessageSegment, value: &dyn Payload) -> Result<(), Error> {
         self.0
             .try_with(|channel, id| channel.write_stream(id, segment, value))
     }
@@ -115,13 +113,14 @@ impl Writer {
         self.0.with(|channel, id| channel.cancel_message(id));
     }
 
-    async fn write_all<I: ValidatedEncode, T: Borrow<I>>(
+    async fn write_all<I, T: Borrow<I>>(
         &self,
         items: impl IntoIterator<Item = T>,
+        codec: ValueCodec<I>,
     ) -> Result<(), Error> {
-        let mut batch = ItemIterator::<I, _> {
+        let mut batch = ItemIterator {
             items: items.into_iter().peekable(),
-            values: PhantomData,
+            codec,
         };
 
         while batch.items.peek().is_some() {
@@ -140,17 +139,17 @@ impl Writer {
 
 struct ItemIterator<I, J: Iterator> {
     items: Peekable<J>,
-    values: TypeMarker<I>,
+    codec: ValueCodec<I>,
 }
 
-impl<I: ValidatedEncode, T: Borrow<I>, J: Iterator<Item = T>> ItemSource for ItemIterator<I, J> {
+impl<I, T: Borrow<I>, J: Iterator<Item = T>> ItemSource for ItemIterator<I, J> {
     fn write_next(
         &mut self,
-        write: &mut dyn FnMut(&dyn ValidatedEncode) -> Result<(), Error>,
+        write: &mut dyn FnMut(&dyn Payload) -> Result<(), Error>,
     ) -> Option<Result<(), Error>> {
         let item = self.items.next()?;
 
-        Some(write(item.borrow()))
+        Some(write(&self.codec.encode_payload(item.borrow())))
     }
 }
 
@@ -158,14 +157,24 @@ impl<I: ValidatedEncode, T: Borrow<I>, J: Iterator<Item = T>> ItemSource for Ite
 /// Drop without a response rejects the message as `DroppedMessage`.
 pub struct Responder<R, F = std::convert::Infallible> {
     respond: Respond,
-    values: TypeMarker<(R, F)>,
+    response: ValueCodec<R>,
+    failure: ValueCodec<F>,
 }
 
-impl<R: ValidatedEncode, F: ValidatedEncode> Responder<R, F> {
-    pub(crate) fn new(exchange: &IncomingExchange) -> Self {
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "a responder takes the values it sends"
+)]
+impl<R, F> Responder<R, F> {
+    pub(crate) fn new(
+        exchange: &IncomingExchange,
+        response: ValueCodec<R>,
+        failure: ValueCodec<F>,
+    ) -> Self {
         Self {
             respond: Respond::new(exchange),
-            values: PhantomData,
+            response,
+            failure,
         }
     }
 
@@ -177,12 +186,20 @@ impl<R: ValidatedEncode, F: ValidatedEncode> Responder<R, F> {
 
     /// Sends a successful response value.
     pub fn respond(mut self, response: R) {
-        self.respond.settle(MessageSegment::ResponseEnd, &response);
+        let codec = self.response;
+
+        self.respond.settle(
+            MessageSegment::ResponseEnd,
+            &codec.encode_payload(&response),
+        );
     }
 
     /// Sends a declared failure value.
     pub fn fail(mut self, failure: F) {
-        self.respond.settle(MessageSegment::Failure, &failure);
+        let codec = self.failure;
+
+        self.respond
+            .settle(MessageSegment::Failure, &codec.encode_payload(&failure));
     }
 
     pub(crate) fn reject(mut self, code: ErrorCode) {
@@ -194,17 +211,19 @@ impl<R: ValidatedEncode, F: ValidatedEncode> Responder<R, F> {
 pub struct StreamResponder<S, E, I, F = std::convert::Infallible> {
     respond: Respond,
     response: Writer,
-    values: TypeMarker<(S, E, I, F)>,
+    codec: StreamCodec<S, E, I, F>,
 }
 
-impl<S: ValidatedEncode, E: ValidatedEncode, I: ValidatedEncode, F: ValidatedEncode>
-    StreamResponder<S, E, I, F>
-{
-    pub(crate) fn new(exchange: &IncomingExchange) -> Self {
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "a responder takes the values it sends"
+)]
+impl<S, E, I, F> StreamResponder<S, E, I, F> {
+    pub(crate) fn new(exchange: &IncomingExchange, codec: StreamCodec<S, E, I, F>) -> Self {
         Self {
             respond: Respond::new(exchange),
             response: Writer::new(std::rc::Weak::clone(&exchange.channel), exchange.message),
-            values: PhantomData,
+            codec,
         }
     }
 
@@ -217,21 +236,33 @@ impl<S: ValidatedEncode, E: ValidatedEncode, I: ValidatedEncode, F: ValidatedEnc
     /// Starts the response stream and returns the item writer.
     pub fn start(self, start: S) -> ItemWriter<E, I, F> {
         let Self {
-            respond, response, ..
+            respond,
+            response,
+            codec,
         } = self;
-        let failure = respond.segment(MessageSegment::ResponseStart, &start).err();
+        let failure = respond
+            .write_segment(
+                MessageSegment::ResponseStart,
+                &codec.start.encode_payload(&start),
+            )
+            .err();
 
         ItemWriter {
             respond,
             response,
             failure,
-            values: PhantomData,
+            end: codec.end,
+            item: codec.item,
+            fail: codec.failure,
         }
     }
 
     /// Sends a declared failure value.
     pub fn fail(mut self, failure: F) {
-        self.respond.settle(MessageSegment::Failure, &failure);
+        let codec = self.codec.failure;
+
+        self.respond
+            .settle(MessageSegment::Failure, &codec.encode_payload(&failure));
     }
 
     pub(crate) fn reject(mut self, code: ErrorCode) {
@@ -239,7 +270,7 @@ impl<S: ValidatedEncode, E: ValidatedEncode, I: ValidatedEncode, F: ValidatedEnc
     }
 }
 
-impl<E: ValidatedEncode, I: ValidatedEncode, F: ValidatedEncode> StreamResponder<(), E, I, F> {
+impl<E, I, F> StreamResponder<(), E, I, F> {
     /// Starts a stream with a unit start value and returns the item writer.
     pub fn items(self) -> ItemWriter<E, I, F> {
         self.start(())
@@ -251,10 +282,16 @@ pub struct ItemWriter<E, I, F = std::convert::Infallible> {
     respond: Respond,
     response: Writer,
     failure: Option<Error>,
-    values: TypeMarker<(E, I, F)>,
+    end: ValueCodec<E>,
+    item: ValueCodec<I>,
+    fail: ValueCodec<F>,
 }
 
-impl<E: ValidatedEncode, I: ValidatedEncode, F: ValidatedEncode> ItemWriter<E, I, F> {
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "a responder takes the values it sends"
+)]
+impl<E, I, F> ItemWriter<E, I, F> {
     #[must_use]
     /// Returns whether the sender canceled the message.
     pub fn is_finished(&self) -> bool {
@@ -272,7 +309,10 @@ impl<E: ValidatedEncode, I: ValidatedEncode, F: ValidatedEncode> ItemWriter<E, I
             return Err(failure.clone());
         }
 
-        let result = self.respond.item(&item).await;
+        let result = self
+            .respond
+            .write_item(&self.item.encode_payload(&item))
+            .await;
 
         if let Err(error) = &result {
             self.failure = Some(error.clone());
@@ -295,7 +335,7 @@ impl<E: ValidatedEncode, I: ValidatedEncode, F: ValidatedEncode> ItemWriter<E, I
             return Err(failure.clone());
         }
 
-        let result = self.response.write_all::<I, T>(items).await;
+        let result = self.response.write_all(items, self.item).await;
 
         if let Err(error) = &result {
             self.failure = Some(error.clone());
@@ -306,16 +346,22 @@ impl<E: ValidatedEncode, I: ValidatedEncode, F: ValidatedEncode> ItemWriter<E, I
 
     /// Ends the response stream with the provided end value.
     pub fn end(mut self, end: E) {
-        self.respond.settle(MessageSegment::ResponseEnd, &end);
+        let codec = self.end;
+
+        self.respond
+            .settle(MessageSegment::ResponseEnd, &codec.encode_payload(&end));
     }
 
     /// Ends the response with a declared failure value.
     pub fn fail(mut self, failure: F) {
-        self.respond.settle(MessageSegment::Failure, &failure);
+        let codec = self.fail;
+
+        self.respond
+            .settle(MessageSegment::Failure, &codec.encode_payload(&failure));
     }
 }
 
-impl<I: ValidatedEncode, F: ValidatedEncode> ItemWriter<(), I, F> {
+impl<I, F> ItemWriter<(), I, F> {
     /// Ends the response stream with a unit end value.
     pub fn finish(self) {
         self.end(());
@@ -326,15 +372,21 @@ impl<I: ValidatedEncode, F: ValidatedEncode> ItemWriter<(), I, F> {
 pub struct StreamWriter<E, I> {
     writer: Writer,
     ended: bool,
-    values: TypeMarker<(E, I)>,
+    end: ValueCodec<E>,
+    item: ValueCodec<I>,
 }
 
-impl<E: ValidatedEncode, I: ValidatedEncode> StreamWriter<E, I> {
-    pub(crate) fn new(exchange: &OutgoingExchange) -> Self {
+impl<E, I> StreamWriter<E, I> {
+    pub(crate) fn new(
+        exchange: &OutgoingExchange,
+        end: ValueCodec<E>,
+        item: ValueCodec<I>,
+    ) -> Self {
         Self {
             writer: Writer::new(std::rc::Weak::clone(&exchange.channel), exchange.message),
             ended: false,
-            values: PhantomData,
+            end,
+            item,
         }
     }
 
@@ -345,7 +397,9 @@ impl<E: ValidatedEncode, I: ValidatedEncode> StreamWriter<E, I> {
     /// Returns `Invalid` if an item violates its requirements, `Encode` if encoding fails, `Rejection` if the message
     /// was canceled, and `ChannelEnd` if the channel or connection ends first.
     pub async fn send(&mut self, item: &I) -> Result<(), Error> {
-        self.writer.item(item).await
+        self.writer
+            .write_item(&self.item.encode_payload(item))
+            .await
     }
 
     /// Sends all items, waiting for credit and batching writes within available credit.
@@ -358,7 +412,7 @@ impl<E: ValidatedEncode, I: ValidatedEncode> StreamWriter<E, I> {
         &mut self,
         items: impl IntoIterator<Item = T>,
     ) -> Result<(), Error> {
-        self.writer.write_all::<I, T>(items).await
+        self.writer.write_all(items, self.item).await
     }
 
     /// Waits for the message to send, then ends its stream with the provided end value.
@@ -373,11 +427,12 @@ impl<E: ValidatedEncode, I: ValidatedEncode> StreamWriter<E, I> {
         self.ended = true;
         open_result?;
 
-        self.writer.write(MessageSegment::MessageEnd, end)
+        self.writer
+            .write(MessageSegment::MessageEnd, &self.end.encode_payload(end))
     }
 }
 
-impl<I: ValidatedEncode> StreamWriter<(), I> {
+impl<I> StreamWriter<(), I> {
     /// Ends the message stream with a unit end value.
     ///
     /// # Errors

@@ -70,7 +70,7 @@ export class BrowserSession {
   }
 
   get origin(): string {
-    return this.#startedServer().origin;
+    return this.#startServer().origin;
   }
 
   async calculateInPage(allowOrigin?: string): Promise<CalculationReport> {
@@ -78,10 +78,10 @@ export class BrowserSession {
 
     this.#calculators.push(calculator);
 
-    const page = await this.#startedBrowser().newPage();
+    const page = await this.#startBrowser().newPage();
 
     try {
-      await page.goto(this.#startedServer().url);
+      await page.goto(this.#startServer().url);
 
       return await page.evaluate(({ url }) => calculatorPage.calculate(url), { url: calculator.url });
     } finally {
@@ -98,13 +98,13 @@ export class BrowserSession {
     await this.#pageServer?.close();
   }
 
-  #startedServer(): PageServer {
+  #startServer(): PageServer {
     if (this.#pageServer === undefined) throw new Error('the session has not started');
 
     return this.#pageServer;
   }
 
-  #startedBrowser(): Browser {
+  #startBrowser(): Browser {
     if (this.#browser === undefined) throw new Error('the session has not started');
 
     return this.#browser;

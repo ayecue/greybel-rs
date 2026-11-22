@@ -58,7 +58,7 @@ impl CodeProject {
         let mut options = Analyzer::document_options(Dialect::GreyScript);
 
         options.parser.strict_mode = manifest.strict_mode;
-        options.parser.syntax_features = manifest.syntax.features();
+        options.parser.syntax_features = manifest.syntax_settings().features();
 
         let mut workspace = Workspace::with_database(Database::default(), options);
 

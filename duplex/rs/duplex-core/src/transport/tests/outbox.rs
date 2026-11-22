@@ -1,10 +1,13 @@
-use support::{ANY_SIZE, FRAGMENT, OTHER, ROUTE, batches, frames_of, pass, payloads_of, write};
+use support::{
+    ANY_SIZE, FRAGMENT, OTHER, ROUTE, batches, collect_frames, pass, payloads_of, write,
+};
 
 #[path = "support/outbox.rs"]
 mod support;
 
+use typecast_binary::BinaryWriter;
+
 use super::{MAX_BATCH_BYTES, MAX_BUFFERED_BYTES, MIN_FRAGMENT_BYTES, OutboxContainer};
-use crate::binary::BinaryWriter;
 use crate::channel::Bundle;
 use crate::definition::{ErrorCode, FrameKind, Role};
 use crate::error::Error;
@@ -20,7 +23,7 @@ fn should_refuse_writes_once_it_holds_the_most_it_holds() {
     let before = outboxes.unsent_len();
 
     let written = outboxes.write(ROUTE, Bundle::Common, 0, ANY_SIZE, |frames| {
-        frames.raw(0, &[1])
+        frames.write_raw(0, &[1])
     });
 
     assert_eq!(written, Err(Error::Rejection(ErrorCode::Overload)));
@@ -32,7 +35,7 @@ fn should_write_nothing_of_a_frame_past_the_most_a_frame_takes() {
     let mut outboxes = OutboxContainer::default();
 
     let written = outboxes.write(ROUTE, Bundle::Common, 0, 100, |frames| {
-        frames.raw(0, &[0; 100])
+        frames.write_raw(0, &[0; 100])
     });
 
     assert_eq!(written, Err(Error::Rejection(ErrorCode::Overload)));
@@ -57,7 +60,7 @@ fn should_send_what_waits_past_a_full_batch_in_the_next_by_whole_frames() {
             let slice = slice.expect("the slice reads");
             let mut reader = FrameReader::new(batch, slice.frames);
 
-            while let Some(raw) = reader.raw().expect("the frames read") {
+            while let Some(raw) = reader.read_raw().expect("the frames read") {
                 assert_ne!(raw.kind, FRAGMENT);
                 assert_eq!(&batch[raw.payload], &frame[..]);
                 frames += 1;
@@ -127,7 +130,7 @@ fn should_split_a_forwarded_fragment_into_fragments_of_its_bytes() {
 
     write(&mut sender, ROUTE, Bundle::Common, &frame);
 
-    let forwarded = frames_of(&batches(&mut sender), ROUTE.channel);
+    let forwarded = collect_frames(&batches(&mut sender), ROUTE.channel);
 
     assert!(forwarded.iter().all(|(kind, _)| *kind == FRAGMENT));
 
@@ -136,7 +139,7 @@ fn should_split_a_forwarded_fragment_into_fragments_of_its_bytes() {
     for (kind, payload) in &forwarded {
         relay
             .write(ROUTE, Bundle::Common, 0, ANY_SIZE, |frames| {
-                frames.raw(*kind, payload)
+                frames.write_raw(*kind, payload)
             })
             .expect("the write fits the transport's buffer");
         write(&mut relay, OTHER, Bundle::Common, &[9; 100]);
@@ -145,7 +148,7 @@ fn should_split_a_forwarded_fragment_into_fragments_of_its_bytes() {
     let relayed = batches(&mut relay);
 
     assert!(
-        frames_of(&relayed, ROUTE.channel)
+        collect_frames(&relayed, ROUTE.channel)
             .iter()
             .all(|(kind, payload)| *kind == FRAGMENT && payload[1] != FRAGMENT)
     );

@@ -100,7 +100,7 @@ impl Connection {
                 return;
             }
         };
-        let transport = match StreamDriver::tcp(stream) {
+        let transport = match StreamDriver::from_tcp(stream) {
             Ok(transport) => transport,
             Err(error) => {
                 let _ = ready.send(Err(TestClientError::Io(error)));

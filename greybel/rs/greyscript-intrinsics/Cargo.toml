@@ -27,6 +27,9 @@ mono-string.workspace = true
 thiserror.workspace = true
 tokio = { workspace = true, features = ["rt", "sync", "macros"] }
 futures-util.workspace = true
+typecast-binary.workspace = true
+typecast-core.workspace = true
+typedef-core.workspace = true
 unicode-general-category.workspace = true
 
 [features]

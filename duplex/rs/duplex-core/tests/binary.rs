@@ -1,25 +1,25 @@
-use duplex_core::{
-    BinaryDecode, BinaryEncode, BinaryReader, BinaryWriter, BorrowDecode, ChannelOptions,
-    DecodeFailure, Error, ErrorCode, Role, ValidatedDecode, Validation, Varuint,
-};
+use duplex_core::{ChannelOptions, Error, ErrorCode, Role};
 use duplex_test_support::Memory;
 use duplex_test_support::binary::{bytes, bytes_at, decode, hex, unhex};
 use duplex_test_support::conformance::calculator::{
     Add, Divide, DivisionFailure, Log, Phase, ProgressRef, Step, StepRef, User,
 };
-use duplex_test_support::conformance::credentials;
+use duplex_test_support::conformance::create_credentials;
 use duplex_test_support::conformance::layouts::{
-    CharacterLayout, DefaultLayout, Example, Flags, GREETING, NumberLayout, PRECISION, Shape,
-    Signal,
+    CharacterLayout, DefaultLayout, EntryLayout, Example, Flags, GREETING, NumberLayout, PRECISION,
+    Shape, Signal,
 };
 use duplex_test_support::conformance::login::Member;
 use duplex_test_support::fixtures::Fixtures;
 use duplex_test_support::frames::{Frame, Slice};
-use duplex_test_support::future::ready_output;
+use duplex_test_support::future::poll_ready_output;
+use typecast_binary::{Binary, BinaryReader, BinaryWriter};
+use typecast_core::{BorrowDecode, Decode, Encode, ValidatedDecode};
+use typedef_core::{Validation, ValidationError};
 
 use crate::support::binary::{
-    ALIASED_BATCH, BATCH, FAILURE_BATCH, MALFORMED_TEXT_BODY, OPEN_BATCH, body_values, example,
-    flags, keywords, layout_values, printed, progress, raw, round_trip, shapes, signals,
+    ALIASED_BATCH, BATCH, FAILURE_BATCH, MALFORMED_TEXT_BODY, OPEN_BATCH, body_values, entries,
+    example, flags, keywords, layout_values, printed, progress, raw, round_trip, shapes, signals,
 };
 use crate::support::security::SECURE_FIXTURES;
 use crate::support::{log, logs};
@@ -55,31 +55,6 @@ fn should_write_integers_as_varints() {
 }
 
 #[test]
-fn should_size_varuints_as_they_are_encoded() {
-    let values = [0, 127, 128, 16_383, 16_384, u64::from(u32::MAX), u64::MAX];
-
-    for value in values {
-        let encoded = Varuint::new(value);
-        let mut writer = BinaryWriter::new();
-
-        writer.varuint(value);
-
-        assert_eq!(encoded.as_bytes(), writer.into_bytes(), "{value}");
-        assert_eq!(Varuint::size(value), encoded.as_bytes().len(), "{value}");
-    }
-
-    assert_eq!(Varuint::new(16_384).as_bytes(), [0x80, 0x80, 1]);
-    assert_eq!(Varuint::new(u64::MAX).as_bytes().len(), Varuint::MAX_BYTES);
-}
-
-#[test]
-fn should_zigzag_signed_integers() {
-    let written = [-1_i64, 1, -64, 64].map(|value| bytes(&value));
-
-    assert_eq!(written, [vec![1], vec![2], vec![127], vec![0x80, 1]]);
-}
-
-#[test]
 fn should_hold_booleans_and_presences_in_flags() {
     let flags = flags();
     let written = bytes(&flags);
@@ -99,7 +74,12 @@ fn should_hold_booleans_and_presences_in_flags() {
 fn should_reject_flags_no_field_uses() {
     let result = decode::<Example>(&[0b10, 0, 0]);
 
-    assert_eq!(result, Err(Error::Decode(DecodeFailure::InvalidFlags)));
+    assert_eq!(
+        result,
+        Err(typecast_binary::Error::Decode(
+            typecast_binary::DecodeFailure::InvalidFlags
+        ))
+    );
 }
 
 #[test]
@@ -142,17 +122,21 @@ fn should_reject_an_unknown_variant_or_member() {
 
     assert_eq!(
         variant,
-        Err(Error::Decode(DecodeFailure::UnknownVariant {
-            index: 3,
-            name: "Shape",
-        }))
+        Err(typecast_binary::Error::Decode(
+            typecast_binary::DecodeFailure::UnknownVariant {
+                index: 3,
+                name: "Shape",
+            }
+        ))
     );
     assert_eq!(
         member,
-        Err(Error::Decode(DecodeFailure::UnknownMember {
-            value: 3,
-            name: "Phase",
-        }))
+        Err(typecast_binary::Error::Decode(
+            typecast_binary::DecodeFailure::UnknownMember {
+                value: 3,
+                name: "Phase",
+            }
+        ))
     );
 }
 
@@ -170,22 +154,18 @@ fn should_reject_trailing_and_missing_bytes() {
     let trailing = decode::<Phase>(&[0, 0]);
     let missing = decode::<Example>(&[0, 4, b't']);
 
-    assert_eq!(trailing, Err(Error::Decode(DecodeFailure::InputRemainder)));
-    assert_eq!(missing, Err(Error::Decode(DecodeFailure::InputEnd)));
-}
-
-#[test]
-fn should_reserve_no_more_than_the_input_holds_for_a_list() {
-    let result = decode::<Vec<u64>>(&[0xff, 0xff, 0xff, 0xff, 0x0f]);
-
-    assert_eq!(result, Err(Error::Decode(DecodeFailure::InputEnd)));
-}
-
-#[test]
-fn should_reject_a_varint_beyond_64_bits() {
-    let result = decode::<u64>(&[0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x02]);
-
-    assert_eq!(result, Err(Error::Decode(DecodeFailure::IntegerOverflow)));
+    assert_eq!(
+        trailing,
+        Err(typecast_binary::Error::Decode(
+            typecast_binary::DecodeFailure::InputRemainder
+        ))
+    );
+    assert_eq!(
+        missing,
+        Err(typecast_binary::Error::Decode(
+            typecast_binary::DecodeFailure::InputEnd
+        ))
+    );
 }
 
 #[test]
@@ -205,10 +185,12 @@ fn should_write_members_as_their_given_values() {
     assert_eq!(Signal::try_from(3), Err(3));
     assert_eq!(
         decode::<Signal>(&[3]),
-        Err(Error::Decode(DecodeFailure::UnknownMember {
-            value: 3,
-            name: "Signal",
-        }))
+        Err(typecast_binary::Error::Decode(
+            typecast_binary::DecodeFailure::UnknownMember {
+                value: 3,
+                name: "Signal",
+            }
+        ))
     );
     round_trip(&signals());
 }
@@ -255,7 +237,7 @@ fn should_read_a_field_a_peer_of_an_older_minor_left_out_as_its_default() {
     };
     let written = bytes_at(&changed, 0);
     let mut reader = BinaryReader::new(&written).with_minor(0);
-    let read = DefaultLayout::read(&mut reader)
+    let read = DefaultLayout::decode(&mut reader)
         .expect("the defaults are decoded from the older minor bytes");
 
     assert_eq!(
@@ -303,7 +285,7 @@ fn should_cover_every_shared_fixture() {
     covered.sort_unstable();
     assert_eq!(
         covered,
-        Fixtures::all()
+        Fixtures::load_all()
             .keys()
             .map(String::as_str)
             .collect::<Vec<_>>()
@@ -321,7 +303,7 @@ fn should_match_the_shared_body_fixtures() {
 
 #[test]
 fn should_match_the_shared_batch_fixture() {
-    let (user, _calculator, queue) = Memory::connected_pair::<User>();
+    let (user, _calculator, queue) = Memory::create_connected_pair::<User>();
 
     user.send(&log("adding"))
         .expect("the log notification is sent");
@@ -334,7 +316,7 @@ fn should_match_the_shared_batch_fixture() {
 
 #[test]
 fn should_match_the_shared_aliased_batch_fixture() {
-    let (user, _calculator, queue) = Memory::connected_pair::<User>();
+    let (user, _calculator, queue) = Memory::create_connected_pair::<User>();
 
     user.send(&log("adding"))
         .expect("the log notification is sent");
@@ -352,7 +334,7 @@ fn should_match_the_shared_aliased_batch_fixture() {
 
 #[test]
 fn should_read_the_alias_a_batch_announced() {
-    let (_user, calculator, queue) = Memory::connected_pair::<User>();
+    let (_user, calculator, queue) = Memory::create_connected_pair::<User>();
     let logged = logs(&calculator);
     let batches = [BATCH, ALIASED_BATCH].map(|name| unhex(&Fixtures::get(name)));
 
@@ -367,7 +349,7 @@ fn should_read_the_alias_a_batch_announced() {
 #[test]
 fn should_match_the_shared_open_batch_fixture() {
     let (_member, _service, queue) =
-        Memory::open_pair::<Member>(ChannelOptions::default(), &credentials());
+        Memory::open_pair::<Member>(ChannelOptions::default(), &create_credentials());
     let posted = queue.take();
 
     Fixtures::check(OPEN_BATCH, &hex(&posted[0]));
@@ -375,7 +357,7 @@ fn should_match_the_shared_open_batch_fixture() {
 
 #[test]
 fn should_match_the_shared_failure_batch_fixture() {
-    let (user, calculator, queue) = Memory::connected_pair::<User>();
+    let (user, calculator, queue) = Memory::create_connected_pair::<User>();
 
     calculator.handle(|_: Divide, response, _next| response.fail(DivisionFailure::Refusal));
 
@@ -399,7 +381,7 @@ fn should_match_the_shared_failure_batch_fixture() {
 
 #[test]
 fn should_read_the_failures_of_the_shared_failure_batch_fixture() {
-    let (user, _calculator, queue) = Memory::connected_pair::<User>();
+    let (user, _calculator, queue) = Memory::create_connected_pair::<User>();
     let declined = user
         .send(&Divide {
             dividend: 1,
@@ -414,11 +396,11 @@ fn should_read_the_failures_of_the_shared_failure_batch_fixture() {
     queue.post(Role::Client, fixture);
     queue.deliver();
     assert_eq!(
-        ready_output(declined),
+        poll_ready_output(declined),
         Err(Error::Failure(DivisionFailure::Refusal))
     );
     assert_eq!(
-        ready_output(unhandled),
+        poll_ready_output(unhandled),
         Err(Error::Rejection(ErrorCode::UnhandledMessage))
     );
     assert_eq!(user.close_reason(), Some(ErrorCode::ClosedChannel));
@@ -426,7 +408,7 @@ fn should_read_the_failures_of_the_shared_failure_batch_fixture() {
 
 #[test]
 fn should_take_a_frame_length_of_several_bytes() {
-    let (user, _calculator, queue) = Memory::connected_pair::<User>();
+    let (user, _calculator, queue) = Memory::create_connected_pair::<User>();
     let text = "x".repeat(300);
 
     user.send(&log(&text))
@@ -472,14 +454,44 @@ fn should_borrow_the_strings_of_a_message_body() {
 fn should_write_into_a_reused_writer() {
     let mut writer = BinaryWriter::new();
 
-    log("first")
-        .write(&mut writer)
-        .expect("the log body is encoded");
+    Encode::<Binary>::encode(&log("first"), &mut writer).expect("the log body is encoded");
     writer.clear();
-    log("second")
-        .write(&mut writer)
-        .expect("the log body is encoded");
+    Encode::<Binary>::encode(&log("second"), &mut writer).expect("the log body is encoded");
     assert_eq!(writer.as_slice(), bytes(&log("second")));
+}
+
+#[test]
+fn should_write_record_keys_as_their_type_does() {
+    let written = bytes(&entries());
+
+    assert_eq!(
+        written,
+        [
+            2, 1, 4, b'h', b'a', b'n', b'g', 9, 4, b'k', b'i', b'l', b'l', 1, 2, b'a', b'b', 3
+        ]
+    );
+    round_trip(&entries());
+}
+
+#[test]
+fn should_validate_the_keys_of_a_record() {
+    let mut value = entries();
+
+    value.counts.insert("abcde".to_owned(), 1);
+
+    let written = bytes(&value);
+    let read = EntryLayout::decode_with_validation(
+        &mut BinaryReader::new(&written).with_validation(true),
+        &Validation::Any,
+    );
+
+    assert_eq!(
+        read,
+        Err(typecast_binary::Error::Invalid(ValidationError {
+            path: vec![1, 1],
+            requirement: typedef_core::Requirement::MaxLength,
+        }))
+    );
 }
 
 #[test]
@@ -490,17 +502,17 @@ fn should_validate_a_value_read_borrowing_its_bytes_as_its_owned_form() {
         duration: None,
     });
     let reader = || BinaryReader::new(&written).with_validation(true);
-    let borrowed = StepRef::read_ref(&mut reader()).map(StepRef::into_owned);
-    let owned = Step::read_with_validation(&mut reader(), &Validation::Any);
+    let borrowed = StepRef::decode_ref(&mut reader()).map(StepRef::into_owned);
+    let owned = Step::decode_with_validation(&mut reader(), &Validation::Any);
 
-    assert!(matches!(borrowed, Err(Error::Invalid(_))));
+    assert!(matches!(borrowed, Err(typecast_binary::Error::Invalid(_))));
     assert_eq!(borrowed, owned);
 }
 
 #[test]
 fn should_read_a_value_borrowing_its_bytes_as_its_owned_form() {
     let written = bytes(&progress(Some(Some("almost"))));
-    let borrowed = ProgressRef::read_ref(&mut BinaryReader::new(&written))
+    let borrowed = ProgressRef::decode_ref(&mut BinaryReader::new(&written))
         .expect("the progress is read")
         .into_owned();
 

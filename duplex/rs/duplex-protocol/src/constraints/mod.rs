@@ -1,58 +1,50 @@
-mod declarations;
-mod fields;
-mod finite;
+mod failures;
+mod limits;
 mod names;
-mod requirements;
 mod tags;
-mod types;
-mod values;
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
-use crate::error::DefinitionError;
-use crate::model::{Definition, TypeDeclaration};
+use typedef_schema::{DefinitionError, NameCase, NameTable, SchemaCheck};
 
+use crate::model::Definition;
+
+/// Checks a definition: its schema, then its protocol, whose names share the namespace of the types.
 pub(crate) struct ConstraintTable<'a> {
     definition: &'a Definition,
-    types: HashMap<&'a str, &'a TypeDeclaration>,
+    schema: SchemaCheck<'a>,
 }
 
 impl<'a> ConstraintTable<'a> {
     pub(crate) fn of(definition: &'a Definition) -> Self {
         Self {
             definition,
-            types: definition
-                .types
-                .iter()
-                .map(|declaration| (declaration.name.as_str(), declaration))
-                .collect(),
+            schema: SchemaCheck::of(&definition.schema),
         }
     }
 
     pub(crate) fn verify(&self) -> Result<(), DefinitionError> {
-        self.verify_names()?;
-        self.verify_constants()?;
-        self.verify_tags()?;
-        for declaration in &self.definition.types {
-            self.verify_declaration(declaration)?;
-        }
+        let mut names = NameTable::with_reserved(Self::RESERVED_NAMES);
+
+        self.schema.verify_with(&mut names)?;
+        self.verify_protocol_names(&mut names)?;
 
         if let Some(protocol) = &self.definition.protocol {
             if self.definition.core.is_none() {
                 return Err(DefinitionError::new(
                     protocol.span,
-                    "a protocol names the core it builds on, as `use core 1.0;`",
+                    "a protocol must declare the core version it builds on, such as `use core 1.0;`",
                 ));
             }
 
             let mut transports = HashSet::new();
 
             for flavour in &protocol.flavours {
-                if !Self::is_snake_case(&flavour.transport) {
+                if !NameCase::Snake.matches(&flavour.transport) {
                     return Err(DefinitionError::new(
                         flavour.span,
                         format!(
-                            "`{}` is a transport's name in snake_case",
+                            "the transport name `{}` must be snake_case",
                             flavour.transport
                         ),
                     ));
@@ -66,25 +58,27 @@ impl<'a> ConstraintTable<'a> {
                 }
             }
 
+            self.verify_protocol_tags(protocol)?;
+
             let handshake = &protocol.handshake;
 
             for payload in [&handshake.open, &handshake.ack].into_iter().flatten() {
-                self.verify_type(payload, protocol.span)?;
+                self.schema.verify_type(payload, protocol.span)?;
             }
 
             if let Some(refusal) = &handshake.refusal {
-                self.verify_declared_failure(refusal, protocol.span, "a refusal is")?;
+                self.verify_declared_failure(refusal, protocol.span, "the refusal type")?;
             }
 
             for message in &protocol.messages {
-                self.verify_fields(&message.fields)?;
+                self.schema.verify_fields(&message.fields)?;
                 self.verify_limit(protocol, message)?;
 
                 let failure = message.failure();
 
                 for ty in message.types().skip(message.fields.len()) {
                     if Some(ty) != failure {
-                        self.verify_type(ty, message.span)?;
+                        self.schema.verify_type(ty, message.span)?;
                     }
                 }
 
@@ -92,10 +86,6 @@ impl<'a> ConstraintTable<'a> {
                     self.verify_failure(failure, message.span)?;
                 }
             }
-        }
-
-        for declaration in &self.definition.types {
-            self.verify_finite(declaration, &mut Vec::new())?;
         }
 
         Ok(())

@@ -41,19 +41,3 @@ impl ScriptTemplate {
             .join(";")
     }
 }
-
-pub(crate) struct GreyScriptText;
-
-impl GreyScriptText {
-    pub(crate) fn quote(text: &str) -> String {
-        format!("\"{}\"", text.replace('"', "\"\""))
-    }
-
-    pub(crate) fn list<'a>(items: impl IntoIterator<Item = &'a str>) -> String {
-        items
-            .into_iter()
-            .map(Self::quote)
-            .collect::<Vec<_>>()
-            .join(",")
-    }
-}

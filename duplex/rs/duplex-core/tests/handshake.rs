@@ -5,7 +5,7 @@ use std::time::Duration;
 use duplex_core::{ErrorCode, HealthCheck, HealthChecks, PendingConnection, TransportFlavour};
 use duplex_test_support::conformance::Directory;
 use duplex_test_support::conformance::login::{Login, ServiceRouter, Session, Whoami};
-use duplex_test_support::future::ready_output;
+use duplex_test_support::future::poll_ready_output;
 
 use crate::support::handshake::signing_in;
 
@@ -53,7 +53,7 @@ fn should_accept_by_the_router_of_the_service() {
     let whoami = member.send(&Whoami {}).expect("the whoami request is sent");
 
     queue.deliver();
-    assert_eq!(ready_output(whoami), Ok("ada".to_owned()));
+    assert_eq!(poll_ready_output(whoami), Ok("ada".to_owned()));
 }
 
 #[test]

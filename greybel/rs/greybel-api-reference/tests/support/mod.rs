@@ -32,7 +32,7 @@ impl Default for Harness {
 
 impl Harness {
     pub fn new() -> Self {
-        let (reader_transport, documentation_transport, queue) = Memory::transports();
+        let (reader_transport, documentation_transport, queue) = Memory::create_transports();
         let serve = Box::pin(Documentation::new(&documentation_transport).serve());
         let reader = Channel::new(&reader_transport, ChannelOptions::default());
 

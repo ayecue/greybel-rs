@@ -1,5 +1,8 @@
 #nullable enable
 using System;
+using Typecast.Binary.Errors;
+using Typecast.Binary.Read;
+using Typecast.Binary.Write;
 
 namespace Duplex;
 
@@ -20,14 +23,14 @@ internal readonly struct SliceRoute : IEquatable<SliceRoute>
 
     public ulong PeerKey => (ulong)Channel * 2 + (ulong)From;
 
-    public static SliceRoute Read(DuplexReader reader)
+    public static SliceRoute Read(BinaryReader reader)
     {
         var from = RoleCodec.Read(reader);
         var channel = reader.ReadFixed32();
         return new SliceRoute(from, channel, reader.ReadFixed32());
     }
 
-    public void Write(DuplexWriter writer)
+    public void Write(BinaryWriter writer)
     {
         RoleCodec.Write(writer, From);
         writer.WriteFixed32(Channel);
@@ -74,7 +77,7 @@ internal readonly struct SliceKey
     public static SliceKey FromAlias(uint alias) =>
         new SliceKey(SliceKeyKind.Alias, alias, default);
 
-    public void Write(DuplexWriter writer)
+    public void Write(BinaryWriter writer)
     {
         switch (Kind)
         {
@@ -92,7 +95,7 @@ internal readonly struct SliceKey
         }
     }
 
-    public static SliceKey Read(DuplexReader reader)
+    public static SliceKey Read(BinaryReader reader)
     {
         var key = reader.ReadU32();
         if (key == 0)
@@ -125,17 +128,17 @@ internal readonly struct Slice
 
 internal sealed class BatchReader
 {
-    private readonly DuplexReader reader;
+    private readonly BinaryReader reader;
     private uint slicesLeft;
 
     private BatchReader(byte[] bytes)
     {
-        reader = new DuplexReader(bytes);
+        reader = new BinaryReader(bytes);
         Core = reader.ReadU8();
         slicesLeft = reader.ReadU32();
         if (slicesLeft == 0)
         {
-            throw new MalformedException("a batch without slices");
+            throw new DecodeException("a batch without slices");
         }
     }
 
@@ -147,7 +150,7 @@ internal sealed class BatchReader
         {
             return new BatchReader(bytes);
         }
-        catch (MalformedException)
+        catch (DecodeException)
         {
             return null;
         }
@@ -172,10 +175,10 @@ internal sealed class BatchWriter
 {
     internal const byte CoreMajor = 1;
 
-    private readonly DuplexWriter writer;
+    private readonly BinaryWriter writer;
     private int slicesLeft;
 
-    public BatchWriter(DuplexWriter writer, byte core, int slices)
+    public BatchWriter(BinaryWriter writer, byte core, int slices)
     {
         writer.Reset();
         writer.WriteU8(core);
@@ -191,7 +194,7 @@ internal sealed class BatchWriter
         var lastBodyStart = Varuint.FindEnd(bytes, lastFrameStart + 1);
         if (lastBodyStart < 0 || lastBodyStart > end)
         {
-            throw new MalformedException("a frame cut short");
+            throw new DecodeException("a frame cut short");
         }
         if (slicesLeft > 0)
         {
@@ -237,7 +240,7 @@ internal static class Varuint
         {
             return -1;
         }
-        var reader = new DuplexReader(bytes, offset + 1, lengthEnd);
+        var reader = new BinaryReader(bytes, offset + 1, lengthEnd);
         return lengthEnd + reader.ReadLength();
     }
 }

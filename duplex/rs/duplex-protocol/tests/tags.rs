@@ -1,4 +1,5 @@
-use duplex_protocol::{Definition, Payload, TagList, TagPlace, TypeKind, Value};
+use duplex_protocol::{Definition, Message, Protocol};
+use typedef_schema::{Payload, TagList, TagPlace, TypeKind, Value};
 
 use crate::support::tags::DEFINITION;
 use crate::support::{definition, error_message, protocol, struct_fields};
@@ -10,6 +11,7 @@ fn should_read_the_tag_declarations() {
     let definition = definition(source);
 
     let declarations: Vec<(&str, bool, Vec<TagPlace>, bool)> = definition
+        .schema()
         .tags()
         .iter()
         .map(|declaration| {
@@ -28,10 +30,18 @@ fn should_read_the_tag_declarations() {
             (
                 "origin",
                 true,
-                vec![TagPlace::Protocol, TagPlace::Message],
+                vec![
+                    TagPlace::Extension(Protocol::TAG_PLACE),
+                    TagPlace::Extension(Message::TAG_PLACE)
+                ],
                 false
             ),
-            ("game_id", true, vec![TagPlace::Message], false),
+            (
+                "game_id",
+                true,
+                vec![TagPlace::Extension(Message::TAG_PLACE)],
+                false
+            ),
             ("list", true, vec![TagPlace::Field], false),
             ("window", false, vec![TagPlace::Field], false),
             (
@@ -61,7 +71,7 @@ fn should_list_several_tags_of_an_item_in_their_order_with_their_values() {
     let values = |tags: &TagList| -> Vec<(String, Option<Value>)> {
         tags.all()
             .iter()
-            .map(|tag| (tag.name.clone(), definition.tag_value(tag)))
+            .map(|tag| (tag.name.clone(), definition.schema().resolve_tag_value(tag)))
             .collect()
     };
 
@@ -97,7 +107,7 @@ fn should_put_a_repeated_tag_on_an_item_more_than_once() {
     let aliases: Vec<Option<Value>> = struct_fields(&definition, "Point")[0]
         .tags
         .find_all("alias")
-        .map(|tag| definition.tag_value(tag))
+        .map(|tag| definition.schema().resolve_tag_value(tag))
         .collect();
 
     assert_eq!(
@@ -115,8 +125,14 @@ fn should_put_tags_on_types_variants_members_and_their_fields() {
 
     let definition = definition(source);
 
-    let shape = definition.declaration("Shape").expect("Shape is declared");
-    let kind = definition.declaration("Kind").expect("Kind is declared");
+    let shape = definition
+        .schema()
+        .find_declaration("Shape")
+        .expect("Shape is declared");
+    let kind = definition
+        .schema()
+        .find_declaration("Kind")
+        .expect("Kind is declared");
     let TypeKind::Union(variants) = &shape.kind else {
         panic!("Shape is a union");
     };
@@ -128,7 +144,7 @@ fn should_put_tags_on_types_variants_members_and_their_fields() {
     };
 
     assert_eq!(
-        definition.tag_value(&shape.tags.all()[0]),
+        definition.schema().resolve_tag_value(&shape.tags.all()[0]),
         Some(Value::Member {
             name: "Sum".to_owned(),
             value: 1
@@ -160,7 +176,7 @@ fn should_reject_an_undeclared_tag() {
 
     assert_eq!(
         message,
-        "1:12: the tag `window` isn't declared: declare it as `tag window: Type on field;`"
+        "1:12: the tag `window` isn't declared; declare it as `tag window: Type on field;`"
     );
 }
 
@@ -172,7 +188,7 @@ fn should_reject_a_tag_put_where_it_is_not_declared_for() {
 
     assert_eq!(
         message,
-        "2:1: the tag `window` is put on `field`, not on a `struct`"
+        "2:1: the tag `window` can't be used on a `struct`; it is declared for `field`"
     );
 }
 
@@ -184,7 +200,7 @@ fn should_reject_a_tag_put_on_an_item_twice_unless_it_is_repeated() {
 
     assert_eq!(
         message,
-        "2:23: the tag `name` is put on an item once, unless it is declared `repeated`"
+        "2:23: the tag `name` is used twice on one item; declare it `repeated` to allow that"
     );
 }
 
@@ -196,7 +212,7 @@ fn should_reject_a_value_of_a_flag() {
 
     assert_eq!(
         message,
-        "2:12: the tag `window` is a flag: it takes no value"
+        "2:12: the tag `window` is a flag and accepts no value"
     );
 }
 
@@ -206,7 +222,7 @@ fn should_reject_a_tag_without_the_value_it_takes() {
 
     let message = error_message(Definition::parse(source));
 
-    assert_eq!(message, "2:12: the tag `id` takes a value of u32");
+    assert_eq!(message, "2:12: the tag `id` requires a value of type u32");
 }
 
 #[test]
@@ -215,7 +231,10 @@ fn should_reject_a_value_of_another_type_than_the_tag_s() {
 
     let message = error_message(Definition::parse(source));
 
-    assert_eq!(message, "2:12: the tag `id`'s value isn't a value of u32");
+    assert_eq!(
+        message,
+        "2:12: invalid value for the tag `id`: expected a value of type u32"
+    );
 }
 
 #[test]
@@ -226,7 +245,7 @@ fn should_reject_a_tag_of_a_type_without_literals() {
 
     assert_eq!(
         message,
-        "1:1: the tag `point` is of S; a tag's value is a boolean, character, text, number or member of an enumeration"
+        "1:1: the tag `point` has type S, but tag values must be booleans, characters, strings, numbers or enumeration members"
     );
 }
 
@@ -245,7 +264,7 @@ fn should_reject_a_tag_named_in_another_case_than_snake_case() {
 
     let message = error_message(Definition::parse(source));
 
-    assert_eq!(message, "1:1: `gameId` is a tag's name in snake_case");
+    assert_eq!(message, "1:1: the tag name `gameId` must be snake_case");
 }
 
 #[test]
@@ -256,7 +275,7 @@ fn should_reject_a_tag_put_on_an_unknown_place() {
 
     assert_eq!(
         message,
-        "1:11: a tag is put on `protocol`, `message`, `field`, `struct`, `union`, `variant`, `enum`, `member`, not `peer`"
+        "1:11: `peer` isn't a place for tags; use one of `protocol`, `message`, `field`, `struct`, `union`, `variant`, `enum`, `member`"
     );
 }
 
@@ -271,7 +290,10 @@ fn should_reject_tags_on_a_constant_or_a_tag() {
 
     assert_eq!(
         messages,
-        ["3:1: a `const` takes no tags", "3:1: a `tag` takes no tags"]
+        [
+            "3:1: a `const` can't have tags",
+            "3:1: a `tag` can't have tags"
+        ]
     );
 }
 
@@ -281,5 +303,5 @@ fn should_reject_tags_on_a_stream() {
 
     let message = error_message(Definition::parse(source));
 
-    assert_eq!(message, "3:61: a stream takes no tags");
+    assert_eq!(message, "3:61: a stream can't have tags");
 }

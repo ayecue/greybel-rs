@@ -11,6 +11,7 @@ import { ErrorCode, FrameKind } from '../../definition.generated.js';
 import type { Control } from '../../frame/control.js';
 import { Session } from '../../migration/session.js';
 import { CORE, VersionNumber } from '../../protocol/index.js';
+import { HandshakeValue } from '../../protocol/payload-codec.js';
 import { ConnectionActive } from './active.js';
 import { ConnectionContext, type Ack } from './context.js';
 import { ConnectionEnd, ConnectionFailure } from './end.js';
@@ -54,15 +55,13 @@ export class ConnectionInit implements ConnectionHandler {
 
         if (control.reason === ErrorCode.Denial && context.handshake !== undefined) {
           try {
-            refusal = ConnectionContext.decodePayload(control.payload, (reader) =>
-              context.handshake!.readRefusal(reader)
-            );
+            refusal = context.decodeHandshake(HandshakeValue.Refusal, control.payload);
           } catch {
             refusal = undefined;
           }
         }
 
-        const versionRefusal = VersionRefusal.of(
+        const versionRefusal = VersionRefusal.create(
           control.reason,
           control.core,
           control.protocol,
@@ -94,7 +93,6 @@ export class ConnectionInit implements ConnectionHandler {
     if (negotiatedOpen?.id !== id) return;
     context.negotiatedOpen = undefined;
 
-    const handshake = context.handshake;
     let payload: Uint8Array;
 
     try {
@@ -102,17 +100,9 @@ export class ConnectionInit implements ConnectionHandler {
         case OpenOutcomeKind.Failure:
           return context.refuse(id, outcome.reason);
         case OpenOutcomeKind.Denial:
-          return context.refuse(
-            id,
-            ErrorCode.Denial,
-            ConnectionContext.encodePayload(
-              handshake && ((writer) => handshake.writeRefusal(writer, outcome.refusal as never))
-            )
-          );
+          return context.refuse(id, ErrorCode.Denial, context.encodeHandshake(HandshakeValue.Refusal, outcome.refusal));
         case OpenOutcomeKind.Acceptance:
-          payload = ConnectionContext.encodePayload(
-            handshake && ((writer) => handshake.writeAck(writer, outcome.ack as never))
-          );
+          payload = context.encodeHandshake(HandshakeValue.Ack, outcome.ack);
       }
     } catch {
       return context.refuse(id, ErrorCode.MalformedMessage);
@@ -177,7 +167,7 @@ export class ConnectionInit implements ConnectionHandler {
 
     if (reason === undefined && context.handshake !== undefined) {
       try {
-        value = ConnectionContext.decodePayload(ack.payload, (reader) => context.handshake!.readAck(reader));
+        value = context.decodeHandshake(HandshakeValue.Ack, ack.payload);
       } catch {
         reason = ErrorCode.MalformedMessage;
       }
@@ -187,7 +177,14 @@ export class ConnectionInit implements ConnectionHandler {
 
     const deprecation = ack.deprecation === null ? undefined : { version: flavour.version, note: ack.deprecation };
 
-    ConnectionActive.connect(ack.connection, this.id, new Session(ack.core, ack.protocol), value, deprecation, context);
+    ConnectionActive.connect(
+      ack.connection,
+      this.id,
+      new Session(ack.core, ack.protocol, context.codec),
+      value,
+      deprecation,
+      context
+    );
   }
 
   static generateConnectionId(random: Uint8Array): number {

@@ -13,9 +13,10 @@ use std::rc::{Rc, Weak};
 pub(crate) use inbound::{Endpoint, Inbound};
 pub use relay::{Port, PortReceiver, PortSender, Relay};
 pub(crate) use state::TransportState;
+use typecast_stream::Record;
 
 use crate::definition::ErrorCode;
-use crate::driver::{Driver, InboundBatch};
+use crate::driver::Driver;
 
 /// Multiplexes channels over one driver connection.
 ///
@@ -83,7 +84,7 @@ impl<D: Driver> WeakTransport<D> {
     }
 
     /// Routes an inbound batch to channels.
-    pub fn receive(&self, batch: impl Into<InboundBatch>) {
+    pub fn receive(&self, batch: impl Into<Record>) {
         if let Some(transport) = self.0.upgrade() {
             transport.receive(batch.into());
         }

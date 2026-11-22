@@ -1,9 +1,9 @@
 use std::sync::atomic::{AtomicI32, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use duplex_core::Bytes;
 use greybel_source_map::SourceMap;
 use serde_json::Value;
+use typedef_core::Bytes;
 
 use super::{Client, ClientError, Subscription};
 use crate::protocol::greyhack::{

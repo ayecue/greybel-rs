@@ -15,6 +15,7 @@ doctest = false
 duplex-core.workspace = true
 fastrand.workspace = true
 scheduler.workspace = true
+typecast-stream.workspace = true
 
 [dev-dependencies]
 duplex-test-support = { workspace = true, features = ["tokio"] }

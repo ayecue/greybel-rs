@@ -12,7 +12,7 @@ use greybel_runtime::protocol::{Exit, LaunchFailure};
 use super::CommandRuntime;
 use super::options::{ProjectOptions, Simulation, SourceOptions, WorldOptions};
 use crate::report::Failure;
-use crate::terminal::{RichTextScreen, TerminalLine, TerminalRuntime, TerminalSetup};
+use crate::terminal::{RichTextScreen, TerminalLine, TerminalRuntime};
 
 /// Virtual REPL filename; relative imports use the current directory.
 const REPL_FILE: &str = "repl.src";
@@ -45,20 +45,15 @@ impl ReplCommand {
         self.sources.apply(&mut project.manifest);
         self.simulation.apply(&mut project.manifest);
 
-        let variables = project.read_variables(
-            &FsProvider::current_folder(),
-            &project.manifest.run.variables,
-            FsProvider::text,
-        );
-        let launch = project.launch(&entry, Place::Simulation, variables, true);
+        let launch = project.launch(&entry, Place::Simulation, true);
         let split_rule = RichTextScreen::split_rule_of(project.manifest.run.line_limits.as_ref());
         let input = ReplInput::new(ParserOptions {
             strict_mode: project.manifest.strict_mode,
-            syntax_features: project.manifest.syntax.features(),
+            syntax_features: project.manifest.syntax_settings().features(),
             ..ParserOptions::new(Dialect::GreyScript)
         });
 
-        let setup = TerminalSetup {
+        let terminal = TerminalRuntime {
             launcher: self.world.launcher()?,
             world: self.world.runtime_world()?,
             memory,
@@ -68,10 +63,11 @@ impl ReplCommand {
         };
 
         Failure::of_exit(runtime.block_on(async move {
-            let (controller, mut stops) = TerminalRuntime::start(setup, &launch.environment)
-                .await
-                .map_err(|error| LaunchFailure::Unreachable {
-                    message: error.to_string(),
+            let (controller, mut stops) =
+                terminal.start(&launch.environment).await.map_err(|error| {
+                    LaunchFailure::Unreachable {
+                        message: error.to_string(),
+                    }
                 })?;
             let mut exit = pin!(controller.launch(&launch));
 

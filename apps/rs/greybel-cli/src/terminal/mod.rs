@@ -6,6 +6,6 @@ mod line;
 mod screen;
 
 pub use debugger::Debugger;
-pub use host::{TerminalRuntime, TerminalSetup};
+pub use host::TerminalRuntime;
 pub use line::TerminalLine;
 pub use screen::RichTextScreen;

@@ -8,6 +8,6 @@ use greybel_test_support::definition::protocols::{major, typescript};
 fn should_generate_the_protocol() {
     typescript("greyhack-world-operations").assert_up_to_date(
         "src/protocol.generated.ts",
-        Module::protocol(major("world", 1)),
+        Module::generate_protocol(major("world", 1)),
     );
 }

@@ -5,28 +5,28 @@ namespace Duplex.Tests.Calculator;
 
 file static class Patterns
 {
-    public static readonly global::Duplex.Pattern P0 = global::Duplex.Pattern.Decode("AQAFAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQAAAAAAAAAAAQAAAAAAAAACQAAAAAAAgAAAAIAAwAEAAMABAADAAMABAADAAQAAwAAAAEAAAABAAIAAgACAAIAAgAEAAQABAAEAAQAAAABAAE=");
+    public static readonly global::Typedef.Core.Validation.Pattern P0 = global::Typedef.Core.Validation.Pattern.Decode("AQAFAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQAAAAAAAAAAAQAAAAAAAAACQAAAAAAAgAAAAIAAwAEAAMABAADAAMABAADAAQAAwAAAAEAAAABAAIAAgACAAIAAgAEAAQABAAEAAQAAAABAAE=");
 }
 
 public abstract class Quotient
 {
-    public static readonly global::Duplex.UnionType UnionType = new global::Duplex.UnionType(
+    public static readonly global::Typedef.Core.Tags.UnionType UnionType = new global::Typedef.Core.Tags.UnionType(
         "Quotient",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.VariantType[] { new global::Duplex.VariantType("Exact", typeof(Exact), global::System.Array.Empty<global::Duplex.Tag>(), new global::Duplex.FieldType[] { new global::Duplex.FieldType("value", typeof(long), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Exact)holder).Value) }), new global::Duplex.VariantType("WithRemainder", typeof(WithRemainder), global::System.Array.Empty<global::Duplex.Tag>(), new global::Duplex.FieldType[] { new global::Duplex.FieldType("value", typeof(long), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((WithRemainder)holder).Value), new global::Duplex.FieldType("remainder", typeof(long), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((WithRemainder)holder).Remainder) }) });
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.VariantType[] { new global::Typedef.Core.Tags.VariantType("Exact", typeof(Exact), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Exact)holder).Value) }), new global::Typedef.Core.Tags.VariantType("WithRemainder", typeof(WithRemainder), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((WithRemainder)holder).Value), new global::Typedef.Core.Tags.FieldType("remainder", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((WithRemainder)holder).Remainder) }) });
 
     private protected Quotient() { }
 
-    public abstract void Write(global::Duplex.DuplexWriter writer);
+    public abstract void Write(global::Typecast.Binary.Write.BinaryWriter writer);
 
-    public static Quotient Read(global::Duplex.DuplexReader reader)
+    public static Quotient Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var index = reader.ReadU32();
         switch (index)
         {
             case 0: return Exact.Read(reader);
             case 1: return WithRemainder.Read(reader);
-            default: throw new global::Duplex.MalformedException($"no variant {index} of `Quotient`");
+            default: throw new global::Typecast.Binary.Errors.DecodeException($"no variant {index} of `Quotient`");
         }
     }
 
@@ -39,13 +39,13 @@ public abstract class Quotient
 
         public long Value { get; }
 
-        public override void Write(global::Duplex.DuplexWriter writer)
+        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
         {
             writer.WriteU32(0);
             writer.WriteI64(this.Value);
         }
 
-        public static new Exact Read(global::Duplex.DuplexReader reader)
+        public static new Exact Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             long fieldValue = reader.ReadI64();
             return new Exact(fieldValue);
@@ -64,14 +64,14 @@ public abstract class Quotient
 
         public long Remainder { get; }
 
-        public override void Write(global::Duplex.DuplexWriter writer)
+        public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
         {
             writer.WriteU32(1);
             writer.WriteI64(this.Value);
             writer.WriteI64(this.Remainder);
         }
 
-        public static new WithRemainder Read(global::Duplex.DuplexReader reader)
+        public static new WithRemainder Read(global::Typecast.Binary.Read.BinaryReader reader)
         {
             long fieldValue = reader.ReadI64();
             long fieldRemainder = reader.ReadI64();
@@ -97,23 +97,23 @@ public enum DivisionFailure : uint
 /// </summary>
 public static class DivisionFailureCodec
 {
-    public static readonly global::Duplex.EnumType EnumType = new global::Duplex.EnumType(
+    public static readonly global::Typedef.Core.Tags.EnumType EnumType = new global::Typedef.Core.Tags.EnumType(
         "DivisionFailure",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.MemberType[] { new global::Duplex.MemberType("ByZero", 0u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Refusal", 1u, global::System.Array.Empty<global::Duplex.Tag>()) });
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.MemberType[] { new global::Typedef.Core.Tags.MemberType("ByZero", 0u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Refusal", 1u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()) });
 
-    public static void Write(global::Duplex.DuplexWriter writer, DivisionFailure value)
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, DivisionFailure value)
     {
         writer.WriteU32((uint)value);
     }
 
-    public static DivisionFailure Read(global::Duplex.DuplexReader reader)
+    public static DivisionFailure Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var value = reader.ReadU32();
         switch (value)
         {
             case 0: case 1: return (DivisionFailure)value;
-            default: throw new global::Duplex.MalformedException($"no member {value} of `DivisionFailure`");
+            default: throw new global::Typecast.Binary.Errors.DecodeException($"no member {value} of `DivisionFailure`");
         }
     }
 }
@@ -130,27 +130,27 @@ public enum Phase : uint
 /// </summary>
 public static class PhaseCodec
 {
-    public static readonly global::Duplex.EnumType EnumType = new global::Duplex.EnumType(
+    public static readonly global::Typedef.Core.Tags.EnumType EnumType = new global::Typedef.Core.Tags.EnumType(
         "Phase",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.MemberType[] { new global::Duplex.MemberType("Pending", 0u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Active", 1u, global::System.Array.Empty<global::Duplex.Tag>()), new global::Duplex.MemberType("Final", 2u, global::System.Array.Empty<global::Duplex.Tag>()) });
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.MemberType[] { new global::Typedef.Core.Tags.MemberType("Pending", 0u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Active", 1u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Final", 2u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()) });
 
-    public static void Write(global::Duplex.DuplexWriter writer, Phase value)
+    public static void Write(global::Typecast.Binary.Write.BinaryWriter writer, Phase value)
     {
         if (value == Phase.Final && writer.Minor < 1)
         {
-            throw global::Duplex.ChannelException.CreateUnavailable();
+            throw new global::Typecast.Binary.Errors.EncodeException(global::Typecast.Binary.Errors.EncodeFailure.Unavailable);
         }
         writer.WriteU32((uint)value);
     }
 
-    public static Phase Read(global::Duplex.DuplexReader reader)
+    public static Phase Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var value = reader.ReadU32();
         switch (value)
         {
             case 0: case 1: case 2: return (Phase)value;
-            default: throw new global::Duplex.MalformedException($"no member {value} of `Phase`");
+            default: throw new global::Typecast.Binary.Errors.DecodeException($"no member {value} of `Phase`");
         }
     }
 }
@@ -160,10 +160,10 @@ public static class PhaseCodec
 /// </summary>
 public sealed class Step
 {
-    public static readonly global::Duplex.StructType StructType = new global::Duplex.StructType(
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "Step",
-        global::System.Array.Empty<global::Duplex.Tag>(),
-        new global::Duplex.FieldType[] { new global::Duplex.FieldType("name", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Step)holder).Name), new global::Duplex.FieldType("result", typeof(Quotient), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Step)holder).Result), new global::Duplex.FieldType("duration", typeof(uint?), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Step)holder).Duration) },
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Step)holder).Name), new global::Typedef.Core.Tags.FieldType("result", typeof(Quotient), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Step)holder).Result), new global::Typedef.Core.Tags.FieldType("duration", typeof(uint?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Step)holder).Duration) },
         values => new Step((string)values[0]!, (Quotient?)values[1], (uint?)values[2]));
 
     public Step(string name, Quotient? result, uint? duration = default)
@@ -182,7 +182,7 @@ public sealed class Step
     /// </summary>
     public uint? Duration { get; }
 
-    public void Write(global::Duplex.DuplexWriter writer)
+    public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.Result != null ? 1 : 0)));
         writer.Enter(0);
@@ -202,7 +202,7 @@ public sealed class Step
         }
     }
 
-    public static Step Read(global::Duplex.DuplexReader reader)
+    public static Step Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(1);
         reader.Enter(0);
@@ -242,8 +242,8 @@ public sealed class Log : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("text", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Log)holder).Text) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("text", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Log)holder).Text) },
         create: values => new Log((string)values[0]!));
 
     public Log(string text)
@@ -255,12 +255,12 @@ public sealed class Log : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Text);
     }
 
-    public static Log Read(global::Duplex.DuplexReader reader)
+    public static Log Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldText = reader.ReadString();
         return new Log(fieldText);
@@ -278,8 +278,8 @@ public sealed class Add : global::Duplex.Message
         responds: true,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("a", typeof(long), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Add)holder).A), new global::Duplex.FieldType("b", typeof(long), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Add)holder).B) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("a", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Add)holder).A), new global::Typedef.Core.Tags.FieldType("b", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Add)holder).B) },
         create: values => new Add((long)values[0]!, (long)values[1]!));
 
     public Add(long a, long b)
@@ -294,13 +294,13 @@ public sealed class Add : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI64(this.A);
         writer.WriteI64(this.B);
     }
 
-    public static Add Read(global::Duplex.DuplexReader reader)
+    public static Add Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         long fieldA = reader.ReadI64();
         long fieldB = reader.ReadI64();
@@ -319,8 +319,8 @@ public sealed class Divide : global::Duplex.Message
         responds: true,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("dividend", typeof(long), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Divide)holder).Dividend), new global::Duplex.FieldType("divisor", typeof(long), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Divide)holder).Divisor), new global::Duplex.FieldType("precision", typeof(byte?), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Divide)holder).Precision) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("dividend", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Divide)holder).Dividend), new global::Typedef.Core.Tags.FieldType("divisor", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Divide)holder).Divisor), new global::Typedef.Core.Tags.FieldType("precision", typeof(byte?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Divide)holder).Precision) },
         create: values => new Divide((long)values[0]!, (long)values[1]!, (byte?)values[2]));
 
     public Divide(long dividend, long divisor, byte? precision = default)
@@ -341,7 +341,7 @@ public sealed class Divide : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteI64(this.Dividend);
         writer.WriteI64(this.Divisor);
@@ -357,7 +357,7 @@ public sealed class Divide : global::Duplex.Message
         }
     }
 
-    public static Divide Read(global::Duplex.DuplexReader reader)
+    public static Divide Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         long fieldDividend = reader.ReadI64();
         long fieldDivisor = reader.ReadI64();
@@ -391,8 +391,8 @@ public sealed class Reset : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: global::System.Array.Empty<global::Duplex.FieldType>(),
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>(),
         create: values => new Reset());
 
     public Reset()
@@ -401,11 +401,11 @@ public sealed class Reset : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
     }
 
-    public static Reset Read(global::Duplex.DuplexReader reader)
+    public static Reset Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         return new Reset();
     }
@@ -425,8 +425,8 @@ public sealed class Count : global::Duplex.Message
         responds: true,
         streams: true,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("to", typeof(uint), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Count)holder).To) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("to", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Count)holder).To) },
         create: values => new Count((uint)values[0]!));
 
     public Count(uint to)
@@ -438,14 +438,14 @@ public sealed class Count : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.Enter(0);
         writer.WriteU32((uint)writer.ValidateRange((long)this.To, (long)uint.MinValue, 10000L));
         writer.Exit();
     }
 
-    public static Count Read(global::Duplex.DuplexReader reader)
+    public static Count Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         reader.Enter(0);
         uint fieldTo = (uint)reader.ValidateRange((long)reader.ReadU32(), (long)uint.MinValue, 10000L);
@@ -468,8 +468,8 @@ public sealed class Sum : global::Duplex.Message
         responds: true,
         streams: true,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: global::System.Array.Empty<global::Duplex.FieldType>(),
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>(),
         create: values => new Sum());
 
     public Sum()
@@ -478,11 +478,11 @@ public sealed class Sum : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
     }
 
-    public static Sum Read(global::Duplex.DuplexReader reader)
+    public static Sum Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         return new Sum();
     }
@@ -502,8 +502,8 @@ public sealed class Confirm : global::Duplex.Message
         responds: true,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("question", typeof(string), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Confirm)holder).Question) },
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("question", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Confirm)holder).Question) },
         create: values => new Confirm((string)values[0]!));
 
     public Confirm(string question)
@@ -515,12 +515,12 @@ public sealed class Confirm : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteString(this.Question);
     }
 
-    public static Confirm Read(global::Duplex.DuplexReader reader)
+    public static Confirm Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         string fieldQuestion = reader.ReadString();
         return new Confirm(fieldQuestion);
@@ -541,11 +541,11 @@ public sealed class Progress : global::Duplex.Message
         responds: false,
         streams: false,
         read: reader => Read(reader),
-        tags: global::System.Array.Empty<global::Duplex.Tag>(),
-        fields: new global::Duplex.FieldType[] { new global::Duplex.FieldType("phase", typeof(Phase), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Progress)holder).Phase), new global::Duplex.FieldType("done_share", typeof(double?), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Progress)holder).DoneShare), new global::Duplex.FieldType("steps", typeof(global::System.Collections.Generic.IReadOnlyList<Step>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Progress)holder).Steps), new global::Duplex.FieldType("counts", typeof(global::System.Collections.Generic.IReadOnlyDictionary<string, uint>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Progress)holder).Counts), new global::Duplex.FieldType("note", typeof(global::Duplex.Optional<string>), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Progress)holder).Note), new global::Duplex.FieldType("eta", typeof(double?), global::System.Array.Empty<global::Duplex.Tag>(), holder => ((Progress)holder).Eta) },
-        create: values => new Progress((Phase)values[0]!, (double?)values[1], (global::System.Collections.Generic.IReadOnlyList<Step>)values[2]!, (global::System.Collections.Generic.IReadOnlyDictionary<string, uint>)values[3]!, (global::Duplex.Optional<string?>)values[4]!, (double?)values[5]));
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("phase", typeof(Phase), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Progress)holder).Phase), new global::Typedef.Core.Tags.FieldType("done_share", typeof(double?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Progress)holder).DoneShare), new global::Typedef.Core.Tags.FieldType("steps", typeof(global::System.Collections.Generic.IReadOnlyList<Step>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Progress)holder).Steps), new global::Typedef.Core.Tags.FieldType("counts", typeof(global::System.Collections.Generic.IReadOnlyDictionary<string, uint>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Progress)holder).Counts), new global::Typedef.Core.Tags.FieldType("note", typeof(global::Typedef.Core.Values.Optional<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Progress)holder).Note), new global::Typedef.Core.Tags.FieldType("eta", typeof(double?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Progress)holder).Eta) },
+        create: values => new Progress((Phase)values[0]!, (double?)values[1], (global::System.Collections.Generic.IReadOnlyList<Step>)values[2]!, (global::System.Collections.Generic.IReadOnlyDictionary<string, uint>)values[3]!, (global::Typedef.Core.Values.Optional<string?>)values[4]!, (double?)values[5]));
 
-    public Progress(Phase phase, double? doneShare, global::System.Collections.Generic.IReadOnlyList<Step> steps, global::System.Collections.Generic.IReadOnlyDictionary<string, uint> counts, global::Duplex.Optional<string?> note = default, double? eta = default)
+    public Progress(Phase phase, double? doneShare, global::System.Collections.Generic.IReadOnlyList<Step> steps, global::System.Collections.Generic.IReadOnlyDictionary<string, uint> counts, global::Typedef.Core.Values.Optional<string?> note = default, double? eta = default)
     {
         Phase = phase;
         DoneShare = doneShare;
@@ -566,7 +566,7 @@ public sealed class Progress : global::Duplex.Message
 
     public global::System.Collections.Generic.IReadOnlyDictionary<string, uint> Counts { get; }
 
-    public global::Duplex.Optional<string?> Note { get; }
+    public global::Typedef.Core.Values.Optional<string?> Note { get; }
 
     /// <summary>
     /// Estimated seconds remaining, when known.
@@ -575,7 +575,7 @@ public sealed class Progress : global::Duplex.Message
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
 
-    public override void Write(global::Duplex.DuplexWriter writer)
+    public override void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.DoneShare != null ? 1 : 0) | (this.Note.HasValue ? 2 : 0) | ((this.Note.HasValue && this.Note.Value != null) ? 4 : 0)));
         PhaseCodec.Write(writer, this.Phase);
@@ -615,7 +615,7 @@ public sealed class Progress : global::Duplex.Message
         }
     }
 
-    public static Progress Read(global::Duplex.DuplexReader reader)
+    public static Progress Read(global::Typecast.Binary.Read.BinaryReader reader)
     {
         var flags0 = reader.ReadFlags(7);
         Phase fieldPhase = PhaseCodec.Read(reader);
@@ -646,17 +646,17 @@ public sealed class Progress : global::Duplex.Message
             value5[key8] = item9;
         }
         global::System.Collections.Generic.IReadOnlyDictionary<string, uint> fieldCounts = value5;
-        global::Duplex.Optional<string?> fieldNote = default;
+        global::Typedef.Core.Values.Optional<string?> fieldNote = default;
         if ((flags0 & 2) != 0)
         {
             if ((flags0 & 4) != 0)
             {
                 var value10 = reader.ReadString();
-                fieldNote = new global::Duplex.Optional<string?>(value10);
+                fieldNote = new global::Typedef.Core.Values.Optional<string?>(value10);
             }
             else
             {
-                fieldNote = new global::Duplex.Optional<string?>(null);
+                fieldNote = new global::Typedef.Core.Values.Optional<string?>(null);
             }
         }
         double? fieldEta = null;
@@ -687,7 +687,7 @@ public static class Calculation
         messages: new[] { new[] { Confirm.MessageType, Progress.MessageType }, new[] { Log.MessageType, Add.MessageType, Divide.MessageType, Reset.MessageType, Count.MessageType, Sum.MessageType } },
         security: null,
         flavours: global::System.Array.Empty<global::Duplex.Flavour>(),
-        tags: global::System.Array.Empty<global::Duplex.Tag>());
+        tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>());
 }
 
 /// <summary>

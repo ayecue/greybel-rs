@@ -27,7 +27,7 @@ pub struct LongPoll;
 #[derive(Debug, Clone, Copy)]
 pub struct EventStream;
 
-/// Delivers length-prefixed records over persistent GET `/stream`, with empty records as heartbeats.
+/// Delivers records with length headers over persistent GET `/stream`, with empty records as heartbeats.
 #[derive(Debug, Clone, Copy)]
 pub struct ByteStream;
 

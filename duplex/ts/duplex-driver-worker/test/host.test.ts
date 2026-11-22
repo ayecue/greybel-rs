@@ -56,12 +56,12 @@ describe('WorkerHost', () => {
       port1.close();
       port2.close();
     });
-    new WorkerChannel(scope.transportOf(Echo), NO_CHECKS).use(new Echoer());
-    new offeredWorker.WorkerChannel(scope.transportOf(offeredWorker.OfferedEcho), NO_CHECKS).use(new OfferedEchoer());
+    new WorkerChannel(scope.findTransport(Echo), NO_CHECKS).use(new Echoer());
+    new offeredWorker.WorkerChannel(scope.findTransport(offeredWorker.OfferedEcho), NO_CHECKS).use(new OfferedEchoer());
 
     await expect(remote.send(new Shout({ text: 'relayed' }))).resolves.toBe('relayed');
     await expect(host.channels.offered.send(new offeredPage.Shout({ text: 'own' }))).resolves.toBe('own');
-    expect(scope.transportOf(Echo)).not.toBe(scope.transport);
+    expect(scope.findTransport(Echo)).not.toBe(scope.transport);
     expect(worker.posted[0]).toEqual(Uint32Array.of(Echo.channelId));
   });
 
@@ -79,11 +79,11 @@ describe('WorkerHost', () => {
     new WorkerHost(client, {}, { ports: [{ protocol: Echo, port: serverHost.open() }] });
 
     const scope = await WorkerScope.accept(client.scope);
-    const port = scope.portTransportOf(Echo);
+    const port = scope.findPortTransport(Echo);
     const channel = new PageChannel(port!, NO_CHECKS);
 
     await expect(channel.send(new Shout({ text: 'over a port' }))).resolves.toBe('over a port');
-    expect(scope.portTransportOf(offeredWorker.OfferedEcho)).toBeUndefined();
+    expect(scope.findPortTransport(offeredWorker.OfferedEcho)).toBeUndefined();
     expect(client.posted[0]).toEqual(Uint32Array.of(Echo.channelId));
     expect(scopes).toHaveLength(2);
   });
@@ -105,7 +105,7 @@ describe('WorkerHost', () => {
       port1.close();
       port2.close();
     });
-    new WorkerChannel(scope.transportOf(Echo), NO_CHECKS).use(new Echoer());
+    new WorkerChannel(scope.findTransport(Echo), NO_CHECKS).use(new Echoer());
     await remote.send(new Shout({ text: 'relayed' }));
     worker.fail('Uncaught RuntimeError: unreachable');
 
@@ -118,7 +118,7 @@ describe('WorkerHost', () => {
     const reply = host.channels.echo.send(new Shout({ text: 'hi' }));
 
     worker.fail('Uncaught SyntaxError');
-    await expect(reply).rejects.toEqual(ChannelError.channelEnd(ErrorCode.Panic));
+    await expect(reply).rejects.toEqual(ChannelError.createChannelEnd(ErrorCode.Panic));
     await expect(host.closeEvent).resolves.toBe(ErrorCode.Panic);
     await expect(host.channels.echo.closeEvent).resolves.toBe(ErrorCode.Panic);
     expect(worker.listenerCount).toBe(0);
@@ -161,7 +161,7 @@ describe('WorkerHost', () => {
     host.close();
     host.close();
     expect(worker.terminated).toBe(true);
-    await expect(pendingReply).rejects.toEqual(ChannelError.channelEnd(ErrorCode.ClosedChannel));
+    await expect(pendingReply).rejects.toEqual(ChannelError.createChannelEnd(ErrorCode.ClosedChannel));
     await vi.waitFor(() => expect(parseFrames(receivedBatches.at(-1)!).at(-1)?.kind).toBe(CLOSE));
     expect([...(parseFrames(receivedBatches.at(-1)!).at(-1)?.payload ?? [])]).toEqual([ErrorCode.ClosedChannel]);
   });

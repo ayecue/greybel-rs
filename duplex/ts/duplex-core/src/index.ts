@@ -1,7 +1,3 @@
-export { BatchStream } from './driver/batch-stream.js';
-export { BinaryReader } from './binary/reader.js';
-export { BinaryWriter } from './binary/writer.js';
-export { Pattern } from './binary/pattern.js';
 export { Channel, type ChannelConstructor, type SendOptions, type Handle, type HandleOf } from './channel/index.js';
 export { ChannelError, ChannelErrorKind, EntropyUnavailable } from './errors.js';
 export { ErrorCode, Requirement, Role, Violation } from './definition.generated.js';
@@ -31,16 +27,8 @@ export {
 } from './channel/options.js';
 export { Migration } from './migration/index.js';
 export { RouteContext, Router, type Next, type Routed } from './channel/router.js';
-export { Message, MessageSegment, type ExchangeOf, type IMessage, type Reply, BODY } from './protocol/message.js';
-export {
-  findTag,
-  findAllTags,
-  fieldWithTag,
-  type FieldTagContainer,
-  type MemberTagContainer,
-  type Tag,
-  type TagValue
-} from './protocol/tags.js';
+export { Message, MessageSegment, type ExchangeOf, type IMessage, type Reply } from './protocol/message.js';
+export { BinaryPayloadCodec, HandshakeValue, type PayloadCodec } from './protocol/payload-codec.js';
 export {
   ExchangeKind,
   type Exchange,

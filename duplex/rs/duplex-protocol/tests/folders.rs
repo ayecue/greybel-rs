@@ -3,7 +3,8 @@
 
 use std::path::Path;
 
-use duplex_protocol::VersionHistory;
+use duplex_protocol::Definition;
+use typedef_schema::VersionHistory;
 
 use crate::support::folders::{DUPLEX_DEFINITIONS, ELSEWHERE, folders};
 
@@ -23,12 +24,12 @@ fn should_load_every_folder_of_versions() {
         .iter()
         .filter_map(|folder| {
             if std::env::var_os("RELEASE_VERSIONS").is_some()
-                && let Err(error) = VersionHistory::release(folder)
+                && let Err(error) = VersionHistory::<Definition>::release(folder)
             {
                 return Some(error.to_string());
             }
 
-            VersionHistory::load(folder)
+            VersionHistory::<Definition>::load(folder)
                 .err()
                 .map(|error| error.to_string())
         })

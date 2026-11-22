@@ -10,15 +10,15 @@ use std::time::Duration;
 
 pub(crate) use backlog::Backlog;
 use bytes::Bytes;
-use duplex_core::InboundBatch;
 use duplex_tokio::ReadGate;
 pub(crate) use request::{ClientRequest, TransportClaim};
 pub use request::{RECEIVED_HEADER, TRANSPORT_HEADER};
 use tokio::sync::Notify;
 use tokio::time::{self, Instant, MissedTickBehavior};
 pub(crate) use transport_id::TransportId;
+use typecast_stream::Record;
 
-type Receive = Box<dyn Fn(InboundBatch)>;
+type Receive = Box<dyn Fn(Record)>;
 
 /// Server state for one client transport: batch backlog, pending requests, and liveness.
 pub(crate) struct Client {
@@ -57,7 +57,7 @@ impl Client {
         self.disconnect.replace(Some(disconnect));
     }
 
-    pub(crate) fn receive(&self, batch: InboundBatch) {
+    pub(crate) fn receive(&self, batch: Record) {
         if let Some(receive) = &*self.receive.borrow() {
             receive(batch);
         }
@@ -97,7 +97,7 @@ impl Client {
     /// Returns POST response records after `last_batch` and advances the sequence skipped by later long polls.
     pub(crate) fn deliver_after(&self, last_batch: u64) -> Option<Bytes> {
         let backlog = self.backlog.borrow();
-        let (records, last) = backlog.records_after(last_batch)?;
+        let (records, last) = backlog.collect_records_after(last_batch)?;
 
         self.last_response_batch
             .set(self.last_response_batch.get().max(last));
@@ -125,7 +125,7 @@ impl Client {
     }
 
     /// Waits for a backlog batch after `last_batch` or the next heartbeat tick.
-    pub(crate) async fn stream_after(&self, last_batch: u64, heartbeat: &mut time::Interval) {
+    pub(crate) async fn open_stream_after(&self, last_batch: u64, heartbeat: &mut time::Interval) {
         let mut batch_wait = pin!(self.batch_signal.notified());
 
         if self.backlog.borrow().has_after(last_batch) {

@@ -108,7 +108,7 @@ async fn run(
 ) {
     let transport = match connect(&options)
         .await
-        .and_then(|stream| Ok(StreamDriver::tcp(stream)?))
+        .and_then(|stream| Ok(StreamDriver::from_tcp(stream)?))
     {
         Ok(transport) => transport,
         Err(error) => {

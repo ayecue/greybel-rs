@@ -8,8 +8,10 @@ use greybel_test_support::definition::protocols::{PROTOCOL, major, typescript};
 fn should_generate_the_protocol() {
     let major = major("io", 1);
 
-    typescript("greybel-io-web")
-        .assert_up_to_date("src/protocol.generated.ts", Module::protocol(major));
+    typescript("greybel-io-web").assert_up_to_date(
+        "src/protocol.generated.ts",
+        Module::generate_protocol(major),
+    );
 }
 
 #[test]
@@ -18,7 +20,7 @@ fn should_generate_the_page() {
 
     typescript("greybel-io-web").assert_up_to_date(
         "src/page.generated.ts",
-        Module::role(major, Role::Provider).with_protocol(PROTOCOL),
+        Module::generate_role(major, Role::Provider).with_protocol(PROTOCOL),
     );
 }
 
@@ -28,6 +30,6 @@ fn should_generate_the_program() {
 
     typescript("greybel-io-web").assert_up_to_date(
         "src/program.generated.ts",
-        Module::role(major, Role::Client).with_protocol(PROTOCOL),
+        Module::generate_role(major, Role::Client).with_protocol(PROTOCOL),
     );
 }

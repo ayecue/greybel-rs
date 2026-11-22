@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 
 use crate::support::skills::{
     SKILL_WORD_ALLOWLIST, backticked_words, every_tool, game_queries, guide_chapter_ids,
-    json_examples, schema_words, texts,
+    json_examples, manifest_words, schema_words, texts,
 };
 use crate::support::{Client, options, run};
 
@@ -92,10 +92,7 @@ fn should_cover_every_tool_and_name_only_known_words() {
             schema_words(&tool["inputSchema"], &mut known);
         }
 
-        let manifest = serde_json::to_value(schemars::schema_for!(greybel_project::Manifest))
-            .expect("the greybel.json schema");
-
-        schema_words(&manifest, &mut known);
+        manifest_words(&mut known);
         known.extend(SKILL_WORD_ALLOWLIST.iter().map(|word| (*word).to_owned()));
         known.extend(guide_chapter_ids().await);
 

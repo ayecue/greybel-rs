@@ -1,6 +1,11 @@
 using System.Text.Json.Nodes;
 using Duplex.Tests.Calculator;
 using Duplex.Tests.Layouts;
+using Typecast.Binary.Read;
+using Typecast.Binary.Write;
+using Typedef.Core.Values;
+using BinaryReader = Typecast.Binary.Read.BinaryReader;
+using BinaryWriter = Typecast.Binary.Write.BinaryWriter;
 using Layout = Duplex.Tests.Layouts;
 
 namespace Duplex.Tests.Support;
@@ -29,14 +34,14 @@ internal static class FixtureSetup
         .ToDictionary(entry => entry.Key, entry => (string)entry.Value!);
 
     internal sealed record Layout(
-        Action<DuplexWriter> Write,
-        Func<DuplexReader, Action<DuplexWriter>> Read
+        Action<BinaryWriter> Write,
+        Func<BinaryReader, Action<BinaryWriter>> Read
     );
 
     internal static Layout Create<T>(
         T value,
-        Action<T, DuplexWriter> write,
-        Func<DuplexReader, T> read
+        Action<T, BinaryWriter> write,
+        Func<BinaryReader, T> read
     ) =>
         new(
             writer => write(value, writer),
@@ -142,6 +147,19 @@ internal static class FixtureSetup
             (value, writer) => value.Write(writer),
             SignalLayout.Read
         ),
+        ["entries"] = Create(
+            new EntryLayout(
+                new Dictionary<Signal, string> { [Signal.Hang] = "hang", [Signal.Kill] = "kill" },
+                new Dictionary<string, byte> { ["ab"] = 3 }
+            ),
+            (value, writer) => value.Write(writer),
+            EntryLayout.Read
+        ),
+        ["label"] = Create(
+            new LabelLayout("test", 300, true, "a"),
+            (value, writer) => value.Write(writer),
+            LabelLayout.Read
+        ),
     };
 
     internal static Progress CreateProgress(Optional<string?> note) =>
@@ -166,11 +184,11 @@ internal static class FixtureSetup
     };
 
     internal static string EncodeToHex(
-        Action<DuplexWriter> write,
-        ushort minor = DuplexWriter.Newest
+        Action<BinaryWriter> write,
+        ushort minor = BinaryWriter.Newest
     )
     {
-        var writer = new DuplexWriter { Minor = minor };
+        var writer = new BinaryWriter { Minor = minor };
         write(writer);
         return TestFrames.ToHex(writer.ToArray());
     }

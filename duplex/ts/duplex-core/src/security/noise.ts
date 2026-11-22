@@ -17,7 +17,7 @@ export class CipherState {
   encrypt(associatedData: Uint8Array, plaintext: Uint8Array): Uint8Array {
     if (this.#key === undefined) return plaintext.slice();
 
-    const ciphertext = chacha20poly1305(this.#key, CipherState.#nonceOf(this.#counter), associatedData).encrypt(
+    const ciphertext = chacha20poly1305(this.#key, CipherState.#createNonce(this.#counter), associatedData).encrypt(
       plaintext
     );
 
@@ -29,7 +29,7 @@ export class CipherState {
   decrypt(associatedData: Uint8Array, ciphertext: Uint8Array): Uint8Array | undefined {
     if (this.#key === undefined) return ciphertext.slice();
     try {
-      const plaintext = chacha20poly1305(this.#key, CipherState.#nonceOf(this.#counter), associatedData).decrypt(
+      const plaintext = chacha20poly1305(this.#key, CipherState.#createNonce(this.#counter), associatedData).decrypt(
         ciphertext
       );
 
@@ -41,7 +41,7 @@ export class CipherState {
     }
   }
 
-  static #nonceOf(counter: bigint): Uint8Array {
+  static #createNonce(counter: bigint): Uint8Array {
     const nonce = new Uint8Array(NONCE_LENGTH);
 
     new DataView(nonce.buffer).setBigUint64(COUNTER_OFFSET, counter, true);
@@ -68,7 +68,7 @@ export class SymmetricState {
   }
 
   mixKey(input: Uint8Array): void {
-    const [chainingKey, key] = SymmetricState.#hkdf(this.#chainingKey, input);
+    const [chainingKey, key] = SymmetricState.#deriveHkdf(this.#chainingKey, input);
 
     this.#chainingKey = chainingKey;
     this.#cipher = new CipherState(key);
@@ -91,12 +91,12 @@ export class SymmetricState {
   }
 
   split(): [CipherState, CipherState] {
-    const [initiator, responder] = SymmetricState.#hkdf(this.#chainingKey, NO_BYTES);
+    const [initiator, responder] = SymmetricState.#deriveHkdf(this.#chainingKey, NO_BYTES);
 
     return [new CipherState(initiator), new CipherState(responder)];
   }
 
-  static #hkdf(chainingKey: Uint8Array, input: Uint8Array): [Uint8Array, Uint8Array] {
+  static #deriveHkdf(chainingKey: Uint8Array, input: Uint8Array): [Uint8Array, Uint8Array] {
     const temporary = hmac(sha256, chainingKey, input);
     const first = hmac(sha256, temporary, Uint8Array.of(1));
     const second = hmac(sha256, temporary, concatBytes(first, Uint8Array.of(2)));

@@ -10,7 +10,7 @@ use crate::support::versions::{open, refuse};
 
 #[test]
 fn should_refuse_a_client_of_an_unsupported_version() {
-    let (_caller, _server, queue) = Memory::connected_pair::<Caller>();
+    let (_caller, _server, queue) = Memory::create_connected_pair::<Caller>();
 
     queue.post(Role::Provider, open(Version { major: 1, minor: 0 }));
     queue.step();
@@ -38,7 +38,7 @@ fn should_refuse_a_client_of_an_unsupported_version() {
 
 #[test]
 fn should_connect_a_client_of_a_supported_version() {
-    let (caller, server, _queue) = Memory::connected_pair::<Caller>();
+    let (caller, server, _queue) = Memory::create_connected_pair::<Caller>();
 
     assert!(caller.connection().is_some());
     assert_eq!(server.connection(), caller.connection());

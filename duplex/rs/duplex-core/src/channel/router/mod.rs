@@ -9,11 +9,12 @@ pub use message::NextMessage;
 pub(crate) use message::{MessageHandler, MessageHandlerMeta, Streaming};
 pub use notification::NextNotification;
 pub(crate) use notification::NotificationHandler;
+use typecast_core::Codec;
 
 use super::connection::PendingConnection;
 use super::message::Body;
 use super::state::ChannelState;
-use crate::binary::ValidatedDecode;
+use crate::codec::{InboundMessage, InboundNotification};
 use crate::driver::Driver;
 use crate::keys::EntryId;
 use crate::protocol::{Exchange, Message, NotificationMessage, Peer, Protocol};
@@ -41,21 +42,25 @@ impl<P: Peer, D: Driver> Default for HandlerTable<P, D> {
 type Responder<M> = <<M as Message>::Exchange as Exchange>::Responder;
 
 impl<P: Peer, D: Driver> HandlerTable<P, D> {
-    pub(crate) fn on<N>(&self, handler: impl for<'a> Fn(N::Ref<'a>, NextNotification<N>) + 'static)
-    where
-        N: NotificationMessage<Sender = P::Remote> + 'static,
+    pub(crate) fn on<C: Codec, N>(
+        &self,
+        handler: impl for<'a> Fn(N::Ref<'a>, NextNotification<N>) + 'static,
+    ) where
+        N: InboundNotification<C> + NotificationMessage<Sender = P::Remote> + 'static,
     {
-        Self::slot(&mut self.notifications.borrow_mut(), N::ID)
-            .get_or_insert_with(NotificationHandler::new::<N>)
+        Self::find_slot(&mut self.notifications.borrow_mut(), N::ID)
+            .get_or_insert_with(NotificationHandler::new::<C, N>)
             .add::<N>(handler);
     }
 
-    pub(crate) fn handle<M>(&self, handler: impl Fn(M, Responder<M>, NextMessage<M>) + 'static)
-    where
-        M: Message<Sender = P::Remote> + ValidatedDecode + 'static,
+    pub(crate) fn handle<C: Codec, M>(
+        &self,
+        handler: impl Fn(M, Responder<M>, NextMessage<M>) + 'static,
+    ) where
+        M: InboundMessage<C> + Message<Sender = P::Remote> + 'static,
     {
-        Self::slot(&mut self.messages.borrow_mut(), M::ID)
-            .get_or_insert_with(MessageHandler::new::<M>)
+        Self::find_slot(&mut self.messages.borrow_mut(), M::ID)
+            .get_or_insert_with(MessageHandler::new::<C, M>)
             .add::<M>(handler);
     }
 
@@ -74,7 +79,7 @@ impl<P: Peer, D: Driver> HandlerTable<P, D> {
             .is_some_and(Option::is_some)
     }
 
-    pub(crate) fn notification(&self, type_id: u32) -> Option<NotificationDispatch> {
+    pub(crate) fn find_notification(&self, type_id: u32) -> Option<NotificationDispatch> {
         self.notifications
             .borrow()
             .get(type_id as usize)
@@ -82,7 +87,7 @@ impl<P: Peer, D: Driver> HandlerTable<P, D> {
             .map(NotificationHandler::dispatch)
     }
 
-    pub(crate) fn message(&self, type_id: u32) -> Option<MessageHandlerMeta> {
+    pub(crate) fn find_message(&self, type_id: u32) -> Option<MessageHandlerMeta> {
         self.messages
             .borrow()
             .get(type_id as usize)
@@ -91,7 +96,10 @@ impl<P: Peer, D: Driver> HandlerTable<P, D> {
     }
 
     /// Returns dispatcher and required reference count for message type ID `type_id`.
-    pub(crate) fn message_dispatch(&self, type_id: u32) -> Option<(MessageDispatch<P, D>, u8)> {
+    pub(crate) fn find_message_dispatch(
+        &self,
+        type_id: u32,
+    ) -> Option<(MessageDispatch<P, D>, u8)> {
         self.messages
             .borrow()
             .get(type_id as usize)
@@ -99,7 +107,7 @@ impl<P: Peer, D: Driver> HandlerTable<P, D> {
             .map(|route| (route.dispatch(), route.refs()))
     }
 
-    fn slot<R>(routes: &mut Vec<Option<R>>, id: u32) -> &mut Option<R> {
+    fn find_slot<R>(routes: &mut Vec<Option<R>>, id: u32) -> &mut Option<R> {
         let index = id as usize;
 
         if routes.len() <= index {

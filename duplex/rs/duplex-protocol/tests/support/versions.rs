@@ -1,16 +1,17 @@
-use duplex_protocol::VersionHistory;
+use duplex_protocol::Definition;
+use typedef_schema::VersionHistory;
 
 use crate::support::struct_fields;
 
-pub fn field_since(versions: &VersionHistory, major: u16, name: &str) -> Vec<u16> {
+pub fn field_since(versions: &VersionHistory<Definition>, major: u16, name: &str) -> Vec<u16> {
     let latest = versions
-        .major(major)
+        .find_major(major)
         .expect("the versions have the requested major")
         .latest();
 
     struct_fields(&latest.definition, name)
         .iter()
-        .map(|field| latest.additions.field(field))
+        .map(|field| latest.additions.types().resolve_field_minor(field))
         .collect()
 }
 

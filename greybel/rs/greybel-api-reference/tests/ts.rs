@@ -11,7 +11,7 @@ use crate::support::ts::{WORKBENCH, api_reference_web};
 fn should_generate_the_protocol() {
     api_reference_web().assert_up_to_date(
         "src/protocol.generated.ts",
-        Module::protocol(major("api-reference", 1)),
+        Module::generate_protocol(major("api-reference", 1)),
     );
 }
 
@@ -19,7 +19,7 @@ fn should_generate_the_protocol() {
 fn should_generate_the_reader() {
     api_reference_web().assert_up_to_date(
         "src/reader.generated.ts",
-        Module::role(major("api-reference", 1), Role::Client).with_protocol(PROTOCOL),
+        Module::generate_role(major("api-reference", 1), Role::Client).with_protocol(PROTOCOL),
     );
 }
 
@@ -27,7 +27,7 @@ fn should_generate_the_reader() {
 fn should_generate_the_workbench_protocol() {
     api_reference_web().assert_up_to_date(
         "src/workbench.generated.ts",
-        Module::protocol(major("workbench", 1)),
+        Module::generate_protocol(major("workbench", 1)),
     );
 }
 
@@ -35,7 +35,7 @@ fn should_generate_the_workbench_protocol() {
 fn should_generate_the_workbench_page() {
     api_reference_web().assert_up_to_date(
         "src/workbench-page.generated.ts",
-        Module::role(major("workbench", 1), Role::Client).with_protocol(WORKBENCH),
+        Module::generate_role(major("workbench", 1), Role::Client).with_protocol(WORKBENCH),
     );
 }
 
@@ -43,6 +43,6 @@ fn should_generate_the_workbench_page() {
 fn should_generate_the_workbench_editor() {
     api_reference_web().assert_up_to_date(
         "src/workbench-editor.generated.ts",
-        Module::role(major("workbench", 1), Role::Provider).with_protocol(WORKBENCH),
+        Module::generate_role(major("workbench", 1), Role::Provider).with_protocol(WORKBENCH),
     );
 }

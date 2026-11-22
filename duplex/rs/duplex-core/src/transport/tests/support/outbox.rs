@@ -1,6 +1,7 @@
+use typecast_binary::BinaryWriter;
+
 use super::super::{FlushState, NextBatch, Outbox, OutboxContainer};
 use super::*;
-use crate::binary::BinaryWriter;
 
 impl Outbox {
     fn unsent_len(&self) -> usize {
@@ -82,7 +83,7 @@ pub fn payloads_of(batches: &[Vec<u8>], channel: u32) -> Vec<Vec<u8>> {
 
             let mut reader = FrameReader::new(batch, slice.frames);
 
-            while let Some(raw) = reader.raw().expect("the frames read") {
+            while let Some(raw) = reader.read_raw().expect("the frames read") {
                 let payload = &batch[raw.payload];
 
                 if raw.kind != FRAGMENT {
@@ -94,7 +95,7 @@ pub fn payloads_of(batches: &[Vec<u8>], channel: u32) -> Vec<Vec<u8>> {
                 if payload[0] == 1 {
                     let mut frame = FrameReader::new(&fragments, 0..fragments.len());
                     let raw = frame
-                        .raw()
+                        .read_raw()
                         .expect("the frame reads")
                         .expect("a frame was written");
 
@@ -110,7 +111,9 @@ pub fn payloads_of(batches: &[Vec<u8>], channel: u32) -> Vec<Vec<u8>> {
 
 pub fn write(outboxes: &mut OutboxContainer, route: Route, bundle: Bundle, payload: &[u8]) {
     outboxes
-        .write(route, bundle, 0, ANY_SIZE, |frames| frames.raw(0, payload))
+        .write(route, bundle, 0, ANY_SIZE, |frames| {
+            frames.write_raw(0, payload)
+        })
         .expect("the write fits the transport's buffer");
 }
 
@@ -136,7 +139,7 @@ pub fn pass(outboxes: &mut OutboxContainer) -> Vec<Vec<u8>> {
 }
 
 /// Returns the frames of `channel` in `batches`, including `Fragment` frames, in relay order.
-pub fn frames_of(batches: &[Vec<u8>], channel: u32) -> Vec<(u8, Vec<u8>)> {
+pub fn collect_frames(batches: &[Vec<u8>], channel: u32) -> Vec<(u8, Vec<u8>)> {
     let mut frames = Vec::new();
 
     for batch in batches {
@@ -152,7 +155,7 @@ pub fn frames_of(batches: &[Vec<u8>], channel: u32) -> Vec<(u8, Vec<u8>)> {
 
             let mut reader = FrameReader::new(batch, slice.frames);
 
-            while let Some(raw) = reader.raw().expect("the frames read") {
+            while let Some(raw) = reader.read_raw().expect("the frames read") {
                 frames.push((raw.kind, batch[raw.payload].to_vec()));
             }
         }

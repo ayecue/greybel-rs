@@ -11,12 +11,13 @@ use std::time::Duration;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
-use duplex_core::{FieldAccess, Message, Metadata, Tag, ValueRef};
+use duplex_core::Message;
 use greybel_test_support::game::headless::{port, start_tool};
 use greyhack_message_hook_client::protocol::provider::{HealthCheckRpc, MessageHook};
 use greyhack_message_hook_client::{Client, ClientOptions};
 use serde_json::{Map, Value, json};
 use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
+use typedef_core::{FieldAccess, Metadata, Tag, ValueRef};
 
 use super::{Incoming, Outgoing, options, status_rpc};
 
@@ -158,7 +159,13 @@ pub fn encode<T: Metadata + FieldAccess>(message: &T) -> Value {
             message
                 .fields()
                 .iter()
-                .map(|field| json_of(&message.field(field.name).expect("a field of the message")))
+                .map(|field| {
+                    json_of(
+                        &message
+                            .find_field(field.name)
+                            .expect("a field of the message"),
+                    )
+                })
                 .collect(),
         ),
     );
@@ -190,7 +197,9 @@ fn json_of(value: &ValueRef<'_>) -> Value {
                     let name = Tag::find(field.tags, "game_field_name")
                         .and_then(Tag::text)
                         .unwrap_or(field.name);
-                    let value = fields.field(field.name).expect("a field of the struct");
+                    let value = fields
+                        .find_field(field.name)
+                        .expect("a field of the struct");
 
                     (name.to_owned(), json_of(&value))
                 })

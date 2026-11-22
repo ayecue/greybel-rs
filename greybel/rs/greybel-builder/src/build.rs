@@ -1,10 +1,10 @@
 //! Project build and standalone source-transformation operations.
 
-use greybel_bundler::{BuildError, BuildOptions, Installer};
+use greybel_bundler::{BuildError, BuildOptions, Installer, OutputFile};
 use greybel_documents::{AsyncResourceProvider, PathResolution, Uri};
 use greybel_transpiler::{TranspileError, TranspileOptions};
 
-use crate::deploy::{GameDeployment, GameFileLimit};
+use crate::deploy::GameDeployment;
 use crate::protocol::{Build, BuildFailure, BuildResult, BuiltFile, SourceLocation, Transform};
 use crate::{DeployObserver, SourceMapIndex};
 
@@ -88,7 +88,7 @@ impl<'a> BuildRun<'a> {
         let oversized_files = output
             .files
             .iter()
-            .filter_map(|file| GameFileLimit::violation(&file.path, &file.code))
+            .filter_map(OutputFile::size_violation)
             .collect::<Vec<_>>();
 
         Ok(BuildResult {

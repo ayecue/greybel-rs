@@ -9,8 +9,8 @@ use duplex_test_support::conformance::calculator::{
     Calculation, Count, Phase, Progress, Sum, User,
 };
 use duplex_test_support::frames::Frame;
-use duplex_test_support::future::{poll, ready_output};
-use duplex_test_support::{Memory, TaskQueue, recorder};
+use duplex_test_support::future::{poll, poll_ready_output};
+use duplex_test_support::{Memory, TaskQueue, create_recorder};
 
 use crate::support::streams::{WINDOW, counting, pair, summing_later};
 use crate::support::validation::progress;
@@ -25,12 +25,12 @@ fn should_stream_a_response_its_start_items_and_end() {
         .expect("the stream request is sent");
 
     tasks.run(&queue);
-    assert_eq!(ready_output(stream.start()), Ok(Phase::Active));
+    assert_eq!(poll_ready_output(stream.start()), Ok(Phase::Active));
 
-    let items: Vec<_> = (0..3).map(|_| ready_output(stream.next())).collect();
+    let items: Vec<_> = (0..3).map(|_| poll_ready_output(stream.next())).collect();
 
     assert_eq!(items, [Some(Ok(1)), Some(Ok(2)), Some(Ok(3))]);
-    assert_eq!(ready_output(stream.end()), Ok(6));
+    assert_eq!(poll_ready_output(stream.end()), Ok(6));
 }
 
 #[test]
@@ -48,7 +48,7 @@ fn should_send_no_more_items_than_the_receiver_takes() {
     let half = WINDOW / 2;
 
     for _ in 0..half {
-        ready_output(stream.next());
+        poll_ready_output(stream.next());
     }
 
     tasks.run(&queue);
@@ -65,7 +65,7 @@ fn should_stop_a_handler_whose_stream_is_dropped() {
         .expect("the stream request is sent");
 
     tasks.run(&queue);
-    ready_output(stream.next());
+    poll_ready_output(stream.next());
     drop(stream);
     tasks.run(&queue);
     assert_eq!(
@@ -80,15 +80,15 @@ fn should_respond_to_what_a_message_streams_after_it() {
     let (tasks, _sent) = counting(&calculator);
     let (mut terms, sum) = user.send(&Sum {}).expect("the stream request is sent");
 
-    assert_eq!(ready_output(terms.send(&4)), Ok(()));
+    assert_eq!(poll_ready_output(terms.send(&4)), Ok(()));
     tasks.run(&queue);
     for term in [5, 6] {
-        assert_eq!(ready_output(terms.send(&term)), Ok(()));
+        assert_eq!(poll_ready_output(terms.send(&term)), Ok(()));
     }
 
-    ready_output(terms.finish()).expect("the outgoing stream is finished");
+    poll_ready_output(terms.finish()).expect("the outgoing stream is finished");
     tasks.run(&queue);
-    assert_eq!(ready_output(sum), Ok(15));
+    assert_eq!(poll_ready_output(sum), Ok(15));
 }
 
 #[test]
@@ -127,7 +127,10 @@ fn should_send_all_items_of_a_response_as_the_receiver_takes_them() {
     tasks.run(&queue);
 
     assert_eq!(items, (1..=to).collect::<Vec<_>>());
-    assert_eq!(ready_output(stream.end()), Ok((1..=u64::from(to)).sum()));
+    assert_eq!(
+        poll_ready_output(stream.end()),
+        Ok((1..=u64::from(to)).sum())
+    );
 }
 
 #[test]
@@ -152,7 +155,7 @@ fn should_send_all_items_a_message_streams_after_it() {
     });
     tasks.run(&queue);
 
-    assert_eq!(ready_output(sum), Ok(count));
+    assert_eq!(poll_ready_output(sum), Ok(count));
 }
 
 #[test]
@@ -161,13 +164,13 @@ fn should_wait_for_credit_before_the_receiver_takes_more() {
     let (tasks, _sent) = counting(&calculator);
     let (mut terms, sum) = user.send(&Sum {}).expect("the stream request is sent");
 
-    assert_eq!(ready_output(terms.send(&1)), Ok(()));
+    assert_eq!(poll_ready_output(terms.send(&1)), Ok(()));
 
     let waits_for_its_receiver = poll(&mut pin!(terms.send(&1))).is_pending();
 
     tasks.run(&queue);
     for _ in 1..WINDOW {
-        assert_eq!(ready_output(terms.send(&1)), Ok(()));
+        assert_eq!(poll_ready_output(terms.send(&1)), Ok(()));
     }
 
     let waits = poll(&mut pin!(terms.send(&1))).is_pending();
@@ -176,12 +179,12 @@ fn should_wait_for_credit_before_the_receiver_takes_more() {
 
     let goes_on = poll(&mut pin!(terms.send(&1))).is_ready();
 
-    ready_output(terms.finish()).expect("the outgoing stream is finished");
+    poll_ready_output(terms.finish()).expect("the outgoing stream is finished");
     tasks.run(&queue);
     assert!(waits_for_its_receiver);
     assert!(waits);
     assert!(goes_on);
-    assert_eq!(ready_output(sum), Ok(i64::from(WINDOW) + 1));
+    assert_eq!(poll_ready_output(sum), Ok(i64::from(WINDOW) + 1));
 }
 
 #[test]
@@ -195,9 +198,9 @@ fn should_fail_a_stream_whose_connection_ends() {
     tasks.run(&queue);
     calculator.close(ErrorCode::ClosedChannel);
     tasks.run(&queue);
-    assert_eq!(ready_output(stream.start()), Ok(Phase::Active));
+    assert_eq!(poll_ready_output(stream.start()), Ok(Phase::Active));
 
-    let items: Vec<_> = std::iter::from_fn(|| ready_output(stream.next())).collect();
+    let items: Vec<_> = std::iter::from_fn(|| poll_ready_output(stream.next())).collect();
 
     assert_eq!(
         items.last(),
@@ -226,7 +229,7 @@ fn should_fail_the_response_of_a_message_whose_stream_is_dropped() {
     queue.deliver();
     drop(terms);
     assert_eq!(
-        ready_output(sum),
+        poll_ready_output(sum),
         Err(Error::Rejection(ErrorCode::Cancellation))
     );
 }
@@ -234,49 +237,49 @@ fn should_fail_the_response_of_a_message_whose_stream_is_dropped() {
 #[test]
 fn should_fail_the_response_of_a_queued_message_whose_stream_is_dropped() {
     let (user, calculator, queue) = Memory::pair::<User>();
-    let kept = summing_later(&calculator);
+    let responders = summing_later(&calculator);
     let (terms, sum) = user.send(&Sum {}).expect("the stream request is sent");
 
     drop(terms);
     queue.deliver();
     assert_eq!(
-        ready_output(sum),
+        poll_ready_output(sum),
         Err(Error::Rejection(ErrorCode::Cancellation))
     );
-    assert!(kept.borrow().is_empty());
+    assert!(responders.borrow().is_empty());
 }
 
 #[test]
 fn should_leave_a_newer_message_alone_when_the_stream_of_a_settled_one_is_dropped() {
     let (user, calculator, queue) = pair();
-    let kept = summing_later(&calculator);
+    let responders = summing_later(&calculator);
     let (mut first_terms, first) = user.send(&Sum {}).expect("the stream request is sent");
 
     queue.deliver();
 
-    let (_, responder) = kept.borrow_mut().remove(0);
+    let (_, responder) = responders.borrow_mut().remove(0);
 
     responder.respond(1);
     queue.deliver();
-    assert_eq!(ready_output(first), Ok(1));
+    assert_eq!(poll_ready_output(first), Ok(1));
 
     let (_second_terms, second) = user.send(&Sum {}).expect("the stream request is sent");
 
     queue.deliver();
 
-    let wrote = ready_output(first_terms.send(&5));
+    let wrote = poll_ready_output(first_terms.send(&5));
 
     drop(first_terms);
     queue.deliver();
 
-    let (mut second_received, responder) = kept.borrow_mut().remove(0);
+    let (mut second_received, responder) = responders.borrow_mut().remove(0);
 
     assert!(wrote.is_err());
     assert!(!responder.is_finished());
     assert!(poll(&mut pin!(second_received.next())).is_pending());
     responder.respond(2);
     queue.deliver();
-    assert_eq!(ready_output(second), Ok(2));
+    assert_eq!(poll_ready_output(second), Ok(2));
 }
 
 #[test]
@@ -297,8 +300,8 @@ fn should_ask_nothing_of_a_newer_response_while_reading_a_settled_one() {
 
     let before = sent.borrow().len();
 
-    assert_eq!(ready_output(first.start()), Ok(Phase::Active));
-    while ready_output(first.next()).is_some() {}
+    assert_eq!(poll_ready_output(first.start()), Ok(Phase::Active));
+    while poll_ready_output(first.next()).is_some() {}
 
     tasks.run(&queue);
     assert_eq!(before, WINDOW as usize * 2);
@@ -308,34 +311,34 @@ fn should_ask_nothing_of_a_newer_response_while_reading_a_settled_one() {
 #[test]
 fn should_grant_nothing_to_a_newer_stream_while_reading_a_settled_one() {
     let (user, calculator, queue) = pair();
-    let kept = summing_later(&calculator);
+    let responders = summing_later(&calculator);
     let (mut first_terms, first) = user.send(&Sum {}).expect("the stream request is sent");
 
-    assert_eq!(ready_output(first_terms.send(&1)), Ok(()));
+    assert_eq!(poll_ready_output(first_terms.send(&1)), Ok(()));
     queue.deliver();
     for _ in 1..WINDOW {
-        assert_eq!(ready_output(first_terms.send(&1)), Ok(()));
+        assert_eq!(poll_ready_output(first_terms.send(&1)), Ok(()));
     }
 
     queue.deliver();
 
-    let (mut first_received, responder) = kept.borrow_mut().remove(0);
+    let (mut first_received, responder) = responders.borrow_mut().remove(0);
 
     responder.respond(0);
     queue.deliver();
-    assert_eq!(ready_output(first), Ok(0));
+    assert_eq!(poll_ready_output(first), Ok(0));
 
     let (mut second_terms, _second) = user.send(&Sum {}).expect("the stream request is sent");
 
-    assert_eq!(ready_output(second_terms.send(&1)), Ok(()));
+    assert_eq!(poll_ready_output(second_terms.send(&1)), Ok(()));
     queue.deliver();
     for _ in 1..WINDOW {
-        assert_eq!(ready_output(second_terms.send(&1)), Ok(()));
+        assert_eq!(poll_ready_output(second_terms.send(&1)), Ok(()));
     }
 
     queue.deliver();
     for _ in 0..WINDOW {
-        assert_eq!(ready_output(first_received.next()), Some(Ok(1)));
+        assert_eq!(poll_ready_output(first_received.next()), Some(Ok(1)));
     }
 
     queue.deliver();
@@ -362,7 +365,7 @@ fn should_reject_a_message_an_item_of_whose_stream_cannot_be_read() {
     queue.post(Role::Provider, unreadable.encode());
     tasks.run(&queue);
     assert_eq!(
-        ready_output(sum),
+        poll_ready_output(sum),
         Err(Error::Rejection(ErrorCode::MalformedMessage))
     );
 }
@@ -383,13 +386,13 @@ fn should_end_the_stream_of_a_queued_message_once_it_is_sent() {
     });
     tasks.run(&queue);
     assert_eq!(*ended.borrow(), Some(Ok(())));
-    assert_eq!(ready_output(sum), Ok(0));
+    assert_eq!(poll_ready_output(sum), Ok(0));
 }
 
 #[test]
 fn should_reject_a_message_whose_handler_takes_longer_than_its_timeout() {
     let (user, calculator, queue) = pair();
-    let (kept, record) = recorder();
+    let (responders, record) = create_recorder();
 
     calculator.handle(move |_: Count, responder, _next| record(responder));
 
@@ -403,16 +406,16 @@ fn should_reject_a_message_whose_handler_takes_longer_than_its_timeout() {
     queue.deliver();
 
     assert_eq!(
-        ready_output(stream.start()),
+        poll_ready_output(stream.start()),
         Err(Error::Rejection(ErrorCode::Timeout))
     );
-    assert!(kept.borrow()[0].is_finished());
+    assert!(responders.borrow()[0].is_finished());
 }
 
 #[test]
 fn should_deliver_response_stream_items_after_earlier_notifications() {
     let (user, _calculator, queue) = pair();
-    let (received, record) = recorder();
+    let (received, record) = create_recorder();
 
     user.on::<Progress>(move |_, _next| record(()));
 
@@ -451,10 +454,10 @@ fn should_deliver_response_stream_items_after_earlier_notifications() {
     );
     queue.step();
 
-    assert_eq!(ready_output(stream.start()), Ok(Phase::Active));
+    assert_eq!(poll_ready_output(stream.start()), Ok(Phase::Active));
     assert!(poll(&mut pin!(stream.next())).is_pending());
     queue.run_tasks();
     assert_eq!(received.borrow().len(), 1025);
-    assert_eq!(ready_output(stream.next()), Some(Ok(1)));
-    assert_eq!(ready_output(stream.end()), Ok(1));
+    assert_eq!(poll_ready_output(stream.next()), Some(Ok(1)));
+    assert_eq!(poll_ready_output(stream.end()), Ok(1));
 }

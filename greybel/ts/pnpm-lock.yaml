@@ -9,6 +9,11 @@ overrides:
   handle-error: link:../../common/ts/handle-error
   presets: link:../../common/ts/presets
   wasm-host: link:../../common/ts/wasm-host
+  typecast-binary: link:../../typecast/ts/typecast-binary
+  typecast-core: link:../../typecast/ts/typecast-core
+  typecast-json: link:../../typecast/ts/typecast-json
+  typecast-stream: link:../../typecast/ts/typecast-stream
+  typedef-core: link:../../typedef/ts/typedef-core
   duplex-core: link:../../duplex/ts/duplex-core
   duplex-driver-stdio: link:../../duplex/ts/duplex-driver-stdio
   duplex-driver-worker: link:../../duplex/ts/duplex-driver-worker
@@ -53,6 +58,12 @@ importers:
       preact:
         specifier: ^11.1.1
         version: 11.1.1
+      typecast-binary:
+        specifier: link:../../../typecast/ts/typecast-binary
+        version: link:../../../typecast/ts/typecast-binary
+      typedef-core:
+        specifier: link:../../../typedef/ts/typedef-core
+        version: link:../../../typedef/ts/typedef-core
     devDependencies:
       esbuild:
         specifier: 0.21.0
@@ -72,6 +83,12 @@ importers:
       duplex-core:
         specifier: link:../../../duplex/ts/duplex-core
         version: link:../../../duplex/ts/duplex-core
+      typecast-binary:
+        specifier: link:../../../typecast/ts/typecast-binary
+        version: link:../../../typecast/ts/typecast-binary
+      typedef-core:
+        specifier: link:../../../typedef/ts/typedef-core
+        version: link:../../../typedef/ts/typedef-core
     devDependencies:
       duplex-driver-stdio:
         specifier: link:../../../duplex/ts/duplex-driver-stdio
@@ -93,6 +110,12 @@ importers:
       duplex-driver-worker:
         specifier: link:../../../duplex/ts/duplex-driver-worker
         version: link:../../../duplex/ts/duplex-driver-worker
+      typecast-binary:
+        specifier: link:../../../typecast/ts/typecast-binary
+        version: link:../../../typecast/ts/typecast-binary
+      typedef-core:
+        specifier: link:../../../typedef/ts/typedef-core
+        version: link:../../../typedef/ts/typedef-core
     devDependencies:
       '@types/node':
         specifier: ^24.19.2
@@ -108,6 +131,12 @@ importers:
       picomatch:
         specifier: ^4.0.3
         version: 4.0.7
+      typecast-binary:
+        specifier: link:../../../typecast/ts/typecast-binary
+        version: link:../../../typecast/ts/typecast-binary
+      typedef-core:
+        specifier: link:../../../typedef/ts/typedef-core
+        version: link:../../../typedef/ts/typedef-core
     devDependencies:
       '@types/picomatch':
         specifier: ^4.0.2
@@ -121,6 +150,12 @@ importers:
       duplex-core:
         specifier: link:../../../duplex/ts/duplex-core
         version: link:../../../duplex/ts/duplex-core
+      typecast-binary:
+        specifier: link:../../../typecast/ts/typecast-binary
+        version: link:../../../typecast/ts/typecast-binary
+      typedef-core:
+        specifier: link:../../../typedef/ts/typedef-core
+        version: link:../../../typedef/ts/typedef-core
     devDependencies:
       duplex-driver-worker:
         specifier: link:../../../duplex/ts/duplex-driver-worker
@@ -131,6 +166,12 @@ importers:
       duplex-core:
         specifier: link:../../../duplex/ts/duplex-core
         version: link:../../../duplex/ts/duplex-core
+      typecast-binary:
+        specifier: link:../../../typecast/ts/typecast-binary
+        version: link:../../../typecast/ts/typecast-binary
+      typedef-core:
+        specifier: link:../../../typedef/ts/typedef-core
+        version: link:../../../typedef/ts/typedef-core
       vscode-jsonrpc:
         specifier: 8.2.0
         version: 8.2.0
@@ -148,11 +189,39 @@ importers:
         specifier: link:../../../common/ts/wasm-host
         version: link:../../../common/ts/wasm-host
 
+  greybel-project:
+    dependencies:
+      greybel-builder:
+        specifier: workspace:^
+        version: link:../greybel-builder
+      greybel-runtime:
+        specifier: workspace:^
+        version: link:../greybel-runtime
+      typecast-json:
+        specifier: link:../../../typecast/ts/typecast-json
+        version: link:../../../typecast/ts/typecast-json
+      typedef-core:
+        specifier: link:../../../typedef/ts/typedef-core
+        version: link:../../../typedef/ts/typedef-core
+      vscode-uri:
+        specifier: ^3.2.0
+        version: 3.2.0
+    devDependencies:
+      '@types/node':
+        specifier: ^24.19.2
+        version: 24.19.2
+
   greybel-runtime:
     dependencies:
       duplex-core:
         specifier: link:../../../duplex/ts/duplex-core
         version: link:../../../duplex/ts/duplex-core
+      typecast-binary:
+        specifier: link:../../../typecast/ts/typecast-binary
+        version: link:../../../typecast/ts/typecast-binary
+      typedef-core:
+        specifier: link:../../../typedef/ts/typedef-core
+        version: link:../../../typedef/ts/typedef-core
     devDependencies:
       duplex-driver-stdio:
         specifier: link:../../../duplex/ts/duplex-driver-stdio
@@ -172,6 +241,12 @@ importers:
       greybel-daemon-client:
         specifier: workspace:^
         version: link:../greybel-daemon-client
+      typecast-binary:
+        specifier: link:../../../typecast/ts/typecast-binary
+        version: link:../../../typecast/ts/typecast-binary
+      typedef-core:
+        specifier: link:../../../typedef/ts/typedef-core
+        version: link:../../../typedef/ts/typedef-core
     devDependencies:
       '@types/node':
         specifier: ^24.19.2
@@ -184,6 +259,12 @@ importers:
       duplex-core:
         specifier: link:../../../duplex/ts/duplex-core
         version: link:../../../duplex/ts/duplex-core
+      typecast-binary:
+        specifier: link:../../../typecast/ts/typecast-binary
+        version: link:../../../typecast/ts/typecast-binary
+      typedef-core:
+        specifier: link:../../../typedef/ts/typedef-core
+        version: link:../../../typedef/ts/typedef-core
     devDependencies:
       duplex-driver-stdio:
         specifier: link:../../../duplex/ts/duplex-driver-stdio
@@ -200,6 +281,12 @@ importers:
       greybel-io-web:
         specifier: workspace:*
         version: link:../greybel-io-web
+      typecast-binary:
+        specifier: link:../../../typecast/ts/typecast-binary
+        version: link:../../../typecast/ts/typecast-binary
+      typedef-core:
+        specifier: link:../../../typedef/ts/typedef-core
+        version: link:../../../typedef/ts/typedef-core
     devDependencies:
       esbuild:
         specifier: 0.21.0
@@ -216,6 +303,12 @@ importers:
       duplex-core:
         specifier: link:../../../duplex/ts/duplex-core
         version: link:../../../duplex/ts/duplex-core
+      typecast-binary:
+        specifier: link:../../../typecast/ts/typecast-binary
+        version: link:../../../typecast/ts/typecast-binary
+      typedef-core:
+        specifier: link:../../../typedef/ts/typedef-core
+        version: link:../../../typedef/ts/typedef-core
 
   greyhack-world-operations-web: {}
 
@@ -1716,6 +1809,9 @@ packages:
   vscode-textmate@9.3.2:
     resolution: {integrity: sha512-n2uGbUcrjhUEBH16uGA0TvUfhWwliFZ1e3+pTjrkim1Mt7ydB41lV08aUvsi70OlzDWp6X7Bx3w/x3fAXIsN0Q==}
 
+  vscode-uri@3.2.0:
+    resolution: {integrity: sha512-m2gXo3bn0G1kT9InzMf07fTbqMbGtyckj3bH5ktLO+1Ssv+yiATZ4dhwaQv9UZWxJh6E9IFGnQyjgWVDWVBDrg==}
+
   which@2.0.2:
     resolution: {integrity: sha512-BLI3Tl1TW3Pvl70l3yq3Y64i+awpwXqsGBYWkkqMtnbXgrMD+yj7rhW0kuEDxzJaYXGjEW5ogapKNMEKNMjibA==}
     engines: {node: '>= 8'}
@@ -3008,6 +3104,8 @@ snapshots:
   vscode-oniguruma@2.0.1: {}
 
   vscode-textmate@9.3.2: {}
+
+  vscode-uri@3.2.0: {}
 
   which@2.0.2:
     dependencies:

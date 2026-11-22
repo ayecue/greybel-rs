@@ -1,21 +1,18 @@
-use super::{
-    Constant, Protocol, Span, Status, Tag, TagDeclaration, TypeDeclaration, Value, Version,
-};
-use crate::constraints::ConstraintTable;
-use crate::error::DefinitionError;
-use crate::fingerprint::Fingerprint;
-use crate::syntax::Parser;
-use crate::versions::AdditionTable;
+use typedef_schema::{DefinitionError, Schema, SchemaLibrary, Span, Version};
 
-/// Parsed, validated duplex definition.
+use super::{Protocol, Status};
+use crate::constraints::ConstraintTable;
+use crate::fingerprint::Fingerprint;
+use crate::syntax::DefinitionParser;
+use crate::versions::ProtocolAdditionTable;
+
+/// Parsed, validated duplex definition: its protocol and the schema of its types.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Definition {
     pub(crate) core: Option<CoreUse>,
     pub(crate) status: Status,
     pub(crate) protocol: Option<Protocol>,
-    pub(crate) types: Vec<TypeDeclaration>,
-    pub(crate) constants: Vec<Constant>,
-    pub(crate) tags: Vec<TagDeclaration>,
+    pub(crate) schema: Schema,
 }
 
 /// Declared duplex-core dependency.
@@ -27,13 +24,22 @@ pub struct CoreUse {
 }
 
 impl Definition {
-    /// Parses and validates definition source.
+    /// Parses and validates definition source without imports.
     ///
     /// # Errors
     ///
-    /// Returns an error for invalid syntax or semantics.
+    /// Returns an error for invalid syntax or semantics, or for an import.
     pub fn parse(source: &str) -> Result<Self, DefinitionError> {
-        let definition = Parser::new(source)?.parse()?;
+        Self::parse_in(source, &mut SchemaLibrary::default())
+    }
+
+    /// Parses and validates definition source, with its imports from `library`.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error for invalid syntax or semantics, or an import that can't be resolved.
+    pub fn parse_in(source: &str, library: &mut SchemaLibrary) -> Result<Self, DefinitionError> {
+        let definition = DefinitionParser::new(source)?.parse(library)?;
 
         ConstraintTable::of(&definition).verify()?;
 
@@ -55,48 +61,14 @@ impl Definition {
         self.protocol.as_ref()
     }
 
+    /// The definition's types, constants and tag declarations.
     #[must_use]
-    pub fn types(&self) -> &[TypeDeclaration] {
-        &self.types
-    }
-
-    #[must_use]
-    pub fn declaration(&self, name: &str) -> Option<&TypeDeclaration> {
-        self.types
-            .iter()
-            .find(|declaration| declaration.name == name)
-    }
-
-    /// Returns declared tags.
-    #[must_use]
-    pub fn tags(&self) -> &[TagDeclaration] {
-        &self.tags
-    }
-
-    #[must_use]
-    pub fn tag_declaration(&self, name: &str) -> Option<&TagDeclaration> {
-        self.tags
-            .iter()
-            .find(|declaration| declaration.name == name)
-    }
-
-    /// Resolves `tag` to its declared typed value, or returns `None` for flags and unresolved tags.
-    #[must_use]
-    pub fn tag_value(&self, tag: &Tag) -> Option<Value> {
-        let ty = self.tag_declaration(&tag.name)?.ty.as_ref()?;
-
-        self.value_of(tag.value.as_ref()?, ty).ok()
+    pub fn schema(&self) -> &Schema {
+        &self.schema
     }
 
     #[must_use]
     pub fn fingerprint(&self) -> u32 {
-        Fingerprint::of(self, &AdditionTable::default())
-    }
-
-    #[must_use]
-    pub fn fingerprint_of(&self, name: &str) -> Option<u32> {
-        self.declaration(name).map(|declaration| {
-            Fingerprint::of_type(self, &AdditionTable::default(), &declaration.name)
-        })
+        Fingerprint::of(self, &ProtocolAdditionTable::default())
     }
 }

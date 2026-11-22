@@ -5,7 +5,7 @@ import { EditorState, type Extension } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
 import { basicSetup } from 'codemirror';
 
-import type { Project } from '../project.js';
+import type { ProjectFiles } from '../project-files.js';
 import { MANIFEST_PATH } from '../project/content.js';
 import { MANIFEST_TEMPLATE } from '../project/manifest.js';
 import type { ManifestProblem } from '../project/manifest-problem.js';
@@ -16,7 +16,7 @@ import { SemanticTokenHighlighter } from './semantic-tokens.js';
 import { editorHighlightStyle, editorTheme } from './theme.js';
 
 export interface ProjectEditorOptions {
-  readonly project: Project;
+  readonly files: ProjectFiles;
   readonly client: LSPClient;
   readonly manifestHelp: ManifestHelp;
   readonly onBreakpointsChange: (path: string, lines: number[]) => void;
@@ -53,13 +53,13 @@ export class ProjectEditor {
       editorTheme,
       editorHighlightStyle
     ];
-    this.#path = options.project.entry;
+    this.#path = options.files.entry;
     this.#tabs = [this.#path];
     this.view = new EditorView({ parent, state: this.#createState(this.#path) });
   }
 
   get #paths(): PathResolver {
-    return this.#options.project.paths;
+    return this.#options.files.paths;
   }
 
   get tabs(): readonly string[] {
@@ -75,7 +75,7 @@ export class ProjectEditor {
   }
 
   open(path: string): void {
-    if (path === this.#path || (!this.#options.project.has(path) && path !== MANIFEST_PATH)) return;
+    if (path === this.#path || (!this.#options.files.has(path) && path !== MANIFEST_PATH)) return;
     if (!this.#tabs.includes(path)) {
       const selectedIndex = this.#path === undefined ? this.#tabs.length - 1 : this.#tabs.indexOf(this.#path);
 
@@ -101,9 +101,9 @@ export class ProjectEditor {
 
   /** Replaces the code of `path`, also in its open tab, as one undoable change. */
   replace(path: string, code: string): void {
-    const project = this.#options.project;
+    const files = this.#options.files;
 
-    if (!project.has(path)) return;
+    if (!files.has(path)) return;
     if (path === this.#path) {
       this.view.dispatch({ changes: { from: 0, to: this.view.state.doc.length, insert: code } });
 
@@ -116,12 +116,12 @@ export class ProjectEditor {
       this.#states.set(path, state.update({ changes: { from: 0, to: state.doc.length, insert: code } }).state);
     }
 
-    project.write(path, code);
+    files.write(path, code);
   }
 
   /** Returns an error message on failure. */
   rename(from: string, to: string): string | undefined {
-    const problem = this.#options.project.rename(from, to);
+    const problem = this.#options.files.rename(from, to);
 
     if (problem !== undefined || from === to) return problem;
     this.#tabs = this.#tabs.map((tab) => (tab === from ? to : tab));
@@ -148,7 +148,7 @@ export class ProjectEditor {
 
   /** Returns an error message on failure. */
   delete(path: string): string | undefined {
-    const problem = this.#options.project.delete(path);
+    const problem = this.#options.files.delete(path);
 
     if (problem !== undefined) return problem;
     this.#states.delete(path);
@@ -198,7 +198,7 @@ export class ProjectEditor {
 
   /** Opens the entry file when no file is selected. */
   insertCode(code: string): void {
-    if (this.#path === undefined || this.#paths.isManifest(this.#path)) this.open(this.#options.project.entry);
+    if (this.#path === undefined || this.#paths.isManifest(this.#path)) this.open(this.#options.files.entry);
 
     const { from, to } = this.view.state.selection.main;
     const line = this.view.state.doc.lineAt(from);
@@ -250,11 +250,11 @@ export class ProjectEditor {
   }
 
   #createState(path: string): EditorState {
-    const { project, client, onBreakpointsChange } = this.#options;
+    const { files, client, onBreakpointsChange } = this.#options;
 
     if (this.#paths.isManifest(path)) {
       return EditorState.create({
-        doc: project.read(path) ?? MANIFEST_TEMPLATE,
+        doc: files.read(path) ?? MANIFEST_TEMPLATE,
         extensions: [
           basicSetup,
           keymap.of([indentWithTab]),
@@ -266,15 +266,15 @@ export class ProjectEditor {
 
             const code = update.state.doc.toString();
 
-            if (project.has(path)) project.write(path, code);
-            else project.create(path, code);
+            if (files.has(path)) files.write(path, code);
+            else files.create(path, code);
           })
         ]
       });
     }
 
     return EditorState.create({
-      doc: project.read(path) ?? '',
+      doc: files.read(path) ?? '',
       extensions: [
         this.#extensions,
         client.plugin(this.#paths.toUri(path), 'greyscript'),
@@ -282,7 +282,7 @@ export class ProjectEditor {
         this.#breakpoints.extension((lines) => onBreakpointsChange(path, lines)),
         EditorView.updateListener.of((update) => {
           if (!update.docChanged) return;
-          project.write(path, update.state.doc.toString());
+          files.write(path, update.state.doc.toString());
         })
       ]
     });

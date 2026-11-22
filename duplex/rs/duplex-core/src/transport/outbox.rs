@@ -2,9 +2,9 @@ use std::collections::VecDeque;
 use std::collections::hash_map::Entry;
 
 use rustc_hash::FxHashMap;
+use typecast_binary::{BinaryReader, BinaryWriter};
 
 use super::aliases::LocalAliasManager;
-use crate::binary::{BinaryReader, BinaryWriter};
 use crate::channel::Bundle;
 use crate::connection_id::ConnectionId;
 use crate::definition::{ErrorCode, FrameKind, Role};
@@ -35,8 +35,8 @@ struct Outbox {
 }
 
 impl Outbox {
-    fn new(from: Role, channel: u32, reserved_prefix: usize) -> Self {
-        let head = reserved_prefix + RESERVED_HEADER_BYTES;
+    fn new(from: Role, channel: u32, reserved_header: usize) -> Self {
+        let head = reserved_header + RESERVED_HEADER_BYTES;
         let mut frames = BinaryWriter::new();
 
         frames.pad(head);
@@ -112,21 +112,21 @@ impl Outbox {
         }
     }
 
-    fn frame_end(frames: &[u8], at: usize, end: usize) -> Option<usize> {
+    fn find_frame_end(frames: &[u8], at: usize, end: usize) -> Option<usize> {
         let mut reader = BinaryReader::new(&frames[at + 1..end]);
-        let length = reader.length().ok()?;
+        let length = reader.read_length().ok()?;
 
         Some(at + 1 + reader.position() + length)
     }
 
-    fn fragment_content(frames: &[u8], at: usize) -> Option<(usize, bool)> {
+    fn find_fragment_content(frames: &[u8], at: usize) -> Option<(usize, bool)> {
         if frames[at] & !LAST_FRAME != FrameKind::Fragment.byte() {
             return Some((at, true));
         }
 
         let mut reader = BinaryReader::new(&frames[at + 1..]);
 
-        reader.length().ok()?;
+        reader.read_length().ok()?;
 
         let ends_at = at + 1 + reader.position();
 
@@ -209,7 +209,7 @@ enum SliceContent {
 }
 
 impl PlannedSlice {
-    fn frames(
+    fn create_frames(
         outbox: usize,
         connection: Option<ConnectionId>,
         start: usize,
@@ -225,7 +225,7 @@ impl PlannedSlice {
         }
     }
 
-    fn fragment(
+    fn create_fragment(
         outbox: usize,
         connection: Option<ConnectionId>,
         start: usize,
@@ -263,7 +263,7 @@ impl Planner<'_> {
     fn run(&mut self, run: &Run, start: usize) -> bool {
         if run.end - start <= self.share_left {
             debug_assert_eq!(
-                Outbox::frame_end(self.frames, run.last, run.end),
+                Outbox::find_frame_end(self.frames, run.last, run.end),
                 Some(run.end)
             );
             self.share_left -= run.end - start;
@@ -276,7 +276,7 @@ impl Planner<'_> {
         let mut last = None;
 
         while end < run.end {
-            let Some(frame_end) = Outbox::frame_end(self.frames, end, run.end) else {
+            let Some(frame_end) = Outbox::find_frame_end(self.frames, end, run.end) else {
                 return false;
             };
             let size = frame_end - end;
@@ -300,11 +300,12 @@ impl Planner<'_> {
                 } else {
                     self.share_left
                 };
-                let Some((content_start, frame_ends)) = Outbox::fragment_content(self.frames, end)
+                let Some((content_start, frame_ends)) =
+                    Outbox::find_fragment_content(self.frames, end)
                 else {
                     return false;
                 };
-                let fragment = PlannedSlice::fragment(
+                let fragment = PlannedSlice::create_fragment(
                     self.outbox,
                     run.connection,
                     end,
@@ -336,13 +337,13 @@ impl Planner<'_> {
     }
 
     fn next_fragment(&mut self, run: &Run, frame_start: usize, fragment_start: usize) {
-        let Some(frame_end) = Outbox::frame_end(self.frames, frame_start, run.end) else {
+        let Some(frame_end) = Outbox::find_frame_end(self.frames, frame_start, run.end) else {
             return;
         };
-        let Some((_, frame_ends)) = Outbox::fragment_content(self.frames, frame_start) else {
+        let Some((_, frame_ends)) = Outbox::find_fragment_content(self.frames, frame_start) else {
             return;
         };
-        let fragment = PlannedSlice::fragment(
+        let fragment = PlannedSlice::create_fragment(
             self.outbox,
             run.connection,
             fragment_start,
@@ -356,7 +357,7 @@ impl Planner<'_> {
     }
 
     fn push(&mut self, run: &Run, start: usize, end: usize, last: usize) {
-        let frames = PlannedSlice::frames(self.outbox, run.connection, start, end, last);
+        let frames = PlannedSlice::create_frames(self.outbox, run.connection, start, end, last);
 
         self.slices.push(frames);
         self.has_frames = true;
@@ -418,7 +419,7 @@ impl OutboxContainer {
             return Err(Error::Rejection(ErrorCode::Overload));
         }
 
-        let index = self.outbox(route.from, route.channel);
+        let index = self.resolve_outbox(route.from, route.channel);
         let outbox = &mut self.outboxes[index];
         let start = outbox.frames.len();
         let mut frames = FrameEncoder::new(&mut outbox.frames, minor);
@@ -598,7 +599,7 @@ impl OutboxContainer {
         self.aliases.clear();
     }
 
-    fn outbox(&mut self, from: Role, channel: u32) -> usize {
+    fn resolve_outbox(&mut self, from: Role, channel: u32) -> usize {
         let key = OutboxKey {
             role: from,
             channel,
@@ -610,10 +611,10 @@ impl OutboxContainer {
             return index;
         }
 
-        let reserved_prefix = self.capacity;
+        let reserved_header = self.capacity;
         let outboxes = &mut self.outboxes;
         let index = *self.index.entry(key).or_insert_with(|| {
-            outboxes.push(Outbox::new(from, channel, reserved_prefix));
+            outboxes.push(Outbox::new(from, channel, reserved_header));
 
             outboxes.len() - 1
         });
@@ -637,17 +638,19 @@ impl OutboxContainer {
 
         let count = u32::try_from(slices.len()).expect("fewer than 2^32 slices");
         let mut writer =
-            BatchWriter::with_reserved_prefix(writer, self.capacity, CORE_MAJOR, count)?;
+            BatchWriter::with_reserved_header(writer, self.capacity, CORE_MAJOR, count)?;
 
         for slice in slices {
             let outbox = &self.outboxes[slice.outbox];
-            let key = self.aliases.key(outbox.route(slice.connection));
+            let key = self.aliases.assign_key(outbox.route(slice.connection));
             let frames = &outbox.frames.as_slice()[slice.start..slice.end];
 
             match slice.content {
-                SliceContent::Frames { last } => writer.slice(key, frames, last - slice.start)?,
+                SliceContent::Frames { last } => {
+                    writer.write_slice(key, frames, last - slice.start)?;
+                }
                 SliceContent::Fragment { ends, skip, .. } => {
-                    writer.fragment(key, &frames[skip..], ends)?;
+                    writer.write_fragment(key, &frames[skip..], ends)?;
                 }
             }
         }
@@ -655,7 +658,7 @@ impl OutboxContainer {
         Ok(self.capacity)
     }
 
-    /// Writes the header and key into the reserved prefix of the outbox buffer covered by `slice`, then replaces it
+    /// Writes the header and key into the reserved header room of the outbox buffer covered by `slice`, then replaces it
     /// with `batch`'s buffer for future frames.
     fn write_in_place(
         &mut self,
@@ -664,20 +667,20 @@ impl OutboxContainer {
         writer: &mut BinaryWriter,
     ) -> Result<usize, Error> {
         let outbox = &mut self.outboxes[slice.outbox];
-        let key = self.aliases.key(outbox.route(slice.connection));
+        let key = self.aliases.assign_key(outbox.route(slice.connection));
 
         self.header.clear();
-        BatchWriter::with_reserved_prefix(&mut self.header, 0, CORE_MAJOR, 1)?.key(key)?;
+        BatchWriter::with_reserved_header(&mut self.header, 0, CORE_MAJOR, 1)?.write_key(key)?;
 
         let start = slice.start - self.header.len();
 
         debug_assert!(
             start >= self.capacity,
-            "the retained prefix fits a batch's header and key"
+            "the reserved header room fits a batch's header and key"
         );
 
         let frames = outbox.frames.bytes_mut();
-        let length_bytes = BatchWriter::length_bytes(&frames[last + 1..])?;
+        let length_bytes = BatchWriter::measure_length_header(&frames[last + 1..])?;
 
         frames[last] |= LAST_FRAME;
         frames.copy_within(last + 1 + length_bytes..slice.end, last + 1);

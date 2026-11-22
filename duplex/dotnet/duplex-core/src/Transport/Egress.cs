@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Typecast.Binary.Write;
 
 namespace Duplex;
 
@@ -121,7 +122,7 @@ internal sealed class Egress
 
     private readonly Dictionary<ulong, Outbox> outboxes = new Dictionary<ulong, Outbox>();
     private readonly List<Outbox> readyOutboxes = new List<Outbox>();
-    private readonly DuplexWriter batchWriter = new DuplexWriter();
+    private readonly BinaryWriter batchWriter = new BinaryWriter();
     private readonly Planner planner = new Planner();
     private int pendingBytes;
     private Outbox? currentOutbox;
@@ -341,7 +342,7 @@ internal sealed class Egress
             Encoder = new FrameEncoder(Frames);
         }
 
-        public DuplexWriter Frames { get; } = new DuplexWriter();
+        public BinaryWriter Frames { get; } = new BinaryWriter();
 
         public FrameEncoder Encoder { get; }
 

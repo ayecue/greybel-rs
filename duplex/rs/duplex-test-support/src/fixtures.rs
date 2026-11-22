@@ -5,14 +5,14 @@ use std::path::{Path, PathBuf};
 pub struct Fixtures;
 
 impl Fixtures {
-    fn path() -> PathBuf {
+    fn resolve_path() -> PathBuf {
         Path::new(env!("DUPLEX")).join("conformance/fixtures.json")
     }
 
     /// Loads every fixture by name.
     #[must_use]
-    pub fn all() -> BTreeMap<String, String> {
-        let text = std::fs::read_to_string(Self::path()).expect("the fixtures read");
+    pub fn load_all() -> BTreeMap<String, String> {
+        let text = std::fs::read_to_string(Self::resolve_path()).expect("the fixtures read");
 
         serde_json::from_str(&text).expect("the fixtures are a JSON object of strings")
     }
@@ -20,13 +20,13 @@ impl Fixtures {
     /// Returns fixture `name` or panics if absent.
     #[must_use]
     pub fn get(name: &str) -> String {
-        Self::all()
+        Self::load_all()
             .remove(name)
             .unwrap_or_else(|| panic!("a fixture `{name}`"))
     }
 
     pub fn check(name: &str, actual: &str) {
-        let text = std::fs::read_to_string(Self::path()).expect("the fixtures read");
+        let text = std::fs::read_to_string(Self::resolve_path()).expect("the fixtures read");
         let key = format!("\"{name}\": \"");
         let location = text.find(&key).map(|start| {
             let value = start + key.len();
@@ -49,7 +49,7 @@ impl Fixtures {
                 }
             };
 
-            std::fs::write(Self::path(), updated_text).expect("the fixtures write");
+            std::fs::write(Self::resolve_path(), updated_text).expect("the fixtures write");
 
             return;
         }

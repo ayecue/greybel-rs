@@ -8,13 +8,13 @@ pub(crate) struct VersionTable {
 }
 
 impl VersionTable {
-    pub(crate) fn fingerprint(&self, minor: u16) -> Option<u32> {
+    pub(crate) fn find_fingerprint(&self, minor: u16) -> Option<u32> {
         self.versions
             .get(usize::from(minor))
             .map(|version| version.fingerprint)
     }
 
-    pub(crate) fn status(&self, minor: u16) -> VersionStatus {
+    pub(crate) fn find_status(&self, minor: u16) -> VersionStatus {
         self.versions
             .get(usize::from(minor))
             .map_or(VersionStatus::Current, |version| version.status)

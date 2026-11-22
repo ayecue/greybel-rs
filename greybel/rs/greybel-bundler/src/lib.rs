@@ -2,6 +2,7 @@ mod build;
 mod deployment;
 mod destination;
 mod error;
+mod game_text;
 mod installer;
 mod options;
 mod output;

@@ -1,9 +1,11 @@
 use std::any::Any;
 use std::rc::Rc;
 
+use typecast_core::Codec;
+
 use super::MessageDispatch as Dispatch;
 use super::pipeline::{HandlerContainer, Pipeline};
-use crate::binary::ValidatedDecode;
+use crate::codec::InboundMessage;
 use crate::definition::ErrorCode;
 use crate::driver::Driver;
 use crate::frame::Rejection;
@@ -19,7 +21,7 @@ pub struct NextMessage<M: Message> {
 }
 
 impl<M: Message> NextMessage<M> {
-    fn first(handlers: HandlerContainer<Handler<M>>) -> Self {
+    fn select_first(handlers: HandlerContainer<Handler<M>>) -> Self {
         Self { handlers, index: 0 }
     }
 
@@ -61,26 +63,25 @@ pub(crate) struct MessageHandlerMeta {
 }
 
 impl<P: Peer, D: Driver> MessageHandler<P, D> {
-    pub(crate) fn new<M>() -> Self
-    where
-        M: Message + ValidatedDecode + 'static,
-    {
+    pub(crate) fn new<C: Codec, M: InboundMessage<C> + 'static>() -> Self {
         let chain: Rc<Pipeline<Handler<M>>> = Rc::default();
         let route = Rc::clone(&chain);
 
         Self {
-            dispatch: Rc::new(move |channel, id, body, reads| match body.decode::<M>() {
-                Ok(message) => {
-                    let exchange = channel.start_exchange(id, reads);
-                    let responder = M::Exchange::responder(&exchange);
+            dispatch: Rc::new(move |channel, id, body, reads| {
+                match body.decode_message::<C, M>() {
+                    Ok(message) => {
+                        let exchange = channel.start_exchange(id, reads);
+                        let responder = M::create_responder(&exchange);
 
-                    NextMessage::first(route.handlers()).call(message, responder);
+                        NextMessage::select_first(route.handlers()).call(message, responder);
+                    }
+                    Err(error) => channel.handle_message_rejection(
+                        id,
+                        Rejection::of(&error),
+                        M::Exchange::RESPONDER_REFS,
+                    ),
                 }
-                Err(error) => channel.handle_message_rejection(
-                    id,
-                    Rejection::of(&error),
-                    M::Exchange::RESPONDER_REFS,
-                ),
             }),
             chain,
             meta: MessageHandlerMeta {

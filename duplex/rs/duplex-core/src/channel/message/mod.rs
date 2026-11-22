@@ -11,15 +11,15 @@ use std::time::Duration;
 pub(crate) use body::Body;
 pub(crate) use stream::{Event, InputHandle, OutputHandle};
 pub(crate) use table::{Arrival, MessageTable};
+use typecast_binary::BinaryWriter;
 pub(crate) use window::{INITIAL_CREDIT, ReceiveWindow};
 
-use crate::binary::{BinaryReader, BinaryWriter};
 use crate::channel::Bundle;
 use crate::connection_id::ConnectionId;
 use crate::definition::ErrorCode;
 use crate::error::Error;
 
-type Transcode = fn(&mut BinaryReader<'_>, &mut BinaryWriter) -> Result<(), Error>;
+type Transcode = fn(&[u8], &mut BinaryWriter) -> Result<(), Error>;
 
 /// Send-time encoded message body queued until a connection is available.
 pub(crate) struct PendingBody {
@@ -32,12 +32,12 @@ pub(crate) struct PendingBody {
 impl PendingBody {
     pub(crate) fn write_body(&self, writer: &mut BinaryWriter, newest: u16) -> Result<(), Error> {
         if writer.minor() >= newest {
-            writer.raw(&self.body);
+            writer.write_raw(&self.body);
 
             return Ok(());
         }
 
-        (self.transcode)(&mut BinaryReader::new(&self.body), writer)
+        (self.transcode)(&self.body, writer)
     }
 }
 
@@ -222,15 +222,15 @@ impl Message {
         }
     }
 
-    pub(crate) fn input(&mut self) -> Option<&mut InputHandle> {
+    pub(crate) fn input_mut(&mut self) -> Option<&mut InputHandle> {
         self.streams.as_mut()?.input.as_mut()
     }
 
-    pub(crate) fn output(&mut self) -> Option<&mut OutputHandle> {
+    pub(crate) fn output_mut(&mut self) -> Option<&mut OutputHandle> {
         self.streams.as_mut()?.output.as_mut()
     }
 
-    pub(crate) fn items(&self, stream: usize) -> u32 {
+    pub(crate) fn count_items(&self, stream: usize) -> u32 {
         self.streams
             .as_ref()
             .map_or(0, |streams| streams.items[stream])
@@ -246,11 +246,11 @@ impl Message {
     }
 
     pub(crate) fn fail_stream(&mut self, error: &Error) {
-        if let Some(input) = self.input() {
+        if let Some(input) = self.input_mut() {
             input.push(Event::Error(error.clone()));
         }
 
-        if let Some(output) = self.output() {
+        if let Some(output) = self.output_mut() {
             output.fail(error.clone());
         }
     }
@@ -283,7 +283,7 @@ impl Message {
                     | OutboundState::DeliveryPending(_)
                     | OutboundState::CancelPending(_)
             )
-        ) && let Some(input) = self.input()
+        ) && let Some(input) = self.input_mut()
         {
             input.push(event);
         }
@@ -329,7 +329,7 @@ impl Message {
             unreachable!()
         };
 
-        if let Some(output) = self.output() {
+        if let Some(output) = self.output_mut() {
             output.fail(settlement.stream_error);
         }
 
@@ -341,7 +341,7 @@ impl Message {
     }
 
     pub(crate) fn on_event(&mut self, event: Event, stream_error: &Error) {
-        if let Some(output) = self.output() {
+        if let Some(output) = self.output_mut() {
             output.fail(stream_error.clone());
         }
 
@@ -353,7 +353,7 @@ impl Message {
     }
 
     pub(crate) fn fail_stream_and_emit(&mut self, error: &Error, waits: bool) {
-        if let Some(output) = self.output() {
+        if let Some(output) = self.output_mut() {
             output.fail(error.clone());
         }
 
@@ -368,7 +368,7 @@ impl Message {
             return self.emit(outcome, waker);
         }
 
-        let outcome = match self.input() {
+        let outcome = match self.input_mut() {
             Some(input) => {
                 input.push(Event::Error(error.clone()));
 
@@ -384,7 +384,7 @@ impl Message {
     }
 
     fn emit(&mut self, outcome: Option<Event>, waker: Option<Waker>) {
-        match (self.input(), outcome) {
+        match (self.input_mut(), outcome) {
             (Some(input), Some(event)) => input.push(event),
             (None, outcome) => match &mut self.flow {
                 Flow::Outbound(OutboundState::Outcome(outcome_slot)) => *outcome_slot = outcome,

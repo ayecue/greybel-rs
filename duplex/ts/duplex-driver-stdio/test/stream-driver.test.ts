@@ -16,7 +16,7 @@ describe('StreamDriver', () => {
   });
 
   it('should name its transport by what it is over', () => {
-    const transports = [new StreamDriver(new PassThrough(), new PassThrough()), StreamDriver.tcp(new Socket())].map(
+    const transports = [new StreamDriver(new PassThrough(), new PassThrough()), StreamDriver.fromTcp(new Socket())].map(
       (driver) => driver.transport
     );
 

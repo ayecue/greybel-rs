@@ -1,4 +1,3 @@
-mod lexer;
 mod parser;
 
-pub(crate) use parser::{Parser, RESULT, STREAM};
+pub(crate) use parser::{DefinitionParser, RESULT, STREAM};

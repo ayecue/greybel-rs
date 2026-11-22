@@ -3,7 +3,6 @@
 #![allow(dead_code)]
 
 pub mod highlight;
-pub mod project;
 
 use std::collections::{BTreeMap, HashMap, VecDeque};
 

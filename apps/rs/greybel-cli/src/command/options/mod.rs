@@ -7,11 +7,13 @@ mod transpilation;
 mod variables;
 mod world;
 
+use std::num::NonZeroU32;
+
 use clap::Args;
 pub use daemon::DaemonOptions;
 use greybel_documents::Uri;
 use greybel_documents_fs_provider::FsProvider;
-use greybel_project::{LineLimits, Manifest, Project, RunUser};
+use greybel_project::{LineLimits, Manifest, OpenOptions, Project, RunUser};
 use greyhack_message_hook_client::protocol::DEFAULT_PORT;
 pub use screenshot::ScreenshotOptions;
 pub use transpilation::Transpilation;
@@ -57,8 +59,8 @@ pub struct Simulation {
     pub seed: Option<String>,
     /// Cuts printed lines whose visible text is longer than this many characters into pieces of this length, as
     /// the greyhack-customizable-output mod does, instead of the game's rule.
-    #[arg(long, value_name = "CHARACTERS", value_parser = clap::value_parser!(u32).range(1..))]
-    pub text_per_line: Option<u32>,
+    #[arg(long, value_name = "CHARACTERS")]
+    pub text_per_line: Option<NonZeroU32>,
     /// With `--text-per-line`: also cuts lines whose tags take more than this many characters.
     #[arg(long, value_name = "CHARACTERS", requires = "text_per_line")]
     pub tags_per_line: Option<u32>,
@@ -91,7 +93,7 @@ impl Simulation {
 
         if let Some(text_per_line) = self.text_per_line {
             manifest.run.line_limits = Some(LineLimits {
-                text_per_line,
+                text_per_line: text_per_line.get(),
                 tags_per_line: self.tags_per_line,
             });
         }
@@ -110,9 +112,13 @@ impl ProjectOptions {
     /// Project of a document at `uri`: the nearest `greybel.json` at or above its folder, or the defaults, with
     /// the profile applied.
     pub fn project_of(&self, uri: &Uri) -> Result<Project, Failure> {
-        Project::discover(uri, FsProvider::text)
-            .and_then(|project| project.with_profile(self.profile.as_deref()))
-            .map_err(|error| Failure::new("Project error", error))
+        let options = OpenOptions {
+            folder: &FsProvider::current_folder(),
+            profile: self.profile.as_deref(),
+            read: FsProvider::text,
+        };
+
+        Project::open(uri, options).map_err(|error| Failure::new("Project error", error))
     }
 
     /// Project of the current folder.

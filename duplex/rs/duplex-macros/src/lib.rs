@@ -5,6 +5,7 @@
 mod generate;
 mod input;
 
+use duplex_protocol::Definition;
 use proc_macro::TokenStream;
 use syn::parse_macro_input;
 
@@ -16,8 +17,8 @@ use crate::input::{MigrationInput, ProtocolInput, TypesInput};
 pub fn include_protocol(input: TokenStream) -> TokenStream {
     let input = parse_macro_input!(input as ProtocolInput);
 
-    input.folder.generate(input.major, |generator| {
-        generator.protocol(input.role, input.types.as_ref())
+    Generator::expand(&input.folder, input.major, |generator| {
+        generator.generate_protocol(input.role, input.types.as_ref())
     })
 }
 
@@ -26,7 +27,7 @@ pub fn include_protocol(input: TokenStream) -> TokenStream {
 pub fn include_types(input: TokenStream) -> TokenStream {
     let input = parse_macro_input!(input as TypesInput);
 
-    input.folder.generate(input.major, |generator| {
+    Generator::expand(&input.folder, input.major, |generator| {
         Ok(generator.with_core(input.core.as_ref()).types())
     })
 }
@@ -35,15 +36,15 @@ pub fn include_types(input: TokenStream) -> TokenStream {
 #[proc_macro]
 pub fn include_migration(input: TokenStream) -> TokenStream {
     let input = parse_macro_input!(input as MigrationInput);
-    let folder = &input.folder;
 
-    folder
-        .load()
-        .and_then(|(versions, files)| {
-            let older = folder.major(&versions, input.from)?;
-            let newer = folder.major(&versions, input.from + 1)?;
+    input
+        .folder
+        .load::<Definition>()
+        .and_then(|folder| {
+            let older = folder.find_major(input.from)?;
+            let newer = folder.find_major(input.from + 1)?;
 
-            Generator::new(&files, newer).migration(older, &input.older, &input.newer)
+            Generator::new(&folder, newer).generate_migration(older, &input.older, &input.newer)
         })
         .unwrap_or_else(syn::Error::into_compile_error)
         .into()

@@ -7,8 +7,11 @@ use std::task::Poll;
 use std::time::Duration;
 
 use duplex_core::{
-    Channel, ChannelOptions, Driver, OutboundBatch, Peer, Role, Transport, WeakTransport,
+    Channel, ChannelOptions, Driver, Peer, ProtocolCodec, Role, Transport, WeakTransport,
 };
+use typecast_binary::Binary;
+use typecast_core::Encode;
+use typecast_stream::OutboundRecord;
 
 use super::frames::{AliasTable, Slice};
 use super::future::poll;
@@ -48,6 +51,7 @@ impl Memory {
     where
         P: Peer<OpenPayload = ()>,
         P::Remote: Peer<OpenPayload = ()>,
+        P::Protocol: ProtocolCodec<Binary>,
     {
         Self::pair_with_options::<P>(ChannelOptions::default())
     }
@@ -58,30 +62,36 @@ impl Memory {
     where
         P: Peer<OpenPayload = ()>,
         P::Remote: Peer<OpenPayload = ()>,
+        P::Protocol: ProtocolCodec<Binary>,
     {
         let queue = MemoryQueue::default();
-        let first = Channel::new(&queue.transport(0, P::ROLE), options);
-        let second = Channel::new(&queue.transport(1, <P::Remote as Peer>::ROLE), options);
+        let first = Channel::new(&queue.create_transport(0, P::ROLE), options);
+        let second = Channel::new(
+            &queue.create_transport(1, <P::Remote as Peer>::ROLE),
+            options,
+        );
 
         (first, second, queue)
     }
 
     /// Creates default channels with [`Memory::pair`] and delivers initial handshake batches.
-    pub fn connected_pair<P>() -> (Channel<P, Self>, Channel<P::Remote, Self>, MemoryQueue)
+    pub fn create_connected_pair<P>() -> (Channel<P, Self>, Channel<P::Remote, Self>, MemoryQueue)
     where
         P: Peer<OpenPayload = ()>,
         P::Remote: Peer<OpenPayload = ()>,
+        P::Protocol: ProtocolCodec<Binary>,
     {
-        Self::connected_pair_with_options::<P>(ChannelOptions::default())
+        Self::create_connected_pair_with_options::<P>(ChannelOptions::default())
     }
 
     /// Creates channels with [`Memory::pair_with_options`] and delivers initial handshake batches.
-    pub fn connected_pair_with_options<P>(
+    pub fn create_connected_pair_with_options<P>(
         options: ChannelOptions,
     ) -> (Channel<P, Self>, Channel<P::Remote, Self>, MemoryQueue)
     where
         P: Peer<OpenPayload = ()>,
         P::Remote: Peer<OpenPayload = ()>,
+        P::Protocol: ProtocolCodec<Binary>,
     {
         let (first, second, queue) = Self::pair_with_options::<P>(options);
 
@@ -91,17 +101,17 @@ impl Memory {
     }
 
     #[must_use]
-    pub fn transports() -> (Transport<Self>, Transport<Self>, MemoryQueue) {
+    pub fn create_transports() -> (Transport<Self>, Transport<Self>, MemoryQueue) {
         let queue = MemoryQueue::default();
-        let client = queue.transport(0, Role::Client);
-        let provider = queue.transport(1, Role::Provider);
+        let client = queue.create_transport(0, Role::Client);
+        let provider = queue.create_transport(1, Role::Provider);
 
         (client, provider, queue)
     }
 
     #[cfg(feature = "security")]
     #[must_use]
-    pub fn transports_with_security(
+    pub fn create_secure_transports(
         client: duplex_core::Security,
         provider: duplex_core::Security,
     ) -> (Transport<Self>, Transport<Self>, MemoryQueue) {
@@ -109,24 +119,26 @@ impl Memory {
 
         queue.0.sealed.set(true);
 
-        let provider = queue.transport_with_security(1, Role::Provider, provider);
-        let client = queue.transport_with_security(0, Role::Client, client);
+        let provider = queue.create_secure_transport(1, Role::Provider, provider);
+        let client = queue.create_secure_transport(0, Role::Client, client);
 
         (client, provider, queue)
     }
 
     /// Creates client `C` and provider `S` channels with separate options and a shared memory queue.
-    pub fn between_with<C, S>(
+    pub fn create_pair_between<C, S>(
         client: ChannelOptions,
         provider: ChannelOptions,
     ) -> (Channel<C, Self>, Channel<S, Self>, MemoryQueue)
     where
         C: Peer<OpenPayload = ()>,
         S: Peer<OpenPayload = ()>,
+        C::Protocol: ProtocolCodec<Binary>,
+        S::Protocol: ProtocolCodec<Binary>,
     {
         let queue = MemoryQueue::default();
-        let client = Channel::new(&queue.transport(0, Role::Client), client);
-        let provider = Channel::new(&queue.transport(1, Role::Provider), provider);
+        let client = Channel::new(&queue.create_transport(0, Role::Client), client);
+        let provider = Channel::new(&queue.create_transport(1, Role::Provider), provider);
 
         (client, provider, queue)
     }
@@ -138,11 +150,17 @@ impl Memory {
     where
         P::Remote: Peer<OpenPayload = ()>,
         P: Peer,
+        P::Protocol: ProtocolCodec<Binary>,
+        P::OpenPayload: Encode<Binary>,
     {
         let queue = MemoryQueue::default();
-        let client = Channel::open(&queue.transport(0, Role::Client), options, open_payload)
-            .expect("writes what the client opens with");
-        let provider = Channel::new(&queue.transport(1, Role::Provider), options);
+        let client = Channel::open(
+            &queue.create_transport(0, Role::Client),
+            options,
+            open_payload,
+        )
+        .expect("writes what the client opens with");
+        let provider = Channel::new(&queue.create_transport(1, Role::Provider), options);
 
         (client, provider, queue)
     }
@@ -306,7 +324,7 @@ impl MemoryQueue {
             .collect()
     }
 
-    fn transport(&self, index: usize, role: Role) -> Transport<Memory> {
+    fn create_transport(&self, index: usize, role: Role) -> Transport<Memory> {
         let transport = Transport::new(|_| Memory {
             queue: self.clone(),
             to: 1 - index,
@@ -321,7 +339,7 @@ impl MemoryQueue {
     }
 
     #[cfg(feature = "security")]
-    fn transport_with_security(
+    fn create_secure_transport(
         &self,
         index: usize,
         role: Role,
@@ -366,7 +384,7 @@ impl Driver for Memory {
         "memory"
     }
 
-    fn send(&self, batch: OutboundBatch) {
+    fn send(&self, batch: OutboundRecord) {
         self.queue.push(self.to, Rc::from(batch.as_slice()));
     }
 

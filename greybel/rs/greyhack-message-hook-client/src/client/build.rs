@@ -1,6 +1,7 @@
 use std::time::Duration;
 
-use duplex_core::{Bytes, Message};
+use duplex_core::Message;
+use typedef_core::Bytes;
 
 use super::{Client, ClientError, Subscription};
 use crate::protocol::greyhack::{
@@ -98,7 +99,11 @@ impl Build {
         predicate: fn(&GreybelNotification) -> bool,
     ) -> Result<GreybelNotification, ClientError>
     where
-        M: Message<Sender = Greybel> + Clone + Send + 'static,
+        M: Message<Sender = Greybel>
+            + duplex_core::OutboundMessage<typecast_binary::Binary>
+            + Clone
+            + Send
+            + 'static,
     {
         let id = self.build_id.clone();
 

@@ -1,6 +1,17 @@
-import { ErrorCode, type Violation } from './definition.generated.js';
+import { EncodeError, EncodeFailure } from 'typecast-binary';
+import { Requirement as ValueRequirement, ValidationError } from 'typedef-core';
+
+import { ErrorCode, Requirement, Violation } from './definition.generated.js';
 
 const FAILURE_MESSAGE = 'the message failed';
+
+const REQUIREMENTS: Readonly<Record<ValueRequirement, Requirement>> = {
+  [ValueRequirement.MinLength]: Requirement.MinLength,
+  [ValueRequirement.MaxLength]: Requirement.MaxLength,
+  [ValueRequirement.Minimum]: Requirement.Minimum,
+  [ValueRequirement.Maximum]: Requirement.Maximum,
+  [ValueRequirement.Pattern]: Requirement.Pattern
+};
 
 let errorMessages: Record<ErrorCode, string> | undefined;
 
@@ -41,10 +52,10 @@ export class ChannelError<F = unknown> extends Error {
     readonly failure: F | undefined,
     readonly violation: Violation | undefined = undefined
   ) {
-    super(code === undefined ? FAILURE_MESSAGE : ChannelError.message(code));
+    super(code === undefined ? FAILURE_MESSAGE : ChannelError.describe(code));
   }
 
-  static message(code: ErrorCode): string {
+  static describe(code: ErrorCode): string {
     return (errorMessages ??= buildErrorMessages())[code];
   }
 
@@ -56,7 +67,7 @@ export class ChannelError<F = unknown> extends Error {
     return new ChannelError(ChannelErrorKind.Denial, ErrorCode.Denial, refusal);
   }
 
-  static unavailable(): ChannelError<never> {
+  static createUnavailable(): ChannelError<never> {
     return new ChannelError<never>(ChannelErrorKind.Unavailable, ErrorCode.UnsupportedVersion, undefined);
   }
 
@@ -64,11 +75,23 @@ export class ChannelError<F = unknown> extends Error {
     return new ChannelError<never>(ChannelErrorKind.Rejection, code, undefined);
   }
 
-  static invalid(violation: Violation): ChannelError<never> {
+  static createInvalid(violation: Violation): ChannelError<never> {
     return new ChannelError<never>(ChannelErrorKind.Invalid, ErrorCode.Invalid, undefined, violation);
   }
 
-  static channelEnd(code: ErrorCode): ChannelError<never> {
+  /** The `ChannelError` of a value's validation or encoding error; any other error unchanged. */
+  static from(error: unknown): unknown {
+    if (error instanceof ValidationError)
+      return ChannelError.createInvalid(
+        new Violation({ path: [...error.path], requirement: REQUIREMENTS[error.requirement] })
+      );
+    if (error instanceof EncodeError && error.failure === EncodeFailure.Unavailable)
+      return ChannelError.createUnavailable();
+
+    return error;
+  }
+
+  static createChannelEnd(code: ErrorCode): ChannelError<never> {
     return new ChannelError<never>(ChannelErrorKind.ChannelEnd, code, undefined);
   }
 }

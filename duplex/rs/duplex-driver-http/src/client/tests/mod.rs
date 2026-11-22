@@ -5,7 +5,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 
-use duplex_test_support::recorder;
+use duplex_test_support::create_recorder;
 use support::{LIMIT, SWEEP, WAITED, poll_after, poll_within};
 
 use super::Client;
@@ -13,7 +13,7 @@ use super::Client;
 #[test]
 fn should_hand_what_the_client_posts_to_its_transport_until_it_disconnects() {
     let client = Client::new(LIMIT);
-    let (received, record) = recorder();
+    let (received, record) = create_recorder();
     let disconnected = Rc::new(RefCell::new(false));
 
     client.connect(

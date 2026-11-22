@@ -25,12 +25,12 @@ export class CalculatorExample {
       cwd: inject('rust'),
       stdio: 'inherit'
     });
-    execFileSync(CalculatorExample.#path(), { input: '', stdio: ['pipe', 'ignore', 'inherit'] });
+    execFileSync(CalculatorExample.#resolvePath(), { input: '', stdio: ['pipe', 'ignore', 'inherit'] });
   }
 
   static async start(downstream: Downstream, allowOrigin?: string): Promise<CalculatorExample> {
     const env = allowOrigin === undefined ? process.env : { ...process.env, ALLOW_ORIGIN: allowOrigin };
-    const child = spawn(CalculatorExample.#path(), [EXAMPLE_MODES[downstream]], {
+    const child = spawn(CalculatorExample.#resolvePath(), [EXAMPLE_MODES[downstream]], {
       stdio: ['pipe', 'pipe', 'inherit'],
       env
     });
@@ -55,7 +55,7 @@ export class CalculatorExample {
     this.child.kill();
   }
 
-  static #path(): string {
+  static #resolvePath(): string {
     const target = process.env.CARGO_TARGET_DIR ?? inject('target');
 
     return join(target, 'debug', 'examples', EXAMPLE);

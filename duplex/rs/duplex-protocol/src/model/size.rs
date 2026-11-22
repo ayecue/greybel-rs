@@ -1,6 +1,8 @@
 use std::collections::HashSet;
 
-use super::{Definition, Field, NumberKind, Payload, TypeKind, TypeRef};
+use typedef_schema::{Field, NumberKind, Payload, TypeDeclaration, TypeKind, TypeRef};
+
+use super::Definition;
 
 const BOOL: u64 = 1;
 const CHAR: u64 = 3;
@@ -10,17 +12,47 @@ const VARUINT_BITS: u32 = 7;
 impl Definition {
     /// Returns maximum encoded bytes for `ty`, or `None` if unbounded.
     #[must_use]
-    pub fn max_size(&self, ty: &TypeRef) -> Option<u64> {
-        self.max_size_in(ty, &mut HashSet::new())
+    pub fn compute_max_size(&self, ty: &TypeRef) -> Option<u64> {
+        self.compute_max_size_in(ty, &mut HashSet::new())
     }
 
     /// Returns maximum encoded bytes for bounded fields and flag bytes, excluding unbounded fields.
     #[must_use]
-    pub fn bounded_size(&self, fields: &[Field]) -> u64 {
-        self.bounded_size_in(fields, &mut HashSet::new())
+    pub fn compute_bounded_size(&self, fields: &[Field]) -> u64 {
+        self.compute_bounded_size_in(fields, &mut HashSet::new())
     }
 
-    fn max_size_in<'d>(
+    /// [`Self::compute_bounded_size`] of struct `declaration`, with the fields of the structs it extends.
+    #[must_use]
+    pub fn compute_bounded_struct_size(&self, declaration: &TypeDeclaration) -> u64 {
+        let TypeKind::Struct { fields, .. } = &declaration.kind else {
+            return 0;
+        };
+        let parent_size = self
+            .schema
+            .find_parent(declaration)
+            .map_or(0, |parent| self.compute_bounded_struct_size(parent));
+
+        parent_size + self.compute_bounded_size(fields)
+    }
+
+    fn compute_struct_size_in<'d>(
+        &'d self,
+        declaration: &'d TypeDeclaration,
+        path_names: &mut HashSet<&'d str>,
+    ) -> Option<u64> {
+        let TypeKind::Struct { fields, .. } = &declaration.kind else {
+            return Some(0);
+        };
+        let parent_size = match self.schema.find_parent(declaration) {
+            Some(parent) => self.compute_struct_size_in(parent, path_names)?,
+            None => 0,
+        };
+
+        Some(parent_size + self.compute_fields_size(fields, path_names)?)
+    }
+
+    fn compute_max_size_in<'d>(
         &'d self,
         ty: &'d TypeRef,
         path_names: &mut HashSet<&'d str>,
@@ -30,38 +62,46 @@ impl Definition {
             TypeRef::Char => Some(CHAR),
             TypeRef::String(requirements) => requirements.length.max.map(Self::with_length),
             TypeRef::Bytes(length) => length.max.map(Self::with_length),
-            TypeRef::Number(kind, _) => Some(kind.max_size()),
+            TypeRef::Number(kind, _) => Some(Self::measure_number(*kind)),
             TypeRef::List(item, length) => {
                 let max = length.max?;
-                let item = self.max_size_in(item, path_names)?;
+                let item = self.compute_max_size_in(item, path_names)?;
 
-                Some(Self::varuint_size(u64::from(max)) + u64::from(max) * item)
+                Some(Self::measure_varuint(u64::from(max)) + u64::from(max) * item)
             }
-            TypeRef::Record(..) => None,
-            TypeRef::Nullable(inner) => Some(BOOL + self.max_size_in(inner, path_names)?),
+            TypeRef::Record { key, value, length } => {
+                let max = length.max?;
+                let entry = self.compute_max_size_in(key, path_names)?
+                    + self.compute_max_size_in(value, path_names)?;
+
+                Some(Self::measure_varuint(u64::from(max)) + u64::from(max) * entry)
+            }
+            TypeRef::Nullable(inner) => Some(BOOL + self.compute_max_size_in(inner, path_names)?),
             TypeRef::Declared(name) => {
-                let declaration = self.declaration(name)?;
+                let declaration = self.schema.find_declaration(name)?;
 
                 if !path_names.insert(name) {
                     return None;
                 }
 
                 let size = match &declaration.kind {
-                    TypeKind::Struct(fields) => self.fields_size(fields, path_names),
+                    TypeKind::Struct { .. } => self.compute_struct_size_in(declaration, path_names),
                     TypeKind::Union(variants) => {
                         let mut most = 0;
 
                         for variant in variants {
                             let payload = match &variant.payload {
                                 Payload::Unit => Some(0),
-                                Payload::Value(ty) => self.max_size_in(ty, path_names),
-                                Payload::Fields(fields) => self.fields_size(fields, path_names),
+                                Payload::Value(ty) => self.compute_max_size_in(ty, path_names),
+                                Payload::Fields(fields) => {
+                                    self.compute_fields_size(fields, path_names)
+                                }
                             };
 
                             most = most.max(payload?);
                         }
 
-                        Some(Self::varuint_size(variants.len() as u64) + most)
+                        Some(Self::measure_varuint(variants.len() as u64) + most)
                     }
                     TypeKind::Enumeration(members) => {
                         let most = members
@@ -75,7 +115,7 @@ impl Definition {
                             .max()
                             .unwrap_or(0);
 
-                        Some(Self::varuint_size(u64::from(most)))
+                        Some(Self::measure_varuint(u64::from(most)))
                     }
                 };
 
@@ -86,7 +126,7 @@ impl Definition {
         }
     }
 
-    fn fields_size<'d>(
+    fn compute_fields_size<'d>(
         &'d self,
         fields: &'d [Field],
         path_names: &mut HashSet<&'d str>,
@@ -94,13 +134,13 @@ impl Definition {
         let mut size = Self::flag_bytes(fields);
 
         for field in fields {
-            size += self.field_size(field, path_names)?;
+            size += self.compute_field_size(field, path_names)?;
         }
 
         Some(size)
     }
 
-    fn bounded_size_in<'d>(
+    fn compute_bounded_size_in<'d>(
         &'d self,
         fields: &'d [Field],
         path_names: &mut HashSet<&'d str>,
@@ -108,18 +148,18 @@ impl Definition {
         let flags = Self::flag_bytes(fields);
 
         fields.iter().fold(flags, |size, field| {
-            size + self.field_size(field, path_names).unwrap_or(0)
+            size + self.compute_field_size(field, path_names).unwrap_or(0)
         })
     }
 
-    fn field_size<'d>(
+    fn compute_field_size<'d>(
         &'d self,
         field: &'d Field,
         path_names: &mut HashSet<&'d str>,
     ) -> Option<u64> {
         match field.ty.non_null() {
             TypeRef::Bool => Some(0),
-            ty => self.max_size_in(ty, path_names),
+            ty => self.compute_max_size_in(ty, path_names),
         }
     }
 
@@ -137,29 +177,26 @@ impl Definition {
     }
 
     fn with_length(length: u32) -> u64 {
-        Self::varuint_size(u64::from(length)) + u64::from(length)
+        Self::measure_varuint(u64::from(length)) + u64::from(length)
     }
 
-    fn varuint_size(value: u64) -> u64 {
+    /// Maximum encoded bytes of a number of `kind`.
+    fn measure_number(kind: NumberKind) -> u64 {
+        match kind {
+            NumberKind::U8 | NumberKind::I8 => 1,
+            NumberKind::U16 | NumberKind::I16 => 3,
+            NumberKind::U32 | NumberKind::I32 => 5,
+            NumberKind::U64 | NumberKind::I64 => 10,
+            NumberKind::F32 | NumberKind::Fixed32 => 4,
+            NumberKind::F64 | NumberKind::Fixed64 => 8,
+        }
+    }
+
+    fn measure_varuint(value: u64) -> u64 {
         u64::from(
             (u64::BITS - value.leading_zeros())
                 .div_ceil(VARUINT_BITS)
                 .max(1),
         )
-    }
-}
-
-impl NumberKind {
-    /// Returns maximum encoded bytes for this numeric type.
-    #[must_use]
-    pub fn max_size(self) -> u64 {
-        match self {
-            Self::U8 | Self::I8 => 1,
-            Self::U16 | Self::I16 => 3,
-            Self::U32 | Self::I32 => 5,
-            Self::U64 | Self::I64 => 10,
-            Self::F32 | Self::Fixed32 => 4,
-            Self::F64 | Self::Fixed64 => 8,
-        }
     }
 }

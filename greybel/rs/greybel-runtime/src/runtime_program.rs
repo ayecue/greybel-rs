@@ -35,7 +35,10 @@ pub struct RuntimeServices {
 impl RuntimeServices {
     /// Serves other protocols on the program's transport with `attach`.
     #[must_use]
-    pub fn with_attachment(mut self, attach: impl FnOnce(&Transport<StreamDriver>) + 'static) -> Self {
+    pub fn with_attachment(
+        mut self,
+        attach: impl FnOnce(&Transport<StreamDriver>) + 'static,
+    ) -> Self {
         self.attach = Some(Box::new(attach));
 
         self
@@ -63,7 +66,7 @@ impl RuntimeProgram {
     }
 
     async fn serve(self, services: RuntimeServices) -> ExitCode {
-        let transport = StreamDriver::stdio();
+        let transport = StreamDriver::from_stdio();
         let reporter = TaskReporter::from_env(&transport);
 
         if let Some(attach) = services.attach {

@@ -100,11 +100,11 @@ jobs:
           nightly: 'true'
           node: 'true'
           dotnet: 'true'
-      - name: rustfmt, clippy, ESLint and Prettier, CSharpier
+      - name: rustfmt, clippy, ESLint and Prettier, generated TypeScript files, CSharpier
         run: >-
           cargo reman lint --no-fail-fast
           ${{ github.event_name != 'workflow_dispatch' && format('--since {0}', needs.changes.outputs.base) || '' }}
-          --task rustfmt --task clippy --task format --task csharpier
+          --task rustfmt --task clippy --task format --task generated --task csharpier
 
   rust:
     needs: changes

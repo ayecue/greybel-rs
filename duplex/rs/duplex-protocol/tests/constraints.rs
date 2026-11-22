@@ -23,9 +23,8 @@ fn should_reject_a_failure_that_is_no_enumeration_or_union() {
     });
 
     assert!(
-        messages
-            .iter()
-            .all(|message| message == "1:45: a response fails with a declared enumeration or union"),
+        messages.iter().all(|message| message
+            == "1:45: a response's failure type must be a declared enumeration or union"),
         "{messages:?}"
     );
 }
@@ -84,7 +83,7 @@ fn should_reject_flattening_what_is_no_struct() {
 
     assert_eq!(
         message,
-        "2:12: the field `e` flattens a struct, which is neither optional nor nullable"
+        "2:12: the flattened field `e` must be a struct type, and can't be optional or nullable"
     );
 }
 
@@ -96,7 +95,7 @@ fn should_reject_a_type_containing_itself() {
 
     assert_eq!(
         message,
-        "1:1: `Tree` contains itself; put it in a list or a record"
+        "1:1: the type `Tree` contains itself; wrap the reference in a `list` or `record`"
     );
 }
 
@@ -118,8 +117,8 @@ fn should_reject_names_in_the_wrong_case() {
     assert_eq!(
         messages,
         [
-            "1:12: `newLine` is a field name in snake_case",
-            "1:11: `lower` is a name in PascalCase",
+            "1:12: the field name `newLine` must be snake_case",
+            "1:11: the name `lower` must be PascalCase",
         ]
     );
 }
@@ -130,7 +129,7 @@ fn should_reject_a_union_without_variants() {
 
     let message = error_message(Definition::parse(source));
 
-    assert_eq!(message, "1:1: the union `U` has variants");
+    assert_eq!(message, "1:1: the union `U` requires at least one variant");
 }
 
 #[test]
@@ -141,7 +140,7 @@ fn should_reject_values_given_to_some_members_only() {
 
     assert_eq!(
         message,
-        "1:17: the enumeration `E` gives every member a value or none"
+        "1:17: the enumeration `E` assigns values to only some members; assign every member a value, or none"
     );
 }
 
@@ -151,7 +150,10 @@ fn should_reject_a_value_given_twice() {
 
     let message = error_message(Definition::parse(source));
 
-    assert_eq!(message, "1:17: the value 1 is given to another member");
+    assert_eq!(
+        message,
+        "1:17: the value 1 is already used by the member `A`"
+    );
 }
 
 #[test]
@@ -173,6 +175,7 @@ fn should_reject_a_default_of_another_type() {
         "struct S { a: char = \"ab\" }",
         "struct S { a: E = C }\nenum E { A }",
         "struct S { a: list<u8> = 1 }",
+        "struct S { a: list<bytes> = [] }",
         "struct S { a?: u8 = 1 }",
         "const A: u16 = 1;\nstruct S { a: u8 = A }",
     ];
@@ -182,15 +185,16 @@ fn should_reject_a_default_of_another_type() {
     assert_eq!(
         messages,
         [
-            "1:12: the default of `a` is out of the range of u8",
-            "1:12: the default of `a` is out of the range of u8",
-            "1:12: the default of `a` isn't an integer",
-            "1:12: the default of `a` isn't a value of string",
-            "1:12: the default of `a` isn't one character",
-            "1:12: the default of `a` names no member of `E`",
-            "1:12: the field `a` is of list<u8>, whose default can only be null",
-            "1:12: the field `a` has a default, so it is neither optional nor flattened: it reads as its default",
-            "2:12: the default of `a` names the constant `A`, of another type than u8",
+            "1:12: invalid default for `a`: the number is outside the range of u8",
+            "1:12: invalid default for `a`: the number is outside the range of u8",
+            "1:12: invalid default for `a`: expected an integer",
+            "1:12: invalid default for `a`: expected a value of type string",
+            "1:12: invalid default for `a`: expected a single character",
+            "1:12: invalid default for `a`: `E` has no member `C`",
+            "1:12: invalid default for `a`: expected a value of type list<u8>",
+            "1:12: the field `a` has type list<bytes>, so its only allowed default is `null`; defaults are booleans, characters, strings, numbers, enumeration members, lists and records of them, and `{}` for a struct's defaults",
+            "1:12: the field `a` has a default, so it can't be optional or flattened",
+            "2:12: invalid default for `a`: the constant `A` is not of type u8",
         ]
     );
 }
@@ -209,10 +213,10 @@ fn should_reject_constants_that_break_their_rules() {
     assert_eq!(
         messages,
         [
-            "1:1: `limit` is a constant's name in CAPITALIZED_SNAKE_CASE",
+            "1:1: the constant name `limit` must be CAPITALIZED_SNAKE_CASE",
             "2:1: the constant `A` is declared twice",
-            "1:1: the constant `A` is of list<u8>; a constant is a boolean, character, text, number or member of an enumeration",
-            "2:1: the constant `B` is a value, not another constant",
+            "1:1: the constant `A` has type list<u8>, but constants must be booleans, characters, strings, numbers or enumeration members",
+            "2:1: the constant `B` must be a value, not a reference to another constant",
         ]
     );
 }

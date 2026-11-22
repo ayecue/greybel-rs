@@ -38,7 +38,7 @@ export function identified(
   return new Security({
     role,
     identity,
-    verify: Security.pinnedKeyVerifier([Security.publicKey(trusted)]),
+    verify: Security.pinnedKeyVerifier([Security.derivePublicKey(trusted)]),
     signBatches,
     entropy
   });

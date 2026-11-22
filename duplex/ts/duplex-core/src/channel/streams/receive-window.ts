@@ -18,7 +18,7 @@ export class ReceiveWindow {
     this.#largestItemSize = bytes;
   }
 
-  initialGrant(): number {
+  getInitialGrant(): number {
     return this.#grant();
   }
 

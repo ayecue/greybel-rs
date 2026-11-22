@@ -9,5 +9,5 @@ mod read_gate;
 
 pub use acceptor::Acceptor;
 pub use hub_manager::HubManager;
-pub use random::random_bytes;
+pub use random::generate_random_bytes;
 pub use read_gate::ReadGate;

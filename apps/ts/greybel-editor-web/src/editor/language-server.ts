@@ -4,7 +4,7 @@ import { ClientChannel } from 'greybel-lsp-web';
 import serverScript from 'greybel-lsp-web/worker.js?url';
 import serverWasm from 'greybel-lsp-web/greybel-lsp-web.wasm?url';
 
-import type { Project } from '../project.js';
+import type { ProjectFiles } from '../project-files.js';
 import type { FileChange } from '../project/event.js';
 import type { WasmLoader } from '../wasm.js';
 import { ServerTransport } from './server-transport.js';
@@ -21,9 +21,9 @@ export class LanguageServer {
 
   #isClosed = false;
 
-  constructor(project: Project, wasm: WasmLoader, highlighter: TooltipHighlighter) {
+  constructor(files: ProjectFiles, wasm: WasmLoader, highlighter: TooltipHighlighter) {
     this.client = new LSPClient({
-      rootUri: project.paths.rootUri,
+      rootUri: files.paths.rootUri,
       initializationOptions: { dialect: 'greyscript' },
       extensions: languageServerExtensions(),
       highlightLanguage: (name) => highlighter.findLanguage(name)
@@ -34,13 +34,13 @@ export class LanguageServer {
     wasm.track('language server', this.client.initializing);
     void this.#host.then((host) => {
       if (this.#isClosed) return;
-      this.client.connect(new ServerTransport(host.channels.server, project));
+      this.client.connect(new ServerTransport(host.channels.server, files));
     });
-    this.#unsubscribe = project.subscribe((event) => {
+    this.#unsubscribe = files.subscribe((event) => {
       if (event.kind !== 'files') return;
       this.client.notification('workspace/didChangeWatchedFiles', {
         changes: event.changes.map(({ path, kind }) => ({
-          uri: project.paths.toUri(path),
+          uri: files.paths.toUri(path),
           type: FILE_CHANGE_TYPES[kind]
         }))
       });

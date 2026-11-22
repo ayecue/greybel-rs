@@ -23,6 +23,18 @@ duplex-test-support = { path = "duplex-test-support" }
 duplex-tokio = { path = "duplex-tokio" }
 duplex-ts = { path = "duplex-ts" }
 scheduler = { path = "../../common/rs/scheduler" }
+typecast-binary = { path = "../../typecast/rs/typecast-binary" }
+typecast-binary-layout = { path = "../../typecast/rs/typecast-binary-layout" }
+typecast-core = { path = "../../typecast/rs/typecast-core" }
+typecast-cs = { path = "../../typecast/rs/typecast-cs" }
+typecast-rs = { path = "../../typecast/rs/typecast-rs" }
+typecast-stream = { path = "../../typecast/rs/typecast-stream" }
+typecast-ts = { path = "../../typecast/rs/typecast-ts" }
+typedef-core = { path = "../../typedef/rs/typedef-core" }
+typedef-cs = { path = "../../typedef/rs/typedef-cs" }
+typedef-rs = { path = "../../typedef/rs/typedef-rs" }
+typedef-ts = { path = "../../typedef/rs/typedef-ts" }
+typedef-schema = { path = "../../typedef/rs/typedef-schema" }
 
 base64 = "0.22"
 bytes = "1"

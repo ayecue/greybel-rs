@@ -1,10 +1,10 @@
 import { useEffect, useReducer, useRef, useState } from 'preact/hooks';
 
 import type { ProjectEditor } from '../editor/view.js';
-import type { Project } from '../project.js';
+import type { ProjectFiles } from '../project-files.js';
 import { MANIFEST_PATH } from '../project/content.js';
 import { DEFAULT_SEED } from '../project/manifest.js';
-import type { ProjectSettings } from '../project/settings.js';
+import type { ProjectReader } from '../project/reader.js';
 import { ProgramTerminal } from '../runtime/program-terminal.js';
 import { WorldService } from '../runtime/world.js';
 import { DebugPanel } from './debug/panel.js';
@@ -16,8 +16,8 @@ const WAIT_TITLE = 'Loading the runtime...';
 
 export interface ExecutePanelConfiguration {
   readonly editor: ProjectEditor;
-  readonly project: Project;
-  readonly settings: ProjectSettings;
+  readonly files: ProjectFiles;
+  readonly projects: ProjectReader;
   readonly breakpointChanges: { current: ((path: string, lines: number[]) => void) | undefined };
   readonly onFailure: (message: string) => void;
 }
@@ -28,7 +28,7 @@ interface TerminalTable {
   count: number;
 }
 
-export function ExecutePanel({ editor, project, settings, breakpointChanges, onFailure }: ExecutePanelConfiguration) {
+export function ExecutePanel({ editor, files, projects, breakpointChanges, onFailure }: ExecutePanelConfiguration) {
   const containerRef = useRef<HTMLDivElement>(null);
   const terminalsRef = useRef<TerminalTable | undefined>(undefined);
   const [current, setCurrent] = useState<ProgramTerminal>();
@@ -75,7 +75,7 @@ export function ExecutePanel({ editor, project, settings, breakpointChanges, onF
         },
         wasm,
         daemon,
-        project.paths
+        files.paths
       );
     } catch (error) {
       onFailure(`The terminal can't be drawn: ${error instanceof Error ? error.message : String(error)}`);
@@ -107,9 +107,9 @@ export function ExecutePanel({ editor, project, settings, breakpointChanges, onF
   useEffect(() => {
     terminalsRef.current = { world: new WorldService(DEFAULT_SEED, daemon), list: [], count: 0 };
     addTerminal();
-    void settings.ready.then(async () => {
+    void projects.ready.then(async () => {
       const terminals = terminalsRef.current;
-      const seed = settings.current?.manifest.run.seed ?? DEFAULT_SEED;
+      const seed = projects.current?.manifest.run.seed ?? DEFAULT_SEED;
 
       try {
         if (terminals === undefined || terminals.world.seed === seed) return;
@@ -125,27 +125,27 @@ export function ExecutePanel({ editor, project, settings, breakpointChanges, onF
     });
     breakpointChanges.current = (path, lines) => {
       for (const terminal of terminalsRef.current?.list ?? []) {
-        void terminal.session.setBreakpoints(project.paths.toUri(path), lines).catch(() => undefined);
+        void terminal.session.setBreakpoints(files.paths.toUri(path), lines).catch(() => undefined);
       }
     };
 
-    const unsubscribeSettings = settings.subscribe(() => refresh(undefined));
-    const unsubscribeProject = project.subscribe((event) => {
+    const unsubscribeProjects = projects.subscribe(() => refresh(undefined));
+    const unsubscribeFiles = files.subscribe((event) => {
       const list = terminalsRef.current?.list ?? [];
 
       if (event.kind === 'rename') {
         for (const terminal of list) if (terminal.script === event.from) terminal.script = event.to;
       } else if (event.kind === 'files') {
         for (const terminal of list)
-          if (terminal.script !== undefined && !project.has(terminal.script)) {
+          if (terminal.script !== undefined && !files.has(terminal.script)) {
             terminal.script = undefined;
           }
       }
     });
 
     return () => {
-      unsubscribeSettings();
-      unsubscribeProject();
+      unsubscribeProjects();
+      unsubscribeFiles();
       breakpointChanges.current = undefined;
       for (const terminal of terminalsRef.current?.list ?? []) terminal.close();
       terminalsRef.current?.world.close().catch(() => undefined);
@@ -163,18 +163,18 @@ export function ExecutePanel({ editor, project, settings, breakpointChanges, onF
 
     terminal.setState('running', debug ? 'debug' : 'run');
     try {
-      const script = terminal.script ?? project.entry;
-      const runSettings = await settings.read(script, terminal.profile);
+      const script = terminal.script ?? files.entry;
+      const runProject = await projects.read(script, terminal.profile);
 
-      terminal.terminal.setLineLimits(runSettings.lineLimits);
+      terminal.terminal.setLineLimits(runProject.lineLimits);
 
       for (const [uri, lines] of editor.getBreakpoints()) await session.setBreakpoints(uri, lines);
 
       const summary = session.describeExit(
         await session.run({
-          documents: project.documents,
+          documents: files.documents,
           entry: script,
-          settings: runSettings,
+          project: runProject,
           seed: world.seed,
           debug
         })
@@ -209,7 +209,7 @@ export function ExecutePanel({ editor, project, settings, breakpointChanges, onF
     let seed: string;
 
     try {
-      seed = (await settings.read(MANIFEST_PATH)).manifest.run.seed;
+      seed = (await projects.read(MANIFEST_PATH)).manifest.run.seed;
     } catch (error) {
       onFailure(error instanceof Error ? error.message : String(error));
 
@@ -248,7 +248,7 @@ export function ExecutePanel({ editor, project, settings, breakpointChanges, onF
   const state = current?.state ?? 'idle';
   const isDebugging = current !== undefined && current.debug.isActive && state !== 'idle';
   const list = terminalsRef.current?.list ?? [];
-  const profiles = Object.keys(settings.current?.manifest.profiles ?? {});
+  const profiles = Object.keys(projects.current?.manifest.profiles ?? {});
   const isMissingProfile = current?.profile !== undefined && !profiles.includes(current.profile);
 
   return (
@@ -314,8 +314,8 @@ export function ExecutePanel({ editor, project, settings, breakpointChanges, onF
               refresh(undefined);
             }}
           >
-            <option value="">Entry file ({project.entry})</option>
-            {project.scripts.map((path) => (
+            <option value="">Entry file ({files.entry})</option>
+            {files.scripts.map((path) => (
               <option key={path} value={path}>
                 {path}
               </option>
@@ -368,7 +368,7 @@ export function ExecutePanel({ editor, project, settings, breakpointChanges, onF
             onClick={() => selectTerminal(terminal)}
           >
             <span class="terminal-name">{terminal.name}</span>
-            <span class="terminal-script">{terminal.script ?? project.entry}</span>
+            <span class="terminal-script">{terminal.script ?? files.entry}</span>
             {terminal.state !== 'idle' && <span class="terminal-state">{terminal.state}</span>}
             {list.length > 1 && (
               <button

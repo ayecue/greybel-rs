@@ -2,15 +2,14 @@ mod exchange;
 
 use std::fmt::Debug;
 
-pub use exchange::{Exchange, NoResponse, StreamExchange, StreamResponse, ValueResponse};
-
-use crate::binary::{
-    BinaryDecode, BinaryEncode, BinaryReader, BinaryWriter, BorrowDecode, Validatable, Validation,
+pub use exchange::{
+    Exchange, ExchangeCodec, NoResponse, StreamExchange, StreamResponse, ValueResponse,
 };
+use typedef_core::{Validatable, Validation};
+
 use crate::channel::TransportFlavour;
 use crate::definition::{Role, Version};
 use crate::driver::Capabilities;
-use crate::error::Error;
 
 #[doc(hidden)]
 pub trait Protocol: Sized + 'static {
@@ -31,9 +30,9 @@ pub trait Protocol: Sized + 'static {
     const SIGNED: bool;
     #[doc(hidden)]
     const REQUIRES: Capabilities;
-    type Open: BinaryEncode + BinaryDecode + 'static;
-    type Ack: BinaryEncode + BinaryDecode + Clone + 'static;
-    type Refusal: BinaryEncode + BinaryDecode + Clone + Debug + 'static;
+    type Open: 'static;
+    type Ack: Clone + 'static;
+    type Refusal: Clone + Debug + 'static;
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
@@ -68,7 +67,7 @@ pub trait Peer: 'static {
     type Protocol: Protocol;
     type Remote: Peer<Protocol = Self::Protocol, Remote = Self>;
     const ROLE: Role;
-    type OpenPayload: BinaryEncode + 'static;
+    type OpenPayload: 'static;
     /// Outgoing message frame requirements indexed by message type ID.
     #[doc(hidden)]
     const SEND_REQUIREMENTS: &'static [&'static MessageRequirementTable] = &[];
@@ -78,7 +77,7 @@ pub trait Peer: 'static {
 }
 
 #[doc(hidden)]
-pub trait Message: BinaryEncode + Validatable {
+pub trait Message: Validatable {
     #[doc(hidden)]
     const ID: u32;
     #[doc(hidden)]
@@ -89,15 +88,12 @@ pub trait Message: BinaryEncode + Validatable {
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable::NONE;
     type Sender: Peer;
     type Exchange: Exchange;
-
-    #[doc(hidden)]
-    fn transcode(reader: &mut BinaryReader<'_>, writer: &mut BinaryWriter) -> Result<(), Error>;
 }
 
 /// Response-less message whose handlers receive input-borrowed values.
 pub trait NotificationMessage: Message<Exchange = NoResponse> {
     /// Handler input type borrowed from the message; `into_owned` converts it to the owned type.
-    type Ref<'a>: BorrowDecode<'a>;
+    type Ref<'a>;
 }
 
 /// Message frame and stream requirements applied in addition to field validation.
@@ -152,7 +148,7 @@ impl MessageRequirementTable {
         }
     }
 
-    pub(crate) fn items_of(&self, segment: MessageSegment) -> &Validation {
+    pub(crate) fn find_items(&self, segment: MessageSegment) -> &Validation {
         match segment {
             MessageSegment::MessageItem => &self.message_items,
             MessageSegment::ResponseItem => &self.response_items,

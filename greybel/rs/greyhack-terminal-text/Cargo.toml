@@ -23,6 +23,9 @@ text-mesh-core.workspace = true
 text-mesh-layout.workspace = true
 text-mesh-raster = { workspace = true, optional = true }
 text-mesh-webgl.workspace = true
+typecast-binary.workspace = true
+typecast-core.workspace = true
+typedef-core.workspace = true
 
 [dev-dependencies]
 png.workspace = true

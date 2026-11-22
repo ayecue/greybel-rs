@@ -15,6 +15,9 @@ doctest = false
 greybel-io.workspace = true
 duplex-core.workspace = true
 duplex-driver-web = { workspace = true, optional = true }
+typecast-binary.workspace = true
+typecast-core.workspace = true
+typedef-core.workspace = true
 
 [features]
 default = ["program"]

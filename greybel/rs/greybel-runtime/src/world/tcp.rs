@@ -12,7 +12,7 @@ use tokio::net::TcpStream;
 ///
 /// Returns an I/O error when TCP connection or stream setup fails.
 pub async fn connect_over_tcp(address: &str) -> std::io::Result<ServerConnection> {
-    let transport = StreamDriver::tcp(TcpStream::connect(address).await?)?;
+    let transport = StreamDriver::from_tcp(TcpStream::connect(address).await?)?;
 
     Ok(ServerConnection::new(
         Channel::<Program, StreamDriver>::new(&transport, ChannelOptions::default()),

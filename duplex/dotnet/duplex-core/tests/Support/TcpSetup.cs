@@ -11,7 +11,9 @@ internal static class TcpSetup
 
     internal static byte[] ReadBatch(NetworkStream stream)
     {
-        var splitter = new BatchStream();
+        var splitter = new Typecast.Stream.Read.RecordStream(
+            Typecast.Binary.Envelope.LengthEnvelope.Instance
+        );
         var receivedBatches = new List<byte[]>();
         var buffer = new byte[1];
         while (receivedBatches.Count == 0)
@@ -28,8 +30,8 @@ internal static class TcpSetup
 
     internal static void WriteBatch(NetworkStream stream, byte[] batch)
     {
-        var prefix = BatchStream.EncodeLengthPrefix(batch.Length);
-        stream.Write(prefix);
+        var header = Typecast.Binary.Envelope.LengthEnvelope.Instance.CreateHeader(batch.Length);
+        stream.Write(header);
         stream.Write(batch);
     }
 

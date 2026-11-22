@@ -3,8 +3,8 @@ import { join } from 'node:path';
 
 import { inject, onTestFinished } from 'vitest';
 
-import { BinaryReader } from 'duplex-core';
 import { MessageTargetDriver } from 'duplex-driver-worker';
+import { BinaryReader } from 'typecast-binary';
 
 import {
   Echo,
@@ -35,7 +35,7 @@ export function read<T>(layout: { read(reader: BinaryReader): T }, hex: string):
   const reader = new BinaryReader(Uint8Array.from(hex.match(/../g) ?? [], (byte) => Number.parseInt(byte, 16)));
   const value = layout.read(reader);
 
-  reader.finish();
+  reader.verifyEnd();
 
   return value;
 }
@@ -44,7 +44,7 @@ export const messages = {
   output: read(programProtocol.OutputBatch, fixtures.output),
   readLine: read(programProtocol.ReadLine, fixtures.readLine),
   readKey: read(programProtocol.ReadKey, fixtures.readKey),
-  line: read({ read: (reader) => reader.string() }, fixtures.line)
+  line: read({ read: (reader) => reader.readString() }, fixtures.line)
 };
 
 export const keys = Object.fromEntries(Object.entries(fixtures.keys).map(([name, key]) => [name, read(Key, key)]));

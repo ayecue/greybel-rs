@@ -38,7 +38,7 @@ export class EndpointTable {
   }
 
   routeBatch(bytes: Uint8Array): void {
-    const batch = BatchReader.of(bytes);
+    const batch = BatchReader.read(bytes);
 
     if (batch === undefined) return;
 

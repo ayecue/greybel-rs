@@ -4,17 +4,17 @@ use std::time::Duration;
 
 use futures_channel::oneshot;
 use scheduler::{Clock, Scheduler};
+use typecast_stream::ChunkAssembler;
 
 use super::close::CloseFuture;
 use super::connection::{Connection, ConnectionState, Health, VersionTable};
 use super::exchange::ChannelIo;
-use super::fragments::Reassembly;
 use super::hooks::HookManager;
 use super::message::MessageTable;
 use super::router::{ConnectDispatch, HandlerTable};
 use super::{Bundle, ChannelOptions, ChannelSettings};
 use crate::TimerOf;
-use crate::binary::ValidatedEncode;
+use crate::codec::{HandshakeCodec, Payload};
 use crate::connection_id::ConnectionId;
 use crate::definition::{ErrorCode, Role, Version};
 use crate::driver::Driver;
@@ -34,9 +34,10 @@ pub(crate) struct ChannelState<P: Peer, D: Driver> {
     pub(super) connection: RefCell<Connection<P::Protocol>>,
     pub(super) messages: RefCell<MessageTable>,
     pub(super) handlers: HandlerTable<P, D>,
+    pub(super) handshake: HandshakeCodec<P::Protocol>,
     pub(super) hooks: HookManager<P::Protocol>,
     pub(super) close_emitters: RefCell<Vec<oneshot::Sender<ErrorCode>>>,
-    pub(super) fragments: RefCell<Option<Reassembly>>,
+    pub(super) fragments: RefCell<ChunkAssembler>,
     pub(super) deadline: RefCell<Option<(Duration, TimerOf<D>)>>,
     active: Cell<Option<Active>>,
 }
@@ -69,6 +70,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         transport: &Rc<TransportState<D>>,
         options: ChannelOptions,
         open_payload: Vec<u8>,
+        handshake: HandshakeCodec<P::Protocol>,
     ) -> Rc<Self> {
         let settings = ChannelSettings::of(
             &options,
@@ -84,9 +86,17 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
                         let [.., a, b, c, d] = transport.driver().random();
                         let id = u32::from_le_bytes([a, b, c, d]);
 
-                        Connection::client(id, Self::VERSIONS, open_payload, health_check)
+                        Connection::create_client(
+                            id,
+                            Self::VERSIONS,
+                            open_payload,
+                            health_check,
+                            handshake,
+                        )
                     }
-                    Role::Provider => Connection::provider(Self::VERSIONS, health_check),
+                    Role::Provider => {
+                        Connection::create_provider(Self::VERSIONS, health_check, handshake)
+                    }
                 };
 
                 Rc::new_cyclic(|this| Self {
@@ -103,6 +113,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
                     fragments: RefCell::default(),
                     deadline: RefCell::new(None),
                     active: Cell::new(None),
+                    handshake,
                 })
             });
         let this = Rc::downgrade(&channel);
@@ -226,7 +237,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
 
     pub(crate) fn close_event(&self) -> CloseFuture {
         if let Some(reason) = self.close_reason() {
-            return CloseFuture::ready(reason);
+            return CloseFuture::create_ready(reason);
         }
 
         let (sender, receiver) = oneshot::channel();
@@ -270,7 +281,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
     }
 
     /// Returns requirements for inbound message type ID `type_id`.
-    pub(crate) fn inbound_requirements(type_id: u32) -> &'static MessageRequirementTable {
+    pub(crate) fn find_inbound_requirements(type_id: u32) -> &'static MessageRequirementTable {
         <P::Remote as Peer>::SEND_REQUIREMENTS
             .get(type_id as usize)
             .copied()
@@ -278,7 +289,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
     }
 
     /// Returns requirements for outbound message type ID `type_id`.
-    pub(crate) fn outbound_requirements(type_id: u32) -> &'static MessageRequirementTable {
+    pub(crate) fn find_outbound_requirements(type_id: u32) -> &'static MessageRequirementTable {
         P::SEND_REQUIREMENTS
             .get(type_id as usize)
             .copied()
@@ -297,7 +308,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         &self,
         requirements: &MessageRequirementTable,
         segment: MessageSegment,
-        value: &dyn ValidatedEncode,
+        value: &dyn Payload,
         item_count: u32,
     ) -> Result<(), Error> {
         if !self.settings.validating {
@@ -308,16 +319,17 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
 
         match segment {
             MessageSegment::MessageItem | MessageSegment::ResponseItem => requirements
-                .items_of(segment)
-                .is_less_than(item_count as usize + 1),
+                .find_items(segment)
+                .verify_max_length(item_count as usize + 1),
             MessageSegment::MessageEnd => requirements
-                .items_of(MessageSegment::MessageItem)
-                .is_within(item_count as usize),
+                .find_items(MessageSegment::MessageItem)
+                .verify_length(item_count as usize),
             MessageSegment::ResponseEnd => requirements
-                .items_of(MessageSegment::ResponseItem)
-                .is_within(item_count as usize),
+                .find_items(MessageSegment::ResponseItem)
+                .verify_length(item_count as usize),
             _ => Ok(()),
         }
+        .map_err(Error::from)
     }
 
     /// Appends a frame to the transport outbox in write order.
@@ -371,7 +383,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
             .is_some_and(|active| active.connection == connection)
     }
 
-    pub(crate) fn session_of(&self, connection: ConnectionId) -> Option<Session> {
+    pub(crate) fn find_session(&self, connection: ConnectionId) -> Option<Session> {
         let active = self
             .active
             .get()

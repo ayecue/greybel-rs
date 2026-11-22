@@ -1,4 +1,6 @@
 using System.Text;
+using BinaryReader = Typecast.Binary.Read.BinaryReader;
+using BinaryWriter = Typecast.Binary.Write.BinaryWriter;
 
 namespace Duplex.Tests.Support;
 
@@ -68,7 +70,7 @@ internal static class TestFrames
         return slices[0];
     }
 
-    private static string FormatRemainder(DuplexReader body) =>
+    private static string FormatRemainder(BinaryReader body) =>
         ToHex(body.GetRemainder().TakeAll());
 
     private static string Describe(Frame frame)
@@ -109,13 +111,13 @@ internal static class TestFrames
         {
             return "";
         }
-        var writer = new DuplexWriter();
+        var writer = new BinaryWriter();
         violation.Write(writer);
         return ToHex(writer.ToArray());
     }
 
     public static void WriteRawFrame(
-        DuplexWriter writer,
+        BinaryWriter writer,
         FrameEncoder encoder,
         uint kind,
         byte[] payload
@@ -132,15 +134,15 @@ internal static class TestFrames
         uint channel,
         Role from,
         uint connection,
-        Action<DuplexWriter, FrameEncoder> write
+        Action<BinaryWriter, FrameEncoder> write
     )
     {
-        var frames = new DuplexWriter();
+        var frames = new BinaryWriter();
         var encoder = new FrameEncoder(frames);
         write(frames, encoder);
         var last =
             encoder.LastFrameStart ?? throw new InvalidOperationException("a batch of no frames");
-        var output = new DuplexWriter();
+        var output = new BinaryWriter();
         new BatchWriter(output, BatchWriter.CoreMajor, 1).WriteSlice(
             SliceKey.FromRoute(new SliceRoute(from, channel, connection)),
             frames.Buffer,

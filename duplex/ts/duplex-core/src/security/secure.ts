@@ -1,7 +1,7 @@
 import { ed25519 } from '@noble/curves/ed25519.js';
 import { concatBytes } from '@noble/hashes/utils.js';
 
-import { Varuint } from '../binary/varint.js';
+import { BinaryReader } from 'typecast-binary';
 import { BATCH_CONTEXT, HANDSHAKE_HEADER_LENGTH, KEY_LENGTH, NO_SLICES, PROLOGUE, SIGNATURE_LENGTH } from '../const.js';
 import { EntropyUnavailable } from '../errors.js';
 import { CORE, type SecurityLevel } from '../protocol/index.js';
@@ -47,7 +47,7 @@ export class Security {
       keys.some((key) => key.length === publicKey.length && key.every((byte, index) => byte === publicKey[index]));
   }
 
-  static publicKey(secret: Uint8Array): Uint8Array {
+  static derivePublicKey(secret: Uint8Array): Uint8Array {
     return ed25519.getPublicKey(secret);
   }
 
@@ -69,14 +69,14 @@ export class SecureSession {
 
     this.#options = options;
 
-    const staticKey = new KeyPair(SecureSession.#randomKey(options));
-    const ephemeralKey = new KeyPair(SecureSession.#randomKey(options));
+    const staticKey = new KeyPair(SecureSession.#createRandomKey(options));
+    const ephemeralKey = new KeyPair(SecureSession.#createRandomKey(options));
     const handshake = new Handshake(options, concatBytes(PROLOGUE, Uint8Array.of(CORE.major)), staticKey, ephemeralKey);
 
     this.#state = { kind: SecureSessionStateKind.Handshake, handshake };
   }
 
-  static #randomKey({ entropy }: SecurityOptions): Uint8Array {
+  static #createRandomKey({ entropy }: SecurityOptions): Uint8Array {
     const key = new Uint8Array(KEY_LENGTH);
 
     if (entropy !== undefined) {
@@ -107,7 +107,7 @@ export class SecureSession {
     if (this.#state.kind !== SecureSessionStateKind.Ready) return undefined;
 
     const { outcome } = this.#state;
-    const headerLength = SecureSession.#headerLength(batch);
+    const headerLength = SecureSession.#measureHeader(batch);
 
     if (headerLength === undefined) return undefined;
 
@@ -130,7 +130,7 @@ export class SecureSession {
   }
 
   #unsealOrThrow(sealedBatch: Uint8Array): ReceiveOutcome {
-    const headerLength = SecureSession.#headerLength(sealedBatch);
+    const headerLength = SecureSession.#measureHeader(sealedBatch);
 
     if (headerLength === undefined) return NOTHING;
     if (headerLength === HANDSHAKE_HEADER_LENGTH && sealedBatch[1] === NO_SLICES)
@@ -182,7 +182,7 @@ export class SecureSession {
     return concatBytes(Uint8Array.of(CORE.major, NO_SLICES), message);
   }
 
-  static #headerLength(batch: Uint8Array): number | undefined {
-    return batch.length < 1 ? undefined : Varuint.getEnd(batch, 1);
+  static #measureHeader(batch: Uint8Array): number | undefined {
+    return batch.length < 1 ? undefined : BinaryReader.findVaruintEnd(batch, 1);
   }
 }

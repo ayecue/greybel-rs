@@ -1,8 +1,8 @@
 //! Deploys build outputs and imports through Grey Hack's message-hook plugin.
 
-use greybel_bundler::BuildOutput;
 #[cfg(feature = "game")]
 use greybel_bundler::Deployment;
+use greybel_bundler::{BuildOutput, OutputFile};
 #[cfg(feature = "game")]
 use greyhack_message_hook_client::protocol::PLUGIN_VERSION;
 #[cfg(feature = "game")]
@@ -63,11 +63,7 @@ impl GameDeployment<'_> {
     /// Deploys `output`; returns `Unavailable` without the `game` feature. A file the game can't save fails before
     /// anything is written into the game.
     pub(crate) async fn deploy(&self, output: &BuildOutput) -> Result<(), BuildFailure> {
-        if let Some(message) = output
-            .files
-            .iter()
-            .find_map(|file| GameFileLimit::violation(&file.path, &file.code))
-        {
+        if let Some(message) = output.files.iter().find_map(OutputFile::size_violation) {
             return Err(BuildFailure::invalid(message));
         }
 
@@ -237,44 +233,6 @@ impl GameProbe {
 
             Err(BuildFailure::Unavailable)
         }
-    }
-}
-
-/// Grey Hack's per-file character limit.
-pub(crate) struct GameFileLimit;
-
-impl GameFileLimit {
-    /// Why Grey Hack can't save `code` as the file `path`: it is longer than the game's limit.
-    #[must_use]
-    pub(crate) fn violation(path: &str, code: &str) -> Option<String> {
-        let length = code.encode_utf16().count();
-
-        (length > BuildOutput::GAME_FILE_LIMIT).then(|| {
-            format!(
-                "{path} has {} characters; Grey Hack saves at most {} per file.",
-                CharacterCount(length),
-                CharacterCount(BuildOutput::GAME_FILE_LIMIT)
-            )
-        })
-    }
-}
-
-/// A count written with thousands separators, as in `160,000`.
-struct CharacterCount(usize);
-
-impl std::fmt::Display for CharacterCount {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let digits = self.0.to_string();
-
-        for (index, digit) in digits.chars().enumerate() {
-            if index > 0 && (digits.len() - index).is_multiple_of(3) {
-                f.write_str(",")?;
-            }
-
-            write!(f, "{digit}")?;
-        }
-
-        Ok(())
     }
 }
 

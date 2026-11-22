@@ -260,7 +260,8 @@ fn should_ignore_a_change_to_a_file_outside_the_workspace_files() {
 
 #[test]
 fn should_search_a_created_folder_named_like_a_script() {
-    let folder = std::env::temp_dir().join(format!("greybel-lsp-script-folder-{}", std::process::id()));
+    let folder =
+        std::env::temp_dir().join(format!("greybel-lsp-script-folder-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&folder);
 
     std::fs::create_dir_all(folder.join("lib.src")).expect("creates the folders");

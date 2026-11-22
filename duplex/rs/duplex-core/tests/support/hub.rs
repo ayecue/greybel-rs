@@ -3,7 +3,7 @@ use std::rc::Rc;
 
 use duplex_core::{Bundle, Channel, ChannelOptions};
 use duplex_test_support::conformance::calculator::{Add, Calculator, Log};
-use duplex_test_support::{Memory, recorder};
+use duplex_test_support::{Memory, create_recorder};
 
 pub fn keyed(key: u32) -> ChannelOptions {
     ChannelOptions {
@@ -13,7 +13,7 @@ pub fn keyed(key: u32) -> ChannelOptions {
 }
 
 pub fn counting(calculator: &Channel<Calculator, Memory>) -> Rc<RefCell<Vec<String>>> {
-    let (handled, record) = recorder();
+    let (handled, record) = create_recorder();
 
     calculator.on::<Log>({
         let record = record.clone();

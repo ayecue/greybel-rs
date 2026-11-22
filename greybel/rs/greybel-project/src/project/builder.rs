@@ -1,5 +1,3 @@
-use std::collections::BTreeMap;
-
 use greybel_builder::protocol::{
     AutoCompile, Build, MultilineStringStyle as BuiltStyle, TranspileMode, TranspileSettings,
 };
@@ -10,7 +8,7 @@ use crate::project::Project;
 
 impl Project {
     #[must_use]
-    pub fn transpile_settings(&self, variables: BTreeMap<String, String>) -> TranspileSettings {
+    pub fn transpile_settings(&self) -> TranspileSettings {
         let manifest = &self.manifest;
         let build = &manifest.build;
         let mode = match build.mode {
@@ -30,9 +28,9 @@ impl Project {
             mode,
             obfuscation: build.obfuscation,
             strict_mode: manifest.strict_mode,
-            variables,
+            variables: self.build_variables.clone(),
             excluded_names: build.excluded_namespaces.clone(),
-            disabled_syntax: manifest.syntax.off_names(),
+            disabled_syntax: manifest.syntax_settings().off_names(),
             multiline_strings: Some(match build.multiline_strings {
                 MultilineStringStyle::Replace => BuiltStyle::Replace,
                 MultilineStringStyle::Concatenation => BuiltStyle::Concatenation,
@@ -42,12 +40,7 @@ impl Project {
     }
 
     #[must_use]
-    pub fn build(
-        &self,
-        entries: &[Uri],
-        variables: BTreeMap<String, String>,
-        deploy_port: Option<u16>,
-    ) -> Build<'static> {
+    pub fn build(&self, entries: &[Uri], deploy_port: Option<u16>) -> Build<'static> {
         let build = &self.manifest.build;
         let allow_import = if deploy_port.is_some() {
             build.deploy.allow_import
@@ -63,7 +56,7 @@ impl Project {
                 .into(),
             root: self.root.as_ref().map(|root| root.to_string().into()),
             extensions: self.manifest.extensions.clone().into(),
-            transpile: self.transpile_settings(variables),
+            transpile: self.transpile_settings(),
             ingame_directory: build.ingame_directory.clone().into(),
             output_name: build.output_name.clone().map(Into::into),
             auto_compile: build.auto_compile.then_some(AutoCompile { allow_import }),

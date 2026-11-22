@@ -1,5 +1,6 @@
+use crate::game_text::{GameText, GameTextList};
 use crate::output::BuildOutput;
-use crate::scripts::{AUTO_COMPILE, GreyScriptText};
+use crate::scripts::AUTO_COMPILE;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DeploymentFile {
@@ -27,13 +28,10 @@ impl Deployment {
                 .collect();
 
             AUTO_COMPILE.render(&[
-                (
-                    "ROOT_FILE_PATHS",
-                    &GreyScriptText::list(roots.iter().map(String::as_str)),
-                ),
+                ("ROOT_FILE_PATHS", &GameTextList(&roots).to_string()),
                 (
                     "TEMPORARY",
-                    &GreyScriptText::quote(&output.destination.temporary_folder_name),
+                    &GameText(&output.destination.temporary_folder_name).to_string(),
                 ),
                 (
                     "ALLOW_IMPORT",

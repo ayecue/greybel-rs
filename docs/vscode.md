@@ -66,7 +66,7 @@ Open the Command Palette with `Ctrl+Shift+P` (`Cmd+Shift+P` on macOS). Most comm
 | **Greybel: Preview output** | Open the TextMesh Pro output preview. |
 | **Greybel: API documentation** | Open the searchable GreyScript API reference. |
 | **Greybel: Snippets** | Open a game script snippet in a new document. |
-| **Greybel: Create greybel.json** | Create a workspace folder's `greybel.json`, or that of the folder chosen in the explorer, with the schema, the entry and the default seed, and open it. The active GreyScript file of the folder is the entry; otherwise its main file or its only GreyScript file. Replacing an existing file asks first. |
+| **Greybel: Create greybel.json** | Create a workspace folder's `greybel.json`, or that of the folder chosen in the explorer, with the entry and the default seed, and open it. The active GreyScript file of the folder is the entry; otherwise its main file or its only GreyScript file. Replacing an existing file asks first. |
 | **Greybel: Share** | Save the active file with every file it imports and the project's `greybel.json` through the editor service, and copy the web editor link. |
 | **Greybel: Select profile** | Select the active project's build/run profile. |
 | **Greybel: Reset the mock world** | Discard the mock world, including its saved state, and generate it again. |

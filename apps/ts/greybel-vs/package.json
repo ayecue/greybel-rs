@@ -462,12 +462,6 @@
         "title": "Greybel: Select profile"
       }
     ],
-    "jsonValidation": [
-      {
-        "fileMatch": "greybel.json",
-        "url": "./schemas/greybel.schema.json"
-      }
-    ],
     "configuration": [
       {
         "title": "General",
@@ -628,14 +622,14 @@
               ]
             },
             "additionalProperties": {
-              "type": "string",
               "enum": [
                 "off",
                 "error",
                 "warning",
                 "information",
                 "hint"
-              ]
+              ],
+              "type": "string"
             },
             "scope": "resource"
           }
@@ -689,8 +683,8 @@
               "null"
             ],
             "default": null,
-            "minimum": 0,
-            "description": "With greybel.interpreter.lineLimits.textPerLine: also cuts lines whose tags take more than this many characters. Empty for no limit."
+            "description": "With greybel.interpreter.lineLimits.textPerLine: also cuts lines whose tags take more than this many characters. Empty for no limit.",
+            "minimum": 0
           },
           "greybel.daemon.port": {
             "type": "integer",
@@ -722,12 +716,12 @@
               "User",
               "Root"
             ],
-            "enumDescriptions": [
-              "The player's user, with its home folder in /home.",
-              "root, with its home folder /root, as after sudo -s in the game."
-            ],
             "default": "User",
-            "description": "Account a mock program runs as on the player's computer."
+            "description": "Account a mock program runs as on the player's computer.",
+            "markdownEnumDescriptions": [
+              "The player's user, with its home folder in `/home`.",
+              "`root`, with its home folder `/root`."
+            ]
           },
           "greybel.interpreter.seed": {
             "scope": "resource",
@@ -739,7 +733,10 @@
             "type": "object",
             "default": {},
             "description": "#envar values for runs.",
-            "scope": "resource"
+            "scope": "resource",
+            "additionalProperties": {
+              "type": "string"
+            }
           },
           "greybel.interpreter.environmentFile": {
             "type": "string",
@@ -778,7 +775,12 @@
             ],
             "default": "Default",
             "description": "Build output mode.",
-            "scope": "resource"
+            "scope": "resource",
+            "markdownEnumDescriptions": [
+              "Original formatting without comments.",
+              "Minified output.",
+              "Output formatted according to `format`."
+            ]
           },
           "greybel.transpiler.watch": {
             "type": "boolean",
@@ -795,7 +797,10 @@
             "type": "object",
             "default": {},
             "description": "#envar values for builds.",
-            "scope": "resource"
+            "scope": "resource",
+            "additionalProperties": {
+              "type": "string"
+            }
           },
           "greybel.transpiler.environmentFile": {
             "type": "string",
@@ -828,14 +833,14 @@
               "Concatenation",
               "Join"
             ],
-            "enumDescriptions": [
-              "\"a¶b\".replace(\"¶\",char(10)) with a marker character the string doesn't contain. About the size of the source, and one pass at run time.",
-              "\"a\"+__NL+\"b\" with __NL=char(10). Each + copies the string built so far, so strings with many lines are slow to build.",
-              "__MSTR([\"a\",\"b\"]), a function that joins the lines with char(10) in one pass."
-            ],
             "default": "Replace",
             "description": "How builds write strings with line breaks, which Grey Hack does not accept.",
-            "scope": "resource"
+            "scope": "resource",
+            "markdownEnumDescriptions": [
+              "`\"a¶b\".replace(\"¶\",char(10))`, with a marker character the string doesn't contain: about the source's size, and one pass at run time. A string containing every marker is written as `Concatenation`.",
+              "`\"a\"+__NL+\"b\"` with `__NL=char(10)`; slow for many lines, as each `+` copies the string built so far.",
+              "`__MSTR([\"a\",\"b\"])`, a function that joins the lines with `char(10)` in one pass."
+            ]
           },
           "greybel.transpiler.obfuscation": {
             "scope": "resource",
@@ -894,7 +899,8 @@
             "scope": "resource",
             "type": "number",
             "default": 2,
-            "description": "Spaces per indentation level when Whitespace is selected."
+            "description": "Spaces per indentation level when Whitespace is selected.",
+            "minimum": 0
           }
         }
       },
@@ -1006,19 +1012,21 @@
     "greybel-builder": "^0.1.0",
     "greybel-builder-web": "^0.1.0",
     "greybel-daemon-client": "^0.1.0",
-    "greybel-runtime-client": "^0.1.0",
     "greybel-daemon-web": "^0.1.0",
     "greybel-documents-host-provider": "^0.1.0",
     "greybel-io-web": "^0.1.0",
     "greybel-lsp-web": "^0.1.0",
+    "greybel-project": "^0.1.0",
     "greybel-runtime": "^0.1.0",
+    "greybel-runtime-client": "^0.1.0",
     "greybel-runtime-web": "^0.1.0",
     "greyhack-terminal-text": "^0.1.0",
     "greyhack-terminal-web": "^0.1.0",
     "greyhack-world-operations": "^0.1.0",
     "greyhack-world-operations-web": "^0.1.0",
     "greyscript-textmate": "^3.0.0",
-    "vscode-languageclient": "^9.0.1"
+    "vscode-languageclient": "^9.0.1",
+    "vscode-uri": "^3.2.0"
   },
   "browserslist": "> 0.25%, not dead"
 }

@@ -1,4 +1,5 @@
 using Duplex.Tests.Sensor;
+using Typedef.Core.Tags;
 using static Duplex.Tests.Support.TagSetup;
 
 namespace Duplex.Tests;
@@ -34,10 +35,7 @@ public class TagTests
         );
         Assert.Equal([("recipient", (object?)null), ("offset", -3L)], fields[1].Item2);
         Assert.Equal([("sorted", (object?)true)], fields[2].Item2);
-        Assert.Equal(
-            "station",
-            FieldType.FindWithTag(Reading.MessageType.Fields, "recipient")?.Name
-        );
+        Assert.Equal("station", FieldType.FindByTag(Reading.MessageType.Fields, "recipient")?.Name);
     }
 
     [Fact]

@@ -1,4 +1,4 @@
-import type { BinaryWriter } from '../binary/writer.js';
+import type { BinaryWriter } from 'typecast-binary';
 import { ChannelError } from '../errors.js';
 import { DECLARED_FAILURE, ID_FLAG, LENGTH_PLACEHOLDER } from '../const.js';
 import {
@@ -13,15 +13,15 @@ import {
   Violation
 } from '../definition.generated.js';
 import type { VersionNumber } from '../protocol/index.js';
-import { MessageSegment, SegmentCodec, type IMessage } from '../protocol/message.js';
+import { MessageSegment } from '../protocol/message.js';
 import type { Control } from './control.js';
 
 export const MessageKey = {
-  of(typeId: number, hasId: boolean): number {
+  create(typeId: number, hasId: boolean): number {
     return typeId * 2 + (hasId ? ID_FLAG : 0);
   },
 
-  typeId(key: number): number {
+  getTypeId(key: number): number {
     return Math.floor(key / 2);
   },
 
@@ -29,10 +29,6 @@ export const MessageKey = {
     return key % 2 === ID_FLAG;
   }
 };
-
-interface Writable {
-  write(writer: BinaryWriter): void;
-}
 
 export class FrameEncoder {
   lastFrameStart: number | undefined;
@@ -56,27 +52,27 @@ export class FrameEncoder {
     this.#limit = limit;
   }
 
-  rawFrame(kind: number, payload: Uint8Array): void {
+  writeRawFrame(kind: number, payload: Uint8Array): void {
     const writer = this.#writer;
     const start = writer.size;
 
-    writer.byte(kind);
-    writer.length(payload.length);
-    writer.raw(payload);
+    writer.writeByte(kind);
+    writer.writeLength(payload.length);
+    writer.writeRaw(payload);
     this.lastFrameStart = start;
   }
 
-  message(typeId: number, id: number | undefined, body: Writable): void {
+  message(typeId: number, id: number | undefined, write: (writer: BinaryWriter) => void): void {
     const writer = this.#writer;
     const start = this.#startFrame(FrameKind.Message);
 
     try {
-      writer.u32(MessageKey.of(typeId, id !== undefined));
-      if (id !== undefined) writer.u32(id);
+      writer.writeU32(MessageKey.create(typeId, id !== undefined));
+      if (id !== undefined) writer.writeU32(id);
 
       const bodyStart = writer.size;
 
-      body.write(writer);
+      write(writer);
       this.#enforceLimit(bodyStart);
     } catch (error) {
       writer.truncate(start);
@@ -86,27 +82,27 @@ export class FrameEncoder {
     this.#finishFrame(start);
   }
 
-  encodedMessage(typeId: number, id: number | undefined, body: Uint8Array): void {
+  writeEncodedMessage(typeId: number, id: number | undefined, body: Uint8Array): void {
     const writer = this.#writer;
     const start = this.#startFrame(FrameKind.Message);
 
-    writer.u32(MessageKey.of(typeId, id !== undefined));
-    if (id !== undefined) writer.u32(id);
-    writer.raw(body);
+    writer.writeU32(MessageKey.create(typeId, id !== undefined));
+    if (id !== undefined) writer.writeU32(id);
+    writer.writeRaw(body);
     this.#finishFrame(start);
   }
 
-  segment(segment: MessageSegment, id: number, type: IMessage, value: unknown): void {
+  segment(segment: MessageSegment, id: number, write: (writer: BinaryWriter) => void): void {
     const writer = this.#writer;
-    const start = this.#startFrame(FrameEncoder.#kindOf(segment));
+    const start = this.#startFrame(FrameEncoder.#mapKind(segment));
 
     try {
-      writer.u32(id);
-      if (segment === MessageSegment.Failure) writer.u32(DECLARED_FAILURE);
+      writer.writeU32(id);
+      if (segment === MessageSegment.Failure) writer.writeU32(DECLARED_FAILURE);
 
       const body = writer.size;
 
-      SegmentCodec.write(type, segment, writer, value);
+      write(writer);
       this.#enforceLimit(body);
     } catch (error) {
       writer.truncate(start);
@@ -116,19 +112,19 @@ export class FrameEncoder {
     this.#finishFrame(start);
   }
 
-  credit(kind: FrameKind.ResponseCredit | FrameKind.MessageCredit, id: number, count: number): void {
+  writeCredit(kind: FrameKind.ResponseCredit | FrameKind.MessageCredit, id: number, count: number): void {
     const start = this.#startFrame(kind);
 
-    this.#writer.u32(id);
-    this.#writer.u32(count);
+    this.#writer.writeU32(id);
+    this.#writer.writeU32(count);
     this.#finishFrame(start);
   }
 
-  rejection(id: number, code: ErrorCode, violation?: Violation): void {
+  writeRejection(id: number, code: ErrorCode, violation?: Violation): void {
     const start = this.#startFrame(FrameKind.Failure);
 
-    this.#writer.u32(id);
-    this.#writer.u32(code);
+    this.#writer.writeU32(id);
+    this.#writer.writeU32(code);
     violation?.write(this.#writer);
     this.#finishFrame(start);
   }
@@ -136,11 +132,11 @@ export class FrameEncoder {
   cancel(id: number): void {
     const start = this.#startFrame(FrameKind.Cancel);
 
-    this.#writer.u32(id);
+    this.#writer.writeU32(id);
     this.#finishFrame(start);
   }
 
-  control(control: Control): void {
+  writeControl(control: Control): void {
     const writer = this.#writer;
     const start = this.#startFrame(control.kind);
 
@@ -156,15 +152,15 @@ export class FrameEncoder {
 
   #enforceLimit(bodyStart: number): void {
     if (this.#writer.size - bodyStart > this.#limit)
-      throw ChannelError.invalid(new Violation({ path: [], requirement: Requirement.Limit }));
+      throw ChannelError.createInvalid(new Violation({ path: [], requirement: Requirement.Limit }));
   }
 
   #startFrame(kind: FrameKind): number {
     const writer = this.#writer;
     const start = writer.size;
 
-    writer.byte(kind);
-    writer.byte(LENGTH_PLACEHOLDER);
+    writer.writeByte(kind);
+    writer.writeByte(LENGTH_PLACEHOLDER);
 
     return start;
   }
@@ -183,7 +179,7 @@ export class FrameEncoder {
           protocol: FrameEncoder.#toVersion(control.protocol),
           fingerprint: control.fingerprint
         }).write(writer);
-        writer.raw(control.payload);
+        writer.writeRaw(control.payload);
         break;
       case FrameKind.Ack:
         new Ack({
@@ -194,7 +190,7 @@ export class FrameEncoder {
           fingerprint: control.fingerprint,
           deprecation: control.deprecation
         }).write(writer);
-        writer.raw(control.payload);
+        writer.writeRaw(control.payload);
         break;
       case FrameKind.Refuse:
         new Refuse({
@@ -204,7 +200,7 @@ export class FrameEncoder {
           protocol: FrameEncoder.#toVersion(control.protocol),
           majors: control.majors
         }).write(writer);
-        writer.raw(control.payload);
+        writer.writeRaw(control.payload);
         break;
       case FrameKind.Close:
         new Close({ reason: control.reason }).write(writer);
@@ -214,7 +210,7 @@ export class FrameEncoder {
     }
   }
 
-  static #kindOf(segment: MessageSegment): FrameKind {
+  static #mapKind(segment: MessageSegment): FrameKind {
     switch (segment) {
       case MessageSegment.Message:
         throw new TypeError('a message is written by `message`');

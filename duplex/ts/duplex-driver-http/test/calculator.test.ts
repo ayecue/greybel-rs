@@ -1,5 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { BatchStream, Bundle, ChannelError } from 'duplex-core';
+import { Bundle, ChannelError } from 'duplex-core';
+import { LengthEnvelope } from 'typecast-binary';
+import { RecordStream } from 'typecast-stream';
 
 import { type Downstream } from '../src/index.js';
 import { Add, Count, Divide, DivisionFailure, Log, Phase, Quotient, Sum } from './calculator.client.generated.js';
@@ -113,7 +115,7 @@ describe('the batches of the Rust calculator over HTTP', () => {
 
     const sums = await Promise.all(
       Array.from({ length: 10 }, (_, index) =>
-        user.send(new Add({ a: BigInt(index), b: 1n }), { bundle: Bundle.key(index + 1) })
+        user.send(new Add({ a: BigInt(index), b: 1n }), { bundle: Bundle.createKeyed(index + 1) })
       )
     );
 
@@ -128,7 +130,7 @@ describe('the transports of the Rust calculator over HTTP', () => {
 
     calculators.push({ calculator });
 
-    const openingBatch = BatchStream.encode(Uint8Array.of(1, 0));
+    const openingBatch = RecordStream.enclose(LengthEnvelope.instance, Uint8Array.of(1, 0));
     const openResponse = await fetch(calculator.url, {
       method: 'POST',
       headers: { 'content-type': 'application/octet-stream' },

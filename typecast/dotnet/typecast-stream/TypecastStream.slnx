@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/TypecastStream.csproj" />
+  <Project Path="tests/TypecastStream.Tests.csproj" />
+</Solution>

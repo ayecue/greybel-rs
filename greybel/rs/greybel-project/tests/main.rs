@@ -1,5 +1,7 @@
+mod base_manifest;
 mod discovery;
 mod manifest;
 mod profiles;
-mod base_manifest;
+mod schema;
 mod support;
+mod ts;

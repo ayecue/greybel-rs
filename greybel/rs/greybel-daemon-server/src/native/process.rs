@@ -69,7 +69,7 @@ impl ProgramProcess {
                 .stdout
                 .take()
                 .zip(child.stdin.take())
-                .map(|(stdout, stdin)| StreamDriver::transport(stdout, stdin)),
+                .map(|(stdout, stdin)| StreamDriver::create_transport(stdout, stdin)),
             Stdio::Text => {
                 if let Some(stdout) = child.stdout.take() {
                     tokio::task::spawn_local(Self::read_lines(stdout, TextStream::Output, lines));

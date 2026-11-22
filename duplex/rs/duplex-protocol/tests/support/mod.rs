@@ -1,13 +1,13 @@
 pub mod folders;
+pub mod imports;
 pub mod plan;
 pub mod tags;
 pub mod versions;
 
 use std::fmt::Display;
 
-use duplex_protocol::{
-    Definition, Field, Plan, Protocol, TypeKind, Version, VersionHistory, VersionsError,
-};
+use duplex_protocol::{Definition, Plan, Protocol};
+use typedef_schema::{Field, TypeKind, Version, VersionHistory, VersionsError};
 
 pub const SHOP: &str = r#"
 use core 1.0;
@@ -78,11 +78,12 @@ pub fn protocol(definition: &Definition) -> &Protocol {
 /// Returns the fields of struct `name`, panicking if the declaration is missing or is not a struct.
 pub fn struct_fields<'d>(definition: &'d Definition, name: &str) -> &'d [Field] {
     let declaration = definition
-        .declaration(name)
+        .schema()
+        .find_declaration(name)
         .unwrap_or_else(|| panic!("the definition declares `{name}`"));
 
     match &declaration.kind {
-        TypeKind::Struct(fields) => fields,
+        TypeKind::Struct { fields, .. } => fields,
         kind => panic!("`{name}` is a struct, not {kind:?}"),
     }
 }
@@ -93,17 +94,19 @@ pub fn protocol_source(body: &str, types: &str) -> String {
 }
 
 /// Builds a `test` version history from `(major, minor, source)` tuples.
-pub fn version_history(sources: &[(u16, u16, &str)]) -> Result<VersionHistory, VersionsError> {
+pub fn version_history(
+    sources: &[(u16, u16, &str)],
+) -> Result<VersionHistory<Definition>, VersionsError> {
     let sources: Vec<(Version, &str)> = sources
         .iter()
         .map(|&(major, minor, source)| (Version::new(major, minor), source))
         .collect();
 
-    VersionHistory::of_sources("test", &sources)
+    VersionHistory::<Definition>::of_sources("test", &sources)
 }
 
-pub fn plan(versions: &VersionHistory) -> Plan<'_> {
-    Plan::of(versions.major(1).expect("the versions have major 1"))
+pub fn plan(versions: &VersionHistory<Definition>) -> Plan<'_> {
+    Plan::of(versions.find_major(1).expect("the versions have major 1"))
 }
 
 /// Returns the error text from `result`, panicking if it is `Ok`.

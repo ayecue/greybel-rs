@@ -1,11 +1,11 @@
-import { BinaryWriter } from '../binary/writer.js';
+import { BinaryWriter } from 'typecast-binary';
 import { Bundle } from '../channel/options.js';
 import { FLUSH_BYTES, MAX_BUFFERED_BYTES, MIN_FRAGMENT_BYTES, NO_LIMIT } from '../const.js';
-import { Varuint } from '../binary/varint.js';
 import { ErrorCode } from '../definition.generated.js';
 import { ChannelError } from '../errors.js';
 import { BatchWriter } from '../frame/batch.js';
 import { FrameEncoder } from '../frame/encoder.js';
+import { FrameReader } from '../frame/reader.js';
 import { Route } from '../frame/route.js';
 import { CORE } from '../protocol/index.js';
 import { OutboundAliasTable } from './aliases.js';
@@ -114,7 +114,7 @@ class Outbox {
     if (this.unsentStart < FLUSH_BYTES || this.unsentStart * 2 < this.frames.size) return;
 
     const shift = this.unsentStart;
-    const bytes = this.frames.asBytes();
+    const bytes = this.frames.getBytes();
 
     bytes.copyWithin(0, shift);
     this.frames.truncate(bytes.length - shift);
@@ -147,7 +147,7 @@ class Planner {
 
   startOutbox(outbox: Outbox): void {
     this.#outbox = outbox;
-    this.#bytes = outbox.frames.asBytes();
+    this.#bytes = outbox.frames.getBytes();
     this.#shareLeft = this.#sharePerOutbox;
     this.#hasFrames = false;
   }
@@ -164,7 +164,7 @@ class Planner {
     let lastFrameStart = -1;
 
     while (end < run.end) {
-      const frameEnd = Varuint.frameEnd(this.#bytes, end);
+      const frameEnd = FrameReader.getEnd(this.#bytes, end);
 
       if (frameEnd === undefined || frameEnd > run.end) return false;
 
@@ -201,7 +201,7 @@ class Planner {
   }
 
   planNextPiece(run: Run, frameStart: number, pieceStart: number): void {
-    const frameEnd = Varuint.frameEnd(this.#bytes, frameStart);
+    const frameEnd = FrameReader.getEnd(this.#bytes, frameStart);
 
     if (frameEnd === undefined || frameEnd > run.end) return;
 
@@ -238,7 +238,7 @@ export class Egress {
   #pendingBytes = 0;
   #currentOutbox: Outbox | undefined;
   #currentRoute: Route | undefined;
-  #currentBundle: number = Bundle.id(Bundle.COMMON);
+  #currentBundle: number = Bundle.getId(Bundle.COMMON);
   #frameStart = 0;
   #maxFrameLength = NO_LIMIT;
 
@@ -253,11 +253,11 @@ export class Egress {
   begin(route: Route, bundle: Bundle, minor: number, maxFrame: number): FrameEncoder {
     if (this.#pendingBytes >= MAX_BUFFERED_BYTES) throw ChannelError.reject(ErrorCode.Overload);
 
-    const outbox = this.#outboxOf(route);
+    const outbox = this.#resolveOutbox(route);
 
     this.#currentOutbox = outbox;
     this.#currentRoute = route;
-    this.#currentBundle = Bundle.id(bundle);
+    this.#currentBundle = Bundle.getId(bundle);
     this.#frameStart = outbox.frames.size;
     this.#maxFrameLength = maxFrame;
 
@@ -341,7 +341,7 @@ export class Egress {
     this.aliases.clear();
   }
 
-  #outboxOf(route: Route): Outbox {
+  #resolveOutbox(route: Route): Outbox {
     const peerKey = Route.getPeerKey(route);
     let outbox = this.#outboxes.get(peerKey);
 
@@ -409,10 +409,11 @@ export class Egress {
 
     for (const slice of slices) {
       const key = this.aliases.assignKey(slice.route);
-      const bytes = slice.outbox.frames.asBytes();
+      const bytes = slice.outbox.frames.getBytes();
 
-      if (slice.fragment === FragmentPiece.None) batch.slice(key, bytes, slice.start, slice.end, slice.lastFrameStart);
-      else batch.fragment(key, bytes, slice.start, slice.end, slice.fragment === FragmentPiece.LastPiece);
+      if (slice.fragment === FragmentPiece.None)
+        batch.writeSlice(key, bytes, slice.start, slice.end, slice.lastFrameStart);
+      else batch.writeFragment(key, bytes, slice.start, slice.end, slice.fragment === FragmentPiece.LastPiece);
     }
 
     for (const slice of slices) {
@@ -439,9 +440,9 @@ export class Egress {
       return false;
     }
 
-    new BatchWriter(this.#batchWriter, CORE.major, 1).slice(
+    new BatchWriter(this.#batchWriter, CORE.major, 1).writeSlice(
       this.aliases.assignKey(run.route),
-      outbox.frames.asBytes(),
+      outbox.frames.getBytes(),
       start,
       run.end,
       run.lastFrameStart

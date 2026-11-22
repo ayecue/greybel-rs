@@ -6,14 +6,15 @@ use std::collections::HashMap;
 use std::fmt::Display;
 use std::path::{Path, PathBuf};
 
-pub use duplex_protocol::{MinorVersionTable, VersionHistory};
+pub use duplex_protocol::Definition;
+use typedef_schema::{MinorVersionTable, VersionHistory};
 
 /// Loads definition versions from `folder` or panics on error.
 #[must_use]
-pub fn versions(folder: impl AsRef<Path>) -> VersionHistory {
+pub fn load_versions(folder: impl AsRef<Path>) -> VersionHistory<Definition> {
     let folder = folder.as_ref();
 
-    VersionHistory::load(folder)
+    VersionHistory::<Definition>::load(folder)
         .unwrap_or_else(|error| panic!("{}: the versions load: {error}", folder.display()))
 }
 
@@ -23,9 +24,12 @@ pub fn versions(folder: impl AsRef<Path>) -> VersionHistory {
 ///
 /// Panics if version loading fails or `major` is absent.
 #[must_use]
-pub fn major(definition: impl AsRef<Path>, major: u16) -> MinorVersionTable<'static> {
+pub fn load_major(
+    definition: impl AsRef<Path>,
+    major: u16,
+) -> MinorVersionTable<'static, Definition> {
     thread_local! {
-        static LOADED: RefCell<HashMap<PathBuf, &'static VersionHistory>> = RefCell::default();
+        static LOADED: RefCell<HashMap<PathBuf, &'static VersionHistory<Definition>>> = RefCell::default();
     }
 
     let definition = definition.as_ref();
@@ -33,11 +37,11 @@ pub fn major(definition: impl AsRef<Path>, major: u16) -> MinorVersionTable<'sta
         *histories
             .borrow_mut()
             .entry(definition.to_owned())
-            .or_insert_with(|| Box::leak(Box::new(versions(definition))))
+            .or_insert_with(|| Box::leak(Box::new(load_versions(definition))))
     });
 
     versions
-        .major(major)
+        .find_major(major)
         .unwrap_or_else(|| panic!("{}: major {major} is defined", definition.display()))
 }
 
@@ -67,7 +71,7 @@ pub struct GeneratedFolder {
 impl GeneratedFolder {
     /// Creates a TypeScript generated-file folder controlled by `UPDATE_TS`.
     #[must_use]
-    pub fn typescript(folder: impl Into<PathBuf>, package: &'static str) -> Self {
+    pub fn create_typescript(folder: impl Into<PathBuf>, package: &'static str) -> Self {
         Self {
             language: Language::TypeScript,
             folder: folder.into(),
@@ -77,8 +81,8 @@ impl GeneratedFolder {
 
     /// Creates generated-file folder `duplex/ts/<package>/<folder>` for Rust crate `package`.
     #[must_use]
-    pub fn typescript_package(package: &'static str, folder: &str) -> Self {
-        Self::typescript(
+    pub fn create_typescript_package(package: &'static str, folder: &str) -> Self {
+        Self::create_typescript(
             Path::new(env!("DUPLEX_TS")).join(package).join(folder),
             package,
         )
@@ -86,7 +90,7 @@ impl GeneratedFolder {
 
     /// Creates a C# generated-file folder controlled by `UPDATE_CS`.
     #[must_use]
-    pub fn csharp(folder: impl Into<PathBuf>, package: &'static str) -> Self {
+    pub fn create_csharp(folder: impl Into<PathBuf>, package: &'static str) -> Self {
         Self {
             language: Language::CSharp,
             folder: folder.into(),

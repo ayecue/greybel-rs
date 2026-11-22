@@ -12,11 +12,11 @@ use greybel_io_web::protocol::{Page, PollKey, ReadKey, ReadLine};
 use greybel_io_web::{PageScreen, PageStdin, PageStdout};
 use greybel_test_support::editor::io::{Recorder, line, print};
 use greybel_test_support::editor::terminal::TerminalRecorder;
-use greybel_test_support::future::ready_output;
+use greybel_test_support::future::poll_ready_output;
 
 #[test]
 fn should_send_output_batches_to_the_page() {
-    let (page, program, queue) = Memory::connected_pair::<Page>();
+    let (page, program, queue) = Memory::create_connected_pair::<Page>();
     let terminal = TerminalRecorder::serve(&page);
     let batch = [line("hello")];
 
@@ -27,7 +27,7 @@ fn should_send_output_batches_to_the_page() {
 
 #[test]
 fn should_batch_output_by_the_driver_clock() {
-    let (page, program, queue) = Memory::connected_pair::<Page>();
+    let (page, program, queue) = Memory::create_connected_pair::<Page>();
     let terminal = TerminalRecorder::serve(&page);
     let stdout = PageStdout::new(
         PageScreen::new(&program),
@@ -50,7 +50,7 @@ fn should_batch_output_by_the_driver_clock() {
 
 #[test]
 fn should_read_lines_through_the_page() {
-    let (page, program, queue) = Memory::connected_pair::<Page>();
+    let (page, program, queue) = Memory::create_connected_pair::<Page>();
 
     page.handle(|read: ReadLine<'static>, response, _next| {
         response.respond(
@@ -70,14 +70,14 @@ fn should_read_lines_through_the_page() {
 
     queue.deliver();
 
-    let line = ready_output(line).ok();
+    let line = poll_ready_output(line).ok();
 
     assert_eq!(line, Some("secret".to_owned()));
 }
 
 #[test]
 fn should_read_keys_through_the_page() {
-    let (page, program, queue) = Memory::connected_pair::<Page>();
+    let (page, program, queue) = Memory::create_connected_pair::<Page>();
 
     page.handle(|read: ReadLine<'static>, response, _next| {
         response.respond(
@@ -97,14 +97,14 @@ fn should_read_keys_through_the_page() {
 
     queue.deliver();
 
-    let key = ready_output(key).ok();
+    let key = poll_ready_output(key).ok();
 
     assert_eq!(key, Some(Key::Up));
 }
 
 #[test]
 fn should_poll_keys_through_the_page() {
-    let (page, program, queue) = Memory::connected_pair::<Page>();
+    let (page, program, queue) = Memory::create_connected_pair::<Page>();
     let keys = std::cell::RefCell::new(vec![Key::Char('w')]);
 
     page.handle(move |_: PollKey, response, _next| {
@@ -120,14 +120,17 @@ fn should_poll_keys_through_the_page() {
     queue.deliver();
 
     assert_eq!(
-        (ready_output(first).ok(), ready_output(second).ok()),
+        (
+            poll_ready_output(first).ok(),
+            poll_ready_output(second).ok()
+        ),
         (Some(Some(Key::Char('w'))), Some(None))
     );
 }
 
 #[test]
 fn should_poll_no_key_from_a_page_without_key_polling() {
-    let (page, program, queue) = Memory::connected_pair::<Page>();
+    let (page, program, queue) = Memory::create_connected_pair::<Page>();
 
     TerminalRecorder::serve(&page);
 
@@ -135,12 +138,12 @@ fn should_poll_no_key_from_a_page_without_key_polling() {
 
     queue.deliver();
 
-    assert_eq!(ready_output(key).ok(), Some(None));
+    assert_eq!(poll_ready_output(key).ok(), Some(None));
 }
 
 #[test]
 fn should_interrupt_an_input_the_page_fails() {
-    let (page, program, queue) = Memory::connected_pair::<Page>();
+    let (page, program, queue) = Memory::create_connected_pair::<Page>();
 
     TerminalRecorder::serve(&page);
 
@@ -148,7 +151,7 @@ fn should_interrupt_an_input_the_page_fails() {
 
     queue.deliver();
 
-    let result = ready_output(key);
+    let result = poll_ready_output(key);
     let error = result.expect_err("cancelled");
 
     assert_eq!(error.kind(), io::ErrorKind::Interrupted);
@@ -157,7 +160,7 @@ fn should_interrupt_an_input_the_page_fails() {
 
 #[test]
 fn should_show_the_pending_output_before_an_input() {
-    let (_page, program, queue) = Memory::connected_pair::<Page>();
+    let (_page, program, queue) = Memory::create_connected_pair::<Page>();
     let stdout = Rc::new(Recorder::default());
     let stdin = PageStdin::new(&program, Rc::clone(&stdout) as Rc<dyn Stdout>);
     let _line = stdin.read_line("", Echo::Visible);
