@@ -16,13 +16,13 @@ impl LanguageServerSettings {
     }
 
     #[must_use]
-    pub fn resolution(&self, folders: &[Uri]) -> PathResolution {
+    pub fn create_resolution(&self, folders: &[Uri]) -> PathResolution {
         PathResolution::new(self.source.extensions.iter().cloned())
             .with_folders(folders.iter().cloned())
     }
 
     #[must_use]
-    pub fn document_options(&self, dialect: Dialect) -> DocumentOptions {
+    pub fn create_document_options(&self, dialect: Dialect) -> DocumentOptions {
         let mut options = Analyzer::document_options(dialect);
 
         options.parser.strict_mode = self.source.strict_mode;

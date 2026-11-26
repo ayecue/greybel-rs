@@ -14,12 +14,9 @@ use tokio_tungstenite::tungstenite::protocol::WebSocketConfig;
 use crate::driver::WebSocketDriver;
 use crate::options::WebSocketOptions;
 
-/// Per-connection read buffer bytes. Larger messages require multiple reads.
 const READ_BUFFER_BYTES: usize = 16 * 1024;
-/// Tungstenite write buffer bytes. The driver flushes after each queued batch run.
 const WRITE_BUFFER_BYTES: usize = 8 * 1024;
 
-/// Accepts WebSocket clients and returns their transports through [`WebSocketServer::accept`].
 pub struct WebSocketServer {
     address: SocketAddr,
     transport_rx: UnboundedReceiver<Transport<WebSocketDriver>>,
@@ -27,9 +24,6 @@ pub struct WebSocketServer {
 }
 
 impl WebSocketServer {
-    /// # Errors
-    ///
-    /// Returns an error if TCP binding to `address` or querying the local address fails.
     pub async fn bind(address: impl ToSocketAddrs, options: WebSocketOptions) -> io::Result<Self> {
         let listener = TcpListener::bind(address).await?;
         let address = listener.local_addr()?;
@@ -43,13 +37,11 @@ impl WebSocketServer {
         })
     }
 
-    /// Returns the server's bound socket address.
     #[must_use]
     pub fn local_addr(&self) -> SocketAddr {
         self.address
     }
 
-    /// Waits for the next client transport.
     pub async fn accept(&mut self) -> Option<Transport<WebSocketDriver>> {
         self.transport_rx.recv().await
     }
@@ -77,18 +69,16 @@ impl WebSocketServer {
         options: Rc<WebSocketOptions>,
         transport_tx: UnboundedSender<Transport<WebSocketDriver>>,
     ) {
-        if let Some(transport) = Self::handshake(stream, &options).await {
+        if let Some(transport) = Self::perform_handshake(stream, &options).await {
             let _ = transport_tx.send(transport);
         }
     }
 
-    /// Creates a client transport from `stream` when its WebSocket handshake satisfies `options`.
-    /// Accepts streams delegated to the current thread by [`duplex_tokio::HubManager`].
     #[expect(
         clippy::result_large_err,
         reason = "tungstenite's handshake callback returns its error response by value"
     )]
-    pub async fn handshake(
+    pub async fn perform_handshake(
         stream: TcpStream,
         options: &WebSocketOptions,
     ) -> Option<Transport<WebSocketDriver>> {
@@ -125,7 +115,7 @@ impl WebSocketServer {
                 .and_then(|value| value.to_str().ok())
         };
 
-        if !options.allows(header(header::ORIGIN), header(header::HOST)) {
+        if !options.allows_origin(header(header::ORIGIN), header(header::HOST)) {
             return Err(StatusCode::FORBIDDEN);
         }
 

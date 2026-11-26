@@ -27,41 +27,41 @@ export interface TestBatch {
   frames: TestFrame[];
 }
 
-export function hex(bytes: Uint8Array): string {
+export function encodeHex(bytes: Uint8Array): string {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-export function unhex(text: string): Uint8Array {
+export function decodeHex(text: string): Uint8Array {
   return Uint8Array.from(text.match(/../g) ?? [], (byte) => Number.parseInt(byte, 16));
 }
 
-export function written(write: (writer: BinaryWriter) => void): string {
+export function writeToHex(write: (writer: BinaryWriter) => void): string {
   const writer = new BinaryWriter();
 
   write(writer);
 
-  return hex(writer.getBytes());
+  return encodeHex(writer.getBytes());
 }
 
-export function body(message: AnyMessage): string {
-  return written((writer) => BinaryPayloadCodec.INSTANCE.encodeMessage(message, writer));
+export function encodeBody(message: AnyMessage): string {
+  return writeToHex((writer) => BinaryPayloadCodec.INSTANCE.encodeMessage(message, writer));
 }
 
 export class TestAliases {
   readonly #aliases = new InboundAliasTable();
 
-  read(posted: unknown): TestBatch[] {
-    return this.readKeyed(posted).map(({ batch }) => batch);
+  read(postedBatch: unknown): TestBatch[] {
+    return this.readKeyedSlices(postedBatch).map(({ batch }) => batch);
   }
 
-  readKeyed(posted: unknown): { key: SliceKey; batch: TestBatch }[] {
-    const batch = BatchReader.read(posted);
+  readKeyedSlices(postedBatch: unknown): { key: SliceKey; batch: TestBatch }[] {
+    const batch = BatchReader.read(postedBatch);
 
-    if (batch === undefined) throw new TypeError(`no batch: ${String(posted)}`);
+    if (batch === undefined) throw new TypeError(`no batch: ${String(postedBatch)}`);
 
     const slices: { key: SliceKey; batch: TestBatch }[] = [];
 
-    for (let slice = batch.next(); slice !== undefined; slice = batch.next()) {
+    for (let slice = batch.readNext(); slice !== undefined; slice = batch.readNext()) {
       const route = this.#aliases.getRoute(slice.key);
 
       if (route === undefined) throw new TypeError(`an alias never announced: ${JSON.stringify(slice.key)}`);
@@ -69,16 +69,16 @@ export class TestAliases {
       const frames: TestFrame[] = [];
       const reader = new FrameReader(batch.bytes, slice.start, slice.end);
 
-      for (let frame = reader.next(); frame !== undefined; frame = reader.next()) {
+      for (let frame = reader.readNext(); frame !== undefined; frame = reader.readNext()) {
         if (frame.kind === FrameKind.Fragment) {
-          frames.push({ kind: frame.kind, ends: frame.isLastPiece, bytes: hex(frame.bytes) });
+          frames.push({ kind: frame.kind, ends: frame.isLastPiece, bytes: encodeHex(frame.bytes) });
         } else if (frame.kind === FrameKind.Failure && frame.violation !== undefined) {
           const { violation, ...failure } = frame;
-          const tail = hex(frame.body.buffer.subarray(frame.body.offset, frame.body.end));
+          const tail = encodeHex(frame.body.buffer.subarray(frame.body.offset, frame.body.end));
 
-          frames.push({ ...failure, body: written((writer) => violation.write(writer)) + tail } as TestFrame);
+          frames.push({ ...failure, body: writeToHex((writer) => violation.write(writer)) + tail } as TestFrame);
         } else if ('body' in frame) {
-          const tail = hex(frame.body.buffer.subarray(frame.body.offset, frame.body.end));
+          const tail = encodeHex(frame.body.buffer.subarray(frame.body.offset, frame.body.end));
 
           frames.push({ ...frame, body: tail } as TestFrame);
         } else {
@@ -97,8 +97,8 @@ export class TestAliases {
   }
 }
 
-export function decode(posted: unknown): TestBatch {
-  const slices = new TestAliases().read(posted);
+export function decode(postedBatch: unknown): TestBatch {
+  const slices = new TestAliases().read(postedBatch);
 
   if (slices.length !== 1) throw new TypeError(`a batch of ${slices.length} slices`);
 
@@ -111,7 +111,7 @@ export interface UnknownFrame {
   readonly payload: string;
 }
 
-export function encodedFrame(frame: TestFrame): Uint8Array {
+export function encodeFrame(frame: TestFrame): Uint8Array {
   return encodeFrames([frame], []).writer.copyBytes();
 }
 
@@ -137,42 +137,42 @@ function encodeFrames(
 ): { writer: BinaryWriter; last: number | undefined } {
   const writer = new BinaryWriter();
   const frames = new FrameEncoder(writer);
-  const segment = (kind: FrameKind, id: number, body: string, failure = false) => {
+  const writeSegment = (kind: FrameKind, id: number, body: string, failure = false) => {
     const payload = new BinaryWriter();
 
     payload.writeU32(id);
     if (failure) payload.writeU32(DECLARED_FAILURE);
-    payload.writeRaw(unhex(body));
+    payload.writeRaw(decodeHex(body));
     frames.writeRawFrame(kind, payload.getBytes());
   };
 
   const writeUnknown = (at: number) => {
     for (const frame of unknown.filter((frame) => frame.at === at))
-      frames.writeRawFrame(frame.kind, unhex(frame.payload));
+      frames.writeRawFrame(frame.kind, decodeHex(frame.payload));
   };
 
   for (const [index, frame] of testFrames.entries()) {
     writeUnknown(index);
     switch (frame.kind) {
       case FrameKind.Message:
-        frames.writeEncodedMessage(frame.typeId, frame.id, unhex(frame.body));
+        frames.writeEncodedMessage(frame.typeId, frame.id, decodeHex(frame.body));
         break;
       case FrameKind.ResponseEnd:
       case FrameKind.ResponseStart:
       case FrameKind.ResponseItem:
       case FrameKind.MessageItem:
       case FrameKind.MessageEnd:
-        segment(frame.kind, frame.id, frame.body);
+        writeSegment(frame.kind, frame.id, frame.body);
         break;
       case FrameKind.Failure:
-        if (frame.code === undefined) segment(FrameKind.Failure, frame.id, frame.body, true);
+        if (frame.code === undefined) writeSegment(FrameKind.Failure, frame.id, frame.body, true);
         else if (frame.body === '') frames.writeRejection(frame.id, frame.code);
         else {
           const payload = new BinaryWriter();
 
           payload.writeU32(frame.id);
           payload.writeU32(frame.code);
-          payload.writeRaw(unhex(frame.body));
+          payload.writeRaw(decodeHex(frame.body));
           frames.writeRawFrame(FrameKind.Failure, payload.getBytes());
         }
 
@@ -185,7 +185,7 @@ function encodeFrames(
         frames.cancel(frame.id);
         break;
       case FrameKind.Fragment: {
-        const bytes = unhex(frame.bytes);
+        const bytes = decodeHex(frame.bytes);
         const payload = new Uint8Array(bytes.length + 1);
 
         payload[0] = frame.ends ? 1 : 0;

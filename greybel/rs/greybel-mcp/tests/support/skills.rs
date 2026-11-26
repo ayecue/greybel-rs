@@ -1,5 +1,3 @@
-//! What the bundled skills mention, and what the server's tools and `greybel.json` define.
-
 use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::Arc;
@@ -10,10 +8,8 @@ use serde_json::{Value, json};
 use typedef_schema::{Name, Payload, Schema, TypeKind, VersionHistory};
 
 use super::setup::StaticRelease;
-use super::{Client, options};
+use super::{Client, create_options};
 
-/// Words in backticks of the skills that are neither tools, tool fields, their values, guide chapters nor
-/// `greybel.json` keys: GreyScript API names, keywords and example names.
 pub const SKILL_WORD_ALLOWLIST: &[&str] = &[
     "clear_screen",
     "const",
@@ -50,31 +46,28 @@ pub const SKILL_WORD_ALLOWLIST: &[&str] = &[
     "whois",
 ];
 
-/// Every tool a server can offer: with game access and a release check.
-pub async fn every_tool() -> Vec<Value> {
+pub async fn list_every_tool() -> Vec<Value> {
     let mut client = Client::connect(ServerOptions {
         allow_game: true,
         release_check: Some(Arc::new(StaticRelease {
-            current: "1.0.0",
-            newest: "1.0.0",
+            current_version: "1.0.0",
+            newest_version: "1.0.0",
         })),
-        ..options()
+        ..create_options()
     })
     .await;
 
-    client.tools().await
+    client.list_tools().await
 }
 
-/// The text of every bundled file.
-pub fn texts() -> impl Iterator<Item = &'static str> {
+pub fn iter_texts() -> impl Iterator<Item = &'static str> {
     SkillLibrary::SKILLS
         .iter()
         .flat_map(|skill| skill.files)
         .map(|file| file.text)
 }
 
-/// The lowercase words in backticks, such as `run` or `ingame_directory`.
-pub fn backticked_words(text: &str) -> BTreeSet<String> {
+pub fn extract_backticked_words(text: &str) -> BTreeSet<String> {
     text.split('`')
         .skip(1)
         .step_by(2)
@@ -92,22 +85,20 @@ pub fn backticked_words(text: &str) -> BTreeSet<String> {
         .collect()
 }
 
-/// The keys and values `greybel.json` has: the fields of `schemas/greybel`'s structs and the texts of its members and
-/// variants.
 pub fn collect_manifest_words(words: &mut BTreeSet<String>) {
     let folder = Path::new(env!("SCHEMAS")).join("greybel");
     let history = VersionHistory::<Schema>::load(&folder).expect("schemas/greybel loads");
     let schema = &history.latest().expect("a version").definition;
-    let field_keys = |fields: &[typedef_schema::Field]| {
+    let collect_field_keys = |fields: &[typedef_schema::Field]| {
         fields
             .iter()
-            .map(|field| Name::of_snake(&field.name).to_camel())
+            .map(|field| Name::from_snake(&field.name).to_camel())
             .collect::<Vec<_>>()
     };
 
     for declaration in schema.types() {
         match &declaration.kind {
-            TypeKind::Struct { fields, .. } => words.extend(field_keys(fields.as_slice())),
+            TypeKind::Struct { fields, .. } => words.extend(collect_field_keys(fields.as_slice())),
             TypeKind::Enumeration(members) => words.extend(
                 members
                     .iter()
@@ -117,7 +108,7 @@ pub fn collect_manifest_words(words: &mut BTreeSet<String>) {
                 for variant in variants {
                     words.insert(declaration.to_item_text(&variant.name));
                     if let Payload::Fields(fields) = &variant.payload {
-                        words.extend(field_keys(fields.as_slice()));
+                        words.extend(collect_field_keys(fields.as_slice()));
                     }
                 }
             }
@@ -125,7 +116,7 @@ pub fn collect_manifest_words(words: &mut BTreeSet<String>) {
     }
 }
 
-pub fn schema_words(schema: &Value, words: &mut BTreeSet<String>) {
+pub fn collect_schema_words(schema: &Value, words: &mut BTreeSet<String>) {
     match schema {
         Value::Object(fields) => {
             if let Some(Value::Object(properties)) = fields.get("properties") {
@@ -145,21 +136,20 @@ pub fn schema_words(schema: &Value, words: &mut BTreeSet<String>) {
             }
 
             for value in fields.values() {
-                schema_words(value, words);
+                collect_schema_words(value, words);
             }
         }
         Value::Array(values) => {
             for value in values {
-                schema_words(value, words);
+                collect_schema_words(value, words);
             }
         }
         _ => {}
     }
 }
 
-/// The JSON objects of the skills' ```json blocks.
-pub fn json_examples() -> Vec<Value> {
-    texts()
+pub fn extract_json_examples() -> Vec<Value> {
+    iter_texts()
         .flat_map(|text| text.split("```json\n").skip(1))
         .map(|block| {
             let json = block.split("```").next().unwrap_or_default();
@@ -169,10 +159,10 @@ pub fn json_examples() -> Vec<Value> {
         .collect()
 }
 
-/// The programs of the game queries reference's ```greyscript blocks.
-pub fn game_queries() -> Vec<String> {
-    let (_, file) = SkillLibrary::file_at("skill://greyhack-assistant/references/game-queries.md")
-        .expect("the game queries");
+pub fn extract_game_queries() -> Vec<String> {
+    let (_, file) =
+        SkillLibrary::find_file("skill://greyhack-assistant/references/game-queries.md")
+            .expect("the game queries");
 
     file.text
         .split("```greyscript\n")
@@ -181,9 +171,8 @@ pub fn game_queries() -> Vec<String> {
         .collect()
 }
 
-/// The chapter ids of the scripting guide, from `guide_read` without a chapter.
-pub async fn guide_chapter_ids() -> Vec<String> {
-    let mut client = Client::connect(options()).await;
+pub async fn fetch_guide_chapter_ids() -> Vec<String> {
+    let mut client = Client::connect(create_options()).await;
     let (text, _) = client.call("guide_read", json!({})).await;
 
     text.lines()

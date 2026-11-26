@@ -2,15 +2,14 @@ use std::path::{Path, PathBuf};
 
 pub const EXTENSION: &str = "protocol";
 
-/// Definition folders under `duplex/`: the core definition and conformance protocols.
-pub const DUPLEX_DEFINITIONS: [&str; 2] = ["core", "conformance"];
+pub const DUPLEX_DEFINITIONS: [&str; 1] = ["conformance"];
 
-pub const ELSEWHERE: [&str; 2] = [
+pub const EXTERNAL_FOLDERS: [&str; 2] = [
     "duplex-driver-worker/test/support/echo",
     "duplex-driver-worker/test/support/offered-echo",
 ];
 
-pub fn folders(folder: &Path, found: &mut Vec<PathBuf>) {
+pub fn collect_definition_folders(folder: &Path, definition_folders: &mut Vec<PathBuf>) {
     let Ok(entries) = std::fs::read_dir(folder) else {
         return;
     };
@@ -20,7 +19,7 @@ pub fn folders(folder: &Path, found: &mut Vec<PathBuf>) {
         let path = entry.path();
 
         if path.is_dir() {
-            folders(&path, found);
+            collect_definition_folders(&path, definition_folders);
         } else if path
             .extension()
             .is_some_and(|extension| extension == EXTENSION)
@@ -30,6 +29,6 @@ pub fn folders(folder: &Path, found: &mut Vec<PathBuf>) {
     }
 
     if has_definitions {
-        found.push(folder.to_owned());
+        definition_folders.push(folder.to_owned());
     }
 }

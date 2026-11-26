@@ -1,7 +1,5 @@
 #![deny(clippy::await_holding_refcell_ref)]
 
-//! Program launch trees, typed object handles, and tree-local state shared by world routers.
-
 mod error;
 mod object;
 mod program;

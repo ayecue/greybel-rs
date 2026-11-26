@@ -2,10 +2,9 @@ using System.Diagnostics;
 
 namespace GreyHackTestSupport.Platform;
 
-/// <summary>Executes a program to completion while capturing standard output and standard error.</summary>
 internal sealed record ExternalProcess(int ExitCode, string Output)
 {
-    public bool Succeeded => ExitCode == 0;
+    public bool IsSuccess => ExitCode == 0;
 
     public static ExternalProcess Run(string program, params IEnumerable<string> arguments)
     {

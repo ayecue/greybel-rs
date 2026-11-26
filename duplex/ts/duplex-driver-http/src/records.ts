@@ -7,14 +7,14 @@ export type BatchListener = (sequence: number, batch: Uint8Array) => void;
 
 export class RecordReader {
   readonly #recordStream = new RecordStream(LengthEnvelope.instance);
-  readonly #onBatch: BatchListener;
+  readonly #handleBatch: BatchListener;
 
-  constructor(onBatch: BatchListener) {
-    this.#onBatch = onBatch;
+  constructor(handleBatch: BatchListener) {
+    this.#handleBatch = handleBatch;
   }
 
-  static read(body: Uint8Array, onBatch: BatchListener): void {
-    new RecordReader(onBatch).process(body);
+  static read(body: Uint8Array, handleBatch: BatchListener): void {
+    new RecordReader(handleBatch).process(body);
   }
 
   process(bytes: Uint8Array): void {
@@ -34,6 +34,6 @@ export class RecordReader {
       if ((byte & VARUINT_CONTINUATION) === 0) break;
     }
 
-    this.#onBatch(sequence, record.subarray(index));
+    this.#handleBatch(sequence, record.subarray(index));
   }
 }

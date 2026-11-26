@@ -37,7 +37,7 @@ internal sealed class Scenario
         }
         if (file["unvalidated"]?.GetValue<bool>() == true)
         {
-            options.Unvalidated = true;
+            options.SkipValidation = true;
         }
         channel = new CalculatorChannel(
             transport,
@@ -89,7 +89,7 @@ internal sealed class Scenario
     {
         var file = Load(Path.Combine(Folder, name + ".json"));
         var scenario = new Scenario(file);
-        scenario.hub.RunReady();
+        scenario.hub.RunReadyWork();
         if (file["connected"]?.GetValue<bool>() == true)
         {
             scenario.Connect();
@@ -100,7 +100,7 @@ internal sealed class Scenario
             var step = steps[index]!.AsObject();
             try
             {
-                scenario.Step(step);
+                scenario.RunStep(step);
             }
             catch (Exception error)
             {
@@ -114,26 +114,26 @@ internal sealed class Scenario
 
     private void Connect()
     {
-        Take();
+        TakeBatches();
         Receive(
             JsonNode.Parse("""{"connection": 0, "frames": [{"Open": {"id": 0}}]}""")!.AsObject()
         );
-        hub.RunReady();
-        Take();
+        hub.RunReadyWork();
+        TakeBatches();
         if (channel.Connection == null)
         {
             throw new Exception("didn't connect");
         }
     }
 
-    private List<TestBatch> Take()
+    private List<TestBatch> TakeBatches()
     {
         var batches = driver.SentBatches.SelectMany(reader.Read).ToList();
         driver.SentBatches.Clear();
         return batches;
     }
 
-    private void Step(JsonObject step)
+    private void RunStep(JsonObject step)
     {
         if (step["expect"] is JsonObject expectation)
         {
@@ -178,7 +178,7 @@ internal sealed class Scenario
         while (now < end)
         {
             now++;
-            hub.RunReady();
+            hub.RunReadyWork();
         }
     }
 
@@ -237,14 +237,14 @@ internal sealed class Scenario
 
     private void Expect(JsonObject expectation)
     {
-        hub.RunReady();
+        hub.RunReadyWork();
         var failures = new List<string>();
-        void Compare(string label, JsonNode? actual, JsonNode? expected)
+        void Compare(string label, JsonNode? actual, JsonNode? expectedValue)
         {
-            if (!JsonNode.DeepEquals(actual, expected))
+            if (!JsonNode.DeepEquals(actual, expectedValue))
             {
                 failures.Add(
-                    $"{label} {actual?.ToJsonString() ?? "null"}, expected {expected?.ToJsonString() ?? "null"}"
+                    $"{label} {actual?.ToJsonString() ?? "null"}, expected {expectedValue?.ToJsonString() ?? "null"}"
                 );
             }
         }
@@ -255,7 +255,7 @@ internal sealed class Scenario
                     .Decode(ScenarioBatches.Encode(batch!.AsObject(), Role.Provider))
                     .ToString()
             );
-            var actual = Take().Select(batch => batch.ToString());
+            var actual = TakeBatches().Select(batch => batch.ToString());
             Compare(
                 "sent",
                 new JsonArray(actual.Select(text => (JsonNode)text).ToArray()),
@@ -321,7 +321,7 @@ internal sealed class Scenario
     private sealed class Handlers(HashSet<string> unhandledNames, JsonArray receivedMessages)
         : CalculatorRouter
     {
-        public override void OnLog(Log message)
+        public override void HandleLog(Log message)
         {
             if (!unhandledNames.Contains("Log"))
             {
@@ -421,9 +421,9 @@ internal static class ScenarioBatches
     {
         if (value["bytes"] is JsonNode bytes)
         {
-            return TestFrames.Unhex((string)bytes!);
+            return TestFrames.DecodeHex((string)bytes!);
         }
-        var minor = value["minor"]?.GetValue<ushort>() ?? BinaryWriter.Newest;
+        var minor = value["minor"]?.GetValue<ushort>() ?? BinaryWriter.NewestMinor;
         var channel = value["channel"]?.GetValue<uint>() ?? Calculation.Definition.ChannelId;
         var sender = value["from"] is JsonNode fromNode
             ? ((string)fromNode! == "client" ? Role.Client : Role.Provider)
@@ -479,16 +479,16 @@ internal static class ScenarioBatches
                     encoder.WriteEncodedMessage(
                         GetTypeId((string)fields["message"]!),
                         id,
-                        TestFrames.Unhex((string)body!)
+                        TestFrames.DecodeHex((string)body!)
                     );
                     break;
                 }
                 var (name, message) = GetMessageEntry(fields);
-                var outgoing = CreateMessage(name, message);
+                var outgoingMessage = CreateMessage(name, message);
                 encoder.WriteEncodedMessage(
-                    outgoing.GetMessageType().Id,
+                    outgoingMessage.GetMessageType().Id,
                     id,
-                    Encode(minor, outgoing.Write)
+                    Encode(minor, outgoingMessage.Write)
                 );
                 break;
             }
@@ -530,7 +530,7 @@ internal static class ScenarioBatches
                     writer,
                     encoder,
                     fields["kind"]!.GetValue<uint>(),
-                    TestFrames.Unhex((string)fields["payload"]!)
+                    TestFrames.DecodeHex((string)fields["payload"]!)
                 );
                 break;
             case "Listen":
@@ -607,7 +607,7 @@ internal static class ScenarioBatches
     {
         if (fields["payloadBytes"] is JsonNode bytes)
         {
-            return TestFrames.Unhex((string)bytes!);
+            return TestFrames.DecodeHex((string)bytes!);
         }
         if (fields["payload"] != null)
         {

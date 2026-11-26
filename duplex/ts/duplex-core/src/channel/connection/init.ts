@@ -34,7 +34,7 @@ export class ConnectionInit implements ConnectionHandler {
     return undefined;
   }
 
-  onControl(control: Control, _connection: number | undefined, context: ConnectionContext): void {
+  handleControl(control: Control, _connection: number | undefined, context: ConnectionContext): void {
     if (!context.isClient) {
       if (control.kind === FrameKind.Open) context.negotiate(control, undefined);
 
@@ -45,7 +45,7 @@ export class ConnectionInit implements ConnectionHandler {
       case FrameKind.Listen:
         return this.#postOpen(context);
       case FrameKind.Ack:
-        if (control.id === this.id) this.#onAck(control, context);
+        if (control.id === this.id) this.#handleAck(control, context);
 
         return;
       case FrameKind.Refuse: {
@@ -77,7 +77,7 @@ export class ConnectionInit implements ConnectionHandler {
     }
   }
 
-  onHealthCheck(context: ConnectionContext): void {
+  handleHealthCheck(context: ConnectionContext): void {
     const healthCheck = context.healthCheck;
 
     if (healthCheck === undefined || !context.isClient) return;
@@ -87,7 +87,7 @@ export class ConnectionInit implements ConnectionHandler {
     this.#postOpen(context);
   }
 
-  onOpenResult(id: number, outcome: OpenOutcome, random: Uint8Array, context: ConnectionContext): void {
+  handleOpenResult(id: number, outcome: OpenOutcome, random: Uint8Array, context: ConnectionContext): void {
     const negotiatedOpen = context.negotiatedOpen;
 
     if (negotiatedOpen?.id !== id) return;
@@ -138,9 +138,9 @@ export class ConnectionInit implements ConnectionHandler {
     const failure = context.enter(new ConnectionFailure(reason, refusal, versionRefusal));
 
     if (connectionToClose !== undefined) context.post({ kind: FrameKind.Close, reason }, connectionToClose);
-    context.listener.onEnd(undefined, reason);
-    context.listener.onClose(reason);
-    context.listener.onEnter(failure);
+    context.listener.handleEnd(undefined, reason);
+    context.listener.handleClose(reason);
+    context.listener.handleEnter(failure);
   }
 
   #postOpen(context: ConnectionContext): void {
@@ -156,13 +156,13 @@ export class ConnectionInit implements ConnectionHandler {
     });
   }
 
-  #onAck(ack: Ack, context: ConnectionContext): void {
+  #handleAck(ack: Ack, context: ConnectionContext): void {
     const flavour = context.flavour;
-    const agrees =
+    const hasCompatibleVersions =
       VersionNumber.isWithin(ack.core, CORE) &&
       VersionNumber.isWithin(ack.protocol, flavour.version) &&
       flavour.getFingerprint(ack.protocol.minor) === ack.fingerprint;
-    let reason: ErrorCode | undefined = agrees ? undefined : ErrorCode.VersionMismatch;
+    let reason: ErrorCode | undefined = hasCompatibleVersions ? undefined : ErrorCode.VersionMismatch;
     let value: unknown;
 
     if (reason === undefined && context.handshake !== undefined) {

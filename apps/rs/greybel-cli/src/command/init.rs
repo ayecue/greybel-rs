@@ -24,7 +24,7 @@ impl InitCommand {
         let file = folder.join(Project::FILE_NAME);
 
         if file.exists() && !self.force {
-            return Err(Failure::input(format!(
+            return Err(Failure::from_input(format!(
                 "{} already exists; add --force to replace it",
                 file.display()
             )));
@@ -70,7 +70,6 @@ impl InitCommand {
         Ok(BaseManifest::detect_entry(names.iter().map(String::as_str)))
     }
 
-    /// The entries with `/` separators, each an existing file of `folder`.
     fn check_entries(folder: &Path, entries: Vec<String>) -> Result<Vec<String>, Failure> {
         entries
             .into_iter()
@@ -80,7 +79,7 @@ impl InitCommand {
                 if folder.join(&entry).is_file() {
                     Ok(entry)
                 } else {
-                    Err(Failure::input(format!(
+                    Err(Failure::from_input(format!(
                         "the entry {entry} isn't a file in {}",
                         folder.display()
                     )))

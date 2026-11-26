@@ -1,15 +1,15 @@
 use greybel_source_map::{LineMap, Mapping, SourceMap};
 
-use crate::support::at;
+use crate::support::create_location;
 
 #[test]
 fn should_store_a_map_as_its_sources_and_mapping_arrays() {
-    let map = SourceMap::of_lines([
-        Some(at("main.src", 1)),
-        Some(at("main.src", 2)),
-        Some(at("lib.src", 7)),
+    let map = SourceMap::from_lines([
+        Some(create_location("main.src", 1)),
+        Some(create_location("main.src", 2)),
+        Some(create_location("lib.src", 7)),
     ]);
-    let json = LineMap::of(&map).to_json();
+    let json = LineMap::from_source_map(&map).to_json();
 
     assert_eq!(
         json,
@@ -24,5 +24,5 @@ fn should_drop_stored_mappings_naming_no_source_or_overlapping_an_earlier_one() 
     let map = LineMap::read(json).unwrap().to_source_map();
 
     assert_eq!(map.mappings(), [Mapping::new(3, 4, 0, 1)]);
-    assert_eq!(map.locate(4), Some(at("main.src", 2)));
+    assert_eq!(map.locate(4), Some(create_location("main.src", 2)));
 }

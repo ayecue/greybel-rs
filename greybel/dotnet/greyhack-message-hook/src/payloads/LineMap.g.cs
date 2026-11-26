@@ -4,15 +4,12 @@
 namespace GreyHackMessageHook.SourceMaps;
 
 
-/// <summary>
-/// The lines of a built file mapped to source files and lines.
-/// </summary>
 public sealed class LineMap
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "LineMap",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("sources", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LineMap)holder).Sources), new global::Typedef.Core.Tags.FieldType("mappings", typeof(global::System.Collections.Generic.IReadOnlyList<global::System.Collections.Generic.IReadOnlyList<uint>>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LineMap)holder).Mappings) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("sources", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LineMap)instance).Sources), new global::Typedef.Core.Tags.FieldType("mappings", typeof(global::System.Collections.Generic.IReadOnlyList<global::System.Collections.Generic.IReadOnlyList<uint>>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LineMap)instance).Mappings) },
         values => new LineMap((global::System.Collections.Generic.IReadOnlyList<string>)values[0]!, (global::System.Collections.Generic.IReadOnlyList<global::System.Collections.Generic.IReadOnlyList<uint>>)values[1]!));
 
     public LineMap(global::System.Collections.Generic.IReadOnlyList<string>? sources = null, global::System.Collections.Generic.IReadOnlyList<global::System.Collections.Generic.IReadOnlyList<uint>>? mappings = null)
@@ -22,13 +19,12 @@ public sealed class LineMap
     }
 
     /// <summary>
-    /// The source files, which `mappings` refer to by index.
+    /// `mappings` refer to them by index.
     /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<string> Sources { get; }
 
     /// <summary>
-    /// `[first, last, source, line]`: the built lines `first` to `last` come from the lines of source `source` that
-    /// start at `line`. Lines count from 1.
+    /// `[first, last, source, line]`: built lines `first..=last` map to the lines of `source` from `line`; 1-based.
     /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<global::System.Collections.Generic.IReadOnlyList<uint>> Mappings { get; }
 

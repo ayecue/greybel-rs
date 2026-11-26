@@ -1,5 +1,3 @@
-//! `worlds.json` with its JSON codec, generated from `schemas/world-index`.
-
 #[allow(
     clippy::all,
     clippy::pedantic,

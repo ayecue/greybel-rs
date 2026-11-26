@@ -1,5 +1,3 @@
-//! Tests `greybel build` output directories and installer generation.
-
 use crate::support::Project;
 use crate::support::build::{MAIN, UTIL};
 
@@ -177,14 +175,14 @@ fn should_build_with_the_settings_of_a_profile() {
     assert!(pretty.success(), "{pretty:?}");
     assert_eq!(project.read("build/main.src"), "x = 1\nprint x");
 
-    let missing = project.run(&["build", "main.src", "--profile", "staging"], "");
+    let staging = project.run(&["build", "main.src", "--profile", "staging"], "");
 
-    assert!(!missing.success(), "{missing:?}");
+    assert!(!staging.success(), "{staging:?}");
     assert!(
-        missing
+        staging
             .stderr()
             .contains("the project has no profile \"staging\""),
-        "{missing:?}"
+        "{staging:?}"
     );
 }
 

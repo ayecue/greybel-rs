@@ -78,7 +78,7 @@ export class ConnectionContext {
   }
 
   post(control: Control, connection?: number): void {
-    this.listener.onControlOut(control, connection);
+    this.listener.handleControlOut(control, connection);
   }
 
   enter<S extends ConnectionState>(state: S): S {
@@ -138,7 +138,7 @@ export class ConnectionContext {
       return this.refuse(open.id, ErrorCode.MalformedMessage);
     }
 
-    this.listener.onOpen(open.id, value);
+    this.listener.handleOpen(open.id, value);
   }
 
   refuse(id: number, reason: ErrorCode, payload: Uint8Array = NO_BYTES): void {
@@ -167,7 +167,6 @@ export class ConnectionContext {
     return undefined;
   }
 
-  /** The handshake's value of `kind` in `payload`, or `undefined` for a protocol without a handshake. */
   decodeHandshake(kind: HandshakeValue, payload: Uint8Array): unknown {
     const handshake = this.handshake;
 
@@ -181,7 +180,6 @@ export class ConnectionContext {
     return value;
   }
 
-  /** `value` as the handshake's value of `kind`, or no bytes for a protocol without a handshake. */
   encodeHandshake(kind: HandshakeValue, value: unknown): Uint8Array {
     const handshake = this.handshake;
 

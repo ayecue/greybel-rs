@@ -1,4 +1,3 @@
-// Names in Grey Hack's `DocsGreyApi.serialApi` asset, which its code editor colors as API functions.
 pub(crate) const EDITOR_API_NAMES: &[&str] = &[
     "File",
     "active_net_card",

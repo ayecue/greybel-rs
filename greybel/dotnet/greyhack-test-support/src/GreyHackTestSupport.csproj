@@ -19,7 +19,6 @@
     <ProjectReference Include="$(TypecastDotnet)typecast-json/src/TypecastJson.csproj" />
   </ItemGroup>
 
-  <!-- The plugins it builds and installs into its clone of the game, and where its work folder goes by default. -->
   <ItemGroup>
     <AssemblyMetadata Include="GreybelDotnet" Value="$(GreybelDotnet)" />
     <AssemblyMetadata

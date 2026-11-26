@@ -1,13 +1,13 @@
 use greyhack_terminal_text::TerminalView;
 use text_mesh_core::{LineLimits, LineSplitRule};
 
-use crate::support::view::{HEIGHT, WIDTH, output, view_of};
+use crate::support::view::{HEIGHT, WIDTH, create_output, create_view};
 
 #[test]
 fn should_follow_the_end_of_the_output() {
     let mut view = TerminalView::new(WIDTH, HEIGHT);
 
-    view.set_text(&output(40));
+    view.set_text(&create_output(40));
 
     assert_eq!(
         (view.scroll(), view.is_following()),
@@ -19,32 +19,35 @@ fn should_follow_the_end_of_the_output() {
 fn should_start_at_the_top_while_the_output_fits() {
     let mut view = TerminalView::new(WIDTH, HEIGHT);
 
-    view.set_text(&output(2));
+    view.set_text(&create_output(2));
 
     assert_eq!((view.scroll(), view.is_following()), (0.0, true));
 }
 
 #[test]
 fn should_stay_where_it_was_scrolled_to_while_the_output_grows() {
-    let mut view = view_of(&output(40));
+    let mut view = create_view(&create_output(40));
 
     view.scroll_by(-200.0);
 
-    let scrolled = view.scroll();
+    let scroll_position = view.scroll();
 
-    view.set_text(&output(60));
+    view.set_text(&create_output(60));
 
-    assert_eq!((view.scroll(), view.is_following()), (scrolled, false));
+    assert_eq!(
+        (view.scroll(), view.is_following()),
+        (scroll_position, false)
+    );
 }
 
 #[test]
 fn should_follow_again_once_scrolled_to_the_end() {
-    let mut view = view_of(&output(40));
+    let mut view = create_view(&create_output(40));
 
     view.scroll_by(-200.0);
     view.scroll_by(500.0);
 
-    view.set_text(&output(60));
+    view.set_text(&create_output(60));
 
     assert_eq!(
         (view.scroll(), view.is_following()),
@@ -54,7 +57,7 @@ fn should_follow_again_once_scrolled_to_the_end() {
 
 #[test]
 fn should_not_scroll_above_the_output() {
-    let mut view = view_of(&output(40));
+    let mut view = create_view(&create_output(40));
 
     view.scroll_by(-1.0e6);
 
@@ -65,37 +68,40 @@ fn should_not_scroll_above_the_output() {
 fn should_split_the_output_into_the_games_terminal_lines() {
     let long = "x".repeat(300);
 
-    let view = view_of(&format!("a\nb\n{long}"));
+    let view = create_view(&format!("a\nb\n{long}"));
 
     assert_eq!(view.line_count(), 4);
 }
 
 #[test]
 fn should_draw_grown_output_as_if_laid_out_at_once() {
-    let mut view = view_of(&output(30));
+    let mut view = create_view(&create_output(30));
 
-    view.set_text(&output(50));
+    view.set_text(&create_output(50));
 
-    assert_eq!(view.meshes(), view_of(&output(50)).meshes());
+    assert_eq!(view.meshes(), create_view(&create_output(50)).meshes());
 }
 
 #[test]
 fn should_move_the_lines_after_one_changing_its_height() {
-    let mut view = view_of(&output(30));
-    let taller = output(30).replacen("line</color> 5", "<size=40>tall</size>", 1);
+    let mut view = create_view(&create_output(30));
+    let taller = create_output(30).replacen("line</color> 5", "<size=40>tall</size>", 1);
 
     view.set_text(&taller);
 
     assert_eq!(
         (view.content_height(), view.meshes()),
-        (view_of(&taller).content_height(), view_of(&taller).meshes())
+        (
+            create_view(&taller).content_height(),
+            create_view(&taller).meshes()
+        )
     );
 }
 
 #[test]
 fn should_lay_the_lines_out_again_at_a_new_width() {
-    let text = format!("{} {}", "word".repeat(60), output(10));
-    let mut view = view_of(&text);
+    let text = format!("{} {}", "word".repeat(60), create_output(10));
+    let mut view = create_view(&text);
 
     view.resize(400.0, HEIGHT);
 
@@ -110,9 +116,9 @@ fn should_lay_the_lines_out_again_at_a_new_width() {
 
 #[test]
 fn should_draw_only_the_lines_in_and_near_sight() {
-    let near = view_of(&output(20));
+    let near = create_view(&create_output(20));
 
-    let far = view_of(&output(400));
+    let far = create_view(&create_output(400));
 
     let quads = |view: &TerminalView| {
         view.meshes()

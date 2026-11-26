@@ -13,51 +13,51 @@ namespace Typecast.Json.Values;
 
 public static partial class JsonValue
 {
-    public static readonly IJsonCodec<byte> U8 = CreateInteger(
+    public static readonly IJsonCodec<byte> U8 = CreateIntegerCodec(
         byte.MinValue,
         byte.MaxValue,
         value => (byte)value
     );
 
-    public static readonly IJsonCodec<ushort> U16 = CreateInteger(
+    public static readonly IJsonCodec<ushort> U16 = CreateIntegerCodec(
         ushort.MinValue,
         ushort.MaxValue,
         value => (ushort)value
     );
 
-    public static readonly IJsonCodec<uint> U32 = CreateInteger(
+    public static readonly IJsonCodec<uint> U32 = CreateIntegerCodec(
         uint.MinValue,
         uint.MaxValue,
         value => (uint)value
     );
 
-    public static readonly IJsonCodec<sbyte> I8 = CreateInteger(
+    public static readonly IJsonCodec<sbyte> I8 = CreateIntegerCodec(
         sbyte.MinValue,
         sbyte.MaxValue,
         value => (sbyte)value
     );
 
-    public static readonly IJsonCodec<short> I16 = CreateInteger(
+    public static readonly IJsonCodec<short> I16 = CreateIntegerCodec(
         short.MinValue,
         short.MaxValue,
         value => (short)value
     );
 
-    public static readonly IJsonCodec<int> I32 = CreateInteger(
+    public static readonly IJsonCodec<int> I32 = CreateIntegerCodec(
         int.MinValue,
         int.MaxValue,
         value => (int)value
     );
 
-    /// <summary>A 64-bit integer, written as a string: JSON numbers lose their precision above 2^53 in most readers.</summary>
-    public static readonly IJsonCodec<ulong> U64 = CreateWideInteger(
+    /// <summary>Written as a string: JSON readers that parse doubles are exact only up to 2^53.</summary>
+    public static readonly IJsonCodec<ulong> U64 = CreateWideIntegerCodec(
         ulong.MinValue,
         ulong.MaxValue,
         value => (ulong)value
     );
 
-    /// <summary>A 64-bit integer, written as a string: JSON numbers lose their precision above 2^53 in most readers.</summary>
-    public static readonly IJsonCodec<long> I64 = CreateWideInteger(
+    /// <summary>Written as a string: JSON readers that parse doubles are exact only up to 2^53.</summary>
+    public static readonly IJsonCodec<long> I64 = CreateWideIntegerCodec(
         long.MinValue,
         long.MaxValue,
         value => (long)value
@@ -75,14 +75,14 @@ public static partial class JsonValue
 
     private const int MaxExactDigits = 18;
 
-    private static IJsonCodec<T> CreateInteger<T>(long min, long max, Func<long, T> convert)
+    private static IJsonCodec<T> CreateIntegerCodec<T>(long min, long max, Func<long, T> convert)
         where T : IConvertible =>
         new JsonCodec<T>(
             (writer, value) => writer.WriteInteger(value.ToInt64(CultureInfo.InvariantCulture)),
             reader => convert((long)ReadIntegralNumber(reader, reader.ReadNumber(), min, max))
         );
 
-    private static IJsonCodec<T> CreateWideInteger<T>(
+    private static IJsonCodec<T> CreateWideIntegerCodec<T>(
         BigInteger min,
         BigInteger max,
         Func<BigInteger, T> convert
@@ -94,10 +94,7 @@ public static partial class JsonValue
             reader => convert(ReadInteger(reader, reader.ReadString(), min, max))
         );
 
-    /// <summary>
-    /// The integer of a number; a number written with a fraction or an exponent is read when its value is an integer,
-    /// as <c>JSON.parse</c> reads it: <c>1.0</c> and <c>1e2</c> are 1 and 100.
-    /// </summary>
+    /// <summary>Accepts <c>1.0</c> and <c>1e2</c> as 1 and 100, as <c>JSON.parse</c> does.</summary>
     private static BigInteger ReadIntegralNumber(
         JsonReader reader,
         string text,
@@ -163,28 +160,26 @@ public static partial class JsonValue
         return value;
     }
 
-    /// <summary>The integer of <paramref name="text"/>, digits after a sign of <paramref name="start"/> characters.</summary>
-    private static long ParseDigits(string text, int start)
+    private static long ParseDigits(string text, int digitStart)
     {
         var value = 0L;
 
-        for (var position = start; position < text.Length; position++)
+        for (var position = digitStart; position < text.Length; position++)
         {
             value = value * 10 + (text[position] - '0');
         }
 
-        return start == 1 ? -value : value;
+        return digitStart == 1 ? -value : value;
     }
 
-    /// <summary>Whether <paramref name="text"/> is a JSON number without a fraction or exponent, after a sign of <paramref name="start"/> characters.</summary>
-    private static bool IsInteger(string text, int start)
+    private static bool IsInteger(string text, int digitStart)
     {
-        if (text.Length == start || (text.Length > start + 1 && text[start] == '0'))
+        if (text.Length == digitStart || (text.Length > digitStart + 1 && text[digitStart] == '0'))
         {
             return false;
         }
 
-        for (var position = start; position < text.Length; position++)
+        for (var position = digitStart; position < text.Length; position++)
         {
             if (text[position] is < '0' or > '9')
             {

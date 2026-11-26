@@ -4,7 +4,6 @@ using DecodeException = Typecast.Binary.Errors.DecodeException;
 
 namespace Duplex.Tests.Support;
 
-/// <summary>Binary payloads after a marker byte, so that a test can tell which codec wrote a payload.</summary>
 internal sealed class MarkerPayloadCodec : IPayloadCodec
 {
     public const byte Marker = 0xa5;

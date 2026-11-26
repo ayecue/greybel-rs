@@ -4,29 +4,29 @@ use greybel_daemon_server::protocol::client::{
 };
 
 use crate::support::daemon::{TestDaemon, run_local};
-use crate::support::toolchain::request;
+use crate::support::toolchain::create_toolchain_request;
 
 #[test]
 fn should_start_a_program_from_an_installed_version_that_meets_the_requirement() {
     run_local(async {
         let toolchains =
-            TestDaemon::toolchain_store("requirement", &["0.4.1", "0.5.0"], "task-reporter");
+            TestDaemon::create_toolchain_store("requirement", &["0.4.1", "0.5.0"], "task-reporter");
         let daemon = TestDaemon::start_with_toolchains(None, Some(toolchains)).await;
-        let client = daemon.client().await;
-        let mut start =
-            TestDaemon::start_message("greybel", &[], Stdio::Protocol, Vec::new(), true);
+        let client = daemon.connect_client().await;
+        let mut start_message =
+            TestDaemon::create_start_message("greybel", &[], Stdio::Protocol, Vec::new(), true);
 
-        start.task.toolchain = Some(request("0.4.0", Some("^0.4")));
+        start_message.task.toolchain = Some(create_toolchain_request("0.4.0", Some("^0.4")));
 
-        let task = client.start(&start).await.expect("starts the task");
+        let task = client.start(&start_message).await.expect("starts the task");
 
         TestDaemon::wait_for(&client, task.id, |task| task.state.is_some()).await;
         client.stop(task.id).await.expect("stops the task");
 
-        let ended = TestDaemon::wait_for(&client, task.id, |task| task.end.is_some()).await;
+        let ended_task = TestDaemon::wait_for(&client, task.id, |task| task.end.is_some()).await;
 
         assert_eq!(
-            (task.toolchain_version.as_deref(), ended.end),
+            (task.toolchain_version.as_deref(), ended_task.end),
             (
                 Some("0.4.1"),
                 Some(TaskEnd::Termination {
@@ -40,21 +40,21 @@ fn should_start_a_program_from_an_installed_version_that_meets_the_requirement()
 #[test]
 fn should_return_the_program_path_of_an_installed_version() {
     run_local(async {
-        let toolchains = TestDaemon::toolchain_store("path", &["0.4.1"], "task-reporter");
+        let toolchains = TestDaemon::create_toolchain_store("path", &["0.4.1"], "task-reporter");
         let folder = toolchains.folder().to_owned();
         let daemon = TestDaemon::start_with_toolchains(None, Some(toolchains)).await;
-        let client = daemon.client().await;
+        let client = daemon.connect_client().await;
         let path = client
-            .program_path(&request("0.4.1", None), "greybel")
+            .program_path(&create_toolchain_request("0.4.1", None), "greybel")
             .await
             .expect("finds the program");
-        let listed = client.toolchains().await.expect("lists the versions");
+        let listed_toolchains = client.toolchains().await.expect("lists the versions");
 
         assert_eq!(
             (
                 path.version.as_str(),
                 std::path::PathBuf::from(&path.program_path).starts_with(folder.join("0.4.1")),
-                listed.len()
+                listed_toolchains.len()
             ),
             ("0.4.1", true, 1)
         );
@@ -64,14 +64,16 @@ fn should_return_the_program_path_of_an_installed_version() {
 #[test]
 fn should_refuse_a_version_it_can_neither_find_nor_install() {
     run_local(async {
-        let toolchains = TestDaemon::toolchain_store("unavailable", &["0.4.1"], "task-reporter");
+        let toolchains =
+            TestDaemon::create_toolchain_store("unavailable", &["0.4.1"], "task-reporter");
         let daemon = TestDaemon::start_with_toolchains(None, Some(toolchains)).await;
-        let client = daemon.client().await;
-        let mut start = TestDaemon::start_message("greybel", &[], Stdio::Text, Vec::new(), true);
+        let client = daemon.connect_client().await;
+        let mut start_message =
+            TestDaemon::create_start_message("greybel", &[], Stdio::Text, Vec::new(), true);
 
-        start.task.toolchain = Some(request("0.3.0", Some("^0.3")));
+        start_message.task.toolchain = Some(create_toolchain_request("0.3.0", Some("^0.3")));
 
-        let refusal = client.start(&start).await;
+        let refusal = client.start(&start_message).await;
 
         assert!(
             matches!(
@@ -87,9 +89,9 @@ fn should_refuse_a_version_it_can_neither_find_nor_install() {
 fn should_refuse_a_toolchain_without_a_store() {
     run_local(async {
         let daemon = TestDaemon::start(None).await;
-        let client = daemon.client().await;
+        let client = daemon.connect_client().await;
         let refusal = client
-            .program_path(&request("0.4.1", None), "greybel")
+            .program_path(&create_toolchain_request("0.4.1", None), "greybel")
             .await;
 
         assert!(
@@ -108,19 +110,19 @@ fn should_refuse_a_toolchain_without_a_store() {
 fn should_remove_only_a_version_no_running_task_uses() {
     run_local(async {
         let toolchains =
-            TestDaemon::toolchain_store("removal", &["0.4.1", "0.5.0"], "task-reporter");
+            TestDaemon::create_toolchain_store("removal", &["0.4.1", "0.5.0"], "task-reporter");
         let folder = toolchains.folder().to_owned();
         let daemon = TestDaemon::start_with_toolchains(None, Some(toolchains)).await;
-        let client = daemon.client().await;
-        let mut start =
-            TestDaemon::start_message("greybel", &[], Stdio::Protocol, Vec::new(), true);
+        let client = daemon.connect_client().await;
+        let mut start_message =
+            TestDaemon::create_start_message("greybel", &[], Stdio::Protocol, Vec::new(), true);
 
-        start.task.toolchain = Some(request("0.4.1", None));
+        start_message.task.toolchain = Some(create_toolchain_request("0.4.1", None));
 
-        let task = client.start(&start).await.expect("starts the task");
+        let task = client.start(&start_message).await.expect("starts the task");
         let refusal = client.remove_toolchain("0.4.1").await;
         let removal = client.remove_toolchain("0.5.0").await;
-        let absent = client.remove_toolchain("0.5.0").await;
+        let absent_result = client.remove_toolchain("0.5.0").await;
 
         client.stop(task.id).await.expect("stops the task");
 
@@ -134,10 +136,10 @@ fn should_remove_only_a_version_no_running_task_uses() {
         assert_eq!(removal.expect("removes the version").version, "0.5.0");
         assert!(
             matches!(
-                absent,
+                absent_result,
                 Err(RequestFailure::Refusal(ToolchainFailure::Absent { .. }))
             ),
-            "{absent:?}"
+            "{absent_result:?}"
         );
         assert!(folder.join("0.4.1").is_dir() && !folder.join("0.5.0").exists());
     });
@@ -147,18 +149,22 @@ fn should_remove_only_a_version_no_running_task_uses() {
 fn should_remove_no_version_a_task_of_another_daemon_uses() {
     run_local(async {
         let toolchains =
-            TestDaemon::toolchain_store("shared", &["0.4.1", "0.5.0"], "task-reporter");
+            TestDaemon::create_toolchain_store("shared", &["0.4.1", "0.5.0"], "task-reporter");
         let folder = toolchains.folder().to_owned();
-        let running = TestDaemon::start_with_toolchains(None, Some(toolchains.clone())).await;
-        let other = TestDaemon::start_with_toolchains(None, Some(toolchains)).await;
-        let client = running.client().await;
-        let mut start =
-            TestDaemon::start_message("greybel", &[], Stdio::Protocol, Vec::new(), true);
+        let task_daemon = TestDaemon::start_with_toolchains(None, Some(toolchains.clone())).await;
+        let other_daemon = TestDaemon::start_with_toolchains(None, Some(toolchains)).await;
+        let client = task_daemon.connect_client().await;
+        let mut start_message =
+            TestDaemon::create_start_message("greybel", &[], Stdio::Protocol, Vec::new(), true);
 
-        start.task.toolchain = Some(request("0.4.1", None));
+        start_message.task.toolchain = Some(create_toolchain_request("0.4.1", None));
 
-        let task = client.start(&start).await.expect("starts the task");
-        let refusal = other.client().await.remove_toolchain("0.4.1").await;
+        let task = client.start(&start_message).await.expect("starts the task");
+        let refusal = other_daemon
+            .connect_client()
+            .await
+            .remove_toolchain("0.4.1")
+            .await;
 
         client.stop(task.id).await.expect("stops the task");
 
@@ -176,25 +182,25 @@ fn should_remove_no_version_a_task_of_another_daemon_uses() {
 #[test]
 fn should_find_an_installed_version_without_installing_another() {
     run_local(async {
-        let toolchains = TestDaemon::toolchain_store("find", &["0.4.1"], "task-reporter");
+        let toolchains = TestDaemon::create_toolchain_store("find", &["0.4.1"], "task-reporter");
         let daemon = TestDaemon::start_with_toolchains(None, Some(toolchains)).await;
-        let client = daemon.client().await;
-        let found = client
-            .find_toolchain(&request("0.4.0", Some("^0.4")), "greybel")
+        let client = daemon.connect_client().await;
+        let toolchain = client
+            .find_toolchain(&create_toolchain_request("0.4.0", Some("^0.4")), "greybel")
             .await
             .expect("finds the version");
-        let absent = client
-            .find_toolchain(&request("0.5.0", None), "greybel")
+        let absent_result = client
+            .find_toolchain(&create_toolchain_request("0.5.0", None), "greybel")
             .await;
 
-        assert_eq!(found.version, "0.4.1");
+        assert_eq!(toolchain.version, "0.4.1");
         assert!(
             matches!(
-                &absent,
+                &absent_result,
                 Err(RequestFailure::Refusal(ToolchainLookupFailure::Toolchain { message }))
                     if message == "greybel 0.5.0 is not installed"
             ),
-            "{absent:?}"
+            "{absent_result:?}"
         );
     });
 }

@@ -7,51 +7,51 @@ import { CycleDriver, enqueue, runAll } from '../support/work-queue.js';
 describe('processing', () => {
   it('should handle what a transport read once its batch was read, in the order it came', () => {
     const driver = new CycleDriver();
-    const processing = new WorkQueue(driver, Hub.current);
-    const handled: number[] = [];
+    const workQueue = new WorkQueue(driver, Hub.current);
+    const handledItems: number[] = [];
 
-    enqueue(processing, handled, 3);
+    enqueue(workQueue, handledItems, 3);
 
-    const before = handled.length;
+    const before = handledItems.length;
 
-    Hub.current.processAfterBatch(processing);
+    Hub.current.processAfterBatch(workQueue);
     expect(before).toBe(0);
-    expect(handled).toEqual([0, 1, 2]);
+    expect(handledItems).toEqual([0, 1, 2]);
     runAll(driver);
   });
 
   it('should handle at most its budget in a cycle and go on after other work', () => {
     const driver = new CycleDriver();
-    const processing = new WorkQueue(driver, Hub.current);
-    const handled: number[] = [];
+    const workQueue = new WorkQueue(driver, Hub.current);
+    const handledItems: number[] = [];
 
-    enqueue(processing, handled, 1500);
-    Hub.current.processAfterBatch(processing);
+    enqueue(workQueue, handledItems, 1500);
+    Hub.current.processAfterBatch(workQueue);
     driver.runCycle();
 
-    const firstCycle = handled.length;
-    const continuesLater = driver.later.length;
+    const firstCycle = handledItems.length;
+    const laterTaskCount = driver.later.length;
 
     driver.runCycle();
     expect(firstCycle).toBe(1024);
-    expect(continuesLater).toBe(1);
-    expect(handled.length).toBe(1500);
+    expect(laterTaskCount).toBe(1);
+    expect(handledItems.length).toBe(1500);
   });
 
   it('should stop reading while too much waits to be handled', () => {
     const driver = new CycleDriver();
-    const processing = new WorkQueue(driver, Hub.current);
-    const handled: number[] = [];
+    const workQueue = new WorkQueue(driver, Hub.current);
+    const handledItems: number[] = [];
 
-    enqueue(processing, handled, 5000);
-    Hub.current.processAfterBatch(processing);
+    enqueue(workQueue, handledItems, 5000);
+    Hub.current.processAfterBatch(workQueue);
 
-    const paused = driver.paused;
+    const pauseState = driver.pauseState;
 
     runAll(driver);
-    expect(paused).toBe(true);
-    expect(driver.paused).toBe(false);
-    expect(handled.length).toBe(5000);
+    expect(pauseState).toBe(true);
+    expect(driver.pauseState).toBe(false);
+    expect(handledItems.length).toBe(5000);
   });
 
   it('should take turns between transports and stop reading only the busy one', () => {
@@ -59,20 +59,20 @@ describe('processing', () => {
     const calmDriver = new CycleDriver();
     const busy = new WorkQueue(busyDriver, Hub.current);
     const calm = new WorkQueue(calmDriver, Hub.current);
-    const busyHandled: number[] = [];
-    const calmHandled: number[] = [];
+    const busyHandledItems: number[] = [];
+    const calmHandledItems: number[] = [];
 
-    enqueue(busy, busyHandled, 5000);
-    enqueue(calm, calmHandled, 1);
+    enqueue(busy, busyHandledItems, 5000);
+    enqueue(calm, calmHandledItems, 1);
     Hub.current.processAfterBatch(calm);
 
-    const paused = [busyDriver.paused, calmDriver.paused];
+    const pauseStates = [busyDriver.pauseState, calmDriver.pauseState];
 
     busyDriver.runCycle();
-    expect(paused).toEqual([true, false]);
-    expect(calmHandled).toEqual([0]);
+    expect(pauseStates).toEqual([true, false]);
+    expect(calmHandledItems).toEqual([0]);
     runAll(busyDriver, calmDriver);
-    expect(busyHandled.length).toBe(5000);
+    expect(busyHandledItems.length).toBe(5000);
     expect(Hub.current.queuedCount).toBe(0);
   });
 });

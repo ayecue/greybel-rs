@@ -3,10 +3,7 @@ using System;
 
 namespace Typecast.Json.Errors;
 
-/// <summary>
-/// Where a value is: its path from the document's value, such as <c>programs[1].name</c>, and its line and column, both
-/// starting at 1.
-/// </summary>
+/// <summary><see cref="Path"/> is like <c>programs[1].name</c>; <see cref="Line"/> and <see cref="Column"/> start at 1.</summary>
 public readonly struct JsonLocation : IEquatable<JsonLocation>
 {
     public JsonLocation(string path, int line, int column)

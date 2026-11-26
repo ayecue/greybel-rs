@@ -25,9 +25,8 @@ export async function activate(context: ExtensionContext) {
   let program: GreybelProgram | undefined;
   let startError: Error | undefined;
 
-  // The native program can't run everywhere: Android refuses to run files in an app's own folders, and a folder can
-  // be mounted without permission to run programs. The WebAssembly programs then run in Node workers. The daemon that
-  // finds the installed version can also be one the window can't use, such as an older one.
+  // Android refuses to run files in an app's folders and folders can be mounted noexec; WebAssembly programs then
+  // run in Node workers. The daemon can also be a version the window can't use.
   try {
     program = await GreybelProgram.find(extensionUri, toolchain);
     startError = program === undefined ? undefined : await program.tryLaunch();
@@ -35,11 +34,11 @@ export async function activate(context: ExtensionContext) {
     startError = error instanceof Error ? error : new Error(String(error));
   }
 
-  const native = program !== undefined && startError === undefined ? program : undefined;
+  const nativeProgram = program !== undefined && startError === undefined ? program : undefined;
 
   context.subscriptions.push(offer);
 
-  if (native === undefined) {
+  if (nativeProgram === undefined) {
     const workers = new NodeWorkerFactory(Uri.joinPath(extensionUri, 'dist', 'node-worker-scope.js'));
     const programs = new WebAssemblyProgramSuite(extensionUri, workers, new LanguageServer(extensionUri, workers));
     const reason =
@@ -71,8 +70,10 @@ export async function activate(context: ExtensionContext) {
   }
 
   const daemonUpdate = new DaemonUpdate();
-  const programs: ProgramSuite = new NativeProgramSuite(extensionUri, native, (failure) => daemonUpdate.offer(failure));
-  const setupTool = new SetupTool(native);
+  const programs: ProgramSuite = new NativeProgramSuite(extensionUri, nativeProgram, (failure) =>
+    daemonUpdate.offer(failure)
+  );
+  const setupTool = new SetupTool(nativeProgram);
   const features = FeatureContainer.create(extensionUri, programs, context.workspaceState, {
     tool: setupTool,
     createSetup: (post) => new SetupSession(setupTool, post)

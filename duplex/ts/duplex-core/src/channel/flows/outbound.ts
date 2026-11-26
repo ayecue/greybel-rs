@@ -31,9 +31,9 @@ export interface OutgoingHost {
 export interface OutgoingState {
   startDispatch(flow: OutgoingFlow): void;
   finishDispatch(flow: OutgoingFlow): void;
-  onResponse(flow: OutgoingFlow, segment: MessageSegment, body: BinaryReader, session: Session): void;
-  onRejection(flow: OutgoingFlow, code: ErrorCode, violation: Violation | undefined): void;
-  onCredit(flow: OutgoingFlow, count: number): void;
+  handleResponse(flow: OutgoingFlow, segment: MessageSegment, body: BinaryReader, session: Session): void;
+  handleRejection(flow: OutgoingFlow, code: ErrorCode, violation: Violation | undefined): void;
+  handleCredit(flow: OutgoingFlow, count: number): void;
   cancel(flow: OutgoingFlow, code: ErrorCode): void;
   end(flow: OutgoingFlow, error: Error): void;
 }
@@ -47,11 +47,11 @@ class PendingState implements OutgoingState {
     UNSENT_STATE.finishDispatch(flow);
   }
 
-  onResponse(): void {}
+  handleResponse(): void {}
 
-  onRejection(): void {}
+  handleRejection(): void {}
 
-  onCredit(): void {}
+  handleCredit(): void {}
 
   cancel(flow: OutgoingFlow, code: ErrorCode): void {
     flow.withdraw();
@@ -72,11 +72,11 @@ class UnsentState implements OutgoingState {
     flow.grantInitialCredit();
   }
 
-  onResponse(): void {}
+  handleResponse(): void {}
 
-  onRejection(): void {}
+  handleRejection(): void {}
 
-  onCredit(): void {}
+  handleCredit(): void {}
 
   cancel(flow: OutgoingFlow, code: ErrorCode): void {
     flow.cancelWith(ChannelError.reject(code));
@@ -92,7 +92,7 @@ class ResponsePendingState implements OutgoingState {
 
   finishDispatch(): void {}
 
-  onResponse(flow: OutgoingFlow, segment: MessageSegment, body: BinaryReader, session: Session): void {
+  handleResponse(flow: OutgoingFlow, segment: MessageSegment, body: BinaryReader, session: Session): void {
     let value: unknown;
 
     try {
@@ -119,13 +119,13 @@ class ResponsePendingState implements OutgoingState {
     }
   }
 
-  onRejection(flow: OutgoingFlow, code: ErrorCode, violation: Violation | undefined): void {
+  handleRejection(flow: OutgoingFlow, code: ErrorCode, violation: Violation | undefined): void {
     const error = violation === undefined ? ChannelError.reject(code) : ChannelError.createInvalid(violation);
 
     flow.receiveFinal(() => flow.failWith(error));
   }
 
-  onCredit(flow: OutgoingFlow, count: number): void {
+  handleCredit(flow: OutgoingFlow, count: number): void {
     flow.outbox?.grant(count);
   }
 
@@ -143,7 +143,7 @@ class CancelPendingState implements OutgoingState {
 
   finishDispatch(): void {}
 
-  onResponse(flow: OutgoingFlow, segment: MessageSegment): void {
+  handleResponse(flow: OutgoingFlow, segment: MessageSegment): void {
     if (segment !== MessageSegment.ResponseEnd && segment !== MessageSegment.Failure) return;
     flow.receiveFinal(() => {
       flow.enter(OUTCOME_STATE);
@@ -151,14 +151,14 @@ class CancelPendingState implements OutgoingState {
     });
   }
 
-  onRejection(flow: OutgoingFlow): void {
+  handleRejection(flow: OutgoingFlow): void {
     flow.receiveFinal(() => {
       flow.enter(OUTCOME_STATE);
       flow.release();
     });
   }
 
-  onCredit(): void {}
+  handleCredit(): void {}
 
   cancel(): void {}
 
@@ -179,17 +179,17 @@ class DeliveryPendingState implements OutgoingState {
 
   finishDispatch(): void {}
 
-  onResponse(flow: OutgoingFlow, segment: MessageSegment, body: BinaryReader, session: Session): void {
+  handleResponse(flow: OutgoingFlow, segment: MessageSegment, body: BinaryReader, session: Session): void {
     if (this.delivery !== undefined) return;
-    RESPONSE_PENDING_STATE.onResponse(flow, segment, body, session);
+    RESPONSE_PENDING_STATE.handleResponse(flow, segment, body, session);
   }
 
-  onRejection(flow: OutgoingFlow, code: ErrorCode, violation: Violation | undefined): void {
+  handleRejection(flow: OutgoingFlow, code: ErrorCode, violation: Violation | undefined): void {
     if (this.delivery !== undefined) return;
-    RESPONSE_PENDING_STATE.onRejection(flow, code, violation);
+    RESPONSE_PENDING_STATE.handleRejection(flow, code, violation);
   }
 
-  onCredit(flow: OutgoingFlow, count: number): void {
+  handleCredit(flow: OutgoingFlow, count: number): void {
     if (this.delivery !== undefined) return;
     flow.outbox?.grant(count);
   }
@@ -213,11 +213,11 @@ class OutcomeState implements OutgoingState {
 
   finishDispatch(): void {}
 
-  onResponse(): void {}
+  handleResponse(): void {}
 
-  onRejection(): void {}
+  handleRejection(): void {}
 
-  onCredit(): void {}
+  handleCredit(): void {}
 
   cancel(): void {}
 
@@ -249,9 +249,9 @@ export class OutgoingFlow implements ResponseSource, StreamSink, EventListenerOb
     this.#host = host;
     this.exchangeId = exchangeId;
     this.type = type;
-    this.inbox = type.streamsResponse ? new Inbox() : undefined;
-    this.outbox = type.streams ? new Outbox(this, MessageSegment.MessageItem) : undefined;
-    this.#receiveWindow = type.streamsResponse
+    this.inbox = type.hasResponseStream ? new Inbox() : undefined;
+    this.outbox = type.hasMessageStream ? new Outbox(this, MessageSegment.MessageItem) : undefined;
+    this.#receiveWindow = type.hasResponseStream
       ? new ReceiveWindow(host.streamWindow, type.responseItemSize)
       : undefined;
   }
@@ -288,12 +288,12 @@ export class OutgoingFlow implements ResponseSource, StreamSink, EventListenerOb
     this.#state.finishDispatch(this);
   }
 
-  onResponse(segment: MessageSegment, body: BinaryReader, session: Session): void {
-    this.#state.onResponse(this, segment, body, session);
+  handleResponse(segment: MessageSegment, body: BinaryReader, session: Session): void {
+    this.#state.handleResponse(this, segment, body, session);
   }
 
-  onRejection(code: ErrorCode, violation?: Violation): void {
-    this.#state.onRejection(this, code, violation);
+  handleRejection(code: ErrorCode, violation?: Violation): void {
+    this.#state.handleRejection(this, code, violation);
   }
 
   receiveItem(delivery: () => void): void {
@@ -330,18 +330,18 @@ export class OutgoingFlow implements ResponseSource, StreamSink, EventListenerOb
   }
 
   validateSegment(segment: MessageSegment, body: BinaryReader): void {
-    const validating = this.#host.validatesInput;
+    const validates = this.#host.validatesInput;
 
-    Validation.prepareBody(validating, this.type.limit, body);
+    Validation.prepareBody(validates, this.type.limit, body);
     if (segment === MessageSegment.ResponseItem) {
-      Validation.validateItem(validating, this.type.responseItemRange, ++this.#pendingDeliveriesItemCount);
-      this.#receiveWindow?.onReceive(body.unreadLength);
-    } else if (segment === MessageSegment.ResponseEnd && this.type.streamsResponse)
-      Validation.validateEnd(validating, this.type.responseItemRange, this.#pendingDeliveriesItemCount);
+      Validation.validateItem(validates, this.type.responseItemRange, ++this.#pendingDeliveriesItemCount);
+      this.#receiveWindow?.recordReceipt(body.unreadLength);
+    } else if (segment === MessageSegment.ResponseEnd && this.type.hasResponseStream)
+      Validation.validateEnd(validates, this.type.responseItemRange, this.#pendingDeliveriesItemCount);
   }
 
-  onCredit(count: number): void {
-    this.#state.onCredit(this, count);
+  handleCredit(count: number): void {
+    this.#state.handleCredit(this, count);
   }
 
   cancel(code = ErrorCode.Cancellation): void {
@@ -369,11 +369,11 @@ export class OutgoingFlow implements ResponseSource, StreamSink, EventListenerOb
     if (this.#state !== RESPONSE_PENDING_STATE && this.#state !== UNSENT_STATE && !receivesItems)
       throw ChannelError.createChannelEnd(ErrorCode.ClosedChannel);
 
-    const validating = this.#host.validatesOutput;
+    const validates = this.#host.validatesOutput;
 
     if (segment === MessageSegment.MessageItem)
-      Validation.validateItem(validating, this.type.messageItemRange, this.#sentItemCount + 1);
-    else Validation.validateEnd(validating, this.type.messageItemRange, this.#sentItemCount);
+      Validation.validateItem(validates, this.type.messageItemRange, this.#sentItemCount + 1);
+    else Validation.validateEnd(validates, this.type.messageItemRange, this.#sentItemCount);
     try {
       this.#host.writeMessageSegment(this.exchangeId, this.type, segment, value);
     } catch (error) {

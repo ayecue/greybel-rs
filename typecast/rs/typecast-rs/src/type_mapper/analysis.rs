@@ -4,8 +4,7 @@ use typedef_schema::TypeShape;
 use super::BinaryTypeMapper;
 
 impl BinaryTypeMapper<'_> {
-    /// Whether a message with `fields` borrows its strings and lists as `Cow`s.
-    pub fn borrows(fields: &FieldsPlan<'_>) -> bool {
+    pub fn has_borrowed_fields(fields: &FieldsPlan<'_>) -> bool {
         fields.fields().any(|field| {
             matches!(
                 field.ty.non_null(),
@@ -14,7 +13,6 @@ impl BinaryTypeMapper<'_> {
         })
     }
 
-    /// Returns whether `ty` has no strings, bytes, or records and can decode without borrowing input.
     pub fn is_plain(&self, ty: &TypeShape<'_>) -> bool {
         match ty {
             TypeShape::Bool | TypeShape::Char | TypeShape::Number(..) => true,
@@ -42,7 +40,6 @@ impl BinaryTypeMapper<'_> {
         }
     }
 
-    /// Whether the declaration `name` is plain; a declaration that contains itself is plain where it recurs.
     fn is_plain_declaration(&self, name: &str) -> bool {
         let Some(plan) = self.layout.find_type(name) else {
             return false;
@@ -52,10 +49,10 @@ impl BinaryTypeMapper<'_> {
             return true;
         }
 
-        let passes = self.is_plain_content(&plan.content);
+        let plain = self.is_plain_content(&plan.content);
 
         self.path_names.borrow_mut().remove(plan.name());
 
-        passes
+        plain
     }
 }

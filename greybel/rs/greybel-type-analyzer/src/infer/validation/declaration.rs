@@ -153,7 +153,7 @@ impl Inference<'_> {
                     continue;
                 }
                 _ => {
-                    ast.for_each_child(node, |child| children.push(child));
+                    ast.visit_children(node, |child| children.push(child));
                     stack.extend(children.drain(..).rev());
 
                     continue;

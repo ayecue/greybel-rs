@@ -20,7 +20,7 @@ fn should_require_the_major_and_reject_other_options() {
     assert_eq!(
         errors,
         [
-            Some("the macro needs the major, such as `major = 1`".to_owned()),
+            Some("the macro requires the major, such as `major = 1`".to_owned()),
             Some("expected `major` or `imports`".to_owned())
         ]
     );

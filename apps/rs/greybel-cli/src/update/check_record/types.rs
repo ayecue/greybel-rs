@@ -1,5 +1,3 @@
-//! `update-check.json` with its JSON codec, generated from `schemas/update-check`.
-
 #[allow(
     clippy::all,
     clippy::pedantic,

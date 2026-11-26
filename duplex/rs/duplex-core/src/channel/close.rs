@@ -6,13 +6,12 @@ use futures_channel::oneshot;
 
 use crate::definition::ErrorCode;
 
-/// Future resolving to the channel close reason.
 #[must_use = "futures do nothing unless awaited"]
 pub struct CloseFuture(State);
 
 enum State {
     Ready(ErrorCode),
-    Pending(oneshot::Receiver<ErrorCode>),
+    Receiver(oneshot::Receiver<ErrorCode>),
 }
 
 impl CloseFuture {
@@ -21,7 +20,7 @@ impl CloseFuture {
     }
 
     pub(crate) fn from_receiver(reason: oneshot::Receiver<ErrorCode>) -> Self {
-        Self(State::Pending(reason))
+        Self(State::Receiver(reason))
     }
 }
 
@@ -31,7 +30,7 @@ impl Future for CloseFuture {
     fn poll(self: Pin<&mut Self>, context: &mut Context<'_>) -> Poll<ErrorCode> {
         match &mut self.get_mut().0 {
             State::Ready(reason) => Poll::Ready(*reason),
-            State::Pending(reason) => Pin::new(reason)
+            State::Receiver(reason) => Pin::new(reason)
                 .poll(context)
                 .map(|reason| reason.unwrap_or(ErrorCode::ClosedChannel)),
         }

@@ -13,7 +13,6 @@ const FILE_DIALOGS: Record<FileTarget, vscode.OpenDialogOptions> = {
   hookAssembly: { title: "Choose the message hook's file", filters: { 'Plugin files': ['dll'] } }
 };
 
-/** The extension side of the setup page: reads the game's status and applies the page's form with greyhack-setup. */
 export class SetupSession {
   readonly #tool: SetupTool;
   readonly #post: (event: PanelEvent) => void;
@@ -21,7 +20,6 @@ export class SetupSession {
   #report: StatusReport | null = null;
   #isInProgress = false;
 
-  /** `post` sends an event to the page. */
   constructor(tool: SetupTool, post: (event: PanelEvent) => void) {
     this.#tool = tool;
     this.#post = post;
@@ -67,12 +65,11 @@ export class SetupSession {
     return new Configuration().getSettings().createIngame.port;
   }
 
-  /** Reads the game's status and sends it to the page. */
-  async #publish(resetsForm: boolean): Promise<void> {
+  async #publish(hasFormReset: boolean): Promise<void> {
     let locateFailure: string | null = null;
 
     try {
-      this.#report = await this.#tool.status(this.#folder);
+      this.#report = await this.#tool.readStatus(this.#folder);
     } catch (error) {
       this.#report = null;
       locateFailure = error instanceof Error ? error.message : String(error);
@@ -85,7 +82,7 @@ export class SetupSession {
         locateFailure,
         settingPort: SetupSession.#getSettingPort(),
         platform: process.platform,
-        resetsForm
+        hasFormReset
       }
     });
   }
@@ -111,7 +108,6 @@ export class SetupSession {
     this.#post({ type: 'file', target, path: files[0]!.fsPath });
   }
 
-  /** Runs the changes of `form`, computed again from the latest status, then sends the new status. */
   async #apply(form: SetupForm): Promise<void> {
     if (this.#isInProgress || this.#report === null) return;
 
@@ -127,7 +123,7 @@ export class SetupSession {
     this.#isInProgress = true;
 
     try {
-      let last = report;
+      let lastReport = report;
 
       for (const change of result.changes) {
         if (change.kind === 'setPortSetting') {
@@ -136,12 +132,12 @@ export class SetupSession {
           continue;
         }
 
-        last = await this.#tool.run(SetupPlan.toArguments(change), report.status.folder, (message) =>
+        lastReport = await this.#tool.run(SetupPlan.createArguments(change), report.status.folder, (message) =>
           this.#post({ type: 'progress', message })
         );
       }
 
-      this.#post({ type: 'completion', message: last.readinessText });
+      this.#post({ type: 'completion', message: lastReport.readinessText });
       await this.#publish(true);
     } catch (error) {
       this.#post({ type: 'failure', message: error instanceof Error ? error.message : String(error) });
@@ -151,7 +147,6 @@ export class SetupSession {
     }
   }
 
-  /** Updates the port setting where it is set: the workspace's value when there is one, otherwise the user's. */
   static async #updatePortSetting(port: number): Promise<void> {
     const configuration = vscode.workspace.getConfiguration(SECTION);
     const target =

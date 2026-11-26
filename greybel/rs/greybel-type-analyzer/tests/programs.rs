@@ -1,15 +1,12 @@
-//! Tests that hovers, completions, signature help, inlay hints, call hierarchy and code actions in a file that several
-//! programs run cover every program.
-
 use greybel_core::Position;
 use greybel_type_analyzer::{Analyzer, InlayHintKind, InlayHintOptions};
 
-use crate::support::programs::{LIBRARY, library_range, two_programs};
+use crate::support::programs::{LIBRARY, create_two_programs, library_range};
 use crate::support::uri;
 
 #[test]
 fn should_show_the_type_of_each_program_in_a_hover_when_the_types_differ() {
-    let workspace = two_programs();
+    let workspace = create_two_programs();
 
     let hover = Analyzer::new(&workspace)
         .hover(&uri(LIBRARY), Position::new(1, 2))
@@ -23,7 +20,7 @@ fn should_show_the_type_of_each_program_in_a_hover_when_the_types_differ() {
 
 #[test]
 fn should_show_one_type_in_a_hover_when_the_programs_agree() {
-    let workspace = two_programs();
+    let workspace = create_two_programs();
 
     let hover = Analyzer::new(&workspace)
         .hover(&uri(LIBRARY), Position::new(2, 2))
@@ -34,7 +31,7 @@ fn should_show_one_type_in_a_hover_when_the_programs_agree() {
 
 #[test]
 fn should_complete_the_names_of_every_program() {
-    let workspace = two_programs();
+    let workspace = create_two_programs();
 
     let labels: Vec<String> = Analyzer::new(&workspace)
         .completions(&uri(LIBRARY), Position::new(4, 15))
@@ -53,7 +50,7 @@ fn should_complete_the_names_of_every_program() {
 
 #[test]
 fn should_show_the_signature_of_each_program() {
-    let workspace = two_programs();
+    let workspace = create_two_programs();
 
     let labels: Vec<String> = Analyzer::new(&workspace)
         .signature_help(&uri(LIBRARY), Position::new(3, 6))
@@ -68,7 +65,7 @@ fn should_show_the_signature_of_each_program() {
 
 #[test]
 fn should_hint_the_union_of_the_types_of_the_programs() {
-    let workspace = two_programs();
+    let workspace = create_two_programs();
 
     let hints: Vec<String> = Analyzer::new(&workspace)
         .inlay_hints(&uri(LIBRARY), library_range(), InlayHintOptions::default())
@@ -82,7 +79,7 @@ fn should_hint_the_union_of_the_types_of_the_programs() {
 
 #[test]
 fn should_prepare_the_call_hierarchy_of_the_function_of_each_program() {
-    let workspace = two_programs();
+    let workspace = create_two_programs();
 
     let files: Vec<String> = Analyzer::new(&workspace)
         .prepare_call_hierarchy(&uri(LIBRARY), Position::new(3, 2))
@@ -103,7 +100,7 @@ fn should_prepare_the_call_hierarchy_of_the_function_of_each_program() {
 
 #[test]
 fn should_suggest_a_name_that_only_a_later_program_has() {
-    let workspace = two_programs();
+    let workspace = create_two_programs();
     let range = library_range();
 
     let titles: Vec<String> = Analyzer::new(&workspace)

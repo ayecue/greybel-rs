@@ -23,41 +23,39 @@ import type { TerminalLineLimits } from '../project/manifest.js';
 import type { WasmLoader } from '../wasm.js';
 
 interface PendingRead {
-  readonly key: (key: Key) => void;
+  readonly handleKey: (key: Key) => void;
   readonly cancel: () => void;
 }
 
-/** Implements the program's io page; greyhack-terminal-web's worker draws the output. */
 export class Terminal extends PageRouter {
   readonly #canvas: HTMLCanvasElement;
-  /** Opened once the terminal's module is compiled; see `startWorker`. */
   readonly #screen: Promise<{ readonly page: TerminalPage; readonly channel: ProgramChannel }>;
   readonly #text = new TextScreen();
   readonly #onText: (text: string) => void;
 
-  #read: PendingRead | undefined;
+  #pendingRead: PendingRead | undefined;
   /** Set by the program's first `poll_input` until its input ends; key presses count for polls only then. */
-  #isPolling = false;
+  #isPollActive = false;
   readonly #keyPoll = new KeyPoll();
 
   readonly #onKeyDown = (event: KeyboardEvent) => {
-    if (this.#read === undefined) {
-      if (!this.#isPolling || !KeyPoll.accepts(event)) return;
+    if (this.#pendingRead === undefined) {
+      if (!this.#isPollActive || !KeyPoll.accepts(event)) return;
       event.preventDefault();
-      this.#keyPoll.keyDown(event);
+      this.#keyPoll.recordKeyDown(event);
 
       return;
     }
 
-    const key = KeyMap.of(event);
+    const key = KeyMap.findKey(event);
 
     if (key === undefined) return;
     event.preventDefault();
-    this.#read.key(key);
+    this.#pendingRead.handleKey(key);
   };
 
   readonly #onKeyUp = (event: KeyboardEvent) => {
-    this.#keyPoll.keyUp(event);
+    this.#keyPoll.recordKeyUp(event);
   };
 
   readonly #onBlur = () => {
@@ -81,15 +79,15 @@ export class Terminal extends PageRouter {
     canvas.addEventListener('blur', this.#onBlur);
   }
 
-  get isReading(): boolean {
-    return this.#read !== undefined;
+  get hasPendingRead(): boolean {
+    return this.#pendingRead !== undefined;
   }
 
-  override onOutputBatch(message: PageOutputBatch): void {
+  override handleOutputBatch(message: PageOutputBatch): void {
     this.#show(message.entries);
   }
 
-  override onReadLine(message: ReadLine): Promise<string> {
+  override handleReadLine(message: ReadLine): Promise<string> {
     let line = '';
     const showLine = (replace: boolean) =>
       this.#print(`${message.prompt}${formatEcho(line, message.echo)}`, {
@@ -115,15 +113,15 @@ export class Terminal extends PageRouter {
     });
   }
 
-  override onReadKey(message: ReadKey): Promise<Key> {
+  override handleReadKey(message: ReadKey): Promise<Key> {
     this.#print(message.prompt, { newLine: false, replace: false });
 
     return this.#readUntil((key, resolve) => resolve(key));
   }
 
-  override onPollKey(_message: PollKey): KeyPollResult {
-    if (!this.#isPolling) {
-      this.#isPolling = true;
+  override handlePollKey(_message: PollKey): KeyPollResult {
+    if (!this.#isPollActive) {
+      this.#isPollActive = true;
       this.#canvas.focus();
     }
 
@@ -138,10 +136,9 @@ export class Terminal extends PageRouter {
     this.#show([new Output.Clear()]);
   }
 
-  /** Cancels a pending read and ends key polling. */
   cancelRead(): void {
-    this.#read?.cancel();
-    this.#isPolling = false;
+    this.#pendingRead?.cancel();
+    this.#isPollActive = false;
     this.#keyPoll.clear();
   }
 
@@ -161,17 +158,17 @@ export class Terminal extends PageRouter {
     });
   }
 
-  #readUntil<T>(onKey: (key: Key, resolve: (value: T) => void) => void): Promise<T> {
+  #readUntil<T>(handleKey: (key: Key, resolve: (value: T) => void) => void): Promise<T> {
     this.#canvas.focus();
 
     return new Promise<T>((resolve, reject) => {
       const end = () => {
-        this.#read = undefined;
+        this.#pendingRead = undefined;
       };
 
-      this.#read = {
-        key: (key) =>
-          onKey(key, (value) => {
+      this.#pendingRead = {
+        handleKey: (key) =>
+          handleKey(key, (value) => {
             end();
             resolve(value);
           }),

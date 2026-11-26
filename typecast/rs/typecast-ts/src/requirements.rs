@@ -1,14 +1,13 @@
 use oxc_ast::ast::{Expression, Statement};
 use typedef_schema::{
-    Length, PatternTable, RequirementTable, Schema, StringRequirementContainer, TypeShape, Value,
+    Length, PatternTable, RequirementTable, Schema, StringRequirements, TypeShape, Value,
 };
 use typedef_ts::Ts;
 
 const PATTERN: &str = "PATTERN_";
 const BASE64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
-/// The arguments that pass a schema's requirements to the runtime: length and number bounds, and the constants of
-/// string patterns, which every codec's generated code shares.
+/// Pattern constants are shared by every codec's generated code.
 pub struct TsRequirementBuilder<'t, 'a> {
     ts: &'t Ts<'a>,
     requirements: &'t RequirementTable<'t>,
@@ -37,13 +36,13 @@ impl<'t, 'a> TsRequirementBuilder<'t, 'a> {
 
     pub fn create_string_arguments(
         &self,
-        requirements: &StringRequirementContainer,
+        requirements: &StringRequirements,
     ) -> Vec<Expression<'a>> {
         let ts = self.ts;
         let mut arguments = self.create_length_arguments(requirements.length);
 
         if let Some(pattern) = &requirements.pattern {
-            arguments.push(ts.create_id(&self.find_pattern_table(pattern)));
+            arguments.push(ts.create_id(&self.find_pattern_name(pattern)));
         }
 
         arguments
@@ -65,22 +64,22 @@ impl<'t, 'a> TsRequirementBuilder<'t, 'a> {
             clippy::cast_precision_loss,
             reason = "64-bit integers are bigints; other integers are exact JS numbers"
         )]
-        let bound = |value: Option<Value>, infinite: f64| match value {
+        let create_bound = |value: Option<Value>, infinity: f64| match value {
             Some(Value::Integer(value)) if kind.is_64_bit_integer() => {
                 ts.create_bigint_literal(value)
             }
             Some(Value::Integer(value)) => ts.create_number_literal(value as f64),
             Some(Value::Float(value)) => ts.create_number_literal(value),
-            _ => ts.create_number_literal(infinite),
+            _ => ts.create_number_literal(infinity),
         };
 
         Some(vec![
-            bound(min, f64::NEG_INFINITY),
-            bound(max, f64::INFINITY),
+            create_bound(min, f64::NEG_INFINITY),
+            create_bound(max, f64::INFINITY),
         ])
     }
 
-    pub fn find_pattern_table(&self, source: &str) -> String {
+    pub fn find_pattern_name(&self, source: &str) -> String {
         let index = self
             .requirements
             .find_pattern_index(source)
@@ -89,7 +88,7 @@ impl<'t, 'a> TsRequirementBuilder<'t, 'a> {
         format!("{PATTERN}{index}")
     }
 
-    pub fn patterns(&self) -> Vec<Statement<'a>> {
+    pub fn generate_patterns(&self) -> Vec<Statement<'a>> {
         let ts = self.ts;
 
         self.requirements

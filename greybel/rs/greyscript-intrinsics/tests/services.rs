@@ -3,10 +3,10 @@ use greyhack_world::World;
 use greyhack_world_core::{LoginFailure, ServiceFailure};
 
 use crate::support::network::{
-    SERVICE_SEED, connect_to, first_remote_service, literal, rebooted_service,
+    SERVICE_SEED, connect_to, create_rebooted_service, find_first_remote_service, format_literal,
 };
 use crate::support::scripts::{run_code_in, run_on_host};
-use crate::support::{read_computer, world_options};
+use crate::support::{create_world_options, read_computer};
 
 #[test]
 fn should_install_a_service_through_its_native_object() {
@@ -26,13 +26,10 @@ print get_shell.host_computer.get_ports[0].port_number
 
 #[test]
 fn should_refuse_connections_while_the_computer_reboots() {
-    // Arrange
-    let (mut world, target) = rebooted_service();
+    let (mut world, target) = create_rebooted_service();
 
-    // Act
     let connection = connect_to(&mut world, &target);
 
-    // Assert
     assert_eq!(
         connection,
         Err(LoginFailure::Service(ServiceFailure::HostDown))
@@ -41,36 +38,38 @@ fn should_refuse_connections_while_the_computer_reboots() {
 
 #[test]
 fn should_accept_connections_once_the_computer_rebooted() {
-    // Arrange
-    let (mut world, target) = rebooted_service();
+    let (mut world, target) = create_rebooted_service();
 
     block_on(world.tick(180)).unwrap();
 
-    // Act
     let connection = connect_to(&mut world, &target);
 
-    // Assert
     assert!(connection.is_ok());
 }
 
 #[test]
 fn should_interrupt_the_objects_of_a_computer_that_rebooted() {
-    // Arrange
-    let world =
-        block_on(World::generate(&world_options(SERVICE_SEED, 1))).expect("a generated world");
-    let target = first_remote_service(&world);
-    let device = block_on(world.modules.core.networks.topology.devices(target.router)).unwrap()[0];
+    let world = block_on(World::generate(&create_world_options(SERVICE_SEED, 1)))
+        .expect("a generated world");
+    let target = find_first_remote_service(&world);
+    let device = block_on(
+        world
+            .modules
+            .core
+            .networks
+            .topology
+            .list_devices(target.router),
+    )
+    .unwrap()[0];
     let computer = read_computer(&world, device);
     let code = format!(
         "admin = get_greybel_util()\nadmin.sudo\ncomputer = admin.network({}).computer({}).shell.host_computer\nprint computer.reboot\nprint computer.get_name",
-        literal(&target.address),
-        literal(&computer.local_ip)
+        format_literal(&target.address),
+        format_literal(&computer.local_ip)
     );
 
-    // Act
     let (output, error, _) = run_on_host(&code, world, true);
 
-    // Assert
     assert_eq!(output, "1", "{error:?}");
     assert!(
         error

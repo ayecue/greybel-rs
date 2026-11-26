@@ -1,6 +1,3 @@
-//! Repository as reman sees it: the `reman.toml` files, the workspaces they declare, every package of those
-//! workspaces (projects or not), and what depends on what.
-
 mod graph;
 mod node;
 
@@ -20,17 +17,13 @@ use crate::paths::PathExt;
 pub struct Repository {
     pub root: PathBuf,
     pub settings: RepositoryTable,
-    /// Root file's repository tasks.
     pub tasks: IndexMap<String, TaskTable>,
-    /// Root file's language defaults.
     pub languages: IndexMap<&'static dyn Language, LanguageTable>,
     pub workspaces: Vec<Workspace>,
     pub nodes: Vec<Node>,
     pub edges: Vec<Edge>,
-    /// External folders read by packages.
     pub inputs: Vec<Input>,
     pub problems: Vec<Problem>,
-    /// Root-relative `reman.toml` paths.
     pub files: Vec<PathBuf>,
 }
 
@@ -41,7 +34,7 @@ pub struct Problem {
 }
 
 impl Problem {
-    pub fn error(message: String) -> Self {
+    pub fn create_error(message: String) -> Self {
         Problem {
             error: true,
             message,
@@ -50,7 +43,6 @@ impl Problem {
 }
 
 impl Repository {
-    /// Repository whose root (the folder of the `reman.toml` with `[repository]`) contains `start`.
     pub fn find(start: &Path) -> Result<Self> {
         let mut folder = (std::env::current_dir()?.join(start)).normalize();
 
@@ -74,7 +66,6 @@ impl Repository {
         Self::load_with(root, &[])
     }
 
-    /// Repository as it would be with `overlay`'s files (relative to the root) written.
     pub fn load_with(root: &Path, overlay: &[(PathBuf, String)]) -> Result<Self> {
         let root = root.normalize();
         let mut files = File::read_all(&root, overlay)?;
@@ -89,8 +80,8 @@ impl Repository {
             bail!("the root reman.toml declares the repository only");
         }
 
-        let root_defaults =
-            ProjectBase::root().over(settings.project.as_ref(), Path::new(config::FILE_NAME));
+        let root_defaults = ProjectBase::create_root_defaults()
+            .overlay(settings.project.as_ref(), Path::new(config::FILE_NAME));
         let mut workspaces = Vec::new();
 
         for (folder, (path, file)) in &files {
@@ -107,7 +98,7 @@ impl Repository {
                     path: folder.clone(),
                     language: workspace.language,
                     development: workspace.development,
-                    defaults: root_defaults.over(workspace.project.as_ref(), path),
+                    defaults: root_defaults.overlay(workspace.project.as_ref(), path),
                     tasks: if file.project.is_none() {
                         file.tasks.clone()
                     } else {
@@ -148,7 +139,7 @@ impl Repository {
                         Some(
                             workspace
                                 .defaults
-                                .project(file.project.as_ref().unwrap(), path)?,
+                                .resolve_project_settings(file.project.as_ref().unwrap(), path)?,
                         ),
                         file.tasks.clone(),
                     ),
@@ -179,7 +170,7 @@ impl Repository {
             .iter()
             .filter(|(folder, (_, file))| file.project.is_some() && !by_path.contains_key(*folder))
             .map(|(folder, (path, _))| {
-                Problem::error(match Workspace::closest(&workspaces, folder) {
+                Problem::create_error(match Workspace::find_closest(&workspaces, folder) {
                     None => format!("{}: a [project] outside every [workspace]", path.display()),
                     Some(workspace) => format!(
                         "{}: no package of the {} workspace {} lives here",
@@ -208,7 +199,6 @@ impl Repository {
         Ok(repository)
     }
 
-    /// Package an id (`rs/greybel-core`) or unique name (`greybel-core`) names.
     pub fn resolve(&self, name: &str) -> Result<usize> {
         if let Some(index) = self.nodes.iter().position(|node| node.id == name) {
             return Ok(index);
@@ -235,7 +225,6 @@ impl Repository {
         }
     }
 
-    /// Changelog package label: name, or ID when names collide.
     pub fn display_name(&self, node: usize) -> &str {
         let name = &self.nodes[node].name;
 
@@ -259,7 +248,6 @@ impl Repository {
             .filter(|(_, node)| node.is_project())
     }
 
-    /// Changes folder: change files and the release record.
     pub fn changes(&self) -> ChangeFolder<'_> {
         ChangeFolder::new(self, PathBuf::from(&self.settings.changes))
     }
@@ -278,7 +266,6 @@ impl Repository {
             .and_then(|language| language.select.as_ref())
     }
 
-    /// Tag of a project's release at `version`: its own `tag`, else the repository's.
     pub fn tag(&self, node: usize, version: &str) -> String {
         let node = &self.nodes[node];
         let template = node

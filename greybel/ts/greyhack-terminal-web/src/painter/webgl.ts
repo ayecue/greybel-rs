@@ -2,7 +2,7 @@ import { Draw, Textures, type PageChannel, type Scene, type Viewport } from '../
 import { WebGlRenderer } from '../webgl/renderer.js';
 import type { TerminalPainter } from './terminal.js';
 
-/** Draws the worker's meshes with WebGL2, as the game's TextMesh Pro does. */
+/** As the game's TextMesh Pro does. */
 export class WebGlPainter implements TerminalPainter {
   readonly #canvas: HTMLCanvasElement;
   readonly #renderer: WebGlRenderer;
@@ -14,7 +14,7 @@ export class WebGlPainter implements TerminalPainter {
     this.#textures = this.#loadTextures(view);
   }
 
-  /** The painter of `canvas`; `undefined` when the canvas has no WebGL2 context. */
+  /** `undefined` when the `canvas` has no WebGL2 context. */
   static create(canvas: HTMLCanvasElement, view: PageChannel): WebGlPainter | undefined {
     const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, premultipliedAlpha: false });
 

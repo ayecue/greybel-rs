@@ -7,13 +7,13 @@ use support::FLAVOURS;
 
 use super::{
     ChannelOptions, ChannelSettings, DEFAULT_MAX_MESSAGE, DEFAULT_STREAM_WINDOW, HealthCheck,
-    HealthChecks, TransportFlavour,
+    HealthCheckSetting, TransportFlavour,
 };
 
 #[test]
 fn should_check_health_as_the_flavour_of_the_transport_says() {
     let checks = ["stdio", "port", "worker", "memory"].map(|transport| {
-        ChannelSettings::of(
+        ChannelSettings::new(
             &ChannelOptions::default(),
             FLAVOURS,
             transport,
@@ -43,11 +43,11 @@ fn should_check_health_as_the_options_say_before_the_flavour() {
         ..HealthCheck::DEFAULT
     };
     let options = ChannelOptions {
-        health_check: Some(HealthChecks::On(every_minute)),
+        health_check: Some(HealthCheckSetting::On(every_minute)),
         ..ChannelOptions::default()
     };
     let checks = [options, ChannelOptions::without_health_checks()].map(|options| {
-        ChannelSettings::of(&options, FLAVOURS, "port", DEFAULT_STREAM_WINDOW).health_check
+        ChannelSettings::new(&options, FLAVOURS, "port", DEFAULT_STREAM_WINDOW).health_check
     });
 
     assert_eq!(checks, [Some(every_minute), None]);
@@ -60,9 +60,9 @@ fn should_take_the_window_of_the_options_then_the_flavour_then_the_driver() {
         ..ChannelOptions::default()
     };
     let windows = [
-        ChannelSettings::of(&options, FLAVOURS, "worker", 1024).window,
-        ChannelSettings::of(&ChannelOptions::default(), FLAVOURS, "worker", 1024).window,
-        ChannelSettings::of(&ChannelOptions::default(), FLAVOURS, "port", 1024).window,
+        ChannelSettings::new(&options, FLAVOURS, "worker", 1024).window,
+        ChannelSettings::new(&ChannelOptions::default(), FLAVOURS, "worker", 1024).window,
+        ChannelSettings::new(&ChannelOptions::default(), FLAVOURS, "port", 1024).window,
     ];
 
     assert_eq!(windows, [8, 64, 1024]);
@@ -71,7 +71,7 @@ fn should_take_the_window_of_the_options_then_the_flavour_then_the_driver() {
 #[test]
 fn should_take_the_timeout_of_the_flavour() {
     let timeouts = ["worker", "port"].map(|transport| {
-        ChannelSettings::of(&ChannelOptions::default(), FLAVOURS, transport, 1024).timeout
+        ChannelSettings::new(&ChannelOptions::default(), FLAVOURS, transport, 1024).timeout
     });
 
     assert_eq!(timeouts, [Some(Duration::from_secs(2)), None]);
@@ -83,11 +83,11 @@ fn should_take_the_most_a_message_takes_of_the_options_then_the_flavour_then_the
         max_message: Some(16),
         ..ChannelOptions::default()
     };
-    let most = [
-        ChannelSettings::of(&options, FLAVOURS, "worker", 1024).max_message,
-        ChannelSettings::of(&ChannelOptions::default(), FLAVOURS, "worker", 1024).max_message,
-        ChannelSettings::of(&ChannelOptions::default(), FLAVOURS, "port", 1024).max_message,
+    let message_limits = [
+        ChannelSettings::new(&options, FLAVOURS, "worker", 1024).max_message,
+        ChannelSettings::new(&ChannelOptions::default(), FLAVOURS, "worker", 1024).max_message,
+        ChannelSettings::new(&ChannelOptions::default(), FLAVOURS, "port", 1024).max_message,
     ];
 
-    assert_eq!(most, [16, 1024, DEFAULT_MAX_MESSAGE as usize]);
+    assert_eq!(message_limits, [16, 1024, DEFAULT_MAX_MESSAGE as usize]);
 }

@@ -1,7 +1,6 @@
 use std::borrow::Cow;
 use std::fmt::{self, Display, Formatter};
 
-/// The path from the document's value to the value being read: the key or index of each enclosing entry.
 #[derive(Debug, Default)]
 pub(crate) struct JsonPath<'de> {
     segments: Vec<PathSegment<'de>>,
@@ -22,14 +21,12 @@ impl<'de> JsonPath<'de> {
         self.segments.pop();
     }
 
-    /// Replaces the last segment, the index of the array item before.
     pub(crate) fn advance_index(&mut self, index: usize) {
         if let Some(segment) = self.segments.last_mut() {
             *segment = PathSegment::Index(index);
         }
     }
 
-    /// Whether `key` is written after a `.`; other keys are written as `["key"]`.
     fn is_plain_key(key: &str) -> bool {
         !key.is_empty()
             && key

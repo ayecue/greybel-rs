@@ -1,13 +1,12 @@
-//! Verifies the generated world-protocol TypeScript module. Rewrite with `UPDATE_TS=1 cargo test -p
-//! greyhack-world-router`.
+//! Set `UPDATE_TS=1` to regenerate the module.
 
 use duplex_ts::Module;
-use greybel_test_support::definition::protocols::{major, typescript};
+use greybel_test_support::definition::protocols::{create_typescript, load_major};
 
 #[test]
 fn should_generate_the_protocol() {
-    typescript("greyhack-world-operations").assert_up_to_date(
+    create_typescript("greyhack-world-operations").assert_up_to_date(
         "src/protocol.generated.ts",
-        Module::generate_protocol(major("world", 1)),
+        Module::generate_protocol(load_major("world", 1)),
     );
 }

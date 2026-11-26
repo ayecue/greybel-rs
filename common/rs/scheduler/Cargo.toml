@@ -12,11 +12,8 @@ autotests = false
 doctest = false
 
 [features]
-# Tokio clock and timers; deferred callbacks on the current `LocalSet`.
 tokio = ["dep:tokio"]
-# Browser clock (`performance.now`), timers (`setTimeout`, `setInterval`), and event-loop callbacks.
 web = ["dep:wasm-bindgen", "dep:wasm-bindgen-futures"]
-# Manually advanced clock for tests.
 manual = []
 
 [dependencies]

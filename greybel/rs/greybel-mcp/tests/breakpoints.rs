@@ -1,15 +1,13 @@
-//! Tests `run` with breakpoints in the simulated world.
-
 use serde_json::json;
 
-use crate::support::{Client, options, run};
+use crate::support::{Client, create_options, run};
 
 #[test]
 fn should_report_variables_and_watch_values_at_each_stop() {
     run(async {
-        let mut client = Client::connect(options()).await;
+        let mut client = Client::connect(create_options()).await;
 
-        let (text, failed) = client
+        let (text, is_error) = client
             .call(
                 "run",
                 json!({
@@ -21,7 +19,7 @@ fn should_report_variables_and_watch_values_at_each_stop() {
             )
             .await;
 
-        assert!(!failed, "{text}");
+        assert!(!is_error, "{text}");
         assert!(
             text.starts_with("Breakpoint code.src:6 can't stop: "),
             "{text}"

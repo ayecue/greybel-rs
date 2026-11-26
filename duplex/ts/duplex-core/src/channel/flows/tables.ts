@@ -55,7 +55,7 @@ export class IncomingFlowTable {
     return this.#size - this.#readyCount;
   }
 
-  onBusy(flow: IncomingFlow): void {
+  handleBusy(flow: IncomingFlow): void {
     if (this.get(flow.exchangeId) !== flow) return;
     this.#readyCount--;
   }

@@ -57,7 +57,7 @@ impl NodeListStorage {
         NodeList { start, len }
     }
 
-    pub fn buffer(&mut self) -> Vec<NodeId> {
+    pub fn take_buffer(&mut self) -> Vec<NodeId> {
         self.buffers.pop().unwrap_or_default()
     }
 

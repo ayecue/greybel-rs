@@ -1,7 +1,3 @@
-//! Runs lint, fix, test, and install tasks declared in `reman.toml`. Repository tasks run once at the root,
-//! workspace tasks once per workspace with language and local defaults, and project tasks per project.
-//! `--since` selects tasks covering changed packages and dependents; workspace `{packages}` uses that subset.
-
 mod instance;
 mod run;
 
@@ -16,8 +12,6 @@ pub use run::RunOptions;
 use crate::language::Language;
 use crate::repository::Repository;
 
-/// Suites of `reman install`, `reman lint` and `reman format`, of `reman test` without suites, and of
-/// `reman generate`: the `generate` tasks, such as rewriting generated sources, then the builds that read them.
 pub const INSTALL: &str = "install";
 pub const LINT: &str = "lint";
 pub const TESTS: [&str; 2] = ["unit", "integration"];
@@ -25,38 +19,31 @@ pub const GENERATE: [&str; 2] = ["generate", "build"];
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Mode {
-    /// `run` command of tasks of these suites.
     Run,
-    /// `fix` command of lints.
     Fix,
 }
 
-/// Command to run.
 #[derive(Clone, Debug)]
 pub struct Step {
     pub label: String,
     pub command: String,
-    /// Root-relative path.
     pub cwd: PathBuf,
     pub env: IndexMap<String, String>,
 }
 
-/// Task selection for a run.
 pub struct Selection<'a> {
     pub mode: Mode,
     pub suites: &'a [String],
     pub tasks: &'a [String],
     pub languages: &'a [&'static dyn Language],
-    /// Package coverage filter; None selects all packages.
     pub coverage: Option<&'a BTreeSet<usize>>,
 }
 
 impl Selection<'_> {
-    /// Steps of the tasks it picks, in declaration order, each after every step of the tasks its `after` names.
     pub fn steps(&self, repository: &Repository) -> Result<Vec<Step>> {
         let mut picks = Vec::new();
 
-        for instance in Instance::all(repository) {
+        for instance in Instance::find_all(repository) {
             if let Some(command) = instance.command(self)
                 && let Some(step) = instance.step(repository, command, self.coverage)?
             {

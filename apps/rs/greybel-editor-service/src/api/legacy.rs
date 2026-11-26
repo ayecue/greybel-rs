@@ -6,8 +6,6 @@ use super::{Api, ApiError, JsonBody, JsonResponse};
 use crate::store::{WorkspaceRecord, WorkspaceStore};
 use crate::workspace::{CodeRequest, CodeResponse, LegacyContent};
 
-/// greybel-editor-be's `/code` API, for greybel-js links and released greybel-vs versions. Projects are stored as
-/// workspaces; `content` is `LegacyContent`.
 impl From<WorkspaceRecord> for CodeResponse {
     fn from(record: WorkspaceRecord) -> Self {
         Self {
@@ -21,19 +19,17 @@ impl From<WorkspaceRecord> for CodeResponse {
 }
 
 impl<S: WorkspaceStore> Api<S> {
-    /// `POST /code {content}`.
     pub(super) async fn save_code(
         State(api): State<Self>,
         JsonBody(request): JsonBody<CodeRequest>,
     ) -> Result<JsonResponse<CodeResponse>, ApiError> {
         let workspace = LegacyContent::decode(&request.content)?;
 
-        Ok(JsonResponse::ok(
+        Ok(JsonResponse::create_ok(
             api.store_workspace(workspace).await?.into(),
         ))
     }
 
-    /// `GET /code/{id}`.
     pub(super) async fn find_code(
         State(api): State<Self>,
         Path(id): Path<String>,
@@ -41,6 +37,6 @@ impl<S: WorkspaceStore> Api<S> {
         let id = Uuid::parse_str(&id).map_err(|_| ApiError::UnknownId)?;
         let record = api.store.find(id).await?.ok_or(ApiError::UnknownId)?;
 
-        Ok(JsonResponse::ok(record.into()))
+        Ok(JsonResponse::create_ok(record.into()))
     }
 }

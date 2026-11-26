@@ -15,7 +15,6 @@ use crate::server::request::HookVersionWarning;
 
 type ExitFuture = Pin<Box<dyn Future<Output = Result<Exit, LaunchFailure>>>>;
 
-/// A started runtime of a program, before its launch, and its captured terminal.
 pub struct ProgramRuntime {
     pub(super) runtime: RuntimeClient,
     pub(super) stops: UnboundedReceiver<StopNotice>,
@@ -26,12 +25,10 @@ pub struct ProgramRuntime {
 }
 
 impl ProgramRuntime {
-    /// The runtime, for breakpoints set before the launch.
     pub const fn runtime(&self) -> &RuntimeClient {
         &self.runtime
     }
 
-    /// Launches the program of `launch`; key press times count from now, the program's start.
     pub fn launch(self, launch: &Launch<'_>) -> ProgramRun {
         self.input.start_now();
 
@@ -47,7 +44,6 @@ impl ProgramRuntime {
     }
 }
 
-/// A launched program, its debugger and its captured terminal.
 pub struct ProgramRun {
     pub(super) runtime: RuntimeClient,
     pub(super) exit: ExitFuture,
@@ -58,14 +54,10 @@ pub struct ProgramRun {
     pub(super) hook_version_warning: Rc<RefCell<Option<HookVersionWarning>>>,
 }
 
-/// The next event of a running program.
 pub enum ProgramEvent {
     Exit(Result<Exit, LaunchFailure>),
-    /// The debugger stopped it; it continues after `resume` or `step`.
     Stop(StopNotice),
-    /// An interactive program waits for input past its preset lines and keys.
     Input(InputRequest),
-    /// The deadline passed while it was running.
     Deadline,
 }
 
@@ -74,7 +66,6 @@ impl ProgramRun {
         &self.runtime
     }
 
-    /// Waits for the program to exit or stop, or for `deadline`.
     pub async fn next_event(&mut self, deadline: Instant) -> ProgramEvent {
         let input_request = async {
             match &mut self.input_requests {
@@ -91,24 +82,22 @@ impl ProgramRun {
         }
     }
 
-    /// Ends the program and waits for its exit.
     pub async fn terminate(&mut self) -> Result<Exit, LaunchFailure> {
         self.runtime.terminate();
 
         (&mut self.exit).await
     }
 
-    /// Runs until exit, resuming at debugger stops, or terminates the program at `deadline`.
     pub async fn finish(mut self, deadline: Instant) -> Outcome {
         loop {
             match self.next_event(deadline).await {
-                ProgramEvent::Exit(exit) => return self.outcome(exit, false),
+                ProgramEvent::Exit(exit) => return self.create_outcome(exit, false),
                 ProgramEvent::Stop(_) => self.runtime.resume(),
                 ProgramEvent::Input(request) => request.cancel(),
                 ProgramEvent::Deadline => {
                     let exit = self.terminate().await;
 
-                    return self.outcome(exit, true);
+                    return self.create_outcome(exit, true);
                 }
             }
         }
@@ -118,7 +107,6 @@ impl ProgramRun {
         self.screen.borrow()
     }
 
-    /// Notifies `changes` of the program's output.
     pub fn notify_changes_to(&self, changes: std::sync::Arc<tokio::sync::Notify>) {
         self.screen.borrow_mut().notify_changes_to(changes);
     }
@@ -127,8 +115,7 @@ impl ProgramRun {
         &self.input
     }
 
-    /// The outcome of an `exit`, with `is_timeout` when the deadline ended the program.
-    pub fn outcome(&self, exit: Result<Exit, LaunchFailure>, is_timeout: bool) -> Outcome {
+    pub fn create_outcome(&self, exit: Result<Exit, LaunchFailure>, is_timeout: bool) -> Outcome {
         let screen = self.screen.borrow();
 
         Outcome {

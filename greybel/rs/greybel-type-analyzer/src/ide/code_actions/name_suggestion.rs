@@ -11,7 +11,7 @@ use crate::types::Type;
 pub(super) struct NameSuggestion;
 
 impl QuickFix for NameSuggestion {
-    fn applies(&self, kind: DiagnosticKind) -> bool {
+    fn is_applicable(&self, kind: DiagnosticKind) -> bool {
         matches!(
             kind,
             DiagnosticKind::UnresolvedReference | DiagnosticKind::UnknownMember
@@ -41,9 +41,9 @@ impl QuickFix for NameSuggestion {
         let source = context.ast.source();
         let start = context.offset(diagnostic.range.start).unwrap_or_default() as usize;
         let line_start = source[..start].rfind('\n').map_or(0, |newline| newline + 1);
-        let starts_statement = diagnostic.kind == DiagnosticKind::UnresolvedReference
+        let is_statement_start = diagnostic.kind == DiagnosticKind::UnresolvedReference
             && source[line_start..start].trim().is_empty();
-        let keywords: &[&str] = if starts_statement {
+        let keywords: &[&str] = if is_statement_start {
             &[
                 Keyword::Return.as_str(),
                 Keyword::Break.as_str(),

@@ -3,36 +3,49 @@ use typecast_json::{DecodeFailure, Error, JsonReader, Location};
 use typedef_core::{Requirement, ValidationError};
 
 use crate::support::declarations::{
-    Change, Dialect, Feature, GameProgram, Level, LineLimits, Output, Profile, ScheduledProgram,
-    Settings, SettingsOverlay, Signal, Tool,
+    Account, Change, Dialect, Feature, GameProgram, Level, LineLimits, Output, Profile,
+    ScheduledProgram, Settings, SettingsOverlay, Signal, Tool,
 };
-use crate::support::values::{decode, decode_with_validation, settings, text};
+use crate::support::values::{create_settings, decode, decode_with_validation, encode};
 
 #[test]
 fn should_read_a_struct_back_as_it_was_written() {
-    for value in [Settings::default(), settings()] {
-        assert_eq!(decode::<Settings>(&text(&value)), Ok(value));
+    for value in [Settings::default(), create_settings()] {
+        assert_eq!(decode::<Settings>(&encode(&value)), Ok(value));
     }
+}
+
+#[test]
+fn should_read_a_field_by_its_previous_name_and_write_it_by_its_name() {
+    let account = decode::<Account>(r#"{"userName":"root"}"#);
+
+    assert_eq!(
+        account,
+        Ok(Account {
+            login: "root".to_owned()
+        })
+    );
+    assert_eq!(encode(&account.unwrap()), r#"{"login":"root"}"#);
 }
 
 #[test]
 fn should_write_fields_in_camel_case_and_nullable_values_as_null() {
     assert_eq!(
-        text(&LineLimits::default()),
+        encode(&LineLimits::default()),
         r#"{"textPerLine":256,"tagsPerLine":null}"#
     );
 }
 
 #[test]
 fn should_omit_absent_optional_fields_and_write_members_and_records_by_name() {
-    let json = text(&settings());
+    let json = encode(&create_settings());
 
     assert!(json.contains(r#""level":"Warning""#), "{json}");
     assert!(
         json.contains(r#""levels":{"Info":"Hang","Error":"Kill"}"#),
         "{json}"
     );
-    assert!(!text(&Settings::default()).contains("\"level\""));
+    assert!(!encode(&Settings::default()).contains("\"level\""));
 }
 
 #[test]
@@ -55,7 +68,7 @@ fn should_write_and_read_a_field_by_its_json_name() {
         dialect: Dialect::GreyScript,
     };
 
-    assert!(text(&tool).starts_with(r#"{"$schema":"./tool.json","#));
+    assert!(encode(&tool).starts_with(r#"{"$schema":"./tool.json","#));
     assert_eq!(decode::<Tool>(r#"{"$schema":"./tool.json"}"#), Ok(tool));
 }
 
@@ -67,9 +80,9 @@ fn should_write_and_read_the_members_of_an_enumeration_tagged_lower_case_in_lowe
     };
 
     assert!(
-        text(&tool).ends_with(r#""dialect":"miniscript"}"#),
+        encode(&tool).ends_with(r#""dialect":"miniscript"}"#),
         "{}",
-        text(&tool)
+        encode(&tool)
     );
     assert_eq!(decode::<Tool>(r#"{"dialect":"miniscript"}"#), Ok(tool));
 }
@@ -102,37 +115,37 @@ fn should_write_the_fields_of_extended_structs_into_one_object() {
     };
 
     assert_eq!(
-        text(&program),
+        encode(&program),
         r#"{"name":"backup","params":["-q"],"user":"guest","delay":30}"#
     );
-    assert_eq!(decode::<ScheduledProgram>(&text(&program)), Ok(program));
+    assert_eq!(decode::<ScheduledProgram>(&encode(&program)), Ok(program));
 }
 
 #[test]
 fn should_reject_unknown_fields_of_structs_and_variants_when_the_reader_rejects_them() {
-    let program = |text: &'static str| {
+    let decode_program_error = |text: &'static str| {
         let mut reader = JsonReader::new(text.as_bytes()).with_unknown_field_rejection(true);
 
         ScheduledProgram::decode(&mut reader)
             .unwrap_err()
             .to_string()
     };
-    let output = |text: &'static str| {
+    let decode_output_error = |text: &'static str| {
         let mut reader = JsonReader::new(text.as_bytes()).with_unknown_field_rejection(true);
 
         Output::decode(&mut reader).unwrap_err().to_string()
     };
 
     assert_eq!(
-        program(r#"{"name":"a","delay":1,"usr":"b"}"#),
+        decode_program_error(r#"{"name":"a","delay":1,"usr":"b"}"#),
         "`usr` at line 1, column 23: `usr` isn't a field of `ScheduledProgram`"
     );
     assert_eq!(
-        output(r#"{"File":{"path":"/a","apend":true}}"#),
+        decode_output_error(r#"{"File":{"path":"/a","apend":true}}"#),
         "`File.apend` at line 1, column 22: `apend` isn't a field of `Output.File`"
     );
     assert_eq!(
-        output(r#"{"Nothing":{"x":1}}"#),
+        decode_output_error(r#"{"Nothing":{"x":1}}"#),
         "`Nothing.x` at line 1, column 13: `x` isn't a field of `Output.Nothing`"
     );
 }
@@ -151,18 +164,18 @@ fn should_write_kebab_case_members_variants_and_record_keys() {
         (Change::ResetAll, r#"{"reset-all":{}}"#),
     ];
 
-    assert_eq!(text(&Feature::MapShorthand), r#""map-shorthand""#);
+    assert_eq!(encode(&Feature::MapShorthand), r#""map-shorthand""#);
     assert_eq!(
         decode::<Feature>(r#""map-shorthand""#),
         Ok(Feature::MapShorthand)
     );
     assert!(decode::<Feature>(r#""MapShorthand""#).is_err());
-    assert_eq!(text(&Feature::StrictMode), r#""Strict""#);
+    assert_eq!(encode(&Feature::StrictMode), r#""Strict""#);
     assert_eq!(decode::<Feature>(r#""Strict""#), Ok(Feature::StrictMode));
-    assert!(text(&Settings::default()).contains(r#""features":{"number-literals":false}"#));
-    for (change, expected) in changes {
-        assert_eq!(text(&change), expected);
-        assert_eq!(decode::<Change>(expected), Ok(change));
+    assert!(encode(&Settings::default()).contains(r#""features":{"number-literals":false}"#));
+    for (change, json) in changes {
+        assert_eq!(encode(&change), json);
+        assert_eq!(decode::<Change>(json), Ok(change));
     }
 }
 
@@ -180,9 +193,9 @@ fn should_write_a_union_as_an_object_with_its_variant() {
         (Output::Nothing, r#"{"Nothing":{}}"#),
     ];
 
-    for (output, expected) in outputs {
-        assert_eq!(text(&output), expected);
-        assert_eq!(decode::<Output>(expected), Ok(output));
+    for (output, json) in outputs {
+        assert_eq!(encode(&output), json);
+        assert_eq!(decode::<Output>(json), Ok(output));
     }
 }
 
@@ -321,14 +334,14 @@ fn should_report_a_syntax_error_before_the_values_before_it() {
 fn should_skip_a_record_entry_whose_key_is_not_a_member_only_when_the_reader_skips_unknown_record_keys()
  {
     let text = r#"{"levels":{"Fatal":"Kill","Info":"Hang"}}"#;
-    let skipping = {
+    let levels = {
         let mut reader = JsonReader::new(text.as_bytes()).with_unknown_record_key_skip(true);
 
         Settings::decode(&mut reader).map(|settings| settings.levels)
     };
 
     assert_eq!(
-        skipping,
+        levels,
         Ok(std::collections::BTreeMap::from([(
             Level::Info,
             Signal::Hang

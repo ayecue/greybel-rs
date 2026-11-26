@@ -35,19 +35,14 @@ pub enum ToolchainError {
     },
 }
 
-/// An installed version of the `greybel` program.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Toolchain {
     pub version: String,
-    /// The `greybel` program.
     pub program: PathBuf,
-    /// Last use in seconds since the Unix epoch, as [`ToolchainStore::record_use`] records it; the install time
-    /// before the first use, or the folder's modification time for a version `toolchains.json` doesn't list.
     pub last_use: u64,
 }
 
-/// A shared lock on an installed version while a program of it runs, so no process removes the version meanwhile.
-/// Dropping it releases the lock; so does the end of the process.
+/// The OS also releases the lock when the process ends.
 #[derive(Debug)]
 pub struct ToolchainLease {
     file: std::fs::File,
@@ -60,15 +55,14 @@ impl Drop for ToolchainLease {
 }
 
 impl ToolchainLease {
-    /// The version's lock file, opened for locking.
     fn open_lock(path: &Path) -> Result<std::fs::File, ToolchainError> {
-        let io_failure = |source| ToolchainError::Io {
+        let to_io_error = |source| ToolchainError::Io {
             path: path.to_owned(),
             source,
         };
 
         if let Some(folder) = path.parent() {
-            std::fs::create_dir_all(folder).map_err(io_failure)?;
+            std::fs::create_dir_all(folder).map_err(to_io_error)?;
         }
 
         std::fs::OpenOptions::new()
@@ -76,12 +70,10 @@ impl ToolchainLease {
             .truncate(false)
             .write(true)
             .open(path)
-            .map_err(io_failure)
+            .map_err(to_io_error)
     }
 }
 
-/// Versions of the `greybel` program side by side, one folder each, with `toolchains.json` recording their archives'
-/// SHA-256 and their last use.
 #[derive(Debug, Clone)]
 pub struct ToolchainStore {
     folder: PathBuf,
@@ -91,19 +83,15 @@ pub struct ToolchainStore {
 
 /// Installs of this process, one at a time, so a second install of a version finds the first one's.
 static INSTALLS: Mutex<()> = Mutex::new(());
-/// Numbers the temporary files and folders of this process, so concurrent writes never share one.
 static TEMPORARY_FILES: AtomicU64 = AtomicU64::new(0);
 
 impl ToolchainStore {
-    /// Folder of downloaded archives, removed after each install.
     const DOWNLOADS: &'static str = ".downloads";
     const INDEX: &'static str = "toolchains.json";
-    /// Folder of the versions' lock files, outside the versions' folders so a version's folder can be removed.
+    /// Outside the versions' folders, so a version's folder can be removed.
     const LOCKS: &'static str = ".locks";
-    /// Uses of a version less than this apart are recorded once.
     const USE_PRECISION: Duration = Duration::from_hours(1);
 
-    /// The store in `folder` that installs from `feed`, downloading as `user_agent`.
     #[must_use]
     pub fn new(folder: PathBuf, feed: ReleaseFeed, user_agent: &str) -> Self {
         Self {
@@ -118,7 +106,6 @@ impl ToolchainStore {
         &self.folder
     }
 
-    /// The installed versions, newest first.
     #[must_use]
     pub fn list(&self) -> Vec<Toolchain> {
         let index = self.read_index();
@@ -133,7 +120,7 @@ impl ToolchainStore {
 
                 (Version::parse(&version).is_ok() && program.is_file()).then(|| Toolchain {
                     last_use: index.toolchains.get(&version).map_or_else(
-                        || Self::modification_time(&entry.path()),
+                        || Self::read_modification_time(&entry.path()),
                         |record| u64::from(record.last_use),
                     ),
                     version,
@@ -147,17 +134,12 @@ impl ToolchainStore {
         toolchains
     }
 
-    /// The installed `version`, else the newest installed version that meets `requirement`.
-    ///
-    /// # Errors
-    ///
-    /// Returns an invalid requirement.
     pub fn find(
         &self,
         version: &str,
         requirement: Option<&str>,
     ) -> Result<Option<Toolchain>, ToolchainError> {
-        let requirement = requirement.map(Self::requirement).transpose()?;
+        let requirement = requirement.map(Self::parse_requirement).transpose()?;
         let toolchains = self.list();
 
         if let Some(toolchain) = toolchains
@@ -175,12 +157,6 @@ impl ToolchainStore {
         }))
     }
 
-    /// The installed `version`, else the newest installed version that meets `requirement`, else `version` installed
-    /// from the feed.
-    ///
-    /// # Errors
-    ///
-    /// Returns an invalid version or requirement, and failures to install.
     pub fn find_or_install(
         &self,
         version: &str,
@@ -192,17 +168,12 @@ impl ToolchainStore {
         }
     }
 
-    /// The version of the release feed's newest release.
-    ///
-    /// # Errors
-    ///
-    /// Returns failures to read the feed.
     pub fn fetch_newest_release(&self) -> Result<String, ToolchainError> {
         let folder = self
             .folder
             .join(Self::DOWNLOADS)
-            .join(format!("latest-{}", Self::temporary_suffix()));
-        let release = self.feed.latest(&Downloader::with_user_agent(
+            .join(format!("latest-{}", Self::create_temporary_suffix()));
+        let release = self.feed.fetch_latest(&Downloader::with_user_agent(
             folder.clone(),
             &self.user_agent,
         ));
@@ -211,26 +182,15 @@ impl ToolchainStore {
         Ok(release?.version)
     }
 
-    /// Whether `version` meets `requirement`, such as `^0.4`.
-    ///
-    /// # Errors
-    ///
-    /// Returns an invalid version or requirement.
     pub fn meets(version: &str, requirement: &str) -> Result<bool, ToolchainError> {
         let version_number =
             Version::parse(version).map_err(|_| ToolchainError::InvalidVersion {
                 version: version.to_owned(),
             })?;
 
-        Ok(Self::requirement(requirement)?.matches(&version_number))
+        Ok(Self::parse_requirement(requirement)?.matches(&version_number))
     }
 
-    /// Downloads the archive of `version` for this build's target, checks its SHA-256 and installs its program; an
-    /// installed `version` is returned as it is.
-    ///
-    /// # Errors
-    ///
-    /// Returns an invalid version, download failures, a release without this target, and file system failures.
     pub fn install(&self, version: &str) -> Result<Toolchain, ToolchainError> {
         if Version::parse(version).is_err() {
             return Err(ToolchainError::InvalidVersion {
@@ -249,9 +209,9 @@ impl ToolchainStore {
         let downloads = self
             .folder
             .join(Self::DOWNLOADS)
-            .join(format!("{version}-{}", Self::temporary_suffix()));
+            .join(format!("{version}-{}", Self::create_temporary_suffix()));
         let downloader = Downloader::with_user_agent(downloads.clone(), &self.user_agent);
-        let manifest = self.feed.release(&downloader, version)?;
+        let manifest = self.feed.fetch_release(&downloader, version)?;
         let asset = manifest
             .asset()
             .ok_or_else(|| ToolchainError::MissingTarget {
@@ -278,36 +238,26 @@ impl ToolchainStore {
         Ok(toolchain)
     }
 
-    /// Locks the installed `version` against removal while a program of it runs.
-    ///
-    /// # Errors
-    ///
-    /// Returns a version that isn't installed or that a process removes, and failures to open its lock file.
-    pub fn lease(&self, version: &str) -> Result<ToolchainLease, ToolchainError> {
-        let absent = || ToolchainError::Absent {
+    pub fn acquire_lease(&self, version: &str) -> Result<ToolchainLease, ToolchainError> {
+        let create_absent_error = || ToolchainError::Absent {
             version: version.to_owned(),
         };
 
         if Version::parse(version).is_err() {
-            return Err(absent());
+            return Err(create_absent_error());
         }
 
-        let file = ToolchainLease::open_lock(&self.lock_path(version))?;
+        let file = ToolchainLease::open_lock(&self.resolve_lock_path(version))?;
 
-        file.try_lock_shared().map_err(|_| absent())?;
+        file.try_lock_shared().map_err(|_| create_absent_error())?;
 
         if !self.folder.join(version).is_dir() {
-            return Err(absent());
+            return Err(create_absent_error());
         }
 
         Ok(ToolchainLease { file })
     }
 
-    /// Removes the installed `version` unless a process has a [`ToolchainLease`] on it.
-    ///
-    /// # Errors
-    ///
-    /// Returns a version that isn't installed or is in use, and failures to remove its folder.
     pub fn remove(&self, version: &str) -> Result<(), ToolchainError> {
         let folder = self.folder.join(version);
 
@@ -317,7 +267,7 @@ impl ToolchainStore {
             });
         }
 
-        let lock = ToolchainLease::open_lock(&self.lock_path(version))?;
+        let lock = ToolchainLease::open_lock(&self.resolve_lock_path(version))?;
 
         lock.try_lock().map_err(|_| ToolchainError::InUse {
             version: version.to_owned(),
@@ -332,13 +282,7 @@ impl ToolchainStore {
         })
     }
 
-    /// Records a use of `version` now; a use recorded less than [`Self::USE_PRECISION`] ago remains. A version without
-    /// a record, such as one another program installed, gets one, so pruning measures from its use rather than from
-    /// its folder's date.
-    ///
-    /// # Errors
-    ///
-    /// Returns failures to write `toolchains.json`.
+    /// A version without a record gets one, so pruning measures from its use rather than its folder's date.
     pub fn record_use(&self, version: &str) -> Result<(), ToolchainError> {
         let now = Self::now();
         let is_recent = self
@@ -365,8 +309,6 @@ impl ToolchainStore {
         })
     }
 
-    /// Removes the versions without a use for `idle_limit`, except the newest, those of `exceptions` and those a process
-    /// has a [`ToolchainLease`] on; returns the removed versions.
     pub fn prune(&self, idle_limit: Duration, exceptions: &[String]) -> Vec<String> {
         let limit = Self::now().saturating_sub(idle_limit.as_secs());
         let toolchains = self.list();
@@ -385,28 +327,26 @@ impl ToolchainStore {
             .collect()
     }
 
-    fn lock_path(&self, version: &str) -> PathBuf {
+    fn resolve_lock_path(&self, version: &str) -> PathBuf {
         self.folder
             .join(Self::LOCKS)
             .join(format!("{version}.lock"))
     }
 
-    /// Extracts the programs of `archive` into a temporary folder in `downloads`, then moves it to `version`'s folder;
-    /// when another process installed `version` meanwhile, that one is used.
     fn unpack(
         &self,
         version: &str,
         archive: &Path,
         downloads: &Path,
     ) -> Result<Toolchain, ToolchainError> {
-        let io_failure = |path: &Path| {
+        let to_io_error = |path: &Path| {
             let path = path.to_owned();
 
             move |source| ToolchainError::Io { path, source }
         };
         let unpack_folder = downloads.join("toolchain");
 
-        ReleaseArchive::extract_programs(archive, &unpack_folder).map_err(io_failure(archive))?;
+        ReleaseArchive::extract_programs(archive, &unpack_folder).map_err(to_io_error(archive))?;
 
         let folder = self.folder.join(version);
         let program = folder.join(ReleaseArchive::PROGRAM);
@@ -415,7 +355,7 @@ impl ToolchainStore {
             && let Err(error) = std::fs::rename(&unpack_folder, &folder)
             && !program.is_file()
         {
-            return Err(io_failure(&folder)(error));
+            return Err(to_io_error(&folder)(error));
         }
 
         Ok(Toolchain {
@@ -425,7 +365,7 @@ impl ToolchainStore {
         })
     }
 
-    fn requirement(requirement: &str) -> Result<VersionReq, ToolchainError> {
+    fn parse_requirement(requirement: &str) -> Result<VersionReq, ToolchainError> {
         VersionReq::parse(requirement).map_err(|error| ToolchainError::InvalidRequirement {
             requirement: requirement.to_owned(),
             message: error.to_string(),
@@ -439,34 +379,34 @@ impl ToolchainStore {
             .unwrap_or_default()
     }
 
-    /// Applies `change` to `toolchains.json` atomically: writes a temporary file and renames it to the index.
     fn update_index(&self, change: impl FnOnce(&mut ToolchainIndex)) -> Result<(), ToolchainError> {
         let mut index = self.read_index();
 
         change(&mut index);
 
         let text = index.to_json();
-        let temporary = self
-            .folder
-            .join(format!("{}.{}", Self::INDEX, Self::temporary_suffix()));
-        let io_failure = |path: &Path| {
+        let temporary = self.folder.join(format!(
+            "{}.{}",
+            Self::INDEX,
+            Self::create_temporary_suffix()
+        ));
+        let to_io_error = |path: &Path| {
             let path = path.to_owned();
 
             move |source| ToolchainError::Io { path, source }
         };
 
-        std::fs::create_dir_all(&self.folder).map_err(io_failure(&self.folder))?;
-        std::fs::write(&temporary, text).map_err(io_failure(&temporary))?;
+        std::fs::create_dir_all(&self.folder).map_err(to_io_error(&self.folder))?;
+        std::fs::write(&temporary, text).map_err(to_io_error(&temporary))?;
 
         std::fs::rename(&temporary, self.folder.join(Self::INDEX)).map_err(|error| {
             let _ = std::fs::remove_file(&temporary);
 
-            io_failure(&self.folder.join(Self::INDEX))(error)
+            to_io_error(&self.folder.join(Self::INDEX))(error)
         })
     }
 
-    /// A name part no other temporary file or folder of any process has: the process id and a number.
-    fn temporary_suffix() -> String {
+    fn create_temporary_suffix() -> String {
         format!(
             "{}-{}",
             std::process::id(),
@@ -474,8 +414,7 @@ impl ToolchainStore {
         )
     }
 
-    /// When `path` was modified, in seconds since the Unix epoch; for a version `toolchains.json` doesn't list.
-    fn modification_time(path: &Path) -> u64 {
+    fn read_modification_time(path: &Path) -> u64 {
         std::fs::metadata(path)
             .and_then(|metadata| metadata.modified())
             .ok()

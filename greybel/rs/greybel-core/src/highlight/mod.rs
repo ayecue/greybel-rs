@@ -1,6 +1,3 @@
-//! Token classification for syntax highlighting, shared by the language server's semantic tokens and the API
-//! reference's examples.
-
 mod kind;
 mod roles;
 mod scanner;
@@ -14,12 +11,9 @@ use crate::{Ast, Dialect, Lexer, Span, TokenStream};
 pub struct HighlightToken {
     pub span: Span,
     pub kind: HighlightKind,
-    /// Whether this token names an API function, as determined by `Highlighter::with_library`.
     pub library: bool,
 }
 
-/// Classifies an AST's tokens by its nodes: calls, parameters, properties, contextual keywords and types written in
-/// code.
 pub struct Highlighter<'a> {
     ast: &'a Ast,
     roles: IdentifierRoles<'a>,
@@ -31,12 +25,11 @@ impl<'a> Highlighter<'a> {
     pub fn new(ast: &'a Ast) -> Self {
         Self {
             ast,
-            roles: IdentifierRoles::of(ast),
+            roles: IdentifierRoles::from_ast(ast),
             library: None,
         }
     }
 
-    /// Sets `HighlightToken::library` for identifiers accepted by `is_library`.
     #[must_use]
     pub fn with_library(self, is_library: &'a dyn Fn(&str) -> bool) -> Self {
         Self {
@@ -45,7 +38,6 @@ impl<'a> Highlighter<'a> {
         }
     }
 
-    /// In source order, without whitespace and line ends; stops at the first lexer error.
     #[must_use]
     pub fn tokens(&self, dialect: Dialect) -> Vec<HighlightToken> {
         let lexer = Lexer::new(self.ast.source(), dialect, dialect.default_version());

@@ -1,5 +1,3 @@
-//! Tests the text of deployment progress reports.
-
 use greybel_builder::protocol::{DeployProgress, DeployStage};
 
 #[test]

@@ -1,5 +1,5 @@
 import { BinaryReader, PAYLOAD, SHIFT } from 'typecast-binary';
-import { DECLARED_FAILURE, ERR_CUT_SHORT, FRAME_KIND_MASK, LAST_FRAME } from '../const.js';
+import { DECLARED_FAILURE, ERR_FRAME_TRUNCATION, FRAME_KIND_MASK, LAST_FRAME } from '../const.js';
 import { Ack, Close, ErrorCode, FrameKind, Open, Refuse, type Version, Violation } from '../definition.generated.js';
 import type { VersionNumber } from '../protocol/index.js';
 import type { Control } from './control.js';
@@ -36,8 +36,8 @@ export interface RawFrame {
 export class FrameReader {
   readonly #reader: BinaryReader;
   readonly #end: number;
-  coreMinor = BinaryReader.NEWEST;
-  protocolMinor = BinaryReader.NEWEST;
+  coreMinor = BinaryReader.NEWEST_MINOR;
+  protocolMinor = BinaryReader.NEWEST_MINOR;
   lastFrameStart = 0;
   lastFrameLength = 0;
 
@@ -46,11 +46,11 @@ export class FrameReader {
     this.#end = end;
   }
 
-  static isFrozen(frame: Frame): boolean {
+  static isStable(frame: Frame): boolean {
     return frame.kind === FrameKind.Listen || frame.kind === FrameKind.Open || frame.kind === FrameKind.Refuse;
   }
 
-  nextRaw(): RawFrame | undefined {
+  readNextRaw(): RawFrame | undefined {
     const reader = this.#reader;
 
     reader.end = this.#end;
@@ -61,13 +61,13 @@ export class FrameReader {
     const start = reader.offset;
     const end = start + length;
 
-    if (end > this.#end) throw new RangeError(ERR_CUT_SHORT);
+    if (end > this.#end) throw new RangeError(ERR_FRAME_TRUNCATION);
     reader.offset = end;
 
     return { kind: kind & FRAME_KIND_MASK, start, end };
   }
 
-  next(): Frame | undefined {
+  readNext(): Frame | undefined {
     const reader = this.#reader;
     const sliceEnd = this.#end;
 
@@ -79,7 +79,7 @@ export class FrameReader {
       const byte = reader.readByte();
       const end = ((byte & LAST_FRAME) === 0 ? reader.readLength() : reader.unreadLength) + reader.offset;
 
-      if (end > sliceEnd) throw new RangeError(ERR_CUT_SHORT);
+      if (end > sliceEnd) throw new RangeError(ERR_FRAME_TRUNCATION);
       this.lastFrameStart = start;
       this.lastFrameLength = end - start;
 
@@ -202,7 +202,6 @@ export class FrameReader {
     return kind >= FrameKind.Listen && kind <= FrameKind.Close;
   }
 
-  /** The end of the frame at `offset` of `bytes`: its kind byte, varuint body length and body. */
   static getEnd(bytes: Uint8Array, offset: number): number | undefined {
     const payload = BinaryReader.findVaruintEnd(bytes, offset + 1);
 

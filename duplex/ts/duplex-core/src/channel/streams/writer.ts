@@ -10,7 +10,7 @@ export interface StreamSink extends ItemSink {
 export class StreamWriter<E, I> {
   readonly #sink: StreamSink;
   readonly #outbox: Outbox;
-  #ended = false;
+  #endState = false;
 
   constructor(sink: StreamSink, outbox: Outbox) {
     this.#sink = sink;
@@ -18,20 +18,20 @@ export class StreamWriter<E, I> {
   }
 
   send(item: I): Promise<void> {
-    if (this.#ended) return Promise.reject(ChannelError.createChannelEnd(ErrorCode.ClosedChannel));
+    if (this.#endState) return Promise.reject(ChannelError.createChannelEnd(ErrorCode.ClosedChannel));
 
     return this.#outbox.send(item);
   }
 
   sendAll(items: Iterable<I>): Promise<void> {
-    if (this.#ended) return Promise.reject(ChannelError.createChannelEnd(ErrorCode.ClosedChannel));
+    if (this.#endState) return Promise.reject(ChannelError.createChannelEnd(ErrorCode.ClosedChannel));
 
     return this.#outbox.sendAll(items);
   }
 
   async end(value: E): Promise<void> {
-    if (this.#ended) throw ChannelError.createChannelEnd(ErrorCode.ClosedChannel);
-    this.#ended = true;
+    if (this.#endState) throw ChannelError.createChannelEnd(ErrorCode.ClosedChannel);
+    this.#endState = true;
     await this.#outbox.end();
 
     const error = this.#outbox.error;
@@ -41,8 +41,8 @@ export class StreamWriter<E, I> {
   }
 
   cancel(): void {
-    if (this.#ended) return;
-    this.#ended = true;
+    if (this.#endState) return;
+    this.#endState = true;
     this.#sink.cancel();
   }
 }
@@ -50,18 +50,18 @@ export class StreamWriter<E, I> {
 export class ResponseWriter<S, I> {
   readonly #sink: ItemSink;
   readonly #outbox: Outbox;
-  readonly #declaresStart: boolean;
-  #started = false;
+  readonly #hasStart: boolean;
+  #startState = false;
 
   constructor(sink: ItemSink, outbox: Outbox, declaresStart: boolean) {
     this.#sink = sink;
     this.#outbox = outbox;
-    this.#declaresStart = declaresStart;
+    this.#hasStart = declaresStart;
   }
 
   start(value: S): void {
-    if (this.#started) throw new RangeError('the response started already');
-    this.#started = true;
+    if (this.#startState) throw new RangeError('the response started already');
+    this.#startState = true;
     this.#sink.writeSegment(MessageSegment.ResponseStart, value);
   }
 
@@ -96,8 +96,8 @@ export class ResponseWriter<S, I> {
   }
 
   #startWithoutValue(): void {
-    if (this.#started) return;
-    if (this.#declaresStart) throw new RangeError('the response sends its start first');
+    if (this.#startState) return;
+    if (this.#hasStart) throw new RangeError('the response sends its start first');
     this.start(undefined as S);
   }
 }

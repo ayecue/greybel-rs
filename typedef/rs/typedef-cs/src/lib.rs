@@ -1,7 +1,3 @@
-//! C# declarations of typedef types: sealed classes for structs and union variants, enums with a static class of
-//! their metadata, and constants, with their properties, defaults and `typedef-core` type metadata. Codecs add their
-//! members through [`CsCodec`].
-
 mod codec;
 mod declarations;
 mod imports;

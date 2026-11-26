@@ -5,7 +5,6 @@ use syn::{Ident, Token, bracketed};
 const BINARY: &str = "binary";
 const JSON: &str = "json";
 
-/// The codecs `codecs = [binary, json]` names.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct CodecSet {
     pub binary: bool,
@@ -34,7 +33,7 @@ impl Parse for CodecSet {
             if *codec {
                 return Err(syn::Error::new(
                     name.span(),
-                    format!("`{name}` is named twice"),
+                    format!("duplicate codec `{name}`"),
                 ));
             }
 
@@ -45,7 +44,7 @@ impl Parse for CodecSet {
             return Err(syn::Error::new(
                 input.span(),
                 format!(
-                    "name a codec, as `[{JSON}]`; typedef-macros declares the types without one"
+                    "expected at least one codec, such as `[{JSON}]`; typedef-macros declares types without codecs"
                 ),
             ));
         }

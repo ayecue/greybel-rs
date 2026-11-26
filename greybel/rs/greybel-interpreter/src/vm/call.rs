@@ -62,7 +62,7 @@ impl Vm {
             FunctionBody::Script(code) => *code,
             FunctionBody::Native { call, label } => {
                 let (call, label) = (Rc::clone(call), *label);
-                let args = self.native_args(Rc::clone(params), count, skip, self_value);
+                let args = self.create_native_args(Rc::clone(params), count, skip, self_value);
                 let result = self.call_native(&call, label, &args, discard);
 
                 self.recycle(args);
@@ -71,7 +71,7 @@ impl Vm {
             }
             FunctionBody::AsyncNative { call, label } => {
                 let (call, label) = (Rc::clone(call), *label);
-                let args = self.native_args(Rc::clone(params), count, skip, self_value);
+                let args = self.create_native_args(Rc::clone(params), count, skip, self_value);
 
                 self.call_async_native(&call, label, &args, discard);
                 self.recycle(args);
@@ -173,7 +173,7 @@ impl Vm {
         }
     }
 
-    fn native_args(
+    fn create_native_args(
         &mut self,
         params: Rc<[Param]>,
         count: usize,
@@ -235,7 +235,7 @@ impl Vm {
         match outcome.0 {
             NativeReturnKind::Value(value) => self.push_unless(discard, value),
             NativeReturnKind::Sequence(items) => self.return_sequence(items, discard),
-            NativeReturnKind::Pending(future) => self.await_native(future, label, discard),
+            NativeReturnKind::Future(future) => self.await_native(future, label, discard),
         }
 
         Ok(())
@@ -287,7 +287,7 @@ impl Vm {
             None => future,
         });
         if self.state == State::Active {
-            self.state = State::Pending { discard };
+            self.state = State::Await { discard };
         }
     }
 }

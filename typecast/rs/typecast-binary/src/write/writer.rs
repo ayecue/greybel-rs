@@ -18,7 +18,7 @@ impl Default for BinaryWriter {
 }
 
 impl BinaryWriter {
-    pub const NEWEST: u16 = typecast_core::NEWEST_MINOR;
+    pub const NEWEST_MINOR: u16 = typecast_core::NEWEST_MINOR;
 
     #[must_use]
     pub fn new() -> Self {
@@ -29,7 +29,7 @@ impl BinaryWriter {
     pub fn with_capacity(capacity: usize) -> Self {
         Self {
             bytes: Vec::with_capacity(capacity),
-            minor: Self::NEWEST,
+            minor: Self::NEWEST_MINOR,
             length_bytes: 1,
         }
     }
@@ -41,6 +41,20 @@ impl BinaryWriter {
 
     pub fn set_minor(&mut self, minor: u16) {
         self.minor = minor;
+    }
+
+    /// Restores the writer's minor after `write`.
+    pub fn write_at_minor<T>(
+        &mut self,
+        minor: u16,
+        write: impl FnOnce(&mut Self) -> Result<T, Error>,
+    ) -> Result<T, Error> {
+        let importer_minor = std::mem::replace(&mut self.minor, minor);
+        let result = write(self);
+
+        self.minor = importer_minor;
+
+        result
     }
 
     #[must_use]
@@ -70,7 +84,7 @@ impl BinaryWriter {
     pub fn from_vec(bytes: Vec<u8>) -> Self {
         Self {
             bytes,
-            minor: Self::NEWEST,
+            minor: Self::NEWEST_MINOR,
             length_bytes: 1,
         }
     }
@@ -79,7 +93,6 @@ impl BinaryWriter {
         &mut self.bytes
     }
 
-    /// Replaces the written bytes with `bytes`, returning the previous ones.
     pub fn replace_bytes(&mut self, bytes: Vec<u8>) -> Vec<u8> {
         std::mem::replace(&mut self.bytes, bytes)
     }
@@ -100,7 +113,7 @@ impl BinaryWriter {
         self.bytes[offset..offset + bytes.len()].copy_from_slice(bytes);
     }
 
-    /// Reserves a length header for [`Self::finish_reserved_length`].
+    /// Completed by [`Self::finish_reserved_length`].
     pub fn reserve_length(&mut self) -> usize {
         let offset = self.bytes.len();
 
@@ -112,7 +125,6 @@ impl BinaryWriter {
         offset
     }
 
-    /// Writes a reserved length header and shifts the body when its encoded size changes.
     pub fn finish_reserved_length(&mut self, offset: usize) -> Result<(), Error> {
         let header_len = usize::from(self.length_bytes);
         let length = Self::validate_length(self.bytes.len() - offset - header_len)?;

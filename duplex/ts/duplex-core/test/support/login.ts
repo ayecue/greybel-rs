@@ -7,29 +7,29 @@ import * as service from '../login.service.generated.js';
 import { NO_CHECKS, PortDriver } from './channel.js';
 
 export class Directory extends service.ServiceRouter {
-  override onConnect({ user, token }: Credentials): Session | Promise<Session> {
+  override handleConnect({ user, token }: Credentials): Session | Promise<Session> {
     if (user !== 'ada') throw ChannelError.deny(Denial.UnknownUser);
     if (token !== 't0k') throw ChannelError.deny(Denial.WrongToken);
 
     return new Session({ greeting: `hello, ${user}` });
   }
 
-  override onWhoami(): string {
+  override handleWhoami(): string {
     return 'ada';
   }
 }
 
 export class Doorman extends service.ServiceRouter {
-  override onConnect({ user }: Credentials): Session {
+  override handleConnect({ user }: Credentials): Session {
     return new Session({ greeting: `hello, ${user}` });
   }
 
-  override onWhoami(): string {
+  override handleWhoami(): string {
     return 'ada';
   }
 }
 
-export function signingIn(user: string, token: string, ...routers: service.ServiceRouter[]) {
+export function createLoginPair(user: string, token: string, ...routers: service.ServiceRouter[]) {
   const ports = new MessageChannel();
   const provider = new service.ServiceChannel(new PortDriver(ports.port2), NO_CHECKS).use(...routers);
   const client = new member.MemberChannel(new PortDriver(ports.port1), new Credentials({ user, token }), NO_CHECKS);

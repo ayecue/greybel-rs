@@ -3,7 +3,6 @@ use scheduler::TokioScheduler;
 use tokio::task::{self, JoinHandle};
 use typecast_stream::OutboundRecord;
 
-/// Drives a channel spawned by another transport on the current thread through its `Port`.
 pub struct PortDriver {
     sender: PortSender,
     read_task: JoinHandle<()>,
@@ -11,7 +10,6 @@ pub struct PortDriver {
 }
 
 impl PortDriver {
-    /// Creates a `port` transport using the current Tokio `LocalSet`.
     #[must_use]
     pub fn create_transport(port: Port) -> Transport<Self> {
         Transport::new(|transport| Self::new(port, transport))
@@ -24,7 +22,7 @@ impl PortDriver {
                 transport.receive(batch);
             }
 
-            transport.on_disconnect();
+            transport.handle_disconnect();
         });
 
         Self {
@@ -52,7 +50,7 @@ impl Driver for PortDriver {
         &self.scheduler
     }
 
-    fn random(&self) -> [u8; 16] {
+    fn random_bytes(&self) -> [u8; 16] {
         duplex_tokio::generate_random_bytes()
     }
 }

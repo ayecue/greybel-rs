@@ -2,18 +2,17 @@ use reman::git::Git;
 
 use super::Fixture;
 
-/// A repository with `kept.txt` and `changed.txt` committed, then `changed.txt` changed in a second commit.
-pub fn history() -> (Fixture, String) {
+pub fn create_history() -> (Fixture, String) {
     let fixture = Fixture::new();
 
     fixture
-        .file("kept.txt", "kept\n")
-        .file("changed.txt", "first\n")
+        .write_file("kept.txt", "kept\n")
+        .write_file("changed.txt", "first\n")
         .commit();
 
     let base = Git::open(fixture.root()).unwrap().head().unwrap();
 
-    fixture.file("changed.txt", "second\n").commit();
+    fixture.write_file("changed.txt", "second\n").commit();
 
     (fixture, base)
 }

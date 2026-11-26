@@ -5,14 +5,10 @@ use std::rc::Rc;
 use duplex_core::{Channel, Driver, ErrorCode, Peer, Protocol, VersionRefusal};
 use futures_channel::oneshot;
 
-/// The acknowledgement of a protocol's provider.
 pub type Ack<P> = <<P as Peer>::Protocol as Protocol>::Ack;
 
-/// The opening of a channel, as a client waits for it.
 pub struct Acknowledgement;
 
-/// Why a channel didn't open: the provider's refusal or the channel's end, with the provider's version when it refused
-/// the client's.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OpenFailure {
     pub code: ErrorCode,
@@ -20,7 +16,7 @@ pub struct OpenFailure {
 }
 
 impl OpenFailure {
-    const fn of_code(code: ErrorCode) -> Self {
+    const fn from_code(code: ErrorCode) -> Self {
         Self {
             code,
             version_refusal: None,
@@ -38,12 +34,7 @@ impl fmt::Display for OpenFailure {
 }
 
 impl Acknowledgement {
-    /// Waits for `channel` to connect; the provider's acknowledgement, or why it failed or closed.
-    ///
-    /// # Errors
-    ///
-    /// Returns the failure of a channel that didn't connect.
-    pub async fn of<P: Peer, D: Driver>(
+    pub async fn receive<P: Peer, D: Driver>(
         channel: &Channel<P, D>,
     ) -> Result<Option<Ack<P>>, OpenFailure> {
         let (sender, receiver) = oneshot::channel();
@@ -54,12 +45,12 @@ impl Acknowledgement {
             }
         };
         let hooks = [
-            channel.on_ack({
+            channel.subscribe_ack({
                 let settle = settle.clone();
 
                 move |active| settle(Ok(active.ack().cloned()))
             }),
-            channel.on_failure({
+            channel.subscribe_failure({
                 let settle = settle.clone();
 
                 move |failure| {
@@ -69,11 +60,11 @@ impl Acknowledgement {
                     }));
                 }
             }),
-            channel.on_close(move |end| settle(Err(OpenFailure::of_code(end.reason())))),
+            channel.subscribe_close(move |end| settle(Err(OpenFailure::from_code(end.reason())))),
         ];
         let result = receiver
             .await
-            .unwrap_or_else(|_| Err(OpenFailure::of_code(ErrorCode::ClosedChannel)));
+            .unwrap_or_else(|_| Err(OpenFailure::from_code(ErrorCode::ClosedChannel)));
 
         for hook in hooks {
             channel.remove_hook(hook);

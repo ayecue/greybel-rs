@@ -1,7 +1,7 @@
 const BYTES: usize = 256;
 
-/// A string pattern compiled into a table of transitions per byte: `base[state] + class` indexes `next`, and `owner`
-/// tells whether the transition belongs to the state.
+/// A string pattern compiled into per-byte transition tables: `base[state] + class` is the slot of a transition in
+/// `next`, valid when `owner[slot]` is `state`.
 #[doc(hidden)]
 #[derive(Debug)]
 pub struct Pattern {

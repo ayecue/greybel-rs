@@ -1,5 +1,3 @@
-//! Runs a program against a game server on the same thread on `wasm32-unknown-unknown`, the browser's runtime.
-
 #![cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 
 use std::rc::Rc;
@@ -21,7 +19,6 @@ use support::{Lines, SCRIPT};
 
 #[wasm_bindgen_test]
 async fn should_launch_the_games_commands_on_the_web() {
-    // Arrange
     let world = World::generate(&WorldOptions {
         seed: 7,
         networks: 2,
@@ -29,7 +26,7 @@ async fn should_launch_the_games_commands_on_the_web() {
     })
     .await
     .expect("a generated world");
-    let server = WorldServer::new(world, Rc::new(ManualClock::constant()))
+    let server = WorldServer::new(world, Rc::new(ManualClock::new_constant()))
         .await
         .unwrap();
     let connection = ServerConnection::new(Channel::<Program, _>::new(
@@ -39,18 +36,16 @@ async fn should_launch_the_games_commands_on_the_web() {
     let lines = Rc::new(Lines::default());
     let options = InterpreterOptions {
         stdout: Rc::clone(&lines) as Rc<dyn Stdout>,
-        ..InterpreterOptions::new(Rc::new(ManualClock::constant()))
+        ..InterpreterOptions::new(Rc::new(ManualClock::new_constant()))
     };
     let provider: MemoryProvider = [(UNNAMED_SOURCE, SCRIPT)].into_iter().collect();
     let user = PlayerOptions::default().user;
 
-    // Act
     let mut host = GreyHackInterpreter::start(&connection, &user, options, provider)
         .await
         .expect("the program starts");
     let result = host.run().await;
 
-    // Assert
     assert!(result.is_ok(), "{result:?}");
     assert_eq!(
         lines.0.borrow().join("\n"),

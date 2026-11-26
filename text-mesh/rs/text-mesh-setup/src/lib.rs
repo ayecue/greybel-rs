@@ -1,5 +1,3 @@
-//! Loads TextMesh Pro setups consumed and emitted by the Unity reference project.
-
 use std::borrow::Cow;
 
 use serde::Deserialize;
@@ -11,7 +9,6 @@ use text_mesh_font::{
 };
 use text_mesh_layout::{Margin, TerminalFrame, TextSettings, VerticalAlignment};
 
-/// Setup read error: invalid setup JSON or missing required data.
 #[derive(Debug, thiserror::Error)]
 pub enum SetupError {
     #[error("the setup is not JSON of a setup: {0}")]
@@ -26,8 +23,6 @@ pub enum SetupError {
     Missing(&'static str),
 }
 
-/// TextMesh Pro setup, as the reference project reads and exports it
-/// (`Assets/Reference/Runtime/Setup.cs`).
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Setup {
@@ -136,16 +131,15 @@ struct CharacterData {
 }
 
 impl CharacterData {
-    /// Assigns empty rectangles to space-like glyphs that Grey Hack's legacy Font Asset Creator stored outside the atlas;
-    /// TMP does not draw them.
+    /// Grey Hack's legacy Font Asset Creator stored space-like glyphs outside the atlas; TMP does not draw them.
     fn rect(&self) -> GlyphRect {
-        let field = |value: i32| u16::try_from(value).ok();
+        let to_u16 = |value: i32| u16::try_from(value).ok();
 
         match (
-            field(self.x),
-            field(self.y),
-            field(self.rect_width),
-            field(self.rect_height),
+            to_u16(self.x),
+            to_u16(self.y),
+            to_u16(self.rect_width),
+            to_u16(self.rect_height),
         ) {
             (Some(x), Some(y), Some(width), Some(height)) => GlyphRect {
                 x,
@@ -265,35 +259,26 @@ struct StyleData {
 }
 
 impl Setup {
-    /// Parses setup JSON from a file.
-    ///
-    /// # Errors
-    /// Returns [`SetupError::Json`] if the file is not a valid setup.
     pub fn read(json: &str) -> Result<Self, SetupError> {
         Ok(serde_json::from_str(json)?)
     }
 
-    /// Loads font metrics in setup order, starting with the terminal font.
-    ///
-    /// # Errors
-    /// Returns [`SetupError::MissingMetrics`] for missing font metrics, [`SetupError::RenderMode`] for an unknown TMP
-    /// render mode, or [`SetupError::Terminal`] if the terminal font is absent.
     pub fn font_set(&self) -> Result<FontSet, SetupError> {
         let all: Vec<&FontData> = self.fonts.iter().chain(&self.bundled).collect();
-        let index = |name: &str| all.iter().position(|font| font.name == name);
+        let find_font_index = |name: &str| all.iter().position(|font| font.name == name);
         let fonts = all
             .iter()
-            .map(|font| font.asset(&index))
+            .map(|font| font.asset(&find_font_index))
             .collect::<Result<Vec<_>, _>>()?;
 
         Ok(FontSet {
             fonts: Cow::Owned(fonts),
-            primary: index(&self.terminal)
+            primary: find_font_index(&self.terminal)
                 .ok_or_else(|| SetupError::Terminal(self.terminal.clone()))?,
             global_fallbacks: Cow::Owned(
                 self.global_fallbacks
                     .iter()
-                    .filter_map(|name| index(name))
+                    .filter_map(|name| find_font_index(name))
                     .collect(),
             ),
             missing_glyph: char::from_u32(self.missing_glyph_character).unwrap_or('?'),
@@ -301,16 +286,11 @@ impl Setup {
         })
     }
 
-    /// Text settings of a terminal line.
     #[must_use]
     pub fn text_settings(&self) -> TextSettings {
         self.text.settings()
     }
 
-    /// Terminal's frame around its lines.
-    ///
-    /// # Errors
-    /// [`SetupError::Missing`] when the setup has none.
     pub fn frame(&self) -> Result<TerminalFrame, SetupError> {
         let frame = self.frame.ok_or(SetupError::Missing("frame"))?;
 
@@ -321,33 +301,25 @@ impl Setup {
         })
     }
 
-    /// Terminal's text and background colors.
-    ///
-    /// # Errors
-    /// [`SetupError::Missing`] when the setup has no theme.
     pub fn colors(&self) -> Result<(Color, Color), SetupError> {
         let theme = self.theme.ok_or(SetupError::Missing("theme"))?;
 
         Ok((theme.text.color(), theme.background.color()))
     }
 
-    /// Exported named rich-text lookup data.
-    ///
-    /// # Errors
-    /// [`SetupError::Missing`] when the setup was not exported.
     pub fn text_assets(&self) -> Result<TextAssetTable, SetupError> {
         let assets = self
             .text_assets
             .as_ref()
             .ok_or(SetupError::Missing("textAssets"))?;
-        let names = |names: &[String]| {
+        let to_owned_names = |names: &[String]| {
             Cow::Owned(names.iter().map(|name| Cow::Owned(name.clone())).collect())
         };
 
         Ok(TextAssetTable {
-            fonts: names(&assets.fonts),
-            materials: names(&assets.materials),
-            sprites: names(&assets.sprites),
+            fonts: to_owned_names(&assets.fonts),
+            materials: to_owned_names(&assets.materials),
+            sprites: to_owned_names(&assets.sprites),
             styles: Cow::Owned(
                 assets
                     .styles
@@ -362,7 +334,6 @@ impl Setup {
         })
     }
 
-    /// Font atlas files (`atlases/` next to the setup): font, atlas index, and file name.
     #[must_use]
     pub fn atlas_files(&self) -> Vec<(String, u8, String)> {
         self.fonts
@@ -377,7 +348,6 @@ impl Setup {
             .collect()
     }
 
-    /// Font names and source files (`fonts/` next to the setup), when specified.
     #[must_use]
     pub fn font_sources(&self) -> Vec<(&str, &str)> {
         self.fonts
@@ -388,7 +358,6 @@ impl Setup {
             .collect()
     }
 
-    /// Sprite asset's sheet (`sprites/` next to the setup).
     #[must_use]
     pub fn sprite_sheet(&self) -> &str {
         &self.sprites.sheet
@@ -474,13 +443,22 @@ impl AdjustmentData {
 }
 
 impl FontData {
-    fn asset(&self, index: &impl Fn(&str) -> Option<usize>) -> Result<FontAsset, SetupError> {
-        let missing_metrics = || SetupError::MissingMetrics(self.name.clone());
-        let face = self.face.as_ref().ok_or_else(missing_metrics)?;
-        let properties = self.properties.as_ref().ok_or_else(missing_metrics)?;
+    fn asset(
+        &self,
+        find_font_index: &impl Fn(&str) -> Option<usize>,
+    ) -> Result<FontAsset, SetupError> {
+        let create_missing_metrics_error = || SetupError::MissingMetrics(self.name.clone());
+        let face = self
+            .face
+            .as_ref()
+            .ok_or_else(create_missing_metrics_error)?;
+        let properties = self
+            .properties
+            .as_ref()
+            .ok_or_else(create_missing_metrics_error)?;
 
         if self.atlases.is_empty() {
-            return Err(missing_metrics());
+            return Err(create_missing_metrics_error());
         }
 
         let glyphs = self.characters.iter().filter_map(|character| {
@@ -533,7 +511,7 @@ impl FontData {
             fallbacks: Cow::Owned(
                 self.fallbacks
                     .iter()
-                    .filter_map(|name| index(name))
+                    .filter_map(|name| find_font_index(name))
                     .collect(),
             ),
             material: self.material(),
@@ -545,7 +523,7 @@ impl FontData {
     }
 
     fn material(&self) -> Option<SdfMaterial> {
-        let float = |name: &str| {
+        let find_float = |name: &str| {
             self.floats
                 .iter()
                 .find(|float| float.name == name)
@@ -553,12 +531,12 @@ impl FontData {
         };
 
         Some(SdfMaterial {
-            gradient_scale: float("_GradientScale")?,
-            face_dilate: float("_FaceDilate").unwrap_or(0.0),
-            outline_width: float("_OutlineWidth").unwrap_or(0.0),
-            outline_softness: float("_OutlineSoftness").unwrap_or(0.0),
-            weight_normal: float("_WeightNormal").unwrap_or(0.0),
-            weight_bold: float("_WeightBold").unwrap_or(0.0),
+            gradient_scale: find_float("_GradientScale")?,
+            face_dilate: find_float("_FaceDilate").unwrap_or(0.0),
+            outline_width: find_float("_OutlineWidth").unwrap_or(0.0),
+            outline_softness: find_float("_OutlineSoftness").unwrap_or(0.0),
+            weight_normal: find_float("_WeightNormal").unwrap_or(0.0),
+            weight_bold: find_float("_WeightBold").unwrap_or(0.0),
         })
     }
 }

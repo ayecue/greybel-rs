@@ -58,7 +58,7 @@ export class WebGlRenderer {
   }
 
   setAtlas(font: number, atlas: number, pixels: TextureImage): void {
-    const key = WebGlRenderer.#atlasKey(font, atlas);
+    const key = WebGlRenderer.#formatAtlasKey(font, atlas);
     const previous = this.#atlases.get(key);
 
     if (previous !== undefined) this.#gl.deleteTexture(previous);
@@ -95,8 +95,8 @@ export class WebGlRenderer {
     gl.useProgram(this.#resolve.program);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.#targets.texture);
-    gl.uniform1i(this.#resolve.uniformLocation('u_samples'), 0);
-    gl.uniform1i(this.#resolve.uniformLocation('u_count'), samples.length);
+    gl.uniform1i(this.#resolve.getUniformLocation('u_samples'), 0);
+    gl.uniform1i(this.#resolve.getUniformLocation('u_count'), samples.length);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
@@ -117,15 +117,15 @@ export class WebGlRenderer {
     const [program, texture, samplerUniform] = this.#useMaterial(frame, material);
     const quads = vertices.length / STRIDE / VERTICES_PER_QUAD;
 
-    gl.uniformMatrix4fv(program.uniformLocation('u_projection'), false, frame.projection);
-    gl.uniform2f(program.uniformLocation('u_screen'), frame.width, frame.height);
-    gl.uniform2f(program.uniformLocation('u_sample_offset'), sampleX, sampleY);
+    gl.uniformMatrix4fv(program.getUniformLocation('u_projection'), false, frame.projection);
+    gl.uniform2f(program.getUniformLocation('u_screen'), frame.width, frame.height);
+    gl.uniform2f(program.getUniformLocation('u_sample_offset'), sampleX, sampleY);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.uniform1i(program.uniformLocation(samplerUniform), 0);
+    gl.uniform1i(program.getUniformLocation(samplerUniform), 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.#vertices);
     gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STREAM_DRAW);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, WebGlRenderer.#quadIndices(quads), gl.STREAM_DRAW);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, WebGlRenderer.#createQuadIndices(quads), gl.STREAM_DRAW);
     gl.drawElements(gl.TRIANGLES, quads * INDICES_PER_QUAD, gl.UNSIGNED_INT, 0);
   }
 
@@ -133,13 +133,13 @@ export class WebGlRenderer {
     const gl = this.#gl;
 
     if (material instanceof Material.Font) {
-      const texture = this.#atlases.get(WebGlRenderer.#atlasKey(material.font, material.atlas));
+      const texture = this.#atlases.get(WebGlRenderer.#formatAtlasKey(material.font, material.atlas));
 
       if (texture === undefined) throw new RenderError(`no atlas ${material.atlas} was set for font ${material.font}`);
       gl.useProgram(this.#sdf.program);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       if (material.uniforms !== null) this.#setDistanceField(material.uniforms);
-      gl.uniform1f(this.#sdf.uniformLocation('u_anisotropy'), frame.anisotropy);
+      gl.uniform1f(this.#sdf.getUniformLocation('u_anisotropy'), frame.anisotropy);
 
       return [this.#sdf, texture, 'u_atlas'];
     }
@@ -147,8 +147,8 @@ export class WebGlRenderer {
     if (this.#spriteSheet === undefined) throw new RenderError('no sprite sheet was set');
     gl.useProgram(this.#sprite.program);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    gl.uniform4f(this.#sprite.uniformLocation('u_color'), 1, 1, 1, 1);
-    gl.uniform4f(this.#sprite.uniformLocation('u_texture_sample_add'), 0, 0, 0, 0);
+    gl.uniform4f(this.#sprite.getUniformLocation('u_color'), 1, 1, 1, 1);
+    gl.uniform4f(this.#sprite.getUniformLocation('u_texture_sample_add'), 0, 0, 0, 0);
 
     return [this.#sprite, this.#spriteSheet, 'u_sprites'];
   }
@@ -156,14 +156,14 @@ export class WebGlRenderer {
   #setDistanceField(material: DistanceField): void {
     const gl = this.#gl;
     const setVector4 = (name: string, { x, y, z, w }: Vector4) =>
-      gl.uniform4f(this.#sdf.uniformLocation(name), x, y, z, w);
+      gl.uniform4f(this.#sdf.getUniformLocation(name), x, y, z, w);
 
     setVector4('u_face_color', material.faceColor);
     setVector4('u_outline_color', material.outlineColor);
     for (const [name, property] of DISTANCE_FIELD_FLOATS)
-      gl.uniform1f(this.#sdf.uniformLocation(name), material[property]);
-    gl.uniform2f(this.#sdf.uniformLocation('u_scale_xy'), material.scale.x, material.scale.y);
-    gl.uniform2f(this.#sdf.uniformLocation('u_vertex_offset'), material.vertexOffset.x, material.vertexOffset.y);
+      gl.uniform1f(this.#sdf.getUniformLocation(name), material[property]);
+    gl.uniform2f(this.#sdf.getUniformLocation('u_scale_xy'), material.scale.x, material.scale.y);
+    gl.uniform2f(this.#sdf.getUniformLocation('u_vertex_offset'), material.vertexOffset.x, material.vertexOffset.y);
   }
 
   #bindAttributes(): void {
@@ -185,11 +185,11 @@ export class WebGlRenderer {
     gl.bindVertexArray(null);
   }
 
-  static #atlasKey(font: number, atlas: number): string {
+  static #formatAtlasKey(font: number, atlas: number): string {
     return `${font}:${atlas}`;
   }
 
-  static #quadIndices(quads: number): Uint32Array {
+  static #createQuadIndices(quads: number): Uint32Array {
     const indices = new Uint32Array(quads * INDICES_PER_QUAD);
 
     for (let quad = 0; quad < quads; quad++) {

@@ -27,7 +27,7 @@ public class FixtureTests
     [MemberData(nameof(GetLayoutNames), MemberType = typeof(FixtureSetup))]
     public void Should_read_a_layout_back_as_it_was(string name)
     {
-        var reader = new BinaryReader(TestFrames.Unhex(Fixtures[name]));
+        var reader = new BinaryReader(TestFrames.DecodeHex(Fixtures[name]));
 
         var rewrite = LayoutCases[name].Read(reader);
 
@@ -55,7 +55,10 @@ public class FixtureTests
     [Fact]
     public void Should_read_the_defaults_of_what_minor_0_left_out()
     {
-        var reader = new BinaryReader(TestFrames.Unhex(Fixtures[DefaultsOfMinor0])) { Minor = 0 };
+        var reader = new BinaryReader(TestFrames.DecodeHex(Fixtures[DefaultsOfMinor0]))
+        {
+            Minor = 0,
+        };
 
         var defaults = DefaultLayout.Read(reader);
 
@@ -67,7 +70,9 @@ public class FixtureTests
     {
         var notes = new[] { "progressBody", "progressAbsentBody", "progressNullBody" }
             .Select(name =>
-                Calculator.Progress.Read(new BinaryReader(TestFrames.Unhex(Fixtures[name]))).Note
+                Calculator
+                    .Progress.Read(new BinaryReader(TestFrames.DecodeHex(Fixtures[name])))
+                    .Note
             )
             .Select(note => note.HasValue ? note.Value ?? "null" : "absent");
 
@@ -77,7 +82,7 @@ public class FixtureTests
     [Fact]
     public void Should_refuse_a_text_that_is_not_utf8()
     {
-        var reader = new BinaryReader(TestFrames.Unhex(Fixtures[MalformedTextBody]));
+        var reader = new BinaryReader(TestFrames.DecodeHex(Fixtures[MalformedTextBody]));
 
         var read = () => Log.Read(reader);
 
@@ -87,7 +92,7 @@ public class FixtureTests
     [Fact]
     public void Should_read_the_frames_of_a_batch_of_the_other_cores()
     {
-        var batch = TestFrames.Decode(TestFrames.Unhex(Fixtures[NotificationBatch]));
+        var batch = TestFrames.Decode(TestFrames.DecodeHex(Fixtures[NotificationBatch]));
 
         Assert.Equal(
             new TestBatch(
@@ -111,7 +116,7 @@ public class FixtureTests
             new Logger(logTexts),
             new ChannelOptions { WithoutHealthCheck = true }
         );
-        hub.RunReady();
+        hub.RunReadyWork();
         transport.Receive(
             TestFrames.Encode(
                 Calculation.Definition.ChannelId,
@@ -131,8 +136,8 @@ public class FixtureTests
             )
         );
 
-        transport.Receive(TestFrames.Unhex(Fixtures[NotificationBatch]));
-        transport.Receive(TestFrames.Unhex(Fixtures[AliasedBatch]));
+        transport.Receive(TestFrames.DecodeHex(Fixtures[NotificationBatch]));
+        transport.Receive(TestFrames.DecodeHex(Fixtures[AliasedBatch]));
 
         Assert.Equal(["adding", "adding"], logTexts);
     }

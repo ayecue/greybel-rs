@@ -9,10 +9,7 @@ using BepInEx.Unity.Mono;
 
 namespace GreyHackMessageHook
 {
-    /// <summary>
-    /// Queues a main-thread probe on each poll and reports a stall when no probe runs for <see cref="Limit"/>. Build
-    /// steps stall with the main thread.
-    /// </summary>
+    /// <summary>Build steps stall with the game's main thread.</summary>
     public sealed class FrameWatchdog
     {
         public static readonly FrameWatchdog Game = new FrameWatchdog(
@@ -23,22 +20,22 @@ namespace GreyHackMessageHook
         );
 
         private readonly Action<Action> invokeOnMainThread;
-        private readonly Func<long> ticks;
+        private readonly Func<long> readTicks;
         private readonly TimeSpan pollInterval;
         private long lastProbeTicks;
 
         public FrameWatchdog(
             Action<Action> invokeOnMainThread,
-            Func<long> ticks,
+            Func<long> readTicks,
             TimeSpan limit,
             TimeSpan pollInterval
         )
         {
             this.invokeOnMainThread = invokeOnMainThread;
-            this.ticks = ticks;
+            this.readTicks = readTicks;
             this.pollInterval = pollInterval;
             Limit = limit;
-            lastProbeTicks = ticks();
+            lastProbeTicks = readTicks();
         }
 
         public TimeSpan Limit { get; }
@@ -46,14 +43,13 @@ namespace GreyHackMessageHook
         public string StallMessage =>
             $"Grey Hack stopped responding: its main thread ran nothing for {Limit.TotalSeconds:0} seconds";
 
-        /// <summary>Completes once the main thread runs no probe for <see cref="Limit"/>, or when cancelled.</summary>
         public async Task WaitForStall(CancellationToken cancellation)
         {
-            Interlocked.Exchange(ref lastProbeTicks, ticks());
+            Interlocked.Exchange(ref lastProbeTicks, readTicks());
 
             while (!cancellation.IsCancellationRequested)
             {
-                invokeOnMainThread(() => Interlocked.Exchange(ref lastProbeTicks, ticks()));
+                invokeOnMainThread(() => Interlocked.Exchange(ref lastProbeTicks, readTicks()));
 
                 try
                 {
@@ -64,16 +60,13 @@ namespace GreyHackMessageHook
                     return;
                 }
 
-                if (ticks() - Interlocked.Read(ref lastProbeTicks) > Limit.Ticks)
+                if (readTicks() - Interlocked.Read(ref lastProbeTicks) > Limit.Ticks)
                 {
                     return;
                 }
             }
         }
 
-        /// <summary>
-        /// Awaits <paramref name="step"/>; returns false when the main thread stalls first, true when the step ends.
-        /// </summary>
         public async Task<bool> Run(Task step)
         {
             using (var cancellation = new CancellationTokenSource())

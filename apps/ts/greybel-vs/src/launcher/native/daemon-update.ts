@@ -6,27 +6,22 @@ import { Feature } from '../../feature';
 import { Configuration } from '../../settings';
 import { ToolchainVersion } from '../toolchain/version';
 
-/**
- * Updates the machine's daemon when it is older than this window's toolchain: the command **Greybel: Update the
- * daemon**, and an offer of it when the window can't connect to an older daemon.
- */
 export class DaemonUpdate extends Feature {
   static readonly COMMAND = 'greybel.daemon.update';
-  readonly #isReloadNeeded: boolean;
-  #isOffered = false;
+  readonly #hasPendingReload: boolean;
+  #hasUpdateOffer = false;
 
-  /** With `isReloadNeeded`, the window runs its WebAssembly programs until it reloads after an update. */
-  constructor(isReloadNeeded = false) {
+  /** With `hasPendingReload`, the window runs its WebAssembly programs until it reloads after an update. */
+  constructor(hasPendingReload = false) {
     super();
-    this.#isReloadNeeded = isReloadNeeded;
+    this.#hasPendingReload = hasPendingReload;
     this.own(vscode.commands.registerCommand(DaemonUpdate.COMMAND, () => this.update(false)));
   }
 
-  /** Offers the update once per window when `failure` is an older daemon's refusal of the window's version. */
   offer(failure: DaemonFailure): void {
-    if (!failure.versionRefusal?.isProviderUpdate || this.#isOffered) return;
+    if (!failure.versionRefusal?.isProviderUpdate || this.#hasUpdateOffer) return;
 
-    this.#isOffered = true;
+    this.#hasUpdateOffer = true;
     void vscode.window
       .showErrorMessage(`${failure.message} Update it, or set greybel.daemon.autoUpdate.`, 'Update the daemon')
       .then((choice) => {
@@ -36,7 +31,6 @@ export class DaemonUpdate extends Feature {
       });
   }
 
-  /** Updates the daemon to this window's toolchain version; with `force`, the daemon stops its runs and builds. */
   async update(force: boolean): Promise<void> {
     const port = new Configuration().getSettings().daemon.port;
     let host: DaemonHost;
@@ -52,21 +46,21 @@ export class DaemonUpdate extends Feature {
     try {
       const result = await host.update(ToolchainVersion.VERSION, `^${ToolchainVersion.VERSION}`, force);
 
-      this.#isOffered = false;
+      this.#hasUpdateOffer = false;
 
       const message = result.isReplacement
         ? `The Greybel daemon on port ${port} was updated to greybel ${result.version}.`
         : `The Greybel daemon on port ${port} already runs greybel ${result.version}.`;
 
-      if (!this.#isReloadNeeded) {
+      if (!this.#hasPendingReload) {
         void vscode.window.showInformationMessage(message);
 
         return;
       }
 
-      const reload = 'Reload window';
+      const reloadLabel = 'Reload window';
 
-      if ((await vscode.window.showInformationMessage(message, reload)) !== reload) return;
+      if ((await vscode.window.showInformationMessage(message, reloadLabel)) !== reloadLabel) return;
 
       await vscode.commands.executeCommand('workbench.action.reloadWindow');
     } catch (error) {

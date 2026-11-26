@@ -1,15 +1,14 @@
 use gen_lsp_types::{LspRequestMethod, MessageDirection, Request};
 use serde::{Deserialize, Serialize};
 
-/// Server request for a URI's file contents.
-pub enum ReadFile {}
+pub enum FileRead {}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ReadFileRequest {
     pub uri: String,
 }
 
-impl Request for ReadFile {
+impl Request for FileRead {
     type Params = ReadFileRequest;
     type Result = Option<String>;
 
@@ -17,7 +16,6 @@ impl Request for ReadFile {
     const METHOD: LspRequestMethod<'static> = LspRequestMethod::new("custom/read-file");
 }
 
-/// Server request for file URIs matching include and exclude globs.
 pub enum FileSearch {}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

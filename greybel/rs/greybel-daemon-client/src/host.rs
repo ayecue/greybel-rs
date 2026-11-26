@@ -1,4 +1,4 @@
-//! Administers a machine's daemon over the daemon-host protocol, which every version of the daemon speaks.
+//! The daemon-host protocol is implemented by every daemon version.
 
 use std::time::Duration;
 
@@ -15,23 +15,15 @@ use crate::acknowledgement::Acknowledgement;
 use crate::token::TokenHandshake;
 use crate::{ConnectFailure, RequestFailure};
 
-/// A daemon-host connection to the daemon.
 pub struct DaemonHostClient {
     channel: Channel<Admin, StreamDriver>,
     description: DaemonDescription,
 }
 
 impl DaemonHostClient {
-    /// Time the daemon has to respond.
     const RESPONSE_TIMEOUT: Duration = Duration::from_secs(10);
-    /// Time an update has to install a version and start its daemon.
     const UPDATE_TIMEOUT: Duration = Duration::from_secs(300);
 
-    /// Connects to the daemon of `access` with the token of its token file.
-    ///
-    /// # Errors
-    ///
-    /// Returns why the daemon can't be reached, [`ConnectFailure::Absent`] when nothing listens on the port.
     pub async fn connect(access: &DaemonAccess) -> Result<Self, ConnectFailure> {
         let port = access.port;
 
@@ -61,17 +53,17 @@ impl DaemonHostClient {
             &HostCredentials { token },
         )
         .map_err(|_| ConnectFailure::NotDaemon { port })?;
-        let description = match timeout(Self::RESPONSE_TIMEOUT, Acknowledgement::of(&channel)).await
-        {
-            Ok(Ok(Some(description))) => description,
-            Ok(Err(failure)) if failure.code == ErrorCode::Denial => {
-                return Err(ConnectFailure::Denial {
-                    port,
-                    token_file: access.token_file.clone(),
-                });
-            }
-            _ => return Err(ConnectFailure::NotDaemon { port }),
-        };
+        let description =
+            match timeout(Self::RESPONSE_TIMEOUT, Acknowledgement::receive(&channel)).await {
+                Ok(Ok(Some(description))) => description,
+                Ok(Err(failure)) if failure.code == ErrorCode::Denial => {
+                    return Err(ConnectFailure::Denial {
+                        port,
+                        token_file: access.token_file.clone(),
+                    });
+                }
+                _ => return Err(ConnectFailure::NotDaemon { port }),
+            };
 
         Ok(Self {
             channel,
@@ -79,18 +71,11 @@ impl DaemonHostClient {
         })
     }
 
-    /// The daemon's version, process and running tasks, as of the connection.
     #[must_use]
     pub const fn description(&self) -> &DaemonDescription {
         &self.description
     }
 
-    /// Replaces the daemon with the daemon of the newest release that meets `requirement`, else of `version`, else
-    /// of the newest release; with `force`, the daemon stops running tasks first.
-    ///
-    /// # Errors
-    ///
-    /// Returns the daemon's refusal, such as running tasks without `force`, or a closed connection.
     pub async fn update(
         &self,
         version: Option<&str>,
@@ -113,7 +98,6 @@ impl DaemonHostClient {
         }
     }
 
-    /// Ends every task and stops the daemon; resolves once the daemon closed the connection.
     pub async fn shutdown(&self) {
         if self.channel.send(&Shutdown {}).is_ok() {
             self.channel.close_event().await;

@@ -1,0 +1,18 @@
+use core 1.0;
+
+protocol Documents = "greybel-documents" {
+    /// A document, such as a build's source file, can be longer than duplex's default 64 KiB.
+    limit 16MiB;
+
+    provider Editor {
+        message ReadFile {
+            uri: string,
+        } -> string?
+        message FindFiles {
+            include: string,
+            exclude?: string,
+        } -> list<string>
+    }
+
+    client Server {}
+}

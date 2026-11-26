@@ -17,13 +17,13 @@ export class Relay implements Endpoint {
   readonly #channel: number;
   readonly #role: Role;
   readonly #remote: Role;
-  readonly #own: MessagePort;
+  readonly #localPort: MessagePort;
   readonly #bundle: Bundle;
   readonly #detach: () => void;
   readonly #aliases = new InboundAliasTable();
   readonly #batchWriter = new BinaryWriter();
   #connection: number | undefined;
-  #isClosed = false;
+  #closeState = false;
 
   constructor(transport: Transport, channel: number, role: Role, bundle: Bundle) {
     const { port1, port2 } = new MessageChannel();
@@ -33,7 +33,7 @@ export class Relay implements Endpoint {
     this.#channel = channel;
     this.#role = role;
     this.#remote = role === Role.Client ? Role.Provider : Role.Client;
-    this.#own = port1;
+    this.#localPort = port1;
     this.#bundle = bundle;
     this.#detach = transport.attach(channel, role, this);
     port1.onmessage = ({ data }: MessageEvent) => this.#forward(data);
@@ -50,7 +50,7 @@ export class Relay implements Endpoint {
     this.#post();
   }
 
-  onDisconnect(): void {
+  handleDisconnect(): void {
     this.#end(ErrorCode.ConnectionLoss, false);
   }
 
@@ -59,8 +59,8 @@ export class Relay implements Endpoint {
   }
 
   #end(reason: ErrorCode, notifiesRemote: boolean): void {
-    if (this.#isClosed) return;
-    this.#isClosed = true;
+    if (this.#closeState) return;
+    this.#closeState = true;
 
     const connection = this.#connection;
 
@@ -70,7 +70,7 @@ export class Relay implements Endpoint {
       this.#closePort(connection, reason);
     }
 
-    this.#own.close();
+    this.#localPort.close();
     this.#detach();
   }
 
@@ -78,7 +78,9 @@ export class Relay implements Endpoint {
     const route = { from: this.#role, channel: this.#channel, connection };
 
     try {
-      this.#transport.begin(route, this.#bundle, BinaryWriter.NEWEST).writeControl({ kind: FrameKind.Close, reason });
+      this.#transport
+        .begin(route, this.#bundle, BinaryWriter.NEWEST_MINOR)
+        .writeControl({ kind: FrameKind.Close, reason });
     } finally {
       this.#transport.commit();
     }
@@ -102,7 +104,7 @@ export class Relay implements Endpoint {
   #post(): void {
     const bytes = this.#batchWriter.copyBytes();
 
-    this.#own.postMessage(bytes, [bytes.buffer]);
+    this.#localPort.postMessage(bytes, [bytes.buffer]);
   }
 
   #observe(connection: number | undefined, bytes: Uint8Array, start: number, end: number): void {
@@ -110,7 +112,7 @@ export class Relay implements Endpoint {
 
     const reader = new FrameReader(bytes, start, end);
 
-    for (let frame = reader.nextRaw(); frame !== undefined; frame = reader.nextRaw()) {
+    for (let frame = reader.readNextRaw(); frame !== undefined; frame = reader.readNextRaw()) {
       if (frame.kind === FrameKind.Ack) {
         this.#connection = Ack.read(new BinaryReader(bytes, frame.start, frame.end)).connection;
       } else if (frame.kind === FrameKind.Close) this.#connection = undefined;
@@ -122,7 +124,7 @@ export class Relay implements Endpoint {
 
     if (batch === undefined || !batch.isCurrentMajor) return;
     try {
-      for (let slice = batch.next(); slice !== undefined; slice = batch.next()) {
+      for (let slice = batch.readNext(); slice !== undefined; slice = batch.readNext()) {
         const route = this.#aliases.getRoute(slice.key);
 
         if (route === undefined || route.channel !== this.#channel || route.from !== this.#role) continue;
@@ -136,10 +138,10 @@ export class Relay implements Endpoint {
 
   #forwardSlice(bytes: Uint8Array, slice: Slice, route: Route): void {
     const reader = new FrameReader(bytes, slice.start, slice.end);
-    const encoder = this.#transport.begin(route, this.#bundle, BinaryWriter.NEWEST);
+    const encoder = this.#transport.begin(route, this.#bundle, BinaryWriter.NEWEST_MINOR);
 
     try {
-      for (let frame = reader.nextRaw(); frame !== undefined; frame = reader.nextRaw()) {
+      for (let frame = reader.readNextRaw(); frame !== undefined; frame = reader.readNextRaw()) {
         encoder.writeRawFrame(frame.kind, bytes.subarray(frame.start, frame.end));
       }
     } finally {

@@ -21,7 +21,7 @@ pub struct EmitFlags {
     pub header_only: bool,
     pub is_command: bool,
     pub is_member: bool,
-    pub base_is_scope: bool,
+    pub has_scope_base: bool,
     pub is_for_loop_variable: bool,
     pub logical_continuation: bool,
 }
@@ -67,7 +67,7 @@ impl<'a> EmitState<'a> {
     }
 
     #[must_use]
-    pub fn for_module(
+    pub fn from_module(
         graph: &'a ModuleGraph,
         namespaces: &'a [String],
         module: ModuleId,
@@ -128,7 +128,7 @@ impl<'a> EmitState<'a> {
             return None;
         }
 
-        Some(self.ast.slice(self.ast.type_syntax.returns(function)?))
+        Some(self.ast.slice(self.ast.type_syntax.return_type(function)?))
     }
 
     #[must_use]
@@ -150,7 +150,7 @@ impl<'a> EmitState<'a> {
             return self;
         }
 
-        self.variable_constants = constants.variable_names_in(self.ast);
+        self.variable_constants = constants.collect_variable_names(self.ast);
         self.assignment_targets = self
             .ast
             .nodes()
@@ -182,7 +182,7 @@ impl<'a> EmitState<'a> {
             return None;
         }
 
-        constants.get(name, self.ast.text(node.identifier)?)
+        constants.constant_name(name, self.ast.text(node.identifier)?)
     }
 
     #[must_use]
@@ -265,7 +265,7 @@ impl<'a> EmitState<'a> {
     #[must_use]
     pub fn source_label(&self) -> String {
         match (self.graph, self.module) {
-            (Some(graph), Some(module)) => graph.module(module).uri.label(),
+            (Some(graph), Some(module)) => graph.module(module).uri.slash_label(),
             _ => UNNAMED_SOURCE.to_owned(),
         }
     }
@@ -296,14 +296,14 @@ impl<'a> EmitState<'a> {
 
     pub fn with_module<T>(&mut self, module: ModuleId, f: impl FnOnce(&mut Self) -> T) -> T {
         let graph = self.graph.expect("dependencies only exist when bundling");
-        let previous = (self.ast, self.module);
+        let previous_context = (self.ast, self.module);
 
         self.ast = &graph.module(module).ast;
         self.module = Some(module);
 
         let result = f(self);
 
-        (self.ast, self.module) = previous;
+        (self.ast, self.module) = previous_context;
 
         result
     }
@@ -316,7 +316,7 @@ impl<'a> EmitState<'a> {
         self.output.push_fmt(args);
     }
 
-    pub fn literal(
+    pub fn push_literal(
         &mut self,
         id: NodeId,
         literal: &Literal,
@@ -339,20 +339,20 @@ impl<'a> EmitState<'a> {
     #[must_use]
     pub(crate) fn is_concatenation_operand(&self, id: NodeId) -> bool {
         self.operands
-            .get_or_init(|| OperandTable::of(self.ast))
+            .get_or_init(|| OperandTable::from_ast(self.ast))
             .contains(id)
     }
 
     #[must_use]
     pub fn line_breaks<'f>(&self, helper: &'f str) -> LineBreakStyle<'f> {
-        LineBreakStyle::of(self.options, helper)
+        LineBreakStyle::from_options(self.options, helper)
     }
 
-    pub fn keyword(&mut self, keyword: Keyword) {
+    pub fn push_keyword(&mut self, keyword: Keyword) {
         self.output.push(keyword.as_str());
     }
 
-    pub fn punct(&mut self, punct: Punct) {
+    pub fn push_punct(&mut self, punct: Punct) {
         self.output.push(punct.as_str());
     }
 
@@ -362,8 +362,8 @@ impl<'a> EmitState<'a> {
         self.output.push(QUOTE);
     }
 
-    pub fn eol(&mut self) {
-        self.output.eol();
+    pub fn push_eol(&mut self) {
+        self.output.push_eol();
     }
 
     #[must_use]

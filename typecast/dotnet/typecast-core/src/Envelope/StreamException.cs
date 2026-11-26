@@ -3,7 +3,6 @@ using System;
 
 namespace Typecast.Core.Envelope;
 
-/// <summary>A byte stream whose records aren't framed correctly.</summary>
 public sealed class StreamException : Exception
 {
     private StreamException(string message)
@@ -13,7 +12,7 @@ public sealed class StreamException : Exception
         new($"a record of {length} bytes is longer than {maximum}");
 
     public static StreamException CreateHeaderSize(int maximum) =>
-        new($"a record's header takes more than {maximum} bytes");
+        new($"a record header exceeds {maximum} bytes");
 
-    public static StreamException CreateIncomplete() => new("the bytes end inside a record");
+    public static StreamException CreateIncomplete() => new("the input ends inside a record");
 }

@@ -7,14 +7,12 @@ const FOLDER_EXCLUSIONS = new Set(['node_modules']);
 const MAX_FILES = 2000;
 const MAX_SIZE = 32 * 1024 * 1024;
 
-/** What `save` writes and deletes, and the files of either that changed on disk since the last read or save. */
 export interface SavePlan {
   readonly writes: readonly string[];
   readonly deletions: readonly string[];
   readonly conflicts: readonly string[];
 }
 
-/** How the folder changed on disk since the last read or save; `update` applies the changes to the project. */
 export interface DiskChangeSet {
   /** Changed or created on disk while unchanged in the project. */
   readonly updates: ReadonlyMap<string, string>;
@@ -40,10 +38,6 @@ interface DirectoryPicker {
   showDirectoryPicker(options: { mode: 'readwrite'; id?: string }): Promise<FileSystemDirectoryHandle>;
 }
 
-/**
- * A folder of the local machine opened through the File System Access API (Chromium browsers). The project is
- * read from it and written back on `save`; stamps of each file's disk state detect changes made outside the page.
- */
 export class LocalFolder {
   readonly #handle: FileSystemDirectoryHandle;
   readonly #store: FolderStore;
@@ -62,12 +56,10 @@ export class LocalFolder {
     this.#paths = paths;
   }
 
-  /** Whether the browser can open and write local folders. */
-  static get isSupported(): boolean {
+  static get isAvailable(): boolean {
     return 'showDirectoryPicker' in window;
   }
 
-  /** Lets the user choose a folder; undefined when the user cancels. */
   static async pick(store: FolderStore, paths: PathResolver): Promise<LocalFolder | undefined> {
     try {
       const handle = await (window as unknown as DirectoryPicker).showDirectoryPicker({
@@ -86,7 +78,6 @@ export class LocalFolder {
     return new LocalFolder(record.handle, record.stamps, store, paths);
   }
 
-  /** The project of files the browser provides without folder access, such as `<input webkitdirectory>`'s. */
   static async readFiles(files: Iterable<File>, paths: PathResolver): Promise<ProjectContent> {
     const texts = new Map<string, string>();
     let size = 0;
@@ -100,19 +91,18 @@ export class LocalFolder {
       texts.set(path, await file.text());
     }
 
-    return ProjectContent.fromFolder(texts);
+    return ProjectContent.createFromFolder(texts);
   }
 
   get name(): string {
     return this.#handle.name;
   }
 
-  /** Whether the page may write the folder without a permission prompt. */
   async hasPermission(): Promise<boolean> {
     return (await (this.#handle as unknown as PermissionHandle).queryPermission({ mode: 'readwrite' })) === 'granted';
   }
 
-  /** Requests write access from the user when the page lacks it; needs a user gesture such as a click. */
+  /** Browsers require a user gesture to request write access. */
   async requestPermission(): Promise<boolean> {
     if (await this.hasPermission()) return true;
 
@@ -137,7 +127,7 @@ export class LocalFolder {
       this.#stamps.set(path, { modificationTime: file.lastModified, hash: LocalFolder.#hash(text) });
     }
 
-    const content = ProjectContent.fromFolder(texts);
+    const content = ProjectContent.createFromFolder(texts);
 
     await this.store(content);
 
@@ -173,10 +163,10 @@ export class LocalFolder {
       if (code === undefined) continue;
 
       const handle = await this.#getFileHandle(path, true);
-      const writable = await handle!.createWritable();
+      const writableStream = await handle!.createWritable();
 
-      await writable.write(code);
-      await writable.close();
+      await writableStream.write(code);
+      await writableStream.close();
 
       const file = await handle!.getFile();
 
@@ -196,7 +186,6 @@ export class LocalFolder {
     await this.store(project.content);
   }
 
-  /** Compares disk files with their stamps; `project` identifies changes made in the page. */
   async findChanges(project: ProjectFiles): Promise<DiskChangeSet> {
     const files = await this.#listFiles();
     const updates = new Map<string, string>();
@@ -235,7 +224,6 @@ export class LocalFolder {
     return { updates, conflicts, deletions };
   }
 
-  /** Stores the folder with `content`, so a reload reopens both. */
   async store(content: ProjectContent): Promise<void> {
     await this.#store.put({ handle: this.#handle, stamps: this.#stamps, entry: content.entry, files: content.files });
   }
@@ -244,8 +232,8 @@ export class LocalFolder {
     const files = new Map<string, FileSystemFileHandle>();
     const folders: [string, FileSystemDirectoryHandle][] = [['', this.#handle]];
 
-    for (let next = folders.pop(); next !== undefined; next = folders.pop()) {
-      const [prefix, folder] = next;
+    for (let nextFolder = folders.pop(); nextFolder !== undefined; nextFolder = folders.pop()) {
+      const [prefix, folder] = nextFolder;
 
       for await (const [name, handle] of (folder as unknown as IterableDirectory).entries()) {
         const path = `${prefix}${name}`;
@@ -291,7 +279,6 @@ export class LocalFolder {
     return folder;
   }
 
-  /** Hidden folders such as `.git`, and `node_modules`. */
   static #matchesFolderExclusion(path: string): boolean {
     return path
       .split('/')

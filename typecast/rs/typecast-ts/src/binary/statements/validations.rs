@@ -6,7 +6,7 @@ use super::BinaryStatementBuilder;
 const ENTER: &str = "enter";
 const ADVANCE: &str = "advance";
 const EXIT: &str = "exit";
-const BEFORE_FIRST: i32 = -1;
+const INITIAL_POSITION: i32 = -1;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Side {
@@ -15,7 +15,7 @@ pub enum Side {
 }
 
 impl Side {
-    fn object(self) -> &'static str {
+    pub(super) fn object(self) -> &'static str {
         match self {
             Self::Reader => super::READER,
             Self::Writer => super::WRITER,
@@ -41,7 +41,7 @@ impl<'a> BinaryStatementBuilder<'_, 'a> {
 
         let ts = self.ts;
         let object = side.object();
-        let mut within = vec![ts.create_expression_statement(ts.create_method_call(
+        let mut field_statements = vec![ts.create_expression_statement(ts.create_method_call(
             ts.create_id(object),
             ENTER,
             vec![ts.create_number_literal(f64::from(
@@ -49,14 +49,14 @@ impl<'a> BinaryStatementBuilder<'_, 'a> {
             ))],
         ))];
 
-        within.extend(statements);
-        within.push(ts.create_expression_statement(ts.create_method_call(
+        field_statements.extend(statements);
+        field_statements.push(ts.create_expression_statement(ts.create_method_call(
             ts.create_id(object),
             EXIT,
             Vec::new(),
         )));
 
-        within
+        field_statements
     }
 
     pub fn create_item_loop(
@@ -72,21 +72,21 @@ impl<'a> BinaryStatementBuilder<'_, 'a> {
 
         let ts = self.ts;
         let object = side.object();
-        let mut each = vec![ts.create_expression_statement(ts.create_method_call(
+        let mut item_statements = vec![ts.create_expression_statement(ts.create_method_call(
             ts.create_id(object),
             ADVANCE,
             Vec::new(),
         ))];
 
-        each.extend(body);
+        item_statements.extend(body);
 
         vec![
             ts.create_expression_statement(ts.create_method_call(
                 ts.create_id(object),
                 ENTER,
-                vec![ts.create_number_literal(BEFORE_FIRST)],
+                vec![ts.create_number_literal(INITIAL_POSITION)],
             )),
-            repeat(each),
+            repeat(item_statements),
             ts.create_expression_statement(ts.create_method_call(
                 ts.create_id(object),
                 EXIT,

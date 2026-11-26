@@ -1,9 +1,8 @@
-//! The TypeScript greybel-vs types of the release feed, generated from `schemas/greybel-release`. Set `UPDATE_TS=1`
-//! to regenerate them.
+//! Set `UPDATE_TS=1` when running the tests to regenerate the files.
 
 use std::path::Path;
 
-use greybel_test_support::definition::protocols::app_typescript;
+use greybel_test_support::definition::protocols::create_app_typescript;
 use oxc_allocator::Allocator;
 use typecast_ts::{JsonCodec, TsRequirementBuilder};
 use typedef_schema::{RequirementTable, Schema, SchemaLibrary};
@@ -19,20 +18,20 @@ fn should_generate_the_release_feed_types_of_greybel_vs() {
         .expect("schemas/greybel-release loads");
     let version = history.latest().expect("a version");
     let schema = &version.definition;
-    let requirements = RequirementTable::of(schema);
+    let requirements = RequirementTable::new(schema);
     let allocator = Allocator::default();
     let ts = Ts::new(&allocator);
     let arguments = TsRequirementBuilder::new(&ts, &requirements);
     let codec = JsonCodec::new(&ts, schema, &version.additions, &arguments);
     let types = TsTypeMapper::new(&ts);
-    let mut statements = arguments.patterns();
+    let mut statements = arguments.generate_patterns();
 
     statements.extend(
         TsDeclarationBuilder::new(&types, schema)
             .with_codec(&codec)
             .generate_declarations(),
     );
-    app_typescript("greybel-vs", "greybel-toolchain").assert_up_to_date(
+    create_app_typescript("greybel-vs", "greybel-toolchain").assert_up_to_date(
         "src/launcher/toolchain/release.generated.ts",
         format!("{TS_HEADER}{}", ts.print(statements)),
     );

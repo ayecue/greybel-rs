@@ -15,7 +15,7 @@ pub(crate) use markup::Markup;
 pub(crate) use navigation::{DefinitionLink, DocumentHighlight};
 pub(crate) use ranges::{ColorPresentation, SelectionRange};
 pub(crate) use symbol::{IncomingCall, OutgoingCall};
-pub(crate) use tokens::semantic_tokens;
+pub(crate) use tokens::create_semantic_tokens;
 
 pub(crate) trait ToLsp {
     type Output;

@@ -1,5 +1,3 @@
-//! Binary encoding of typedef values: positional fields after their flags, varints, and reads borrowing their input.
-
 mod codec;
 mod encoding;
 mod envelope;

@@ -89,7 +89,6 @@ impl<'a> Ts<'a> {
         )
     }
 
-    /// `() => body`, an arrow function without parameters.
     pub fn create_thunk(&self, body: Expression<'a>) -> Expression<'a> {
         let parameters = FormalParameters::boxed(
             SPAN,
@@ -147,7 +146,7 @@ impl<'a> Ts<'a> {
             SPAN,
             callee,
             None,
-            self.call_arguments(arguments),
+            self.allocate_arguments(arguments),
             false,
             self,
         )
@@ -169,10 +168,9 @@ impl<'a> Ts<'a> {
         class: Expression<'a>,
         arguments: Vec<Expression<'a>>,
     ) -> Expression<'a> {
-        Expression::new_new_expression(SPAN, class, None, self.call_arguments(arguments), self)
+        Expression::new_new_expression(SPAN, class, None, self.allocate_arguments(arguments), self)
     }
 
-    /// `new class<types>(arguments)`.
     pub fn create_generic_new(
         &self,
         class: Expression<'a>,
@@ -183,12 +181,12 @@ impl<'a> Ts<'a> {
             SPAN,
             class,
             self.create_type_arguments(types),
-            self.call_arguments(arguments),
+            self.allocate_arguments(arguments),
             self,
         )
     }
 
-    fn call_arguments(
+    fn allocate_arguments(
         &self,
         arguments: Vec<Expression<'a>>,
     ) -> oxc_allocator::ArenaVec<'a, Argument<'a>> {
@@ -221,7 +219,7 @@ impl<'a> Ts<'a> {
         Expression::new_conditional_expression(SPAN, test, consequent, alternate, self)
     }
 
-    pub fn wrap_in_parens(&self, expression: Expression<'a>) -> Expression<'a> {
+    pub fn wrap_in_parentheses(&self, expression: Expression<'a>) -> Expression<'a> {
         Expression::new_parenthesized_expression(SPAN, expression, self)
     }
 
@@ -306,7 +304,6 @@ impl<'a> Ts<'a> {
         Expression::new_object_expression(SPAN, self.allocate_vec(properties), self)
     }
 
-    /// An object literal whose keys are written as string literals, for keys that may not be identifiers.
     pub fn create_text_keyed_object(
         &self,
         properties: Vec<(&str, Expression<'a>)>,
@@ -327,7 +324,7 @@ impl<'a> Ts<'a> {
         Expression::new_object_expression(SPAN, self.allocate_vec(properties), self)
     }
 
-    pub fn create_spread(
+    pub fn create_object_with_spread(
         &self,
         base: Expression<'a>,
         properties: Vec<(&str, Expression<'a>)>,
@@ -343,7 +340,6 @@ impl<'a> Ts<'a> {
         Expression::ObjectExpression(object)
     }
 
-    /// `{ ...first, ...second, … }`.
     pub fn create_object_spread(&self, objects: Vec<Expression<'a>>) -> Expression<'a> {
         let properties = objects
             .into_iter()
@@ -352,7 +348,6 @@ impl<'a> Ts<'a> {
         Expression::new_object_expression(SPAN, self.allocate_vec(properties), self)
     }
 
-    /// `[...first, ...second, …]`.
     pub fn create_array_spread(&self, iterables: Vec<Expression<'a>>) -> Expression<'a> {
         let items = iterables
             .into_iter()

@@ -18,10 +18,10 @@ describe('generated binary codec', () => {
       ratio: -0.25
     });
 
-    const read = decode((reader) => Settings.read(reader), encode(settings));
+    const decodedSettings = decode((reader) => Settings.read(reader), encode(settings));
 
-    expect(read).toEqual(settings);
-    expect(encode(read)).toEqual(encode(settings));
+    expect(decodedSettings).toEqual(settings);
+    expect(encode(decodedSettings)).toEqual(encode(settings));
   });
 
   it('should write the fields a struct extends before its own', () => {
@@ -50,9 +50,9 @@ describe('generated binary codec', () => {
       new Output.Nothing()
     ];
 
-    const read = outputs.map((output) => decode((reader) => Output.read(reader), encode(output)));
+    const decodedOutputs = outputs.map((output) => decode((reader) => Output.read(reader), encode(output)));
 
-    expect(read).toEqual(outputs);
-    expect(read.map((output) => output.constructor)).toEqual([Output.Text, Output.File, Output.Nothing]);
+    expect(decodedOutputs).toEqual(outputs);
+    expect(decodedOutputs.map((output) => output.constructor)).toEqual([Output.Text, Output.File, Output.Nothing]);
   });
 });

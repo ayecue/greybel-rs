@@ -5,9 +5,8 @@ using GreyHackMessageHook.SourceMaps;
 namespace GreyHackMessageHook.Greybel
 {
     /// <summary>
-    /// Describes built-code origins in the greybel runtime format. <see cref="Sources"/> contains file names; each
-    /// mapping <c>[first, last, source, line]</c> maps built lines <c>first..last</c> to one-based lines
-    /// <c>line..</c> in source <c>source</c>.
+    /// Mappings are <c>[first, last, source, line]</c>: built lines <c>first..last</c> map to one-based lines
+    /// <c>line..</c> in <c>Sources[source]</c>.
     /// </summary>
     public class SourceMap
     {
@@ -24,15 +23,13 @@ namespace GreyHackMessageHook.Greybel
                 .ToList();
         }
 
-        /// <summary>The source map of <paramref name="map"/>, or null for a map without mappings.</summary>
-        public static SourceMap FromLineMap(LineMap map)
+        public static SourceMap CreateFromLineMap(LineMap map)
         {
             SourceMap sourceMap = new SourceMap(map);
 
             return sourceMap.Mappings.Count == 0 ? null : sourceMap;
         }
 
-        /// <summary>Gets the original file and line for built line <paramref name="line"/> when mapped.</summary>
         public bool TryLocate(int line, out string source, out int sourceLine)
         {
             int low = 0;
@@ -69,12 +66,10 @@ namespace GreyHackMessageHook.Greybel
         }
     }
 
-    /// <summary>Source origins and compilation settings for a plugin-generated run binary.</summary>
     public class ProgramBinary
     {
         public readonly SourceMap SourceMap;
 
-        /// <summary>True for strict GreyScript, in which <c>debugger</c> is an identifier.</summary>
         public readonly bool StrictMode;
 
         public ProgramBinary(SourceMap sourceMap, bool strictMode)
@@ -85,8 +80,7 @@ namespace GreyHackMessageHook.Greybel
     }
 
     /// <summary>
-    /// Indexes plugin-generated run binaries by code. When the game compiles one, including during self-launch,
-    /// error lines can be attributed to their original files.
+    /// Lets error lines of game-compiled binaries, including self-launches, be attributed to their original files.
     /// </summary>
     public static class ProgramBinaryTable
     {
@@ -114,10 +108,7 @@ namespace GreyHackMessageHook.Greybel
             }
         }
 
-        /// <summary>
-        /// Gets the binary compiled from <paramref name="source"/>. The game prefixes launched binary code with the
-        /// program <c>params</c> on its first line.
-        /// </summary>
+        /// <summary>The game prefixes launched binary code with the program <c>params</c> on its first line.</summary>
         public static ProgramBinary Find(string source)
         {
             if (source == null)

@@ -3,9 +3,12 @@ use crate::client::{RECEIVED_HEADER, TRANSPORT_HEADER};
 
 #[test]
 fn should_allow_every_header_a_client_sends() {
-    let allowed: Vec<&str> = ALLOWED_HEADERS.split(", ").collect();
+    let allowed_headers: Vec<&str> = ALLOWED_HEADERS.split(", ").collect();
 
-    assert_eq!(allowed, [TRANSPORT_HEADER, RECEIVED_HEADER, "content-type"]);
+    assert_eq!(
+        allowed_headers,
+        [TRANSPORT_HEADER, RECEIVED_HEADER, "content-type"]
+    );
 }
 
 #[test]

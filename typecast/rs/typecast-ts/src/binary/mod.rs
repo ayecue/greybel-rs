@@ -4,18 +4,16 @@ pub(crate) mod statements;
 use oxc_ast::ast::{BinaryOperator, ClassElement, Statement};
 use oxc_span::SPAN;
 use typecast_binary_layout::{FieldsPlan, PayloadPlan, TypeContent, TypePlan, VariantPlan};
-use typedef_schema::{TypeDeclaration, TypeShape, Variant};
-use typedef_ts::{BODY_KEY, ModifierContainer, Parameter, Ts, TsCodec, VALUE_PROPERTY};
+use typedef_schema::{Payload, TypeDeclaration, TypeRef, TypeShape, Variant};
+use typedef_ts::{BODY_KEY, ClassMemberModifiers, Parameter, Ts, TsCodec, VALUE_PROPERTY};
 
 use crate::BODY;
 use crate::binary::member_builder::BinaryMemberBuilder;
-use crate::binary::statements::BinaryStatementBuilder;
+use crate::binary::statements::{BinaryStatementBuilder, Side};
 
 const INDEX: &str = "index";
 const RANGE_ERROR: &str = "RangeError";
 
-/// The binary codec of declared types: `write` and `read` members of their classes, and `write` and `read`
-/// functions of enumerations.
 pub struct BinaryCodec<'t, 'a> {
     ts: &'t Ts<'a>,
     codec: &'t BinaryStatementBuilder<'t, 'a>,
@@ -52,27 +50,36 @@ impl<'t, 'a> BinaryCodec<'t, 'a> {
         class: &str,
         header_statements: Vec<Statement<'a>>,
         shape: &TypeShape<'_>,
+        ty: &TypeRef,
     ) -> Vec<ClassElement<'a>> {
         let ts = self.ts;
 
         self.codec.reset_locals();
 
-        let mut write = header_statements;
+        let mut write_statements = header_statements;
 
-        write.push(ts.create_const(
+        write_statements.push(ts.create_const(
             BODY,
             None,
             ts.create_index(ts.create_this(), ts.create_id(BODY_KEY)),
         ));
-        write.extend(
-            self.codec
-                .write_value(shape, &format!("{BODY}.{VALUE_PROPERTY}")),
+        write_statements.extend(
+            self.codec.wrap_at_import_minor(
+                Side::Writer,
+                ty,
+                self.codec
+                    .write_value(shape, &format!("{BODY}.{VALUE_PROPERTY}")),
+            ),
         );
         self.codec.reset_locals();
 
-        let mut read = self.codec.read_value(shape, VALUE_PROPERTY);
+        let mut read_statements = self.codec.wrap_at_import_minor(
+            Side::Reader,
+            ty,
+            self.codec.read_value(shape, VALUE_PROPERTY),
+        );
 
-        read.push(ts.create_return(Some(ts.create_new(
+        read_statements.push(ts.create_return(Some(ts.create_new(
             ts.create_path(class),
             vec![ts.create_object(vec![(VALUE_PROPERTY, ts.create_id(VALUE_PROPERTY))])],
         ))));
@@ -83,16 +90,16 @@ impl<'t, 'a> BinaryCodec<'t, 'a> {
                 "write",
                 vec![BinaryMemberBuilder::create_writer_parameter(ts)],
                 ts.create_void_type(),
-                write,
-                ModifierContainer::OVERRIDE,
+                write_statements,
+                ClassMemberModifiers::OVERRIDE,
             ),
             ts.create_method(
                 SPAN,
                 "read",
                 vec![BinaryMemberBuilder::create_reader_parameter(ts)],
                 ts.create_type(class, Vec::new()),
-                read,
-                ModifierContainer::STATIC,
+                read_statements,
+                ClassMemberModifiers::STATIC,
             ),
         ]
     }
@@ -121,7 +128,7 @@ impl<'a> TsCodec<'a> for BinaryCodec<'_, 'a> {
             .iter()
             .map(|plan| {
                 let variant = format!("{name}.{}", plan.variant.name);
-                let read = ts.create_method_call(
+                let read_call = ts.create_method_call(
                     ts.create_path(&variant),
                     "read",
                     vec![ts.create_id("reader")],
@@ -129,11 +136,11 @@ impl<'a> TsCodec<'a> for BinaryCodec<'_, 'a> {
 
                 (
                     ts.create_number_literal(plan.index),
-                    vec![ts.create_return(Some(read))],
+                    vec![ts.create_return(Some(read_call))],
                 )
             })
             .collect();
-        let unknown = ts.create_throw(ts.create_new(
+        let unknown_throw = ts.create_throw(ts.create_new(
             ts.create_id(RANGE_ERROR),
             vec![ts.create_template(
                 &["no variant ", &format!(" of `{name}`")],
@@ -158,9 +165,9 @@ impl<'a> TsCodec<'a> for BinaryCodec<'_, 'a> {
                         None,
                         ts.create_method_call(ts.create_id("reader"), "readU32", Vec::new()),
                     ),
-                    ts.create_switch(ts.create_id(INDEX), cases, vec![unknown]),
+                    ts.create_switch(ts.create_id(INDEX), cases, vec![unknown_throw]),
                 ],
-                ModifierContainer::STATIC,
+                ClassMemberModifiers::STATIC,
             ),
         ]
     }
@@ -183,12 +190,16 @@ impl<'a> TsCodec<'a> for BinaryCodec<'_, 'a> {
                 vec![ts.create_number_literal(plan.index)],
             ))])
             .collect();
-        let empty = FieldsPlan { blocks: Vec::new() };
+        let empty_plan = FieldsPlan { blocks: Vec::new() };
         let fields = match &plan.payload {
             PayloadPlan::Value(shape) => {
-                return self.generate_value_variant_members(&class, header_statements, shape);
+                let Payload::Value(ty) = &variant.payload else {
+                    unreachable!("a value payload plan is of a value payload");
+                };
+
+                return self.generate_value_variant_members(&class, header_statements, shape, ty);
             }
-            PayloadPlan::Unit => &empty,
+            PayloadPlan::Unit => &empty_plan,
             PayloadPlan::Fields(fields) => fields,
         };
         let members = BinaryMemberBuilder::new(self.codec, fields, class);
@@ -205,7 +216,7 @@ impl<'a> TsCodec<'a> for BinaryCodec<'_, 'a> {
         let TypeContent::Enumeration(members) = &self.find_plan(declaration).content else {
             unreachable!("`declaration` is an enumeration");
         };
-        let write = ts.create_exported_function(
+        let write_function = ts.create_exported_function(
             "write",
             vec![
                 BinaryMemberBuilder::create_writer_parameter(ts),
@@ -250,14 +261,14 @@ impl<'a> TsCodec<'a> for BinaryCodec<'_, 'a> {
                 ts.create_undefined_literal(),
             )
         };
-        let unknown = ts.create_throw(ts.create_new(
+        let unknown_throw = ts.create_throw(ts.create_new(
             ts.create_id(RANGE_ERROR),
             vec![ts.create_template(
                 &["no member ", &format!(" of `{name}`")],
                 vec![ts.create_id(VALUE_PROPERTY)],
             )],
         ));
-        let read = ts.create_exported_function(
+        let read_function = ts.create_exported_function(
             "read",
             vec![BinaryMemberBuilder::create_reader_parameter(ts)],
             ts.create_type(name, Vec::new()),
@@ -267,11 +278,11 @@ impl<'a> TsCodec<'a> for BinaryCodec<'_, 'a> {
                     None,
                     ts.create_method_call(ts.create_id("reader"), "readU32", Vec::new()),
                 ),
-                ts.create_if(is_unknown, vec![unknown], None),
+                ts.create_if(is_unknown, vec![unknown_throw], None),
                 ts.create_return(Some(ts.create_id(VALUE_PROPERTY))),
             ],
         );
 
-        vec![write, read]
+        vec![write_function, read_function]
     }
 }

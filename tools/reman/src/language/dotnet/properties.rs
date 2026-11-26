@@ -1,6 +1,3 @@
-//! Folder properties of `Directory.Build.props` files (`<GreybelDotnet>$([System.IO.Path]::GetFullPath(
-//! '$(MSBuildThisFileDirectory)'))</GreybelDotnet>`), through which projects name files outside their folder.
-
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
@@ -12,30 +9,24 @@ use super::msbuild::MsBuildFile;
 use crate::language::{Reference, Scope};
 use crate::paths::PathExt;
 
-/// Import depth limit of `Directory.Build.props` files.
 const IMPORT_DEPTH: usize = 8;
 
-/// Folder properties a project sees: name → folder, relative to the root.
 #[derive(Default)]
 pub struct FolderPropertyTable {
     folders: BTreeMap<String, PathBuf>,
 }
 
 impl FolderPropertyTable {
-    /// Folder properties for a project in `directory`: from the closest `Directory.Build.props` above it and the files it
-    /// imports.
-    pub fn of(root: &Path, directory: &Path) -> Result<Self> {
+    pub fn from_directory(root: &Path, directory: &Path) -> Result<Self> {
         let mut properties = FolderPropertyTable::default();
 
-        if let Some(props) = MsBuildFile::nearest_props(root, directory) {
+        if let Some(props) = MsBuildFile::find_nearest_props(root, directory) {
             properties.read(root, &props, 0)?;
         }
 
         Ok(properties)
     }
 
-    /// Paths `file` (at `source`) names through a folder property (`$(DuplexDotnet)duplex-core/src/
-    /// DuplexCore.csproj`); a project file names its folder.
     pub fn references(
         &self,
         file: &MsBuildFile<'_>,
@@ -66,7 +57,6 @@ impl FolderPropertyTable {
             .collect()
     }
 
-    /// Merges folder properties from `props` and its imports at recursion depth `depth`.
     fn read(&mut self, root: &Path, props: &Path, depth: usize) -> Result<()> {
         static FULL_PATH: LazyLock<Regex> = LazyLock::new(|| {
             Regex::new(r"^\$\(\[System\.IO\.Path\]::GetFullPath\('\$\(MSBuildThisFileDirectory\)([^']*)'\)\)$").unwrap()
@@ -84,7 +74,7 @@ impl FolderPropertyTable {
             let import = if project.contains("GetPathOfFileAbove") {
                 directory
                     .parent()
-                    .and_then(|parent| MsBuildFile::nearest_props(root, parent))
+                    .and_then(|parent| MsBuildFile::find_nearest_props(root, parent))
             } else if !project.contains("$(") {
                 Some(directory.join(project.replace('\\', "/")).normalize())
             } else {

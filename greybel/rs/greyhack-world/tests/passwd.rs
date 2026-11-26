@@ -1,25 +1,22 @@
 use greyhack_behaviour::{PASSWD_PATH, PermissionSet};
 
-use crate::support::system_log::{FIRST, world_at};
+use crate::support::system_log::{FIRST_DATE, create_world_at};
 
-/// Creating `/etc/passwd` gives `/` and `/etc` the permissions `drwxr-xr-x`, whatever they had
-/// (`Computer.GeneratePasswdFile` since Grey Hack 0.9.7398).
 #[tokio::test]
 async fn should_set_root_and_etc_permissions_on_passwd_file_creation() {
-    // Arrange
-    let world = world_at(FIRST).await;
+    let world = create_world_at(FIRST_DATE).await;
     let player = world.handle.player();
     let files = &world.modules.core.files;
     let passwd = files
         .lookup
-        .file(player, PASSWD_PATH, false)
+        .find_file(player, PASSWD_PATH, false)
         .await
         .unwrap()
         .unwrap();
-    let root = files.lookup.root(player).await.unwrap().unwrap();
+    let root = files.lookup.find_root(player).await.unwrap().unwrap();
     let etc = files
         .lookup
-        .folder(player, "/etc", false)
+        .find_folder(player, "/etc", false)
         .await
         .unwrap()
         .unwrap();
@@ -32,7 +29,6 @@ async fn should_set_root_and_etc_permissions_on_passwd_file_creation() {
         .await
         .unwrap();
 
-    // Act
     world
         .modules
         .core
@@ -42,11 +38,10 @@ async fn should_set_root_and_etc_permissions_on_passwd_file_creation() {
         .await
         .unwrap();
 
-    // Assert
-    let root = files.lookup.root(player).await.unwrap().unwrap();
+    let root = files.lookup.find_root(player).await.unwrap().unwrap();
     let etc = files
         .lookup
-        .folder(player, "/etc", false)
+        .find_folder(player, "/etc", false)
         .await
         .unwrap()
         .unwrap();
@@ -57,13 +52,12 @@ async fn should_set_root_and_etc_permissions_on_passwd_file_creation() {
 
 #[tokio::test]
 async fn should_preserve_folder_permissions_when_passwd_file_exists() {
-    // Arrange
-    let world = world_at(FIRST).await;
+    let world = create_world_at(FIRST_DATE).await;
     let player = world.handle.player();
     let files = &world.modules.core.files;
     let etc = files
         .lookup
-        .folder(player, "/etc", false)
+        .find_folder(player, "/etc", false)
         .await
         .unwrap()
         .unwrap();
@@ -75,7 +69,6 @@ async fn should_preserve_folder_permissions_when_passwd_file_exists() {
         .await
         .unwrap();
 
-    // Act
     world
         .modules
         .core
@@ -85,10 +78,9 @@ async fn should_preserve_folder_permissions_when_passwd_file_exists() {
         .await
         .unwrap();
 
-    // Assert
     let etc = files
         .lookup
-        .folder(player, "/etc", false)
+        .find_folder(player, "/etc", false)
         .await
         .unwrap()
         .unwrap();

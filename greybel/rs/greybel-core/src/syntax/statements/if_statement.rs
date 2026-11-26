@@ -116,7 +116,7 @@ impl PendingBlock for OpenIf {
         Keyword::If.as_str()
     }
 
-    fn awaits_end(&self, nodes: &NodeStore) -> bool {
+    fn requires_end_keyword(&self, nodes: &NodeStore) -> bool {
         matches!(nodes.get(self.clause).kind, NodeKind::ElseClause(_))
     }
 
@@ -191,15 +191,15 @@ impl KeywordStatement for IfRule {
                 condition,
                 body: NodeList::EMPTY,
             },
-            start.to(&parser.token().span()),
+            start.extend_to(&parser.token().span()),
         );
 
         parser.attach_pending_comments(node);
         parser.set_last_statement(clause);
 
         let (body, clauses) = (
-            parser.stream.nodes.list_buffer(),
-            parser.stream.nodes.list_buffer(),
+            parser.stream.nodes.take_list_buffer(),
+            parser.stream.nodes.take_list_buffer(),
         );
 
         parser.stream.blocks.push(OpenIf {
@@ -213,15 +213,15 @@ impl KeywordStatement for IfRule {
     }
 }
 
-fn next_clause(parser: &mut Parser<'_>, next: NextClause) -> ParseResult<()> {
-    let buffer = parser.stream.nodes.list_buffer();
+fn advance_clause(parser: &mut Parser<'_>, next_kind: NextClause) -> ParseResult<()> {
+    let buffer = parser.stream.nodes.take_list_buffer();
     let Some(block) = parser.stream.blocks.top_mut_as::<OpenIf>() else {
-        return match next {
+        return match next_kind {
             NextClause::End => {
                 parser.raise_unmatched_end(Keyword::EndIf.as_str(), Keyword::If.as_str())
             }
             NextClause::Else | NextClause::ElseIf => {
-                parser.raise_without_starter(Keyword::Else.as_str())
+                parser.raise_missing_starter(Keyword::Else.as_str())
             }
         };
     };
@@ -234,7 +234,7 @@ fn next_clause(parser: &mut Parser<'_>, next: NextClause) -> ParseResult<()> {
 
     parser.stream.nodes.close_block(clause, body, &end);
 
-    let new_clause = match next {
+    let new_clause = match next_kind {
         NextClause::ElseIf => {
             let start = parser.token().span();
             let condition = parser.parse_expr(None)?;
@@ -289,13 +289,13 @@ impl KeywordStatement for ElseRule {
         parser.advance()?;
         parser.flush_pending_comments();
 
-        let next = if keyword == Keyword::ElseIf {
+        let next_kind = if keyword == Keyword::ElseIf {
             NextClause::ElseIf
         } else {
             NextClause::Else
         };
 
-        next_clause(parser, next)?;
+        advance_clause(parser, next_kind)?;
         if let Some(clause) = parser
             .stream
             .blocks
@@ -318,6 +318,6 @@ impl KeywordStatement for EndIfRule {
     }
 
     fn parse(&self, parser: &mut Parser<'_>, _keyword: Keyword) -> ParseResult<()> {
-        parser.parse_block_end(|parser| next_clause(parser, NextClause::End))
+        parser.parse_block_end(|parser| advance_clause(parser, NextClause::End))
     }
 }

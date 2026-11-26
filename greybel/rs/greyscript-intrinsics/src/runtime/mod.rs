@@ -1,5 +1,3 @@
-//! Runtime for a game interpreter and its launched programs.
-
 mod child;
 mod connection;
 mod handle;
@@ -15,7 +13,6 @@ pub use interpreter::{GreyHackError, GreyHackInterpreter, ProgramBinary};
 
 use crate::{GAME_API, Game};
 
-/// Registers the game API, child runner, and required host data.
 fn register_game<P, S>(
     interpreter: Interpreter<P, S>,
     runner: ChildRunner,

@@ -1,4 +1,4 @@
-import { vitestConfig } from 'presets/vitest';
+import { createVitestConfig } from 'presets/vitest';
 
 export const folders = {
   duplex: new URL('../', import.meta.url),
@@ -6,4 +6,4 @@ export const folders = {
   target: new URL('../../target/', import.meta.url)
 };
 
-export const vitest = vitestConfig(folders);
+export const vitest = createVitestConfig(folders);

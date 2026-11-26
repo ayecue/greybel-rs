@@ -4,9 +4,9 @@ import type { IncomingStream, ResponseWriter } from './streams/index.js';
 
 declare const ROUTER_PROTOCOL: unique symbol;
 
-export type Next<Output> = () => Promise<Output>;
+export type NextHandler<Output> = () => Promise<Output>;
 
-export type Routed<M> = Reply<M> | Promise<Reply<M>>;
+export type RouteResult<M> = Reply<M> | Promise<Reply<M>>;
 
 interface SignalHandle {
   readonly signal: AbortSignal;
@@ -43,11 +43,11 @@ export abstract class Router<P extends Protocol, L extends PeerOf<P>> {
   abstract route<M extends Inbound<P, L>>(
     typeId: number,
     message: M,
-    next: Next<Reply<M>>,
+    next: NextHandler<Reply<M>>,
     context: RouteContext
-  ): Routed<M>;
+  ): RouteResult<M>;
 
-  routeOpen(_open: OpenOf<P>, next: Next<AckOf<P>>): AckOf<P> | Promise<AckOf<P>> {
+  routeOpen(_open: OpenOf<P>, next: NextHandler<AckOf<P>>): AckOf<P> | Promise<AckOf<P>> {
     return next();
   }
 }

@@ -7,7 +7,7 @@ use workspace::SymbolQuery;
 pub use workspace::WorkspaceSymbol;
 
 use crate::analyzer::Analyzer;
-use crate::database::Annotate;
+use crate::database::CommentSource;
 
 impl Analyzer<'_> {
     #[must_use]

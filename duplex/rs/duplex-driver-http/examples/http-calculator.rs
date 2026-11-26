@@ -1,11 +1,10 @@
-//! Conformance calculator for TypeScript driver tests. Select `http` long polling, `sse` event streams, or `stream`
-//! binary streaming; `ALLOW_ORIGIN` configures CORS.
-
-use duplex_driver_http::{ByteStream, Downstream, EventStream, HttpOptions, HttpServer, LongPoll};
+use duplex_driver_http::{
+    ByteStream, DownstreamMode, EventStream, HttpOptions, HttpServer, LongPoll,
+};
 use duplex_test_support::conformance::serve_calculator;
 use duplex_test_support::local::run_until_input_ends;
 
-async fn serve<M: Downstream>() {
+async fn serve<M: DownstreamMode>() {
     let options = HttpOptions {
         allow_origin: std::env::var("ALLOW_ORIGIN").ok(),
         ..HttpOptions::default()

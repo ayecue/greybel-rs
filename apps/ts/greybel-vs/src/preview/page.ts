@@ -3,18 +3,13 @@ import { Uri, type Webview } from 'vscode';
 const SCRIPT = 'dist/preview.js';
 const WASM = 'dist/preview.wasm';
 
-/** The Terminal icon of Grey Hack's title bar: a chevron and a cursor in a rounded square. */
 const TERMINAL_ICON = `<svg class="window-icon" viewBox="0 0 48 43" aria-hidden="true">
   <rect x="2" y="2" width="44" height="39" rx="5" fill="none" stroke="currentColor" stroke-width="4"/>
   <path d="M11 13l8 8-8 8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="square"/>
   <path d="M24 30h12" stroke="currentColor" stroke-width="4"/>
 </svg>`;
 
-/**
- * The terminal in a window drawn like Grey Hack's Terminal, with the colors of the game's default theme
- * (TextFiles/DefaultTheme) and the layout of its window prefab: a 35 px title bar with the icon, title and window
- * buttons, a 16 px frame around the terminal, and a glow outline.
- */
+/** Matches Grey Hack's default terminal theme (TextFiles/DefaultTheme) and its window prefab layout. */
 export function createPreviewPage(webview: Webview, extensionUri: Uri): string {
   const script = webview.asWebviewUri(Uri.joinPath(extensionUri, SCRIPT));
   const wasm = webview.asWebviewUri(Uri.joinPath(extensionUri, WASM));

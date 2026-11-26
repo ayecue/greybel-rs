@@ -8,7 +8,6 @@ const SHIFT: usize = 7;
 pub struct LengthEnvelope;
 
 impl LengthEnvelope {
-    /// The length at the start of `bytes` and its byte count, or `None` while incomplete.
     fn read_length(bytes: &[u8]) -> Result<Option<(usize, usize)>, StreamError> {
         let mut length = 0;
 

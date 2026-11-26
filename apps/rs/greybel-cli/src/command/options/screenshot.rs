@@ -8,7 +8,6 @@ use greyhack_terminal_text::{LineSplitRule, TerminalImage, TerminalReport};
 
 use crate::report::Failure;
 
-/// Saving the terminal window at the end of a run as an image.
 #[derive(Debug, Clone, Args)]
 pub struct ScreenshotOptions {
     /// Save the terminal window at the end of the run as a PNG, drawn with Grey Hack's fonts and colors.
@@ -23,14 +22,12 @@ pub struct ScreenshotOptions {
 }
 
 impl ScreenshotOptions {
-    /// The screen that records the printed text when a screenshot is requested.
     pub fn capture(&self) -> Option<Rc<RefCell<TextScreen>>> {
         self.screenshot
             .as_ref()
             .map(|_| Rc::new(RefCell::new(TextScreen::default())))
     }
 
-    /// Writes the screenshot of `capture`'s text, its long lines split by `split_rule`.
     pub fn write(
         &self,
         capture: Option<&Rc<RefCell<TextScreen>>>,
@@ -47,7 +44,7 @@ impl ScreenshotOptions {
         );
         let image = TerminalImage::draw(report.view(), 1.0);
 
-        std::fs::write(file, image.png()).map_err(|error| {
+        std::fs::write(file, image.encode_png()).map_err(|error| {
             Failure::new(
                 "Screenshot failed",
                 format!("Can't write {}: {error}", file.display()),

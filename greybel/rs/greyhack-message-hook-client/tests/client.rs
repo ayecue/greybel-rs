@@ -1,5 +1,3 @@
-//! End-to-end tests against an in-process mock plugin server.
-
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -10,14 +8,14 @@ use greyhack_message_hook_client::{
 use tokio::net::TcpListener;
 
 use crate::support::{
-    CONTEXT_STEP_EVENTS, PID, build_handler, connected, connected_context, context_handler,
-    context_options, create_build, eager_context_handler, options, prepared_build, received,
-    run_line, status,
+    CONTEXT_STEP_EVENTS, PID, connect, connect_context, create_build, create_context_options,
+    create_options, create_status, handle_build, handle_context, handle_eager_context,
+    prepare_build, receive_messages, run_line,
 };
 
 #[tokio::test]
 async fn should_return_the_status_on_a_health_check() {
-    let (client, _rx) = connected(Arc::new(|_| vec![status()]), None).await;
+    let (client, _rx) = connect(Arc::new(|_| vec![create_status()]), None).await;
     let status = client.health_check().await.unwrap();
 
     client.shutdown().await;
@@ -34,7 +32,7 @@ async fn should_fail_to_connect_after_retries() {
 
     let options = ClientOptions {
         connect_attempts: 2,
-        ..options(port)
+        ..create_options(port)
     };
     let error = Client::connect(options).await.unwrap_err();
 
@@ -46,7 +44,7 @@ async fn should_fail_to_connect_after_retries() {
 
 #[tokio::test]
 async fn should_create_a_build_with_a_generated_id() {
-    let (client, _rx) = connected(Arc::new(build_handler), None).await;
+    let (client, _rx) = connect(Arc::new(handle_build), None).await;
     let build = create_build(&client).await;
 
     client.shutdown().await;
@@ -55,28 +53,31 @@ async fn should_create_a_build_with_a_generated_id() {
 
 #[tokio::test]
 async fn should_send_an_added_resource_of_a_build() {
-    let (client, mut rx) = connected(Arc::new(build_handler), None).await;
+    let (client, mut rx) = connect(Arc::new(handle_build), None).await;
     let build = create_build(&client).await;
 
     build.add_resource("lib/a.src", "print 1").await.unwrap();
 
-    let requests = received(&mut rx, 2).await;
+    let requests = receive_messages(&mut rx, 2).await;
 
     client.shutdown().await;
 
-    let MessageHookNotification::AddResourceToBuildRpc(added) = &requests[1] else {
+    let MessageHookNotification::AddResourceToBuildRpc(added_request) = &requests[1] else {
         panic!("expected AddResourceToBuild");
     };
 
     assert_eq!(
-        (&*added.location, added.zip_content.text().as_str()),
+        (
+            &*added_request.location,
+            added_request.zip_content.decode_text().as_str()
+        ),
         ("lib/a.src", "print 1")
     );
 }
 
 #[tokio::test]
 async fn should_send_resources_in_order_and_count_each_response() {
-    let (client, mut rx) = connected(Arc::new(build_handler), None).await;
+    let (client, mut rx) = connect(Arc::new(handle_build), None).await;
     let build = create_build(&client).await;
     let files: Vec<(String, String)> = (1..=40)
         .map(|index| (format!("lib/f{index}.src"), format!("print {index}")))
@@ -94,14 +95,16 @@ async fn should_send_resources_in_order_and_count_each_response() {
         .await
         .unwrap();
 
-    let requests = received(&mut rx, 41).await;
+    let requests = receive_messages(&mut rx, 41).await;
 
     client.shutdown().await;
 
     let locations: Vec<&str> = requests[1..]
         .iter()
         .map(|request| match request {
-            MessageHookNotification::AddResourceToBuildRpc(added) => &*added.location,
+            MessageHookNotification::AddResourceToBuildRpc(added_request) => {
+                &*added_request.location
+            }
             other => panic!("expected AddResourceToBuild, got {other:?}"),
         })
         .collect();
@@ -118,8 +121,8 @@ async fn should_send_resources_in_order_and_count_each_response() {
 
 #[tokio::test]
 async fn should_finish_a_performed_build() {
-    let (client, _rx) = connected(Arc::new(build_handler), None).await;
-    let build = prepared_build(&client).await;
+    let (client, _rx) = connect(Arc::new(handle_build), None).await;
+    let build = prepare_build(&client).await;
     let outcome = build
         .perform_and_wait(Some(Duration::from_secs(1)))
         .await
@@ -133,25 +136,28 @@ async fn should_finish_a_performed_build() {
 
 #[tokio::test]
 async fn should_dispose_a_finished_build() {
-    let (client, _rx) = connected(Arc::new(build_handler), None).await;
-    let build = prepared_build(&client).await;
+    let (client, _rx) = connect(Arc::new(handle_build), None).await;
+    let build = prepare_build(&client).await;
 
     build
         .perform_and_wait(Some(Duration::from_secs(1)))
         .await
         .unwrap();
 
-    let disposed = build.dispose().await.unwrap();
+    let disposal = build.dispose().await.unwrap();
 
     client.shutdown().await;
-    assert!(disposed.dispose_success);
+    assert!(disposal.dispose_success);
 }
 
 #[tokio::test]
 async fn should_create_a_context_with_its_program_and_params() {
-    let (client, mut rx) = connected(Arc::new(context_handler), None).await;
-    let context = client.create_context(context_options()).await.unwrap();
-    let requests = received(&mut rx, 1).await;
+    let (client, mut rx) = connect(Arc::new(handle_context), None).await;
+    let context = client
+        .create_context(create_context_options())
+        .await
+        .unwrap();
+    let requests = receive_messages(&mut rx, 1).await;
 
     client.shutdown().await;
     assert_eq!(context.terminal_pid(), PID);
@@ -162,14 +168,14 @@ async fn should_create_a_context_with_its_program_and_params() {
 
     assert_eq!(create.program_name, "myprogram");
 
-    let params: Vec<String> = create.params.json().unwrap();
+    let params: Vec<String> = create.params.decode_json().unwrap();
 
     assert_eq!(params, ["a"]);
 }
 
 #[tokio::test]
 async fn should_deliver_the_events_of_a_context() {
-    let (client, context, _rx) = connected_context(Arc::new(context_handler)).await;
+    let (client, context, _rx) = connect_context(Arc::new(handle_context)).await;
 
     let ids = run_line(&context).await;
 
@@ -180,13 +186,13 @@ async fn should_deliver_the_events_of_a_context() {
 
 #[tokio::test]
 async fn should_deliver_what_a_context_prints_before_its_events_are_subscribed_to() {
-    let (client, context, _rx) = connected_context(Arc::new(eager_context_handler)).await;
+    let (client, context, _rx) = connect_context(Arc::new(handle_eager_context)).await;
 
     tokio::time::sleep(Duration::from_millis(200)).await;
 
     let mut events = context.events();
 
-    let first = tokio::time::timeout(Duration::from_secs(5), events.next())
+    let first = tokio::time::timeout(Duration::from_secs(5), events.receive())
         .await
         .unwrap();
 
@@ -196,18 +202,18 @@ async fn should_deliver_what_a_context_prints_before_its_events_are_subscribed_t
         panic!("expected what the context printed, got {first:?}");
     };
 
-    assert_eq!(print.zip_output.text(), "at once");
+    assert_eq!(print.zip_output.decode_text(), "at once");
 }
 
 #[tokio::test]
 async fn should_dispose_a_context() {
-    let (client, context, mut rx) = connected_context(Arc::new(context_handler)).await;
+    let (client, context, mut rx) = connect_context(Arc::new(handle_context)).await;
 
     run_line(&context).await;
 
     context.dispose().await.unwrap();
 
-    let requests = received(&mut rx, 3).await;
+    let requests = receive_messages(&mut rx, 3).await;
 
     client.shutdown().await;
 
@@ -219,32 +225,32 @@ async fn should_dispose_a_context() {
 
 #[tokio::test]
 async fn should_time_out_a_request_without_a_response() {
-    let (client, _rx) = connected(Arc::new(|_| vec![]), None).await;
+    let (client, _rx) = connect(Arc::new(|_| vec![]), None).await;
     let error = client.health_check().await.unwrap_err();
-    let connected = client.is_connected();
+    let is_connected = client.is_connected();
 
     client.shutdown().await;
     assert!(matches!(error, ClientError::Timeout(_)), "{error}");
-    assert!(connected);
+    assert!(is_connected);
 }
 
 #[tokio::test]
 async fn should_end_requests_and_subscriptions_when_the_server_disconnects() {
-    let (client, _rx) = connected(Arc::new(|_| vec![]), Some(1)).await;
+    let (client, _rx) = connect(Arc::new(|_| vec![]), Some(1)).await;
     let mut subscription = client.subscribe(|_| true);
     let error = client.health_check().await.unwrap_err();
 
     assert!(matches!(error, ClientError::Disconnect), "{error}");
-    assert_eq!(subscription.next().await, None);
+    assert_eq!(subscription.receive().await, None);
     assert!(!client.is_connected());
 }
 
 #[tokio::test]
 async fn should_fail_requests_after_the_server_disconnected() {
-    let (client, _rx) = connected(Arc::new(|_| vec![]), Some(1)).await;
+    let (client, _rx) = connect(Arc::new(|_| vec![]), Some(1)).await;
     let mut subscription = client.subscribe(|_| true);
     let _ = client.health_check().await;
-    let _ = subscription.next().await;
+    let _ = subscription.receive().await;
     let result = client.health_check().await;
 
     assert!(matches!(result, Err(ClientError::Disconnect)));
@@ -252,21 +258,21 @@ async fn should_fail_requests_after_the_server_disconnected() {
 
 #[tokio::test]
 async fn should_end_subscriptions_on_shutdown() {
-    let (client, _rx) = connected(Arc::new(|_| vec![status()]), None).await;
+    let (client, _rx) = connect(Arc::new(|_| vec![create_status()]), None).await;
     let mut subscription = client.subscribe(|_| true);
 
     client.shutdown().await;
-    assert_eq!(subscription.next().await, None);
+    assert_eq!(subscription.receive().await, None);
 }
 
 #[tokio::test]
 async fn should_fail_requests_after_shutdown() {
-    let (client, _rx) = connected(Arc::new(|_| vec![status()]), None).await;
+    let (client, _rx) = connect(Arc::new(|_| vec![create_status()]), None).await;
     let mut subscription = client.subscribe(|_| true);
 
     client.shutdown().await;
 
-    let _ = subscription.next().await;
+    let _ = subscription.receive().await;
     let result = client.health_check().await;
 
     assert!(matches!(result, Err(ClientError::Disconnect)));

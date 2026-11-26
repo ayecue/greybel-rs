@@ -14,7 +14,7 @@ export class BuildCommand extends Feature {
   readonly #projects: ProjectReader;
   readonly #tasks: BuilderTaskRunner;
   readonly #jobs: JobList;
-  readonly #errors = new BuildFailureReporter();
+  readonly #failureReporter = new BuildFailureReporter();
 
   constructor(tasks: BuilderTaskRunner, projects: ProjectReader, jobs: JobList) {
     super();
@@ -39,24 +39,26 @@ export class BuildCommand extends Feature {
     await vscode.workspace.saveAll(false);
 
     const config = new Configuration();
-    const deploy = config.getSettings().createIngame.active;
+    const isDeployActive = config.getSettings().createIngame.active;
 
     try {
       const project = await this.#projects.read(target);
       const picker = new IngameDirectoryPicker(config);
-      const ingameDirectory = (await picker.get(project.manifest.build.ingameDirectory)).path;
+      const ingameDirectory = (await picker.resolveDirectory(project.manifest.build.ingameDirectory)).path;
       const message = project.createBuild([URI.from(target)], {
         ingameDirectory,
-        deployPort: deploy ? config.getSettings().createIngame.port : undefined
+        deployPort: isDeployActive ? config.getSettings().createIngame.port : undefined
       });
       const name = vscode.workspace.asRelativePath(target);
       const result = await this.#jobs.run(
         {
           kind: 'build',
-          title: deploy ? `Building ${name} and importing it into Grey Hack at ${ingameDirectory}` : `Building ${name}`,
+          title: isDeployActive
+            ? `Building ${name} and importing it into Grey Hack at ${ingameDirectory}`
+            : `Building ${name}`,
           group: BuildFailureReporter.JOB_GROUP,
-          notification: deploy,
-          describeFailure: (error) => this.#errors.describe(error)
+          notification: isDeployActive,
+          describeFailure: (error) => this.#failureReporter.describe(error)
         },
         (control) => this.#tasks.build(message, control)
       );
@@ -75,11 +77,11 @@ export class BuildCommand extends Feature {
         files.map((file) => vscode.workspace.fs.writeFile(Uri.joinPath(output, file.path), encoder.encode(file.code)))
       );
 
-      const importNote = deploy ? ` and imported into Grey Hack at ${ingameDirectory}` : '';
+      const importNote = isDeployActive ? ` and imported into Grey Hack at ${ingameDirectory}` : '';
 
       vscode.window.showInformationMessage(`Build complete${importNote}. [Open output](${output.toString()}).`);
     } catch (error) {
-      this.#errors.show(error);
+      this.#failureReporter.show(error);
     }
   }
 
@@ -95,7 +97,6 @@ export class BuildCommand extends Feature {
     await this.#build(entry === undefined ? sourceUri : Uri.from(entry));
   }
 
-  /** Returns whether changing `uri` should rebuild the project entry: it must be a source file outside the build output. */
   async #isSource(uri: Uri): Promise<boolean> {
     const project = await this.#projects.read(uri);
 

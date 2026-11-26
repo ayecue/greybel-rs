@@ -6,7 +6,7 @@ use super::{
     BODY_KEY, BODY_PARAMETER, FIELDS_INTERFACE, TsDeclarationBuilder, TsFieldMemberBuilder,
     VALUE_PROPERTY,
 };
-use crate::ast::{InterfaceProperty, ModifierContainer, Parameter};
+use crate::ast::{ClassMemberModifiers, InterfaceProperty, Parameter};
 use crate::declarations::metadata::{DOCS, TAG_TYPE, TAGS};
 
 impl<'t, 'a> TsDeclarationBuilder<'_, 't, 'a> {
@@ -26,7 +26,7 @@ impl<'t, 'a> TsDeclarationBuilder<'_, 't, 'a> {
                     DOCS,
                     Some(ts.create_string_type()),
                     Some(docs),
-                    ModifierContainer::STATIC_READONLY,
+                    ClassMemberModifiers::STATIC_READONLY,
                 )
             })
             .into_iter()
@@ -37,7 +37,7 @@ impl<'t, 'a> TsDeclarationBuilder<'_, 't, 'a> {
             TAGS,
             Some(self.metadata.generate_list_type(TAG_TYPE)),
             Some(self.metadata.generate_tags(&declaration.tags)),
-            ModifierContainer::STATIC_READONLY,
+            ClassMemberModifiers::STATIC_READONLY,
         ));
 
         for codec in &self.codecs {
@@ -68,7 +68,7 @@ impl<'t, 'a> TsDeclarationBuilder<'_, 't, 'a> {
     ) -> Vec<Statement<'a>> {
         let ts = self.types.ts();
         let name = &variant.name;
-        let class = format!("{}.{name}", union.name);
+        let class_name = format!("{}.{name}", union.name);
         let span = ts.attach_docs(&variant.docs);
         let fields = match &variant.payload {
             Payload::Value(ty) => {
@@ -76,22 +76,22 @@ impl<'t, 'a> TsDeclarationBuilder<'_, 't, 'a> {
                     span,
                     union,
                     variant,
-                    &class,
+                    &class_name,
                     &self.schema.resolve_shape(ty),
                 );
             }
             Payload::Unit => &[][..],
             Payload::Fields(fields) => fields,
         };
-        let members = TsFieldMemberBuilder::new(self.types, self.schema, fields, class);
-        let mut elements = self.metadata.generate_statics(
+        let members = TsFieldMemberBuilder::new(self.types, self.schema, fields, class_name);
+        let mut elements = self.metadata.generate_static_members(
             &variant.docs,
             &variant.tags,
-            self.metadata.generate_field_tags(members.properties()),
+            self.metadata.generate_field_metadata(members.properties()),
             false,
         );
 
-        elements.extend(members.generate_body(true));
+        elements.extend(members.generate_body_members(true));
         elements.extend(members.generate_getters());
 
         for codec in &self.codecs {
@@ -114,22 +114,21 @@ impl<'t, 'a> TsDeclarationBuilder<'_, 't, 'a> {
         statements
     }
 
-    /// A variant with one value, stored as the `value` field.
     fn generate_value_variant(
         &self,
         span: Span,
         union: &'t TypeDeclaration,
         variant: &'t Variant,
-        class: &str,
+        class_name: &str,
         shape: &TypeShape<'_>,
     ) -> Vec<Statement<'a>> {
         let ts = self.types.ts();
         let name = &variant.name;
-        let fields_type = format!("{class}.{FIELDS_INTERFACE}");
-        let mut elements = self.metadata.generate_statics(
+        let fields_type = format!("{class_name}.{FIELDS_INTERFACE}");
+        let mut elements = self.metadata.generate_static_members(
             &variant.docs,
             &variant.tags,
-            self.metadata.generate_value_field_tags(shape),
+            self.metadata.generate_value_field_metadata(shape),
             false,
         );
 
@@ -137,7 +136,7 @@ impl<'t, 'a> TsDeclarationBuilder<'_, 't, 'a> {
             ts.create_computed_property(
                 ts.create_id(BODY_KEY),
                 ts.create_type(&fields_type, Vec::new()),
-                ModifierContainer::PROTECTED_READONLY,
+                ClassMemberModifiers::PROTECTED_READONLY,
             ),
             ts.create_constructor(
                 vec![Parameter::new(

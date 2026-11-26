@@ -43,7 +43,7 @@ impl<'t> TextUnitView<'t> {
     pub fn slice(&self, range: Range<usize>) -> Text {
         if self.ascii {
             if let [byte] = self.text.as_bytes()[range.clone()] {
-                return Text::of_char(char::from(byte));
+                return Text::from_char(char::from(byte));
             }
 
             return Text::with_ascii(&self.text[range], true);
@@ -53,13 +53,13 @@ impl<'t> TextUnitView<'t> {
     }
 
     #[must_use]
-    pub fn at(&self, index: usize) -> Text {
+    pub fn unit(&self, index: usize) -> Text {
         self.slice(index..index + 1)
     }
 
     #[must_use]
     pub fn repeat(&self, factor: Number) -> Option<Text> {
-        Some(self.repeat_to(factor.repeat_count(self.len)?))
+        Some(self.repeat_to(factor.to_repeat_count(self.len)?))
     }
 
     #[must_use]
@@ -77,13 +77,13 @@ impl<'t> TextUnitView<'t> {
 
     #[must_use]
     pub fn find(&self, text: &str, from: usize) -> Option<usize> {
-        let start = self.byte_offset(from);
+        let start = self.to_byte_offset(from);
         let hit = start + self.text[start..].find(text)?;
 
         Some(self.units_before(hit))
     }
 
-    fn byte_offset(&self, unit: usize) -> usize {
+    fn to_byte_offset(&self, unit: usize) -> usize {
         if self.ascii {
             return unit.min(self.text.len());
         }

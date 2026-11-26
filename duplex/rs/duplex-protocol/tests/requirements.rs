@@ -1,17 +1,18 @@
-//! Tests value requirements and message size limits.
-
 use duplex_protocol::{Definition, Protocol};
-use typedef_schema::{Length, NumberKind, Range, StringRequirementContainer, TypeRef};
+use typedef_schema::{Length, NumberKind, Range, StringRequirements, TypeRef};
 
-use crate::support::{definition, error_message, protocol, protocol_source, struct_fields};
+use crate::support::{
+    build_protocol_source, expect_error_message, expect_protocol, find_struct_fields,
+    parse_definition,
+};
 
 #[test]
 fn should_read_the_requirements_of_each_type() {
     let source = "struct S { name: string(1..=32, match \"[a-z]+\"), age: u8(13..=120), score: f64(-0.5..=1.0), tags: list<string(..=16)>(..=8), avatar: bytes(..=256KiB), counts: record<u8>(1..), note: string(..=4)? }";
 
-    let definition = definition(source);
+    let definition = parse_definition(source);
 
-    let types: Vec<&TypeRef> = struct_fields(&definition, "S")
+    let types: Vec<&TypeRef> = find_struct_fields(&definition, "S")
         .iter()
         .map(|field| &field.ty)
         .collect();
@@ -19,7 +20,7 @@ fn should_read_the_requirements_of_each_type() {
     assert_eq!(
         types,
         [
-            &TypeRef::String(StringRequirementContainer {
+            &TypeRef::String(StringRequirements {
                 length: Length {
                     min: 1,
                     max: Some(32)
@@ -41,7 +42,7 @@ fn should_read_the_requirements_of_each_type() {
                 }
             ),
             &TypeRef::List(
-                Box::new(TypeRef::String(StringRequirementContainer {
+                Box::new(TypeRef::String(StringRequirements {
                     length: Length {
                         min: 0,
                         max: Some(16)
@@ -58,11 +59,11 @@ fn should_read_the_requirements_of_each_type() {
                 max: Some(256 * 1024)
             }),
             &TypeRef::Record {
-                key: Box::new(TypeRef::String(StringRequirementContainer::default())),
+                key: Box::new(TypeRef::String(StringRequirements::default())),
                 value: Box::new(TypeRef::Number(NumberKind::U8, Range::default())),
                 length: Length { min: 1, max: None },
             },
-            &TypeRef::Nullable(Box::new(TypeRef::String(StringRequirementContainer {
+            &TypeRef::Nullable(Box::new(TypeRef::String(StringRequirements {
                 length: Length {
                     min: 0,
                     max: Some(4)
@@ -75,14 +76,14 @@ fn should_read_the_requirements_of_each_type() {
 
 #[test]
 fn should_read_limits_and_the_items_of_a_stream() {
-    let source = protocol_source(
+    let source = build_protocol_source(
         "limit 16KiB; provider D { message Upload { chunks: Stream<bytes(..=4KiB)>(..=1000) } -> bool timeout 5s limit 8KiB message Ping {} } client C {}",
         "",
     );
 
-    let definition = definition(&source);
+    let definition = parse_definition(&source);
 
-    let protocol = protocol(&definition);
+    let protocol = expect_protocol(&definition);
     let [upload, ping] = protocol.messages() else {
         unreachable!("two messages")
     };
@@ -102,7 +103,7 @@ fn should_read_limits_and_the_items_of_a_stream() {
         }
     );
     assert_eq!(
-        [protocol.limit_of(upload), protocol.limit_of(ping)],
+        [protocol.limit_for(upload), protocol.limit_for(ping)],
         [8 * 1024, 16 * 1024]
     );
     assert_eq!(Protocol::DEFAULT_LIMIT, 64 * 1024);
@@ -118,7 +119,7 @@ fn should_reject_a_range_that_isnt_one() {
     ];
 
     let messages =
-        types.map(|ty| error_message(Definition::parse(&format!("struct S {{ a: {ty} }}"))));
+        types.map(|ty| expect_error_message(Definition::parse(&format!("struct S {{ a: {ty} }}"))));
 
     assert_eq!(
         messages,
@@ -142,7 +143,7 @@ fn should_reject_requirements_that_contradict_themselves() {
     ];
 
     let messages =
-        types.map(|ty| error_message(Definition::parse(&format!("struct S {{ a: {ty} }}"))));
+        types.map(|ty| expect_error_message(Definition::parse(&format!("struct S {{ a: {ty} }}"))));
 
     assert_eq!(
         messages[0],
@@ -176,7 +177,7 @@ fn should_reject_defaults_and_constants_that_dont_meet_their_requirements() {
         "const NAME: string(1..) = \"\";",
     ];
 
-    let messages = sources.map(|source| error_message(Definition::parse(source)));
+    let messages = sources.map(|source| expect_error_message(Definition::parse(source)));
 
     assert_eq!(
         messages,
@@ -191,58 +192,59 @@ fn should_reject_defaults_and_constants_that_dont_meet_their_requirements() {
 
 #[test]
 fn should_reject_a_limit_on_what_the_client_sends_nothing_of() {
-    let source = protocol_source("provider D {} client C { message Shown {} limit 1KiB }", "");
+    let source =
+        build_protocol_source("provider D {} client C { message Shown {} limit 1KiB }", "");
 
-    let message = error_message(Definition::parse(&source));
+    let message = expect_error_message(Definition::parse(&source));
 
     assert_eq!(
         message,
-        "1:59: `Shown` is a notification sent by the provider, so it can't have a `limit`; limits apply to what the client sends"
+        "1:59: `Shown` is a notification of the provider and cannot declare a `limit`; limits apply only to messages the client sends"
     );
 }
 
 #[test]
 fn should_reject_bounded_fields_past_the_limit_of_their_frame() {
     let sources = [
-        protocol_source(
+        build_protocol_source(
             "provider D { message Big { a: bytes(..=70KiB) } } client C {}",
             "",
         ),
-        protocol_source(
+        build_protocol_source(
             "limit 1KiB; provider D { message Big { a: list<string(..=100)>(..=20) } } client C {}",
             "",
         ),
-        protocol_source(
+        build_protocol_source(
             "provider D { message Up { chunks: Stream<bytes(..=2KiB)> } -> bool limit 1KiB } client C {}",
             "",
         ),
-        protocol_source(
+        build_protocol_source(
             "provider D {} client C { message Get {} -> S limit 1KiB }",
             "struct S { a: string(..=2KiB), b: string }",
         ),
-        protocol_source(
+        build_protocol_source(
             "limit 1KiB; provider D { message Big { a: record<Level, string(..=100)>(..=20) } } client C {}",
             "enum Level { Low, High }",
         ),
     ];
 
-    let messages = sources.map(|source| error_message(Definition::parse(&source)));
+    let messages = sources.map(|source| expect_error_message(Definition::parse(&source)));
 
     assert_eq!(
         messages,
         [
-            "1:47: the message of `Big` can take up to 71683 bytes, more than its limit of 65536; give `Big` a larger `limit`",
-            "1:59: the message of `Big` can take up to 2021 bytes, more than its limit of 1024; give `Big` a larger `limit`",
-            "1:47: an item of the stream of `Up` can take up to 2050 bytes, more than its limit of 1024; give `Up` a larger `limit`",
-            "1:59: the response of `Get` can take up to 2050 bytes, more than its limit of 1024; give `Get` a larger `limit`",
-            "1:59: the message of `Big` can take up to 2041 bytes, more than its limit of 1024; give `Big` a larger `limit`",
+            "1:47: the message of `Big` has a maximum encoded size of 71683 bytes, more than its limit of 65536; increase the `limit` of `Big`",
+            "1:59: the message of `Big` has a maximum encoded size of 2021 bytes, more than its limit of 1024; increase the `limit` of `Big`",
+            "1:47: an item of the stream of `Up` has a maximum encoded size of 2050 bytes, more than its limit of 1024; increase the `limit` of `Up`",
+            "1:59: the response of `Get` has a maximum encoded size of 2050 bytes, more than its limit of 1024; increase the `limit` of `Get`",
+            "1:59: the message of `Big` has a maximum encoded size of 2041 bytes, more than its limit of 1024; increase the `limit` of `Big`",
         ]
     );
 }
 
 #[test]
 fn should_accept_unbounded_fields_beside_bounded_ones_within_the_limit() {
-    let source = protocol_source(
+    let source = build_protocol_source(
         "limit 1KiB; provider D { message Note { title: string(..=100), body: string, tags: list<string> } } client C {}",
         "",
     );
@@ -254,17 +256,17 @@ fn should_accept_unbounded_fields_beside_bounded_ones_within_the_limit() {
 
 #[test]
 fn should_exclude_requirements_and_limits_from_the_fingerprint() {
-    let plain = definition(&protocol_source(
+    let plain = parse_definition(&build_protocol_source(
         "provider D { message Note { title: string, rating: u8, chunks: Stream<bytes> } -> bool } client C {}",
         "",
     ))
     .fingerprint();
 
-    let required = definition(&protocol_source(
+    let requirements_fingerprint = parse_definition(&build_protocol_source(
         "limit 4KiB; provider D { message Note { title: string(1..=100, match \"[a-z]+\"), rating: u8(1..=5), chunks: Stream<bytes(..=1KiB)>(..=10) } -> bool limit 2KiB } client C {}",
         "",
     ))
     .fingerprint();
 
-    assert_eq!(required, plain);
+    assert_eq!(requirements_fingerprint, plain);
 }

@@ -22,7 +22,6 @@ impl BepInExInstallation {
         })
     }
 
-    /// "BepInEx 5 (5.4.23.6)", or "BepInEx 5" without a version.
     #[must_use]
     pub fn description(&self) -> String {
         let major = self.major.number();

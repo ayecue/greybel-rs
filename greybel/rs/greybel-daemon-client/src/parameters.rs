@@ -7,20 +7,14 @@ use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::*;
 use web_sys::{EventTarget, MessageEvent};
 
-/// The message every host of a worker posts before the worker's ports with the worker's parameters,
-/// `{ greybelParameters: { name: value } }`, also with no parameters, as the host of the web daemon does for each task's
-/// worker.
 const MESSAGE_KEY: &str = "greybelParameters";
 
-/// The parameters of a web worker, such as `seed`, and `task` for a worker the web daemon started, which its host posts
-/// before the worker's ports.
 pub struct WorkerParameterTable {
     entries: Vec<(String, String)>,
 }
 
 impl WorkerParameterTable {
-    /// Resolves with the parameters message of the host; call during module initialization, before the host's first
-    /// message arrives.
+    /// Call during module initialization, before the host's first message arrives.
     pub fn accept() -> impl Future<Output = Self> {
         let (sender, receiver) = oneshot::channel();
         let sender = RefCell::new(Some(sender));
@@ -35,7 +29,7 @@ impl WorkerParameterTable {
                 return;
             }
 
-            let parameters = Self::of_object(&parameters.unchecked_into());
+            let parameters = Self::from_object(&parameters.unchecked_into());
 
             if let Some(sender) = sender.borrow_mut().take() {
                 let _ = sender.send(parameters);
@@ -55,7 +49,6 @@ impl WorkerParameterTable {
         }
     }
 
-    /// The value of parameter `name`.
     #[must_use]
     pub fn get(&self, name: &str) -> Option<&str> {
         self.entries
@@ -64,13 +57,12 @@ impl WorkerParameterTable {
             .map(|(_, value)| value.as_str())
     }
 
-    /// The task id of a worker the web daemon started.
     #[must_use]
     pub fn task(&self) -> Option<u64> {
         self.get("task").and_then(|task| task.parse().ok())
     }
 
-    fn of_object(object: &Object) -> Self {
+    fn from_object(object: &Object) -> Self {
         Self {
             entries: Object::entries(object)
                 .iter()

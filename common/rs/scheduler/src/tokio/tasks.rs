@@ -9,15 +9,12 @@ use ::tokio::task::{self, JoinHandle};
 
 type Task = Box<dyn FnOnce()>;
 
-/// FIFO deferred-callback queue drained sequentially by a `LocalSet` task. The first callback starts the runner;
-/// dropping the queue aborts it.
 #[derive(Default)]
 pub(super) struct TaskQueue {
     queue: Rc<Queue>,
     runner: OnceCell<JoinHandle<()>>,
 }
 
-/// Pending callbacks and the waker that notifies the runner when the queue becomes non-empty.
 #[derive(Default)]
 struct Queue {
     tasks: RefCell<VecDeque<Task>>,

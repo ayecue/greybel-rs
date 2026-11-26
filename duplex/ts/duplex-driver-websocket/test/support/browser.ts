@@ -53,7 +53,7 @@ export class BrowserSession {
   async start(): Promise<void> {
     CalculatorExample.build();
 
-    const bundled = await build({
+    const bundleResult = await build({
       entryPoints: [PAGE],
       bundle: true,
       format: 'iife',
@@ -65,7 +65,7 @@ export class BrowserSession {
       logLevel: 'warning'
     });
 
-    this.#pageServer = await PageServer.start(bundled.outputFiles[0]!.text);
+    this.#pageServer = await PageServer.start(bundleResult.outputFiles[0]!.text);
     this.#browser = await chromium.launch();
   }
 

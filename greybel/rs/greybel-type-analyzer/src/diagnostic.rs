@@ -25,7 +25,7 @@ impl Diagnostic {
         }
     }
 
-    pub(crate) fn syntax(error: &ParseError, lines: &LineIndex) -> Self {
+    pub(crate) fn from_parse_error(error: &ParseError, lines: &LineIndex) -> Self {
         Self::new(DiagnosticKind::Syntax, lines, error.span, error.to_string())
     }
 
@@ -64,8 +64,6 @@ macro_rules! diagnostic_kinds {
                 }
             }
 
-            /// Whether the diagnostic is reported without the options naming it; `off` kinds need a severity in
-            /// [`DiagnosticOptions::severity_overrides`].
             #[must_use]
             pub fn is_enabled_by_default(self) -> bool {
                 match self {
@@ -109,7 +107,7 @@ diagnostic_kinds! {
     OptionalMember => "optional-member", Warning;
     ReadonlyMember => "readonly-member", Warning;
     InvalidOperation => "invalid-operation", Warning;
-    Deprecated => "deprecated", Hint;
+    DeprecatedUse => "deprecated", Hint;
     ConstAssignment => "const-assignment", Error;
     DuplicateDeclaration => "duplicate-declaration", Error;
     MissingLet => "missing-let", Warning, off;

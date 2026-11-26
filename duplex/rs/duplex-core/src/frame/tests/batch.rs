@@ -1,7 +1,7 @@
 #[path = "support/batch.rs"]
 mod support;
 
-use support::{FROZEN, frames, slices, versions};
+use support::{FROZEN, frames, load_versions, slices};
 use typecast_binary::BinaryWriter;
 use typedef_schema::TypeFingerprint;
 
@@ -12,7 +12,7 @@ use crate::frame::{Route, SliceKey};
 
 #[test]
 fn should_speak_the_newest_core() {
-    let versions = versions();
+    let versions = load_versions();
     let latest = versions.latest().expect("the core has a version").version;
 
     assert_eq!((CORE.major, CORE.minor), (latest.major, latest.minor));
@@ -20,24 +20,22 @@ fn should_speak_the_newest_core() {
 
 #[test]
 fn should_keep_the_frozen_layouts_in_every_core() {
-    let versions = versions();
+    let versions = load_versions();
     let changed: Vec<String> = versions
-        .all()
+        .versions()
         .iter()
         .flat_map(|version| {
             FROZEN.iter().filter_map(move |&(name, frozen)| {
-                let fingerprint =
-                    version
-                        .definition
-                        .schema()
-                        .find_declaration(name)
-                        .map(|declaration| {
-                            TypeFingerprint::of_type(
-                                version.definition.schema(),
-                                version.additions.types(),
-                                &declaration.name,
-                            )
-                        });
+                let fingerprint = version
+                    .definition
+                    .find_declaration(name)
+                    .map(|declaration| {
+                        TypeFingerprint::hash_type(
+                            &version.definition,
+                            &version.additions,
+                            &declaration.name,
+                        )
+                    });
 
                 (fingerprint != Some(frozen))
                     .then(|| format!("{} `{name}`: {fingerprint:?}", version.version))
@@ -66,7 +64,7 @@ fn should_read_the_slices_a_batch_was_written_with() {
     let route = Route {
         from: Role::Client,
         channel: u32::MAX,
-        connection: ConnectionId::of(7),
+        connection: ConnectionId::new(7),
     };
     let (first, first_last) = frames(&[(FrameKind::Ping, &[]), (FrameKind::Close, &[1])]);
     let (second, second_last) = frames(&[(FrameKind::Pong, &[2, 3])]);

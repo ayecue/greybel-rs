@@ -122,14 +122,14 @@ impl Register for Api {
         }
 
         for &(name, native) in self.globals {
-            let value = vm.native_function(native);
+            let value = vm.resolve_native_function(native);
 
             vm.define(name, value);
         }
 
         for kind in ValueType::ALL {
             for &(name, native) in self.intrinsics[kind as usize] {
-                let value = vm.native_function(native);
+                let value = vm.resolve_native_function(native);
 
                 vm.add_intrinsic(kind, name, value);
             }

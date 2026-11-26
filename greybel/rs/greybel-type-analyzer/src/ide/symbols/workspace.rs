@@ -20,7 +20,7 @@ impl WorkspaceSymbol {
         results: &mut Vec<Self>,
     ) {
         for symbol in symbols {
-            if query.matches(&symbol.name) {
+            if query.is_match(&symbol.name) {
                 results.push(Self {
                     name: symbol.name.clone(),
                     kind: symbol.kind,
@@ -48,7 +48,7 @@ impl SymbolQuery {
         }
     }
 
-    fn matches(&self, name: &str) -> bool {
+    fn is_match(&self, name: &str) -> bool {
         let mut query_chars = self.characters.iter().peekable();
 
         for c in name.chars().flat_map(char::to_lowercase) {

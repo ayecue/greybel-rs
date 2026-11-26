@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { WorldServiceDescription } from '../src/index.js';
 
-/** A world service of the Rust `WorldService`, as its test writes `world-services.json`. */
+/** Mirrors the Rust `WorldService` test's `world-services.json`. */
 interface WorldServiceFixture {
   readonly name: string;
   readonly seed: string;

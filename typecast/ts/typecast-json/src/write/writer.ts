@@ -1,15 +1,24 @@
 import { JsonEncodeError, JsonEncodeFailure } from '../errors.js';
+import { ImportMinorMapping } from 'typecast-core';
 
-const UTF8 = new TextEncoder();
+const UTF8_ENCODER = new TextEncoder();
 const NEWEST_MINOR = 0xffff;
 
-/** Writes compact JSON: no whitespace, and newlines only escaped. */
+/** Writes no whitespace and no raw newline. */
 export class JsonWriter {
   minor = NEWEST_MINOR;
   #text = '';
-  /** For each open array or object, whether its next element needs a comma before it. */
+  /** Per open container: whether the next element needs a comma. */
   readonly #commas: boolean[] = [];
   #hasKey = false;
+
+  enterImportMinor(minors: readonly number[]): number {
+    const importerMinor = this.minor;
+
+    this.minor = new ImportMinorMapping(minors).resolve(importerMinor);
+
+    return importerMinor;
+  }
 
   beginObject(): void {
     this.#beginValue();
@@ -33,7 +42,6 @@ export class JsonWriter {
     this.#text += ']';
   }
 
-  /** Writes the key of the next entry of the open object. */
   writeKey(key: string): void {
     this.#beginValue();
     this.#text += `${JSON.stringify(key)}:`;
@@ -52,18 +60,17 @@ export class JsonWriter {
     this.#writeToken(JSON.stringify(value));
   }
 
-  /** @throws {JsonEncodeError} for NaN or an infinity. */
   writeNumber(value: number): void {
     if (!Number.isFinite(value)) throw new JsonEncodeError(JsonEncodeFailure.NonFinite);
     this.#writeToken(JsonWriter.#formatNumber(value));
   }
 
-  /** `value` as JavaScript writes it, with the sign of `-0` as the Rust and C# writers have it. */
+  /** Writes `-0` with its sign, as the Rust and C# writers do. */
   static #formatNumber(value: number): string {
     return Object.is(value, -0) ? '-0' : String(value);
   }
 
-  /** Writes the shortest number text that reads back as the 32-bit float `value`. */
+  /** The shortest text that parses back to the same 32-bit float. */
   writeF32(value: number): void {
     if (!Number.isFinite(value)) throw new JsonEncodeError(JsonEncodeFailure.NonFinite);
 
@@ -83,7 +90,7 @@ export class JsonWriter {
   }
 
   toBytes(): Uint8Array {
-    return UTF8.encode(this.#text);
+    return UTF8_ENCODER.encode(this.#text);
   }
 
   clear(): void {
@@ -104,10 +111,10 @@ export class JsonWriter {
       return;
     }
 
-    const last = this.#commas.length - 1;
+    const lastIndex = this.#commas.length - 1;
 
-    if (last < 0) return;
-    if (this.#commas[last]) this.#text += ',';
-    this.#commas[last] = true;
+    if (lastIndex < 0) return;
+    if (this.#commas[lastIndex]) this.#text += ',';
+    this.#commas[lastIndex] = true;
   }
 }

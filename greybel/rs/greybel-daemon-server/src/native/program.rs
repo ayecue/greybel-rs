@@ -32,8 +32,6 @@ pub struct DaemonProgram {
 }
 
 impl DaemonProgram {
-    /// Serves the daemon of greybel `version`, the version of the toolchain the program ships in.
-    #[must_use]
     pub fn run(self, version: &str) -> ExitCode {
         let Some(program_folder) = self.programs.or_else(|| {
             std::env::current_exe()
@@ -44,13 +42,13 @@ impl DaemonProgram {
 
             return ExitCode::FAILURE;
         };
-        let mut access = DaemonAccess::on_port(self.port);
+        let mut access = DaemonAccess::from_port(self.port);
 
         if let Some(token_file) = self.token_file {
             access.token_file = token_file;
         }
 
-        let options = NativeOptions::standard(
+        let options = NativeOptions::new(
             access,
             (self.idle_timeout > 0).then(|| Duration::from_secs(self.idle_timeout)),
             program_folder,

@@ -13,8 +13,7 @@ namespace Typecast.Json.Values;
 
 public static partial class JsonValue
 {
-    /// <summary>The codec of string record keys without requirements.</summary>
-    public static readonly JsonStringKey StringKey = new();
+    public static readonly JsonStringKeyCodec StringKey = new();
 
     public static IJsonCodec<T?> CreateNullableValue<T>(IJsonCodec<T> inner)
         where T : struct =>
@@ -30,7 +29,7 @@ public static partial class JsonValue
                     writer.WriteNull();
                 }
             },
-            reader => ReadNull(reader) ? null : inner.Read(reader)
+            reader => TryReadNull(reader) ? null : inner.Read(reader)
         );
 
     public static IJsonCodec<T?> CreateNullableReference<T>(IJsonCodec<T> inner)
@@ -47,7 +46,7 @@ public static partial class JsonValue
                     writer.WriteNull();
                 }
             },
-            reader => ReadNull(reader) ? null : inner.Read(reader)
+            reader => TryReadNull(reader) ? null : inner.Read(reader)
         );
 
     public static IJsonCodec<IReadOnlyList<T>> CreateList<T>(IJsonCodec<T> item) =>
@@ -77,7 +76,6 @@ public static partial class JsonValue
             }
         );
 
-    /// <summary>A record, written as an object with the text of each key.</summary>
     public static IJsonCodec<IReadOnlyDictionary<K, V>> CreateRecord<K, V>(
         IJsonKeyCodec<K> key,
         IJsonCodec<V> value
@@ -110,8 +108,7 @@ public static partial class JsonValue
             }
         );
 
-    /// <summary>Moves over a <c>null</c> at the reader and returns whether there was one.</summary>
-    private static bool ReadNull(JsonReader reader)
+    private static bool TryReadNull(JsonReader reader)
     {
         if (!reader.IsNull())
         {

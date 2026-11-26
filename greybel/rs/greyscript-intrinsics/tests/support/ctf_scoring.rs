@@ -5,8 +5,7 @@ use greyhack_world_player::CtfEvent;
 
 use crate::support::read_computer;
 
-/// A world whose player can score the CTF event "mission" of another computer, and that computer.
-pub fn scoring_world() -> (World, greyhack_world_core::ComputerId) {
+pub fn create_scoring_world() -> (World, greyhack_world_core::ComputerId) {
     let world = block_on(World::new(&PlayerOptions::default())).expect("a world");
     let router = read_computer(&world, world.handle.player()).router.unwrap();
     let owner = block_on(world.modules.creation.network_generation.add_computer_to(
@@ -55,7 +54,7 @@ pub fn scoring_world() -> (World, greyhack_world_core::ComputerId) {
         quality_rank: 3,
         difficulty_rank: 3,
         num_votes: 1,
-        is_rated: false,
+        rated_flag: false,
     }))
     .expect("the CTF event is created");
     assert!(

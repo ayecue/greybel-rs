@@ -8,17 +8,18 @@ import { stubReceiver, encode } from './support/stream-driver.js';
 
 describe('StreamDriver', () => {
   it('should write each batch after its length', () => {
-    const written = new PassThrough();
-    const driver = new StreamDriver(new PassThrough(), written);
+    const writtenStream = new PassThrough();
+    const driver = new StreamDriver(new PassThrough(), writtenStream);
 
     driver.send(new Uint8Array([7, 8]));
-    expect([...(written.read() as Uint8Array)]).toEqual([2, 7, 8]);
+    expect([...(writtenStream.read() as Uint8Array)]).toEqual([2, 7, 8]);
   });
 
   it('should name its transport by what it is over', () => {
-    const transports = [new StreamDriver(new PassThrough(), new PassThrough()), StreamDriver.fromTcp(new Socket())].map(
-      (driver) => driver.transport
-    );
+    const transports = [
+      new StreamDriver(new PassThrough(), new PassThrough()),
+      StreamDriver.createFromTcp(new Socket())
+    ].map((driver) => driver.transport);
 
     expect(transports).toEqual(['stream', 'tcp']);
   });

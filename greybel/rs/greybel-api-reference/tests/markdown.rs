@@ -1,5 +1,3 @@
-//! Tests direct reference generation and Markdown serialization.
-
 use greybel_api_reference::ApiReference;
 use greybel_api_reference::protocol::Search;
 
@@ -34,7 +32,7 @@ fn should_write_a_section_as_markdown() {
         .iter()
         .find(|section| section.name == "shell")
         .expect("a shell section");
-    let markdown = shell.markdown("greyscript");
+    let markdown = shell.to_markdown("greyscript");
 
     assert!(markdown.starts_with("# shell\n"));
     assert!(markdown.contains("## `shell.host_computer(): computer`"));
@@ -48,7 +46,7 @@ fn should_include_reverse_shell_removal_in_the_metaxploit_reference() {
         .iter()
         .find(|section| section.name == "metaxploit")
         .expect("a metaxploit section");
-    let markdown = metaxploit.markdown("greyscript");
+    let markdown = metaxploit.to_markdown("greyscript");
 
     assert!(
         markdown.contains(

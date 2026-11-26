@@ -1,29 +1,24 @@
 use typecast_binary_layout::{BinaryLayout, FieldsPlan};
-use typedef_schema::{Length, MinorVersionTable, TypeShape, Version};
+use typedef_schema::{Length, MinorVersionTable, TypeRef, TypeShape, Version};
 
 use crate::model::{
     Definition, Message, Peer, Protocol, Response, ResponseBody, Role, Status, Stream,
 };
 use crate::names::MessageSegment;
 
-/// Resolved protocol generation plan.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ProtocolPlan<'d> {
     pub protocol: &'d Protocol,
     pub channel_id: u32,
-    /// Latest minor in the major version.
     pub version: Version,
-    /// Required protocol core version.
     pub core: Version,
     pub versions: Vec<VersionPlan<'d>>,
-    /// Message plans grouped by sender role: client first, then provider.
     pub messages: Vec<MessagePlan<'d>>,
     pub open: Option<TypeShape<'d>>,
     pub ack: Option<TypeShape<'d>>,
     pub refusal: Option<TypeShape<'d>>,
 }
 
-/// Generation metadata for one protocol minor.
 #[derive(Debug, Clone, PartialEq)]
 pub struct VersionPlan<'d> {
     pub minor: u16,
@@ -31,61 +26,51 @@ pub struct VersionPlan<'d> {
     pub status: &'d Status,
 }
 
-/// Resolved protocol message generation plan.
 #[derive(Debug, Clone, PartialEq)]
 pub struct MessagePlan<'d> {
     pub message: &'d Message,
-    /// Message ID within its receiver.
     pub id: u32,
-    /// Introducing minor version.
-    pub since: u16,
+    pub added_minor: u16,
     pub sender: &'d Peer,
     pub receiver: &'d Peer,
     pub body: FieldsPlan<'d>,
-    /// Stream following the message body.
     pub stream: Option<StreamPlan<'d>>,
-    /// Response plan, or `None` for notifications.
     pub response: Option<ResponsePlan<'d>>,
-    /// Maximum encoded client message frame size.
     pub limit: u32,
 }
 
-/// Resolved message response generation plan.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ResponsePlan<'d> {
     pub body: ResponseBodyPlan<'d>,
     pub failure: Option<TypeShape<'d>>,
 }
 
-/// Resolved successful response body layout.
 #[derive(Debug, Clone, PartialEq)]
 pub enum ResponseBodyPlan<'d> {
     Value(TypeShape<'d>),
     Stream(StreamPlan<'d>),
 }
 
-/// Resolved stream layout.
 #[derive(Debug, Clone, PartialEq)]
 pub struct StreamPlan<'d> {
     pub start: Option<TypeShape<'d>>,
     pub end: Option<TypeShape<'d>>,
     pub item: TypeShape<'d>,
     pub items: Length,
-    /// Maximum encoded item size visible to the receiver. The frame limit caps client streams; provider streams use
-    /// the item type bound.
     pub item_size: Option<u32>,
 }
 
 impl<'d> StreamPlan<'d> {
-    fn of(definition: &'d Definition, stream: &'d Stream, sender: Role, limit: u32) -> Self {
-        let shape = |ty: &'d Option<_>| ty.as_ref().map(|ty| definition.schema.resolve_shape(ty));
+    fn new(definition: &'d Definition, stream: &'d Stream, sender: Role, limit: u32) -> Self {
+        let resolve_shape =
+            |ty: &'d Option<_>| ty.as_ref().map(|ty| definition.schema.resolve_shape(ty));
         let item_size = definition
             .compute_max_size(&stream.item)
             .map(|size| u32::try_from(size).unwrap_or(u32::MAX));
 
         Self {
-            start: shape(&stream.start),
-            end: shape(&stream.end),
+            start: resolve_shape(&stream.start),
+            end: resolve_shape(&stream.end),
             item: definition.schema.resolve_shape(&stream.item),
             items: stream.items,
             item_size: match sender {
@@ -97,14 +82,14 @@ impl<'d> StreamPlan<'d> {
 }
 
 impl<'d> ResponsePlan<'d> {
-    fn of(definition: &'d Definition, response: &'d Response, sender: Role, limit: u32) -> Self {
+    fn new(definition: &'d Definition, response: &'d Response, sender: Role, limit: u32) -> Self {
         Self {
             body: match &response.body {
                 ResponseBody::Value(ty) => {
                     ResponseBodyPlan::Value(definition.schema.resolve_shape(ty))
                 }
                 ResponseBody::Stream(stream) => {
-                    ResponseBodyPlan::Stream(StreamPlan::of(definition, stream, sender, limit))
+                    ResponseBodyPlan::Stream(StreamPlan::new(definition, stream, sender, limit))
                 }
             },
             failure: response
@@ -116,35 +101,34 @@ impl<'d> ResponsePlan<'d> {
 }
 
 impl<'d> ProtocolPlan<'d> {
-    pub(crate) fn of(
+    pub(crate) fn new(
         major: MinorVersionTable<'d, Definition>,
         layout: &BinaryLayout<'d>,
         protocol: &'d Protocol,
     ) -> Self {
-        let latest = major.latest();
-        let definition: &'d Definition = &latest.definition;
+        let latest_minor = major.latest();
+        let definition: &'d Definition = &latest_minor.definition;
         let messages = protocol
             .messages()
             .iter()
             .map(|message| {
                 let sender = protocol.find_peer(message.sender());
                 let receiver = protocol.find_peer(message.receiver);
-                let limit = protocol.limit_of(message);
+                let limit = protocol.limit_for(message);
 
                 MessagePlan {
                     message,
                     id: message.id,
-                    since: latest.additions.resolve_message_minor(message),
+                    added_minor: latest_minor.additions.resolve_message_minor(message),
                     sender,
                     receiver,
                     body: layout.plan_fields(&message.fields.iter().collect::<Vec<_>>()),
                     limit,
-                    stream: message
-                        .stream
-                        .as_ref()
-                        .map(|field| StreamPlan::of(definition, &field.stream, sender.role, limit)),
+                    stream: message.stream.as_ref().map(|field| {
+                        StreamPlan::new(definition, &field.stream, sender.role, limit)
+                    }),
                     response: message.response.as_ref().map(|response| {
-                        ResponsePlan::of(definition, response, receiver.role, limit)
+                        ResponsePlan::new(definition, response, receiver.role, limit)
                     }),
                 }
             })
@@ -152,7 +136,7 @@ impl<'d> ProtocolPlan<'d> {
         let Some(core) = definition.core() else {
             unreachable!("the constraints give every protocol a core");
         };
-        let shape = |payload: &'d Option<_>| {
+        let resolve_shape = |payload: &'d Option<_>| {
             payload
                 .as_ref()
                 .map(|payload| definition.schema.resolve_shape(payload))
@@ -161,10 +145,10 @@ impl<'d> ProtocolPlan<'d> {
         Self {
             protocol,
             channel_id: protocol.channel_id(),
-            version: latest.version,
+            version: latest_minor.version,
             core,
             versions: major
-                .all()
+                .versions()
                 .iter()
                 .map(|version| VersionPlan {
                     minor: version.version.minor,
@@ -173,9 +157,9 @@ impl<'d> ProtocolPlan<'d> {
                 })
                 .collect(),
             messages,
-            open: shape(&protocol.handshake.open),
-            ack: shape(&protocol.handshake.ack),
-            refusal: shape(&protocol.handshake.refusal),
+            open: resolve_shape(&protocol.handshake.open),
+            ack: resolve_shape(&protocol.handshake.ack),
+            refusal: resolve_shape(&protocol.handshake.refusal),
         }
     }
 
@@ -246,14 +230,36 @@ impl<'d> MessagePlan<'d> {
             MessageSegment::Failure => self.failure(),
         }
     }
+
+    #[must_use]
+    pub fn find_segment_type(&self, segment: MessageSegment) -> Option<&'d TypeRef> {
+        let message = self.message;
+        let response = message.response.as_ref();
+        let response_stream = response.and_then(|response| match &response.body {
+            ResponseBody::Value(_) => None,
+            ResponseBody::Stream(stream) => Some(stream),
+        });
+
+        match segment {
+            MessageSegment::Message => None,
+            MessageSegment::MessageItem => {
+                message.stream.as_ref().map(|stream| &stream.stream.item)
+            }
+            MessageSegment::MessageEnd => message.stream.as_ref()?.stream.end.as_ref(),
+            MessageSegment::ResponseEnd => match &response?.body {
+                ResponseBody::Value(value) => Some(value),
+                ResponseBody::Stream(stream) => stream.end.as_ref(),
+            },
+            MessageSegment::ResponseStart => response_stream?.start.as_ref(),
+            MessageSegment::ResponseItem => response_stream.map(|stream| &stream.item),
+            MessageSegment::Failure => response?.failure.as_ref(),
+        }
+    }
 }
 
-/// Protocol plan viewed for one role.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct RolePlan<'p, 'd> {
-    /// Complete protocol plan.
     pub plan: &'p ProtocolPlan<'d>,
-    /// Local role.
     pub role: Role,
 }
 
@@ -264,13 +270,13 @@ impl<'p, 'd> RolePlan<'p, 'd> {
     }
 
     #[must_use]
-    pub fn local(&self) -> &'d Peer {
+    pub fn local_peer(&self) -> &'d Peer {
         self.plan.protocol.find_peer(self.role)
     }
 
     #[must_use]
-    pub fn remote(&self) -> &'d Peer {
-        self.plan.protocol.find_peer(self.role.remote())
+    pub fn remote_peer(&self) -> &'d Peer {
+        self.plan.protocol.find_peer(self.role.remote_role())
     }
 
     pub fn collect_inbound_messages(

@@ -10,7 +10,7 @@ import type { WorldService } from './world.js';
 
 export type ProgramState = 'idle' | 'running' | 'stopped';
 
-export interface StopPlace {
+export interface SourcePosition {
   readonly path: string;
   readonly line: number;
 }
@@ -33,11 +33,10 @@ export class ProgramTerminal {
   profile: string | undefined;
 
   state: ProgramState = 'idle';
-  stopPlace: StopPlace | undefined;
+  stopPosition: SourcePosition | undefined;
   /** The caller frame selected in the debugger; undefined for the innermost frame. */
-  framePlace: StopPlace | undefined;
+  framePosition: SourcePosition | undefined;
   readonly debug = new DebugState();
-  /** Plain text for screen readers. */
   output = '';
 
   #session: RuntimeSession;
@@ -83,12 +82,11 @@ export class ProgramTerminal {
     this.setState('idle');
   }
 
-  /** Clears the stop location unless `state` is `stopped`. */
   setState(state: ProgramState, mode?: ProgramMode): void {
     this.state = state;
     if (state !== 'stopped') {
-      this.stopPlace = undefined;
-      this.framePlace = undefined;
+      this.stopPosition = undefined;
+      this.framePosition = undefined;
       this.debug.clearStop();
     }
 
@@ -97,11 +95,10 @@ export class ProgramTerminal {
     this.#listener.onChange(this);
   }
 
-  /** Marks the frame at `location` in the editor; undefined marks none. */
   selectFrame(location: SourceLocation | undefined): void {
-    const path = location === undefined ? undefined : this.#paths.toPath(location.uri);
+    const path = location === undefined ? undefined : this.#paths.resolvePath(location.uri);
 
-    this.framePlace = path === undefined || location === undefined ? undefined : { path, line: location.line };
+    this.framePosition = path === undefined || location === undefined ? undefined : { path, line: location.line };
     this.#listener.onChange(this);
   }
 
@@ -117,10 +114,10 @@ export class ProgramTerminal {
       {
         onStop: (notice) => this.#stop(notice),
         onLog: (message) => {
-          const at = message.location ? `${session.describeLocation(message.location)}: ` : '';
+          const locationPrefix = message.location ? `${session.describeLocation(message.location)}: ` : '';
 
-          this.terminal.printLine(`${at}${message.text}`);
-          this.debug.addEntry('log', `${at}${message.text}`);
+          this.terminal.printLine(`${locationPrefix}${message.text}`);
+          this.debug.addEntry('log', `${locationPrefix}${message.text}`);
         }
       },
       world,
@@ -132,11 +129,11 @@ export class ProgramTerminal {
   }
 
   #stop(notice: StopNotice): void {
-    const path = notice.location ? this.#paths.toPath(notice.location.uri) : undefined;
+    const path = notice.location ? this.#paths.resolvePath(notice.location.uri) : undefined;
 
     this.state = 'stopped';
-    this.stopPlace = path === undefined || !notice.location ? undefined : { path, line: notice.location.line };
-    this.framePlace = undefined;
+    this.stopPosition = path === undefined || !notice.location ? undefined : { path, line: notice.location.line };
+    this.framePosition = undefined;
     this.debug.recordStop(notice.reason, notice.location ?? undefined);
     this.#listener.onStop(this);
     this.#listener.onChange(this);

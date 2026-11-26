@@ -4,7 +4,6 @@ namespace Duplex.Tests.Support;
 
 internal static class PayloadCodecSetup
 {
-    /// <summary>A calculator channel with <paramref name="codec" /> and a client connection, recording each log.</summary>
     public static Transport ConnectCalculator(IPayloadCodec codec, List<string> logTexts)
     {
         var hub = new Hub(() => 0);
@@ -14,7 +13,7 @@ internal static class PayloadCodecSetup
             new FixtureSetup.Logger(logTexts),
             new ChannelOptions { WithoutHealthCheck = true, Codec = codec }
         );
-        hub.RunReady();
+        hub.RunReadyWork();
         transport.Receive(
             TestFrames.Encode(
                 Calculation.Definition.ChannelId,
@@ -36,7 +35,6 @@ internal static class PayloadCodecSetup
         return transport;
     }
 
-    /// <summary>A batch of the connected client with a log of <paramref name="text" /> that <paramref name="codec" /> wrote.</summary>
     public static byte[] EncodeLog(IPayloadCodec codec, string text) =>
         TestFrames.Encode(
             Calculation.Definition.ChannelId,

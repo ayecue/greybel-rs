@@ -59,10 +59,10 @@ impl Analyzer<'_> {
             return Some((format!("type {name} = {}", notation.display(ty)), None));
         }
 
-        let is_known = !matches!(analysis.api().lookup_type(name), TypeLookup::Unknown)
+        let is_known_type = !matches!(analysis.api().lookup_type(name), TypeLookup::Unknown)
             || [ANY, UNKNOWN, NEVER, BOOL, BOOLEAN].contains(&name);
 
-        is_known.then(|| (format!("type {name}"), None))
+        is_known_type.then(|| (format!("type {name}"), None))
     }
 
     fn type_name_at(ast: &Ast, offset: u32) -> Option<Span> {

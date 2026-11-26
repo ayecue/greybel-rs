@@ -3,11 +3,14 @@ use greybel_documents_memory_provider::MemoryProvider;
 use greybel_test_support::future::poll_ready_output;
 use greybel_transpiler::{BuildMode, UglifyOptions};
 
-use crate::support::{MAIN, auto_compiled, build, build_with, options, paths, project, uri};
+use crate::support::{
+    MAIN, build, build_with_provider, create_auto_compile_options, create_options, create_project,
+    create_uri, paths,
+};
 
 #[test]
 fn should_lay_out_files_relative_to_the_entry_folder() {
-    let options = options();
+    let options = create_options();
     let output = build(options);
 
     assert_eq!(paths(&output), ["main.src", "lib/tool.src"]);
@@ -15,7 +18,7 @@ fn should_lay_out_files_relative_to_the_entry_folder() {
 
 #[test]
 fn should_point_import_code_at_the_ingame_directory() {
-    let options = options();
+    let options = create_options();
     let output = build(options);
 
     assert!(
@@ -27,23 +30,23 @@ fn should_point_import_code_at_the_ingame_directory() {
 
 #[test]
 fn should_point_import_code_at_the_resources_with_auto_compile() {
-    let options = auto_compiled(false);
+    let options = create_auto_compile_options(false);
 
     let output = build(options);
 
-    let expected = format!(
+    let expected_import = format!(
         "import_code(\"{}/lib/tool.src\")",
         output.destination.resources
     );
 
-    assert!(output.files[0].code.contains(&expected));
+    assert!(output.files[0].code.contains(&expected_import));
 }
 
 #[test]
 fn should_rename_the_entry_output() {
     let options = BuildOptions {
         output_name: Some("app.src".to_owned()),
-        ..options()
+        ..create_options()
     };
     let output = build(options);
 
@@ -57,17 +60,21 @@ fn should_rename_the_entry_output() {
 fn should_refuse_an_output_name_with_several_entries() {
     let options = BuildOptions {
         output_name: Some("app.src".to_owned()),
-        ..options()
+        ..create_options()
     };
-    let result = build_with(options, &project(), &[MAIN, "/project/src/lib/tool.src"]);
+    let result = build_with_provider(
+        options,
+        &create_project(),
+        &[MAIN, "/project/src/lib/tool.src"],
+    );
 
     assert!(matches!(result, Err(BuildError::OutputNameWithEntries(2))));
 }
 
 #[test]
 fn should_refuse_to_build_nothing() {
-    let options = options();
-    let result = build_with(options, &project(), &[]);
+    let options = create_options();
+    let result = build_with_provider(options, &create_project(), &[]);
 
     assert!(matches!(result, Err(BuildError::NoEntries)));
 }
@@ -77,8 +84,12 @@ fn should_root_several_entries_at_their_common_folder() {
     let provider: MemoryProvider = [("/p/a/main.src", "print 1"), ("/p/b/main.src", "print 2")]
         .into_iter()
         .collect();
-    let output =
-        build_with(options(), &provider, &["/p/a/main.src", "/p/b/main.src"]).expect("builds");
+    let output = build_with_provider(
+        create_options(),
+        &provider,
+        &["/p/a/main.src", "/p/b/main.src"],
+    )
+    .expect("builds");
 
     assert_eq!(
         (paths(&output), output.root.path().to_owned()),
@@ -94,7 +105,8 @@ fn should_root_at_a_folder_that_contains_imported_code_outside_the_entry_folder(
     ]
     .into_iter()
     .collect();
-    let output = build_with(options(), &provider, &["/p/src/main.src"]).expect("builds");
+    let output =
+        build_with_provider(create_options(), &provider, &["/p/src/main.src"]).expect("builds");
 
     assert_eq!(paths(&output), ["src/main.src", "lib/tool.src"]);
 }
@@ -107,11 +119,11 @@ fn should_retain_api_names_and_params_when_uglifying() {
     let options = BuildOptions {
         transpile: greybel_transpiler::TranspileOptions {
             mode: BuildMode::Uglify(UglifyOptions::default()),
-            ..options().transpile
+            ..create_options().transpile
         },
-        ..options()
+        ..create_options()
     };
-    let output = build_with(options, &provider, &["/p/main.src"]).expect("builds");
+    let output = build_with_provider(options, &provider, &["/p/main.src"]).expect("builds");
     let code = &output.files[0].code;
 
     assert!(
@@ -122,11 +134,15 @@ fn should_retain_api_names_and_params_when_uglifying() {
 
 #[test]
 fn should_build_the_same_asynchronously() {
-    let build = Build::new(options(), &mut fastrand::Rng::with_seed(7));
-    let provider = project();
-    let output = poll_ready_output(build.run_async(&[uri(MAIN)], &provider)).expect("builds");
+    let build = Build::new(create_options(), &mut fastrand::Rng::with_seed(7));
+    let provider = create_project();
+    let output =
+        poll_ready_output(build.run_async(&[create_uri(MAIN)], &provider)).expect("builds");
 
-    assert_eq!(output, build.run(&[uri(MAIN)], &provider).expect("builds"));
+    assert_eq!(
+        output,
+        build.run(&[create_uri(MAIN)], &provider).expect("builds")
+    );
 }
 
 #[test]

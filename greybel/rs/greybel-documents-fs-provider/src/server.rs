@@ -1,5 +1,3 @@
-//! Handles a program's file reads on the documents protocol's editor side using an [`FsProvider`].
-
 use std::rc::Rc;
 
 use duplex_core::{Channel, Driver};
@@ -8,7 +6,6 @@ use greybel_documents_host_provider::protocol::{Editor, FindFiles, ReadFile};
 
 use crate::FsProvider;
 
-/// Reads the documents a program requests through `provider`: its files in memory, else on disk.
 pub struct DocumentServer;
 
 impl DocumentServer {

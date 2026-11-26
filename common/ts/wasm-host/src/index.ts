@@ -18,21 +18,21 @@ export interface WorkerOptions extends WasmOptions {
   readonly fileName?: string;
 }
 
-function crateModule({ script }: CrateBuild): string {
+function createCrateModuleSource({ script }: CrateBuild): string {
   const glue = JSON.stringify(script);
 
   return [
     `import * as glue from ${glue};`,
     'const eventQueue = [];',
-    'let instantiating = false;',
+    'let instantiationActive = false;',
     'function receive(event) {',
     `  const source = event.data?.[${JSON.stringify(WASM_KEY)}];`,
     '  if (source === undefined) {',
     '    eventQueue.push(event);',
     '    return;',
     '  }',
-    '  if (instantiating) return;',
-    '  instantiating = true;',
+    '  if (instantiationActive) return;',
+    '  instantiationActive = true;',
     '  glue.default({ module_or_path: source }).then(() => {',
     "    self.removeEventListener('message', receive);",
     '    for (const { data, ports } of eventQueue.splice(0)) {',
@@ -47,7 +47,7 @@ function crateModule({ script }: CrateBuild): string {
   ].join('\n');
 }
 
-export function wasmCrate(options: WasmOptions): Plugin {
+export function createWasmCratePlugin(options: WasmOptions): Plugin {
   const builder = new CrateBuilder(options);
 
   return {
@@ -68,14 +68,14 @@ export function wasmCrate(options: WasmOptions): Plugin {
 
       this.emitFile({ type: 'asset', fileName: `${crate}.wasm`, source: build.wasm });
 
-      return { code: crateModule(build), map: { mappings: '' } };
+      return { code: createCrateModuleSource(build), map: { mappings: '' } };
     }
   };
 }
 
-export function wasmWorker(options: WorkerOptions): UserConfig {
+export function createWasmWorkerConfig(options: WorkerOptions): UserConfig {
   return {
-    plugins: [wasmCrate(options)],
+    plugins: [createWasmCratePlugin(options)],
     build: {
       outDir: options.outDir,
       target: 'es2022',

@@ -11,7 +11,6 @@ pub trait Stdin {
 
     fn read_key(&self, prompt: &str) -> InputFuture<Key>;
 
-    /// Returns an available key immediately, or `None` without waiting.
     fn try_read_key(&self, prompt: &str) -> InputFuture<Option<Key>> {
         let _ = prompt;
 

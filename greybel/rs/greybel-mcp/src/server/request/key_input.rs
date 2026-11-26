@@ -24,28 +24,27 @@ pub struct KeyInput {
 }
 
 impl KeyInput {
-    /// The key presses of `inputs`, in the order they are pressed.
-    pub fn key_presses(inputs: &[Self]) -> Result<Vec<KeyPress>, RequestError> {
+    pub fn parse_key_presses(inputs: &[Self]) -> Result<Vec<KeyPress>, RequestError> {
         let mut presses = inputs
             .iter()
             .map(|input| {
-                let key = Self::key_of(&input.key)
+                let key = Self::parse_key(&input.key)
                     .ok_or_else(|| RequestError::UnknownKey(input.key.clone()))?;
 
                 Ok(KeyPress {
-                    at: Self::duration(input.at_seconds),
-                    duration: Self::duration(input.duration_seconds),
+                    time: Self::to_duration(input.at_seconds),
+                    duration: Self::to_duration(input.duration_seconds),
                     key,
                 })
             })
             .collect::<Result<Vec<_>, RequestError>>()?;
 
-        presses.sort_by_key(|press| press.at);
+        presses.sort_by_key(|press| press.time);
 
         Ok(presses)
     }
 
-    fn duration(seconds: f64) -> Duration {
+    fn to_duration(seconds: f64) -> Duration {
         Duration::from_secs_f64(if seconds.is_finite() {
             seconds.max(0.0)
         } else {
@@ -53,8 +52,7 @@ impl KeyInput {
         })
     }
 
-    /// Parses `name` as a character or a key name such as `UpArrow`, `Space` or `F1`.
-    pub fn key_of(name: &str) -> Option<Key> {
+    pub fn parse_key(name: &str) -> Option<Key> {
         let mut chars = name.chars();
 
         if let (Some(char), None) = (chars.next(), chars.next()) {

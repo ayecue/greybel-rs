@@ -1,5 +1,3 @@
-//! Shared helpers for `greybel-builder` integration tests.
-
 #![allow(dead_code)]
 
 pub mod editor;
@@ -26,22 +24,17 @@ use greybel_documents_host_provider::protocol::Editor as DocumentsEditor;
 use greybel_test_support::editor::files::FileEditor;
 use greybel_test_support::game::headless::RUN_TIME;
 
-/// Response future returned when the editor sends a message of type `M`.
-type Pending<M> = <<M as Message>::Exchange as Exchange>::Handle;
+type ResponseHandle<M> = <<M as Message>::Exchange as Exchange>::Handle;
 
-/// Output type of the builder's response future for a message of type `M`.
-type Response<M> = <Pending<M> as Future>::Output;
+type Response<M> = <ResponseHandle<M> as Future>::Output;
 
 pub const MAIN: &str = "file:///project/main.src";
 pub const LIBRARY: &str = "file:///project/lib.src";
 
-/// In-memory editor and builder pair with an editor-hosted document service.
 pub struct Harness {
     queue: MemoryQueue,
     pub editor: Channel<Editor, Memory>,
-    /// `(version, target_version)` of each message hook version the builder reported.
     pub hook_versions: Rc<RefCell<Vec<(String, String)>>>,
-    /// Each deployment progress report of the builder, in order.
     pub progress: Rc<RefCell<Vec<ProgressReport>>>,
     serve: Pin<Box<dyn Future<Output = ()>>>,
     _documents: Channel<DocumentsEditor, Memory>,
@@ -74,7 +67,6 @@ impl Harness {
         }
     }
 
-    /// Drives `future` while delivering memory batches and polling the builder until it is ready.
     pub fn wait<F: Future>(&mut self, future: F) -> F::Output {
         let serve = &mut self.serve;
 
@@ -83,30 +75,27 @@ impl Harness {
         })
     }
 
-    /// Sends `message` and waits for the builder's response.
     pub fn request<M>(&mut self, message: &M) -> Response<M>
     where
         M: Message<Sender = Editor> + duplex_core::OutboundMessage<typecast_binary::Binary>,
-        Pending<M>: Future,
+        ResponseHandle<M>: Future,
     {
-        let pending = self.editor.send(message).expect("sent");
+        let response_future = self.editor.send(message).expect("sent");
 
-        self.wait(pending)
+        self.wait(response_future)
     }
 
-    /// Sends a request and polls the builder with 5 ms sleeps in a Tokio runtime until it responds or [`RUN_TIME`]
-    /// elapses. Used for operations waiting on real I/O, such as Grey Hack.
     pub async fn request_on_io<M>(&mut self, message: &M) -> Response<M>
     where
         M: Message<Sender = Editor> + duplex_core::OutboundMessage<typecast_binary::Binary>,
-        Pending<M>: Future,
+        ResponseHandle<M>: Future,
     {
-        let pending = self.editor.send(message).expect("sent");
-        let mut pending = pin!(pending);
+        let response_future = self.editor.send(message).expect("sent");
+        let mut response_future = pin!(response_future);
         let deadline = std::time::Instant::now() + RUN_TIME;
 
         while std::time::Instant::now() < deadline {
-            if let Poll::Ready(output) = poll(&mut pending) {
+            if let Poll::Ready(output) = poll(&mut response_future) {
                 return output;
             }
 
@@ -120,7 +109,6 @@ impl Harness {
     }
 }
 
-/// A deployment progress report: stage, files done, files of the stage, and the path of the last file created.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProgressReport {
     pub stage: DeployStage,
@@ -135,7 +123,7 @@ struct EditorRecorder {
 }
 
 impl EditorRouter for EditorRecorder {
-    fn on_hook_version_notice(
+    fn handle_hook_version_notice(
         &self,
         message: HookVersionNoticeRef<'_>,
         _next: NextNotification<HookVersionNotice<'static>>,
@@ -146,7 +134,7 @@ impl EditorRouter for EditorRecorder {
         ));
     }
 
-    fn on_deploy_progress(
+    fn handle_deploy_progress(
         &self,
         message: DeployProgressRef<'_>,
         _next: NextNotification<DeployProgress<'static>>,

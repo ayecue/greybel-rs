@@ -2,7 +2,9 @@ mod fields;
 mod values;
 
 use typedef_cs::{CsCode, CsCodec, CsDeclarationBuilder, CsText, CsType};
-use typedef_schema::{AdditionTable, Member, Payload, Schema, TypeDeclaration, TypeKind, Variant};
+use typedef_schema::{
+    AdditionTable, ImportMinorTable, Member, Payload, Schema, TypeDeclaration, TypeKind, Variant,
+};
 
 use crate::requirements::CsRequirementBuilder;
 
@@ -12,13 +14,12 @@ const WRITER: &str = "writer";
 const READER: &str = "reader";
 const JSON_ENCODE_UNAVAILABLE: &str = "throw new global::Typecast.Json.Errors.JsonEncodeException(global::Typecast.Json.Errors.JsonEncodeFailure.Unavailable);";
 
-/// The JSON codec of declared types, for typecast-json: `WriteJson` and static `ReadJson` members of classes, and the
-/// `Json` codec of enumerations.
 pub struct JsonCodec<'s> {
     schema: &'s Schema,
     additions: &'s AdditionTable,
     requirements: &'s CsRequirementBuilder<'s>,
     declarations: CsDeclarationBuilder<'s, 's>,
+    import_minors: ImportMinorTable<'s>,
 }
 
 impl<'s> JsonCodec<'s> {
@@ -32,6 +33,7 @@ impl<'s> JsonCodec<'s> {
             additions,
             requirements,
             declarations: CsDeclarationBuilder::new(schema),
+            import_minors: ImportMinorTable::new(schema, additions),
         }
     }
 
@@ -68,7 +70,7 @@ impl CsCodec for JsonCodec<'_> {
         let properties = self.declarations.create_struct_properties(declaration);
         let (write, read) = if self.schema.find_parent(declaration).is_some() {
             ("public override void WriteJson", "public static new")
-        } else if self.schema.is_extended(declaration) {
+        } else if self.schema.has_extensions(declaration) {
             ("public virtual void WriteJson", "public static")
         } else {
             ("public void WriteJson", "public static")
@@ -84,7 +86,7 @@ impl CsCodec for JsonCodec<'_> {
         code.write_block(
             format!("{read} {name} ReadJson({JSON_READER_PARAMETER})"),
             |code| {
-                let arguments = Self::read_fields(code, &properties, declaration.message_name());
+                let arguments = self.read_fields(code, &properties, declaration.message_name());
 
                 code.write_line(format!("return new {name}({});", arguments.join(", ")));
             },
@@ -152,7 +154,7 @@ impl CsCodec for JsonCodec<'_> {
                 code.write_line(format!(
                     "private static readonly global::Typecast.Json.Values.IJsonCodec<{}> JsonValueCodec = {};",
                     shape.to_cs_type(),
-                    self.map_codec(&shape)
+                    self.map_field_codec(ty, &shape)
                 ));
                 code.write_line("");
             }
@@ -192,7 +194,7 @@ impl CsCodec for JsonCodec<'_> {
             format!("public static new {name} ReadJson({JSON_READER_PARAMETER})"),
             |code| match &variant.payload {
                 Payload::Unit => {
-                    Self::read_fields(code, &[], &format!("{}.{}", union.name, variant.name));
+                    self.read_fields(code, &[], &format!("{}.{}", union.name, variant.name));
                     code.write_line(format!("return new {name}();"));
                 }
                 Payload::Value(_) => {
@@ -200,7 +202,7 @@ impl CsCodec for JsonCodec<'_> {
                 }
                 Payload::Fields(fields) => {
                     let properties = self.declarations.create_properties(&name, fields);
-                    let arguments = Self::read_fields(
+                    let arguments = self.read_fields(
                         code,
                         &properties,
                         &format!("{}.{}", union.name, variant.name),
@@ -238,7 +240,7 @@ impl CsCodec for JsonCodec<'_> {
             ));
         }
 
-        if declaration.has_item_case() {
+        if declaration.has_custom_item_text() {
             let texts: Vec<String> = Member::resolve_values(members)
                 .map(|(value, member)| {
                     format!(
@@ -254,7 +256,7 @@ impl CsCodec for JsonCodec<'_> {
             ));
         }
 
-        let codec = format!("global::Typecast.Json.Values.JsonEnumeration<{name}>");
+        let codec = format!("global::Typecast.Json.Values.JsonEnumerationCodec<{name}>");
 
         code.write_line("");
         code.write_line(format!(

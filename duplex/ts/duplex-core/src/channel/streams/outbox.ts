@@ -22,8 +22,8 @@ export class Outbox {
   readonly #sink: ItemSink;
   readonly #segment: MessageSegment;
   #credit = 0;
-  #opened = false;
-  #closed = false;
+  #openState = false;
+  #closeState = false;
   #error: ChannelError | undefined;
   #pendingItems: Fifo<PendingItem> | undefined;
   #drainWaiters: Emitter<() => void> | undefined;
@@ -35,22 +35,23 @@ export class Outbox {
   }
 
   get error(): ChannelError | undefined {
-    if (this.#error === undefined && this.#closed) this.#error = ChannelError.createChannelEnd(ErrorCode.ClosedChannel);
+    if (this.#error === undefined && this.#closeState)
+      this.#error = ChannelError.createChannelEnd(ErrorCode.ClosedChannel);
 
     return this.#error;
   }
 
   get isWaitingForCredit(): boolean {
-    return this.#credit === 0 && !this.isDrained && this.#error === undefined;
+    return this.#credit === 0 && !this.isEmpty && this.#error === undefined;
   }
 
-  get isDrained(): boolean {
+  get isEmpty(): boolean {
     return this.#pendingItems === undefined || this.#pendingItems.size === 0;
   }
 
   send(item: unknown): Promise<void> {
-    if (this.#closed || this.#error !== undefined) return Promise.reject(this.error);
-    if (this.#credit === 0 || !this.isDrained) {
+    if (this.#closeState || this.#error !== undefined) return Promise.reject(this.error);
+    if (this.#credit === 0 || !this.isEmpty) {
       const pendingItems = (this.#pendingItems ??= new Fifo());
 
       if (pendingItems.size >= MAX_PENDING_ITEMS) return Promise.reject(ChannelError.reject(ErrorCode.Overload));
@@ -72,8 +73,8 @@ export class Outbox {
     const iterator = items[Symbol.iterator]();
 
     for (;;) {
-      if (this.#closed || this.#error !== undefined) throw this.error;
-      while (this.#credit > 0 && this.isDrained) {
+      if (this.#closeState || this.#error !== undefined) throw this.error;
+      while (this.#credit > 0 && this.isEmpty) {
         const next = iterator.next();
 
         if (next.done === true) return;
@@ -86,14 +87,14 @@ export class Outbox {
   }
 
   end(): Promise<void> {
-    if (this.#closed || this.#error !== undefined || (this.#opened && this.isDrained)) return RESOLVED_WRITE;
+    if (this.#closeState || this.#error !== undefined || (this.#openState && this.isEmpty)) return RESOLVED_WRITE;
 
     return new Promise((resolve) => (this.#drainWaiters ??= new Emitter()).emitter.add(resolve));
   }
 
   grant(count: number): void {
     this.#credit += count;
-    if (count > 0) this.#opened = true;
+    if (count > 0) this.#openState = true;
 
     const pendingItems = this.#pendingItems;
 
@@ -120,8 +121,8 @@ export class Outbox {
   }
 
   close(): void {
-    if (!this.isDrained) return this.fail(ChannelError.createChannelEnd(ErrorCode.ClosedChannel));
-    this.#closed = true;
+    if (!this.isEmpty) return this.fail(ChannelError.createChannelEnd(ErrorCode.ClosedChannel));
+    this.#closeState = true;
     this.#wakeDrainWaiters();
   }
 

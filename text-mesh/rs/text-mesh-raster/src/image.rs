@@ -1,4 +1,3 @@
-/// Image with four RGBA bytes per pixel, rows from top to bottom.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RgbaImage {
     pub width: u32,
@@ -7,9 +6,8 @@ pub struct RgbaImage {
 }
 
 impl RgbaImage {
-    /// The image as an 8-bit RGBA PNG file.
     #[must_use]
-    pub fn png(&self) -> Vec<u8> {
+    pub fn encode_png(&self) -> Vec<u8> {
         let mut file = Vec::new();
         let mut encoder = png::Encoder::new(&mut file, self.width, self.height);
 

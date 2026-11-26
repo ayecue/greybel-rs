@@ -1,6 +1,3 @@
-//! Lists, installs and removes the versions of the `greybel` program that the machine's daemon starts programs from;
-//! the daemon owns them, so it can refuse to remove a version a running task uses.
-
 use clap::{Args, Subcommand};
 use greybel_daemon_client::{DaemonClient, RequestFailure};
 use greybel_daemon_server::protocol::client::{
@@ -46,7 +43,7 @@ impl ToolchainCommand {
             let (access, command) = self.daemon.access()?;
             let client = DaemonClient::connect_or_start(&access, &command)
                 .await
-                .map_err(|failure| Self::failure(failure.to_string()))?;
+                .map_err(|failure| Self::create_failure(failure.to_string()))?;
 
             match self.action {
                 ToolchainAction::List => Self::list(&client).await,
@@ -64,7 +61,7 @@ impl ToolchainCommand {
         let toolchains = client
             .toolchains()
             .await
-            .map_err(|failure| Self::failure(failure.to_string()))?;
+            .map_err(|failure| Self::create_failure(failure.to_string()))?;
 
         if toolchains.is_empty() {
             println!(
@@ -86,7 +83,7 @@ impl ToolchainCommand {
 
     async fn install(client: &DaemonClient, version: String) -> Result<(), Failure> {
         let version = if version == "latest" {
-            UpdateCheck::latest()?.version
+            UpdateCheck::fetch_latest_release()?.version
         } else {
             version
         };
@@ -101,9 +98,9 @@ impl ToolchainCommand {
             .await
             .map_err(|failure| match failure {
                 RequestFailure::Refusal(ToolchainLookupFailure::Toolchain { message }) => {
-                    Self::failure(message)
+                    Self::create_failure(message)
                 }
-                failure => Self::failure(failure.to_string()),
+                failure => Self::create_failure(failure.to_string()),
             })?;
 
         println!(
@@ -120,22 +117,21 @@ impl ToolchainCommand {
             .await
             .map_err(|failure| match failure {
                 RequestFailure::Refusal(ToolchainFailure::Absent { version }) => {
-                    Self::failure(format!("greybel {version} is not installed"))
+                    Self::create_failure(format!("greybel {version} is not installed"))
                 }
-                RequestFailure::Refusal(ToolchainFailure::InUse { version }) => Self::failure(
+                RequestFailure::Refusal(ToolchainFailure::InUse { version }) => Self::create_failure(
                     format!("greybel {version} is in use: a running task's program is from it, or the daemon is"),
                 ),
                 RequestFailure::Refusal(ToolchainFailure::Unavailable { message }) => {
-                    Self::failure(message)
+                    Self::create_failure(message)
                 }
-                failure => Self::failure(failure.to_string()),
+                failure => Self::create_failure(failure.to_string()),
             })?;
         println!("greybel {version} is removed.");
 
         Ok(())
     }
 
-    /// Looks the version up without installing it.
     async fn print_path(
         client: &DaemonClient,
         version: &str,
@@ -152,9 +148,9 @@ impl ToolchainCommand {
             .await
             .map_err(|failure| match failure {
                 RequestFailure::Refusal(ToolchainLookupFailure::Toolchain { message }) => {
-                    Self::failure(message)
+                    Self::create_failure(message)
                 }
-                failure => Self::failure(failure.to_string()),
+                failure => Self::create_failure(failure.to_string()),
             })?;
 
         println!("{}", toolchain.program_path);
@@ -162,7 +158,7 @@ impl ToolchainCommand {
         Ok(())
     }
 
-    fn failure(message: String) -> Failure {
+    fn create_failure(message: String) -> Failure {
         Failure::new("Toolchain error", message)
     }
 }

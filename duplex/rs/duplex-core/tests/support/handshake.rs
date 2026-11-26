@@ -3,8 +3,7 @@ use duplex_test_support::conformance::create_credentials;
 use duplex_test_support::conformance::login::{Member, Service};
 use duplex_test_support::{Memory, MemoryQueue};
 
-/// Creates a member/login-service channel pair using `ada`'s credentials without delivering the handshake.
-pub fn signing_in() -> (
+pub fn create_signing_pair() -> (
     Channel<Member, Memory>,
     Channel<Service, Memory>,
     MemoryQueue,

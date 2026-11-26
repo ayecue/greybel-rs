@@ -2,7 +2,6 @@ import { useEffect, useReducer } from 'preact/hooks';
 
 import { useServices } from './services.js';
 
-/** Renders the component again when a WebAssembly part starts, finishes or fails loading. */
 export function usePartChanges(): void {
   const { wasm } = useServices();
   const [, refresh] = useReducer((count: number) => count + 1, 0);

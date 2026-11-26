@@ -9,7 +9,6 @@ use crate::protocol::host::{
     UpdateResult,
 };
 
-/// Handles the daemon-host messages of one connection.
 pub(super) struct HostHandler<P: Platform> {
     daemon: Weak<Daemon<P>>,
     connection: u64,
@@ -22,7 +21,7 @@ impl<P: Platform> HostHandler<P> {
 }
 
 impl<P: Platform> HostRouter for HostHandler<P> {
-    fn on_connect(
+    fn handle_connect(
         &self,
         credentials: HostCredentials,
         connection_request: PendingConnection<DaemonHost>,
@@ -34,15 +33,15 @@ impl<P: Platform> HostRouter for HostHandler<P> {
         if daemon
             .platform
             .connection_policy()
-            .admits(&credentials.token)
+            .authorizes(&credentials.token)
         {
-            connection_request.accept(daemon.updates().describe());
+            connection_request.accept(daemon.create_update_service().describe());
         } else {
             connection_request.deny(HostRefusal::InvalidToken);
         }
     }
 
-    fn on_update(
+    fn handle_update(
         &self,
         message: Update,
         responder: Responder<UpdateResult, UpdateFailure>,
@@ -58,7 +57,7 @@ impl<P: Platform> HostRouter for HostHandler<P> {
 
             daemon.platform.scheduler().spawn(Box::pin(async move {
                 match daemon
-                    .updates()
+                    .create_update_service()
                     .update(version.as_deref(), requirement.as_deref(), message.force)
                     .await
                 {
@@ -68,7 +67,10 @@ impl<P: Platform> HostRouter for HostHandler<P> {
                         responder.respond(result);
 
                         if is_replacement {
-                            daemon.updates().stop_after_response(connection).await;
+                            daemon
+                                .create_update_service()
+                                .stop_after_response(connection)
+                                .await;
                         }
                     }
                     Err(failure) => responder.fail(failure),
@@ -77,7 +79,7 @@ impl<P: Platform> HostRouter for HostHandler<P> {
         }
     }
 
-    fn on_shutdown(&self, _message: Shutdown, _next: NextNotification<Shutdown>) {
+    fn handle_shutdown(&self, _message: Shutdown, _next: NextNotification<Shutdown>) {
         if let Some(daemon) = self.daemon.upgrade() {
             daemon.request_shutdown();
         }

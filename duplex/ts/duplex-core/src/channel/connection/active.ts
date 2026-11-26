@@ -46,15 +46,15 @@ export class ConnectionActive implements ConnectionHandler {
     const active = context.enter(new ConnectionActive(id, openId, session, ack, deprecation));
 
     if (ackFrame !== undefined) context.post(ackFrame);
-    context.listener.onConnect(id, session, queuedItems);
-    context.listener.onEnter(active);
+    context.listener.handleConnect(id, session, queuedItems);
+    context.listener.handleEnter(active);
   }
 
   getActiveRoute(): Route {
     return this.#route;
   }
 
-  onControl(control: Control, connection: number | undefined, context: ConnectionContext): void {
+  handleControl(control: Control, connection: number | undefined, context: ConnectionContext): void {
     const isCurrent = connection === this.id;
 
     switch (control.kind) {
@@ -81,7 +81,7 @@ export class ConnectionActive implements ConnectionHandler {
     }
   }
 
-  onHealthCheck(context: ConnectionContext): void {
+  handleHealthCheck(context: ConnectionContext): void {
     const healthCheck = context.healthCheck;
 
     if (healthCheck === undefined) return;
@@ -98,7 +98,7 @@ export class ConnectionActive implements ConnectionHandler {
     else this.#endAndRelisten(ErrorCode.Timeout, true, context);
   }
 
-  onOpenResult(): void {}
+  handleOpenResult(): void {}
 
   close(reason: ErrorCode, notifyRemote: boolean, context: ConnectionContext): void {
     ConnectionEnd.enter(this.id, reason, context, notifyRemote);
@@ -110,9 +110,9 @@ export class ConnectionActive implements ConnectionHandler {
     const initState = context.enter(new ConnectionInit(0));
 
     if (notifyRemote) context.post({ kind: FrameKind.Close, reason }, this.id);
-    context.listener.onEnd(this.id, reason);
-    context.listener.onEnter(new ConnectionEnd(reason));
+    context.listener.handleEnd(this.id, reason);
+    context.listener.handleEnter(new ConnectionEnd(reason));
     initState.start(context);
-    context.listener.onEnter(initState);
+    context.listener.handleEnter(initState);
   }
 }

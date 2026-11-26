@@ -117,10 +117,6 @@ public sealed class MessageProxy : IDisposable
         log.LogInfo("Proxy - stopped");
     }
 
-    /// <summary>
-    /// Forwards a channel's messages to the game and records the builds it created and hasn't disposed, which
-    /// <see cref="DisposeBuilds"/> disposes once the channel closes.
-    /// </summary>
     private sealed class GameRouter : MessageHookRouter
     {
         private readonly MessageProxy proxy;

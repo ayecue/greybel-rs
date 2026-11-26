@@ -5,7 +5,6 @@ use typedef_core::RecordKey;
 
 use super::{DiagnosticCode, DiagnosticLevel};
 
-/// Diagnostic levels by diagnostic code, of `greybel.json`'s `diagnostics` or of editor settings.
 #[derive(Debug, Clone, Copy)]
 pub struct DiagnosticSettings<'l> {
     levels: &'l BTreeMap<DiagnosticCode, DiagnosticLevel>,

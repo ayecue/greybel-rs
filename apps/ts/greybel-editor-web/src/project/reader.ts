@@ -10,13 +10,12 @@ import { ManifestProblem } from './manifest-problem.js';
 const DELAY = 300;
 
 /**
- * Opens the editor's projects with greybel-project and passes the settings of the root `greybel.json` to the language
- * server. `current` retains the last valid project while `greybel.json` has an error. Projects are cached per folder
- * and profile until a `greybel.json` or a non-script file changes, since it may be an `#envar` file.
+ * `currentProject` is the last valid project while `greybel.json` has an error. A `greybel.json` or non-script file
+ * change, possibly of an `#envar` file, clears the cached projects.
  */
 export class ProjectReader {
   /** Resolves after the first read, valid or not. */
-  readonly ready: Promise<void>;
+  readonly firstRead: Promise<void>;
 
   readonly #client: LSPClient;
   readonly #files: ProjectFiles;
@@ -24,11 +23,10 @@ export class ProjectReader {
   readonly #unsubscribe: () => void;
   readonly #reads = new Map<string, Promise<Project>>();
 
-  #current: Project | undefined;
+  #currentProject: Project | undefined;
   #problem: ManifestProblem | undefined;
   #timer: ReturnType<typeof setTimeout> | undefined;
-  /** Discards the results of older refreshes. */
-  #refreshes = 0;
+  #refreshGeneration = 0;
 
   constructor(client: LSPClient, files: ProjectFiles) {
     this.#client = client;
@@ -42,11 +40,11 @@ export class ProjectReader {
       clearTimeout(this.#timer);
       this.#timer = setTimeout(() => void this.#refresh(), DELAY);
     });
-    this.ready = this.#refresh();
+    this.firstRead = this.#refresh();
   }
 
-  get current(): Project | undefined {
-    return this.#current;
+  get currentProject(): Project | undefined {
+    return this.#currentProject;
   }
 
   get problem(): ManifestProblem | undefined {
@@ -59,7 +57,6 @@ export class ProjectReader {
     return () => this.#listeners.delete(listener);
   }
 
-  /** The project of the file at `path`, with `profile`. Throws the `greybel.json` error as an `Error`. */
   async read(path: string, profile?: string): Promise<Project> {
     try {
       return await this.#request(path, profile);
@@ -80,7 +77,7 @@ export class ProjectReader {
   }
 
   #isScript(path: string): boolean {
-    const extensions = this.#current?.manifest.extensions ?? ['src', 'gs', 'ms'];
+    const extensions = this.#currentProject?.manifest.extensions ?? ['src', 'gs', 'ms'];
 
     return !this.#files.paths.isManifest(path) && extensions.some((extension) => path.endsWith(`.${extension}`));
   }
@@ -102,12 +99,12 @@ export class ProjectReader {
   #open(path: string, profile: string | undefined): Promise<Project> {
     const paths = this.#files.paths;
     const read = (uri: URI) => {
-      const file = paths.toPath(uri.toString());
+      const file = paths.resolvePath(uri.toString());
 
       return Promise.resolve(file === undefined ? undefined : this.#files.read(file));
     };
 
-    return Project.open(URI.parse(paths.toUri(path)), {
+    return Project.open(URI.parse(paths.resolveUri(path)), {
       folder: URI.parse(paths.rootUri),
       profile,
       fallback: new Manifest({}),
@@ -116,13 +113,13 @@ export class ProjectReader {
   }
 
   async #refresh(): Promise<void> {
-    const refresh = ++this.#refreshes;
+    const generation = ++this.#refreshGeneration;
 
     try {
       const project = await this.#request(MANIFEST_PATH, undefined);
 
-      if (refresh !== this.#refreshes) return;
-      this.#current = project;
+      if (generation !== this.#refreshGeneration) return;
+      this.#currentProject = project;
       this.#problem = undefined;
       this.#client.notification('workspace/didChangeConfiguration', {
         settings: {
@@ -132,7 +129,7 @@ export class ProjectReader {
         }
       });
     } catch (error) {
-      if (refresh !== this.#refreshes) return;
+      if (generation !== this.#refreshGeneration) return;
       this.#problem = ManifestProblem.create(error, this.#files.paths);
     }
 

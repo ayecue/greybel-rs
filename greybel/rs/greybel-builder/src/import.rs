@@ -1,5 +1,3 @@
-//! Imports editor files into the game unchanged.
-
 use greybel_bundler::{BuildOutput, Destination, OutputFile};
 use greybel_documents::{AsyncResourceProvider, PathResolution, Uri};
 use greybel_source_map::SourceMap;
@@ -8,8 +6,6 @@ use crate::deploy::GameDeployment;
 use crate::protocol::{BuildFailure, Import};
 use crate::{DeployObserver, SourceMapIndex};
 
-/// An import of `message`'s editor files into the game; the deployment reports its progress and a message hook of
-/// another version to `observer`.
 pub struct ImportRun<'a> {
     message: &'a Import<'a>,
     observer: &'a dyn DeployObserver,
@@ -20,7 +16,6 @@ impl<'a> ImportRun<'a> {
         Self { message, observer }
     }
 
-    /// Reads the files from the provider returned by `files`, deploys them unchanged, and returns their count.
     pub async fn run<P: AsyncResourceProvider>(
         &self,
         files: impl FnOnce(PathResolution) -> P,
@@ -32,12 +27,16 @@ impl<'a> ImportRun<'a> {
 
         for source in message.file_uris()? {
             let code = provider.read(&source).await.ok().flatten().ok_or_else(|| {
-                BuildFailure::invalid(format!("{} can't be read", source.label()))
+                BuildFailure::create_invalid(format!("{} can't be read", source.label()))
             })?;
-            let path = PathResolution::path_in(&root, &source)
+            let path = PathResolution::strip_folder(&root, &source)
                 .filter(|path| !path.is_empty())
                 .ok_or_else(|| {
-                    BuildFailure::invalid(format!("{} isn't in {}", source.label(), root.label()))
+                    BuildFailure::create_invalid(format!(
+                        "{} isn't in {}",
+                        source.label(),
+                        root.label()
+                    ))
                 })?
                 .to_owned();
 
@@ -70,17 +69,15 @@ impl<'a> ImportRun<'a> {
 }
 
 impl Import<'_> {
-    /// The document URI of the folder the files are imported from.
     pub(crate) fn root_uri(&self) -> Result<Uri, BuildFailure> {
-        Uri::parse(&self.root).map_err(BuildFailure::invalid_uri)
+        Uri::parse(&self.root).map_err(BuildFailure::from_uri_error)
     }
 
-    /// The files' document URIs, without the build's source map index.
     pub(crate) fn file_uris(&self) -> Result<Vec<Uri>, BuildFailure> {
         self.files
             .iter()
             .filter(|file| !SourceMapIndex::is_index_file(file))
-            .map(|file| Uri::parse(file).map_err(BuildFailure::invalid_uri))
+            .map(|file| Uri::parse(file).map_err(BuildFailure::from_uri_error))
             .collect()
     }
 }

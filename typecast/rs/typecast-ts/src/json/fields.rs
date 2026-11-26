@@ -1,20 +1,18 @@
 use oxc_ast::ast::{ClassElement, Expression};
 use oxc_span::SPAN;
-use typedef_schema::{Field, TypeKind, TypeRef};
-use typedef_ts::{ModifierContainer, TsName};
+use typedef_schema::{Field, FillSource, TypeKind, TypeRef};
+use typedef_ts::{ClassMemberModifiers, TsName, TsTypeMapper};
 
 use super::{JSON_FIELDS, JsonCodec};
 
 const JSON_FIELD_ENTRY: &str = "JsonFieldEntry";
 
 impl<'a> JsonCodec<'_, 'a> {
-    /// `static readonly jsonFields`: each field's property, codec, and whether it is required, or the struct of a
-    /// `flatten` field.
     pub(super) fn generate_json_fields(&self, fields: &[&Field]) -> ClassElement<'a> {
         let ts = self.ts;
         let entries = fields
             .iter()
-            .map(|field| self.generate_json_field(field))
+            .map(|field| self.generate_json_field(fields, field))
             .collect();
 
         ts.create_property(
@@ -25,11 +23,11 @@ impl<'a> JsonCodec<'_, 'a> {
                 vec![ts.create_type(JSON_FIELD_ENTRY, Vec::new())],
             )),
             Some(ts.create_array_literal(entries)),
-            ModifierContainer::STATIC_READONLY,
+            ClassMemberModifiers::STATIC_READONLY,
         )
     }
 
-    fn generate_json_field(&self, field: &Field) -> Expression<'a> {
+    fn generate_json_field(&self, fields: &[&Field], field: &Field) -> Expression<'a> {
         let ts = self.ts;
         let property = field.name.to_property_name();
         let key = field.to_json_key();
@@ -39,8 +37,12 @@ impl<'a> JsonCodec<'_, 'a> {
             entries.push(("key", ts.create_string_literal(&key)));
         }
 
+        if let Some(previous_key) = field.to_json_previous_key() {
+            entries.push(("previousKey", ts.create_string_literal(&previous_key)));
+        }
+
         match (&field.ty, field.flatten) {
-            (TypeRef::Declared(name), true)
+            (TypeRef::Declaration(name), true)
                 if matches!(
                     self.schema
                         .find_declaration(name)
@@ -51,21 +53,80 @@ impl<'a> JsonCodec<'_, 'a> {
                 entries.push(("flatten", ts.create_thunk(ts.create_path(name))));
             }
             _ => {
-                entries.push((
-                    "codec",
-                    self.map_codec(&self.schema.resolve_shape(&field.ty)),
-                ));
+                entries.push(("codec", self.map_field_codec(&field.ty)));
 
                 if !field.optional && self.schema.resolve_default(field).is_none() {
-                    entries.push(("required", ts.create_boolean_literal(true)));
+                    entries.push(("mandatory", ts.create_boolean_literal(true)));
                 }
             }
         }
 
-        if let since @ 1.. = self.additions.resolve_field_minor(field) {
-            entries.push(("since", ts.create_number_literal(since)));
+        if let Some(fill) = &field.fill {
+            entries.push(("fill", self.generate_json_fill(fields, field, fill)));
+        }
+
+        if let minor @ 1.. = self.additions.resolve_field_minor(field) {
+            entries.push(("addedMinor", ts.create_number_literal(minor)));
         }
 
         ts.create_object(entries)
+    }
+
+    fn generate_json_fill(
+        &self,
+        fields: &[&Field],
+        field: &Field,
+        fill: &FillSource,
+    ) -> Expression<'a> {
+        let ts = self.ts;
+        let shape = self.schema.resolve_shape(&field.ty);
+        let map_literal = |literal| {
+            let value = self
+                .schema
+                .resolve_value(literal, &field.ty)
+                .expect("a fill literal has the field's type");
+
+            TsTypeMapper::new(ts).map_value(&value, &shape)
+        };
+
+        match fill {
+            FillSource::Constant(literal) => {
+                ts.create_object(vec![("constant", map_literal(literal))])
+            }
+            FillSource::Copy(source) => ts.create_object(vec![(
+                "copy",
+                ts.create_string_literal(&source.to_property_name()),
+            )]),
+            FillSource::Map {
+                field: source,
+                values,
+            } => {
+                let source_field = fields
+                    .iter()
+                    .copied()
+                    .find(|candidate| candidate.name == *source)
+                    .expect("a fill source is a field of the same struct");
+                let source_shape = self.schema.resolve_shape(&source_field.ty);
+                let values = values
+                    .iter()
+                    .map(|(from, to)| {
+                        let from = self
+                            .schema
+                            .resolve_value(from, &source_field.ty)
+                            .expect("a map key has the source field's type");
+
+                        ts.create_array_literal(vec![
+                            TsTypeMapper::new(ts).map_value(&from, &source_shape),
+                            map_literal(to),
+                        ])
+                    })
+                    .collect();
+
+                ts.create_object(vec![
+                    ("map", ts.create_string_literal(&source.to_property_name())),
+                    ("values", ts.create_array_literal(values)),
+                ])
+            }
+        }
     }
 }

@@ -56,12 +56,14 @@ cargo clippy --workspace --all-targets
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
 ```
 
-The other Rust workspaces are `apps/rs`, `duplex/rs`, `text-mesh/rs`, `assets/rs`, `mono/rs`, and `common/rs`.
+The other Rust workspaces are `apps/rs`, `duplex/rs`, `typedef/rs`, `typecast/rs`, `text-mesh/rs`, `assets/rs`, `mono/rs`, and `common/rs`.
 
 TypeScript workspaces use pnpm. Install shared dependencies first and applications last:
 
 ```sh
 cd common/ts && pnpm install
+cd ../../typedef/ts && pnpm install && pnpm test
+cd ../../typecast/ts && pnpm install && pnpm test
 cd ../../duplex/ts && pnpm install && pnpm test
 cd ../../greybel/ts && pnpm install && pnpm test
 cd ../../apps/ts && pnpm install && pnpm test

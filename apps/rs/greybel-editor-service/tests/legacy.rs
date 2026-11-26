@@ -1,5 +1,3 @@
-//! Tests the legacy `/code` API and projects greybel-editor-be saved.
-
 use axum::http::StatusCode;
 use greybel_editor_service::store::MemoryStore;
 use serde_json::json;
@@ -52,7 +50,7 @@ fn should_save_legacy_content_as_a_workspace() {
         let code_workspace = service.get(&format!("/workspaces/{code_id}")).await;
         let project_workspace = service.get(&format!("/workspaces/{project_id}")).await;
         let project_content = service.get(&format!("/code/{project_id}")).await;
-        let missing = service.post("/code", &json!({})).await;
+        let missing_content = service.post("/code", &json!({})).await;
 
         assert_eq!(code.status, StatusCode::OK);
         assert_eq!(code.body["content"], "print 1");
@@ -68,6 +66,6 @@ fn should_save_legacy_content_as_a_workspace() {
             .expect("a project document"),
             serde_json::from_str::<serde_json::Value>(document).expect("JSON")
         );
-        assert_eq!(missing.status, StatusCode::BAD_REQUEST);
+        assert_eq!(missing_content.status, StatusCode::BAD_REQUEST);
     });
 }

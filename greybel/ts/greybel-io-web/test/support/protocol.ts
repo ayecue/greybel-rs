@@ -61,27 +61,30 @@ export function connect(...routers: PageRouter[]): programProtocol.ProgramChanne
   return new programProtocol.ProgramChannel(new MessageTargetDriver(port2), { healthCheck: false });
 }
 
-export function keydown(key: string, code = key): Event {
+export function createKeydownEvent(key: string, code = key): Event {
   return Object.assign(new Event('keydown', { cancelable: true }), { key, code });
 }
 
-export function renderObserver(lines: string[]): { render: (screen: TextScreen) => void; shown: Promise<void> } {
+export function createRenderObserver(lines: string[]): {
+  render: (screen: TextScreen) => void;
+  shownPromise: Promise<void>;
+} {
   let resolve!: () => void;
-  const shown = new Promise<void>((done) => (resolve = done));
+  const shownPromise = new Promise<void>((resolvePromise) => (resolve = resolvePromise));
   const render = (screen: TextScreen) => {
     if (JSON.stringify(screen.lines) !== JSON.stringify(lines)) return;
     resolve();
   };
 
-  return { render, shown };
+  return { render, shownPromise };
 }
 
 export class FixtureInputs extends PageRouter {
-  override onReadLine(request: ReadLine): string {
+  override handleReadLine(request: ReadLine): string {
     return request.prompt === 'password: ' && request.echo === Echo.Masked ? messages.line : '';
   }
 
-  override onReadKey(): Key {
+  override handleReadKey(): Key {
     return keys.up!;
   }
 }
@@ -90,14 +93,14 @@ export const PASSWORD_KEYS = ['h', 'x', 'Backspace', 'i', 'Shift', 'Enter'];
 
 export function typeKeys(keyboard: EventTarget, keys: string[]): void {
   for (const key of keys) {
-    keyboard.dispatchEvent(keydown(key, key === 'Shift' ? 'ShiftLeft' : key));
+    keyboard.dispatchEvent(createKeydownEvent(key, key === 'Shift' ? 'ShiftLeft' : key));
   }
 }
 
-export function passwordFixture() {
+export function createPasswordFixture() {
   const keyboard = new EventTarget();
-  const promptRender = renderObserver(['password: ']);
-  const maskedRender = renderObserver(['password: **', '']);
+  const promptRender = createRenderObserver(['password: ']);
+  const maskedRender = createRenderObserver(['password: **', '']);
   const program = connect(
     new ScreenOutput((screen) => {
       promptRender.render(screen);
@@ -109,11 +112,11 @@ export function passwordFixture() {
   return { keyboard, program, promptRender, maskedRender };
 }
 
-export async function requestedPassword() {
-  const { keyboard, program, promptRender, maskedRender } = passwordFixture();
+export async function requestPassword() {
+  const { keyboard, program, promptRender, maskedRender } = createPasswordFixture();
   const line = program.send(new programProtocol.ReadLine({ prompt: 'password: ', echo: Echo.Masked }));
 
-  await promptRender.shown;
+  await promptRender.shownPromise;
 
   return { keyboard, line, maskedRender };
 }

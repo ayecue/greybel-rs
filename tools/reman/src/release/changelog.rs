@@ -1,6 +1,3 @@
-//! Project's `CHANGELOG.md`: a section per release, newest first, its notes grouped by how far each moved the
-//! project; a change made in a dependency is prefixed with the project it was made in.
-
 use std::ops::Range;
 
 use jiff::civil::Date;
@@ -10,16 +7,12 @@ use crate::changes::Level;
 use crate::release::plan::Release;
 use crate::repository::Repository;
 
-/// Text of a changelog.
 pub struct Changelog<'a> {
     text: &'a str,
 }
 
-/// Release's heading in a changelog.
 struct Heading {
-    /// Heading's bytes.
     span: Range<usize>,
-    /// Version extracted from the first word (`1.2.0` in `1.2.0 · 2026-11-07`).
     version: String,
 }
 
@@ -28,13 +21,11 @@ impl<'a> Changelog<'a> {
         Changelog { text }
     }
 
-    /// New changelog titled `title`, without releases.
-    pub fn empty(title: &str) -> String {
+    pub fn create_empty(title: &str) -> String {
         format!("# {title}\n")
     }
 
-    /// Changelog with `section` above its newest release (at its end without one).
-    pub fn with_section(&self, section: &str) -> String {
+    pub fn insert_section(&self, section: &str) -> String {
         let text = self.text;
 
         if let Some(newest) = self.releases().first() {
@@ -54,7 +45,6 @@ impl<'a> Changelog<'a> {
         format!("{text}{separator}{section}")
     }
 
-    /// Section of `version`, without its heading.
     pub fn notes_of(&self, version: &str) -> Option<String> {
         let releases = self.releases();
         let index = releases
@@ -67,7 +57,6 @@ impl<'a> Changelog<'a> {
         Some(self.text[releases[index].span.end..end].trim().to_owned())
     }
 
-    /// Level-two headings starting with a version (a digit), in order: the releases.
     fn releases(&self) -> Vec<Heading> {
         let mut headings = Vec::new();
         let mut open: Option<(Range<usize>, String)> = None;
@@ -103,7 +92,6 @@ impl<'a> Changelog<'a> {
 }
 
 impl Release {
-    /// Changelog section: `## <version> · <date>` followed by notes grouped by level.
     pub fn section(&self, repository: &Repository, date: Date) -> String {
         let mut text = format!("## {} · {date}\n", self.version);
 

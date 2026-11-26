@@ -13,10 +13,10 @@ export class WorkerHost<C extends Record<string, AnyChannel>> {
   readonly #worker: WorkerLike;
   readonly #relays: readonly Relay[];
 
-  #isClosed = false;
+  #closeState = false;
   #resolveCloseEvent!: (reason: ErrorCode) => void;
 
-  readonly #onError = () => {
+  readonly #handleError = () => {
     this.#end(ErrorCode.Panic);
   };
 
@@ -29,7 +29,7 @@ export class WorkerHost<C extends Record<string, AnyChannel>> {
     this.closeEvent = new Promise((resolve) => {
       this.#resolveCloseEvent = resolve;
     });
-    worker.addEventListener('error', this.#onError);
+    worker.addEventListener('error', this.#handleError);
 
     const { port1, port2 } = new MessageChannel();
 
@@ -65,9 +65,9 @@ export class WorkerHost<C extends Record<string, AnyChannel>> {
   }
 
   #end(reason: ErrorCode): boolean {
-    if (this.#isClosed) return false;
-    this.#isClosed = true;
-    this.#worker.removeEventListener('error', this.#onError);
+    if (this.#closeState) return false;
+    this.#closeState = true;
+    this.#worker.removeEventListener('error', this.#handleError);
     for (const channel of Object.values<AnyChannel>(this.channels)) {
       channel.close(reason);
     }

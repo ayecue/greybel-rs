@@ -7,7 +7,6 @@ use tokio::time::Instant;
 use crate::server::program::{Outcome, Program, RuntimeEnvironment};
 use crate::server::request::LaunchFailureText;
 
-/// Programs that start together in one world.
 #[derive(Default)]
 pub struct ProgramGroup {
     members: Vec<GroupMember>,
@@ -20,7 +19,6 @@ struct GroupMember {
 }
 
 impl ProgramGroup {
-    /// Adds `program` named `name` (its number otherwise), starting `start_delay_seconds` after the first.
     pub fn add(
         &mut self,
         name: Option<String>,
@@ -39,8 +37,6 @@ impl ProgramGroup {
         });
     }
 
-    /// Runs the programs in the world of their seed until each exits or `timeout` after the start passes; returns
-    /// each program's exit status and terminal text. Their runtimes and worlds start first.
     pub async fn run(
         self,
         source: &RuntimeEnvironment,
@@ -77,9 +73,9 @@ impl ProgramGroup {
         for (label, task) in tasks {
             let outcome = task
                 .await
-                .unwrap_or_else(|_| Outcome::of_launch_failure(LaunchFailure::Unavailable));
+                .unwrap_or_else(|_| Outcome::from_launch_failure(LaunchFailure::Unavailable));
             let summary = outcome
-                .summary(timeout)
+                .format_summary(timeout)
                 .unwrap_or_else(|failure| LaunchFailureText(failure).to_string());
 
             let _ = write!(

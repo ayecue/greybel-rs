@@ -5,7 +5,6 @@ use crate::names::Symbol;
 use crate::syntax::{RESULT, STREAM};
 
 impl ConstraintTable<'_> {
-    /// Names of the types' namespace that duplex reserves for responses.
     pub(super) const RESERVED_NAMES: &'static [ReservedName] = &[
         ReservedName {
             name: RESULT,
@@ -17,7 +16,6 @@ impl ConstraintTable<'_> {
         },
     ];
 
-    /// Declares the protocol's names and the names generated from them in the namespace of the types.
     pub(super) fn verify_protocol_names(
         &self,
         names: &mut NameTable,

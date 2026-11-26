@@ -1,5 +1,3 @@
-//! Manual scheduler with on-demand deferred tasks and clock-driven timers.
-
 use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::rc::Rc;
@@ -9,8 +7,6 @@ use scheduler::{Clock, LocalTask, ManualClock, ManualTimer, Scheduler, Sleep};
 
 type Task = Box<dyn FnOnce()>;
 
-/// Shared manual scheduler state: deferred task queue, recorded but unexecuted interval requests, and a manually
-/// advanced clock. Clock advancement runs one-shot timers.
 #[derive(Clone, Default)]
 pub struct ManualScheduler(Rc<State>);
 
@@ -22,7 +18,6 @@ struct State {
 }
 
 impl ManualScheduler {
-    /// Runs the oldest deferred task and returns `true`, or `false` if the queue is empty.
     pub fn run_task(&self) -> bool {
         let task = self.0.tasks.borrow_mut().pop_front();
         let Some(task) = task else {
@@ -34,7 +29,6 @@ impl ManualScheduler {
         true
     }
 
-    /// Runs a FIFO snapshot of queued tasks; tasks deferred during execution stay queued.
     pub fn run_tasks_once(&self) {
         let tasks = std::mem::take(&mut *self.0.tasks.borrow_mut());
 
@@ -43,12 +37,10 @@ impl ManualScheduler {
         }
     }
 
-    /// Advances the clock by `by` and runs newly due one-shot timers.
-    pub fn advance(&self, by: Duration) {
-        self.0.clock.advance(by);
+    pub fn advance(&self, duration: Duration) {
+        self.0.clock.advance(duration);
     }
 
-    /// Returns timer intervals in request registration order.
     #[must_use]
     pub fn intervals(&self) -> Vec<Duration> {
         self.0.intervals.borrow().clone()
@@ -61,7 +53,7 @@ impl Clock for ManualScheduler {
     }
 
     fn sleep(&self, delay: Duration) -> Sleep {
-        Sleep::after(self, delay)
+        Sleep::from_scheduler(self, delay)
     }
 }
 
@@ -72,17 +64,16 @@ impl Scheduler for ManualScheduler {
         self.0.tasks.borrow_mut().push_back(task);
     }
 
-    fn after(&self, delay: Duration, task: Task) -> ManualTimer {
-        self.0.clock.after(delay, task)
+    fn schedule_timeout(&self, delay: Duration, task: Task) -> ManualTimer {
+        self.0.clock.schedule_timeout(delay, task)
     }
 
-    fn interval(&self, interval: Duration, _task: Box<dyn Fn()>) -> ManualTimer {
+    fn schedule_interval(&self, interval: Duration, _task: Box<dyn Fn()>) -> ManualTimer {
         self.0.intervals.borrow_mut().push(interval);
 
-        ManualClock::idle()
+        ManualClock::create_idle_timer()
     }
 
-    /// Queues `task` for polling through deferred-task runs after each wake.
     fn spawn(&self, task: LocalTask) {
         scheduler::spawn_through_defer(self, task);
     }

@@ -1,6 +1,5 @@
 const INDENT: &str = "    ";
 
-/// C# source text and its current indentation depth.
 #[derive(Debug, Default)]
 pub struct CsCode {
     text: String,
@@ -22,7 +21,6 @@ impl CsCode {
         self.text.push('\n');
     }
 
-    /// Writes `head` and a braced block whose lines are emitted by `body`.
     pub fn write_block(&mut self, head: impl AsRef<str>, body: impl FnOnce(&mut Self)) {
         self.write_line(head);
         self.write_line("{");
@@ -32,7 +30,6 @@ impl CsCode {
         self.write_line("}");
     }
 
-    /// Writes nonempty `lines` as an XML-escaped `<summary>` block.
     pub fn write_docs(&mut self, lines: &[String]) {
         if lines.is_empty() {
             return;

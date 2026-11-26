@@ -38,7 +38,7 @@ fn parse_inject(parser: &mut Parser<'_>) -> ParseResult<NodeId> {
         .stream
         .chunk_data_mut()
         .current_mut()
-        .injects
+        .inject_directives
         .push(item);
 
     Ok(item)

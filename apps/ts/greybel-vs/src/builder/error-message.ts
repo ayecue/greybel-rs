@@ -7,18 +7,16 @@ import { ErrorReporter } from '../runtime/error-message';
 import { GameSetupOffer } from '../setup/offer';
 
 export class BuildFailureReporter {
-  /** Job group of builds and imports: a new one replaces the running one. */
   static readonly JOB_GROUP = 'build';
 
-  readonly #errors = new ErrorReporter();
+  readonly #errorReporter = new ErrorReporter();
 
-  /** Text of a build or import failure for the job list. */
   describe(error: unknown): string {
     const failure = error instanceof ChannelError ? error.failure : undefined;
 
     if (failure instanceof BuildFailure.Invalid) {
       return failure.location
-        ? `${failure.message} at ${this.#errors.describeLocation(failure.location)}`
+        ? `${failure.message} at ${this.#errorReporter.describeLocation(failure.location)}`
         : failure.message;
     }
 
@@ -42,7 +40,7 @@ export class BuildFailureReporter {
     const failure = error instanceof ChannelError ? error.failure : undefined;
 
     if (failure instanceof BuildFailure.Invalid) {
-      this.#errors.show(failure.message, failure.location ?? undefined);
+      this.#errorReporter.show(failure.message, failure.location ?? undefined);
     } else if (failure instanceof BuildFailure.Unreachable) {
       void GameSetupOffer.show(failure.message);
     } else if (failure instanceof BuildFailure.Unavailable) {

@@ -1,6 +1,6 @@
 export interface BenchCase {
   readonly name: string;
-  readonly setup: () => (() => unknown) | Promise<() => unknown>;
+  readonly createIteration: () => (() => unknown) | Promise<() => unknown>;
 }
 
 export interface BenchGroup {

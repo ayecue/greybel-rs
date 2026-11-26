@@ -12,8 +12,7 @@ const INTERRUPT_EXIT_CODE: i32 = 130;
 const MASK: &str = "*";
 const UNMASK: &str = "\x08 \x08";
 
-/// Reads program input from the terminal. Each read runs on a dedicated thread so the program's event loop and
-/// protocol connections continue while the user types.
+/// Each read runs on a dedicated thread so the event loop and protocol connections continue while the user types.
 pub struct TerminalStdin {
     stdout: Rc<dyn Stdout>,
     reader: TerminalReader,
@@ -35,7 +34,7 @@ impl TerminalStdin {
         self.stdout.flush();
     }
 
-    fn in_thread<T: Send + 'static>(
+    fn spawn_read<T: Send + 'static>(
         read: impl FnOnce() -> io::Result<T> + Send + 'static,
     ) -> impl Future<Output = io::Result<T>> {
         let (sender, receiver) = oneshot::channel();
@@ -56,7 +55,7 @@ impl TerminalStdin {
             return Ok(None);
         }
 
-        let raw = self.reader.keyboard.raw()?;
+        let raw = self.reader.keyboard.enter_raw_mode()?;
         let press = RawMode::poll()?;
 
         drop(raw);
@@ -69,22 +68,19 @@ impl TerminalStdin {
     }
 }
 
-/// The blocking terminal reads of [`TerminalStdin`] with its keyboard, which run on a thread of their own.
 #[derive(Clone, Default)]
 struct TerminalReader {
     keyboard: Arc<Keyboard>,
 }
 
 impl TerminalReader {
-    /// Ends the process as Ctrl+C does.
     fn interrupt() -> ! {
         let _ = io::stdout().flush();
 
         std::process::exit(INTERRUPT_EXIT_CODE)
     }
 
-    /// Reads a line in cooked mode, without its line break.
-    fn read_cooked_line() -> io::Result<String> {
+    fn read_canonical_line() -> io::Result<String> {
         let mut line = String::new();
 
         io::stdin().lock().read_line(&mut line)?;
@@ -96,26 +92,25 @@ impl TerminalReader {
         Ok(line)
     }
 
-    /// Reads a line; returns whether it was read unechoed in raw mode, which ends without a line break.
-    fn line(&self, echo: Echo) -> io::Result<(String, bool)> {
+    fn read_line(&self, echo: Echo) -> io::Result<(String, bool)> {
         match echo {
             Echo::Masked | Echo::Hidden if io::stdin().is_terminal() => {
-                self.unechoed_line(echo).map(|line| (line, true))
+                self.read_raw_line(echo).map(|line| (line, true))
             }
-            _ => Self::read_cooked_line().map(|line| (line, false)),
+            _ => Self::read_canonical_line().map(|line| (line, false)),
         }
     }
 
-    fn key(&self) -> io::Result<Key> {
+    fn read_key(&self) -> io::Result<Key> {
         if !io::stdin().is_terminal() {
-            return Ok(Self::read_cooked_line()?
+            return Ok(Self::read_canonical_line()?
                 .chars()
                 .next()
                 .map_or(Key::Enter, Key::Char));
         }
 
-        let raw = self.keyboard.raw()?;
-        let press = RawMode::next()?;
+        let raw = self.keyboard.enter_raw_mode()?;
+        let press = RawMode::read_press()?;
 
         drop(raw);
 
@@ -125,23 +120,22 @@ impl TerminalReader {
         }
     }
 
-    /// Reads a raw-mode line. Masked `echo` displays `*` per typed character; hidden input displays nothing.
-    fn unechoed_line(&self, echo: Echo) -> io::Result<String> {
-        let masked = echo == Echo::Masked;
+    fn read_raw_line(&self, echo: Echo) -> io::Result<String> {
+        let masks_input = echo == Echo::Masked;
         let mut line = String::new();
-        let raw = self.keyboard.raw()?;
+        let raw = self.keyboard.enter_raw_mode()?;
 
         loop {
-            match RawMode::next()? {
+            match RawMode::read_press()? {
                 Press::Key(Key::Enter) => break,
                 Press::Key(Key::Char(char)) => {
                     line.push(char);
-                    if masked {
+                    if masks_input {
                         Self::echo(MASK);
                     }
                 }
                 Press::Key(Key::Backspace) => {
-                    if line.pop().is_some() && masked {
+                    if line.pop().is_some() && masks_input {
                         Self::echo(UNMASK);
                     }
                 }
@@ -172,7 +166,7 @@ impl Stdin for TerminalStdin {
 
         let reader = self.reader.clone();
         let stdout = Rc::clone(&self.stdout);
-        let read = Self::in_thread(move || reader.line(echo));
+        let read = Self::spawn_read(move || reader.read_line(echo));
 
         Box::pin(async move {
             let (line, is_raw_line) = read.await?;
@@ -190,7 +184,7 @@ impl Stdin for TerminalStdin {
 
         let reader = self.reader.clone();
 
-        Box::pin(Self::in_thread(move || reader.key()))
+        Box::pin(Self::spawn_read(move || reader.read_key()))
     }
 
     fn try_read_key(&self, _prompt: &str) -> InputFuture<Option<Key>> {

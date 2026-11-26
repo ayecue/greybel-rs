@@ -14,7 +14,6 @@ interface PortUsage {
   readonly isInUse: boolean;
 }
 
-/** Mirrors the greyhack-setup window; the extension executes setup actions. `onClose` returns to the control center. */
 export function SetupPage({ channel, onClose }: { channel: SetupChannel; onClose: () => void }) {
   const [state, setState] = useState<SetupState | null>(null);
   const [form, setForm] = useState<SetupForm | null>(null);
@@ -36,21 +35,22 @@ export function SetupPage({ channel, onClose }: { channel: SetupChannel; onClose
       channel.listen((event: PanelEvent) => {
         switch (event.type) {
           case 'state': {
-            const { reportText: next, settingPort, resetsForm } = event.state;
+            const { reportText: nextReportText, settingPort, hasFormReset } = event.state;
 
             setState(event.state);
-            if (next === null) setForm(null);
-            else if (resetsForm) setForm(new SetupPlan(StatusReportText.read(next), settingPort).createForm());
+            if (nextReportText === null) setForm(null);
+            else if (hasFormReset)
+              setForm(new SetupPlan(StatusReportText.read(nextReportText), settingPort).createForm());
             break;
           }
 
           case 'file':
-            setForm((current) => {
-              if (current === null) return current;
+            setForm((currentForm) => {
+              if (currentForm === null) return currentForm;
 
               return event.target === 'bepinexZip'
-                ? { ...current, bepinex: { kind: 'zip', file: event.path } }
-                : { ...current, hook: { kind: 'file', file: event.path } };
+                ? { ...currentForm, bepinex: { kind: 'zip', file: event.path } }
+                : { ...currentForm, hook: { kind: 'file', file: event.path } };
             });
             break;
           case 'portUsage':
@@ -106,7 +106,7 @@ export function SetupPage({ channel, onClose }: { channel: SetupChannel; onClose
             <BepInExCard
               report={report}
               form={form}
-              isDisabled={isInProgress}
+              isInactive={isInProgress}
               onChange={setForm}
               platform={state.platform}
               channel={channel}
@@ -114,12 +114,12 @@ export function SetupPage({ channel, onClose }: { channel: SetupChannel; onClose
             <HookCard
               report={report}
               form={form}
-              isDisabled={isInProgress}
+              isInactive={isInProgress}
               onChange={setForm}
               isPortInUse={portToCheck !== null && portUsage?.port === portToCheck && portUsage.isInUse}
               channel={channel}
             />
-            <SteamLibraryCard report={report} form={form} isDisabled={isInProgress} onChange={setForm} />
+            <SteamLibraryCard report={report} form={form} isInactive={isInProgress} onChange={setForm} />
           </>
         )}
       </main>

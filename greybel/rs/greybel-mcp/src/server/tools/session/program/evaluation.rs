@@ -9,9 +9,7 @@ use super::super::final_expression::FinalExpression;
 use super::{ProgramSession, ProgramState};
 use crate::server::program::ProgramEvent;
 
-/// Code evaluated where the program is stopped, as in a `repl` session or at a breakpoint.
 impl ProgramSession {
-    /// The value of `code` evaluated where the program is stopped, and what it printed.
     pub(super) async fn evaluate(
         &mut self,
         code: String,
@@ -38,7 +36,7 @@ impl ProgramSession {
                         Ok(Some(value)) if !(has_final_expression && value.type_name == "null") => {
                             let _ = write!(text, "Value: {} ({})", value.value, value.type_name);
                         }
-                        Ok(Some(_) | None) => text.push_str("Done."),
+                        Ok(Some(_) | None) => text.push_str("Evaluated."),
                         Err(failure) => {
                             let _ = write!(text, "Error: {failure}");
 
@@ -46,17 +44,15 @@ impl ProgramSession {
                         }
                     }
                 }
-                None => return self.reply().await,
+                None => return self.report().await,
             }
         }
 
-        let output = self.output.take_new(&self.program_run.screen());
+        let output = self.output.take_new_output(&self.program_run.screen());
 
-        self.text_reply(format!("{text}{output}"), false)
+        self.compose_reply(format!("{text}{output}"), false)
     }
 
-    /// Evaluates `code`, resuming at stops on the way, until it returns; `None` when the program ended or `deadline`
-    /// passed, which ends it.
     async fn run_code(
         &mut self,
         code: String,
@@ -74,14 +70,14 @@ impl ProgramSession {
                         None => request.cancel(),
                     },
                     ProgramEvent::Exit(exit) => {
-                        self.state = ProgramState::Exit(self.program_run.outcome(exit, false));
+                        self.state = ProgramState::Exit(self.program_run.create_outcome(exit, false));
 
                         return None;
                     }
                     ProgramEvent::Deadline => {
                         let exit = self.program_run.terminate().await;
 
-                        self.state = ProgramState::Exit(self.program_run.outcome(exit, true));
+                        self.state = ProgramState::Exit(self.program_run.create_outcome(exit, true));
 
                         return None;
                     }

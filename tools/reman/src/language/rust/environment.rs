@@ -1,6 +1,3 @@
-//! Folder table of the root `.cargo/config.toml` (its `[env]` entries with `relative = true`), through which
-//! crates name files outside them: `"$PROTOCOLS/io"` in definition macros, `env!("TEXT_MESH_SHADERS")`.
-
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
@@ -13,7 +10,6 @@ use crate::paths::PathExt;
 
 #[derive(Debug, Default)]
 pub struct Environment {
-    /// Maps names to root-relative folders.
     pub folders: IndexMap<String, PathBuf>,
 }
 
@@ -51,8 +47,6 @@ impl Environment {
         Ok(Environment { folders })
     }
 
-    /// Folder-table references in crate `member` (relative to `root`): production references from `src/` and
-    /// `build.rs` what it ships, from everything else (tests, benches, examples) its tests.
     pub fn sources_of(&self, root: &Path, member: &Path) -> Result<Vec<Reference>> {
         if self.folders.is_empty() {
             return Ok(Vec::new());
@@ -78,7 +72,6 @@ impl Environment {
         Ok(references)
     }
 
-    /// Folders a Rust source names through the table.
     fn references(&self, text: &str, scope: Scope, source: &Path) -> Vec<Reference> {
         static MACRO_PATH: LazyLock<Regex> =
             LazyLock::new(|| Regex::new(r#""\$([A-Z][A-Z0-9_]*)/([^"]*)""#).unwrap());

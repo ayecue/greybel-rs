@@ -7,9 +7,7 @@ use typecast_core::{Codec, Decode, Encode};
 use typecast_json::{Json, JsonReader};
 use typedef_core::Bytes;
 
-/// Encodes and decodes game fields named `zip*` that carry text or JSON in protocol `bytes`.
 pub trait Payload: Sized {
-    /// Compresses `data` and prefixes the game's raw/gzip mode byte.
     fn compress(data: &[u8]) -> Self;
 
     #[must_use]
@@ -22,24 +20,17 @@ pub trait Payload: Sized {
         Self::compress(&Json::to_bytes(value).unwrap_or_default())
     }
 
-    /// Decompresses the raw or gzip data following a mode byte.
-    ///
-    /// # Errors
-    ///
-    /// Fails for malformed gzip data or decompression errors.
     fn decompress(&self) -> std::io::Result<Vec<u8>>;
 
-    /// Decodes dearchive text as lossy UTF-8; empty and invalid payloads return an empty string.
     #[must_use]
-    fn text(&self) -> String {
+    fn decode_text(&self) -> String {
         self.decompress()
             .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
             .unwrap_or_default()
     }
 
-    /// Decodes dearchive JSON into `T`; invalid payloads and JSON return `None`.
     #[must_use]
-    fn json<T: Decode<Json>>(&self) -> Option<T> {
+    fn decode_json<T: Decode<Json>>(&self) -> Option<T> {
         let data = self.decompress().ok()?;
         let mut reader = JsonReader::new(&data);
         let value = T::decode(&mut reader).ok()?;
@@ -51,7 +42,7 @@ pub trait Payload: Sized {
 impl Payload for Bytes {
     fn compress(data: &[u8]) -> Self {
         if data.len() < 24 {
-            return Self(raw(data));
+            return Self(encode_raw(data));
         }
 
         let mut archive = Vec::with_capacity(data.len() + 1);
@@ -64,8 +55,8 @@ impl Payload for Bytes {
             encoder.finish().expect("a Vec writes");
         }
 
-        if base64_len(archive.len()) >= base64_len(data.len() + 1) {
-            Self(raw(data))
+        if compute_base64_len(archive.len()) >= compute_base64_len(data.len() + 1) {
+            Self(encode_raw(data))
         } else {
             Self(archive)
         }
@@ -76,7 +67,7 @@ impl Payload for Bytes {
     }
 }
 
-fn raw(data: &[u8]) -> Vec<u8> {
+fn encode_raw(data: &[u8]) -> Vec<u8> {
     let mut raw = Vec::with_capacity(data.len() + 1);
 
     raw.push(0);
@@ -85,7 +76,7 @@ fn raw(data: &[u8]) -> Vec<u8> {
     raw
 }
 
-fn base64_len(bytes: usize) -> usize {
+fn compute_base64_len(bytes: usize) -> usize {
     bytes.div_ceil(3) * 4
 }
 

@@ -20,7 +20,7 @@ export class Pattern {
     const states = view.getUint32(STATE_COUNT_OFFSET, true);
     const slots = view.getUint32(SLOT_COUNT_OFFSET, true);
     let offset = CLASS_TABLE_OFFSET + CLASS_TABLE_LENGTH;
-    const readTable = (count: number, width: number, read: (at: number) => number): number[] => {
+    const readTable = (count: number, width: number, read: (byteOffset: number) => number): number[] => {
       const values = Array.from({ length: count }, (_, index) => read(offset + index * width));
 
       offset += count * width;
@@ -28,9 +28,9 @@ export class Pattern {
       return values;
     };
 
-    const base = Uint32Array.from(readTable(states, 4, (at) => view.getUint32(at, true)));
-    const next = Uint16Array.from(readTable(slots, 2, (at) => view.getUint16(at, true)));
-    const owner = Uint16Array.from(readTable(slots, 2, (at) => view.getUint16(at, true)));
+    const base = Uint32Array.from(readTable(states, 4, (byteOffset) => view.getUint32(byteOffset, true)));
+    const next = Uint16Array.from(readTable(slots, 2, (byteOffset) => view.getUint16(byteOffset, true)));
+    const owner = Uint16Array.from(readTable(slots, 2, (byteOffset) => view.getUint16(byteOffset, true)));
 
     return new Pattern(
       bytes.slice(CLASS_TABLE_OFFSET, CLASS_TABLE_OFFSET + CLASS_TABLE_LENGTH),

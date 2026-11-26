@@ -1,0 +1,34 @@
+using Typecast.Binary.Read;
+using Typecast.Binary.Tests.GaugeSchema;
+using Typecast.Binary.Tests.RulerSchema;
+using Typecast.Binary.Write;
+
+namespace Typecast.Binary.Tests;
+
+public class ImportMinorTests
+{
+    [Fact]
+    public void ShouldWriteAndReadTheImportedTypesAtTheMinorOfTheirSchemaThatTheMinorImports()
+    {
+        var gauge = new Gauge(
+            new Ruler(3, 7),
+            [new Ruler(marks: 2)],
+            Unit.Inch,
+            new Reading.Measured(new Ruler(marks: 9))
+        );
+        var writer = new BinaryWriter { Minor = 0 };
+
+        gauge.Write(writer);
+
+        var reader = new BinaryReader(writer.ToArray()) { Minor = 0 };
+        var read = Gauge.Read(reader);
+
+        reader.VerifyEnd();
+        Assert.Equal(
+            (7u, 2u, Unit.Inch, "gauge"),
+            (read.Ruler.Marks, read.Rulers[0].Marks, read.Unit, read.Label)
+        );
+        Assert.Equal(9u, Assert.IsType<Reading.Measured>(read.Reading).Value.Marks);
+        Assert.Equal((0, 0), (writer.Minor, reader.Minor));
+    }
+}

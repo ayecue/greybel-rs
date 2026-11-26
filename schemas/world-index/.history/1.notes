@@ -1,0 +1,5 @@
+# 1.0 (open)
+
++ struct WorldIndex
++ struct SavedWorld
++ struct WorldFormat

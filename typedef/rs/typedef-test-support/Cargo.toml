@@ -11,5 +11,8 @@ publish = false
 [lib]
 doctest = false
 
+[dependencies]
+typedef-schema.workspace = true
+
 [lints]
 workspace = true

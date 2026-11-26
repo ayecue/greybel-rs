@@ -18,7 +18,7 @@ fn should_refuse_a_client_of_an_unsupported_version() {
     let refusals: Vec<Frame> = queue
         .queued_slices()
         .into_iter()
-        .filter(|batch| batch.from == Role::Provider as u8)
+        .filter(|batch| batch.sender == Role::Provider as u8)
         .flat_map(|batch| batch.frames)
         .filter(|frame| matches!(frame, Frame::Refuse { .. }))
         .collect();
@@ -71,13 +71,15 @@ fn should_report_which_side_to_update_when_the_provider_refuses_the_client_versi
     let refusals: Vec<_> = cases
         .into_iter()
         .map(|(reason, protocol, majors)| {
-            let (caller, _server, queue) = Memory::pair::<Caller>();
+            let (caller, _server, queue) = Memory::create_pair::<Caller>();
             let failure = Rc::new(RefCell::new(None));
 
-            caller.on_failure({
+            caller.subscribe_failure({
                 let failure = failure.clone();
 
-                move |refused| *failure.borrow_mut() = refused.version_refusal().cloned()
+                move |connection_failure| {
+                    *failure.borrow_mut() = connection_failure.version_refusal().cloned();
+                }
             });
 
             let id = queue

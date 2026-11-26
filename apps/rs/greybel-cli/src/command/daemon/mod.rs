@@ -1,6 +1,3 @@
-//! Updates and stops the machine's Greybel daemon, which `greybel-daemon` serves and which starts and supervises the
-//! programs of Greybel's apps, and lists and stops its tasks.
-
 use clap::{Args, Subcommand};
 use greybel_daemon_client::{
     ConnectFailure, DaemonClient, DaemonHostClient, RequestFailure, UpdateRefusal,
@@ -38,7 +35,6 @@ enum DaemonAction {
     },
 }
 
-/// Lists the tasks of the daemon.
 #[derive(Debug, Args)]
 pub struct TaskListCommand {
     /// Port of the daemon.
@@ -49,7 +45,6 @@ pub struct TaskListCommand {
     all: bool,
 }
 
-/// Ends a task of the daemon.
 #[derive(Debug, Args)]
 pub struct TaskStopCommand {
     /// Id of the task, as `greybel ps` lists it.
@@ -107,13 +102,13 @@ impl DaemonCommand {
     }
 
     async fn connect_host(port: u16) -> Result<DaemonHostClient, Failure> {
-        DaemonHostClient::connect(&DaemonAccess::on_port(port))
+        DaemonHostClient::connect(&DaemonAccess::from_port(port))
             .await
             .map_err(|failure| Self::connect_failure(port, failure))
     }
 
     async fn connect(port: u16) -> Result<DaemonClient, Failure> {
-        DaemonClient::connect(&DaemonAccess::on_port(port))
+        DaemonClient::connect(&DaemonAccess::from_port(port))
             .await
             .map_err(|failure| Self::connect_failure(port, failure))
     }
@@ -199,7 +194,6 @@ impl TaskStopCommand {
     }
 }
 
-/// A task's state column.
 struct TaskRow<'a>(&'a TaskOverview);
 
 impl TaskRow<'_> {

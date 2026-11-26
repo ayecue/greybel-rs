@@ -1,5 +1,3 @@
-//! Executes programs in Grey Hack single-player through the message-hook plugin.
-
 mod debugger;
 mod files;
 mod inspection;
@@ -24,19 +22,16 @@ use crate::protocol::{Exit, HookVersionNotice, Launch, LaunchFailure, StopReason
 use crate::runtime::{CommandQueue, Host, RuntimeState};
 use crate::uri::EditorUri as _;
 
-/// State of one Grey Hack message-hook launch.
 pub(crate) struct GameProgram<'r, H: Host> {
     state: &'r Rc<RuntimeState<H>>,
     commands: &'r mut CommandQueue,
     launch: &'r Launch<'static>,
     provider: H::Provider,
     io: Io,
-    /// Game stop state retained until resume.
     inspection: Option<GameInspection>,
 }
 
 impl<'r, H: Host> GameProgram<'r, H> {
-    /// Connects to the message hook on `port`, runs `launch` to exit, then shuts down the client.
     pub(crate) async fn run(
         state: &'r Rc<RuntimeState<H>>,
         commands: &'r mut CommandQueue,
@@ -47,7 +42,7 @@ impl<'r, H: Host> GameProgram<'r, H> {
         let client = Client::connect(ClientOptions::with_port(port))
             .await
             .map_err(|error| {
-                LaunchFailure::unreachable(format!(
+                LaunchFailure::create_unreachable(format!(
                     "Grey Hack's message hook doesn't respond on port {port}: {error}"
                 ))
             })?;
@@ -66,11 +61,11 @@ impl<'r, H: Host> GameProgram<'r, H> {
         outcome
     }
 
-    /// Checks single-player mode and reports a hook of another version, creates and runs a game context to exit,
-    /// then disposes it.
     async fn start(&mut self, client: &Client, program_name: &str) -> Result<Exit, LaunchFailure> {
         let status = client.health_check().await.map_err(|error| {
-            LaunchFailure::unreachable(format!("Grey Hack's message hook doesn't respond: {error}"))
+            LaunchFailure::create_unreachable(format!(
+                "Grey Hack's message hook doesn't respond: {error}"
+            ))
         })?;
 
         if status.plugin_version != PLUGIN_VERSION {
@@ -81,14 +76,16 @@ impl<'r, H: Host> GameProgram<'r, H> {
         }
 
         if !status.is_single_player {
-            return Err(LaunchFailure::unreachable(
+            return Err(LaunchFailure::create_unreachable(
                 "Grey Hack has no active single-player game; start one to run programs.",
             ));
         }
 
-        let options = self.context_options(program_name).await?;
+        let options = self.create_context_options(program_name).await?;
         let context = client.create_context(options).await.map_err(|error| {
-            LaunchFailure::unreachable(format!("Grey Hack didn't start the program: {error}"))
+            LaunchFailure::create_unreachable(format!(
+                "Grey Hack didn't start the program: {error}"
+            ))
         })?;
 
         if self.launch.debug && self.launch.stop_on_entry {
@@ -103,20 +100,21 @@ impl<'r, H: Host> GameProgram<'r, H> {
         Ok(exit)
     }
 
-    /// Builds context options containing the launch binary, game-path source map, parameters, paths, debugger settings,
-    /// and breakpoints. The build applies the launch's variables.
-    async fn context_options(&self, program_name: &str) -> Result<ContextOptions, LaunchFailure> {
+    async fn create_context_options(
+        &self,
+        program_name: &str,
+    ) -> Result<ContextOptions, LaunchFailure> {
         let launch = self.launch;
-        let entry = Uri::parse(&launch.entry.canonical())
-            .map_err(|error| LaunchFailure::invalid(error.to_string()))?;
+        let entry = Uri::parse(&launch.entry.to_canonical())
+            .map_err(|error| LaunchFailure::create_invalid(error.to_string()))?;
         let binary = binary::name_sources(
             binary::build(launch, &self.provider, true).await?,
-            GameFile::game_path,
+            GameFile::to_game_path,
         );
-        let filepath = entry.game_path();
+        let filepath = entry.to_game_path();
         let basepath = match &launch.root {
-            Some(root) => Uri::parse(&root.canonical())
-                .map(|root| root.game_path())
+            Some(root) => Uri::parse(&root.to_canonical())
+                .map(|root| root.to_game_path())
                 .unwrap_or_default(),
             None => filepath
                 .rsplit_once('/')
@@ -136,7 +134,6 @@ impl<'r, H: Host> GameProgram<'r, H> {
         })
     }
 
-    /// Converts editor breakpoint URIs into game paths and lines.
     fn breakpoints(&self) -> Vec<Breakpoint> {
         let breakpoints = self.state.breakpoints.borrow();
 
@@ -144,20 +141,19 @@ impl<'r, H: Host> GameProgram<'r, H> {
             .all_lines()
             .filter_map(|(uri, line)| {
                 Some(Breakpoint {
-                    filepath: Uri::parse(uri).ok()?.game_path(),
+                    filepath: Uri::parse(uri).ok()?.to_game_path(),
                     line_num: i32::try_from(line).unwrap_or(i32::MAX),
                 })
             })
             .collect()
     }
 
-    /// Processes game notifications and editor commands until program exit.
     async fn handle(&mut self, context: &Context) -> Exit {
         let mut events = context.events();
 
         loop {
             let next = {
-                let event = pin!(events.next());
+                let event = pin!(events.receive());
                 let command = pin!(self.commands.recv());
 
                 match select(event, command).await {
@@ -166,12 +162,12 @@ impl<'r, H: Host> GameProgram<'r, H> {
                 }
             };
             let exit = match next {
-                Either::Left(Some(event)) => self.event(context, event).await,
+                Either::Left(Some(event)) => self.handle_event(context, event).await,
                 Either::Left(None) => Some(Exit::Crash {
                     message: "Grey Hack's message hook closed the connection.".to_owned(),
                     stack: Vec::new(),
                 }),
-                Either::Right(command) => self.command(context, command).await,
+                Either::Right(command) => self.handle_command(context, command).await,
             };
 
             if let Some(exit) = exit {
@@ -180,25 +176,27 @@ impl<'r, H: Host> GameProgram<'r, H> {
         }
     }
 
-    /// Handles a game notification; program exit or connection closure returns `Some(Exit)`.
-    async fn event(&mut self, context: &Context, event: GreybelNotification) -> Option<Exit> {
+    async fn handle_event(
+        &mut self,
+        context: &Context,
+        event: GreybelNotification,
+    ) -> Option<Exit> {
         match event {
             GreybelNotification::PrintSentClientRpc(print) => {
-                // A replacement batch overwrites all terminal content (`TerminalListAdapter.AddText`).
                 if print.replace_text {
                     self.io.stdout.clear();
                 }
 
                 self.io
                     .stdout
-                    .print(&print.zip_output.text(), PrintOptions::default());
+                    .print(&print.zip_output.decode_text(), PrintOptions::default());
             }
             GreybelNotification::ClearScreenClientRpc(_) => self.io.stdout.clear(),
             GreybelNotification::InputSentClientRpc(input) => {
-                let prompt = input.zip_output.text();
+                let prompt = input.zip_output.decode_text();
                 let read = async {
                     if input.any_key {
-                        self.io.stdin.read_key(&prompt).await.map(Key::game_name)
+                        self.io.stdin.read_key(&prompt).await.map(Key::to_game_name)
                     } else {
                         let echo = if input.is_password {
                             Echo::Masked

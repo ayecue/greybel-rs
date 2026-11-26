@@ -3,31 +3,28 @@ use reman::init::{InitOptions, KindPattern};
 
 use super::Fixture;
 
-/// A Cargo workspace `rs` without reman files but the root's: `cli` builds a program, `core` a library, `helpers`
-/// is unpublished, `fixtures` a library in a folder named like test data.
-pub fn workspace() -> Fixture {
+pub fn create_workspace() -> Fixture {
     let fixture = Fixture::new();
 
     fixture
-        .file(
+        .write_file(
             "rs/Cargo.toml",
             "[workspace]\nmembers = [\"*\"]\n\n[workspace.package]\nversion = \"0.1.0\"\n",
         )
-        .crate_("rs", "core", &[], None)
-        .crate_("rs", "cli", &["core"], None)
-        .file("rs/cli/src/main.rs", "fn main() {}\n")
-        .file(
+        .write_crate("rs", "core", &[], None)
+        .write_crate("rs", "cli", &["core"], None)
+        .write_file("rs/cli/src/main.rs", "fn main() {}\n")
+        .write_file(
             "rs/helpers/Cargo.toml",
             "[package]\nname = \"helpers\"\nversion = \"0.1.0\"\npublish = false\n",
         )
-        .file("rs/helpers/src/lib.rs", "")
-        .crate_("rs", "fixtures", &[], None);
+        .write_file("rs/helpers/src/lib.rs", "")
+        .write_crate("rs", "fixtures", &[], None);
 
     fixture
 }
 
-/// Options with `dev` patterns and `kinds`.
-pub fn options(dev: &[&str], kinds: &[(Kind, &str)]) -> InitOptions {
+pub fn create_options(dev: &[&str], kinds: &[(Kind, &str)]) -> InitOptions {
     let kind_pattern = |(kind, pattern): &(Kind, &str)| KindPattern {
         kind: *kind,
         pattern: (*pattern).to_owned(),

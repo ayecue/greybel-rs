@@ -15,7 +15,6 @@ terminate, q        end the program
 help, h             show this help
 anything else       run as code in the current frame, showing an expression's value";
 
-/// Interactive stopped-program debugger with inspection, evaluation, resume, step, and terminate commands.
 pub struct Debugger<'c> {
     controller: &'c RuntimeClient,
 }
@@ -25,7 +24,6 @@ impl<'c> Debugger<'c> {
         Self { controller }
     }
 
-    /// Processes commands for the `notice` stop until continuing, stepping, or terminating the program.
     pub async fn serve(&self, notice: &StopNotice) {
         let place = notice
             .location
@@ -124,7 +122,6 @@ impl<'c> Debugger<'c> {
     }
 }
 
-/// The text of why the program stopped, such as `breakpoint`.
 struct StopReasonText(StopReason);
 
 impl std::fmt::Display for StopReasonText {

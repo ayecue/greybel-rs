@@ -2,7 +2,7 @@ use gen_lsp_types as lsp;
 use serde_json::Value;
 
 use crate::server::Server;
-use crate::server::state::Expectation;
+use crate::server::state::AwaitedResponse;
 use crate::settings::LanguageServerSettings;
 
 impl Server {
@@ -14,12 +14,10 @@ impl Server {
                     section: Some(LanguageServerSettings::SECTION.to_owned()),
                 }],
             },
-            Expectation::Configuration,
+            AwaitedResponse::Configuration,
         );
     }
 
-    /// Applies the settings of `value`, the defaults without a value; returns whether the files to analyze change. The
-    /// server reports settings it can't read to the user and retains those it has.
     pub(in crate::server) fn apply_settings(&mut self, value: Option<&Value>) -> bool {
         let settings = match value.map(LanguageServerSettings::read) {
             None => LanguageServerSettings::default(),
@@ -42,9 +40,9 @@ impl Server {
 
         self.settings = settings;
         self.access
-            .set_resolution(self.settings.resolution(&self.folders));
+            .set_resolution(self.settings.create_resolution(&self.folders));
         self.workspace
-            .set_options(self.settings.document_options(self.dialect));
+            .set_options(self.settings.create_document_options(self.dialect));
 
         rescan
     }

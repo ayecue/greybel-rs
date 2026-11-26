@@ -7,9 +7,7 @@ use crate::model::{Field, Payload, Schema, TypeDeclaration, TypeKind, TypeRef};
 const FNV_OFFSET: u32 = 0x811c_9dc5;
 const FNV_PRIME: u32 = 0x0100_0193;
 
-/// FNV-1a hash of the canonical text of types: each type's shape and the minor that introduced each field, variant and
-/// member, without names, docs and tags. Declared types are numbered in order of first use, so declaration order
-/// doesn't affect the hash.
+/// FNV-1a hash of type shapes and introduction minors; names, docs, tags and declaration order don't affect it.
 pub struct TypeFingerprint<'d> {
     schema: &'d Schema,
     additions: &'d AdditionTable,
@@ -28,9 +26,8 @@ impl<'d> TypeFingerprint<'d> {
         }
     }
 
-    /// Every type of `schema`, in name order.
     #[must_use]
-    pub fn of_schema(schema: &'d Schema, additions: &'d AdditionTable) -> u32 {
+    pub fn hash_schema(schema: &'d Schema, additions: &'d AdditionTable) -> u32 {
         let mut fingerprint = Self::new(schema, additions);
         let mut types: Vec<&TypeDeclaration> = schema.types().iter().collect();
 
@@ -45,7 +42,7 @@ impl<'d> TypeFingerprint<'d> {
     }
 
     #[must_use]
-    pub fn of_type(schema: &'d Schema, additions: &'d AdditionTable, name: &'d str) -> u32 {
+    pub fn hash_type(schema: &'d Schema, additions: &'d AdditionTable, name: &'d str) -> u32 {
         let mut fingerprint = Self::new(schema, additions);
         let _ = fingerprint.write_declared_type(name);
 
@@ -181,7 +178,7 @@ impl<'d> TypeFingerprint<'d> {
 
                 write!(self.text, "?")
             }
-            TypeRef::Declared(name) => self.write_declared_type(name),
+            TypeRef::Declaration(name) => self.write_declared_type(name),
         }
     }
 }

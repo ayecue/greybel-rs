@@ -18,9 +18,9 @@ export class NewlineEnvelope implements Envelope {
 
   findRecord(bytes: Uint8Array, start: number, end: number, maxLength: number): RecordSpan | undefined {
     const searchEnd = Math.min(end, start + maxLength + 1);
-    const newline = bytes.subarray(start, searchEnd).indexOf(NEWLINE);
+    const newlineIndex = bytes.subarray(start, searchEnd).indexOf(NEWLINE);
 
-    if (newline >= 0) return { start, end: start + newline, next: start + newline + 1 };
+    if (newlineIndex >= 0) return { start, end: start + newlineIndex, next: start + newlineIndex + 1 };
 
     if (end - start > maxLength) throw StreamError.createRecordSize(end - start, maxLength);
 

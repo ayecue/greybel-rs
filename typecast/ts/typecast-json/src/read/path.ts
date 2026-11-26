@@ -1,4 +1,3 @@
-/** The path of a value from the document's value: a key or item index after the path of its container. */
 export class JsonPath {
   static readonly DOCUMENT = new JsonPath(undefined, undefined);
 
@@ -7,7 +6,6 @@ export class JsonPath {
     readonly segment: string | number | undefined
   ) {}
 
-  /** The path as `programs[1].name`; keys other than letters, digits, `_` and `-` are written as `["key"]`. */
   describe(): string {
     return this.getSegments()
       .map((segment, index) => {
@@ -19,7 +17,6 @@ export class JsonPath {
       .join('');
   }
 
-  /** The keys and item indexes from the document's value, outermost first. */
   getSegments(): (string | number)[] {
     const segments: (string | number)[] = [];
 

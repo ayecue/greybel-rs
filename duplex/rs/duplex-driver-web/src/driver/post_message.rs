@@ -12,22 +12,18 @@ use super::target::MessageTarget;
 
 const MESSAGE: &str = "message";
 
-/// `duplex-core` driver exchanging transport batches via `postMessage` on a worker, global scope, or `MessagePort`.
-pub struct PostMessage {
+pub struct PostMessageDriver {
     target: MessageTarget,
-    /// Generates non-cryptographic IDs for distinguishing transport connections.
     connection_id_rng: RefCell<fastrand::Rng>,
     listener: Closure<dyn FnMut(MessageEvent)>,
 }
 
-impl PostMessage {
-    /// Creates a transport with channels communicating through `target`.
+impl PostMessageDriver {
     #[must_use]
     pub fn create_transport(target: MessageTarget) -> Transport<Self> {
         Transport::new(|transport| Self::new(target, transport))
     }
 
-    /// Creates a `target` transport secured by `security`.
     #[cfg(feature = "security")]
     #[must_use]
     pub fn create_secure_transport(
@@ -77,7 +73,7 @@ impl PostMessage {
     }
 }
 
-impl Driver for PostMessage {
+impl Driver for PostMessageDriver {
     type Scheduler = WebScheduler;
 
     const CAPABILITIES: duplex_core::Capabilities = duplex_core::Capabilities::DUPLEX;
@@ -97,14 +93,14 @@ impl Driver for PostMessage {
         &WebScheduler
     }
 
-    fn random(&self) -> [u8; 16] {
+    fn random_bytes(&self) -> [u8; 16] {
         let mut connection_id_rng = self.connection_id_rng.borrow_mut();
 
         std::array::from_fn(|_| connection_id_rng.u8(..))
     }
 }
 
-impl Drop for PostMessage {
+impl Drop for PostMessageDriver {
     fn drop(&mut self) {
         let _ = self
             .target

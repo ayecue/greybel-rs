@@ -2,14 +2,10 @@ import type { ComponentChildren } from 'preact';
 
 import { Icon } from '../../setup/webview/controls';
 
-/**
- * A row like a VS Code tree item: an icon, a label, a dimmed description, and `actions` icon buttons shown on hover
- * and focus. `details` go on lines under it; with `onClick` the row is a button.
- */
 export function ListRow({
   icon,
   iconClass,
-  isSpinning = false,
+  hasSpinAnimation = false,
   label,
   description,
   title,
@@ -19,7 +15,7 @@ export function ListRow({
 }: {
   icon: string;
   iconClass?: string;
-  isSpinning?: boolean;
+  hasSpinAnimation?: boolean;
   label: string;
   description?: string;
   title?: string;
@@ -30,7 +26,7 @@ export function ListRow({
   const content = (
     <>
       <span class={iconClass === undefined ? 'row-icon' : `row-icon ${iconClass}`}>
-        <Icon name={icon} isSpinning={isSpinning} />
+        <Icon name={icon} hasSpinAnimation={hasSpinAnimation} />
       </span>
       <span class="row-label">{label}</span>
       {description === undefined ? null : <span class="row-description">{description}</span>}

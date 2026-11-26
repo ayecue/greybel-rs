@@ -1,5 +1,3 @@
-//! Repositories built in a temporary folder: files, a git history, and the manifests of each language.
-
 pub mod check;
 pub mod dependencies;
 pub mod git;
@@ -29,14 +27,13 @@ pub struct Fixture {
 }
 
 impl Fixture {
-    /// A git repository with the root `reman.toml`, committed.
     pub fn new() -> Self {
         let fixture = Fixture {
             dir: tempfile::tempdir().unwrap(),
         };
 
-        fixture.git(&["init", "--quiet", "--initial-branch=main"]);
-        fixture.file("reman.toml", ROOT_FILE);
+        fixture.run_git(&["init", "--quiet", "--initial-branch=main"]);
+        fixture.write_file("reman.toml", ROOT_FILE);
 
         fixture
     }
@@ -45,7 +42,7 @@ impl Fixture {
         self.dir.path()
     }
 
-    pub fn file(&self, path: &str, text: &str) -> &Self {
+    pub fn write_file(&self, path: &str, text: &str) -> &Self {
         let absolute = self.root().join(path);
 
         std::fs::create_dir_all(absolute.parent().unwrap()).unwrap();
@@ -63,8 +60,8 @@ impl Fixture {
     }
 
     pub fn commit(&self) -> &Self {
-        self.git(&["add", "--all"]);
-        self.git(&[
+        self.run_git(&["add", "--all"]);
+        self.run_git(&[
             "-c",
             "user.name=test",
             "-c",
@@ -79,9 +76,8 @@ impl Fixture {
         self
     }
 
-    /// An annotated tag `name` at HEAD.
     pub fn tag(&self, name: &str) -> &Self {
-        self.git(&[
+        self.run_git(&[
             "-c",
             "user.name=test",
             "-c",
@@ -96,7 +92,7 @@ impl Fixture {
         self
     }
 
-    pub fn git(&self, args: &[&str]) {
+    pub fn run_git(&self, args: &[&str]) {
         let status = Command::new("git")
             .args(args)
             .current_dir(self.root())
@@ -110,22 +106,19 @@ impl Fixture {
         Repository::load(self.root()).unwrap()
     }
 
-    /// A Cargo workspace at `path` whose members are its folders.
-    pub fn cargo_workspace(&self, path: &str) -> &Self {
-        self.file(
+    pub fn write_cargo_workspace(&self, path: &str) -> &Self {
+        self.write_file(
             &format!("{path}/Cargo.toml"),
             "[workspace]\nmembers = [\"*\"]\n\n[workspace.package]\nversion = \"0.1.0\"\n",
         );
 
-        self.file(
+        self.write_file(
             &format!("{path}/reman.toml"),
             "[workspace]\nlanguage = \"rust\"\n",
         )
     }
 
-    /// A crate of the workspace at `workspace` with path dependencies on its siblings, and a `[project]` of `kind`
-    /// (none for a development crate).
-    pub fn crate_(
+    pub fn write_crate(
         &self,
         workspace: &str,
         name: &str,
@@ -137,18 +130,18 @@ impl Fixture {
             .map(|dependency| format!("{dependency} = {{ path = \"../{dependency}\" }}\n"))
             .collect::<String>();
 
-        self.file(
+        self.write_file(
             &format!("{workspace}/{name}/Cargo.toml"),
             &format!("[package]\nname = \"{name}\"\nversion.workspace = true\nedition = \"2024\"\n\n[dependencies]\n{dependencies}"),
         );
-        self.file(&format!("{workspace}/{name}/src/lib.rs"), "");
+        self.write_file(&format!("{workspace}/{name}/src/lib.rs"), "");
 
         if let Some(kind) = kind {
-            self.file(
+            self.write_file(
                 &format!("{workspace}/{name}/reman.toml"),
                 &format!("[project]\nkind = \"{kind}\"\n"),
             )
-            .file(
+            .write_file(
                 &format!("{workspace}/{name}/CHANGELOG.md"),
                 &format!("# {name}\n"),
             );
@@ -157,8 +150,7 @@ impl Fixture {
         self
     }
 
-    /// The first release record, with every project's current version.
-    pub fn released(&self) -> &Self {
+    pub fn write_release_record(&self) -> &Self {
         let repository = self.repository();
         let versions = repository
             .projects()
@@ -171,19 +163,19 @@ impl Fixture {
             })
             .collect::<String>();
 
-        self.file(
+        self.write_file(
             ".changes/release.toml",
             &format!("date = \"2026-01-01\"\n\n[versions]\n{versions}"),
         )
     }
 
-    pub fn change(&self, name: &str, levels: &[(&str, &str)], note: &str) -> &Self {
+    pub fn write_change_file(&self, name: &str, levels: &[(&str, &str)], note: &str) -> &Self {
         let header = levels
             .iter()
             .map(|(project, level)| format!("{project}: {level}\n"))
             .collect::<String>();
 
-        self.file(
+        self.write_file(
             &format!(".changes/pending/{name}.md"),
             &format!("---\n{header}---\n\n{note}\n"),
         )

@@ -15,27 +15,31 @@ pub const SECURE_FIXTURES: [&str; 5] = [
     "secureProviderBatch",
 ];
 
-pub fn identified(role: SecurityRole, identity: [u8; 32], trusted: [u8; 32]) -> Security {
+pub fn create_identified_security(
+    role: SecurityRole,
+    identity: [u8; 32],
+    trusted_identity: [u8; 32],
+) -> Security {
     Security::new(role)
         .with_identity(identity)
-        .with_pinned_keys(vec![Security::derive_public_key(trusted)])
+        .with_pinned_keys(vec![Security::derive_public_key(trusted_identity)])
 }
 
 #[allow(clippy::unnecessary_wraps)]
-pub fn zeros(bytes: &mut [u8]) -> Result<(), EntropyUnavailable> {
+pub fn fill_zeros(bytes: &mut [u8]) -> Result<(), EntropyUnavailable> {
     bytes.fill(0);
 
     Ok(())
 }
 
-pub fn authenticated() -> (Transport<Memory>, Transport<Memory>, MemoryQueue) {
+pub fn create_authenticated_transports() -> (Transport<Memory>, Transport<Memory>, MemoryQueue) {
     Memory::create_secure_transports(
-        identified(SecurityRole::Initiator, CLIENT_IDENTITY, PROVIDER_IDENTITY),
-        identified(SecurityRole::Responder, PROVIDER_IDENTITY, CLIENT_IDENTITY),
+        create_identified_security(SecurityRole::Initiator, CLIENT_IDENTITY, PROVIDER_IDENTITY),
+        create_identified_security(SecurityRole::Responder, PROVIDER_IDENTITY, CLIENT_IDENTITY),
     )
 }
 
-pub fn calculator(
+pub fn create_calculator(
     (near, far, queue): (Transport<Memory>, Transport<Memory>, MemoryQueue),
 ) -> (
     Channel<User, Memory>,

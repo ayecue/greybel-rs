@@ -23,18 +23,18 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
                     connection,
                     session,
                 } => self.flush_queue(connection, &session),
-                Effect::Open { id, open } => self.on_open(id, open),
-                Effect::End { connection, reason } => self.on_end(connection, reason),
-                Effect::Close(reason) => self.on_close(reason),
+                Effect::Open { id, open } => self.handle_open(id, open),
+                Effect::End { connection, reason } => self.handle_end(connection, reason),
+                Effect::Close(reason) => self.handle_close(reason),
                 Effect::Health(health) => self.hooks.notify_health(health),
                 Effect::Enter(state) => self.hooks.enter(&state),
             }
         }
     }
 
-    fn on_end(&self, connection: Option<ConnectionId>, reason: ErrorCode) {
+    fn handle_end(&self, connection: Option<ConnectionId>, reason: ErrorCode) {
         if let (Some(connection), Some(transport)) = (connection, self.transport.upgrade()) {
-            transport.release(Self::route_of(Some(connection)));
+            transport.release(Self::create_route(Some(connection)));
         }
 
         self.fragments.borrow_mut().clear();
@@ -49,12 +49,12 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
             .connection
             .borrow()
             .session()
-            .map_or(BinaryWriter::NEWEST, |session| session.core.minor);
+            .map_or(BinaryWriter::NEWEST_MINOR, |session| session.core.minor);
         let Some(transport) = self.transport.upgrade() else {
             return;
         };
         let _ = transport.write(
-            Self::route_of(connection),
+            Self::create_route(connection),
             self.settings.bundle,
             minor,
             usize::MAX,
@@ -62,7 +62,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         );
     }
 
-    fn on_close(&self, reason: ErrorCode) {
+    fn handle_close(&self, reason: ErrorCode) {
         self.health_checks.take();
         self.deadline.take();
         if let Some(transport) = self.transport.upgrade() {
@@ -77,15 +77,15 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         }
     }
 
-    fn on_open(&self, id: u32, open: <P::Protocol as Protocol>::Open) {
-        let Some(handler) = self.handlers.connect() else {
+    fn handle_open(&self, id: u32, open: <P::Protocol as Protocol>::Open) {
+        let Some(handler) = self.handlers.connect_dispatch() else {
             let outcome = if <P::Protocol as Protocol>::HANDSHAKE {
                 Err(ErrorCode::UnhandledMessage)
             } else {
                 (self.handshake.create_unit_ack)().map_err(|_| ErrorCode::MalformedMessage)
             };
 
-            self.on_open_result(id, outcome.map_err(Err));
+            self.handle_open_result(id, outcome.map_err(Err));
 
             return;
         };
@@ -95,21 +95,21 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
             open,
             PendingConnection::new(move |outcome| {
                 if let Some(channel) = this.upgrade() {
-                    channel.on_open_result(id, outcome);
+                    channel.handle_open_result(id, outcome);
                 }
             }),
         );
     }
 
-    fn on_open_result(&self, id: u32, outcome: OpenOutcome<P::Protocol>) {
+    fn handle_open_result(&self, id: u32, outcome: OpenOutcome<P::Protocol>) {
         let Some(transport) = self.transport.upgrade() else {
             return;
         };
-        let random = transport.driver().random();
+        let random = transport.driver().random_bytes();
         let effects = self
             .connection
             .borrow_mut()
-            .on_open_result(id, outcome, random);
+            .handle_open_result(id, outcome, random);
 
         self.apply(effects);
     }

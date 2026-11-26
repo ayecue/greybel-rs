@@ -2,12 +2,10 @@ use proc_macro2::TokenStream as TokenStream2;
 use quote::{format_ident, quote};
 use syn::Ident;
 use typedef_rs::RustIdent;
-use typedef_schema::{Field, Name};
+use typedef_schema::{Field, FillSource, Name};
 
 use super::JsonCodec;
 
-/// The JSON entries of the fields of a struct or union variant. Reading collects the values of the entries in one
-/// pass into a field table, `<Type>JsonFieldTable`, and builds the value from it with the defaults of absent fields.
 pub(super) struct JsonFieldsCodec<'c, 'a> {
     codec: &'c JsonCodec<'a>,
     fields: &'c [&'c Field],
@@ -18,29 +16,41 @@ impl<'c, 'a> JsonFieldsCodec<'c, 'a> {
         Self { codec, fields }
     }
 
-    /// The name of the field table of the type `name`, such as `SettingsJsonFieldTable`.
     pub(super) fn to_fields_ident(name: &str) -> Ident {
-        format_ident!("{}JsonFieldTable", Name::of_pascal(name).to_pascal())
+        format_ident!("{}JsonFieldTable", Name::from_pascal(name).to_pascal())
     }
 
-    /// Writes each field after its key; `access` is a reference to the field's value.
     pub(super) fn generate_encode(&self, access: impl Fn(&Field) -> TokenStream2) -> TokenStream2 {
         let entries = self.fields.iter().map(|field| {
             let value = access(field);
             let key = Self::to_key(field);
+            let imports = &self.codec.import_minors;
             let entry = if field.flatten {
-                quote! { ::typecast_json::JsonStruct::encode_fields(#value, writer)?; }
+                imports.generate_write(
+                    &field.ty,
+                    quote! { ::typecast_json::JsonStruct::encode_fields(#value, writer)?; },
+                )
             } else if field.optional {
+                let encode = imports.generate_write(
+                    &field.ty,
+                    quote! { ::typecast_core::Encode::<::typecast_json::Json>::encode(value, writer)?; },
+                );
+
                 quote! {
                     if let ::std::option::Option::Some(value) = #value {
                         writer.write_key(#key);
-                        ::typecast_core::Encode::<::typecast_json::Json>::encode(value, writer)?;
+                        #encode
                     }
                 }
             } else {
+                let encode = imports.generate_write(
+                    &field.ty,
+                    quote! { ::typecast_core::Encode::<::typecast_json::Json>::encode(#value, writer)?; },
+                );
+
                 quote! {
                     writer.write_key(#key);
-                    ::typecast_core::Encode::<::typecast_json::Json>::encode(#value, writer)?;
+                    #encode
                 }
             };
 
@@ -57,8 +67,6 @@ impl<'c, 'a> JsonFieldsCodec<'c, 'a> {
         quote! { #(#entries)* }
     }
 
-    /// The field table `ident` with a slot for the value of each field, and its `decode_field`, which reads the
-    /// entry `key` into its slot or returns `false` when `key` isn't a field.
     pub(super) fn generate_fields_struct(&self, ident: &Ident) -> TokenStream2 {
         let schema = self.codec.rust.schema();
         let slots = self.fields.iter().map(|field| {
@@ -78,12 +86,15 @@ impl<'c, 'a> JsonFieldsCodec<'c, 'a> {
             .map(|field| {
                 let name = field.name.to_snake_ident();
                 let key = Self::to_key(field);
+                let previous_key = field
+                    .to_json_previous_key()
+                    .map(|previous_key| quote!(| #previous_key));
                 let (constant, validation) = self
                     .codec
                     .resolve_validation(&schema.resolve_shape(&field.ty));
 
                 quote! {
-                    #key => {
+                    #key #previous_key => {
                         #constant
                         reader.read_field(&mut self.#name, #validation)?;
                     }
@@ -122,8 +133,6 @@ impl<'c, 'a> JsonFieldsCodec<'c, 'a> {
         }
     }
 
-    /// Whether building the value of the fields reads `reader` and `object`: for a required field without a default,
-    /// whose absence fails at the object, or a `flatten` field.
     pub(super) fn requires_object(&self) -> bool {
         let schema = self.codec.rust.schema();
 
@@ -132,11 +141,14 @@ impl<'c, 'a> JsonFieldsCodec<'c, 'a> {
         })
     }
 
-    /// The initializers `field: value` taking each field from the field table `fields`: its value, its default, or
-    /// a missing-field error at `object`.
     pub(super) fn generate_initializers(&self) -> TokenStream2 {
         let schema = self.codec.rust.schema();
-        let initializers = self.fields.iter().map(|field| {
+        let fills = self
+            .fields
+            .iter()
+            .filter(|field| field.fill.is_some())
+            .map(|field| self.generate_fill(field));
+        let initializers = self.fields.iter().filter(|field| field.fill.is_none()).map(|field| {
             let name = field.name.to_snake_ident();
 
             if field.flatten {
@@ -168,11 +180,83 @@ impl<'c, 'a> JsonFieldsCodec<'c, 'a> {
             }
         });
 
-        quote! { #(#initializers),* }
+        quote! { #(#fills,)* #(#initializers),* }
     }
 
-    /// Reads the object at `reader` into `fields`, a field table, with `decode_field`; an entry that isn't a field
-    /// is skipped, or fails as an unknown field of `name` when the reader rejects unknown fields.
+    fn generate_fill(&self, field: &Field) -> TokenStream2 {
+        let schema = self.codec.rust.schema();
+        let name = field.name.to_snake_ident();
+        let shape = schema.resolve_shape(&field.ty);
+        let map_literal = |literal| {
+            let value = schema
+                .resolve_value(literal, &field.ty)
+                .expect("a fill literal has the field's type");
+
+            self.codec.rust.map_value(&value, &shape)
+        };
+        let value = match field.fill.as_ref().expect("a fill field") {
+            FillSource::Constant(literal) => map_literal(literal),
+            FillSource::Copy(source) => {
+                let source_field = self
+                    .fields
+                    .iter()
+                    .copied()
+                    .find(|candidate| candidate.name == *source)
+                    .expect("a fill source is a field of the same struct");
+                let source_name = source.to_snake_ident();
+                let source_key = Self::to_key(source_field);
+
+                quote! {
+                    match fields.#source_name.as_ref() {
+                        ::std::option::Option::Some(source) => ::std::clone::Clone::clone(source),
+                        ::std::option::Option::None => {
+                            return ::std::result::Result::Err(reader.fail_at(object, ::typecast_json::DecodeFailure::MissingField(#source_key)));
+                        }
+                    }
+                }
+            }
+            FillSource::Map {
+                field: source,
+                values,
+            } => {
+                let source_field = self
+                    .fields
+                    .iter()
+                    .copied()
+                    .find(|candidate| candidate.name == *source)
+                    .expect("a fill source is a field of the same struct");
+                let source_name = source.to_snake_ident();
+                let source_shape = schema.resolve_shape(&source_field.ty);
+                let source_key = Self::to_key(source_field);
+                let arms = values.iter().map(|(from, to)| {
+                    let from = schema
+                        .resolve_value(from, &source_field.ty)
+                        .expect("a map key has the source field's type");
+                    let pattern = self.codec.rust.map_value(&from, &source_shape);
+                    let value = map_literal(to);
+
+                    quote!(#pattern => #value,)
+                });
+
+                quote! {
+                    match fields.#source_name.as_ref() {
+                        ::std::option::Option::Some(source) => match source { #(#arms)* },
+                        ::std::option::Option::None => {
+                            return ::std::result::Result::Err(reader.fail_at(object, ::typecast_json::DecodeFailure::MissingField(#source_key)));
+                        }
+                    }
+                }
+            }
+        };
+
+        quote! {
+            #name: match fields.#name {
+                ::std::option::Option::Some(value) => value,
+                ::std::option::Option::None => #value,
+            }
+        }
+    }
+
     pub(super) fn generate_read_object(decode_field: &TokenStream2, name: &str) -> TokenStream2 {
         quote! {
             reader.read_object(|reader, key| {

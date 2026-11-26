@@ -10,24 +10,23 @@ import { MANIFEST_PATH } from '../project/content.js';
 import type { ManifestProblem } from '../project/manifest-problem.js';
 import type { PathResolver } from '../project/paths.js';
 import { BreakpointGutter } from './breakpoints.js';
-import type { ManifestHelp } from './manifest-help.js';
+import type { ManifestLanguageSupport } from './manifest-language-support.js';
 import { SemanticTokenHighlighter } from './semantic-tokens.js';
 import { editorHighlightStyle, editorTheme } from './theme.js';
 
 export interface ProjectEditorOptions {
   readonly files: ProjectFiles;
   readonly client: LSPClient;
-  readonly manifestHelp: ManifestHelp;
+  readonly manifestLanguageSupport: ManifestLanguageSupport;
   readonly onBreakpointsChange: (path: string, lines: number[]) => void;
   readonly onTabsChange: () => void;
 }
 
-export interface StopPlace {
+export interface SourcePosition {
   readonly path: string;
   readonly line: number;
 }
 
-/** Retains each file's undo history, selection and breakpoints after its tab closes. */
 export class ProjectEditor {
   readonly view: EditorView;
   readonly #options: ProjectEditorOptions;
@@ -39,8 +38,8 @@ export class ProjectEditor {
 
   #tabs: string[];
   #path: string | undefined;
-  #stop: StopPlace | undefined;
-  #frame: StopPlace | undefined;
+  #stopPosition: SourcePosition | undefined;
+  #framePosition: SourcePosition | undefined;
   #problem: ManifestProblem | undefined;
 
   constructor(parent: HTMLElement, options: ProjectEditorOptions) {
@@ -98,7 +97,6 @@ export class ProjectEditor {
     this.#options.onTabsChange();
   }
 
-  /** Replaces the code of `path`, also in its open tab, as one undoable change. */
   replace(path: string, code: string): void {
     const files = this.#options.files;
 
@@ -118,34 +116,35 @@ export class ProjectEditor {
     files.write(path, code);
   }
 
-  /** Returns an error message on failure. */
-  rename(from: string, to: string): string | undefined {
-    const problem = this.#options.files.rename(from, to);
+  rename(oldPath: string, newPath: string): string | undefined {
+    const problem = this.#options.files.rename(oldPath, newPath);
 
-    if (problem !== undefined || from === to) return problem;
-    this.#tabs = this.#tabs.map((tab) => (tab === from ? to : tab));
-    if (from === this.#path) {
+    if (problem !== undefined || oldPath === newPath) return problem;
+    this.#tabs = this.#tabs.map((tab) => (tab === oldPath ? newPath : tab));
+    if (oldPath === this.#path) {
       const lines = this.#breakpoints.getLines(this.view.state);
 
-      this.#path = to;
-      this.view.setState(this.#breakpoints.restore(this.#createState(to), lines));
+      this.#path = newPath;
+      this.view.setState(this.#breakpoints.restore(this.#createState(newPath), lines));
     } else {
-      const state = this.#states.get(from);
+      const state = this.#states.get(oldPath);
 
-      this.#states.delete(from);
+      this.#states.delete(oldPath);
       if (state !== undefined)
-        this.#states.set(to, this.#breakpoints.restore(this.#createState(to), this.#breakpoints.getLines(state)));
+        this.#states.set(
+          newPath,
+          this.#breakpoints.restore(this.#createState(newPath), this.#breakpoints.getLines(state))
+        );
     }
 
-    if (this.#stop?.path === from) this.#stop = { ...this.#stop, path: to };
-    if (this.#frame?.path === from) this.#frame = { ...this.#frame, path: to };
+    if (this.#stopPosition?.path === oldPath) this.#stopPosition = { ...this.#stopPosition, path: newPath };
+    if (this.#framePosition?.path === oldPath) this.#framePosition = { ...this.#framePosition, path: newPath };
     this.#showStop();
     this.#options.onTabsChange();
 
     return undefined;
   }
 
-  /** Returns an error message on failure. */
   delete(path: string): string | undefined {
     const problem = this.#options.files.delete(path);
 
@@ -175,7 +174,7 @@ export class ProjectEditor {
     return new Map(
       [...states]
         .filter(([path]) => !this.#paths.isManifest(path))
-        .map(([path, state]): [string, number[]] => [this.#paths.toUri(path), this.#breakpoints.getLines(state)])
+        .map(([path, state]): [string, number[]] => [this.#paths.resolveUri(path), this.#breakpoints.getLines(state)])
     );
   }
 
@@ -184,18 +183,16 @@ export class ProjectEditor {
     this.#showProblem();
   }
 
-  /** Marks where the program stopped and the selected caller frame, and opens the file of the frame or the stop. */
-  showStop(stop: StopPlace | undefined, frame?: StopPlace): void {
-    this.#stop = stop;
-    this.#frame = frame;
+  showStop(stopPosition: SourcePosition | undefined, framePosition?: SourcePosition): void {
+    this.#stopPosition = stopPosition;
+    this.#framePosition = framePosition;
 
-    const target = frame ?? stop;
+    const target = framePosition ?? stopPosition;
 
     if (target !== undefined && target.path !== this.#path) this.open(target.path);
     this.#showStop();
   }
 
-  /** Opens the entry file when no file is selected. */
   insertCode(code: string): void {
     if (this.#path === undefined || this.#paths.isManifest(this.#path)) this.open(this.#options.files.entry);
 
@@ -233,15 +230,15 @@ export class ProjectEditor {
     if (this.#path === undefined || this.#paths.isManifest(this.#path)) return;
     this.#breakpoints.showStopLines(
       this.view,
-      this.#stop?.path === this.#path ? this.#stop.line : undefined,
-      this.#frame?.path === this.#path ? this.#frame.line : undefined
+      this.#stopPosition?.path === this.#path ? this.#stopPosition.line : undefined,
+      this.#framePosition?.path === this.#path ? this.#framePosition.line : undefined
     );
   }
 
   #showProblem(): void {
     if (this.#path === undefined || !this.#paths.isManifest(this.#path)) return;
     this.view.dispatch(
-      this.#options.manifestHelp.createProblemUpdate(
+      this.#options.manifestLanguageSupport.createProblemUpdate(
         this.view.state,
         this.#problem?.path === this.#path ? this.#problem : undefined
       )
@@ -259,7 +256,7 @@ export class ProjectEditor {
           keymap.of([indentWithTab]),
           editorTheme,
           editorHighlightStyle,
-          this.#options.manifestHelp.extension(),
+          this.#options.manifestLanguageSupport.createExtension(),
           EditorView.updateListener.of((update) => {
             if (!update.docChanged) return;
 
@@ -276,9 +273,9 @@ export class ProjectEditor {
       doc: files.read(path) ?? '',
       extensions: [
         this.#extensions,
-        client.plugin(this.#paths.toUri(path), 'greyscript'),
-        this.#semanticTokens.extension(),
-        this.#breakpoints.extension((lines) => onBreakpointsChange(path, lines)),
+        client.plugin(this.#paths.resolveUri(path), 'greyscript'),
+        this.#semanticTokens.createExtension(),
+        this.#breakpoints.createExtension((lines) => onBreakpointsChange(path, lines)),
         EditorView.updateListener.of((update) => {
           if (!update.docChanged) return;
           files.write(path, update.state.doc.toString());

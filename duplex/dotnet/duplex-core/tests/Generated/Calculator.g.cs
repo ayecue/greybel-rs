@@ -5,7 +5,7 @@ namespace Duplex.Tests.Calculator;
 
 file static class Patterns
 {
-    public static readonly global::Typedef.Core.Validation.Pattern P0 = global::Typedef.Core.Validation.Pattern.Decode("AQAFAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQAAAAAAAAAAAQAAAAAAAAACQAAAAAAAgAAAAIAAwAEAAMABAADAAMABAADAAQAAwAAAAEAAAABAAIAAgACAAIAAgAEAAQABAAEAAQAAAABAAE=");
+    public static readonly global::Typedef.Core.Validation.Pattern Pattern0 = global::Typedef.Core.Validation.Pattern.Decode("AQAFAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQAAAAAAAAAAAQAAAAAAAAACQAAAAAAAgAAAAIAAwAEAAMABAADAAMABAADAAQAAwAAAAEAAAABAAIAAgACAAIAAgAEAAQABAAEAAQAAAABAAE=");
 }
 
 public abstract class Quotient
@@ -13,7 +13,7 @@ public abstract class Quotient
     public static readonly global::Typedef.Core.Tags.UnionType UnionType = new global::Typedef.Core.Tags.UnionType(
         "Quotient",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.VariantType[] { new global::Typedef.Core.Tags.VariantType("Exact", typeof(Exact), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Exact)holder).Value) }), new global::Typedef.Core.Tags.VariantType("WithRemainder", typeof(WithRemainder), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((WithRemainder)holder).Value), new global::Typedef.Core.Tags.FieldType("remainder", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((WithRemainder)holder).Remainder) }) });
+        new global::Typedef.Core.Tags.VariantType[] { new global::Typedef.Core.Tags.VariantType("Exact", typeof(Exact), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Exact)instance).Value) }), new global::Typedef.Core.Tags.VariantType("WithRemainder", typeof(WithRemainder), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((WithRemainder)instance).Value), new global::Typedef.Core.Tags.FieldType("remainder", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((WithRemainder)instance).Remainder) }) });
 
     private protected Quotient() { }
 
@@ -80,21 +80,12 @@ public abstract class Quotient
     }
 }
 
-/// <summary>
-/// Reason a division was not completed.
-/// </summary>
 public enum DivisionFailure : uint
 {
     ByZero = 0,
-    /// <summary>
-    /// User declined the confirmation request.
-    /// </summary>
     Refusal = 1,
 }
 
-/// <summary>
-/// Serializes and deserializes `DivisionFailure`.
-/// </summary>
 public static class DivisionFailureCodec
 {
     public static readonly global::Typedef.Core.Tags.EnumType EnumType = new global::Typedef.Core.Tags.EnumType(
@@ -125,9 +116,6 @@ public enum Phase : uint
     Final = 2,
 }
 
-/// <summary>
-/// Serializes and deserializes `Phase`.
-/// </summary>
 public static class PhaseCodec
 {
     public static readonly global::Typedef.Core.Tags.EnumType EnumType = new global::Typedef.Core.Tags.EnumType(
@@ -155,15 +143,12 @@ public static class PhaseCodec
     }
 }
 
-/// <summary>
-/// Completed calculation step.
-/// </summary>
 public sealed class Step
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "Step",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Step)holder).Name), new global::Typedef.Core.Tags.FieldType("result", typeof(Quotient), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Step)holder).Result), new global::Typedef.Core.Tags.FieldType("duration", typeof(uint?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Step)holder).Duration) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Step)instance).Name), new global::Typedef.Core.Tags.FieldType("result", typeof(Quotient), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Step)instance).Result), new global::Typedef.Core.Tags.FieldType("duration", typeof(uint?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Step)instance).Duration) },
         values => new Step((string)values[0]!, (Quotient?)values[1], (uint?)values[2]));
 
     public Step(string name, Quotient? result, uint? duration = default)
@@ -177,16 +162,13 @@ public sealed class Step
 
     public Quotient? Result { get; }
 
-    /// <summary>
-    /// Elapsed time in milliseconds.
-    /// </summary>
     public uint? Duration { get; }
 
     public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
     {
         writer.WriteByte((byte)((this.Result != null ? 1 : 0)));
         writer.Enter(0);
-        writer.WriteValidatedString(this.Name, 1L, 32L, Patterns.P0);
+        writer.WriteValidatedString(this.Name, 1L, 32L, Patterns.Pattern0);
         writer.Exit();
         if (this.Result != null)
         {
@@ -206,7 +188,7 @@ public sealed class Step
     {
         var flags0 = reader.ReadFlags(1);
         reader.Enter(0);
-        string fieldName = reader.ReadValidatedString(1L, 32L, Patterns.P0);
+        string fieldName = reader.ReadValidatedString(1L, 32L, Patterns.Pattern0);
         reader.Exit();
         Quotient? fieldResult = null;
         if ((flags0 & 1) != 0)
@@ -228,9 +210,6 @@ public sealed class Step
     }
 }
 
-/// <summary>
-/// Entry for the calculator log.
-/// </summary>
 public sealed class Log : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
@@ -239,11 +218,11 @@ public sealed class Log : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 4194304,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("text", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Log)holder).Text) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("text", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Log)instance).Text) },
         create: values => new Log((string)values[0]!));
 
     public Log(string text)
@@ -275,11 +254,11 @@ public sealed class Add : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 65536,
-        responds: true,
-        streams: false,
+        hasResponse: true,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("a", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Add)holder).A), new global::Typedef.Core.Tags.FieldType("b", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Add)holder).B) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("a", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Add)instance).A), new global::Typedef.Core.Tags.FieldType("b", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Add)instance).B) },
         create: values => new Add((long)values[0]!, (long)values[1]!));
 
     public Add(long a, long b)
@@ -316,11 +295,11 @@ public sealed class Divide : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 65536,
-        responds: true,
-        streams: false,
+        hasResponse: true,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("dividend", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Divide)holder).Dividend), new global::Typedef.Core.Tags.FieldType("divisor", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Divide)holder).Divisor), new global::Typedef.Core.Tags.FieldType("precision", typeof(byte?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Divide)holder).Precision) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("dividend", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Divide)instance).Dividend), new global::Typedef.Core.Tags.FieldType("divisor", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Divide)instance).Divisor), new global::Typedef.Core.Tags.FieldType("precision", typeof(byte?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Divide)instance).Precision) },
         create: values => new Divide((long)values[0]!, (long)values[1]!, (byte?)values[2]));
 
     public Divide(long dividend, long divisor, byte? precision = default)
@@ -334,9 +313,6 @@ public sealed class Divide : global::Duplex.Message
 
     public long Divisor { get; }
 
-    /// <summary>
-    /// Number of decimal places requested by the user.
-    /// </summary>
     public byte? Precision { get; }
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
@@ -377,9 +353,6 @@ public sealed class Divide : global::Duplex.Message
     }
 }
 
-/// <summary>
-/// Resets the calculation and clears the log.
-/// </summary>
 public sealed class Reset : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
@@ -388,8 +361,8 @@ public sealed class Reset : global::Duplex.Message
         since: 1,
         sender: global::Duplex.Role.Client,
         limit: 65536,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
         fields: global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>(),
@@ -411,9 +384,6 @@ public sealed class Reset : global::Duplex.Message
     }
 }
 
-/// <summary>
-/// Counts through `to`, emitting the phase, each number, and finally their sum.
-/// </summary>
 public sealed class Count : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
@@ -422,11 +392,11 @@ public sealed class Count : global::Duplex.Message
         since: 1,
         sender: global::Duplex.Role.Client,
         limit: 65536,
-        responds: true,
-        streams: true,
+        hasResponse: true,
+        hasStream: true,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("to", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Count)holder).To) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("to", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Count)instance).To) },
         create: values => new Count((uint)values[0]!));
 
     public Count(uint to)
@@ -454,9 +424,6 @@ public sealed class Count : global::Duplex.Message
     }
 }
 
-/// <summary>
-/// Adds the terms sent on the following stream.
-/// </summary>
 public sealed class Sum : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
@@ -465,8 +432,8 @@ public sealed class Sum : global::Duplex.Message
         since: 1,
         sender: global::Duplex.Role.Client,
         limit: 65536,
-        responds: true,
-        streams: true,
+        hasResponse: true,
+        hasStream: true,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
         fields: global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>(),
@@ -488,9 +455,6 @@ public sealed class Sum : global::Duplex.Message
     }
 }
 
-/// <summary>
-/// Calculator asks for confirmation before a long calculation.
-/// </summary>
 public sealed class Confirm : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
@@ -499,11 +463,11 @@ public sealed class Confirm : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Provider,
         limit: 65536,
-        responds: true,
-        streams: false,
+        hasResponse: true,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("question", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Confirm)holder).Question) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("question", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Confirm)instance).Question) },
         create: values => new Confirm((string)values[0]!));
 
     public Confirm(string question)
@@ -527,9 +491,6 @@ public sealed class Confirm : global::Duplex.Message
     }
 }
 
-/// <summary>
-/// Progress of a long calculation.
-/// </summary>
 public sealed class Progress : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
@@ -538,11 +499,11 @@ public sealed class Progress : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Provider,
         limit: 65536,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("phase", typeof(Phase), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Progress)holder).Phase), new global::Typedef.Core.Tags.FieldType("done_share", typeof(double?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Progress)holder).DoneShare), new global::Typedef.Core.Tags.FieldType("steps", typeof(global::System.Collections.Generic.IReadOnlyList<Step>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Progress)holder).Steps), new global::Typedef.Core.Tags.FieldType("counts", typeof(global::System.Collections.Generic.IReadOnlyDictionary<string, uint>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Progress)holder).Counts), new global::Typedef.Core.Tags.FieldType("note", typeof(global::Typedef.Core.Values.Optional<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Progress)holder).Note), new global::Typedef.Core.Tags.FieldType("eta", typeof(double?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Progress)holder).Eta) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("phase", typeof(Phase), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Progress)instance).Phase), new global::Typedef.Core.Tags.FieldType("done_share", typeof(double?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Progress)instance).DoneShare), new global::Typedef.Core.Tags.FieldType("steps", typeof(global::System.Collections.Generic.IReadOnlyList<Step>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Progress)instance).Steps), new global::Typedef.Core.Tags.FieldType("counts", typeof(global::System.Collections.Generic.IReadOnlyDictionary<string, uint>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Progress)instance).Counts), new global::Typedef.Core.Tags.FieldType("note", typeof(global::Typedef.Core.Values.Optional<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Progress)instance).Note), new global::Typedef.Core.Tags.FieldType("eta", typeof(double?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Progress)instance).Eta) },
         create: values => new Progress((Phase)values[0]!, (double?)values[1], (global::System.Collections.Generic.IReadOnlyList<Step>)values[2]!, (global::System.Collections.Generic.IReadOnlyDictionary<string, uint>)values[3]!, (global::Typedef.Core.Values.Optional<string?>)values[4]!, (double?)values[5]));
 
     public Progress(Phase phase, double? doneShare, global::System.Collections.Generic.IReadOnlyList<Step> steps, global::System.Collections.Generic.IReadOnlyDictionary<string, uint> counts, global::Typedef.Core.Values.Optional<string?> note = default, double? eta = default)
@@ -557,9 +518,6 @@ public sealed class Progress : global::Duplex.Message
 
     public Phase Phase { get; }
 
-    /// <summary>
-    /// Completed fraction, when known.
-    /// </summary>
     public double? DoneShare { get; }
 
     public global::System.Collections.Generic.IReadOnlyList<Step> Steps { get; }
@@ -568,9 +526,6 @@ public sealed class Progress : global::Duplex.Message
 
     public global::Typedef.Core.Values.Optional<string?> Note { get; }
 
-    /// <summary>
-    /// Estimated seconds remaining, when known.
-    /// </summary>
     public double? Eta { get; }
 
     public override global::Duplex.MessageType GetMessageType() => MessageType;
@@ -673,9 +628,6 @@ public sealed class Progress : global::Duplex.Message
     }
 }
 
-/// <summary>
-/// Calculator client for a user.
-/// </summary>
 public static class Calculation
 {
     public static readonly global::Duplex.ProtocolDefinition Definition = new global::Duplex.ProtocolDefinition(
@@ -690,28 +642,22 @@ public static class Calculation
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>());
 }
 
-/// <summary>
-/// Routes notifications received by provider `Calculator`. Override a message method to handle it.
-/// </summary>
 public abstract class CalculatorRouter : global::Duplex.Router
 {
-    public virtual void OnLog(Log message) { }
+    public virtual void HandleLog(Log message) { }
 
-    public virtual void OnReset(Reset message) { }
+    public virtual void HandleReset(Reset message) { }
 
     public override void Notify(global::Duplex.Message message)
     {
         switch (message)
         {
-            case Log received: OnLog(received); return;
-            case Reset received: OnReset(received); return;
+            case Log notification: HandleLog(notification); return;
+            case Reset notification: HandleReset(notification); return;
         }
     }
 }
 
-/// <summary>
-/// The provider `Calculator` for `Calculation` listens for its client over a transport.
-/// </summary>
 public sealed class CalculatorChannel : global::Duplex.ProviderChannel
 {
     public CalculatorChannel(global::Duplex.Transport transport, CalculatorRouter router, global::Duplex.ChannelOptions? options = null) : base(transport, Calculation.Definition, router, options) { }

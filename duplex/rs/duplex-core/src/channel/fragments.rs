@@ -10,14 +10,14 @@ use crate::frame::{CORE_MAJOR, Control, Frame, FrameHead, FrameReader};
 use crate::protocol::Peer;
 
 impl<P: Peer, D: Driver> ChannelState<P, D> {
-    pub(super) fn on_fragment(
+    pub(super) fn receive_fragment(
         self: &Rc<Self>,
         connection: Option<ConnectionId>,
         core: u8,
         bytes: &[u8],
         ends: bool,
     ) {
-        let mut refused_head = None;
+        let mut refusal_head = None;
         let outcome = self.fragments.borrow_mut().add(bytes, ends, |first| {
             let head = FrameHead::read(first);
             let is_oversized = |head: FrameHead| {
@@ -27,7 +27,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
             match head {
                 Some(head) if !is_oversized(head) => Some(head.length),
                 head => {
-                    refused_head = head;
+                    refusal_head = head;
 
                     None
                 }
@@ -36,7 +36,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         let batch_bytes = match outcome {
             ChunkOutcome::Complete(bytes) => bytes,
             ChunkOutcome::Incomplete | ChunkOutcome::Refusal => {
-                if let Some(head) = refused_head {
+                if let Some(head) = refusal_head {
                     self.refuse_over_limit(connection, Some(head.kind), head.id);
                 }
 
@@ -52,7 +52,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
             };
 
             if core != CORE_MAJOR
-                && !matches!(&frame, Frame::Control(control) if control.is_frozen())
+                && !matches!(&frame, Frame::Control(control) if control.is_stable())
             {
                 continue;
             }

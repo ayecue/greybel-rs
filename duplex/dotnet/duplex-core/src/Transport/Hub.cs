@@ -14,7 +14,7 @@ public sealed class Hub
     private readonly List<Transport> toFlush = new List<Transport>();
     private readonly Func<long> clock;
     private Thread? thread;
-    private bool stopping;
+    private bool stopSignal;
 
     public Hub(Func<long>? clock = null)
     {
@@ -54,7 +54,7 @@ public sealed class Hub
         return timer;
     }
 
-    internal void OnWrite(Transport transport)
+    internal void HandleWrite(Transport transport)
     {
         if (!toFlush.Contains(transport))
         {
@@ -62,9 +62,9 @@ public sealed class Hub
         }
     }
 
-    public bool RunReady()
+    public bool RunReadyWork()
     {
-        var ran = false;
+        var performedWork = false;
         for (; ; )
         {
             Action? task = null;
@@ -92,15 +92,15 @@ public sealed class Hub
             {
                 if (toFlush.Count == 0)
                 {
-                    return ran;
+                    return performedWork;
                 }
                 Flush();
-                ran = true;
+                performedWork = true;
                 continue;
             }
             task();
             Flush();
-            ran = true;
+            performedWork = true;
         }
     }
 
@@ -113,7 +113,7 @@ public sealed class Hub
             transport.Flush();
             if (!transport.IsIdle)
             {
-                OnWrite(transport);
+                HandleWrite(transport);
             }
         }
     }
@@ -130,7 +130,7 @@ public sealed class Hub
     {
         lock (gate)
         {
-            stopping = true;
+            stopSignal = true;
             Monitor.Pulse(gate);
         }
     }
@@ -139,10 +139,10 @@ public sealed class Hub
     {
         for (; ; )
         {
-            RunReady();
+            RunReadyWork();
             lock (gate)
             {
-                if (stopping)
+                if (stopSignal)
                 {
                     return;
                 }
@@ -153,8 +153,9 @@ public sealed class Hub
                 var wait = Timeout.Infinite;
                 foreach (var timer in timers)
                 {
-                    var left = (int)Math.Min(Math.Max(timer.Due - Now, 0), int.MaxValue);
-                    wait = wait == Timeout.Infinite ? left : Math.Min(wait, left);
+                    var remainingDelay = (int)Math.Min(Math.Max(timer.Due - Now, 0), int.MaxValue);
+                    wait =
+                        wait == Timeout.Infinite ? remainingDelay : Math.Min(wait, remainingDelay);
                 }
                 if (wait != 0)
                 {

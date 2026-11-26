@@ -2,7 +2,6 @@ import { Uri, type Webview } from 'vscode';
 
 const SCRIPT = 'dist/control-center.js';
 const STYLE = 'dist/control-center.css';
-/** Origin of the page's Preact modules, which dist/control-center.js imports. */
 const PREACT_ORIGIN = 'https://cdn.jsdelivr.net';
 
 export function createControlCenterPage(webview: Webview, extensionUri: Uri): string {

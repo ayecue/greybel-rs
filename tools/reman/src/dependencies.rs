@@ -1,6 +1,3 @@
-//! Registry packages that the lock files of one language resolve to different semver-compatible versions, and the
-//! commands that move every lock file to the newest of them.
-
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -10,50 +7,35 @@ use semver::Version;
 use crate::language::Language;
 use crate::repository::Repository;
 
-/// A registry package at several semver-compatible versions across lock files.
 #[derive(Debug)]
 pub struct VersionDrift {
     pub language: &'static dyn Language,
     pub name: String,
-    /// The lock files of each version, relative to the root.
     pub versions: BTreeMap<Version, Vec<PathBuf>>,
 }
 
-/// A command that moves one package of one workspace's lock file to the newest version another lock file has.
 #[derive(Debug)]
 pub struct LockUpdate {
-    /// The workspace folder, relative to the root, the command runs in.
     pub workspace: PathBuf,
-    /// The lock file, relative to the root.
     pub lock: PathBuf,
-    /// The older versions `(name, version)` the command moves.
     pub packages: Vec<(String, String)>,
     pub arguments: Vec<String>,
 }
 
-/// The version drifts of a repository's lock files.
 pub struct DependencyVersionTable {
     drifts: Vec<VersionDrift>,
 }
 
-/// The older versions `(name, version)` of one lock file's packages.
 struct LockLag<'a> {
     language: &'static dyn Language,
     packages: Vec<(&'a str, String)>,
 }
 
-/// Runs one update and returns whether its command succeeded.
 pub type LockCommand<'a> = &'a mut dyn FnMut(&LockUpdate) -> Result<bool>;
 
-/// Versions with the same key are semver-compatible: the major, or the minor of `0.x`, or the patch of `0.0.x`.
 type CompatibilityKey = (u64, u64, u64);
 
 impl DependencyVersionTable {
-    /// Reads the lock file of every workspace.
-    ///
-    /// # Errors
-    ///
-    /// Returns a lock file that can't be read or parsed.
     pub fn read(repository: &Repository) -> Result<Self> {
         let mut packages: BTreeMap<(&str, String, CompatibilityKey), VersionDrift> =
             BTreeMap::new();
@@ -72,10 +54,10 @@ impl DependencyVersionTable {
                     .with_context(|| format!("reading {}", lock.display()))?;
 
                 for package in language
-                    .locked_packages(&text)
+                    .parse_registry_packages(&text)
                     .with_context(|| format!("parsing {}", lock.display()))?
                 {
-                    let key = Self::compatibility_key(&package.version);
+                    let key = Self::to_compatibility_key(&package.version);
                     let drift = packages
                         .entry((language.name(), package.name.clone(), key))
                         .or_insert_with(|| VersionDrift {
@@ -105,13 +87,6 @@ impl DependencyVersionTable {
         &self.drifts
     }
 
-    /// The command of each lock file that moves its older versions of the packages named `names` (every package
-    /// when empty) to the newest compatible version of the registry, which is at least the newest any lock file has;
-    /// a lock file at a depth in `depths` also moves the packages that depend on them.
-    ///
-    /// # Errors
-    ///
-    /// Returns a lock file of the repository at `root` that can't be read or parsed.
     pub fn create_updates(
         &self,
         root: &Path,
@@ -141,7 +116,6 @@ impl DependencyVersionTable {
         Ok(updates)
     }
 
-    /// The older versions of each lock file's packages named `names`, every package when empty.
     fn find_lags(&self, names: &[String]) -> BTreeMap<PathBuf, LockLag<'_>> {
         let mut lags: BTreeMap<PathBuf, LockLag<'_>> = BTreeMap::new();
 
@@ -174,7 +148,7 @@ impl DependencyVersionTable {
         lags
     }
 
-    fn compatibility_key(version: &Version) -> CompatibilityKey {
+    fn to_compatibility_key(version: &Version) -> CompatibilityKey {
         match (version.major, version.minor) {
             (0, 0) => (0, 0, version.patch),
             (0, minor) => (0, minor, 0),
@@ -184,7 +158,6 @@ impl DependencyVersionTable {
 }
 
 impl VersionDrift {
-    /// `1.53.2 (apps/rs/Cargo.lock), 1.54.1 (common/rs/Cargo.lock)`.
     #[must_use]
     pub fn describe_versions(&self) -> String {
         let versions: Vec<String> = self
@@ -204,9 +177,7 @@ impl VersionDrift {
     }
 }
 
-/// Runs the updates of a repository's lock files until no package has several compatible versions. A lock file whose
-/// update doesn't move one of its packages, because another package requires that exact version, moves the
-/// dependents of its packages too in the next round.
+/// When an exact-version requirement blocks a package's update, the next round also moves its dependents.
 pub struct DependencyUpdate<'a> {
     repository: &'a Repository,
     names: Vec<String>,
@@ -226,12 +197,6 @@ impl<'a> DependencyUpdate<'a> {
         }
     }
 
-    /// Reports each update with `report` and runs it with `execute`, which returns whether the command succeeded;
-    /// without `execute`, reports the first round's updates only.
-    ///
-    /// # Errors
-    ///
-    /// Returns a lock file that can't be read, and a command that fails.
     pub fn run(
         &mut self,
         mut execute: Option<LockCommand<'_>>,
@@ -268,7 +233,7 @@ impl<'a> DependencyUpdate<'a> {
             let after = versions_after.find_lags(&self.names);
 
             for update in &updates {
-                let is_stuck = after.get(&update.lock).is_some_and(|lag| {
+                let has_unchanged_package = after.get(&update.lock).is_some_and(|lag| {
                     lag.packages.iter().any(|(name, version)| {
                         update
                             .packages
@@ -277,7 +242,7 @@ impl<'a> DependencyUpdate<'a> {
                     })
                 });
 
-                if is_stuck {
+                if has_unchanged_package {
                     let depth = self.depths.entry(update.lock.clone()).or_default();
 
                     *depth = (*depth + 1).min(Self::MAX_DEPTH);

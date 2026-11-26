@@ -1,6 +1,6 @@
-use oxc_ast::ast::{Expression, Statement};
+use oxc_ast::ast::{BinaryOperator, Expression, Statement};
 use typecast_binary_layout::{Bit, BlockPlan, FieldPlan, FieldValue, FieldsPlan};
-use typedef_schema::{Length, Name, TypeShape};
+use typedef_schema::{FillSource, Length, Name, TypeShape};
 use typedef_ts::TsName;
 
 use super::{BinaryStatementBuilder, Side};
@@ -17,78 +17,146 @@ const MAP: &str = "Map";
 const MAP_SET: &str = "set";
 const READ: &str = "read";
 
-pub struct ReadField {
+pub struct FieldBinding {
     pub property: String,
     pub local: String,
 }
 
 impl<'a> BinaryStatementBuilder<'_, 'a> {
-    pub fn read_fields(&self, plan: &FieldsPlan<'_>) -> (Vec<Statement<'a>>, Vec<ReadField>) {
+    pub fn read_fields(&self, fields: &FieldsPlan<'_>) -> (Vec<Statement<'a>>, Vec<FieldBinding>) {
         let ts = self.ts;
         let mut statements = Vec::new();
-        let mut fields = Vec::new();
+        let mut bindings = Vec::new();
 
-        for block in &plan.blocks {
+        for block in &fields.blocks {
             if block.since == 0 {
-                let (read, block_fields) = self.read_block(block);
+                let (read_statements, block_fields) = self.read_block(block);
 
-                statements.extend(read);
-                fields.extend(block_fields);
+                statements.extend(read_statements);
+                bindings.extend(block_fields);
                 continue;
             }
 
-            let (read, block_fields) = self.read_block_into(block);
+            let (read_statements, block_fields) = self.read_block_into(block);
 
             for plan in &block.fields {
                 let local = plan.field.name.to_local_name();
-                let type_and_value = match &plan.default {
-                    Some(default) => (
+                let type_and_value = if plan.field.fill.is_some() {
+                    (
                         self.types.map_type(&plan.ty),
-                        self.types.map_value(default, &plan.ty),
-                    ),
-                    None => (
-                        ts.create_union_type(vec![
+                        self.create_fill_value(fields, plan),
+                    )
+                } else {
+                    match &plan.default {
+                        Some(default) => (
                             self.types.map_type(&plan.ty),
-                            ts.create_undefined_type(),
-                        ]),
-                        ts.create_undefined_literal(),
-                    ),
+                            self.types.map_value(default, &plan.ty),
+                        ),
+                        None => (
+                            ts.create_union_type(vec![
+                                self.types.map_type(&plan.ty),
+                                ts.create_undefined_type(),
+                            ]),
+                            ts.create_undefined_literal(),
+                        ),
+                    }
                 };
 
                 statements.push(ts.create_let(&local, type_and_value.0, type_and_value.1));
             }
 
-            statements.push(ts.create_if(self.create_reader_minor_check(block.since), read, None));
-            fields.extend(block_fields);
+            statements.push(ts.create_if(
+                self.create_reader_minor_check(block.since),
+                read_statements,
+                None,
+            ));
+            bindings.extend(block_fields);
         }
 
-        (statements, fields)
+        (statements, bindings)
     }
 
-    fn read_block(&self, block: &BlockPlan<'_>) -> (Vec<Statement<'a>>, Vec<ReadField>) {
+    fn create_fill_value(&self, fields: &FieldsPlan<'_>, field: &FieldPlan<'_>) -> Expression<'a> {
+        let ts = self.ts;
+        let schema = self.layout.schema();
+        let map_literal = |literal| {
+            let value = schema
+                .resolve_value(literal, &field.field.ty)
+                .expect("a fill literal has the field's type");
+
+            self.types.map_value(&value, &field.ty)
+        };
+
+        match field.field.fill.as_ref().expect("a fill field") {
+            FillSource::Constant(literal) => map_literal(literal),
+            FillSource::Copy(source) => ts.create_id(&source.to_local_name()),
+            FillSource::Map {
+                field: source,
+                values,
+            } => {
+                let source_field = fields
+                    .fields()
+                    .find(|candidate| candidate.field.name == *source)
+                    .expect("a fill source is a field of the same struct")
+                    .field;
+                let source_shape = schema.resolve_shape(&source_field.ty);
+                let ((_, last), prior) = values.split_last().expect("a map has values");
+
+                prior
+                    .iter()
+                    .rev()
+                    .fold(map_literal(last), |alternate, (from, to)| {
+                        let from = schema
+                            .resolve_value(from, &source_field.ty)
+                            .expect("a map key has the source field's type");
+                        let pattern = self.types.map_value(&from, &source_shape);
+
+                        ts.create_conditional(
+                            ts.create_binary(
+                                ts.create_id(&source.to_local_name()),
+                                BinaryOperator::StrictEquality,
+                                pattern,
+                            ),
+                            map_literal(to),
+                            alternate,
+                        )
+                    })
+            }
+        }
+    }
+
+    fn read_block(&self, block: &BlockPlan<'_>) -> (Vec<Statement<'a>>, Vec<FieldBinding>) {
         let mut statements = Vec::new();
         let flags = self.read_flags(block, &mut statements);
         let mut fields = Vec::new();
 
         for field in &block.fields {
-            if let FieldValue::Flatten { fields: inner, .. } = &field.value {
-                let (read, inner) = self.read_fields(inner);
+            if let FieldValue::Flatten {
+                fields: inner_plan, ..
+            } = &field.value
+            {
+                let (read_statements, inner_fields) = self.read_fields(inner_plan);
 
                 statements.extend(self.wrap_in_field(
                     Side::Reader,
                     field.position,
                     &field.ty,
-                    read,
+                    read_statements,
                 ));
-                fields.extend(inner);
+                fields.extend(inner_fields);
                 continue;
             }
 
             let local = field.field.name.to_local_name();
-            let read = self.read_field(field, &flags, &local);
+            let read_statements = self.read_field(field, &flags, &local);
 
-            statements.extend(self.wrap_in_field(Side::Reader, field.position, &field.ty, read));
-            fields.push(ReadField {
+            statements.extend(self.wrap_in_field(
+                Side::Reader,
+                field.position,
+                &field.ty,
+                read_statements,
+            ));
+            fields.push(FieldBinding {
                 property: field.field.name.to_property_name(),
                 local,
             });
@@ -97,7 +165,7 @@ impl<'a> BinaryStatementBuilder<'_, 'a> {
         (statements, fields)
     }
 
-    fn read_block_into(&self, block: &BlockPlan<'_>) -> (Vec<Statement<'a>>, Vec<ReadField>) {
+    fn read_block_into(&self, block: &BlockPlan<'_>) -> (Vec<Statement<'a>>, Vec<FieldBinding>) {
         let ts = self.ts;
         let mut statements = Vec::new();
         let flags = self.read_flags(block, &mut statements);
@@ -105,14 +173,19 @@ impl<'a> BinaryStatementBuilder<'_, 'a> {
 
         for field in &block.fields {
             let local = field.field.name.to_local_name();
-            let read = self.create_local(VALUE);
-            let value = self.read_field(field, &flags, &read);
+            let value_local = self.create_local(VALUE);
+            let read_statements = self.read_field(field, &flags, &value_local);
 
-            statements.extend(self.wrap_in_field(Side::Reader, field.position, &field.ty, value));
-            statements.push(ts.create_expression_statement(
-                ts.create_assignment(ts.create_id(&local), ts.create_id(&read)),
+            statements.extend(self.wrap_in_field(
+                Side::Reader,
+                field.position,
+                &field.ty,
+                read_statements,
             ));
-            fields.push(ReadField {
+            statements.push(ts.create_expression_statement(
+                ts.create_assignment(ts.create_id(&local), ts.create_id(&value_local)),
+            ));
+            fields.push(FieldBinding {
                 property: field.field.name.to_property_name(),
                 local,
             });
@@ -151,11 +224,27 @@ impl<'a> BinaryStatementBuilder<'_, 'a> {
         flags: &[String],
         local: &str,
     ) -> Vec<Statement<'a>> {
+        let statements = self.read_field_value(field, flags, local);
+
+        match field.value {
+            FieldValue::Value(_) => {
+                self.wrap_at_import_minor(Side::Reader, &field.field.ty, statements)
+            }
+            FieldValue::Flag(_) | FieldValue::Flatten { .. } => statements,
+        }
+    }
+
+    fn read_field_value(
+        &self,
+        field: &FieldPlan<'_>,
+        flags: &[String],
+        local: &str,
+    ) -> Vec<Statement<'a>> {
         let ts = self.ts;
         let (value, ty) = match &field.value {
-            FieldValue::Flag(bit) => (Some(self.is_set(flags, *bit)), None),
+            FieldValue::Flag(bit) => (Some(self.create_flag_check(flags, *bit)), None),
             FieldValue::Value(ty) => (self.read_expression(ty), Some(ty)),
-            FieldValue::Flatten { .. } => unreachable!("flattened fields are read in their place"),
+            FieldValue::Flatten { .. } => unreachable!("`read_block` reads flattened fields"),
         };
         let Some(value) = value else {
             return ty.map_or_else(Vec::new, |ty| {
@@ -163,14 +252,16 @@ impl<'a> BinaryStatementBuilder<'_, 'a> {
             });
         };
         let value = match field.presence.non_null {
-            Some(bit) => {
-                ts.create_conditional(self.is_set(flags, bit), value, ts.create_null_literal())
-            }
+            Some(bit) => ts.create_conditional(
+                self.create_flag_check(flags, bit),
+                value,
+                ts.create_null_literal(),
+            ),
             None => value,
         };
         let value = match field.presence.present {
             Some(bit) => ts.create_conditional(
-                self.is_set(flags, bit),
+                self.create_flag_check(flags, bit),
                 value,
                 ts.create_undefined_literal(),
             ),
@@ -194,16 +285,16 @@ impl<'a> BinaryStatementBuilder<'_, 'a> {
         }
 
         let mut type_list = vec![self.types.map_type(ty)];
-        let mut initial = ts.create_undefined_literal();
+        let mut initial_value = ts.create_undefined_literal();
 
         if field.presence.non_null.is_some() {
             type_list.push(ts.create_null_type());
-            initial = ts.create_null_literal();
+            initial_value = ts.create_null_literal();
         }
 
         if field.presence.present.is_some() {
             type_list.push(ts.create_undefined_type());
-            initial = ts.create_undefined_literal();
+            initial_value = ts.create_undefined_literal();
         }
 
         let read = |presence: Option<Bit>| {
@@ -216,23 +307,34 @@ impl<'a> BinaryStatementBuilder<'_, 'a> {
 
             match presence {
                 Some(bit) => {
-                    let alternate = field.presence.present.is_some().then(|| {
+                    let else_statements = field.presence.present.is_some().then(|| {
                         vec![ts.create_expression_statement(
                             ts.create_assignment(ts.create_id(local), ts.create_null_literal()),
                         )]
                     });
 
-                    vec![ts.create_if(self.is_set(flags, bit), statements, alternate)]
+                    vec![ts.create_if(
+                        self.create_flag_check(flags, bit),
+                        statements,
+                        else_statements,
+                    )]
                 }
                 None => statements,
             }
         };
-        let present = read(field.presence.non_null);
-        let mut statements = vec![ts.create_let(local, ts.create_union_type(type_list), initial)];
+        let non_null_statements = read(field.presence.non_null);
+        let mut statements =
+            vec![ts.create_let(local, ts.create_union_type(type_list), initial_value)];
 
         match field.presence.present {
-            Some(bit) => statements.push(ts.create_if(self.is_set(flags, bit), present, None)),
-            None => statements.extend(present),
+            Some(bit) => {
+                statements.push(ts.create_if(
+                    self.create_flag_check(flags, bit),
+                    non_null_statements,
+                    None,
+                ));
+            }
+            None => statements.extend(non_null_statements),
         }
 
         statements
@@ -256,7 +358,7 @@ impl<'a> BinaryStatementBuilder<'_, 'a> {
             TypeShape::Bytes(_) => self.create_reader_call("readBytes", Vec::new()),
             TypeShape::Number(kind, _) => {
                 let value = self.create_reader_call(
-                    &format!("read{}", Name::of_snake(kind.keyword()).to_pascal()),
+                    &format!("read{}", Name::from_snake(kind.keyword()).to_pascal()),
                     Vec::new(),
                 );
 
@@ -400,9 +502,9 @@ impl<'a> BinaryStatementBuilder<'_, 'a> {
             }
             TypeShape::Nullable(inner) => {
                 let local = self.create_local(VALUE);
-                let mut present = self.read_value(inner, &local);
+                let mut present_statements = self.read_value(inner, &local);
 
-                present.push(ts.create_expression_statement(
+                present_statements.push(ts.create_expression_statement(
                     ts.create_assignment(ts.create_id(target), ts.create_id(&local)),
                 ));
 
@@ -410,12 +512,12 @@ impl<'a> BinaryStatementBuilder<'_, 'a> {
                     ts.create_let(target, self.types.map_type(ty), ts.create_null_literal()),
                     ts.create_if(
                         self.create_reader_call("readBool", Vec::new()),
-                        present,
+                        present_statements,
                         None,
                     ),
                 ]
             }
-            _ => unreachable!("the other values are read by an expression"),
+            _ => unreachable!("`read_expression` reads the other shapes"),
         }
     }
 }

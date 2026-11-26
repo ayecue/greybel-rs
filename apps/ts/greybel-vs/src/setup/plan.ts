@@ -12,7 +12,6 @@ export type HookChoice =
   | { readonly kind: 'file'; readonly file: string | null }
   | { readonly kind: 'remove' };
 
-/** The choices of the setup page; `port` is the text of its port field. */
 export interface SetupForm {
   readonly bepinex: BepInExChoice;
   readonly hook: HookChoice;
@@ -20,7 +19,6 @@ export interface SetupForm {
   readonly removeSteamApi: boolean;
 }
 
-/** A change greyhack-setup makes to the game. */
 export type GameChange =
   | { readonly kind: 'installBepInEx'; readonly major: BepInExMajor }
   | { readonly kind: 'installBepInExZip'; readonly file: string }
@@ -31,46 +29,43 @@ export type GameChange =
   | { readonly kind: 'setPort'; readonly port: number }
   | { readonly kind: 'removeSteamApi'; readonly file: string };
 
-/** A game change, or setting `greybel.createIngame.port` to the hook's port. */
 export type SetupChange = GameChange | { readonly kind: 'setPortSetting'; readonly port: number };
 
 export type SetupPlanResult =
   | { readonly kind: 'changes'; readonly changes: readonly SetupChange[] }
   | { readonly kind: 'problem'; readonly problem: string };
 
-/** Derives the changes of a setup form for one game status, in the order greyhack-setup's window runs them. */
+/** Orders the changes as greyhack-setup's window runs them. */
 export class SetupPlan {
   static readonly REPOSITORY = 'ayecue/greybel-rs';
 
   readonly #report: StatusReport;
   readonly #settingPort: number;
 
-  /** `settingPort` is `greybel.createIngame.port`, the port the extension connects to. */
   constructor(report: StatusReport, settingPort: number) {
     this.#report = report;
     this.#settingPort = settingPort;
   }
 
-  /** The plugin file name, without `.dll`, of the message hook for BepInEx `major`. */
+  /** Without `.dll`. */
   static getAssemblyName(major: BepInExMajor): string {
     return major === BepInExMajor.Stable ? 'GreyHackMessageHook5' : 'GreyHackMessageHook';
   }
 
-  /** greyhack-setup's arguments for `change`. */
-  static toArguments(change: GameChange): string[] {
-    const bepinex = (major: BepInExMajor | null) => (major === null ? [] : ['--bepinex', String(major)]);
+  static createArguments(change: GameChange): string[] {
+    const createBepInExArguments = (major: BepInExMajor | null) => (major === null ? [] : ['--bepinex', String(major)]);
 
     switch (change.kind) {
       case 'installBepInEx':
-        return ['bepinex', 'install', ...bepinex(change.major)];
+        return ['bepinex', 'install', ...createBepInExArguments(change.major)];
       case 'installBepInExZip':
         return ['bepinex', 'install', '--zip', change.file];
       case 'removeBepInEx':
         return ['bepinex', 'remove'];
       case 'installHookRelease':
-        return ['hook', 'install', ...bepinex(change.major)];
+        return ['hook', 'install', ...createBepInExArguments(change.major)];
       case 'installHookFile':
-        return ['hook', 'install', '--assembly', change.file, ...bepinex(change.major)];
+        return ['hook', 'install', '--assembly', change.file, ...createBepInExArguments(change.major)];
       case 'removeHook':
         return ['hook', 'remove'];
       case 'setPort':
@@ -80,12 +75,10 @@ export class SetupPlan {
     }
   }
 
-  /** The game's port, the hook's default without a configured one. */
   get gamePort(): number {
     return this.#report.status.port ?? this.#report.defaultPort;
   }
 
-  /** The choices that complete the setup, on the port the extension connects to. */
   createForm(): SetupForm {
     const { status } = this.#report;
 
@@ -99,7 +92,7 @@ export class SetupPlan {
 
   createResult(form: SetupForm): SetupPlanResult {
     const changes: SetupChange[] = [];
-    const problem = (text: string): SetupPlanResult => ({ kind: 'problem', problem: text });
+    const createProblem = (text: string): SetupPlanResult => ({ kind: 'problem', problem: text });
 
     switch (form.bepinex.kind) {
       case 'retain':
@@ -108,7 +101,7 @@ export class SetupPlan {
         changes.push({ kind: 'installBepInEx', major: form.bepinex.major });
         break;
       case 'zip':
-        if (form.bepinex.file === null) return problem('Choose a BepInEx zip file.');
+        if (form.bepinex.file === null) return createProblem('Choose a BepInEx zip file.');
         changes.push({ kind: 'installBepInExZip', file: form.bepinex.file });
         break;
       case 'remove':
@@ -125,8 +118,8 @@ export class SetupPlan {
         changes.push({ kind: 'removeHook' });
         break;
       default:
-        if (!this.#hasBepInExAfter(form.bepinex)) {
-          return problem("The message hook needs BepInEx, which won't be installed.");
+        if (!this.#hasResultingBepInEx(form.bepinex)) {
+          return createProblem("The message hook needs BepInEx, which won't be installed.");
         }
 
         if (form.hook.kind === 'release') {
@@ -134,10 +127,10 @@ export class SetupPlan {
           break;
         }
 
-        if (form.hook.file === null) return problem("Choose the message hook's file.");
+        if (form.hook.file === null) return createProblem("Choose the message hook's file.");
 
         if (major !== null && SetupPlan.#getFileStem(form.hook.file) !== SetupPlan.getAssemblyName(major)) {
-          return problem(
+          return createProblem(
             `${form.hook.file} is the wrong file. BepInEx ${major} needs ${SetupPlan.getAssemblyName(major)}.dll.`
           );
         }
@@ -147,7 +140,7 @@ export class SetupPlan {
 
     const port = SetupPlan.parsePort(form.port);
 
-    if (port === null) return problem('Enter a port: a whole number from 1 to 65535.');
+    if (port === null) return createProblem('Enter a port: a whole number from 1 to 65535.');
     if (port !== this.gamePort) changes.push({ kind: 'setPort', port });
 
     const { duplicateSteamApi } = this.#report.status;
@@ -190,7 +183,6 @@ export class SetupPlan {
     }
   }
 
-  /** `text` as a port from 1 to 65535, or `null`. */
   static parsePort(text: string): number | null {
     const digits = text.trim();
     const port = Number(digits);
@@ -202,7 +194,6 @@ export class SetupPlan {
     return (path.split(/[\\/]/).pop() ?? '').replace(/\.[^.]*$/, '');
   }
 
-  /** The BepInEx major the hook is for: the one being installed, otherwise the installed one. */
   #getHookMajor(choice: BepInExChoice): BepInExMajor | null {
     switch (choice.kind) {
       case 'install':
@@ -214,7 +205,7 @@ export class SetupPlan {
     }
   }
 
-  #hasBepInExAfter(choice: BepInExChoice): boolean {
+  #hasResultingBepInEx(choice: BepInExChoice): boolean {
     return choice.kind === 'retain' ? this.#report.status.bepinex !== null : choice.kind !== 'remove';
   }
 }

@@ -1,7 +1,3 @@
-# Deploys the sites CI built and the editor service, after CI's tests pass (ci.yml). Pushes to main deploy to
-# production once approved (environments `netlify` and `digitalocean`); pull requests get Netlify previews without
-# approval (`netlify-preview`), linked in a comment. The .wasm files go to DigitalOcean Spaces. Run by hand, it builds
-# the sites itself and deploys without CI's tests.
 name: Deploy
 
 on:
@@ -56,7 +52,6 @@ env:
   NETLIFY_CLI: netlify-cli
 
 jobs:
-  # The production builds of the sites, with their .wasm URLs on Spaces, as ci.yml's typescript job makes them.
   build:
     if: inputs.build && (inputs.editor || inputs.reference || inputs.home)
     runs-on: ubuntu-24.04
@@ -112,8 +107,7 @@ jobs:
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
         run: |
-          # The sites are built: --no-build keeps netlify-cli from running a build (and the site's build plugins) here.
-          # pipefail and the URL check fail the step when a deploy fails.
+          # The sites are prebuilt: --no-build stops netlify-cli from building them and running their plugins.
           set -o pipefail
           deploy() {
             local name=$1 dist=$2 site=$3

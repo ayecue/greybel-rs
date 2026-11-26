@@ -3,7 +3,7 @@ use typecast_core::{Codec, ValidatedDecode};
 use typecast_json::{Json, JsonReader};
 use typedef_core::Validation;
 
-use crate::support::imports::{limits, panel, screen};
+use crate::support::imports::{gauge, limits, panel, ruler, screen};
 
 #[test]
 fn should_encode_the_imported_types_with_the_codecs_of_their_schema() {
@@ -54,4 +54,41 @@ fn should_validate_an_imported_type_as_its_schema_declares_it() {
         .expect_err("text_per_line is at least 1");
 
     assert!(failure.to_string().contains("textPerLine"), "{failure}");
+}
+
+#[test]
+fn should_write_the_imported_types_at_the_minor_their_schema_is_imported_at() {
+    let gauge = gauge::Gauge {
+        ruler: ruler::Ruler {
+            length: 30,
+            marks: 7,
+        },
+        rulers: vec![ruler::Ruler {
+            length: 1,
+            marks: 2,
+        }],
+        unit: ruler::Unit::Inch,
+        reading: Some(gauge::Reading::Measured(ruler::Ruler {
+            length: 4,
+            marks: 9,
+        })),
+        label: "gauge".to_owned(),
+    };
+    let mut writer = Binary::create_writer(Vec::new(), 0);
+
+    typecast_core::Encode::<Binary>::encode(&gauge, &mut writer).expect("encodes at minor 0");
+
+    let binary = Binary::into_bytes(writer);
+    let mut reader = Binary::create_reader(&binary, 0, false);
+    let binary_gauge: gauge::Gauge =
+        typecast_core::Decode::<Binary>::decode(&mut reader).expect("decodes at minor 0");
+    let mut writer = Json::create_writer(Vec::new(), 0);
+
+    typecast_core::Encode::<Json>::encode(&gauge, &mut writer).expect("encodes at minor 0");
+
+    assert_eq!(binary_gauge, gauge);
+    assert_eq!(
+        String::from_utf8(Json::into_bytes(writer)).expect("JSON text"),
+        r#"{"ruler":{"length":30,"marks":7},"rulers":[{"length":1,"marks":2}],"unit":"Inch","reading":{"Measured":{"length":4,"marks":9}}}"#
+    );
 }

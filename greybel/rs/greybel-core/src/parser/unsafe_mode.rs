@@ -3,7 +3,7 @@ use crate::error::ParseResult;
 
 impl Parser<'_> {
     pub(crate) fn parse_statement(&mut self) -> ParseResult<()> {
-        self.stream.statement = Some(self.token().span().start);
+        self.stream.statement_start = Some(self.token().span().start);
 
         if !self.stream.is_unsafe() {
             self.parse_statement_inner()?;

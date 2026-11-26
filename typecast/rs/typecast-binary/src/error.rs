@@ -1,16 +1,14 @@
 use typedef_core::ValidationError;
 
-/// Binary encoding error.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum EncodeFailure {
     #[error("a length is too large")]
     LengthOverflow,
-    /// The value's variant or member is newer than the minor version written.
-    #[error("the version written doesn't declare the value")]
+    /// The value's variant or member is newer than the writer's minor.
+    #[error("the minor written does not declare the value")]
     Unavailable,
 }
 
-/// Binary decoding error.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum DecodeFailure {
     #[error("unexpected end of input")]
@@ -28,8 +26,8 @@ pub enum DecodeFailure {
     InvalidFlags,
     #[error("invalid UTF-8")]
     InvalidUtf8,
-    /// Input contains a value of a type without values, such as the failure of a request that declares none.
-    #[error("a value of a type without values")]
+    /// For example, the failure of a request that declares no failures.
+    #[error("a value of an uninhabited type")]
     Uninhabited,
     #[error("no variant {index} of `{name}`")]
     UnknownVariant { index: u32, name: &'static str },
@@ -48,7 +46,6 @@ pub enum Error {
 }
 
 impl Error {
-    /// Prepends field `position` to the path of an [`Error::Invalid`].
     #[doc(hidden)]
     #[must_use]
     pub fn prepend_field_position(self, position: usize) -> Self {

@@ -3,7 +3,6 @@ use web_sys::EventTarget;
 
 #[wasm_bindgen]
 extern "C" {
-    /// JavaScript worker, global scope, or `MessagePort` event target for transport batches.
     #[wasm_bindgen(extends = EventTarget)]
     #[derive(Clone)]
     pub type MessageTarget;

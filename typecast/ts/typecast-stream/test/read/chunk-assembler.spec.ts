@@ -19,7 +19,7 @@ describe('ChunkAssembler', () => {
   });
 
   it('should read the limit from only the first chunk of each record', () => {
-    const firsts: number[][] = [];
+    const firstChunks: number[][] = [];
 
     addAll(
       new ChunkAssembler(),
@@ -28,14 +28,14 @@ describe('ChunkAssembler', () => {
         [[2], true],
         [[3], true]
       ],
-      (first) => {
-        firsts.push([...first]);
+      (firstChunk) => {
+        firstChunks.push([...firstChunk]);
 
         return 8;
       }
     );
 
-    expect(firsts).toEqual([[1], [3]]);
+    expect(firstChunks).toEqual([[1], [3]]);
   });
 
   it('should drop a refused record up to its last chunk', () => {
@@ -46,7 +46,7 @@ describe('ChunkAssembler', () => {
         [[9], true],
         [[5], true]
       ],
-      (first) => (first[0] === 9 ? undefined : 8)
+      (firstChunk) => (firstChunk[0] === 9 ? undefined : 8)
     );
 
     expect(outcomes).toEqual(['Refusal', 'Refusal', [5]]);

@@ -65,7 +65,7 @@ wherever an ID is expected.
 | Rust | Members of a declared Cargo workspace. Uses `package.version`, including an inherited workspace version. | Path dependencies, plus paths named through relative `[env]` entries in the root `.cargo/config.toml`. Development dependencies and references outside shipping sources affect tests only. |
 | TypeScript | Packages matched by `pnpm-workspace.yaml`; version from `package.json`. Only pnpm workspaces are discovered. | `workspace:`, `link:`, and `file:` specifiers, and local `overrides`. `dependencies`, `peerDependencies`, and `optionalDependencies` are release dependencies; `devDependencies` are test-only. |
 | .NET | Each immediate child folder of the workspace containing projects below it. Uses the first `<Version>` in its projects or `Directory.Build.props`. The solution names the package, else its single project, else the folder. | `ProjectReference` and source paths expressed through inherited folder properties. Projects below `tests/` or with `<IsTestProject>true</IsTestProject>` are test-only. |
-| Duplex | A folder of `<major>.<minor>.protocol` files, either the workspace itself or each child folder. | None. The newest filename supplies the read-only `major.minor` version. |
+| Duplex | A folder of a `model.protocol` and its `.history`, either the workspace itself or each child folder. | None. The newest version the history records (the last heading of the newest `.history/M.notes`) supplies the read-only `major.minor` version; `duplex commit` records new ones. |
 
 A normal local dependency of a project must resolve to a package in a declared
 workspace. References to shared folders outside every package make those
@@ -90,7 +90,7 @@ Each front-matter entry is `project:level`; levels are `major`, `minor`,
 `patch`, and `none`. One file can name multiple projects. A releasing change
 requires a note; `none` records a change that needs no release and may have an
 empty note. For Duplex, the level must agree with movement of the newest
-protocol filename since the last release.
+version heading in `.history/M.notes` since the last release.
 
 ```sh
 cargo reman change rs/greybel-core:minor greybel-vs:patch -m "Description"
@@ -210,8 +210,11 @@ enabled = true
 ```
 
 Repository tasks run once at the root, workspace tasks once per workspace after
-their dependencies, and project tasks once per project. Commands run through
-`sh -c` (`cmd /C` on Windows) with the configured environment.
+their dependencies, and project tasks once per project. Commands use POSIX
+shell syntax and run through `sh -c` with the configured environment; on
+Windows that is Git for Windows' `usr\bin\sh.exe`, whose folder goes at the end
+of `PATH` since it also has a `link.exe` that would shadow MSVC's. `cargo vm` (tools/vm)
+runs the tasks in a Windows machine with that environment.
 
 For workspace tasks, `{packages}` expands to `select.all`, or under `--since`
 to `select.each` for each covered package below the task's working directory.

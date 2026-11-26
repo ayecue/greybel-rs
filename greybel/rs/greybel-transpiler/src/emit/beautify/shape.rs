@@ -60,11 +60,11 @@ impl<'a> EmitState<'a> {
         (is_target(node.variable)
             && is_target(binary.left)
             && SHORTHAND_OPERATORS.contains(&binary.operator)
-            && self.same_target(node.variable, binary.left))
+            && self.is_same_target(node.variable, binary.left))
         .then_some(binary)
     }
 
-    fn same_target(&self, left: NodeId, right: NodeId) -> bool {
+    fn is_same_target(&self, left: NodeId, right: NodeId) -> bool {
         let (left, right) = (
             self.unwrap_from_parens(left),
             self.unwrap_from_parens(right),
@@ -75,12 +75,12 @@ impl<'a> EmitState<'a> {
                 self.resolve(left_node.name) == self.resolve(right_node.name)
             }
             (NodeKind::Member(left_node), NodeKind::Member(right_node)) => {
-                self.same_target(left_node.base, right_node.base)
-                    && self.same_target(left_node.identifier, right_node.identifier)
+                self.is_same_target(left_node.base, right_node.base)
+                    && self.is_same_target(left_node.identifier, right_node.identifier)
             }
             (NodeKind::Index(left_node), NodeKind::Index(right_node)) => {
-                self.same_target(left_node.base, right_node.base)
-                    && self.same_target(left_node.index, right_node.index)
+                self.is_same_target(left_node.base, right_node.base)
+                    && self.is_same_target(left_node.index, right_node.index)
             }
             _ => self.text(left) == self.text(right),
         }

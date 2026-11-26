@@ -5,7 +5,6 @@ using Typecast.Json.Write;
 
 namespace GreyHackMessageHook.Payloads;
 
-/// <summary>The JSON text of one payload of the context messages' <c>bytes</c> fields.</summary>
 public sealed class PayloadCodec<T>
 {
     private readonly IJsonCodec<T> codec;
@@ -24,8 +23,6 @@ public sealed class PayloadCodec<T>
         return writer.GetText();
     }
 
-    /// <summary>The value of <paramref name="text"/>, or <paramref name="fallback"/> for an empty text.</summary>
-    /// <exception cref="Typecast.Json.Errors.JsonDecodeException">The text isn't a value of the payload.</exception>
     public T Read(string text, T fallback) =>
         string.IsNullOrWhiteSpace(text)
             ? fallback

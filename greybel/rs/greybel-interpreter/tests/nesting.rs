@@ -1,13 +1,11 @@
-//! Tests that code at the parser's depth limit compiles without stack overflow on native and wasm targets.
-
 use greybel_core::{Dialect, ParserOptions};
 use greybel_documents::{DocumentOptions, Uri, Workspace};
 use greybel_interpreter::{CompileOptions, Program};
 use greybel_test_support::definition::node_depth::{
-    CHAIN_LENGTH, assert_no_failures, operator_chains, programs_at_max_depth,
+    CHAIN_LENGTH, assert_no_failures, create_operator_chains, create_programs_at_max_depth,
 };
 
-use crate::support::cases::printed;
+use crate::support::cases::run_for_output;
 
 fn compile(programs: &[(&'static str, String)]) -> Vec<(&'static str, Result<(), String>)> {
     programs
@@ -21,7 +19,7 @@ fn compile(programs: &[(&'static str, String)]) -> Vec<(&'static str, Result<(),
 
             workspace.set_file(&entry, source.as_str());
 
-            let compiled = workspace
+            let compile_result = workspace
                 .module_graph(&entry)
                 .map_err(|error| error.to_string())
                 .and_then(|graph| {
@@ -35,19 +33,19 @@ fn compile(programs: &[(&'static str, String)]) -> Vec<(&'static str, Result<(),
                         .map_err(|error| error.to_string())
                 });
 
-            (*shape, compiled)
+            (*shape, compile_result)
         })
         .collect()
 }
 
 #[test]
 fn should_compile_code_at_the_depth_limit() {
-    assert_no_failures(compile(&programs_at_max_depth()));
+    assert_no_failures(compile(&create_programs_at_max_depth()));
 }
 
 #[test]
 fn should_compile_operator_chains_of_any_length() {
-    assert_no_failures(compile(&operator_chains(CHAIN_LENGTH)));
+    assert_no_failures(compile(&create_operator_chains(CHAIN_LENGTH)));
 }
 
 #[test]
@@ -60,7 +58,7 @@ fn should_run_an_operator_chain_of_any_length() {
     );
 
     assert_eq!(
-        printed(&code),
+        run_for_output(&code),
         [
             length.to_string(),
             (1 + 3 * length).to_string(),

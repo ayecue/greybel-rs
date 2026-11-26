@@ -36,18 +36,18 @@ export interface IncomingHost {
   writeRejection(connection: number, exchangeId: number, code: ErrorCode, violation?: Violation): void;
   writeMessageCredit(connection: number, exchangeId: number, count: number): void;
   canHandle(): boolean;
-  onBusy(flow: IncomingFlow): void;
-  onFinish(flow: IncomingFlow): void;
+  handleBusy(flow: IncomingFlow): void;
+  handleFinish(flow: IncomingFlow): void;
 }
 
 export interface IncomingState {
   proceed(flow: IncomingFlow): void;
-  onSegment(flow: IncomingFlow, segment: MessageSegment, body: BinaryReader, session: Session): void;
-  onCredit(flow: IncomingFlow, count: number): void;
+  handleSegment(flow: IncomingFlow, segment: MessageSegment, body: BinaryReader, session: Session): void;
+  handleCredit(flow: IncomingFlow, count: number): void;
   cancel(flow: IncomingFlow): void;
   end(flow: IncomingFlow, reason: ErrorCode): void;
-  onReturn(flow: IncomingFlow, segment: MessageSegment, value: unknown): void;
-  onReject(flow: IncomingFlow, code: ErrorCode): void;
+  handleReturn(flow: IncomingFlow, segment: MessageSegment, value: unknown): void;
+  handleReject(flow: IncomingFlow, code: ErrorCode): void;
 }
 
 class ReadyState implements IncomingState {
@@ -62,12 +62,12 @@ class ReadyState implements IncomingState {
     flow.readMessage();
   }
 
-  onSegment(flow: IncomingFlow, segment: MessageSegment, body: BinaryReader): void {
+  handleSegment(flow: IncomingFlow, segment: MessageSegment, body: BinaryReader): void {
     flow.refreshDeadline();
     flow.storeEarlySegment(segment, body);
   }
 
-  onCredit(flow: IncomingFlow, count: number): void {
+  handleCredit(flow: IncomingFlow, count: number): void {
     flow.outbox?.grant(count);
   }
 
@@ -81,20 +81,20 @@ class ReadyState implements IncomingState {
     flow.abort(ChannelError.createChannelEnd(reason));
   }
 
-  onReturn(): void {}
+  handleReturn(): void {}
 
-  onReject(): void {}
+  handleReject(): void {}
 }
 
 class BusyState implements IncomingState {
   proceed(): void {}
 
-  onSegment(flow: IncomingFlow, segment: MessageSegment, body: BinaryReader, session: Session): void {
+  handleSegment(flow: IncomingFlow, segment: MessageSegment, body: BinaryReader, session: Session): void {
     flow.refreshDeadline();
     flow.readSegment(segment, body, session);
   }
 
-  onCredit(flow: IncomingFlow, count: number): void {
+  handleCredit(flow: IncomingFlow, count: number): void {
     flow.outbox?.grant(count);
   }
 
@@ -107,13 +107,13 @@ class BusyState implements IncomingState {
     flow.abort(ChannelError.createChannelEnd(reason));
   }
 
-  onReturn(flow: IncomingFlow, segment: MessageSegment, value: unknown): void {
+  handleReturn(flow: IncomingFlow, segment: MessageSegment, value: unknown): void {
     flow.enter(COMPLETE_STATE);
     flow.finish();
     flow.respond(segment, value);
   }
 
-  onReject(flow: IncomingFlow, code: ErrorCode): void {
+  handleReject(flow: IncomingFlow, code: ErrorCode): void {
     flow.enter(COMPLETE_STATE);
     flow.finish();
     flow.reject(code);
@@ -123,9 +123,9 @@ class BusyState implements IncomingState {
 class CancellationState implements IncomingState {
   proceed(): void {}
 
-  onSegment(): void {}
+  handleSegment(): void {}
 
-  onCredit(): void {}
+  handleCredit(): void {}
 
   cancel(): void {}
 
@@ -133,11 +133,11 @@ class CancellationState implements IncomingState {
     flow.enter(COMPLETE_STATE);
   }
 
-  onReturn(flow: IncomingFlow): void {
+  handleReturn(flow: IncomingFlow): void {
     flow.enter(COMPLETE_STATE);
   }
 
-  onReject(flow: IncomingFlow): void {
+  handleReject(flow: IncomingFlow): void {
     flow.enter(COMPLETE_STATE);
   }
 }
@@ -145,17 +145,17 @@ class CancellationState implements IncomingState {
 class CompleteState implements IncomingState {
   proceed(): void {}
 
-  onSegment(): void {}
+  handleSegment(): void {}
 
-  onCredit(): void {}
+  handleCredit(): void {}
 
   cancel(): void {}
 
   end(): void {}
 
-  onReturn(): void {}
+  handleReturn(): void {}
 
-  onReject(): void {}
+  handleReject(): void {}
 }
 
 const READY_STATE = new ReadyState();
@@ -181,7 +181,7 @@ export class IncomingFlow implements ItemSource, ItemSink, Work {
   #sentItemCount = 0;
   #receivedItemCount = 0;
   #abortController: AbortController | undefined;
-  #aborted = false;
+  #abortState = false;
 
   constructor(
     host: IncomingHost,
@@ -204,14 +204,16 @@ export class IncomingFlow implements ItemSource, ItemSink, Work {
     this.exchangeId = exchangeId;
     this.type = type;
     this.remoteType = remoteType;
-    this.inbox = type.streams ? new Inbox() : undefined;
-    this.#receiveWindow = type.streams ? new ReceiveWindow(host.streamWindow, type.messageItemSize) : undefined;
-    this.outbox = type.streamsResponse ? new Outbox(this, MessageSegment.ResponseItem) : undefined;
+    this.inbox = type.hasMessageStream ? new Inbox() : undefined;
+    this.#receiveWindow = type.hasMessageStream
+      ? new ReceiveWindow(host.streamWindow, type.messageItemSize)
+      : undefined;
+    this.outbox = type.hasResponseStream ? new Outbox(this, MessageSegment.ResponseItem) : undefined;
     this.outbox?.grant(INITIAL_CREDIT);
 
     const incomingStream = this.inbox === undefined ? undefined : new IncomingStream(this, this.inbox);
     const responseWriter =
-      this.outbox === undefined ? undefined : new ResponseWriter(this, this.outbox, type.startsResponse);
+      this.outbox === undefined ? undefined : new ResponseWriter(this, this.outbox, type.hasResponseStart);
 
     this.routeContext = new RouteContext(incomingStream, responseWriter, this);
   }
@@ -219,7 +221,7 @@ export class IncomingFlow implements ItemSource, ItemSink, Work {
   get signal(): AbortSignal {
     if (this.#abortController === undefined) {
       this.#abortController = new AbortController();
-      if (this.#aborted) this.#abortController.abort();
+      if (this.#abortState) this.#abortController.abort();
     }
 
     return this.#abortController.signal;
@@ -291,25 +293,25 @@ export class IncomingFlow implements ItemSource, ItemSink, Work {
     try {
       routeResult = this.#host.route(this.type.id, message, this.routeContext);
     } catch (error) {
-      return this.#onFailure(error);
+      return this.#handleFailure(error);
     }
 
     if (typeof (routeResult as PromiseLike<unknown> | undefined)?.then === 'function') {
       (routeResult as PromiseLike<unknown>).then(
-        (value) => this.#onReturn(value),
-        (error: unknown) => this.#onFailure(error)
+        (value) => this.#handleReturn(value),
+        (error: unknown) => this.#handleFailure(error)
       );
     } else {
-      this.#onReturn(routeResult);
+      this.#handleReturn(routeResult);
     }
   }
 
-  onSegment(segment: MessageSegment, body: BinaryReader, session: Session): void {
-    this.#state.onSegment(this, segment, body, session);
+  handleSegment(segment: MessageSegment, body: BinaryReader, session: Session): void {
+    this.#state.handleSegment(this, segment, body, session);
   }
 
-  onCredit(count: number): void {
-    this.#state.onCredit(this, count);
+  handleCredit(count: number): void {
+    this.#state.handleCredit(this, count);
   }
 
   cancel(): void {
@@ -321,7 +323,7 @@ export class IncomingFlow implements ItemSource, ItemSink, Work {
   }
 
   enter(state: IncomingState): void {
-    if (this.#state === READY_STATE && state !== READY_STATE) this.#host.onBusy(this);
+    if (this.#state === READY_STATE && state !== READY_STATE) this.#host.handleBusy(this);
     this.#state = state;
   }
 
@@ -345,7 +347,7 @@ export class IncomingFlow implements ItemSource, ItemSink, Work {
     this.deadline = this.#host.getTime() + this.#timeout;
   }
 
-  onDeadline(now: number): void {
+  handleDeadline(now: number): void {
     if (this.outbox?.isWaitingForCredit === true) {
       this.deadline = now + this.#timeout!;
 
@@ -375,12 +377,12 @@ export class IncomingFlow implements ItemSource, ItemSink, Work {
   }
 
   #validateOutput(segment: MessageSegment): void {
-    const validating = this.#host.validatesOutput;
+    const validates = this.#host.validatesOutput;
 
     if (segment === MessageSegment.ResponseItem)
-      Validation.validateItem(validating, this.type.responseItemRange, this.#sentItemCount + 1);
-    else if (segment === MessageSegment.ResponseEnd && this.type.streamsResponse)
-      Validation.validateEnd(validating, this.type.responseItemRange, this.#sentItemCount);
+      Validation.validateItem(validates, this.type.responseItemRange, this.#sentItemCount + 1);
+    else if (segment === MessageSegment.ResponseEnd && this.type.hasResponseStream)
+      Validation.validateEnd(validates, this.type.responseItemRange, this.#sentItemCount);
   }
 
   rejectAndCancel(code: ErrorCode, violation?: Violation): void {
@@ -396,17 +398,17 @@ export class IncomingFlow implements ItemSource, ItemSink, Work {
   }
 
   validateSegment(segment: MessageSegment, body: BinaryReader): void {
-    const validating = this.#host.validatesInput;
+    const validates = this.#host.validatesInput;
 
-    Validation.prepareBody(validating, this.type.limit, body);
+    Validation.prepareBody(validates, this.type.limit, body);
     if (segment !== MessageSegment.MessageItem)
-      return Validation.validateEnd(validating, this.type.messageItemRange, this.#receivedItemCount);
-    Validation.validateItem(validating, this.type.messageItemRange, ++this.#receivedItemCount);
-    this.#receiveWindow?.onReceive(body.unreadLength);
+      return Validation.validateEnd(validates, this.type.messageItemRange, this.#receivedItemCount);
+    Validation.validateItem(validates, this.type.messageItemRange, ++this.#receivedItemCount);
+    this.#receiveWindow?.recordReceipt(body.unreadLength);
   }
 
   abort(error: ChannelError): void {
-    this.#aborted = true;
+    this.#abortState = true;
     this.#abortController?.abort();
     this.outbox?.fail(error);
     this.inbox?.end({ kind: FinalEventKind.Error, error });
@@ -414,7 +416,7 @@ export class IncomingFlow implements ItemSource, ItemSink, Work {
 
   finish(): void {
     this.outbox?.close();
-    this.#host.onFinish(this);
+    this.#host.handleFinish(this);
   }
 
   respond(segment: MessageSegment, value: unknown): void {
@@ -431,26 +433,26 @@ export class IncomingFlow implements ItemSource, ItemSink, Work {
     this.#host.writeRejection(this.connection, this.exchangeId, code, violation);
   }
 
-  #onReturn(value: unknown): void {
+  #handleReturn(value: unknown): void {
     const responseWriter = this.routeContext.responseWriter;
 
     if (responseWriter === undefined) {
-      this.#state.onReturn(this, MessageSegment.ResponseEnd, value);
+      this.#state.handleReturn(this, MessageSegment.ResponseEnd, value);
 
       return;
     }
 
     responseWriter.finish().then(
-      () => this.#state.onReturn(this, MessageSegment.ResponseEnd, value),
-      (error: unknown) => this.#onFailure(error)
+      () => this.#state.handleReturn(this, MessageSegment.ResponseEnd, value),
+      (error: unknown) => this.#handleFailure(error)
     );
   }
 
-  #onFailure(error: unknown): void {
+  #handleFailure(error: unknown): void {
     if (error instanceof ChannelError && error.kind === ChannelErrorKind.Failure) {
-      this.#state.onReturn(this, MessageSegment.Failure, error.failure);
+      this.#state.handleReturn(this, MessageSegment.Failure, error.failure);
     } else {
-      this.#state.onReject(
+      this.#state.handleReject(
         this,
         error instanceof ChannelError ? (error.code ?? ErrorCode.HandlerFailure) : ErrorCode.HandlerFailure
       );

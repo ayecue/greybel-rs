@@ -14,7 +14,7 @@ enum TransformOutput {
 export class TransformCommand extends Feature {
   readonly #projects: ProjectReader;
   readonly #tasks: BuilderTaskRunner;
-  readonly #errors = new BuildFailureReporter();
+  readonly #failureReporter = new BuildFailureReporter();
 
   constructor(tasks: BuilderTaskRunner, projects: ProjectReader) {
     super();
@@ -50,7 +50,7 @@ export class TransformCommand extends Feature {
         })
       );
     } catch (error) {
-      this.#errors.show(error);
+      this.#failureReporter.show(error);
 
       return;
     }

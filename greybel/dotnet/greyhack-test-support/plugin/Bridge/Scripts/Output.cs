@@ -2,15 +2,13 @@ using System.Text;
 
 namespace GreyHackTestSupport.Plugin.Bridge.Scripts;
 
-/// <summary>Captures program terminal output.</summary>
 internal sealed class Output
 {
     private readonly StringBuilder text = new StringBuilder();
 
-    /// <summary>True after any print operation, including one producing empty lines.</summary>
+    /// <summary>Set even by a print producing only empty lines.</summary>
     private bool hasLines;
 
-    /// <summary>Tracks replacement of printed lines (<c>TerminalListAdapter.AddText</c>).</summary>
     public void Print(string line, bool replace)
     {
         if (replace)

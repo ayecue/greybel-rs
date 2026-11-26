@@ -1,9 +1,6 @@
-//! Command-line options of a world server.
-
 use std::path::PathBuf;
 use std::time::Duration;
 
-/// Port, seed, storage and lifetime of a world server.
 #[derive(clap::Args, Clone, Debug)]
 pub struct ServeOptions {
     /// Listen on this TCP port; 0 selects any free port.
@@ -28,11 +25,8 @@ pub struct ServeOptions {
     pub idle_timeout: Option<u64>,
 }
 
-/// When a server stops.
 pub(crate) enum Lifetime {
-    /// When its standard input closes.
     Input,
-    /// After this time without connections.
     Idle(Duration),
     Endless,
 }

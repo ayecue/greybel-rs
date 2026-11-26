@@ -9,7 +9,7 @@ const WORLD_KINDS: Record<WorldDescription['kind'], { readonly label: string; re
   memory: { label: 'In-memory world', icon: 'circuit-board' }
 };
 
-function describe(world: WorldDescription): string {
+function describeWorld(world: WorldDescription): string {
   switch (world.kind) {
     case 'shared':
       return `port ${world.port} · saved`;
@@ -18,7 +18,6 @@ function describe(world: WorldDescription): string {
   }
 }
 
-/** The simulated world the window's programs last ran in. */
 export function WorldSection({
   world,
   channel,
@@ -47,7 +46,7 @@ export function WorldSection({
           <ListRow
             icon={WORLD_KINDS[world.kind].icon}
             label={WORLD_KINDS[world.kind].label}
-            description={describe(world)}
+            description={describeWorld(world)}
           />
           <ListRow icon="symbol-key" label="Seed" description={world.seed} />
         </ul>

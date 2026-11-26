@@ -12,12 +12,12 @@ fn should_read_back_the_id_it_writes() {
 
 #[test]
 fn should_refuse_what_isnt_32_hexadecimal_digits() {
-    let invalid = [&b"00"[..], &[b'0'; 33], &[b'g'; 32], b""];
+    let invalid_inputs = [&b"00"[..], &[b'0'; 33], &[b'g'; 32], b""];
 
-    let parsed: Vec<_> = invalid
+    let parse_results: Vec<_> = invalid_inputs
         .iter()
         .map(|text| TransportId::parse(text))
         .collect();
 
-    assert_eq!(parsed, [None, None, None, None]);
+    assert_eq!(parse_results, [None, None, None, None]);
 }

@@ -44,7 +44,6 @@ impl<'a> TerminalLayout<'a> {
         Self { split_rule, ..self }
     }
 
-    /// The lines `output` shows as, split by this layout's [`LineSplitRule`].
     #[must_use]
     pub fn lines(&self, output: &str) -> Vec<String> {
         TerminalOutput::new(output)
@@ -60,7 +59,6 @@ impl<'a> TerminalLayout<'a> {
             .collect()
     }
 
-    /// Returns [`Self::layout`] output with [`LayoutGeometry`] for every item.
     #[must_use]
     pub fn layout_with_geometry(
         &self,
@@ -81,7 +79,6 @@ impl<'a> TerminalLayout<'a> {
         items
     }
 
-    /// Lays out one terminal line at `width`, returning geometry for callers that retain items between changes.
     #[must_use]
     pub fn layout_line(&self, line: &str, width: f32) -> (Layout, LayoutGeometry) {
         let text = self.component.parse(line);

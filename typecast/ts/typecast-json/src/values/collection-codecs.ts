@@ -32,7 +32,6 @@ export class JsonListCodec<T> implements JsonValueCodec<T[]> {
   }
 }
 
-/** A record with string keys, a JavaScript object. */
 export class JsonRecordCodec<V> implements JsonValueCodec<Record<string, V>> {
   constructor(
     readonly key: JsonValueCodec<string>,
@@ -66,7 +65,6 @@ export class JsonRecordCodec<V> implements JsonValueCodec<Record<string, V>> {
   }
 }
 
-/** A record with enumeration keys, written by member text. */
 export class JsonMapCodec<K extends number, V> implements JsonValueCodec<ReadonlyMap<K, V>> {
   constructor(
     readonly key: JsonEnumerationCodec<K>,

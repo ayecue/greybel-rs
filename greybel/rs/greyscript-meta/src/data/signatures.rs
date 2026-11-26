@@ -1,4 +1,3 @@
-/// Signature files from `data/signatures`, ordered for container construction.
 pub(super) const SIGNATURES: [&str; 34] = [
     "admin",
     "admin-computer",

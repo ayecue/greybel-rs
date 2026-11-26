@@ -14,7 +14,7 @@ For installing and using the hook in your own game, see
 
 ## Prerequisites
 
-- macOS or Linux for the headless game runner.
+- Windows, macOS or Linux for the headless game runner. On a Parallels Windows machine, `cargo vm test windows game` runs the suite with `GREY_HACK_PATH` from `vm.local.toml` (see [`tools/vm`](../tools/vm/README.md)).
 - Grey Hack in a Steam library, with Steam running and logged in.
 - The .NET 10 SDK.
 - Rust and `cargo-nextest` for the commands below.

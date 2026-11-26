@@ -1,20 +1,15 @@
-//! Resolves settings through repository project defaults, workspace defaults, then project settings,
-//! retaining the originating file for each value.
-
 use std::path::{Path, PathBuf};
 
 use anyhow::{Result, bail};
 
 use super::{Kind, ProjectDefaultTable, ProjectTable};
 
-/// Value and the file that set it.
 #[derive(Clone, Debug)]
 pub struct Setting<T> {
     pub value: T,
     pub origin: PathBuf,
 }
 
-/// Project's settings after inheritance.
 #[derive(Clone, Debug)]
 pub struct ProjectSettings {
     pub kind: Kind,
@@ -27,7 +22,6 @@ pub struct ProjectSettings {
     pub origin: PathBuf,
 }
 
-/// Inherited project defaults for any workspace folder, including non-project folders.
 #[derive(Clone, Debug)]
 pub struct ProjectBase {
     pub changelog: Setting<String>,
@@ -37,7 +31,7 @@ pub struct ProjectBase {
 impl ProjectBase {
     const CHANGELOG: &str = "CHANGELOG.md";
 
-    pub fn root() -> Self {
+    pub fn create_root_defaults() -> Self {
         ProjectBase {
             changelog: Setting {
                 value: Self::CHANGELOG.to_owned(),
@@ -50,8 +44,7 @@ impl ProjectBase {
         }
     }
 
-    /// Overlays `defaults` from `origin` onto `self`.
-    pub fn over(&self, defaults: Option<&ProjectDefaultTable>, origin: &Path) -> Self {
+    pub fn overlay(&self, defaults: Option<&ProjectDefaultTable>, origin: &Path) -> Self {
         let Some(defaults) = defaults else {
             return self.clone();
         };
@@ -74,8 +67,12 @@ impl ProjectBase {
         }
     }
 
-    pub fn project(&self, project: &ProjectTable, origin: &Path) -> Result<ProjectSettings> {
-        let defaults = self.over(
+    pub fn resolve_project_settings(
+        &self,
+        project: &ProjectTable,
+        origin: &Path,
+    ) -> Result<ProjectSettings> {
+        let defaults = self.overlay(
             Some(&ProjectDefaultTable {
                 changelog: project.changelog.clone(),
                 skip: project.skip.clone(),

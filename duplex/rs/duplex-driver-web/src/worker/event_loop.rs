@@ -8,17 +8,16 @@ use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::*;
 use web_sys::MessageChannel;
 
-/// Completion flag and waker for a task awaiting an event-loop turn.
 struct QueuedTask {
-    ran: Rc<Cell<bool>>,
+    has_run: Rc<Cell<bool>>,
     waker: Rc<RefCell<Waker>>,
 }
 
-/// Yields worker tasks to the event loop through `MessageChannel`, before timer callbacks.
+/// `MessageChannel` turns run before timer callbacks.
 pub struct EventLoop {
     channel: MessageChannel,
     turns: RefCell<VecDeque<QueuedTask>>,
-    _on_message: Closure<dyn FnMut()>,
+    _message_listener: Closure<dyn FnMut()>,
 }
 
 thread_local! {
@@ -26,14 +25,12 @@ thread_local! {
 }
 
 impl EventLoop {
-    /// Returns a future that yields to the event loop and resolves after its queued `MessageChannel` message is
-    /// processed.
     pub fn yield_now() -> impl Future<Output = ()> {
-        let ran = Rc::new(Cell::new(false));
+        let has_run = Rc::new(Cell::new(false));
         let mut waker: Option<Rc<RefCell<Waker>>> = None;
 
         poll_fn(move |context| {
-            if ran.get() {
+            if has_run.get() {
                 return Poll::Ready(());
             }
 
@@ -44,19 +41,19 @@ impl EventLoop {
             }
 
             let turn = QueuedTask {
-                ran: Rc::clone(&ran),
+                has_run: Rc::clone(&has_run),
                 waker: Rc::new(RefCell::new(context.waker().clone())),
             };
 
             waker = Some(Rc::clone(&turn.waker));
 
-            let queued = EVENT_LOOP.with(|event_loop| {
+            let was_queued = EVENT_LOOP.with(|event_loop| {
                 event_loop
                     .as_ref()
                     .is_some_and(|event_loop| event_loop.queue(turn))
             });
 
-            if queued {
+            if was_queued {
                 Poll::Pending
             } else {
                 Poll::Ready(())
@@ -67,14 +64,14 @@ impl EventLoop {
     fn new() -> Option<Self> {
         let channel = MessageChannel::new().ok()?;
         let on_message = Closure::<dyn FnMut()>::new(|| {
-            let next = EVENT_LOOP.with(|event_loop| {
+            let next_turn = EVENT_LOOP.with(|event_loop| {
                 event_loop
                     .as_ref()
                     .and_then(|event_loop| event_loop.turns.borrow_mut().pop_front())
             });
 
-            if let Some(turn) = next {
-                turn.ran.set(true);
+            if let Some(turn) = next_turn {
+                turn.has_run.set(true);
                 turn.waker.borrow().wake_by_ref();
             }
         });
@@ -86,7 +83,7 @@ impl EventLoop {
         Some(Self {
             channel,
             turns: RefCell::new(VecDeque::new()),
-            _on_message: on_message,
+            _message_listener: on_message,
         })
     }
 

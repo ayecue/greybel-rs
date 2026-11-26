@@ -5,14 +5,14 @@ use duplex_core::ErrorCode;
 #[derive(Debug, thiserror::Error)]
 pub enum TestClientError {
     #[error("could not connect to {addr}: {source}")]
-    Connect {
+    Connection {
         addr: String,
         source: std::io::Error,
     },
     #[error("i/o error: {0}")]
     Io(#[from] std::io::Error),
     #[error("connection closed")]
-    Disconnect,
+    Disconnection,
     #[error("the plugin refused the channel: {0:?}")]
     Refusal(ErrorCode),
     #[error(transparent)]

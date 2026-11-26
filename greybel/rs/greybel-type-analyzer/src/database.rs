@@ -31,16 +31,16 @@ impl greybel_documents::Db for Database {}
 #[salsa::db]
 impl Db for Database {}
 
-pub trait Analyze {
+pub trait AnalysisSource {
     fn analysis(self, db: &dyn Db) -> &Option<Analysis>;
 }
 
-pub(crate) trait Annotate {
+pub(crate) trait CommentSource {
     fn comments(self, db: &dyn Db) -> &CommentTable;
 }
 
 #[salsa::tracked]
-impl Annotate for SourceFile {
+impl CommentSource for SourceFile {
     #[salsa::tracked(returns(ref))]
     fn comments(self, db: &dyn Db) -> CommentTable {
         self.parse(db)
@@ -51,7 +51,7 @@ impl Annotate for SourceFile {
 }
 
 #[salsa::tracked]
-impl Analyze for SourceFile {
+impl AnalysisSource for SourceFile {
     #[salsa::tracked(returns(ref))]
     fn analysis(self, db: &dyn Db) -> Option<Analysis> {
         Program::new(db, self).analyze(db)

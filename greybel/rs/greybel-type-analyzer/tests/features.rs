@@ -1,22 +1,20 @@
-//! Completion, signature help, definition and references, with 1-based positions.
-
 use greybel_core::Position;
 use greybel_documents_memory_provider::MemoryProvider;
 use greybel_type_analyzer::{Analyzer, CompletionItemKind, Dialect, SymbolKind};
 
 use crate::support::features::{
-    completion_labels, completions, definition_lines, definitions_and_references, edited_places,
-    find, in_scope_and_unknown_members, members_after_a_dot, native_and_keyword, rename_project,
-    scoped_definitions, starts,
+    completion_labels, completions, definition_lines, edited_places, find, rename_project, starts,
+    with_definitions_and_references, with_in_scope_and_unknown_members, with_members_after_dot,
+    with_native_and_keyword, with_scoped_definitions,
 };
 use crate::support::workspace::load;
-use crate::support::{PATH, marked, uri, with_document};
+use crate::support::{PATH, parse_markers, uri, with_document};
 
 #[test]
 fn should_complete_members_after_a_dot() {
-    let (workspace, at) = members_after_a_dot();
+    let (workspace, positions) = with_members_after_dot();
 
-    let members = completions(&workspace, at[0]);
+    let members = completions(&workspace, positions[0]);
 
     assert_eq!(
         members[..2],
@@ -38,9 +36,9 @@ fn should_complete_members_after_a_dot() {
 
 #[test]
 fn should_complete_members_of_a_native_result_after_a_dot() {
-    let (workspace, at) = members_after_a_dot();
+    let (workspace, positions) = with_members_after_dot();
 
-    let shell = completion_labels(&workspace, PATH, at[1]);
+    let shell = completion_labels(&workspace, PATH, positions[1]);
 
     assert!(shell.contains(&"host_computer".to_owned()), "{shell:?}");
     assert!(shell.contains(&"hasIndex".to_owned()), "{shell:?}");
@@ -48,7 +46,7 @@ fn should_complete_members_of_a_native_result_after_a_dot() {
 
 #[test]
 fn should_complete_names_in_scope_nearest_first() {
-    let (source, at) = marked(
+    let (source, positions) = parse_markers(
         "count = 1
         f = function(count, extra)
           local = \"x\"
@@ -58,8 +56,8 @@ fn should_complete_names_in_scope_nearest_first() {
     );
     let workspace = with_document(Dialect::MiniScript, &source);
 
-    let inside = completions(&workspace, at[0]);
-    let outside = completions(&workspace, at[1]);
+    let inside = completions(&workspace, positions[0]);
+    let outside = completions(&workspace, positions[1]);
 
     assert_eq!(
         find(&inside, "count"),
@@ -82,7 +80,7 @@ fn should_complete_names_in_scope_nearest_first() {
 
 #[test]
 fn should_follow_the_arguments_in_signature_help() {
-    let (source, at) = marked(
+    let (source, positions) = parse_markers(
         "// Adds.
         // @param {number} a - The first.
         add = function(a, b = 1)
@@ -104,10 +102,10 @@ fn should_follow_the_arguments_in_signature_help() {
             .expect("in a call")
     };
 
-    let first = help(at[0]);
-    let second = help(at[1]);
-    let native = help(at[2]);
-    let method = help(at[3]);
+    let first = help(positions[0]);
+    let second = help(positions[1]);
+    let native = help(positions[2]);
+    let method = help(positions[3]);
 
     assert_eq!(first.label, "add(a: number, b: number = 1): number");
     assert_eq!(first.active_parameter, 0);
@@ -133,26 +131,29 @@ fn should_follow_the_arguments_in_signature_help() {
 
 #[test]
 fn should_find_definitions_of_variables_parameters_and_properties() {
-    let (workspace, at) = definitions_and_references();
+    let (workspace, positions) = with_definitions_and_references();
 
-    let count = starts(Analyzer::new(&workspace).definition(&uri(PATH), at[4]));
-    let value = starts(Analyzer::new(&workspace).definition(&uri(PATH), at[3]));
-    let name = starts(Analyzer::new(&workspace).definition(&uri(PATH), at[6]));
+    let count = starts(Analyzer::new(&workspace).definition(&uri(PATH), positions[4]));
+    let value = starts(Analyzer::new(&workspace).definition(&uri(PATH), positions[3]));
+    let name = starts(Analyzer::new(&workspace).definition(&uri(PATH), positions[6]));
 
     assert_eq!(
         count,
-        [(at[0].line, at[0].character), (at[1].line, at[1].character)]
+        [
+            (positions[0].line, positions[0].character),
+            (positions[1].line, positions[1].character)
+        ]
     );
-    assert_eq!(value, [(at[2].line, at[2].character)]);
-    assert_eq!(name, [(at[5].line, at[5].character)]);
+    assert_eq!(value, [(positions[2].line, positions[2].character)]);
+    assert_eq!(name, [(positions[5].line, positions[5].character)]);
 }
 
 #[test]
 fn should_find_references_of_variables_and_properties() {
-    let (workspace, at) = definitions_and_references();
+    let (workspace, positions) = with_definitions_and_references();
 
-    let count = Analyzer::new(&workspace).references(&uri(PATH), at[0]);
-    let name = Analyzer::new(&workspace).references(&uri(PATH), at[5]);
+    let count = Analyzer::new(&workspace).references(&uri(PATH), positions[0]);
+    let name = Analyzer::new(&workspace).references(&uri(PATH), positions[5]);
 
     assert_eq!(count.len(), 4);
     assert_eq!(name.len(), 2);
@@ -224,20 +225,20 @@ fn should_rename_a_property_across_files() {
 
 #[test]
 fn should_rename_a_parameter_in_param_tags() {
-    let (source, at) = marked(
+    let (source, positions) = parse_markers(
         "// Adds.\n// @param {number} [c|ount] How many.\n// @param {string} label\nadd = function(count, label)\n  return |count + label\nend function\n// @param {number} count\nother = function(count)\n  return count\nend function\nadd(1, \"a\")\nother(2)",
     );
     let workspace = with_document(Dialect::Greybel, &source);
     let analyzer = Analyzer::new(&workspace);
 
     let from_usage = analyzer
-        .rename(&uri(PATH), at[1], "total")
+        .rename(&uri(PATH), positions[1], "total")
         .expect("a parameter");
     let from_tag = analyzer
-        .rename(&uri(PATH), at[0], "total")
+        .rename(&uri(PATH), positions[0], "total")
         .expect("a tag name");
-    let prepared = analyzer
-        .prepare_rename(&uri(PATH), at[0])
+    let prepared_range = analyzer
+        .prepare_rename(&uri(PATH), positions[0])
         .expect("a tag name");
 
     let expected = [(PATH, 2, 21), (PATH, 4, 16), (PATH, 5, 10)];
@@ -245,7 +246,7 @@ fn should_rename_a_parameter_in_param_tags() {
     assert_eq!(edited_places(&from_usage), expected);
     assert_eq!(edited_places(&from_tag), expected);
     assert_eq!(
-        (prepared.start, prepared.end),
+        (prepared_range.start, prepared_range.end),
         (Position::new(2, 21), Position::new(2, 26))
     );
 }
@@ -253,11 +254,11 @@ fn should_rename_a_parameter_in_param_tags() {
 #[test]
 fn should_refuse_to_rename_to_a_keyword_or_no_name() {
     let project = rename_project();
-    let at = project.main[0];
+    let position = project.main[0];
 
-    let keyword = Analyzer::new(&project.workspace).rename(&uri(PATH), at, "end");
-    let two_words = Analyzer::new(&project.workspace).rename(&uri(PATH), at, "two words");
-    let empty = Analyzer::new(&project.workspace).rename(&uri(PATH), at, "");
+    let keyword = Analyzer::new(&project.workspace).rename(&uri(PATH), position, "end");
+    let two_words = Analyzer::new(&project.workspace).rename(&uri(PATH), position, "two words");
+    let empty = Analyzer::new(&project.workspace).rename(&uri(PATH), position, "");
 
     assert!(keyword.is_none());
     assert!(two_words.is_none());
@@ -266,7 +267,7 @@ fn should_refuse_to_rename_to_a_keyword_or_no_name() {
 
 #[test]
 fn should_not_prepare_renaming_a_native() {
-    let (workspace, positions) = native_and_keyword();
+    let (workspace, positions) = with_native_and_keyword();
 
     let range = Analyzer::new(&workspace).prepare_rename(&uri(PATH), positions[0]);
 
@@ -275,7 +276,7 @@ fn should_not_prepare_renaming_a_native() {
 
 #[test]
 fn should_not_rename_a_keyword() {
-    let (workspace, positions) = native_and_keyword();
+    let (workspace, positions) = with_native_and_keyword();
 
     let edits = Analyzer::new(&workspace).rename(&uri(PATH), positions[1], "y");
 
@@ -340,9 +341,9 @@ fn should_list_assignments_as_document_symbols() {
 
 #[test]
 fn should_find_definitions_by_scope_and_entry() {
-    let (workspace, at) = scoped_definitions();
+    let (workspace, positions) = with_scoped_definitions();
 
-    let lines: Vec<Vec<u32>> = at
+    let lines: Vec<Vec<u32>> = positions
         .iter()
         .map(|&position| definition_lines(&workspace, position))
         .collect();
@@ -355,9 +356,9 @@ fn should_find_definitions_by_scope_and_entry() {
 
 #[test]
 fn should_find_references_of_a_map_literal_entry() {
-    let (workspace, at) = scoped_definitions();
+    let (workspace, positions) = with_scoped_definitions();
 
-    let references = Analyzer::new(&workspace).references(&uri(PATH), at[2]);
+    let references = Analyzer::new(&workspace).references(&uri(PATH), positions[2]);
 
     assert_eq!(references.len(), 2);
 }
@@ -392,18 +393,18 @@ fn should_find_definitions_of_methods_in_their_classes() {
 
     let instance = definition_lines(&workspace, Position::new(20, 14));
     let either = definition_lines(&workspace, Position::new(22, 16));
-    let reassigned = definition_lines(&workspace, Position::new(24, 15));
+    let reassigned_lines = definition_lines(&workspace, Position::new(24, 15));
 
     assert_eq!(instance, [3]);
     assert_eq!(either, [3, 8]);
-    assert_eq!(reassigned, [11, 23]);
+    assert_eq!(reassigned_lines, [11, 23]);
 }
 
 #[test]
 fn should_complete_what_is_in_scope() {
-    let (workspace, at) = in_scope_and_unknown_members();
+    let (workspace, positions) = with_in_scope_and_unknown_members();
 
-    let top = completion_labels(&workspace, PATH, at[0]);
+    let top = completion_labels(&workspace, PATH, positions[0]);
 
     assert!(top.iter().any(|name| name == "bar"));
     assert!(!top.iter().any(|name| name == "foo" || name == "test"));
@@ -411,9 +412,9 @@ fn should_complete_what_is_in_scope() {
 
 #[test]
 fn should_complete_map_functions_not_custom_methods_on_an_unknown_value() {
-    let (workspace, at) = in_scope_and_unknown_members();
+    let (workspace, positions) = with_in_scope_and_unknown_members();
 
-    let members = completion_labels(&workspace, PATH, at[1]);
+    let members = completion_labels(&workspace, PATH, positions[1]);
 
     assert!(members.iter().any(|name| name == "hasIndex"));
     assert!(!members.iter().any(|name| name == "test"));
@@ -487,18 +488,19 @@ fn should_mark_deprecated_functions_in_hovers_and_completions() {
             .and_then(|documentation| documentation.description),
         Some("Deprecated: Use add instead.\n\nAdds two numbers.".to_owned())
     );
-    assert!(item.deprecated);
+    assert!(item.has_deprecation);
 }
 
 #[test]
 fn should_complete_the_string_keys_of_a_map_inside_brackets() {
-    let (source, at) =
-        marked("m = {\"name\": \"x\", \"port\": 22}\nprint m[\"p|\"]\nprint m[\"name\"] + |");
+    let (source, positions) = parse_markers(
+        "m = {\"name\": \"x\", \"port\": 22}\nprint m[\"p|\"]\nprint m[\"name\"] + |",
+    );
     let workspace = with_document(Dialect::Greybel, &source);
     let analyzer = Analyzer::new(&workspace);
 
-    let keys = analyzer.completions(&uri(PATH), at[0]);
-    let after = completion_labels(&workspace, PATH, at[1]);
+    let keys = analyzer.completions(&uri(PATH), positions[0]);
+    let after = completion_labels(&workspace, PATH, positions[1]);
     let edits: Vec<_> = keys
         .iter()
         .map(|item| {
@@ -543,7 +545,7 @@ fn should_list_declared_types_as_symbols() {
             )
         })
         .collect();
-    let found = analyzer.workspace_symbols("Poin");
+    let found_symbols = analyzer.workspace_symbols("Poin");
 
     assert_eq!(
         symbol_tree,
@@ -561,7 +563,7 @@ fn should_list_declared_types_as_symbols() {
             ("y", SymbolKind::Variable, Position::new(6, 1), vec![]),
         ]
     );
-    assert_eq!(found[0].name, "Point");
+    assert_eq!(found_symbols[0].name, "Point");
 }
 
 #[test]
@@ -651,8 +653,9 @@ fn should_rename_a_class_at_its_name_and_uses_only() {
 
 #[test]
 fn should_keep_the_key_of_a_shorthand_when_renaming() {
-    let (source, at) =
-        marked("name = \"a\"\nm = {name}\n{name} = {\"name\": 1}\nprint |name\nprint m.na|me");
+    let (source, positions) = parse_markers(
+        "name = \"a\"\nm = {name}\n{name} = {\"name\": 1}\nprint |name\nprint m.na|me",
+    );
     let workspace = with_document(Dialect::Greybel, &source);
     let analyzer = Analyzer::new(&workspace);
     let texts = |position, name: &str| {
@@ -671,8 +674,8 @@ fn should_keep_the_key_of_a_shorthand_when_renaming() {
         texts
     };
 
-    let variable = texts(at[0], "label");
-    let key = texts(at[1], "title");
+    let variable = texts(positions[0], "label");
+    let key = texts(positions[1], "title");
 
     assert_eq!(
         variable,
@@ -683,36 +686,36 @@ fn should_keep_the_key_of_a_shorthand_when_renaming() {
 
 #[test]
 fn should_go_to_the_class_name_from_generated_members() {
-    let (source, at) = marked(
+    let (source, positions) = parse_markers(
         "class |Dog\n  tags = []\n  bark()\n    return 1\n  end function\nend class\nd = Dog.cr|eate\nc = @Dog.con|structor",
     );
     let workspace = with_document(Dialect::Greybel, &source);
     let analyzer = Analyzer::new(&workspace);
 
-    let create = starts(analyzer.definition(&uri(PATH), at[1]));
-    let constructor = starts(analyzer.definition(&uri(PATH), at[2]));
+    let create = starts(analyzer.definition(&uri(PATH), positions[1]));
+    let constructor = starts(analyzer.definition(&uri(PATH), positions[2]));
 
-    assert_eq!(create, [(at[0].line, at[0].character)]);
-    assert_eq!(constructor, [(at[0].line, at[0].character)]);
+    assert_eq!(create, [(positions[0].line, positions[0].character)]);
+    assert_eq!(constructor, [(positions[0].line, positions[0].character)]);
 }
 
 #[test]
 fn should_hover_class_fields_in_the_class_body() {
-    let (source, at) = marked(
+    let (source, positions) = parse_markers(
         "class Dog\n  t|ags = []\n  static so|und = \"woof\"\n  private a|ge = 1\n  constructor(name)\n    self.name = name\n  end function\nend class",
     );
     let workspace = with_document(Dialect::Greybel, &source);
     let analyzer = Analyzer::new(&workspace);
     let text = |position| analyzer.hover(&uri(PATH), position).map(|hover| hover.text);
 
-    assert_eq!(text(at[0]).as_deref(), Some("tags: list<unknown>"));
-    assert_eq!(text(at[1]).as_deref(), Some("sound: string"));
-    assert_eq!(text(at[2]).as_deref(), Some("age: number"));
+    assert_eq!(text(positions[0]).as_deref(), Some("tags: list<unknown>"));
+    assert_eq!(text(positions[1]).as_deref(), Some("sound: string"));
+    assert_eq!(text(positions[2]).as_deref(), Some("age: number"));
 }
 
 #[test]
 fn should_hover_type_names_in_code_and_comments() {
-    let (source, at) = marked(
+    let (source, positions) = parse_markers(
         "// @type Po|int\n// @property {num|ber} x\n\n// @typedef {list<number>} Id\n\ntype Re|po extends map\n  name: string\nend type\nf = function(r: Rep|o, i: I|d): Point\nend function\n// @param {Re|po} r\ng = function(r)\nend function",
     );
     let workspace = with_document(Dialect::Greybel, &source);
@@ -721,14 +724,17 @@ fn should_hover_type_names_in_code_and_comments() {
     let repo = "type Repo {\n  \"name\": string\n}";
 
     assert_eq!(
-        text(at[0]).as_deref(),
+        text(positions[0]).as_deref(),
         Some("type Point {\n  \"x\": number\n}")
     );
-    assert_eq!(text(at[1]).as_deref(), Some("type number"));
-    assert_eq!(text(at[2]).as_deref(), Some(repo));
-    assert_eq!(text(at[3]).as_deref(), Some(repo));
-    assert_eq!(text(at[4]).as_deref(), Some("type Id = list<number>"));
-    assert_eq!(text(at[5]).as_deref(), Some(repo));
+    assert_eq!(text(positions[1]).as_deref(), Some("type number"));
+    assert_eq!(text(positions[2]).as_deref(), Some(repo));
+    assert_eq!(text(positions[3]).as_deref(), Some(repo));
+    assert_eq!(
+        text(positions[4]).as_deref(),
+        Some("type Id = list<number>")
+    );
+    assert_eq!(text(positions[5]).as_deref(), Some(repo));
 }
 
 #[test]
@@ -772,7 +778,7 @@ fn should_list_exports_enums_types_and_switch_assignments_as_document_symbols() 
 
 #[test]
 fn should_find_the_member_accesses_of_importing_files_from_an_export() {
-    let workspace = crate::support::documents::exported_module();
+    let workspace = crate::support::documents::with_exported_module();
     let analyzer = Analyzer::new(&workspace);
 
     let references_at = |path: &str, position: Position| -> Vec<(String, u32, u32)> {

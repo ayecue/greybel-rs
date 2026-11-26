@@ -9,13 +9,8 @@ using Newtonsoft.Json.Linq;
 
 namespace GreyHackTestSupport.Plugin.Bridge.Fixtures;
 
-/// <summary>
-/// Registers the player's rented networks and runs the monthly bank payments (<c>BankSubs</c>), and hires or removes
-/// a rented network's administrator through the bank's page. Each player setup removes what a test registered.
-/// </summary>
 internal sealed class BankFixture(Player player) : IFixture
 {
-    /// <summary>Payment kinds in the order the snapshot lists them and payments run.</summary>
     private static readonly BankSubs.PaymentID[] PaymentOrder =
     [
         BankSubs.PaymentID.BANK,
@@ -23,7 +18,6 @@ internal sealed class BankFixture(Player player) : IFixture
         BankSubs.PaymentID.ADMIN,
     ];
 
-    /// <summary>Addresses <see cref="CreateRental"/> put in the player's rental list.</summary>
     private readonly List<string> rentalAddresses = new List<string>();
 
     public void Reset()
@@ -48,10 +42,6 @@ internal sealed class BankFixture(Player player) : IFixture
         rentalAddresses.Clear();
     }
 
-    /// <summary>
-    /// Makes the network at <c>request.PublicIp</c> one the player rents, as <c>BankHelperServer.RentServer</c>
-    /// does: owned by the player, in the player's rental list, and charged by the rental payment.
-    /// </summary>
     public Reply CreateRental(RentNetworkRpc request)
     {
         PlayerServer server = player.Server;
@@ -82,7 +72,7 @@ internal sealed class BankFixture(Player player) : IFixture
         return new Reply.Applied();
     }
 
-    /// <summary>Hires or removes the administrator through the bank's page RPCs, which report only to the client.</summary>
+    /// <summary>The bank's page RPCs report only to the client.</summary>
     public Reply WriteRentalAdmin(RentalAdminServiceRpc request)
     {
         PlayerServer server = player.Server;
@@ -98,7 +88,6 @@ internal sealed class BankFixture(Player player) : IFixture
         return new Reply.Applied();
     }
 
-    /// <summary>Runs the player's payments in the order the snapshot lists them.</summary>
     public Reply RunPayments()
     {
         string playerId = player.Server.GetPlayerID();
@@ -115,7 +104,6 @@ internal sealed class BankFixture(Player player) : IFixture
         return new Reply.Applied();
     }
 
-    /// <summary>Runs one of the player's payments, as the game does when its own date comes.</summary>
     public Reply RunPayment(RunPaymentRpc request)
     {
         BankSubs.PaymentID kind = (BankSubs.PaymentID)
@@ -130,7 +118,6 @@ internal sealed class BankFixture(Player player) : IFixture
         return new Reply.Applied();
     }
 
-    /// <summary>Sets the money of the player's bank account.</summary>
     public Reply SetMoney(SetPlayerMoneyRpc request)
     {
         PlayerComputer computer = player.Server.GetComputer();
@@ -144,7 +131,6 @@ internal sealed class BankFixture(Player player) : IFixture
         return new Reply.Applied();
     }
 
-    /// <summary>Reads the player's payments in the order <see cref="RunPayments"/> runs them.</summary>
     public static List<SubscriptionSnapshot> Read(string playerId)
     {
         List<SubscriptionSnapshot> subscriptions = new List<SubscriptionSnapshot>();

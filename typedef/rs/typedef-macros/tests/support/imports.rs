@@ -1,5 +1,3 @@
-//! The declarations of `typedef/fixtures/limits`, and of `typedef/fixtures/screen`, which imports it.
-
 pub mod limits {
     typedef_macros::include_schema!("$TYPEDEF/fixtures/limits", major = 1);
 }

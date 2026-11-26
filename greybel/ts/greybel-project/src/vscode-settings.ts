@@ -1,4 +1,4 @@
-import { Tag, type FieldTagContainer, type StructMetadata, type ValueType } from 'typedef-core';
+import { Tag, type FieldMetadata, type StructMetadata, type ValueType } from 'typedef-core';
 
 import { ListFormat, Manifest } from './manifest.generated.js';
 
@@ -6,22 +6,15 @@ const SETTING_TAG = 'vscode_setting';
 const SECTION_TAG = 'vscode_section';
 const FORMAT_TAG = 'vscode_format';
 
-/** A greybel-vs setting and the value it mirrors, from the `vscode_*` tags of a schema such as schemas/greybel. */
 export interface VsCodeSetting {
-  /** The key below the `greybel` section. */
   readonly key: string;
-  /** The JSON keys of the value below the root struct, such as `greybel.json`'s. */
+  /** The JSON key path below the root struct. */
   readonly path: readonly string[];
-  /** How the setting writes a list; absent when it writes the value as the JSON does. */
+  /** Absent when the value is written as the JSON does. */
   readonly format?: ListFormat;
-  /** The type of the value in the JSON. */
   readonly type: ValueType;
 }
 
-/**
- * The greybel-vs settings the `vscode_*` tags of a struct's fields name, read from its field metadata: by default
- * `Manifest`'s, which mirror `greybel.json` values.
- */
 export class VsCodeSettingTable {
   static readonly SECTION = 'greybel';
 
@@ -59,7 +52,7 @@ export class VsCodeSettingTable {
     return key.startsWith(prefix) ? key.slice(prefix.length) : key;
   }
 
-  #findText(field: FieldTagContainer, tag: string): string | undefined {
+  #findText(field: FieldMetadata, tag: string): string | undefined {
     const value = Tag.find(field.tags, tag)?.value;
 
     return typeof value === 'string' ? value : undefined;
@@ -68,6 +61,6 @@ export class VsCodeSettingTable {
   #findStruct(type: ValueType): StructMetadata | undefined {
     if (type.kind === 'nullable') return this.#findStruct(type.value);
 
-    return type.kind === 'struct' ? type.of() : undefined;
+    return type.kind === 'struct' ? type.resolve() : undefined;
   }
 }

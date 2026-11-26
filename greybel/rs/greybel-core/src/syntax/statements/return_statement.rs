@@ -21,7 +21,7 @@ impl AstNode for Return {
         format!(
             "{type_name}[{}][{}]",
             ctx.location(),
-            ctx.optional(self.argument)
+            ctx.optional_child(self.argument)
         )
     }
 }
@@ -32,9 +32,9 @@ impl Return {
         let start = parser.prev().span();
         let node = parser.alloc(Return { argument: None }, start.open());
 
-        let ends = parser.is_at_any(groups::RETURN_END)
+        let is_at_end = parser.is_at_any(groups::RETURN_END)
             || (parser.grammar().return_before_else && is_at_clause_end(parser));
-        let argument = if ends {
+        let argument = if is_at_end {
             None
         } else {
             Some(parser.parse_expr(Some(node))?)
@@ -45,7 +45,7 @@ impl Return {
         parser.stream.nodes.set_kind(node, Return { argument });
 
         if let Some(scope) = scope.and_then(|s| parser.stream.scopes.pending_mut(s)) {
-            scope.returns.push(node);
+            scope.return_statements.push(node);
         }
 
         Ok(node)
@@ -66,9 +66,9 @@ impl KeywordStatement for ReturnRule {
         parser.advance()?;
 
         let item = Return::parse(parser)?;
-        let closed = parser.stream.nodes.get(item).span.is_closed();
+        let is_closed = parser.stream.nodes.get(item).span.is_closed();
 
-        parser.emit_statement(depth, item, closed);
+        parser.emit_statement(depth, item, is_closed);
 
         Ok(())
     }

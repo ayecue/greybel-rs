@@ -8,7 +8,7 @@ use crate::support::index::ToolchainIndexFile;
 #[test]
 fn should_install_versions_side_by_side_and_list_them_newest_first() {
     let feed = FeedServer::start(&[FeedRelease::OLD, FeedRelease::NEW]);
-    let store = feed.store("side-by-side");
+    let store = feed.create_store("side-by-side");
 
     store.install("0.3.0").expect("installs 0.3.0");
     store.install("0.4.1").expect("installs 0.4.1");
@@ -19,8 +19,10 @@ fn should_install_versions_side_by_side_and_list_them_newest_first() {
         .map(|toolchain| toolchain.version)
         .collect();
     let programs = [
-        std::fs::read_to_string(FeedServer::program_path(&store, "0.3.0")).expect("reads 0.3.0"),
-        std::fs::read_to_string(FeedServer::program_path(&store, "0.4.1")).expect("reads 0.4.1"),
+        std::fs::read_to_string(FeedServer::resolve_program_path(&store, "0.3.0"))
+            .expect("reads 0.3.0"),
+        std::fs::read_to_string(FeedServer::resolve_program_path(&store, "0.4.1"))
+            .expect("reads 0.4.1"),
     ];
 
     assert_eq!(
@@ -35,19 +37,22 @@ fn should_install_versions_side_by_side_and_list_them_newest_first() {
 #[test]
 fn should_use_an_installed_version_that_meets_the_requirement_instead_of_installing() {
     let feed = FeedServer::start(&[FeedRelease::OLD, FeedRelease::NEW]);
-    let store = feed.store("requirement");
+    let store = feed.create_store("requirement");
 
     store.install("0.4.1").expect("installs 0.4.1");
 
     let compatible = store
         .find_or_install("0.4.0", Some("^0.4"))
         .expect("finds a version");
-    let installed = store
+    let installed_toolchain = store
         .find_or_install("0.3.0", Some("^0.3"))
         .expect("installs 0.3.0");
 
     assert_eq!(
-        (compatible.version.as_str(), installed.version.as_str()),
+        (
+            compatible.version.as_str(),
+            installed_toolchain.version.as_str()
+        ),
         ("0.4.1", "0.3.0")
     );
 }
@@ -58,7 +63,7 @@ fn should_refuse_an_archive_whose_checksum_differs() {
         sha256: Some("0000000000000000000000000000000000000000000000000000000000000000"),
         ..FeedRelease::NEW
     }]);
-    let store = feed.store("checksum");
+    let store = feed.create_store("checksum");
     let failure = store.install("0.4.1");
 
     assert!(
@@ -74,9 +79,9 @@ fn should_install_the_latest_release_of_a_feed_without_release_descriptions() {
         has_manifest: false,
         ..FeedRelease::NEW
     }]);
-    let store = feed.store("latest");
+    let store = feed.create_store("latest");
     let toolchain = store.install("0.4.1").expect("installs 0.4.1");
-    let absent = feed.store("absent").install("0.3.0");
+    let absent = feed.create_store("absent").install("0.3.0");
 
     assert_eq!(toolchain.version, "0.4.1");
     assert!(
@@ -96,13 +101,13 @@ fn should_prune_idle_versions_except_the_newest_and_the_exceptions() {
         },
         FeedRelease::NEW,
     ]);
-    let store = feed.store("unused");
+    let store = feed.create_store("unused");
 
     for version in ["0.3.0", "0.3.5", "0.4.1"] {
         store.install(version).expect("installs the version");
     }
 
-    ToolchainIndexFile::of(&store).write_hour_old(&["0.3.0", "0.3.5", "0.4.1"]);
+    ToolchainIndexFile::from_store(&store).write_hour_old_index(&["0.3.0", "0.3.5", "0.4.1"]);
 
     let removals = store.prune(Duration::from_secs(60), &["0.3.5".to_owned()]);
     let versions: Vec<String> = store
@@ -123,21 +128,21 @@ fn should_prune_idle_versions_except_the_newest_and_the_exceptions() {
 #[test]
 fn should_remove_no_version_a_program_of_it_runs_from() {
     let feed = FeedServer::start(&[FeedRelease::OLD, FeedRelease::NEW]);
-    let store = feed.store("unused");
+    let store = feed.create_store("unused");
 
     for version in ["0.3.0", "0.4.1"] {
         store.install(version).expect("installs the version");
     }
 
-    ToolchainIndexFile::of(&store).write_hour_old(&["0.3.0", "0.4.1"]);
+    ToolchainIndexFile::from_store(&store).write_hour_old_index(&["0.3.0", "0.4.1"]);
 
-    let lease = store.lease("0.3.0").expect("leases the version");
-    let pruned_in_use = store.prune(Duration::from_secs(60), &[]);
+    let lease = store.acquire_lease("0.3.0").expect("leases the version");
+    let prune_result = store.prune(Duration::from_secs(60), &[]);
     let removal = store.remove("0.3.0");
 
     drop(lease);
 
-    assert!(pruned_in_use.is_empty(), "{pruned_in_use:?}");
+    assert!(prune_result.is_empty(), "{prune_result:?}");
     assert!(
         matches!(removal, Err(ToolchainError::InUse { .. })),
         "{removal:?}"
@@ -151,7 +156,7 @@ fn should_remove_no_version_a_program_of_it_runs_from() {
 #[test]
 fn should_refuse_a_version_that_is_not_a_version() {
     let feed = FeedServer::start(&[FeedRelease::NEW]);
-    let failure = feed.store("invalid").install("../0.4.1");
+    let failure = feed.create_store("invalid").install("../0.4.1");
 
     assert!(
         matches!(failure, Err(ToolchainError::InvalidVersion { .. })),
@@ -162,7 +167,7 @@ fn should_refuse_a_version_that_is_not_a_version() {
 #[test]
 fn should_install_a_version_once_when_threads_request_it_at_the_same_time() {
     let feed = FeedServer::start(&[FeedRelease::NEW]);
-    let store = feed.store("concurrent");
+    let store = feed.create_store("concurrent");
     let installs: Vec<_> = std::thread::scope(|scope| {
         let threads: Vec<_> = (0..4)
             .map(|_| scope.spawn(|| store.install("0.4.1")))
@@ -184,7 +189,7 @@ fn should_install_a_version_once_when_threads_request_it_at_the_same_time() {
 #[test]
 fn should_record_the_use_of_a_version_another_program_installed() {
     let feed = FeedServer::start(&[FeedRelease::OLD, FeedRelease::NEW]);
-    let store = feed.store("adopted");
+    let store = feed.create_store("adopted");
     let program = store
         .folder()
         .join("0.3.0")

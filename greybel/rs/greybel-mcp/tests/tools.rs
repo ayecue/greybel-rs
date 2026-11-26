@@ -1,20 +1,18 @@
-//! Tests the server's advertised tool list.
-
 use greybel_mcp::ServerOptions;
 
-use crate::support::{Client, options, run};
+use crate::support::{Client, create_options, run};
 
 #[test]
 fn should_list_the_game_tools_only_when_allowed() {
     run(async {
-        let mut client = Client::connect(options()).await;
+        let mut client = Client::connect(create_options()).await;
         let mut game_client = Client::connect(ServerOptions {
             allow_game: true,
-            ..options()
+            ..create_options()
         })
         .await;
-        let names = client.tool_names().await;
-        let game_names = game_client.tool_names().await;
+        let names = client.list_tool_names().await;
+        let game_names = game_client.list_tool_names().await;
 
         for name in [
             "api_reference",
@@ -57,27 +55,27 @@ fn should_describe_every_field_of_every_tool() {
     run(async {
         let mut client = Client::connect(ServerOptions {
             allow_game: true,
-            ..options()
+            ..create_options()
         })
         .await;
-        let mut undescribed = Vec::new();
+        let mut undescribed_fields = Vec::new();
 
-        for tool in client.tools().await {
+        for tool in client.list_tools().await {
             let name = tool["name"].as_str().expect("a name");
             let schema = &tool["inputSchema"];
-            let nested = schema["$defs"].as_object().into_iter().flatten();
+            let nested_objects = schema["$defs"].as_object().into_iter().flatten();
 
-            for (owner, object) in std::iter::once((name.to_owned(), schema))
-                .chain(nested.map(|(type_name, object)| (format!("{name}/{type_name}"), object)))
-            {
+            for (owner, object) in std::iter::once((name.to_owned(), schema)).chain(
+                nested_objects.map(|(type_name, object)| (format!("{name}/{type_name}"), object)),
+            ) {
                 for (field, property) in object["properties"].as_object().into_iter().flatten() {
                     if property["description"].as_str().is_none_or(str::is_empty) {
-                        undescribed.push(format!("{owner}.{field}"));
+                        undescribed_fields.push(format!("{owner}.{field}"));
                     }
                 }
             }
         }
 
-        assert!(undescribed.is_empty(), "{undescribed:?}");
+        assert!(undescribed_fields.is_empty(), "{undescribed_fields:?}");
     });
 }

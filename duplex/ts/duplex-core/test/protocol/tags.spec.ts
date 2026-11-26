@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { FieldTagContainer, Tag } from 'typedef-core';
+import { FieldMetadata, Tag } from 'typedef-core';
 import { Calibrate, Kind, Position, Reading, Sensor, Shape, Silence, Unit } from '../sensor.generated.js';
 
 describe('tags', () => {
@@ -31,7 +31,7 @@ describe('tags', () => {
     ]);
     expect(Reading.fields[1]?.tags).toEqual([{ name: 'recipient' }, { name: 'offset', value: -3n }]);
     expect(Reading.fields[2]?.tags).toEqual([{ name: 'sorted', value: true }]);
-    expect(FieldTagContainer.findByTag(Reading.fields, 'recipient')?.property).toBe('station');
+    expect(FieldMetadata.findByTag(Reading.fields, 'recipient')?.property).toBe('station');
     expect(Tag.findAll(Reading.fields[0]?.tags ?? [], 'alias')).toHaveLength(2);
   });
 
@@ -60,8 +60,8 @@ describe('tags', () => {
     const position = Reading.fields.find((field) => field.property === 'position')?.type;
     const unit = Reading.fields.find((field) => field.property === 'unit')?.type;
 
-    expect(position?.kind === 'struct' && position.of()).toBe(Position);
-    expect(unit?.kind === 'enumeration' && unit.of().members.map((member) => member.name)).toEqual([
+    expect(position?.kind === 'struct' && position.resolve()).toBe(Position);
+    expect(unit?.kind === 'enumeration' && unit.resolve().members.map((member) => member.name)).toEqual([
       'Celsius',
       'Kelvin'
     ]);

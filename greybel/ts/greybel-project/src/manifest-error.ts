@@ -1,4 +1,4 @@
-/** Why a `greybel.json` can't be read, at a 1-based line and column of its text. */
+/** line and column are 1-based. */
 export class ManifestError extends Error {
   readonly line: number;
   readonly column: number;
@@ -11,7 +11,6 @@ export class ManifestError extends Error {
   }
 }
 
-/** Why a profile can't be applied. */
 export class ProfileError extends Error {
   constructor(message: string) {
     super(message);

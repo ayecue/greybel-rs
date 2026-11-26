@@ -4,14 +4,12 @@ use typecast_binary::Varuint;
 
 const COMPACT_BYTES: usize = 64 * 1024;
 
-/// Unacknowledged batch records for long-poll and streaming responses. Sequence numbers start at 1.
 pub(crate) struct Backlog {
     records: Vec<u8>,
-    /// Stores record start and payload offsets in `records`; the first queued record has sequence `first`.
     record_queue: VecDeque<Record>,
-    first: u64,
+    first_sequence: u64,
     limit: usize,
-    overloaded: bool,
+    is_overloaded: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -25,22 +23,20 @@ impl Backlog {
         Self {
             records: Vec::new(),
             record_queue: VecDeque::new(),
-            first: 1,
+            first_sequence: 1,
             limit,
-            overloaded: false,
+            is_overloaded: false,
         }
     }
 
-    /// Appends `batch` until acknowledged. If the byte limit would be exceeded, marks the transport overloaded and
-    /// returns `false`.
     pub(crate) fn push(&mut self, batch: &[u8]) -> bool {
-        let sequence = self.last() + 1;
+        let sequence = self.last_sequence() + 1;
         let length = Varuint::measure(sequence) + batch.len();
         let start = self.records.len();
         let footprint = start - self.head() + Varuint::measure(length as u64) + length;
 
-        if self.overloaded || footprint > self.limit {
-            self.overloaded = true;
+        if self.is_overloaded || footprint > self.limit {
+            self.is_overloaded = true;
 
             return false;
         }
@@ -58,10 +54,9 @@ impl Backlog {
         true
     }
 
-    /// Drops batches acknowledged through `sequence` and compacts storage when beneficial.
     pub(crate) fn acknowledge(&mut self, sequence: u64) {
-        while self.first <= sequence && self.record_queue.pop_front().is_some() {
-            self.first += 1;
+        while self.first_sequence <= sequence && self.record_queue.pop_front().is_some() {
+            self.first_sequence += 1;
         }
 
         if self.record_queue.is_empty() {
@@ -77,33 +72,33 @@ impl Backlog {
         }
     }
 
-    /// Returns the latest queued sequence, or 0 before any batch is queued.
-    pub(crate) fn last(&self) -> u64 {
-        self.first + self.record_queue.len() as u64 - 1
+    pub(crate) fn last_sequence(&self) -> u64 {
+        self.first_sequence + self.record_queue.len() as u64 - 1
     }
 
-    pub(crate) fn has_after(&self, sequence: u64) -> bool {
-        self.last() > sequence
+    pub(crate) fn has_pending_records(&self, sequence: u64) -> bool {
+        self.last_sequence() > sequence
     }
 
     pub(crate) fn is_overloaded(&self) -> bool {
-        self.overloaded
+        self.is_overloaded
     }
 
-    /// Returns records after `sequence` and the latest sequence, or `None` without newer batches.
-    pub(crate) fn collect_records_after(&self, sequence: u64) -> Option<(&[u8], u64)> {
-        let index = self.find_index_after(sequence)?;
+    pub(crate) fn collect_records(&self, sequence: u64) -> Option<(&[u8], u64)> {
+        let index = self.find_index(sequence)?;
 
-        Some((&self.records[self.record_queue[index].start..], self.last()))
+        Some((
+            &self.records[self.record_queue[index].start..],
+            self.last_sequence(),
+        ))
     }
 
-    /// Calls `each` for batches after `sequence` and returns the latest sequence, or `None` without newer batches.
-    pub(crate) fn visit_after(
+    pub(crate) fn visit_records(
         &self,
         sequence: u64,
-        mut each: impl FnMut(u64, &[u8]),
+        mut visit_record: impl FnMut(u64, &[u8]),
     ) -> Option<u64> {
-        let index = self.find_index_after(sequence)?;
+        let index = self.find_index(sequence)?;
 
         for (offset, record) in self.record_queue.iter().enumerate().skip(index) {
             let end = self
@@ -111,21 +106,23 @@ impl Backlog {
                 .get(offset + 1)
                 .map_or(self.records.len(), |next| next.start);
 
-            each(
-                self.first + offset as u64,
+            visit_record(
+                self.first_sequence + offset as u64,
                 &self.records[record.batch_start..end],
             );
         }
 
-        Some(self.last())
+        Some(self.last_sequence())
     }
 
-    fn find_index_after(&self, sequence: u64) -> Option<usize> {
-        if !self.has_after(sequence) {
+    fn find_index(&self, sequence: u64) -> Option<usize> {
+        if !self.has_pending_records(sequence) {
             return None;
         }
 
-        Some(usize::try_from(sequence.saturating_sub(self.first - 1)).unwrap_or(usize::MAX))
+        Some(
+            usize::try_from(sequence.saturating_sub(self.first_sequence - 1)).unwrap_or(usize::MAX),
+        )
     }
 
     fn head(&self) -> usize {

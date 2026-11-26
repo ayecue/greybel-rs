@@ -1,6 +1,6 @@
 use typecast_binary::{BinaryWriter, DecodeFailure, Error, Varuint};
 
-use crate::support::values::{bytes, decode};
+use crate::support::values::{decode, encode};
 
 #[test]
 fn should_size_varuints_as_they_are_encoded() {
@@ -22,9 +22,9 @@ fn should_size_varuints_as_they_are_encoded() {
 
 #[test]
 fn should_zigzag_signed_integers() {
-    let expected_bytes = [-1_i64, 1, -64, 64].map(|value| bytes(&value));
+    let encodings = [-1_i64, 1, -64, 64].map(|value| encode(&value));
 
-    assert_eq!(expected_bytes, [vec![1], vec![2], vec![127], vec![0x80, 1]]);
+    assert_eq!(encodings, [vec![1], vec![2], vec![127], vec![0x80, 1]]);
 }
 
 #[test]

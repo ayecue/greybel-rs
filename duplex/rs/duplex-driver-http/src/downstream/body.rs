@@ -6,11 +6,8 @@ use bytes::Bytes;
 use hyper::body::{Body, Frame, SizeHint};
 use tokio::sync::mpsc::Receiver;
 
-/// HTTP response body containing one optional chunk or a streamed chunk receiver.
 pub enum ResponseBody {
-    /// One optional chunk.
     Full(Option<Bytes>),
-    /// Asynchronous chunks with bounded-channel sender backpressure.
     Stream(Receiver<Bytes>),
 }
 

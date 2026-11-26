@@ -1,14 +1,21 @@
 #[rustfmt::skip]
 #[allow(clippy::pedantic, dead_code, reason = "generated code, as typedef-rs writes it")]
+pub mod conversion;
+#[rustfmt::skip]
+#[allow(clippy::pedantic, dead_code, reason = "generated code, as typedef-rs writes it")]
 pub mod declarations;
 #[rustfmt::skip]
 #[allow(clippy::pedantic, dead_code, reason = "generated code, as typedef-rs writes it")]
 pub mod migration;
 pub mod upgrade;
 
+pub struct RuleConversion;
+
+impl conversion::Migration for RuleConversion {}
+
 use typedef_core::{Pattern, Tag, TagValue, Validation};
 
-/// `[a-z]+` as a table: state 1 starts, state 2 has read a letter and accepts; every class but letters is dead.
+/// `[a-z]+`: state 1 starts, state 2 accepts.
 pub static LOWERCASE: Pattern = Pattern {
     classes: LOWERCASE_CLASSES,
     start: 1,
@@ -18,7 +25,6 @@ pub static LOWERCASE: Pattern = Pattern {
     acceptance: &[false, false, true],
 };
 
-/// Byte classes of `LOWERCASE`: class 0 for `a`..=`z`, class 1 for the others.
 const LOWERCASE_CLASSES: [u8; 256] = {
     let mut classes = [1; 256];
     let mut byte = b'a';

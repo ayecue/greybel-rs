@@ -7,19 +7,14 @@ import { ExtensionSettings } from './extension-settings.generated';
 
 export { Environment, ExtensionSettings } from './extension-settings.generated';
 
-/** Extension configuration section. */
 export const SECTION = 'greybel';
 
-/**
- * The extension's own settings, declared by `schemas/greybel-vs`; VS Code supplies the defaults `package.json` declares.
- * Project settings come from `./project`, using `greybel.json` and values synchronized by `SettingsSync`.
- */
+/** VS Code supplies the defaults `package.json` declares; project settings come from `./project`. */
 export class Configuration {
   static readonly #bindings = new BindingTable(new VsCodeSettingTable(ExtensionSettings));
 
   readonly #settings: ExtensionSettings;
 
-  /** The settings for `scope`; the defaults, after a warning, when a setting has a value the schema rejects. */
   constructor(scope?: Uri) {
     const json = Configuration.#bindings.readJson(vscode.workspace.getConfiguration(SECTION, scope));
 

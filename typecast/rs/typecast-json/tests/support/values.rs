@@ -6,7 +6,7 @@ use typedef_core::Validation;
 
 use super::declarations::{Level, LineLimits, Settings, Signal};
 
-pub fn text<T: Encode<Json> + ?Sized>(value: &T) -> String {
+pub fn encode<T: Encode<Json> + ?Sized>(value: &T) -> String {
     String::from_utf8(Json::to_bytes(value).expect("the test value encodes"))
         .expect("JSON is UTF-8")
 }
@@ -21,8 +21,7 @@ pub fn decode_with_validation<T: ValidatedDecode<Json>>(text: &str) -> Result<T,
     T::decode_with_validation(&mut reader, &Validation::Any)
 }
 
-/// Settings with a value in every field that is empty by default.
-pub fn settings() -> Settings {
+pub fn create_settings() -> Settings {
     Settings {
         level: Some(Level::Warning),
         signal: Signal::Hang,

@@ -2,8 +2,6 @@ use typedef_schema::AdditionTable;
 
 use crate::model::{Message, Role};
 
-/// The minor that introduced each field, variant, member and message of a protocol definition, with 0 for those of the
-/// major's first version.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ProtocolAdditionTable {
     types: AdditionTable,
@@ -22,6 +20,10 @@ impl ProtocolAdditionTable {
             .get(message.id as usize)
             .copied()
             .unwrap_or(0)
+    }
+
+    pub(crate) fn types_mut(&mut self) -> &mut AdditionTable {
+        &mut self.types
     }
 
     pub(crate) fn set_types(&mut self, types: AdditionTable) {

@@ -4,4 +4,4 @@ mod outbound;
 
 pub(in crate::server) use fetch_handle::{FetchHandle, PendingFetch};
 pub(in crate::server) use file_access::FileAccess;
-pub(in crate::server) use outbound::{Expectation, Outbound};
+pub(in crate::server) use outbound::{AwaitedResponse, Outbound};

@@ -8,10 +8,8 @@ use typedef_core::Validation;
 
 use super::ApiError;
 
-/// A request body of `application/json`, decoded with validation into a type of `schemas/editor-service`.
 pub struct JsonBody<T>(pub T);
 
-/// A response body of `application/json` written from a type of `schemas/editor-service`.
 pub struct JsonResponse<T>(pub StatusCode, pub T);
 
 impl<T: ValidatedDecode<Json>, S: Send + Sync> FromRequest<S> for JsonBody<T> {
@@ -47,7 +45,7 @@ impl<T: ValidatedDecode<Json>, S: Send + Sync> FromRequest<S> for JsonBody<T> {
 }
 
 impl<T> JsonResponse<T> {
-    pub fn ok(value: T) -> Self {
+    pub fn create_ok(value: T) -> Self {
         Self(StatusCode::OK, value)
     }
 }

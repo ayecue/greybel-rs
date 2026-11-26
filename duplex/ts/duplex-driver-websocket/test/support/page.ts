@@ -35,7 +35,7 @@ class NoteCollector extends UserRouter {
     });
   }
 
-  override onProgress(message: Progress): void {
+  override handleProgress(message: Progress): void {
     if (typeof message.note !== 'string') return;
     this.#resolveNote(message.note);
   }

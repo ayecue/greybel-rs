@@ -4,13 +4,12 @@ use mono_regex::{DotnetRegexEngine, RegexError, RegexOptions};
 
 pub const NONE: RegexOptions = RegexOptions::empty();
 
-/// The options as .NET names them, such as `IgnoreCase` or `None`.
-pub fn dotnet_names(options: RegexOptions) -> String {
+pub fn format_dotnet_names(options: RegexOptions) -> String {
     if options.is_empty() {
         return "None".into();
     }
 
-    let pascal = |name: &str| -> String {
+    let to_pascal_case = |name: &str| -> String {
         name.split('_')
             .map(|word| word[..1].to_owned() + &word[1..].to_lowercase())
             .collect()
@@ -18,18 +17,16 @@ pub fn dotnet_names(options: RegexOptions) -> String {
 
     options
         .iter_names()
-        .map(|(name, _)| pascal(name))
+        .map(|(name, _)| to_pascal_case(name))
         .collect::<Vec<_>>()
         .join(" | ")
 }
 
 /// Grey Hack's `matchTimeout`.
-pub fn dotnet() -> DotnetRegexEngine {
+pub fn create_dotnet_engine() -> DotnetRegexEngine {
     DotnetRegexEngine::new(Some(Duration::from_millis(500)))
 }
 
-/// Patterns run on both engines; where the translation reads them
-/// differently from the game, the snapshot says how.
 pub const CASES: &[(&str, &str, RegexOptions)] = &[
     ("a1b22c333", "[0-9]+", RegexOptions::empty()),
     ("a-b+c", "([-+])", RegexOptions::empty()),

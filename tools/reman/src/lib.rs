@@ -1,6 +1,3 @@
-//! Repository release management: projects and settings from `reman.toml`, versions, change files, changelogs,
-//! releases, and workspace lint and test tasks. See README.md.
-
 pub mod changes;
 pub mod check;
 pub mod config;

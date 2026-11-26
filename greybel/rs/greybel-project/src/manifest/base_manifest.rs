@@ -2,22 +2,17 @@ use serde_json::json;
 
 use super::Manifest;
 
-/// The `greybel.json` a new project starts with: its entry files and the simulated world's seed. Other settings use
-/// their defaults.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BaseManifest {
     entries: Vec<String>,
 }
 
 impl BaseManifest {
-    /// `entries` are build and run paths relative to the project folder.
     #[must_use]
     pub fn new(entries: Vec<String>) -> Self {
         Self { entries }
     }
 
-    /// The entry of a project folder whose files are named `files`: `main` with an import extension, or else the only
-    /// file with one. `None` when neither exists.
     #[must_use]
     pub fn detect_entry<'a>(files: impl IntoIterator<Item = &'a str>) -> Option<String> {
         let extensions = Manifest::default().source.extensions;
@@ -53,7 +48,6 @@ impl BaseManifest {
         }
     }
 
-    /// The file's text: pretty-printed JSON ending with a line break.
     #[must_use]
     pub fn text(&self) -> String {
         let value = json!({

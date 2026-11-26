@@ -12,9 +12,9 @@ describe('BinaryReader', () => {
 
     const reader = new BinaryReader(bytes.subarray(1));
 
-    const read = [reader.readF64(), reader.readF32()];
+    const floats = [reader.readF64(), reader.readF32()];
 
-    expect(read).toEqual([1.5, -2.25]);
+    expect(floats).toEqual([1.5, -2.25]);
   });
 
   it('should refuse a record key of `__proto__`, leaving the record and its prototype as they are', () => {

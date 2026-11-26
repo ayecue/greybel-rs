@@ -3,7 +3,7 @@ import { Echo, formatEcho } from 'greybel-io-web';
 import vscode, { Terminal, TerminalDimensions } from 'vscode';
 
 const CLEAR = '\x1b[2J\x1b[3J\x1b[H';
-const toCrlf = (text: string) => text.replace(/(?<!\r)\n/g, '\r\n');
+const convertToCrlf = (text: string) => text.replace(/(?<!\r)\n/g, '\r\n');
 
 export enum PseudoTerminalInputKey {
   Enter = '%0D',
@@ -24,10 +24,9 @@ export default class PseudoTerminal {
   readonly #closeEvent = new vscode.EventEmitter<void>();
   readonly #input = new vscode.EventEmitter<string>();
 
-  #active = true;
+  #isActive = true;
   #lineCount: number;
 
-  /** Raw input typed into the terminal. */
   get onInput(): vscode.Event<string> {
     return this.#input.event;
   }
@@ -61,7 +60,7 @@ export default class PseudoTerminal {
         close: () => {
           this.#closeEvent.fire();
 
-          if (!this.#active) return;
+          if (!this.#isActive) return;
           this.createTerminal();
         },
         handleInput: (input: string) => {
@@ -77,20 +76,20 @@ export default class PseudoTerminal {
     return new Promise((resolve) => {
       const buffer: string[] = [];
       let cursorIndex = 0;
-      const visibleIndex = () => (echo === Echo.Hidden ? 0 : cursorIndex);
+      const getVisibleIndex = () => (echo === Echo.Hidden ? 0 : cursorIndex);
 
-      const cursorColumn = () => {
+      const getCursorColumn = () => {
         const labelColumn = prompt.length % this.dimensions.columns;
         const firstLineWidth = this.dimensions.columns - labelColumn;
-        const index = visibleIndex();
+        const index = getVisibleIndex();
 
         return index < firstLineWidth ? index : (index - this.dimensions.columns) % this.dimensions.columns;
       };
 
-      const cursorRow = () => {
+      const getCursorRow = () => {
         const labelColumn = prompt.length % this.dimensions.columns;
         const firstLineWidth = this.dimensions.columns - labelColumn;
-        const index = visibleIndex();
+        const index = getVisibleIndex();
 
         return index < firstLineWidth ? 0 : 1 + Math.floor((index - firstLineWidth) / this.dimensions.columns);
       };
@@ -111,9 +110,9 @@ export default class PseudoTerminal {
       };
 
       const onInput = (input: string) => {
-        const code = encodeURI(input);
+        const encodedInput = encodeURI(input);
 
-        switch (code) {
+        switch (encodedInput) {
           case PseudoTerminalInputKey.Enter: {
             removeListeners();
             resolve(buffer.join(''));
@@ -128,7 +127,7 @@ export default class PseudoTerminal {
               cursorIndex--;
               this.outputEmitter.fire(formatEcho(buffer.join(''), echo) + ' ');
               this.outputEmitter.fire(ansiEscapes.cursorRestorePosition);
-              this.outputEmitter.fire(ansiEscapes.cursorMove(cursorColumn(), cursorRow()));
+              this.outputEmitter.fire(ansiEscapes.cursorMove(getCursorColumn(), getCursorRow()));
             }
 
             break;
@@ -136,7 +135,7 @@ export default class PseudoTerminal {
             if (cursorIndex > 0) {
               cursorIndex--;
               this.outputEmitter.fire(ansiEscapes.cursorRestorePosition);
-              this.outputEmitter.fire(ansiEscapes.cursorMove(cursorColumn(), cursorRow()));
+              this.outputEmitter.fire(ansiEscapes.cursorMove(getCursorColumn(), getCursorRow()));
             }
 
             break;
@@ -144,7 +143,7 @@ export default class PseudoTerminal {
             if (cursorIndex < buffer.length) {
               cursorIndex++;
               this.outputEmitter.fire(ansiEscapes.cursorRestorePosition);
-              this.outputEmitter.fire(ansiEscapes.cursorMove(cursorColumn(), cursorRow()));
+              this.outputEmitter.fire(ansiEscapes.cursorMove(getCursorColumn(), getCursorRow()));
             }
 
             break;
@@ -158,7 +157,7 @@ export default class PseudoTerminal {
             cursorIndex += input.length;
             this.outputEmitter.fire(formatEcho(buffer.join(''), echo));
             this.outputEmitter.fire(ansiEscapes.cursorRestorePosition);
-            this.outputEmitter.fire(ansiEscapes.cursorMove(cursorColumn(), cursorRow()));
+            this.outputEmitter.fire(ansiEscapes.cursorMove(getCursorColumn(), getCursorRow()));
           }
         }
       };
@@ -211,7 +210,7 @@ export default class PseudoTerminal {
   }
 
   print(message: string, appendNewLine: boolean = true) {
-    const normalizedMessage = toCrlf(message);
+    const normalizedMessage = convertToCrlf(message);
 
     this.#lineCount += normalizedMessage.split('\n').length;
     if (appendNewLine) this.#lineCount++;
@@ -237,9 +236,9 @@ export default class PseudoTerminal {
   }
 
   dispose() {
-    if (!this.#active) return;
+    if (!this.#isActive) return;
 
-    this.#active = false;
+    this.#isActive = false;
     PseudoTerminal.activeTerminal = null;
     this.terminal.dispose();
   }

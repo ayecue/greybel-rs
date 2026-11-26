@@ -1,7 +1,9 @@
 mod protocol;
 
 use protocol::ProtocolParser;
-use typedef_schema::{DefinitionError, ExtensionPlace, SchemaLibrary, SchemaParser, TokenKind};
+use typedef_schema::{
+    DefinitionError, ExtensionPlace, SchemaLibrary, SchemaParser, TokenKind, Version,
+};
 
 use crate::model::{CoreUse, Definition, Message, Protocol, Status};
 
@@ -14,10 +16,9 @@ pub(super) const ACK: &str = "ack";
 pub(super) const REFUSE: &str = "refuse";
 pub(super) const PROTOCOL: &str = "protocol";
 pub(super) const MESSAGE: &str = "message";
-pub(super) const RENAMES: &str = "renames";
 pub(crate) const RESULT: &str = "Result";
 pub(crate) const STREAM: &str = "Stream";
-pub(super) const LEFT_OUT: &str = "_";
+pub(super) const PLACEHOLDER: &str = "_";
 pub(super) const SECURITY: &str = "security";
 pub(super) const SIGNED_KEYWORD: &str = "signed";
 pub(super) const FLAVOUR: &str = "flavour";
@@ -31,18 +32,13 @@ pub(super) const INTERVAL: &str = "interval";
 pub(super) const UNHEALTHY_THRESHOLD: &str = "unhealthy_threshold";
 pub(super) const CLOSE_THRESHOLD: &str = "close_threshold";
 
-/// The places a duplex definition adds for tags.
 const EXTENSION_PLACES: &[ExtensionPlace] = &[Protocol::TAG_PLACE, Message::TAG_PLACE];
 
-/// Parses a duplex definition: its `use` and status lines, then its protocol and the items of the schema language.
 pub(crate) struct DefinitionParser {
     parser: SchemaParser,
 }
 
 impl DefinitionParser {
-    /// # Errors
-    ///
-    /// Returns an error for a character the language has no token for.
     pub(crate) fn new(source: &str) -> Result<Self, DefinitionError> {
         Ok(Self {
             parser: SchemaParser::new(source, EXTENSION_PLACES)?,
@@ -54,8 +50,8 @@ impl DefinitionParser {
         library: &mut SchemaLibrary,
     ) -> Result<Definition, DefinitionError> {
         let core = self.parse_uses()?;
-        let status = self.parse_status()?;
-        let mut protocol = None;
+        let version_statuses = self.parse_version_statuses()?;
+        let mut protocol: Option<Protocol> = None;
 
         loop {
             let docs = self.parser.parse_docs();
@@ -66,11 +62,14 @@ impl DefinitionParser {
                 TokenKind::End if docs.is_empty() && tags.is_empty() => {
                     self.parser.link_imports(library)?;
 
+                    let schema = self.parser.into_schema();
+
                     return Ok(Definition {
                         core,
-                        status,
+                        status: Status::Current,
+                        version_statuses,
                         protocol,
-                        schema: self.parser.into_schema(),
+                        schema,
                     });
                 }
                 TokenKind::Ident(keyword) if keyword == PROTOCOL => {
@@ -98,7 +97,6 @@ impl DefinitionParser {
         }
     }
 
-    /// Parses the `use` items: `use core M.m;`, and the imports and `use typedef` of the schema language.
     fn parse_uses(&mut self) -> Result<Option<CoreUse>, DefinitionError> {
         let mut core = None;
 
@@ -133,21 +131,37 @@ impl DefinitionParser {
         matches!(&self.parser.peek_next().kind, TokenKind::Ident(name) if name == CORE)
     }
 
-    fn parse_status(&mut self) -> Result<Status, DefinitionError> {
-        if self.parser.consume_keyword(DEPRECATED_KEYWORD) {
-            let note = self.parser.parse_text()?;
+    fn parse_version_statuses(&mut self) -> Result<Vec<(Version, Status)>, DefinitionError> {
+        let mut version_statuses: Vec<(Version, Status)> = Vec::new();
+
+        loop {
+            let span = self.parser.peek().span;
+            let is_deprecation = if self.parser.consume_keyword(DEPRECATED_KEYWORD) {
+                true
+            } else if self.parser.consume_keyword(UNSUPPORTED_KEYWORD) {
+                false
+            } else {
+                return Ok(version_statuses);
+            };
+            let version = self.parser.parse_version()?;
+            let status = if is_deprecation {
+                Status::Deprecation(self.parser.parse_text()?)
+            } else {
+                Status::Unavailable
+            };
 
             self.parser.expect(';')?;
+            if version_statuses
+                .iter()
+                .any(|(status_version, _)| *status_version == version)
+            {
+                return Err(DefinitionError::new(
+                    span,
+                    format!("the status of {version} is declared more than once"),
+                ));
+            }
 
-            return Ok(Status::Deprecation(note));
+            version_statuses.push((version, status));
         }
-
-        if self.parser.consume_keyword(UNSUPPORTED_KEYWORD) {
-            self.parser.expect(';')?;
-
-            return Ok(Status::Unavailable);
-        }
-
-        Ok(Status::Current)
     }
 }

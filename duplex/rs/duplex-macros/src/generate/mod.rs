@@ -9,12 +9,13 @@ use protocol::ProtocolBuilder;
 use quote::quote;
 use syn::Path;
 use typecast_rs::{BinaryCodec, BinaryTypeMapper};
-use typedef_rs::{DefinitionFolder, FolderHistory, RustDeclarationBuilder};
+use typedef_rs::{DefinitionFolder, FolderHistory, ImportModuleTable, RustDeclarationBuilder};
 use typedef_schema::MinorVersionTable;
 
 pub struct Generator<'a> {
     folder: &'a FolderHistory<Definition>,
     major: MinorVersionTable<'a, Definition>,
+    imports: &'a ImportModuleTable,
     core: TokenStream2,
 }
 
@@ -22,33 +23,31 @@ impl<'a> Generator<'a> {
     pub fn new(
         folder: &'a FolderHistory<Definition>,
         major: MinorVersionTable<'a, Definition>,
-    ) -> Self {
-        Self {
+        imports: &'a ImportModuleTable,
+    ) -> syn::Result<Self> {
+        imports.verify(
+            major.latest().definition.schema(),
+            proc_macro2::Span::call_site(),
+        )?;
+
+        Ok(Self {
             folder,
             major,
+            imports,
             core: quote!(::duplex_core),
-        }
+        })
     }
 
-    /// The code `generate` returns for major `major` of `folder`, or the compile error it fails with.
     pub fn expand(
         folder: &DefinitionFolder,
         major: u16,
+        imports: &ImportModuleTable,
         generate: impl FnOnce(Generator<'_>) -> syn::Result<TokenStream2>,
     ) -> proc_macro::TokenStream {
         folder
             .load::<Definition>()
             .and_then(|folder| {
-                let table = folder.find_major(major)?;
-
-                if table.latest().definition.has_imported_types() {
-                    return Err(syn::Error::new(
-                        proc_macro2::Span::call_site(),
-                        "the protocol imports a schema; the generators don't generate the imports of protocols yet",
-                    ));
-                }
-
-                generate(Generator::new(&folder, table))
+                generate(Generator::new(&folder, folder.find_major(major)?, imports)?)
             })
             .unwrap_or_else(syn::Error::into_compile_error)
             .into()
@@ -62,80 +61,120 @@ impl<'a> Generator<'a> {
         self
     }
 
-    pub fn types(&self) -> TokenStream2 {
-        let plan = Plan::of(self.major);
-        let types = BinaryTypeMapper::new(&plan.layout, None);
-        let declarations = Self::generate_declarations(&types);
-        let patterns = types.validation().generate_pattern_tables();
-        let tracked_files = self.folder.generate_file_dependencies();
+    pub fn generate_types(&self) -> TokenStream2 {
+        let plan = Plan::new(self.major);
+        let type_mapper = BinaryTypeMapper::new(&plan.layout, None).with_imports(self.imports);
+        let declaration_tokens = Self::generate_declarations(&type_mapper);
+        let pattern_tokens = type_mapper.validation().generate_pattern_tables();
+        let tracked_file_tokens = self.folder.generate_file_dependencies();
 
         quote! {
-            #tracked_files
-            #patterns
-            #declarations
+            #tracked_file_tokens
+            #pattern_tokens
+            #declaration_tokens
         }
     }
 
-    pub fn generate_protocol(&self, role: Role, types: Option<&Path>) -> syn::Result<TokenStream2> {
-        let plan = Plan::of(self.major);
-        let latest = self.major.latest();
+    pub fn generate_protocol(
+        &self,
+        role: Role,
+        types_path: Option<&Path>,
+    ) -> syn::Result<TokenStream2> {
+        let plan = Plan::new(self.major);
+        let latest_minor = self.major.latest();
         let Some(protocol) = &plan.protocol else {
             return Err(syn::Error::new(
                 proc_macro2::Span::call_site(),
-                format!("{} declares no protocol", latest.version),
+                format!("{} declares no protocol", latest_minor.version),
             ));
         };
 
-        if *latest.definition.status() == Status::Unavailable {
+        if *latest_minor.definition.status() == Status::Unavailable {
             return Err(syn::Error::new(
                 proc_macro2::Span::call_site(),
-                format!("{} is unsupported, which no peer speaks", latest.version),
+                format!(
+                    "{} is unsupported, which no peer speaks",
+                    latest_minor.version
+                ),
             ));
         }
 
-        let rust_types = BinaryTypeMapper::new(&plan.layout, types);
-        let declarations = types
+        plan.verify_import_minors()
+            .map_err(|error| syn::Error::new(proc_macro2::Span::call_site(), error))?;
+
+        let type_mapper =
+            BinaryTypeMapper::new(&plan.layout, types_path).with_imports(self.imports);
+        let declaration_tokens = types_path
             .is_none()
-            .then(|| Self::generate_declarations(&rust_types));
-        let protocol =
-            ProtocolBuilder::new(&self.core, protocol.select_role(role), &rust_types).generate();
-        let patterns = rust_types.validation().generate_pattern_tables();
-        let tracked_files = self.folder.generate_file_dependencies();
+            .then(|| Self::generate_declarations(&type_mapper));
+        let protocol_tokens =
+            ProtocolBuilder::new(&self.core, protocol.select_role(role), &type_mapper).generate();
+        let pattern_tokens = type_mapper.validation().generate_pattern_tables();
+        let tracked_file_tokens = self.folder.generate_file_dependencies();
 
         Ok(quote! {
-            #tracked_files
-            #patterns
-            #declarations
-            #protocol
+            #tracked_file_tokens
+            #pattern_tokens
+            #declaration_tokens
+            #protocol_tokens
         })
     }
 
     pub fn generate_migration(
         &self,
-        older: MinorVersionTable<'_, Definition>,
+        older_versions: MinorVersionTable<'_, Definition>,
         older_path: &Path,
         newer_path: &Path,
     ) -> syn::Result<TokenStream2> {
-        let newer_plan = Plan::of(self.major);
-        let older_plan = Plan::of(older);
-        let (Some(older), Some(newer)) = (
-            Side::new(&older_plan, older_path),
-            Side::new(&newer_plan, newer_path),
+        Self::verify_import_majors(older_versions, self.major)?;
+
+        let newer_plan = Plan::new(self.major);
+        let older_plan = Plan::new(older_versions);
+        let (Some(older_side), Some(newer_side)) = (
+            Side::new(&older_plan, older_path, self.imports),
+            Side::new(&newer_plan, newer_path, self.imports),
         ) else {
             return Err(syn::Error::new(
                 proc_macro2::Span::call_site(),
                 "both majors declare a protocol",
             ));
         };
-        let plan = MigrationPlan::of(&older_plan, &newer_plan)
+        let plan = MigrationPlan::new(&older_plan, &newer_plan, self.major.migration())
             .map_err(|error| syn::Error::new(proc_macro2::Span::call_site(), error))?;
-        let migration = MigrationBuilder::new(&self.core, plan, older, newer).generate();
-        let tracked_files = self.folder.generate_file_dependencies();
+        let migration = MigrationBuilder::new(&self.core, plan, older_side, newer_side)
+            .with_imports(self.imports)
+            .generate();
+        let tracked_file_tokens = self.folder.generate_file_dependencies();
 
         Ok(quote! {
-            #tracked_files
+            #tracked_file_tokens
             #migration
         })
+    }
+
+    fn verify_import_majors(
+        older_versions: MinorVersionTable<'_, Definition>,
+        newer_versions: MinorVersionTable<'_, Definition>,
+    ) -> syn::Result<()> {
+        let older_imports = older_versions.latest().definition.schema().imports();
+
+        for import in newer_versions.latest().definition.schema().imports() {
+            if let Some(older_import) = older_imports
+                .iter()
+                .find(|older_import| older_import.name == import.name)
+                && older_import.version.major != import.version.major
+            {
+                return Err(syn::Error::new(
+                    proc_macro2::Span::call_site(),
+                    format!(
+                        "the majors import `{}` {} and {}; a migration references the types of an imported schema in one module, so both majors must import the same major",
+                        import.name, older_import.version, import.version
+                    ),
+                ));
+            }
+        }
+
+        Ok(())
     }
 
     fn generate_declarations<'p>(types: &'p BinaryTypeMapper<'p>) -> TokenStream2 {

@@ -17,7 +17,7 @@ pub(crate) struct AccessPath {
 }
 
 impl AccessPath {
-    pub(crate) fn variable(slot: SlotId) -> Self {
+    pub(crate) fn from_slot(slot: SlotId) -> Self {
         Self {
             base: slot,
             members: Box::new([]),
@@ -75,12 +75,16 @@ impl AccessPathTable {
 struct NameMask(u64);
 
 impl NameMask {
-    fn bit(name: NameId) -> Self {
+    fn from_name(name: NameId) -> Self {
         Self(1 << (name.index() % 64))
     }
 
-    fn of(names: &[NameId]) -> Self {
-        Self(names.iter().fold(0, |mask, &name| mask | Self::bit(name).0))
+    fn from_names(names: &[NameId]) -> Self {
+        Self(
+            names
+                .iter()
+                .fold(0, |mask, &name| mask | Self::from_name(name).0),
+        )
     }
 
     const fn overlaps(self, other: Self) -> bool {
@@ -125,7 +129,7 @@ impl MemberFactList {
                         path,
                         base: access_path.base,
                         last: *members.last().expect("a member access path"),
-                        names: NameMask::of(members),
+                        names: NameMask::from_names(members),
                         fact: Fact::DECLARED_TYPE,
                     },
                 );
@@ -150,7 +154,7 @@ impl MemberFactList {
     }
 
     pub(crate) fn clear_name(&mut self, name: NameId, paths: &AccessPathTable) {
-        let bit = NameMask::bit(name);
+        let bit = NameMask::from_name(name);
 
         self.0.retain(|member| {
             !member.names.overlaps(bit) || !paths.members(member.path).contains(&name)
@@ -188,7 +192,7 @@ impl Inference<'_> {
         }
 
         let mut path = match ast.kind(base) {
-            NodeKind::Identifier(identifier) => AccessPath::variable(self.path_base(
+            NodeKind::Identifier(identifier) => AccessPath::from_slot(self.path_base(
                 self.atom_name(identifier.name),
                 ast.resolve(identifier.name),
             )?),

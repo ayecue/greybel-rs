@@ -38,7 +38,9 @@ impl Analyzer<'_> {
             return Some(
                 Tag::ALL
                     .iter()
-                    .map(|tag| CompletionItem::doc(tag.as_str(), CompletionItemKind::Keyword, edit))
+                    .map(|tag| {
+                        CompletionItem::with_edit(tag.as_str(), CompletionItemKind::Keyword, edit)
+                    })
                     .collect(),
             );
         }
@@ -49,7 +51,7 @@ impl Analyzer<'_> {
             return Some(
                 self.type_names(file)
                     .iter()
-                    .map(|name| CompletionItem::doc(name, CompletionItemKind::Type, edit))
+                    .map(|name| CompletionItem::with_edit(name, CompletionItemKind::Type, edit))
                     .collect(),
             );
         }
@@ -68,7 +70,9 @@ impl Analyzer<'_> {
                 return Some(
                     Self::documented_parameters(ast, comment.span.end)
                         .into_iter()
-                        .map(|name| CompletionItem::doc(name, CompletionItemKind::Variable, edit))
+                        .map(|name| {
+                            CompletionItem::with_edit(name, CompletionItemKind::Variable, edit)
+                        })
                         .collect(),
                 );
             }
@@ -152,7 +156,7 @@ impl Analyzer<'_> {
 }
 
 impl CompletionItem {
-    fn doc(label: &str, kind: CompletionItemKind, edit: impl Fn(&str) -> TextEdit) -> Self {
+    fn with_edit(label: &str, kind: CompletionItemKind, edit: impl Fn(&str) -> TextEdit) -> Self {
         Self {
             label: label.to_owned(),
             kind,
@@ -160,7 +164,7 @@ impl CompletionItem {
             documentation: None,
             text_edit: Some(edit(label)),
             snippet: None,
-            deprecated: false,
+            has_deprecation: false,
         }
     }
 }

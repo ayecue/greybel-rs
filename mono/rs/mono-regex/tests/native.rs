@@ -6,31 +6,37 @@ use crate::support;
 #[test]
 fn should_split_on_a_separator() {
     let cases = [("a,b,,c", ","), ("abc", ""), ("abc", "x")];
-    let [separated, empty, missing] = cases.map(|(input, pattern)| split(input, pattern, NONE));
+    let [
+        separated_parts,
+        empty_pattern_parts,
+        missing_separator_parts,
+    ] = cases.map(|(input, pattern)| split(input, pattern, NONE));
 
-    assert_eq!(separated, ["a", "b", "", "c"]);
-    assert_eq!(empty, ["", "a", "b", "c", ""]);
-    assert_eq!(missing, ["abc"]);
+    assert_eq!(separated_parts, ["a", "b", "", "c"]);
+    assert_eq!(empty_pattern_parts, ["", "a", "b", "c", ""]);
+    assert_eq!(missing_separator_parts, ["abc"]);
 }
 
 #[test]
 fn should_keep_captured_groups_when_splitting() {
     let cases = [("a-b", "(-)"), ("a+b", "(-)|(\\+)"), ("a-=b", "(?<x>-)(=)")];
-    let [captured, alternative, named] = cases.map(|(input, pattern)| split(input, pattern, NONE));
+    let [captured_parts, alternation_parts, named_parts] =
+        cases.map(|(input, pattern)| split(input, pattern, NONE));
 
-    assert_eq!(captured, ["a", "-", "b"]);
-    assert_eq!(alternative, ["a", "+", "b"]);
-    assert_eq!(named, ["a", "=", "-", "b"]);
+    assert_eq!(captured_parts, ["a", "-", "b"]);
+    assert_eq!(alternation_parts, ["a", "+", "b"]);
+    assert_eq!(named_parts, ["a", "=", "-", "b"]);
 }
 
 #[test]
 fn should_drop_unnamed_groups_with_explicit_capture() {
-    let explicit = RegexOptions::EXPLICIT_CAPTURE;
+    let explicit_capture = RegexOptions::EXPLICIT_CAPTURE;
     let patterns = ["(-)", "(?<d>-)"];
-    let [unnamed, named] = patterns.map(|pattern| split("a-b", pattern, explicit));
+    let [unnamed_parts, named_parts] =
+        patterns.map(|pattern| split("a-b", pattern, explicit_capture));
 
-    assert_eq!(unnamed, ["a", "b"]);
-    assert_eq!(named, ["a", "-", "b"]);
+    assert_eq!(unnamed_parts, ["a", "b"]);
+    assert_eq!(named_parts, ["a", "-", "b"]);
 }
 
 #[test]
@@ -43,27 +49,28 @@ fn should_apply_the_options() {
         ("ab", "a b", RegexOptions::IGNORE_PATTERN_WHITESPACE),
     ];
     let [
-        ignore_case,
-        case_sensitive,
-        multiline,
-        singleline,
-        whitespace,
+        case_insensitive_match,
+        case_sensitive_match,
+        multiline_match,
+        singleline_match,
+        whitespace_match,
     ] = cases.map(|(input, pattern, options)| is_match(input, pattern, options));
 
-    assert!(ignore_case);
-    assert!(!case_sensitive);
-    assert!(multiline);
-    assert!(singleline);
-    assert!(whitespace);
+    assert!(case_insensitive_match);
+    assert!(!case_sensitive_match);
+    assert!(multiline_match);
+    assert!(singleline_match);
+    assert!(whitespace_match);
 }
 
 #[test]
 fn should_apply_inline_options() {
     let inputs = ["aBc", "aBC"];
-    let [switched_on, switched_off] = inputs.map(|input| is_match(input, "a(?i)b(?-i)c", NONE));
+    let [enabled_option_match, disabled_option_match] =
+        inputs.map(|input| is_match(input, "a(?i)b(?-i)c", NONE));
 
-    assert!(switched_on);
-    assert!(!switched_off);
+    assert!(enabled_option_match);
+    assert!(!disabled_option_match);
 }
 
 #[test]
@@ -81,37 +88,37 @@ fn should_read_patterns_like_dotnet() {
         ("ad", "(?(a)ab|cd)"),
     ];
     let [
-        end_before_newline,
-        end_before_newlines,
+        final_newline_match,
+        double_newline_match,
         literal_braces,
-        subtracted_kept,
-        subtracted_removed,
+        remaining_member_match,
+        subtracted_member_match,
         ampersands,
         backreference,
         named_backreference,
-        conditional_no,
-        conditional_neither,
+        false_branch_match,
+        no_branch_match,
     ] = cases.map(|(input, pattern)| is_match(input, pattern, NONE));
 
-    assert!(end_before_newline);
-    assert!(!end_before_newlines);
+    assert!(final_newline_match);
+    assert!(!double_newline_match);
     assert!(literal_braces);
-    assert!(subtracted_kept);
-    assert!(!subtracted_removed);
+    assert!(remaining_member_match);
+    assert!(!subtracted_member_match);
     assert!(ampersands);
     assert!(backreference);
     assert!(named_backreference);
-    assert!(conditional_no);
-    assert!(!conditional_neither);
+    assert!(false_branch_match);
+    assert!(!no_branch_match);
 }
 
 #[test]
 fn should_match_a_conditional_on_a_named_group() {
     let engine = NativeRegexEngine::default();
-    let found = engine.matches("ab c", "(?<x>a)(?(x)b|c)", NONE);
+    let found_matches = engine.matches("ab c", "(?<x>a)(?(x)b|c)", NONE);
 
     assert_eq!(
-        found,
+        found_matches,
         Ok(vec![Match {
             index: 0,
             value: "ab".into()
@@ -122,8 +129,11 @@ fn should_match_a_conditional_on_a_named_group() {
 #[test]
 fn should_count_match_indices_in_utf16_units() {
     let engine = NativeRegexEngine::default();
-    let found = engine.matches("aé😀b😀", "😀|b", NONE).expect("matches");
-    let indices: Vec<usize> = found.iter().map(|found| found.index).collect();
+    let found_matches = engine.matches("aé😀b😀", "😀|b", NONE).expect("matches");
+    let indices: Vec<usize> = found_matches
+        .iter()
+        .map(|regex_match| regex_match.index)
+        .collect();
 
     assert_eq!(indices, [2, 4, 5]);
 }

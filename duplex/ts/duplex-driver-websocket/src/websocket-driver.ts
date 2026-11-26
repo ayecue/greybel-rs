@@ -79,7 +79,7 @@ export class WebSocketDriver extends Driver {
     const receiver = this.#receiver;
 
     this.#stop();
-    receiver?.onDisconnect();
+    receiver?.handleDisconnect();
   }
 
   #stop(): void {

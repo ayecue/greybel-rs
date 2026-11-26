@@ -1,5 +1,3 @@
-//! Options for selecting the world used by simulated programs.
-
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -12,7 +10,6 @@ use greybel_runtime_client::{
 use super::DaemonOptions;
 use crate::report::Failure;
 
-/// World server options of commands that run programs in the simulated world.
 #[derive(Debug, Clone, Args)]
 pub struct WorldOptions {
     /// Address of a world server to run programs in, instead of the seed's world server of this machine's daemon.
@@ -34,8 +31,6 @@ pub struct WorldOptions {
 }
 
 impl WorldOptions {
-    /// The world of the runtimes the command starts: the seed's world server of this machine's daemon unless
-    /// `--world` or `--own-world` selects another server.
     pub fn runtime_world(&self) -> Result<RuntimeWorld, Failure> {
         if let Some(address) = &self.world {
             return Ok(RuntimeWorld::Address(address.clone()));
@@ -54,9 +49,8 @@ impl WorldOptions {
         self.daemon.launcher()
     }
 
-    /// The world servers of this machine's daemon, `greyhack-world-server` beside this program.
     pub fn world_service(&self) -> Result<WorldService, Failure> {
-        let server = DaemonOptions::program_folder()?.join(format!(
+        let server = DaemonOptions::find_program_folder()?.join(format!(
             "greyhack-world-server{}",
             std::env::consts::EXE_SUFFIX
         ));

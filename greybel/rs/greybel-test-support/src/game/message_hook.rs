@@ -1,5 +1,3 @@
-//! A mock message-hook plugin on a local TCP port.
-
 use std::sync::Arc;
 
 use duplex_core::{Channel, ChannelOptions, Message};
@@ -12,14 +10,10 @@ use tokio::net::TcpListener;
 use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
 use tokio::sync::oneshot;
 
-/// Closure that sends a mock-plugin message on the provider channel.
 pub type Reply = Box<dyn FnOnce(&Channel<MessageHook, StreamDriver>)>;
 
-/// Maps each received notification to mock-plugin replies.
 pub type Handler = Arc<dyn Fn(&MessageHookNotification) -> Vec<Reply> + Send + Sync>;
 
-/// A single-client mock plugin on its own thread: sends the handler's replies for every received message, forwards
-/// received messages to `messages`, and closes after `close_after` messages or channel closure.
 pub struct MockMessageHook {
     pub port: u16,
     pub messages: UnboundedReceiver<MessageHookNotification>,
@@ -27,8 +21,7 @@ pub struct MockMessageHook {
 }
 
 impl MockMessageHook {
-    /// Wraps `message` as a mock-plugin reply closure.
-    pub fn reply<M>(message: M) -> Reply
+    pub fn create_reply<M>(message: M) -> Reply
     where
         M: Message<Sender = MessageHook>
             + duplex_core::OutboundMessage<typecast_binary::Binary>
@@ -94,15 +87,12 @@ impl MockMessageHook {
         }
     }
 
-    /// Completes once the plugin closed its connection and its socket.
     pub async fn close_event(&mut self) {
         if let Some(close) = self.close.take() {
             let _ = close.await;
         }
     }
 
-    /// Starts a mock plugin that responds to health checks with `plugin_version` and `is_single_player`, and to
-    /// nothing else.
     #[must_use]
     pub fn with_status(
         plugin_version: &'static str,
@@ -111,7 +101,7 @@ impl MockMessageHook {
     ) -> Self {
         Self::start(
             Arc::new(move |request| match request {
-                MessageHookNotification::HealthCheckRpc(_) => vec![Self::reply(StatusRpc {
+                MessageHookNotification::HealthCheckRpc(_) => vec![Self::create_reply(StatusRpc {
                     status: true,
                     has_player_client: true,
                     is_single_player,

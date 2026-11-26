@@ -3,17 +3,24 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import { Health } from '../../src/channel/connection/health.js';
 import { NO_CONNECTION } from '../../src/const.js';
 import { FrameKind } from '../../src/definition.generated.js';
-import { ChannelError, ErrorCode, Role, type Next, type ResponseWriter, type RouteContext } from '../../src/index.js';
+import {
+  ChannelError,
+  ErrorCode,
+  Role,
+  type NextHandler,
+  type ResponseWriter,
+  type RouteContext
+} from '../../src/index.js';
 import * as client from '../calculator.client.generated.js';
 import { DivisionFailure, Phase, Quotient, Step } from '../calculator.generated.js';
 import * as provider from '../calculator.provider.generated.js';
 import {
   ack,
   Adder,
-  batch,
+  createBatch,
   Confirmer,
-  connectedClient,
-  connectedProvider,
+  createConnectedClient,
+  createConnectedProvider,
   CONNECTION,
   Delayer,
   Divider,
@@ -22,20 +29,20 @@ import {
   logFrame,
   MemoryDriver,
   MemoryLink,
-  nextLog,
-  nextProgress,
+  waitForLog,
+  waitForProgress,
   NO_CHECKS,
-  pair,
+  createPair,
   pongEach,
-  progress,
+  createProgress,
   restoreMocksAndTimers,
-  routedPair,
+  createRoutedPair,
   settle,
-  watchedClient,
-  Wrong,
+  createWatchedClient,
+  InvalidAdder,
   zeroRandomValues
 } from '../support/channel.js';
-import { body } from '../support/frames.js';
+import { encodeBody } from '../support/frames.js';
 
 beforeEach(zeroRandomValues);
 
@@ -43,7 +50,7 @@ afterEach(restoreMocksAndTimers);
 
 describe('the batches', () => {
   it('should post what one task writes in one batch, after the task', async () => {
-    const { driver, user } = await connectedClient();
+    const { driver, user } = await createConnectedClient();
 
     user.send(new client.Log({ text: 'a' }));
     user.send(new client.Log({ text: 'b' }));
@@ -52,11 +59,11 @@ describe('the batches', () => {
 
     await settle();
     expect(before).toEqual([]);
-    expect(driver.take()).toEqual([batch(Role.Client, CONNECTION, logFrame('a'), logFrame('b'))]);
+    expect(driver.take()).toEqual([createBatch(Role.Client, CONNECTION, logFrame('a'), logFrame('b'))]);
   });
 
   it('should post a full batch at once', async () => {
-    const { driver, user } = await connectedClient();
+    const { driver, user } = await createConnectedClient();
 
     user.send(new client.Log({ text: 'x'.repeat(70_000) }));
     expect(driver.take()).toHaveLength(1);
@@ -69,24 +76,24 @@ describe('the batches', () => {
 
     link.deliver();
 
-    const logged = nextLog(calculator);
+    const loggedMessage = waitForLog(calculator);
     const text = 'x'.repeat(1 << 20);
 
     user.send(new client.Log({ text }));
     link.deliver();
-    expect((await logged).text).toBe(text);
+    expect((await loggedMessage).text).toBe(text);
 
-    const large = link.delivered.filter((batch) => batch.length > 1024);
+    const large = link.deliveredBatches.filter((batch) => batch.length > 1024);
 
     expect(large.length).toBeGreaterThanOrEqual(16);
-    expect(link.delivered.every((batch) => batch.length <= 64 * 1024 + 16)).toBe(true);
+    expect(link.deliveredBatches.every((batch) => batch.length <= 64 * 1024 + 16)).toBe(true);
   });
 
   it('should fail a message past the most a message takes and send nothing', async () => {
-    const { driver, user } = await connectedClient({ ...NO_CHECKS, maxMessage: 1024 });
-    const sending = () => user.send(new client.Log({ text: 'x'.repeat(2048) }));
+    const { driver, user } = await createConnectedClient({ ...NO_CHECKS, maxMessage: 1024 });
+    const sendLog = () => user.send(new client.Log({ text: 'x'.repeat(2048) }));
 
-    expect(sending).toThrow(ChannelError.reject(ErrorCode.Overload));
+    expect(sendLog).toThrow(ChannelError.reject(ErrorCode.Overload));
     await settle();
     expect(driver.take()).toEqual([]);
   });
@@ -100,10 +107,10 @@ describe('the batches', () => {
 
     calculator.use(
       new (class extends provider.CalculatorRouter {
-        override onCount(
+        override handleCount(
           _message: provider.Count,
           _stream: ResponseWriter<Phase, number>,
-          _next: Next<bigint>,
+          _next: NextHandler<bigint>,
           context: RouteContext
         ): Promise<bigint> {
           signal = context.signal;
@@ -129,12 +136,12 @@ describe('the batches', () => {
   });
 
   it('should ping, and post at once on close', async () => {
-    const { driver, user } = await connectedClient(HEALTH_CHECK);
+    const { driver, user } = await createConnectedClient(HEALTH_CHECK);
 
     user.runHealthCheck();
     user.close();
     expect(driver.take()).toEqual([
-      batch(
+      createBatch(
         Role.Client,
         CONNECTION,
         { kind: FrameKind.Ping },
@@ -146,7 +153,7 @@ describe('the batches', () => {
 
 describe('Channel', () => {
   it('should respond to a request the client sends', async () => {
-    const { user, calculator } = pair();
+    const { user, calculator } = createPair();
 
     calculator.use(new Divider());
 
@@ -156,34 +163,34 @@ describe('Channel', () => {
   });
 
   it('should respond to a request the provider sends', async () => {
-    const { user, calculator } = pair();
+    const { user, calculator } = createPair();
 
     user.use(new Confirmer());
 
-    const confirmed = calculator.send(new provider.Confirm({ question: 'continue?' }));
+    const confirmation = calculator.send(new provider.Confirm({ question: 'continue?' }));
 
-    await expect(confirmed).resolves.toBe(true);
+    await expect(confirmation).resolves.toBe(true);
   });
 
   it('should route notifications as message instances', async () => {
-    const { user, calculator } = pair();
-    const logged = nextLog(calculator);
+    const { user, calculator } = createPair();
+    const loggedMessage = waitForLog(calculator);
 
     user.send(new client.Log({ text: 'hello' }));
 
-    const message = await logged;
+    const message = await loggedMessage;
 
     expect(message).toBeInstanceOf(provider.Log);
     expect(message.text).toBe('hello');
   });
 
   it('should make the data a message carries instances of its classes', async () => {
-    const { user, calculator } = pair();
-    const received = nextProgress(user);
+    const { user, calculator } = createPair();
+    const progressMessage = waitForProgress(user);
 
-    calculator.send(progress('almost'));
+    calculator.send(createProgress('almost'));
 
-    const message = await received;
+    const message = await progressMessage;
 
     expect(message.phase).toBe(Phase.Active);
     expect(message.steps[0]).toBeInstanceOf(Step);
@@ -194,78 +201,78 @@ describe('Channel', () => {
   });
 
   it('should run its routers in order, `next()` returning the reply after it', async () => {
-    const { user } = routedPair();
-    const added = user.send(new client.Add({ a: 1n, b: 2n }));
+    const { user } = createRoutedPair();
+    const addition = user.send(new client.Add({ a: 1n, b: 2n }));
 
-    await expect(added).resolves.toBe(6n);
+    await expect(addition).resolves.toBe(6n);
   });
 
   it('should pass a message its routers do not handle on to the next ones', async () => {
-    const { user } = routedPair();
-    const divided = user.send(new client.Divide({ dividend: 6n, divisor: 3n }));
+    const { user } = createRoutedPair();
+    const quotient = user.send(new client.Divide({ dividend: 6n, divisor: 3n }));
 
-    await expect(divided).resolves.toEqual(new Quotient.Exact({ value: 2n }));
+    await expect(quotient).resolves.toEqual(new Quotient.Exact({ value: 2n }));
   });
 
   it('should route a notification to its first router handling it', async () => {
-    const { user, logger } = routedPair();
-    const logged = logger.next();
+    const { user, logger } = createRoutedPair();
+    const loggedMessage = logger.waitForNext();
 
     user.send(new client.Log({ text: 'adding' }));
-    await logged;
-    expect(logger.logged).toEqual(['adding']);
+    await loggedMessage;
+    expect(logger.loggedTexts).toEqual(['adding']);
   });
 
   it('should fail a request whose router throws', async () => {
-    const { user, calculator } = pair();
+    const { user, calculator } = createPair();
 
     calculator.use(new Failer());
 
-    const added = user.send(new client.Add({ a: 1n, b: 2n }));
+    const addition = user.send(new client.Add({ a: 1n, b: 2n }));
 
-    await expect(added).rejects.toEqual(ChannelError.reject(ErrorCode.HandlerFailure));
+    await expect(addition).rejects.toEqual(ChannelError.reject(ErrorCode.HandlerFailure));
   });
 
   it('should fail a request with the failure its router rejects with', async () => {
-    const { user, calculator } = pair();
+    const { user, calculator } = createPair();
 
     calculator.use(new Failer());
 
-    const divided = user.send(new client.Divide({ dividend: 1n, divisor: 0n }));
+    const quotient = user.send(new client.Divide({ dividend: 1n, divisor: 0n }));
 
-    await expect(divided).rejects.toEqual(ChannelError.fail(DivisionFailure.ByZero));
+    await expect(quotient).rejects.toEqual(ChannelError.fail(DivisionFailure.ByZero));
   });
 
   it('should fail a request no router handles', async () => {
-    const { user } = pair();
-    const added = user.send(new client.Add({ a: 1n, b: 2n }));
+    const { user } = createPair();
+    const addition = user.send(new client.Add({ a: 1n, b: 2n }));
 
-    await expect(added).rejects.toEqual(ChannelError.reject(ErrorCode.UnhandledMessage));
+    await expect(addition).rejects.toEqual(ChannelError.reject(ErrorCode.UnhandledMessage));
   });
 
   it('should fail a request whose reply does not write', async () => {
-    const { user, calculator } = pair();
+    const { user, calculator } = createPair();
 
-    calculator.use(new Wrong());
+    calculator.use(new InvalidAdder());
 
-    const added = user.send(new client.Add({ a: 1n, b: 2n }));
+    const addition = user.send(new client.Add({ a: 1n, b: 2n }));
 
-    await expect(added).rejects.toEqual(ChannelError.reject(ErrorCode.MalformedMessage));
+    await expect(addition).rejects.toEqual(ChannelError.reject(ErrorCode.MalformedMessage));
   });
 
   it('should reject a request that does not write, retaining nothing of it', async () => {
-    const { driver, user } = await connectedClient();
-    const added = user.send(new client.Add({ a: 2n ** 64n, b: 0n }));
+    const { driver, user } = await createConnectedClient();
+    const addition = user.send(new client.Add({ a: 2n ** 64n, b: 0n }));
 
     user.send(new client.Log({ text: 'after' }));
     await settle();
-    await expect(added).rejects.toThrow(RangeError);
-    expect(driver.take()).toEqual([batch(Role.Client, CONNECTION, logFrame('after'))]);
+    await expect(addition).rejects.toThrow(RangeError);
+    expect(driver.take()).toEqual([createBatch(Role.Client, CONNECTION, logFrame('after'))]);
   });
 
   it('should run the health check on a timer of the driver', async () => {
     const driver = new MemoryDriver();
-    const interval = vi.spyOn(driver, 'interval');
+    const interval = vi.spyOn(driver, 'scheduleInterval');
     const user = new client.UserChannel(driver, HEALTH_CHECK);
 
     await settle();
@@ -287,22 +294,22 @@ describe('Channel', () => {
     void user.send(new client.Add({ a: '1n', b: 2n })).catch(() => undefined);
 
     // @ts-expect-error: a notification has no response
-    const notified: Promise<unknown> = user.send(new client.Log({ text: '' }));
+    const notification: Promise<unknown> = user.send(new client.Log({ text: '' }));
 
-    void notified;
+    void notification;
     // @ts-expect-error: the provider's router routes what the provider handles
     user.use(new Adder());
-    calculator.use(new Wrong());
+    calculator.use(new InvalidAdder());
     expect(true).toBe(true);
   });
   it('should take a burst of messages its default limits allow', async () => {
     const BURST = 8192;
-    const { user, calculator } = pair();
+    const { user, calculator } = createPair();
     const releases: (() => void)[] = [];
 
     calculator.use(
       new (class extends provider.CalculatorRouter {
-        override onAdd(message: provider.Add): Promise<bigint> {
+        override handleAdd(message: provider.Add): Promise<bigint> {
           return new Promise((resolve) => releases.push(() => resolve(message.a + message.b)));
         }
       })()
@@ -317,11 +324,11 @@ describe('Channel', () => {
   });
   it('should take a burst past what it responds to at once when its handlers respond promptly', async () => {
     const BURST = 10_000;
-    const { user, calculator } = pair();
+    const { user, calculator } = createPair();
 
     calculator.use(
       new (class extends provider.CalculatorRouter {
-        override onAdd(message: provider.Add): bigint {
+        override handleAdd(message: provider.Add): bigint {
           return message.a + message.b;
         }
       })()
@@ -336,21 +343,21 @@ describe('Channel', () => {
 
 describe('health checks', () => {
   it('should tell its health listeners but removed ones how its health changes', async () => {
-    const { driver, user, healths, removed } = await watchedClient();
+    const { driver, user, healthReports, removedHealthReports } = await createWatchedClient();
 
     pongEach(driver, 10);
 
     vi.advanceTimersByTime(400);
     driver.deliver(Role.Client, CONNECTION, { kind: FrameKind.Pong });
     expect(user.health).toBe(Health.Healthy);
-    expect(healths).toEqual([Health.Unhealthy, Health.Healthy]);
-    expect(removed).toEqual([]);
+    expect(healthReports).toEqual([Health.Unhealthy, Health.Healthy]);
+    expect(removedHealthReports).toEqual([]);
   });
 });
 
 describe('cancelling', () => {
   it("should cancel a request whose signal aborts, aborting its handler's signal", async () => {
-    const { user, calculator } = pair();
+    const { user, calculator } = createPair();
     const delayer = new Delayer();
 
     calculator.use(delayer);
@@ -360,31 +367,31 @@ describe('cancelling', () => {
 
     await delayer.awaitArrival();
 
-    const [delayed] = delayer.delayed;
-    const aborted = new Promise((resolve) => delayed!.signal.addEventListener('abort', resolve));
+    const [delayedRequest] = delayer.delayedRequests;
+    const abortEvent = new Promise((resolve) => delayedRequest!.signal.addEventListener('abort', resolve));
 
     controller.abort();
     await expect(sum).rejects.toEqual(ChannelError.reject(ErrorCode.Cancellation));
-    await aborted;
-    expect(delayed!.signal.aborted).toBe(true);
+    await abortEvent;
+    expect(delayedRequest!.signal.aborted).toBe(true);
   });
 
   it('should let no handler respond to a message once its sender cancelled it', async () => {
-    const { driver, calculator } = await connectedProvider();
-    let sent: Promise<void> | undefined;
+    const { driver, calculator } = await createConnectedProvider();
+    let sendResult: Promise<void> | undefined;
 
     calculator.use(
       new (class extends provider.CalculatorRouter {
-        override onCount(
+        override handleCount(
           _message: provider.Count,
           stream: ResponseWriter<Phase, number>,
-          _next: Next<bigint>,
+          _next: NextHandler<bigint>,
           context: RouteContext
         ): Promise<bigint> {
           stream.start(Phase.Active);
           context.signal.addEventListener('abort', () => {
-            sent = stream.send(1);
-            sent.catch(() => undefined);
+            sendResult = stream.send(1);
+            sendResult.catch(() => undefined);
           });
 
           return new Promise(() => undefined);
@@ -395,13 +402,13 @@ describe('cancelling', () => {
       kind: FrameKind.Message,
       typeId: client.Count.id,
       id: 0,
-      body: body(new client.Count({ to: 3 }))
+      body: encodeBody(new client.Count({ to: 3 }))
     });
     await settle();
     driver.take();
     driver.deliver(Role.Provider, CONNECTION, { kind: FrameKind.Cancel, id: 0 });
     await settle();
-    await expect(sent).rejects.toEqual(ChannelError.reject(ErrorCode.Cancellation));
+    await expect(sendResult).rejects.toEqual(ChannelError.reject(ErrorCode.Cancellation));
 
     const kinds = driver.take().flatMap(({ frames }) => frames.map((frame) => frame.kind));
 

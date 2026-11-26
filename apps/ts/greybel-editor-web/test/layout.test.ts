@@ -91,22 +91,22 @@ describe('the parts of the page', () => {
     const editor = await EditorPage.open('print(1)');
     const { page } = editor;
     const panels = page.locator('.panels');
-    const before = await getHeight(panels);
+    const previousHeight = await getHeight(panels);
 
     await editor.getSplitter('panels').focus();
     await page.keyboard.press('ArrowUp');
 
-    expect(await getHeight(panels)).toBe(Math.round(before) + 16);
+    expect(await getHeight(panels)).toBe(Math.round(previousHeight) + 16);
   });
 
   it('should resize the transform panel against the execute panel', async () => {
     const editor = await EditorPage.open('print(1)');
     const { page } = editor;
     const transform = page.locator('.transform-panel');
-    const before = await getWidth(transform);
+    const previousWidth = await getWidth(transform);
 
     await editor.dragSplitter('transform', 50, 0);
 
-    expect(await getWidth(transform)).toBe(Math.round(before + 50));
+    expect(await getWidth(transform)).toBe(Math.round(previousWidth + 50));
   });
 });

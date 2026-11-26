@@ -7,7 +7,7 @@ use duplex_protocol::{Definition, MigrationPlan, Plan, Role, Status};
 use oxc_allocator::Allocator;
 use typecast_ts::{BinaryCodec, BinaryStatementBuilder};
 use typedef_schema::MinorVersionTable;
-use typedef_ts::{Ts, TsDeclarationBuilder};
+use typedef_ts::{Ts, TsDeclarationBuilder, TsImportTable};
 
 use crate::declaration::{MigrationClass, RoleDeclarationBuilder};
 
@@ -24,12 +24,11 @@ enum Content {
 
 #[derive(Clone, Copy)]
 struct Migration<'a> {
-    older: MinorVersionTable<'a, Definition>,
+    older_versions: MinorVersionTable<'a, Definition>,
     older_module: &'a str,
     newer_module: &'a str,
 }
 
-/// TypeScript module for one definition major version.
 pub struct Module<'a> {
     major: MinorVersionTable<'a, Definition>,
     content: Content,
@@ -37,85 +36,72 @@ pub struct Module<'a> {
     types: Option<&'a str>,
     protocol: Option<&'a str>,
     migration: Option<Migration<'a>>,
+    imports: Option<&'a TsImportTable>,
 }
 
 impl<'a> Module<'a> {
-    /// Returns a module declaring major-version types and binary codecs.
     #[must_use]
     pub fn generate_types(major: MinorVersionTable<'a, Definition>) -> Self {
         Self::new(major, Content::Types)
     }
 
-    /// Returns a module declaring major-version types, protocol, messages, and peers.
-    ///
-    /// # Panics
-    ///
-    /// Panics if the major lacks a supported protocol.
     #[must_use]
     pub fn generate_protocol(major: MinorVersionTable<'a, Definition>) -> Self {
         Self::with_protocol_types(major, Content::Protocol)
     }
 
-    /// Returns a module declaring the channel and router for `role`.
-    ///
-    /// # Panics
-    ///
-    /// Panics if the major lacks a supported protocol.
     #[must_use]
     pub fn generate_role(major: MinorVersionTable<'a, Definition>, role: Role) -> Self {
         Self::with_protocol_types(major, Content::Role(role))
     }
 
     fn with_protocol_types(major: MinorVersionTable<'a, Definition>, content: Content) -> Self {
-        let latest = major.latest();
+        let latest_minor = major.latest();
 
         assert!(
-            latest.definition.protocol().is_some(),
+            latest_minor.definition.protocol().is_some(),
             "{} declares a protocol",
-            latest.version
+            latest_minor.version
         );
         assert!(
-            *latest.definition.status() != Status::Unavailable,
+            *latest_minor.definition.status() != Status::Unavailable,
             "{} is supported",
-            latest.version
+            latest_minor.version
         );
-        assert!(
-            !latest.definition.has_imported_types(),
-            "{} imports a schema; the generators don't generate the imports of protocols yet",
-            latest.version
-        );
+        if let Err(error) = Plan::new(major).verify_import_minors() {
+            panic!("{}: {error}", latest_minor.version);
+        }
 
         Self::new(major, content)
     }
 
-    /// Returns a module converting messages between consecutive protocol majors.
-    ///
-    /// # Panics
-    ///
-    /// Panics if the majors are nonconsecutive or cannot migrate.
     #[must_use]
     pub fn generate_migration(
-        older: MinorVersionTable<'a, Definition>,
-        newer: MinorVersionTable<'a, Definition>,
+        older_versions: MinorVersionTable<'a, Definition>,
+        newer_versions: MinorVersionTable<'a, Definition>,
         older_module: &'a str,
         newer_module: &'a str,
     ) -> Self {
         assert_eq!(
-            older.major() + 1,
-            newer.major(),
+            older_versions.major() + 1,
+            newer_versions.major(),
             "the majors are consecutive"
         );
-        if let Err(error) = MigrationPlan::of(&Plan::of(older), &Plan::of(newer)) {
+        if let Err(error) = MigrationPlan::new(
+            &Plan::new(older_versions),
+            &Plan::new(newer_versions),
+            newer_versions.migration(),
+        ) {
             panic!("{error}");
         }
 
         Self {
             migration: Some(Migration {
-                older,
+                older_versions,
                 older_module,
                 newer_module,
             }),
-            ..Self::with_protocol_types(newer, Content::Migration)
+            ..Self::with_protocol_types(newer_versions, Content::Migration)
         }
     }
 
@@ -127,10 +113,17 @@ impl<'a> Module<'a> {
             types: None,
             protocol: None,
             migration: None,
+            imports: None,
         }
     }
 
-    /// Sets the `duplex-core` import path.
+    #[must_use]
+    pub fn with_imports(mut self, imports: &'a TsImportTable) -> Self {
+        self.imports = Some(imports);
+
+        self
+    }
+
     #[must_use]
     pub fn with_core(mut self, core: &'a str) -> Self {
         self.core = core;
@@ -138,7 +131,6 @@ impl<'a> Module<'a> {
         self
     }
 
-    /// Imports and re-exports the protocol from `protocol` rather than declaring it.
     #[must_use]
     pub fn with_protocol(mut self, protocol: &'a str) -> Self {
         self.protocol = Some(protocol);
@@ -165,30 +157,30 @@ impl<'a> Module<'a> {
     }
 
     fn plan(&self) -> Plan<'a> {
-        Plan::of(self.major)
+        Plan::new(self.major)
     }
 
     fn header(&self) -> String {
-        let latest = self.major.latest();
-        let source = match (self.content, latest.definition.protocol()) {
+        let latest_minor = self.major.latest();
+        let source = match (self.content, latest_minor.definition.protocol()) {
             (Content::Protocol, Some(protocol)) => {
-                format!("the protocol `{}` {}", protocol.name, latest.version)
+                format!("the protocol `{}` {}", protocol.name, latest_minor.version)
             }
             (Content::Role(role), Some(protocol)) => {
                 format!(
                     "the protocol `{}` {} for its {}",
                     protocol.name,
-                    latest.version,
+                    latest_minor.version,
                     role.keyword()
                 )
             }
             (Content::Migration, Some(protocol)) => format!(
                 "the protocol `{}`, migrating {}.x up to {}.x",
                 protocol.name,
-                latest.version.major - 1,
-                latest.version.major
+                latest_minor.version.major - 1,
+                latest_minor.version.major
             ),
-            _ => format!("the types of a definition {}", latest.version),
+            _ => format!("the types of a definition {}", latest_minor.version),
         };
 
         ["Generated by", GENERATOR, "from", &source].join(" ") + "; do not edit."
@@ -206,8 +198,20 @@ impl Display for Module<'_> {
 
         let mut body = self.generate_imports(&ts, &plan);
 
+        if self.declares_types() && plan.definition.has_imported_types() {
+            let imports = self.imports.unwrap_or_else(|| {
+                panic!(
+                    "{} imports a schema; pass the modules of the imported schemas with `with_imports`",
+                    self.major.latest().version
+                )
+            });
+
+            body.extend(imports.generate_imports(&ts, plan.definition.schema()));
+            body.extend(imports.generate_exports(&ts, plan.definition.schema()));
+        }
+
         if self.declares_types() || self.declares_protocol() {
-            body.extend(codec.requirements().patterns());
+            body.extend(codec.requirements().generate_patterns());
         }
 
         if self.declares_types() {
@@ -221,11 +225,11 @@ impl Display for Module<'_> {
         }
 
         if let Some(migration) = self.migration {
-            let older = Plan::of(migration.older);
-            let migration = MigrationPlan::of(&older, &plan)
+            let older = Plan::new(migration.older_versions);
+            let migration = MigrationPlan::new(&older, &plan, self.major.migration())
                 .expect("`Module::migration` checked the majors can be migrated between");
 
-            body.push(MigrationClass::new(&ts, &migration).declaration());
+            body.push(MigrationClass::new(&ts, &migration).generate_declaration());
         }
 
         if let Some(protocol) = plan.protocol.as_ref().filter(|_| self.migration.is_none()) {
@@ -235,7 +239,8 @@ impl Display for Module<'_> {
 
             if let Content::Role(role) = self.content {
                 body.extend(
-                    RoleDeclarationBuilder::new(&ts, protocol.select_role(role)).declarations(),
+                    RoleDeclarationBuilder::new(&ts, protocol.select_role(role))
+                        .generate_declarations(),
                 );
             }
         }

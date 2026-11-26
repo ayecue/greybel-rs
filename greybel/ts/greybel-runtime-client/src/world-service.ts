@@ -1,7 +1,7 @@
 import { ChannelError } from 'duplex-core';
 import {
   ChannelRole,
-  channelIdOf,
+  computeChannelId,
   ConnectService,
   type DaemonSession,
   RelayChannel,
@@ -17,33 +17,24 @@ import {
 
 import { AdminChannel, Reset, ResetFailure } from './world-host-admin.generated.js';
 
-/** The world protocol's name, whose channel a runtime connects to its world server on. */
 const WORLD = 'greyhack-world';
-/** The world-host protocol's name, whose channel resets a world server's world. */
 const WORLD_HOST = 'greyhack-world-host';
-/** Argument a runtime takes the endpoint of its world server with. */
 const ENDPOINT_ARGUMENT = '--world';
 
-/** Where the daemon finds the world server program, and how the servers it starts behave. */
 export interface WorldServiceOptions {
-  /** Folder of the `greyhack-world-server` program, or none for the daemon's own folder or worker table. */
+  /** None for the daemon's own folder or worker table. */
   readonly programFolder?: string;
-  /** The version of the daemon's toolchain store whose program to start, instead of `programFolder`. */
+  /** Instead of `programFolder`. */
   readonly toolchain?: ToolchainRequest;
-  /** Folder in which world servers save the world of each seed; none for the default of the world server. */
+  /** None for the world server's default. */
   readonly worlds?: string;
-  /** Seconds without connections after which a shared world server stops; 0 never stops it. */
+  /** 0 never stops it. */
   readonly idleTimeout: number;
 }
 
-/** Why a world couldn't be reset. */
 export class WorldResetFailure extends Error {}
 
-/**
- * The world servers of a daemon, one per seed, as the Rust `greybel_runtime_client::WorldService` describes them, so
- * VS Code, the web editor and the `greybel` commands share a seed's world server: the service of a runtime task, and
- * resetting a world through the world server's world-host protocol.
- */
+/** One per seed, shared by VS Code, the web editor and the `greybel` commands. */
 export class WorldServiceDescription {
   readonly #options: WorldServiceOptions;
 
@@ -52,8 +43,7 @@ export class WorldServiceDescription {
   }
 
   /**
-   * The service key of the world server of `seed`: `world:` and the JSON array of the seed, with the worlds folder when
-   * there is one, so a server saving elsewhere isn't shared and no seed or folder text can produce another's key.
+   * `world:` plus the JSON array of the `seed` and worlds folder, so no seed or folder text can produce another's key.
    */
   getKey(seed: string): string {
     const { worlds } = this.#options;
@@ -61,34 +51,29 @@ export class WorldServiceDescription {
     return `world:${JSON.stringify(worlds === undefined ? [seed] : [seed, worlds])}`;
   }
 
-  /** The service of the world server of `seed` for a runtime task, which connects to it with `--world`. */
   createServiceUse(seed: string): ServiceUse {
-    return this.#serviceUse(seed, ServiceScope.Shared);
+    return this.#createScopedServiceUse(seed, ServiceScope.Shared);
   }
 
-  /** A world server of `seed` in memory for one task alone, which the daemon stops when the task ends. */
+  /** In memory for one task alone; the daemon stops it when the task ends. */
   createPrivateServiceUse(seed: string): ServiceUse {
-    return this.#serviceUse(seed, ServiceScope.Task);
+    return this.#createScopedServiceUse(seed, ServiceScope.Task);
   }
 
-  /** The world server task of `seed`, which the daemon starts as a service. */
   createTask(seed: string): TaskDescription {
-    return new TaskDescription(this.#taskFields(seed, false));
+    return new TaskDescription(this.#createTaskFields(seed, false));
   }
 
-  /**
-   * Regenerates the world of `seed` on the daemon of `session`, starting its server unless it runs, which interrupts
-   * the programs running in it; rejects with a [`WorldResetFailure`].
-   */
+  /** Interrupts the programs running in the world; rejects with a `WorldResetFailure`. */
   async reset(session: DaemonSession, seed: string): Promise<void> {
     const key = this.getKey(seed);
 
     try {
-      await session.channel.send(new Service({ key, ...this.#taskFields(seed, false) }));
+      await session.channel.send(new Service({ key, ...this.#createTaskFields(seed, false) }));
       await session.channel.send(
         new ConnectService({
           key,
-          relays: [new RelayChannel({ channel: channelIdOf(WORLD_HOST), programRole: ChannelRole.Provider })]
+          relays: [new RelayChannel({ channel: computeChannelId(WORLD_HOST), programRole: ChannelRole.Provider })]
         })
       );
     } catch (error) {
@@ -116,7 +101,7 @@ export class WorldServiceDescription {
     }
   }
 
-  /** Stops the world server of `seed` on the daemon of `session` when it runs; the next runtime starts it again. */
+  /** The next runtime starts it again. */
   async stop(session: DaemonSession, seed: string): Promise<void> {
     try {
       await session.channel.send(new StopService({ key: this.getKey(seed) }));
@@ -126,18 +111,17 @@ export class WorldServiceDescription {
     }
   }
 
-  #serviceUse(seed: string, scope: ServiceScope): ServiceUse {
+  #createScopedServiceUse(seed: string, scope: ServiceScope): ServiceUse {
     return new ServiceUse({
       key: this.getKey(seed),
-      task: new TaskDescription(this.#taskFields(seed, scope === ServiceScope.Task)),
-      channel: channelIdOf(WORLD),
+      task: new TaskDescription(this.#createTaskFields(seed, scope === ServiceScope.Task)),
+      channel: computeChannelId(WORLD),
       endpointArgument: ENDPOINT_ARGUMENT,
       scope
     });
   }
 
-  /** The world server task of `seed`, storing its world in memory and never stopping on its own for `isPrivate`. */
-  #taskFields(seed: string, isPrivate: boolean): TaskDescription.Fields {
+  #createTaskFields(seed: string, isPrivate: boolean): TaskDescription.Fields {
     const { programFolder, toolchain, worlds, idleTimeout } = this.#options;
     const args = ['--port', '0', '--seed', seed, '--idle-timeout', String(isPrivate ? 0 : idleTimeout)];
 

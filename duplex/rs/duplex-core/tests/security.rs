@@ -2,57 +2,57 @@ use duplex_core::{
     Channel, ChannelOptions, EntropyUnavailable, ErrorCode, Role, Security, SecurityRole,
 };
 use duplex_test_support::Memory;
-use duplex_test_support::binary::hex;
+use duplex_test_support::binary::format_hex;
 use duplex_test_support::conformance::calculator::{Calculator, User};
 use duplex_test_support::fixtures::Fixtures;
 
 use crate::support::security::{
-    CLIENT_IDENTITY, PROVIDER_IDENTITY, SECURE_FIXTURES, authenticated, calculator, identified,
-    zeros,
+    CLIENT_IDENTITY, PROVIDER_IDENTITY, SECURE_FIXTURES, create_authenticated_transports,
+    create_calculator, create_identified_security, fill_zeros,
 };
-use crate::support::{log, logs};
+use crate::support::{create_log, create_log_recorder};
 
 #[test]
 fn should_send_nothing_a_channel_writes_in_the_clear() {
-    let (user, calculator, queue) = calculator(authenticated());
-    let logged = logs(&calculator);
+    let (user, calculator, queue) = create_calculator(create_authenticated_transports());
+    let log_records = create_log_recorder(&calculator);
 
     queue.deliver();
-    user.send(&log("a secret"))
+    user.send(&create_log("a secret"))
         .expect("the secret log notification is sent");
 
-    let posted = queue.take();
+    let posted_batches = queue.take();
 
     assert!(
-        posted
+        posted_batches
             .iter()
             .all(|batch| !batch.windows(8).any(|window| window == b"a secret"))
     );
-    for batch in posted {
+    for batch in posted_batches {
         queue.post(Role::Provider, batch);
     }
 
     queue.deliver();
-    assert_eq!(*logged.borrow(), ["a secret"]);
+    assert_eq!(*log_records.borrow(), ["a secret"]);
 }
 
 #[test]
 fn should_secure_a_transport_as_the_shared_fixtures_say() {
     let (near, far, queue) = Memory::create_secure_transports(
-        identified(SecurityRole::Initiator, CLIENT_IDENTITY, PROVIDER_IDENTITY)
+        create_identified_security(SecurityRole::Initiator, CLIENT_IDENTITY, PROVIDER_IDENTITY)
             .with_batch_signatures()
-            .with_entropy(zeros),
-        identified(SecurityRole::Responder, PROVIDER_IDENTITY, CLIENT_IDENTITY)
+            .with_entropy(fill_zeros),
+        create_identified_security(SecurityRole::Responder, PROVIDER_IDENTITY, CLIENT_IDENTITY)
             .with_batch_signatures()
-            .with_entropy(zeros),
+            .with_entropy(fill_zeros),
     );
     let _user = Channel::<User, _>::new(&near, ChannelOptions::without_health_checks());
     let _calculator = Channel::<Calculator, _>::new(&far, ChannelOptions::without_health_checks());
-    let delivered = queue.deliver_bytes();
+    let delivered_batches = queue.deliver_bytes();
 
-    assert!(delivered.len() >= SECURE_FIXTURES.len());
-    for (name, batch) in SECURE_FIXTURES.iter().zip(&delivered) {
-        Fixtures::check(name, &hex(batch));
+    assert!(delivered_batches.len() >= SECURE_FIXTURES.len());
+    for (name, batch) in SECURE_FIXTURES.iter().zip(&delivered_batches) {
+        Fixtures::check(name, &format_hex(batch));
     }
 }
 

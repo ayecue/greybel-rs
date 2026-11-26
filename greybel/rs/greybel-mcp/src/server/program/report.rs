@@ -8,8 +8,6 @@ use tokio::sync::mpsc::UnboundedSender;
 use super::input::ProgramInput;
 use crate::server::request::HookVersionWarning;
 
-/// Passes a program's debugger stops on, records the hook-version warning and starts the key clock; logpoints are
-/// ignored.
 pub struct ProgramReport {
     pub(super) input: Rc<ProgramInput>,
     pub(super) stops: UnboundedSender<StopNotice>,
@@ -23,14 +21,14 @@ impl RuntimeReport for ProgramReport {
 
     fn log(&self, _message: &LogMessage<'_>) {}
 
-    fn hook_version(&self, notice: &HookVersionNotice<'_>) {
+    fn report_hook_version(&self, notice: &HookVersionNotice<'_>) {
         *self.hook_version_warning.borrow_mut() = Some(HookVersionWarning {
             version: notice.version.to_string(),
             target_version: notice.target_version.to_string(),
         });
     }
 
-    fn program_start(&self) {
+    fn report_program_start(&self) {
         self.input.start_now();
     }
 }

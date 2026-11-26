@@ -1,48 +1,58 @@
 use typecast_binary_layout::{BinaryLayout, FieldValue, PayloadPlan, TypeContent};
 use typedef_schema::{
-    Length, Schema, StringRequirementContainer, TypeShape, Version, VersionHistory,
+    AdditionTable, Length, Schema, StringRequirements, TypeShape, Version, VersionHistory,
 };
 
-use crate::support::{bit, layout, schema, struct_fields_plan};
+use crate::support::{create_bit, create_layout, find_struct_fields_plan, parse_schema};
+
+#[test]
+fn should_reject_an_unknown_encoding_revision() {
+    let schema = Schema::default();
+    let error = BinaryLayout::at_revision(&schema, &AdditionTable::default(), 1)
+        .expect_err("revision 1 is postponed");
+
+    assert_eq!(error.revision, 1);
+}
 
 #[test]
 fn should_continue_the_flags_in_another_byte() {
-    let schema = schema(
+    let schema = parse_schema(
         "struct S { a: bool, b: bool, c: bool, d: bool, e: bool, f: bool, g: bool, h: bool?, i: u8 }",
     );
-    let layout = layout(&schema);
+    let layout = create_layout(&schema);
 
-    let fields = struct_fields_plan(&layout, 0);
+    let fields = find_struct_fields_plan(&layout, 0);
 
     assert_eq!(
         fields.blocks[0].fields[7].presence.non_null,
-        Some(bit(0, 0x80))
+        Some(create_bit(0, 0x80))
     );
     assert_eq!(
         fields.blocks[0].fields[7].value,
-        FieldValue::Flag(bit(1, 1))
+        FieldValue::Flag(create_bit(1, 1))
     );
     assert_eq!(fields.blocks[0].flags, [0xff, 1]);
 }
 
 #[test]
 fn should_lay_out_no_flags_without_booleans_or_presences() {
-    let schema = schema("struct S { a: string, b: list<bool> }");
-    let layout = layout(&schema);
+    let schema = parse_schema("struct S { a: string, b: list<bool> }");
+    let layout = create_layout(&schema);
 
     assert_eq!(
-        struct_fields_plan(&layout, 0).blocks[0].flags,
+        find_struct_fields_plan(&layout, 0).blocks[0].flags,
         Vec::<u8>::new()
     );
 }
 
 #[test]
 fn should_resolve_what_declared_types_are() {
-    let schema =
-        schema("struct S { u: U, e: list<E?>, s: record<S> }\nunion U { A, B(E) }\nenum E { X }");
-    let layout = layout(&schema);
+    let schema = parse_schema(
+        "struct S { u: U, e: list<E?>, s: record<S> }\nunion U { A, B(E) }\nenum E { X }",
+    );
+    let layout = create_layout(&schema);
 
-    let tys: Vec<_> = struct_fields_plan(&layout, 0)
+    let tys: Vec<_> = find_struct_fields_plan(&layout, 0)
         .fields()
         .map(|field| field.ty.clone())
         .collect();
@@ -56,7 +66,7 @@ fn should_resolve_what_declared_types_are() {
                 Length::ANY
             ),
             TypeShape::Record {
-                key: Box::new(TypeShape::String(&StringRequirementContainer::default())),
+                key: Box::new(TypeShape::String(&StringRequirements::default())),
                 value: Box::new(TypeShape::Struct("S")),
                 length: Length::ANY,
             },
@@ -81,12 +91,12 @@ fn should_resolve_what_declared_types_are() {
 
 #[test]
 fn should_plan_a_flattened_struct_in_its_place() {
-    let schema = schema(
+    let schema = parse_schema(
         "struct Outer { first: bool, flatten inner: Inner, last: bool }\nstruct Inner { flag: bool, text: string }",
     );
-    let layout = layout(&schema);
+    let layout = create_layout(&schema);
 
-    let outer = struct_fields_plan(&layout, 0);
+    let outer = find_struct_fields_plan(&layout, 0);
     let FieldValue::Flatten { name, fields } = &outer.blocks[0].fields[1].value else {
         panic!("a flattened struct");
     };
@@ -106,8 +116,8 @@ fn should_plan_a_flattened_struct_in_its_place() {
 
 #[test]
 fn should_write_members_as_their_values_else_their_positions() {
-    let schema = schema("enum E { A, B }\nenum F { A = 7, B = 3 }");
-    let layout = layout(&schema);
+    let schema = parse_schema("enum E { A, B }\nenum F { A = 7, B = 3 }");
+    let layout = create_layout(&schema);
 
     let values: Vec<Vec<u32>> = layout
         .types()
@@ -125,7 +135,7 @@ fn should_write_members_as_their_values_else_their_positions() {
 
 #[test]
 fn should_put_the_fields_of_each_minor_in_their_own_block() {
-    let versions = VersionHistory::<Schema>::of_sources(
+    let versions = VersionHistory::<Schema>::from_sources(
         "test",
         &[
             (Version::new(1, 0), "struct S { a: bool, b: u8 }"),
@@ -135,9 +145,9 @@ fn should_put_the_fields_of_each_minor_in_their_own_block() {
     .expect("the test versions are accepted");
     let latest = versions.latest().expect("a latest version");
 
-    let layout = BinaryLayout::of(&latest.definition, &latest.additions);
+    let layout = BinaryLayout::new(&latest.definition, &latest.additions);
 
-    let blocks: Vec<(u16, usize, Vec<u8>)> = struct_fields_plan(&layout, 0)
+    let blocks: Vec<(u16, usize, Vec<u8>)> = find_struct_fields_plan(&layout, 0)
         .blocks
         .iter()
         .map(|block| (block.since, block.fields.len(), block.flags.clone()))

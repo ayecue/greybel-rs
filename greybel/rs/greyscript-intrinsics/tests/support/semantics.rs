@@ -4,9 +4,8 @@ use greybel_interpreter::{InputFuture, Key, Stdin};
 use greybel_test_support::future::block_on;
 use greyhack_world::{PlayerOptions, World};
 
-use super::{change_router, player_router};
+use super::{change_router, find_player_router};
 
-/// A stdin whose every read gives the key `a` at once.
 pub struct PollStdin;
 
 impl Stdin for PollStdin {
@@ -23,7 +22,6 @@ impl Stdin for PollStdin {
     }
 }
 
-/// A stdin whose polls give the keys of `keys` in order, then none.
 pub struct KeySequenceStdin {
     pub keys: std::cell::RefCell<std::collections::VecDeque<Key>>,
 }
@@ -42,10 +40,9 @@ impl Stdin for KeySequenceStdin {
     }
 }
 
-/// A new world whose player's router is at the origin of the map.
-pub fn world_with_player_router_at_origin() -> World {
+pub fn create_world_with_player_router_at_origin() -> World {
     let mut world = block_on(World::new(&PlayerOptions::default())).expect("a world");
-    let source = player_router(&world);
+    let source = find_player_router(&world);
 
     change_router(&mut world, source, |router| router.map = [0.0, 0.0]);
 

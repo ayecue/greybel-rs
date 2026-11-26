@@ -7,7 +7,6 @@ export interface ReferenceContextValue {
 
   readonly hasSection: (name: string) => boolean;
 
-  /** Copies the documentation URL at `link` for a member or guide section. */
   readonly copyLink?: (link: Link) => void;
 
   readonly openExample?: (code: string) => void;

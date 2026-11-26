@@ -1,15 +1,12 @@
 use proc_macro2::TokenStream;
 use quote::quote;
 use syn::Ident;
-use typedef_schema::{Direction, Field, TypeMigration, TypeShape};
+use typedef_schema::{Direction, Field, FillSource, Literal, TypeKind, TypeMigration, TypeShape};
 
 use super::RustMigrationBuilder;
 use crate::type_mapper::names::RustIdent;
 
 impl RustMigrationBuilder<'_> {
-    /// The expression converting `value`, of `from` in the source major, to `to` in the target major. A `borrowed`
-    /// list is a `Cow`, as messages of a codec that borrows have them. Converting a declared type calls its method on
-    /// `self` with `?`.
     #[must_use]
     pub fn convert(
         &self,
@@ -17,9 +14,9 @@ impl RustMigrationBuilder<'_> {
         from: &TypeShape<'_>,
         to: &TypeShape<'_>,
         value: &TokenStream,
-        borrowed: bool,
+        cow_lists: bool,
     ) -> TokenStream {
-        if !Self::contains_declared(from) {
+        if !Self::contains_declared_type(from) {
             return value.clone();
         }
 
@@ -28,7 +25,7 @@ impl RustMigrationBuilder<'_> {
         match (from, to) {
             (TypeShape::List(from, _), TypeShape::List(to, _)) => {
                 let item = self.convert_to_result(direction, from, to, &quote!(item));
-                let items = if borrowed {
+                let items = if cow_lists {
                     quote!(#value.into_owned().into_iter())
                 } else {
                     quote!(#value.into_iter())
@@ -39,7 +36,7 @@ impl RustMigrationBuilder<'_> {
                         .collect::<::std::result::Result<_, #error>>()?
                 };
 
-                if borrowed {
+                if cow_lists {
                     quote!(::std::borrow::Cow::Owned(#list))
                 } else {
                     list
@@ -68,7 +65,7 @@ impl RustMigrationBuilder<'_> {
                 }
             }
             (TypeShape::Nullable(from), TypeShape::Nullable(to)) => {
-                self.convert_optional(direction, from, to, value, borrowed)
+                self.convert_optional(direction, from, to, value, cow_lists)
             }
             (from, to) => {
                 let method = Self::find_method(direction, from, to);
@@ -78,7 +75,6 @@ impl RustMigrationBuilder<'_> {
         }
     }
 
-    /// The expression converting `value` like [`Self::convert`], as a `Result` instead of with `?`.
     fn convert_to_result(
         &self,
         direction: Direction,
@@ -95,7 +91,7 @@ impl RustMigrationBuilder<'_> {
         }
 
         if let (TypeShape::List(from, _), TypeShape::List(to, _)) = (from, to)
-            && Self::contains_declared(from)
+            && Self::contains_declared_type(from)
         {
             let item = self.convert_to_result(direction, from, to, &quote!(item));
 
@@ -112,7 +108,6 @@ impl RustMigrationBuilder<'_> {
         quote!(::std::result::Result::<_, #error>::Ok(#value))
     }
 
-    /// The method converting values of the declared `from` to the declared `to`.
     fn find_method(direction: Direction, from: &TypeShape<'_>, to: &TypeShape<'_>) -> Ident {
         let ((Direction::Up, _, Some(newer)) | (Direction::Down, Some(newer), _)) =
             (direction, from.declared_name(), to.declared_name())
@@ -123,32 +118,22 @@ impl RustMigrationBuilder<'_> {
         Self::to_method_ident(direction, newer)
     }
 
-    /// The fields of the target struct converted from the source fields `from`, which `access` reads: each field
-    /// paired with a source field converts it, and each other one is its default or `None`.
+    /// `to_path` is the path of the target struct or variant, which fill rules name. Fills come first: they
+    /// read source fields that pairs move.
     #[must_use]
     pub fn convert_fields(
         &self,
         direction: Direction,
         from: &[&Field],
-        to: &[&Field],
+        (to_path, to): (&str, &[&Field]),
         access: &dyn Fn(&Ident) -> TokenStream,
-        borrowed: bool,
+        cow_lists: bool,
     ) -> TokenStream {
         let migration = self.migration();
-        let (source, target) = (
-            migration.resolve_source(direction),
-            migration.resolve_target(direction),
-        );
+        let target = migration.resolve_target(direction);
         let alignment = TypeMigration::pair_fields(direction, from, to);
         let pairs = alignment.pairs.iter().map(|(from, to)| {
-            let value = access(&from.name.to_snake_ident());
-            let (from_shape, to_shape) =
-                (source.resolve_shape(&from.ty), target.resolve_shape(&to.ty));
-            let conversion = if from.optional {
-                self.convert_optional(direction, &from_shape, &to_shape, &value, borrowed)
-            } else {
-                self.convert(direction, &from_shape, &to_shape, &value, borrowed)
-            };
+            let conversion = self.convert_field(direction, from, to, access, cow_lists);
             let ident = to.name.to_snake_ident();
 
             if ident == conversion.to_string() {
@@ -157,19 +142,168 @@ impl RustMigrationBuilder<'_> {
                 quote! { #ident: #conversion, }
             }
         });
-        let absent = alignment.target_only.iter().map(|field| {
+        let target_only_fields = alignment.target_only.iter().map(|field| {
             let ident = field.name.to_snake_ident();
-            let value = match target.resolve_default(field) {
-                Some(default) => self
-                    .resolve_target_types(direction)
-                    .map_value(&default, &target.resolve_shape(&field.ty)),
-                None => quote!(::std::option::Option::None),
+            let rules = migration.rules().find_rule_set(direction);
+            let value = match rules.find_fill(&format!("{to_path}.{}", field.name)) {
+                Some(fill) => self.generate_fill(direction, fill, field, from, access, cow_lists),
+                None => match target.resolve_default(field) {
+                    Some(default) => self
+                        .resolve_target_types(direction)
+                        .map_value(&default, &target.resolve_shape(&field.ty)),
+                    None => quote!(::std::option::Option::None),
+                },
             };
 
             quote! { #ident: #value, }
         });
 
-        quote! { #(#pairs)* #(#absent)* }
+        quote! { #(#target_only_fields)* #(#pairs)* }
+    }
+
+    /// The source fields the conversion reads: the paired ones and those fills copy or map.
+    #[must_use]
+    pub fn collect_read_fields<'f>(
+        &self,
+        direction: Direction,
+        from: &[&'f Field],
+        (to_path, to): (&str, &[&'f Field]),
+    ) -> Vec<&'f Field> {
+        let rules = self.migration().rules().find_rule_set(direction);
+        let alignment = TypeMigration::pair_fields(direction, from, to);
+        let fill_sources: Vec<&str> = alignment
+            .target_only
+            .iter()
+            .filter_map(
+                |field| match rules.find_fill(&format!("{to_path}.{}", field.name))? {
+                    FillSource::Constant(_) => None,
+                    FillSource::Copy(name) | FillSource::Map { field: name, .. } => {
+                        Some(name.as_str())
+                    }
+                },
+            )
+            .collect();
+
+        from.iter()
+            .copied()
+            .filter(|field| {
+                fill_sources.contains(&field.name.as_str())
+                    || alignment
+                        .pairs
+                        .iter()
+                        .any(|(source, _)| std::ptr::eq(*source, *field))
+            })
+            .collect()
+    }
+
+    fn convert_field(
+        &self,
+        direction: Direction,
+        from: &Field,
+        to: &Field,
+        access: &dyn Fn(&Ident) -> TokenStream,
+        cow_lists: bool,
+    ) -> TokenStream {
+        let migration = self.migration();
+        let (source, target) = (
+            migration.resolve_source(direction),
+            migration.resolve_target(direction),
+        );
+        let value = access(&from.name.to_snake_ident());
+        let (from_shape, to_shape) = (source.resolve_shape(&from.ty), target.resolve_shape(&to.ty));
+
+        if from.optional {
+            self.convert_optional(direction, &from_shape, &to_shape, &value, cow_lists)
+        } else {
+            self.convert(direction, &from_shape, &to_shape, &value, cow_lists)
+        }
+    }
+
+    fn generate_fill(
+        &self,
+        direction: Direction,
+        fill: &FillSource,
+        field: &Field,
+        from: &[&Field],
+        access: &dyn Fn(&Ident) -> TokenStream,
+        cow_lists: bool,
+    ) -> TokenStream {
+        let migration = self.migration();
+        let (source, target) = (
+            migration.resolve_source(direction),
+            migration.resolve_target(direction),
+        );
+        let target_types = self.resolve_target_types(direction);
+        let shape = target.resolve_shape(&field.ty);
+        let map_literal = |literal: &Literal| {
+            let value = target
+                .resolve_value(literal, &field.ty)
+                .expect("a fill literal is a value of the field's type");
+            let value = target_types.map_value(&value, &shape);
+
+            if field.optional {
+                quote!(::std::option::Option::Some(#value))
+            } else {
+                value
+            }
+        };
+        let find_source = |name: &str| {
+            from.iter()
+                .copied()
+                .find(|source_field| source_field.name == name)
+                .expect("a fill reads a field of the source struct")
+        };
+
+        match fill {
+            FillSource::Constant(literal) => map_literal(literal),
+            FillSource::Copy(name) => {
+                let copy = |ident: &Ident| {
+                    let value = access(ident);
+
+                    quote!(::std::clone::Clone::clone(&#value))
+                };
+
+                self.convert_field(direction, find_source(name), field, &copy, cow_lists)
+            }
+            FillSource::Map {
+                field: name,
+                values,
+            } => {
+                let source_field = find_source(name);
+                let value = access(&source_field.name.to_snake_ident());
+                let source_shape = source.resolve_shape(&source_field.ty);
+                let source_types = self.resolve_source_types(direction);
+                let cases = values.iter().map(|(from_literal, to_literal)| {
+                    let pattern = source
+                        .resolve_value(from_literal, &source_field.ty)
+                        .expect("a mapped value is a value of the source field's type");
+                    let pattern = source_types.map_value(&pattern, &source_shape);
+                    let to_value = map_literal(to_literal);
+
+                    quote!(#pattern => #to_value,)
+                });
+                let is_exhaustive = match source_shape {
+                    TypeShape::Bool => values.len() == 2,
+                    TypeShape::Enumeration(name) => source
+                        .find_declaration(name)
+                        .and_then(|declaration| match &declaration.kind {
+                            TypeKind::Enumeration(members) => Some(members.len()),
+                            _ => None,
+                        })
+                        .is_some_and(|count| count == values.len()),
+                    _ => false,
+                };
+                let error = Self::generate_error_type();
+                let fallback = (!is_exhaustive).then(|| {
+                    let description =
+                        format!("`{name}` has a value that maps to no `{}`", field.name);
+
+                    quote!(_ => return ::std::result::Result::Err(#error::new(#description)),)
+                });
+
+                quote!(match &#value { #(#cases)* #fallback })
+            }
+        }
     }
 
     fn convert_optional(
@@ -178,13 +312,13 @@ impl RustMigrationBuilder<'_> {
         from: &TypeShape<'_>,
         to: &TypeShape<'_>,
         value: &TokenStream,
-        borrowed: bool,
+        cow_lists: bool,
     ) -> TokenStream {
-        if !Self::contains_declared(from) {
+        if !Self::contains_declared_type(from) {
             return value.clone();
         }
 
-        let item = if borrowed && from.declared_name().is_none() {
+        let item = if cow_lists && from.declared_name().is_none() {
             let error = Self::generate_error_type();
             let item = self.convert(direction, from, to, &quote!(item), true);
 
@@ -196,12 +330,13 @@ impl RustMigrationBuilder<'_> {
         quote!(#value.map(|item| #item).transpose()?)
     }
 
-    /// Whether values of `shape` contain values of a declared type, which convert by their own method.
-    fn contains_declared(shape: &TypeShape<'_>) -> bool {
+    fn contains_declared_type(shape: &TypeShape<'_>) -> bool {
         match shape {
-            TypeShape::List(item, _) | TypeShape::Nullable(item) => Self::contains_declared(item),
+            TypeShape::List(item, _) | TypeShape::Nullable(item) => {
+                Self::contains_declared_type(item)
+            }
             TypeShape::Record { key, value, .. } => {
-                Self::contains_declared(key) || Self::contains_declared(value)
+                Self::contains_declared_type(key) || Self::contains_declared_type(value)
             }
             TypeShape::Struct(_) | TypeShape::Union(_) | TypeShape::Enumeration(_) => true,
             _ => false,

@@ -26,7 +26,7 @@ impl<'a> BinaryReader<'a> {
         Self {
             bytes,
             position: 0,
-            minor: BinaryWriter::NEWEST,
+            minor: BinaryWriter::NEWEST_MINOR,
             validates: false,
         }
     }
@@ -53,6 +53,20 @@ impl<'a> BinaryReader<'a> {
     #[must_use]
     pub fn minor(&self) -> u16 {
         self.minor
+    }
+
+    /// Restores the reader's minor after `read`.
+    pub fn read_at_minor<T>(
+        &mut self,
+        minor: u16,
+        read: impl FnOnce(&mut Self) -> Result<T, Error>,
+    ) -> Result<T, Error> {
+        let importer_minor = std::mem::replace(&mut self.minor, minor);
+        let result = read(self);
+
+        self.minor = importer_minor;
+
+        result
     }
 
     #[must_use]

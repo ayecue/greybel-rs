@@ -1,5 +1,5 @@
 import { ChannelError } from 'duplex-core';
-import { ChannelRole, type DaemonSession, relayOf } from 'greybel-daemon-client/web';
+import { ChannelRole, type DaemonSession, createRelay } from 'greybel-daemon-client/web';
 import { EditorChannel as DocumentsChannel, MemoryEditor } from 'greybel-documents-host-provider';
 import { PageChannel } from 'greybel-io-web';
 import {
@@ -41,7 +41,6 @@ import type { WorldService } from './world.js';
 
 const ANSI_COLOR = /\x1b\[[\d;]*m/g;
 
-/** Protocols the runtime uses besides its own. */
 const DOCUMENTS = 'greybel-documents';
 const TERMINAL_TEXT = 'greybel-terminal-text';
 const IO = 'greybel-io';
@@ -57,7 +56,7 @@ export interface RunOptions {
   readonly entry: string;
   readonly project: Project;
   readonly seed: string;
-  readonly debug: boolean;
+  readonly isDebug: boolean;
 }
 
 export interface SessionListener {
@@ -70,11 +69,11 @@ class ListenerRouter extends EditorRouter {
     super();
   }
 
-  override onStopNotice(message: StopNotice): void {
+  override handleStopNotice(message: StopNotice): void {
     this.listener.onStop(message);
   }
 
-  override onLogMessage(message: LogMessage): void {
+  override handleLogMessage(message: LogMessage): void {
     this.listener.onLog(message);
   }
 }
@@ -101,10 +100,10 @@ export class RuntimeSession {
         title: 'Web editor terminal',
         services: [world.createServiceUse()],
         relays: [
-          relayOf(Runtime.channel, ChannelRole.Provider),
-          relayOf(TERMINAL_TEXT, ChannelRole.Provider),
-          relayOf(IO, ChannelRole.Client),
-          relayOf(DOCUMENTS, ChannelRole.Client)
+          createRelay(Runtime.channel, ChannelRole.Provider),
+          createRelay(TERMINAL_TEXT, ChannelRole.Provider),
+          createRelay(IO, ChannelRole.Client),
+          createRelay(DOCUMENTS, ChannelRole.Client)
         ]
       })
       .then((session) => {
@@ -131,16 +130,15 @@ export class RuntimeSession {
 
     return runtime.send(
       project.createLaunch(
-        URI.parse(this.#paths.toUri(options.entry)),
+        URI.parse(this.#paths.resolveUri(options.entry)),
         project.createEnvironment(undefined, options.seed),
         {
-          debug: options.debug
+          debug: options.isDebug
         }
       )
     );
   }
 
-  /** Removes tags with the runtime's terminal-text renderer, without wrapping, then the ANSI color codes. */
   async renderPlainText(text: string): Promise<string> {
     const { text: renderer } = await this.#channels;
     const lineLimits = this.#lineLimits === undefined ? undefined : new LineLimits(this.#lineLimits);
@@ -189,7 +187,6 @@ export class RuntimeSession {
     return this.#channels.then(({ runtime }) => runtime.send(new Variables({ reference })));
   }
 
-  /** Evaluates `value` and assigns it to `name` in the scope, list or map `reference`. */
   setVariable(reference: number, name: string, value: string): Promise<Variable> {
     return this.#channels.then(({ runtime }) => runtime.send(new SetVariable({ reference, name, value })));
   }
@@ -210,14 +207,12 @@ export class RuntimeSession {
     return `${this.describeLine(location)}:${location.character}`;
   }
 
-  /** `file:line`, without the column. */
   describeLine(location: SourceLocation): string {
-    const file = this.#paths.toPath(location.uri) ?? location.uri;
+    const file = this.#paths.resolvePath(location.uri) ?? location.uri;
 
     return `${file}:${location.line}`;
   }
 
-  /** Undefined when the program completed. */
   describeExit(exit: Exit): string | undefined {
     if (exit instanceof Exit.Crash) {
       const stack = exit.stack.map((location) => `\n  at ${this.describeLocation(location)}`).join('');

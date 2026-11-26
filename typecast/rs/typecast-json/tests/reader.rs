@@ -1,12 +1,12 @@
 use typecast_json::{DecodeFailure, Error};
 use typedef_core::{Bytes, Fixed64};
 
-use crate::support::reader::syntax_error;
-use crate::support::values::{decode, text};
+use crate::support::reader::create_syntax_error;
+use crate::support::values::{decode, encode};
 
 #[test]
 fn should_read_64_bit_integers_from_strings() {
-    assert_eq!(text(&u64::MAX), format!("\"{}\"", u64::MAX));
+    assert_eq!(encode(&u64::MAX), format!("\"{}\"", u64::MAX));
     assert_eq!(
         decode::<i64>("\"-9007199254740993\""),
         Ok(-9_007_199_254_740_993)
@@ -37,7 +37,7 @@ fn should_reject_floats_beyond_the_range_of_their_type() {
 fn should_read_bytes_from_base64() {
     let bytes = Bytes(vec![0, 1, 254, 255]);
 
-    assert_eq!(text(&bytes), "\"AAH+/w==\"");
+    assert_eq!(encode(&bytes), "\"AAH+/w==\"");
     assert_eq!(decode::<Bytes>("\"AAH+/w==\""), Ok(bytes));
     assert!(decode::<Bytes>("\"*\"").is_err());
 }
@@ -53,24 +53,28 @@ fn should_read_escapes_and_surrogate_pairs() {
 
 #[test]
 fn should_write_strings_without_bare_newlines() {
-    assert_eq!(text("line\nnext\u{1}"), r#""line\nnext\u0001""#);
-    assert_eq!(decode::<String>(&text("é\n\"")), Ok("é\n\"".to_owned()));
+    assert_eq!(encode("line\nnext\u{1}"), r#""line\nnext\u0001""#);
+    assert_eq!(decode::<String>(&encode("é\n\"")), Ok("é\n\"".to_owned()));
 }
 
 #[test]
 fn should_report_the_line_and_column_of_a_syntax_error() {
     assert_eq!(
         decode::<Vec<u8>>("[\n  1,\n  2 3]"),
-        Err(syntax_error("expected `,` or `]`", 3, 5))
+        Err(create_syntax_error("expected `,` or `]`", 3, 5))
     );
     assert_eq!(
         decode::<Vec<u8>>("[1] 2"),
-        Err(syntax_error("the document continues after its value", 1, 5))
+        Err(create_syntax_error(
+            "the document continues after its value",
+            1,
+            5
+        ))
     );
     assert_eq!(
         decode::<String>("\"é\u{1}\""),
-        Err(syntax_error(
-            "a string contains a control character; escape it",
+        Err(create_syntax_error(
+            "a string contains an unescaped control character",
             1,
             3
         ))
@@ -96,6 +100,6 @@ fn should_check_the_values_it_skips() {
         decode::<crate::support::declarations::LineLimits>(
             r#"{"unknown":[1,tru],"textPerLine":1}"#
         ),
-        Err(syntax_error("expected a value", 1, 15))
+        Err(create_syntax_error("expected a value", 1, 15))
     );
 }

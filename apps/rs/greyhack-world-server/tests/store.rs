@@ -1,18 +1,16 @@
-//! Tests the folder in which world servers save the world of each seed.
-
 use std::process::Stdio;
 use std::time::Duration;
 
 use duplex_test_support::local::run_local;
 
 use crate::support::store::{
-    READ, WRITE, change_formats, databases, files_with_suffix, write_released_index,
+    READ, WRITE, change_formats, list_databases, list_files_with_suffix, write_legacy_index,
 };
-use crate::support::{GameServerProcess, connect, run, shared_world, worlds_folder};
+use crate::support::{GameServerProcess, connect, create_worlds_folder, run, start_shared_world};
 
 #[test]
 fn should_keep_the_world_of_a_seed_for_the_next_server() {
-    let folder = worlds_folder("keep");
+    let folder = create_worlds_folder("keep");
     let arguments = [
         "--seed",
         "kept seed",
@@ -35,12 +33,12 @@ fn should_keep_the_world_of_a_seed_for_the_next_server() {
     let index = std::fs::read_to_string(folder.join("worlds.json")).expect("the index is written");
 
     assert!(index.contains("\"kept seed\""), "{index}");
-    assert_eq!(databases(&folder).len(), 1);
+    assert_eq!(list_databases(&folder).len(), 1);
 }
 
 #[test]
 fn should_open_a_saved_world_of_a_released_index() {
-    let folder = worlds_folder("released index");
+    let folder = create_worlds_folder("released index");
     let arguments = [
         "--seed",
         "released",
@@ -53,7 +51,7 @@ fn should_open_a_saved_world_of_a_released_index() {
         run(&first.connect().await, WRITE).await;
     });
     first.stop();
-    write_released_index(&folder);
+    write_legacy_index(&folder);
 
     let second = GameServerProcess::start_with(&arguments, Stdio::inherit());
 
@@ -64,15 +62,15 @@ fn should_open_a_saved_world_of_a_released_index() {
     let index = std::fs::read_to_string(folder.join("worlds.json")).expect("the index is written");
 
     assert!(index.contains("\"format\""), "{index}");
-    assert_eq!(databases(&folder).len(), 1);
+    assert_eq!(list_databases(&folder).len(), 1);
 }
 
 #[test]
 fn should_start_the_saved_world_over_on_reset() {
-    let folder = worlds_folder("reset");
+    let folder = create_worlds_folder("reset");
 
     run_local(async {
-        let world = shared_world(Duration::from_secs(2), &folder).await;
+        let world = start_shared_world(Duration::from_secs(2), &folder).await;
 
         run(
             &connect(&world, "test").await.expect("the server starts"),
@@ -80,7 +78,7 @@ fn should_start_the_saved_world_over_on_reset() {
         )
         .await;
 
-        let before = databases(&folder);
+        let before = list_databases(&folder);
 
         world.reset("test").await.expect("the world resets");
 
@@ -93,7 +91,7 @@ fn should_start_the_saved_world_over_on_reset() {
             "0"
         );
 
-        let after = databases(&folder);
+        let after = list_databases(&folder);
 
         assert_eq!(after.len(), 1, "{after:?}");
         assert_ne!(before, after, "the reset replaces the saved world");
@@ -102,7 +100,7 @@ fn should_start_the_saved_world_over_on_reset() {
 
 #[test]
 fn should_keep_the_world_in_memory_while_another_server_uses_the_saved_one() {
-    let folder = worlds_folder("busy");
+    let folder = create_worlds_folder("busy");
     let arguments = ["--worlds", folder.to_str().expect("a path")];
     let first = GameServerProcess::start_with(&arguments, Stdio::inherit());
     let second = GameServerProcess::start_with(&arguments, Stdio::piped());
@@ -122,7 +120,7 @@ fn should_keep_the_world_in_memory_while_another_server_uses_the_saved_one() {
 
 #[test]
 fn should_generate_a_world_again_whose_tables_changed_without_a_version_step() {
-    let folder = worlds_folder("changed");
+    let folder = create_worlds_folder("changed");
     let arguments = ["--worlds", folder.to_str().expect("a path")];
     let first = GameServerProcess::start_with(&arguments, Stdio::inherit());
 
@@ -137,13 +135,13 @@ fn should_generate_a_world_again_whose_tables_changed_without_a_version_step() {
     run_local(async {
         assert_eq!(run(&second.connect().await, READ).await, "0");
     });
-    assert_eq!(files_with_suffix(&folder, ".db.outdated").len(), 1);
-    assert_eq!(databases(&folder).len(), 1);
+    assert_eq!(list_files_with_suffix(&folder, ".db.outdated").len(), 1);
+    assert_eq!(list_databases(&folder).len(), 1);
 }
 
 #[test]
 fn should_retain_a_world_of_a_newer_version_and_run_in_memory() {
-    let folder = worlds_folder("newer");
+    let folder = create_worlds_folder("newer");
     let arguments = ["--worlds", folder.to_str().expect("a path")];
     let first = GameServerProcess::start_with(&arguments, Stdio::inherit());
 
@@ -152,7 +150,7 @@ fn should_retain_a_world_of_a_newer_version_and_run_in_memory() {
     });
     first.stop();
 
-    let saved = databases(&folder);
+    let saved_databases = list_databases(&folder);
 
     change_formats(&folder, |format| {
         for version in format["versions"]
@@ -173,6 +171,6 @@ fn should_retain_a_world_of_a_newer_version_and_run_in_memory() {
     let error = second.stop();
 
     assert!(error.contains("from a newer Greybel version"), "{error}");
-    assert_eq!(databases(&folder), saved);
-    assert!(files_with_suffix(&folder, ".outdated").is_empty());
+    assert_eq!(list_databases(&folder), saved_databases);
+    assert!(list_files_with_suffix(&folder, ".outdated").is_empty());
 }

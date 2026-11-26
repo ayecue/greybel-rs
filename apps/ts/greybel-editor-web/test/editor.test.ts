@@ -25,7 +25,7 @@ describe('the editor', () => {
   it("should colour the code like Grey Hack's code editor", async () => {
     const editor = await EditorPage.open('f = function(n)\n  return n\nend function\nprint(f((1)), [get_shell, "s"])');
     const { page } = editor;
-    const colorOf = (text: string, selector: string) =>
+    const getColor = (text: string, selector: string) =>
       page
         .locator(selector, { hasText: new RegExp(`^${text.replace(/[()[\]]/g, '\\$&')}$`) })
         .first()
@@ -34,14 +34,14 @@ describe('the editor', () => {
     await expect
       .poll(() => page.locator('.cm-token-default-library').allTextContents())
       .toEqual(['print', 'get_shell']);
-    expect(await colorOf('print', '.cm-token-default-library')).toBe('rgb(66, 200, 239)');
-    expect(await colorOf('f', '.cm-token-function')).toBe('rgb(255, 255, 255)');
-    expect(await colorOf('function', '.cm-token-keyword')).toBe('rgb(249, 38, 114)');
-    expect(await colorOf('"s"', '.cm-token-string')).toBe('rgb(218, 219, 105)');
-    expect(await colorOf('1', '.cm-token-number')).toBe('rgb(68, 170, 68)');
-    expect(await colorOf('(', '.cm-paren-1')).toBe('rgb(115, 164, 231)');
-    expect(await colorOf('(', '.cm-paren-3')).toBe('rgb(231, 140, 115)');
-    expect(await colorOf('[', '.cm-square-1')).toBe('rgb(122, 122, 255)');
+    expect(await getColor('print', '.cm-token-default-library')).toBe('rgb(66, 200, 239)');
+    expect(await getColor('f', '.cm-token-function')).toBe('rgb(255, 255, 255)');
+    expect(await getColor('function', '.cm-token-keyword')).toBe('rgb(249, 38, 114)');
+    expect(await getColor('"s"', '.cm-token-string')).toBe('rgb(218, 219, 105)');
+    expect(await getColor('1', '.cm-token-number')).toBe('rgb(68, 170, 68)');
+    expect(await getColor('(', '.cm-paren-1')).toBe('rgb(115, 164, 231)');
+    expect(await getColor('(', '.cm-paren-3')).toBe('rgb(231, 140, 115)');
+    expect(await getColor('[', '.cm-square-1')).toBe('rgb(122, 122, 255)');
   });
 
   it('should highlight the signature a hover shows', async () => {
@@ -85,7 +85,9 @@ describe('the editor', () => {
     await expect.poll(() => editor.getTerminalText()).toContain('two');
     await page.locator('button.copy-terminal').click();
 
-    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('bold red <b>\ntwo\n');
+    await expect
+      .poll(() => page.evaluate(async () => (await navigator.clipboard.readText()).replaceAll('\r\n', '\n')))
+      .toBe('bold red <b>\ntwo\n');
   });
 
   it('should wait between clearing the screen and printing again', async () => {
@@ -94,12 +96,12 @@ describe('the editor', () => {
     );
     const { page } = editor;
 
-    const start = Date.now();
+    const startTime = Date.now();
 
     await page.locator('button.run').click();
-    await expect.poll(() => page.locator('button.run').isEnabled(), { timeout: 10_000 }).toBe(true);
+    await expect.poll(() => page.locator('button.run').isEnabled()).toBe(true);
 
-    expect(Date.now() - start).toBeGreaterThanOrEqual(800);
+    expect(Date.now() - startTime).toBeGreaterThanOrEqual(800);
     expect((await editor.getTerminalText()).trim()).toBe('###');
   });
 
@@ -120,19 +122,19 @@ describe('the editor', () => {
       'print("ready")\nkey = ""\nwhile key != "q"\n  key = poll_input\n  if key != "" then print("got " + key)\n  wait(0.3)\nend while'
     );
     const { page } = editor;
-    const count = async (text: string) => (await editor.getTerminalText()).split(text).length - 1;
+    const countOccurrences = async (text: string) => (await editor.getTerminalText()).split(text).length - 1;
 
     await page.locator('button.run').click();
     await expect.poll(() => editor.getTerminalText()).toContain('ready');
     await page.keyboard.press('w');
     await expect.poll(() => editor.getTerminalText()).toContain('got w');
     await page.keyboard.down('a');
-    await expect.poll(() => count('got a'), { timeout: 10_000 }).toBeGreaterThanOrEqual(3);
+    await expect.poll(() => countOccurrences('got a')).toBeGreaterThanOrEqual(3);
     await page.keyboard.up('a');
     await page.keyboard.press('q');
     await expect.poll(() => editor.getTerminalText()).toContain('got q');
 
-    expect(await count('got w')).toBe(1);
+    expect(await countOccurrences('got w')).toBe(1);
   });
 
   it('should stop at a breakpoint and run code where it stopped', async () => {

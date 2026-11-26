@@ -4,10 +4,6 @@ using Typecast.Core.Envelope;
 
 namespace Typecast.Stream.Read;
 
-/// <summary>
-/// Reads the records of a byte stream that an <see cref="IEnvelope"/> frames, from reads of any size, retaining an
-/// incomplete record until its remainder is read.
-/// </summary>
 public sealed class RecordStream
 {
     public const int DefaultMaxRecordBytes = 64 * 1024 * 1024;
@@ -24,8 +20,7 @@ public sealed class RecordStream
         this.maxRecordBytes = Math.Min(maxRecordBytes, envelope.MaxRecordBytes);
     }
 
-    /// <summary>Calls <paramref name="receive"/> for each complete record of the first <paramref name="count"/> bytes.</summary>
-    /// <exception cref="StreamException">A record that is too long or badly framed.</exception>
+    /// <exception cref="StreamException">An oversized or malformed record, after resetting the stream.</exception>
     public void Process(byte[] bytes, int count, Action<byte[]> receive)
     {
         if (end + count > buffer.Length)

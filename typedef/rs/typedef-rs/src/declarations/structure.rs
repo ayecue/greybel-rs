@@ -7,8 +7,6 @@ use super::RustDeclarationBuilder;
 use crate::type_mapper::RustTypeMapper;
 use crate::type_mapper::names::{RustDocumentation, RustIdent};
 
-/// A struct to declare: a declared struct, or a struct of a language built on the schema language, such as a duplex
-/// message.
 pub struct StructItem<'s> {
     pub docs: &'s DocumentationRef,
     pub tags: &'s TagList,
@@ -16,9 +14,7 @@ pub struct StructItem<'s> {
     pub fields: Vec<&'s Field>,
 }
 
-/// The Rust types a struct declares its fields with: their owned types, or the borrowing forms of a codec.
 pub trait FieldTypeMapper<'s> {
-    /// The lifetime of the struct when its fields borrow.
     fn resolve_lifetime(&self, fields: &[&'s Field]) -> Option<TokenStream>;
 
     fn map_field(&self, field: &'s Field) -> TokenStream;
@@ -35,7 +31,6 @@ impl<'s> FieldTypeMapper<'s> for RustTypeMapper<'s> {
 }
 
 impl<'s> RustDeclarationBuilder<'_, 's> {
-    /// The struct `item` with its fields of `field_types`, its derives, `Default`, validation and tag metadata.
     #[must_use]
     pub fn generate_structure(
         &self,
@@ -94,8 +89,6 @@ impl<'s> RustDeclarationBuilder<'_, 's> {
         }
     }
 
-    /// Whether every field of a struct defaults to `None` or the `Default` of its type, so the struct derives
-    /// `Default`.
     fn is_default_derivable(&self, fields: &[&'s Field]) -> bool {
         let schema = self.types.schema();
 
@@ -111,8 +104,6 @@ impl<'s> RustDeclarationBuilder<'_, 's> {
         })
     }
 
-    /// Whether the struct of the `flatten` field `field` has a `Default`: every one of its fields is optional, has a
-    /// default or is a `flatten` field with a `Default`.
     fn has_flatten_default(&self, field: &Field) -> bool {
         let schema = self.types.schema();
         let TypeShape::Struct(name) = schema.resolve_shape(&field.ty) else {
@@ -134,7 +125,6 @@ impl<'s> RustDeclarationBuilder<'_, 's> {
             })
     }
 
-    /// `Default` for a struct whose every field is optional or has a default, unless it derives `Default`.
     fn generate_default_impl(
         &self,
         ident: &Ident,

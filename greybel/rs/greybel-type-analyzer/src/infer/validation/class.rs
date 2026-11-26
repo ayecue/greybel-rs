@@ -84,13 +84,13 @@ impl Inference<'_> {
                     type_name: ast.slice(span).to_owned(),
                     span,
                 };
-                let is_listed = self.class_statements.implementations.iter().any(|entry| {
+                let is_duplicate = self.class_statements.implementations.iter().any(|entry| {
                     entry.map == map
                         && entry.span == span
                         && entry.document == implementation.document
                 });
 
-                if !is_listed {
+                if !is_duplicate {
                     self.class_statements.implementations.push(implementation);
                 }
             }

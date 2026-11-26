@@ -3,7 +3,6 @@ use base64::engine::general_purpose::STANDARD;
 use greyhack_terminal_text::{LineSplitRule, TerminalImage, TerminalReport};
 use rmcp::model::ContentBlock;
 
-/// Terminal diagnostics and screenshot options for a run.
 pub struct TerminalInspection {
     pub report: bool,
     pub screenshot: bool,
@@ -16,20 +15,18 @@ impl TerminalInspection {
     pub const DEFAULT_WIDTH: u16 = 1000;
     const SIZE_RANGE: (u16, u16) = (100, 4000);
 
-    /// Window size from request values, clamped to 100–4000 pixels.
-    pub fn window_size(width: Option<u16>, height: Option<u16>) -> (f32, f32) {
+    pub fn compute_window_size(width: Option<u16>, height: Option<u16>) -> (f32, f32) {
         let (low, high) = Self::SIZE_RANGE;
-        let size =
+        let clamp_size =
             |value: Option<u16>, default: u16| f32::from(value.unwrap_or(default).clamp(low, high));
 
         (
-            size(width, Self::DEFAULT_WIDTH),
-            size(height, Self::DEFAULT_HEIGHT),
+            clamp_size(width, Self::DEFAULT_WIDTH),
+            clamp_size(height, Self::DEFAULT_HEIGHT),
         )
     }
 
-    /// Builds the run's text sections and optional screenshot, including output-limit and rich-text diagnostics.
-    pub fn contents(
+    pub fn create_contents(
         &self,
         rich_lines: &[String],
         split_rule: LineSplitRule,
@@ -48,7 +45,7 @@ impl TerminalInspection {
         if !self.report && !self.screenshot {
             notes.extend(TerminalReport::tag_notes(rich_lines, split_rule));
 
-            return (Self::notes_section(&notes), None);
+            return (Self::format_notes_section(&notes), None);
         }
 
         let report = TerminalReport::new(rich_lines, split_rule, self.width, self.height);
@@ -60,11 +57,11 @@ impl TerminalInspection {
         }
 
         notes.extend(report.notes());
-        text.push_str(&Self::notes_section(&notes));
+        text.push_str(&Self::format_notes_section(&notes));
 
         let image = self.screenshot.then(|| {
             ContentBlock::image(
-                STANDARD.encode(TerminalImage::draw(report.view(), 1.0).png()),
+                STANDARD.encode(TerminalImage::draw(report.view(), 1.0).encode_png()),
                 "image/png",
             )
         });
@@ -72,7 +69,7 @@ impl TerminalInspection {
         (text, image)
     }
 
-    fn notes_section(notes: &[String]) -> String {
+    fn format_notes_section(notes: &[String]) -> String {
         if notes.is_empty() {
             String::new()
         } else {

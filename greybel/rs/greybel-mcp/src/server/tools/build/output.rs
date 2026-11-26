@@ -14,16 +14,13 @@ pub enum WriteError {
     },
 }
 
-/// The files of a build and its installer scripts, and the built files' source map index.
 pub struct BuildOutput<'a> {
     pub files: Vec<&'a BuiltFile>,
     pub source_map_index: Option<&'a BuiltFile>,
-    /// Why Grey Hack can't save each of the files longer than its per-file limit, as the builder reports.
     pub size_violations: &'a [String],
 }
 
 impl BuildOutput<'_> {
-    /// Writes the files and the source map index into `folder`, creating folders, and lists the files' paths.
     pub fn write_to(&self, folder: &Path) -> Result<String, WriteError> {
         let mut text = String::new();
 
@@ -52,7 +49,6 @@ impl BuildOutput<'_> {
         Ok(text)
     }
 
-    /// Warnings for files exceeding Grey Hack's per-file character limit, one per line.
     pub fn size_warnings(&self) -> String {
         let mut text = String::new();
 
@@ -63,7 +59,6 @@ impl BuildOutput<'_> {
         text
     }
 
-    /// The path and code of each file.
     pub fn code(&self) -> String {
         let mut text = String::new();
 

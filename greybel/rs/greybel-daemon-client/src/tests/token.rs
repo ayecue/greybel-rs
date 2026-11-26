@@ -8,18 +8,18 @@ use super::*;
 
 const PORT: u16 = 41799;
 
-fn denial(access: &DaemonAccess) -> ConnectFailure {
+fn create_denial(access: &DaemonAccess) -> ConnectFailure {
     ConnectFailure::Denial {
         port: PORT,
         token_file: access.token_file.clone(),
     }
 }
 
-async fn connected() -> Result<(), ConnectFailure> {
+async fn connect() -> Result<(), ConnectFailure> {
     Ok(())
 }
 
-fn access_with_token(folder: &TempFolder) -> DaemonAccess {
+fn create_access_with_token(folder: &TempFolder) -> DaemonAccess {
     DaemonAccess {
         port: PORT,
         token_file: folder.path().join("daemon.token"),
@@ -29,16 +29,16 @@ fn access_with_token(folder: &TempFolder) -> DaemonAccess {
 #[test]
 fn should_open_again_with_the_token_of_a_daemon_that_replaced_the_previous_one() {
     let folder = TempFolder::new("greybel-token", [("daemon.token", "old\n")]);
-    let access = access_with_token(&folder);
+    let access = create_access_with_token(&folder);
     let tokens = RefCell::new(Vec::new());
     let connection = block_on(
-        TokenHandshake::new(&access).open(connected, |(), token: String| {
+        TokenHandshake::new(&access).open(connect, |(), token: String| {
             tokens.borrow_mut().push(token.clone());
 
             let result = if token == "old" {
                 std::fs::write(&access.token_file, "new").expect("the token file is written");
 
-                Err(denial(&access))
+                Err(create_denial(&access))
             } else {
                 Ok(token)
             };
@@ -54,13 +54,13 @@ fn should_open_again_with_the_token_of_a_daemon_that_replaced_the_previous_one()
 #[test]
 fn should_report_a_denial_once_when_the_token_is_unchanged() {
     let folder = TempFolder::new("greybel-token", [("daemon.token", "same")]);
-    let access = access_with_token(&folder);
+    let access = create_access_with_token(&folder);
     let attempts = RefCell::new(0);
     let connection: Result<(), ConnectFailure> =
-        block_on(TokenHandshake::new(&access).open(connected, |(), _| {
+        block_on(TokenHandshake::new(&access).open(connect, |(), _| {
             *attempts.borrow_mut() += 1;
 
-            let result = Err(denial(&access));
+            let result = Err(create_denial(&access));
 
             async move { result }
         }));
@@ -79,7 +79,7 @@ fn should_report_a_token_file_that_cannot_be_read() {
         token_file: PathBuf::from("/nonexistent/greybel/daemon.token"),
     };
     let connection: Result<(), ConnectFailure> =
-        block_on(TokenHandshake::new(&access).open(connected, |(), _| async { Ok(()) }));
+        block_on(TokenHandshake::new(&access).open(connect, |(), _| async { Ok(()) }));
 
     assert!(
         matches!(connection, Err(ConnectFailure::Token { .. })),

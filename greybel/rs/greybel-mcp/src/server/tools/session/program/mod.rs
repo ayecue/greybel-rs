@@ -1,6 +1,3 @@
-//! A program a client drives step by step; `evaluation` evaluates code where it is stopped and `reply` writes its
-//! replies, with the output since the previous one from [`OutputCursor`].
-
 mod evaluation;
 mod output;
 mod reply;
@@ -25,36 +22,28 @@ use crate::server::program::{
 };
 use crate::server::request::BreakpointRequest;
 
-/// The session program's execution state and associated data.
 enum ProgramState {
     Execution,
-    /// Waiting for input that no preset line or key supplies.
     InputRequest(InputRequest),
     Stop(StopNotice),
     Exit(Outcome),
 }
 
-/// A program a client drives step by step: it reads input on request, and stops, continues and evaluates
-/// code in a debug or REPL session.
 pub struct ProgramSession {
     id: u32,
     kind: SessionKind,
-    /// The program's file, where breakpoints without a path are.
     entry: Uri,
     program_run: ProgramRun,
     split_rule: LineSplitRule,
     watch: Vec<String>,
-    /// Files with breakpoints, cleared when breakpoints are replaced.
     breakpoint_files: BTreeSet<Uri>,
     state: ProgramState,
     output: OutputCursor,
     user_prompt: Option<UserPrompt>,
-    /// The outcome of the latest user prompt, included in the next reply.
     user_note: Option<String>,
 }
 
 impl ProgramSession {
-    /// A session of `program_run`, whose breakpoints in `breakpoint_files` were set before its launch.
     pub fn new(
         kind: SessionKind,
         entry: Uri,
@@ -83,27 +72,24 @@ impl ProgramSession {
         self.id = id;
     }
 
-    /// Notifies `changes` of the program's output.
     pub fn notify_changes_to(&self, changes: std::sync::Arc<tokio::sync::Notify>) {
         self.program_run.notify_changes_to(changes);
     }
 
-    pub const fn is_over(&self) -> bool {
+    pub const fn has_exit(&self) -> bool {
         matches!(self.state, ProgramState::Exit(_))
     }
 
-    /// Waits for the program's next stop, input request or exit.
     pub async fn next_event(&mut self) -> ProgramEvent {
         self.program_run
             .next_event(Instant::now() + Duration::from_hours(24))
             .await
     }
 
-    /// Updates the state with `event`; an input request goes to the user first when the session prompts the user.
     pub async fn record_event(&mut self, event: ProgramEvent) {
         match event {
             ProgramEvent::Exit(exit) => {
-                self.state = ProgramState::Exit(self.program_run.outcome(exit, false));
+                self.state = ProgramState::Exit(self.program_run.create_outcome(exit, false));
             }
             ProgramEvent::Stop(notice) => self.state = ProgramState::Stop(notice),
             ProgramEvent::Input(request) => match self.prompt_user(&request).await {
@@ -114,8 +100,6 @@ impl ProgramSession {
         }
     }
 
-    /// Sets the breakpoints of `breakpoints`, clearing the files without any, and returns notes on the ones the
-    /// runtime rejected.
     pub async fn set_breakpoints(
         &mut self,
         breakpoints: &BTreeMap<Uri, Vec<SourceBreakpoint>>,
@@ -139,7 +123,6 @@ impl ProgramSession {
         Self::apply_breakpoints(self.program_run.runtime(), breakpoints).await
     }
 
-    /// Sets `breakpoints` in `runtime` and returns notes on the ones it rejected.
     pub async fn apply_breakpoints(
         runtime: &RuntimeClient,
         breakpoints: &BTreeMap<Uri, Vec<SourceBreakpoint>>,
@@ -168,40 +151,40 @@ impl ProgramSession {
 
     pub async fn handle(&mut self, command: SessionCommand) -> SessionReply {
         match command {
-            SessionCommand::Status { until_output } => self.status(until_output.as_deref()),
-            SessionCommand::Report => self.reply().await,
+            SessionCommand::Status { until_output } => self.report_status(until_output.as_deref()),
+            SessionCommand::Report => self.report().await,
             SessionCommand::Input { line, key } => match self.submit_input(line, key) {
-                Ok(()) => self.status(None),
-                Err(text) => self.refusal(&text),
+                Ok(()) => self.report_status(None),
+                Err(text) => self.refuse(&text),
             },
             SessionCommand::Pause => {
                 if self.kind == SessionKind::Run {
-                    return self.refusal("Pausing needs a session of kind `debug`.");
+                    return self.refuse("Pausing requires a session of kind `debug`.");
                 }
 
                 if matches!(self.state, ProgramState::Execution) {
                     self.program_run.runtime().pause();
                 }
 
-                self.status(None)
+                self.report_status(None)
             }
             SessionCommand::Continue => match self.state {
                 ProgramState::Stop(_) => {
                     self.state = ProgramState::Execution;
                     self.program_run.runtime().resume();
 
-                    self.status(None)
+                    self.report_status(None)
                 }
-                _ => self.refusal("The program isn't stopped."),
+                _ => self.refuse("The program isn't stopped."),
             },
             SessionCommand::Step { mode } => match self.state {
                 ProgramState::Stop(_) => {
                     self.state = ProgramState::Execution;
                     self.program_run.runtime().step(mode);
 
-                    self.status(None)
+                    self.report_status(None)
                 }
-                _ => self.refusal("The program isn't stopped; pause it first."),
+                _ => self.refuse("The program isn't stopped; pause it first."),
             },
             SessionCommand::Evaluate {
                 code,
@@ -209,15 +192,15 @@ impl ProgramSession {
                 timeout,
             } => match self.state {
                 ProgramState::Stop(_) => self.evaluate(code, input, timeout).await,
-                _ => self.refusal(
+                _ => self.refuse(
                     "Code is evaluated where the program is stopped: at a breakpoint, a `debugger` statement or a \
                      pause, or at the end of a `repl` session's code.",
                 ),
             },
             SessionCommand::Breakpoints { requests } => {
-                let breakpoints = match BreakpointRequest::by_file(requests, &self.entry) {
+                let breakpoints = match BreakpointRequest::group_by_file(requests, &self.entry) {
                     Ok(breakpoints) => breakpoints,
-                    Err(error) => return self.refusal(&error.to_string()),
+                    Err(error) => return self.refuse(&error.to_string()),
                 };
                 let notes = self.set_breakpoints(&breakpoints).await;
                 let count: usize = breakpoints.values().map(Vec::len).sum();
@@ -227,22 +210,21 @@ impl ProgramSession {
                     let _ = write!(text, "\n{notes}");
                 }
 
-                self.text_reply(text, false)
+                self.compose_reply(text, false)
             }
-            SessionCommand::Screen { inspection } => self.screen(&inspection),
+            SessionCommand::Screen { inspection } => self.report_screen(&inspection),
             SessionCommand::End => {
                 if !matches!(self.state, ProgramState::Exit(_)) {
                     let exit = self.program_run.terminate().await;
 
-                    self.state = ProgramState::Exit(self.program_run.outcome(exit, false));
+                    self.state = ProgramState::Exit(self.program_run.create_outcome(exit, false));
                 }
 
-                self.reply().await
+                self.report().await
             }
         }
     }
 
-    /// Responds to a waiting read with `line` or `key`, or queues them for the next read or poll.
     fn submit_input(&mut self, line: Option<String>, key: Option<Key>) -> Result<(), String> {
         let reply = match (line, key) {
             (Some(line), None) => InputReply::Line(line),
@@ -270,7 +252,6 @@ impl ProgramSession {
         Ok(())
     }
 
-    /// The user's input for `request` when the session prompts the user, else `None` with a note why not.
     async fn prompt_user(&mut self, request: &InputRequest) -> Option<InputReply> {
         let prompt = self.user_prompt.as_ref()?;
 
@@ -288,7 +269,6 @@ impl ProgramSession {
         }
     }
 
-    /// Whether a `repl` session stopped at the end of its code, where code is evaluated.
     fn is_repl_ready(&self) -> bool {
         self.kind == SessionKind::Repl
             && matches!(&self.state, ProgramState::Stop(notice) if notice.reason == StopReason::Debugger)

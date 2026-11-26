@@ -10,12 +10,10 @@ pub struct OutputFile {
     pub source: Uri,
     pub path: String,
     pub code: String,
-    /// The source file and line of each line of `code`; empty for a file imported unchanged.
     pub source_map: SourceMap,
 }
 
 impl OutputFile {
-    /// Why Grey Hack can't save the file: its code is longer than [`BuildOutput::GAME_FILE_LIMIT`].
     #[must_use]
     pub fn size_violation(&self) -> Option<String> {
         let length = GameText(&self.code).len();
@@ -41,7 +39,7 @@ pub struct BuildOutput {
 }
 
 impl BuildOutput {
-    /// Characters Grey Hack saves per file (`OS.MAX_CHARS_FILE`), counted in UTF-16 units like its C# strings.
+    /// Grey Hack's `OS.MAX_CHARS_FILE`, in UTF-16 units.
     pub const GAME_FILE_LIMIT: usize = 160_000;
 
     #[must_use]
@@ -49,7 +47,6 @@ impl BuildOutput {
         self.files.iter().find(|file| file.path == path)
     }
 
-    /// The in-game folder the files are written to: the resources folder of an auto-compiled build.
     #[must_use]
     pub fn upload_directory(&self) -> &str {
         if self.auto_compile.is_some() {

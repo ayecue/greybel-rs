@@ -20,7 +20,7 @@ pub(super) struct CipherState {
 }
 
 impl CipherState {
-    pub(super) fn of(key: [u8; KEY_LEN]) -> Self {
+    pub(super) fn from_key(key: [u8; KEY_LEN]) -> Self {
         Self {
             key: Some(key),
             nonce: 0,
@@ -111,7 +111,7 @@ impl SymmetricState {
         let [chaining_key, key] = Self::hkdf(&self.chaining_key, input);
 
         self.chaining_key = chaining_key;
-        self.cipher = CipherState::of(key);
+        self.cipher = CipherState::from_key(key);
     }
 
     pub(super) fn encrypt_and_hash(&mut self, plaintext: &[u8]) -> Vec<u8> {
@@ -133,7 +133,10 @@ impl SymmetricState {
     pub(super) fn split(&self) -> (CipherState, CipherState) {
         let [initiator, responder] = Self::hkdf(&self.chaining_key, &[]);
 
-        (CipherState::of(initiator), CipherState::of(responder))
+        (
+            CipherState::from_key(initiator),
+            CipherState::from_key(responder),
+        )
     }
 
     fn hkdf(chaining_key: &Hash, input: &[u8]) -> [Hash; 2] {
@@ -161,14 +164,14 @@ pub(super) struct KeyPair {
 }
 
 impl KeyPair {
-    pub(super) fn of(secret: [u8; KEY_LEN]) -> Self {
+    pub(super) fn from_secret(secret: [u8; KEY_LEN]) -> Self {
         let secret = StaticSecret::from(secret);
         let public = PublicKey::from(&secret).to_bytes();
 
         Self { secret, public }
     }
 
-    pub(super) fn public(&self) -> [u8; KEY_LEN] {
+    pub(super) fn public_key(&self) -> [u8; KEY_LEN] {
         self.public
     }
 

@@ -15,7 +15,7 @@ namespace GreyHackMessageHook
 
         private const int TextLength = 512;
 
-        public static List<DebugEntry> ToEntries(ValMap map)
+        public static List<DebugEntry> CreateEntries(ValMap map)
         {
             if (map == null)
             {
@@ -24,12 +24,12 @@ namespace GreyHackMessageHook
             return WriteChildren(map, Depth, new HashSet<object>(new IdentityComparer()));
         }
 
-        public static DebugValue ToNode(Value value)
+        public static DebugValue CreateNode(Value value)
         {
-            return ToNode(value, Depth, new HashSet<object>(new IdentityComparer()));
+            return CreateNode(value, Depth, new HashSet<object>(new IdentityComparer()));
         }
 
-        private static DebugValue ToNode(Value value, int depth, HashSet<object> ancestors)
+        private static DebugValue CreateNode(Value value, int depth, HashSet<object> ancestors)
         {
             string typeName = GetTypeName(value);
             string text = GetText(value);
@@ -63,7 +63,7 @@ namespace GreyHackMessageHook
                         new DebugEntry(
                             name,
                             "[" + name + "]",
-                            ToNode(list.values[index], depth, ancestors)
+                            CreateNode(list.values[index], depth, ancestors)
                         )
                     );
                 }
@@ -84,7 +84,7 @@ namespace GreyHackMessageHook
                         new DebugEntry(
                             pair.Key is ValString key ? key.value : GetText(pair.Key),
                             GetAccessor(pair.Key),
-                            ToNode(pair.Value, depth, ancestors)
+                            CreateNode(pair.Value, depth, ancestors)
                         )
                     );
                 }

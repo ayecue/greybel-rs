@@ -1,33 +1,33 @@
-import type { ChannelOptions, IncomingStream, Next, ResponseWriter } from '../../src/index.js';
+import type { ChannelOptions, IncomingStream, NextHandler, ResponseWriter } from '../../src/index.js';
 import * as client from '../calculator.client.generated.js';
 import { Phase } from '../calculator.generated.js';
 import * as provider from '../calculator.provider.generated.js';
 import { MemoryLink, NO_CHECKS } from './channel.js';
 
 export class Counter extends provider.CalculatorRouter {
-  readonly sent: unknown[] = [];
+  readonly sentItems: unknown[] = [];
 
-  override async onCount(
+  override async handleCount(
     message: provider.Count,
     stream: ResponseWriter<Phase, number>,
-    _next: Next<bigint>
+    _next: NextHandler<bigint>
   ): Promise<bigint> {
     stream.start(Phase.Active);
     for (let number = 1; number <= message.to; number++) {
       try {
         await stream.send(number);
       } catch (error) {
-        this.sent.push(error);
+        this.sentItems.push(error);
         throw error;
       }
 
-      this.sent.push(number);
+      this.sentItems.push(number);
     }
 
     return BigInt((message.to * (message.to + 1)) / 2);
   }
 
-  override async onSum(_message: provider.Sum, terms: IncomingStream<void, bigint>): Promise<bigint> {
+  override async handleSum(_message: provider.Sum, terms: IncomingStream<void, bigint>): Promise<bigint> {
     let sum = 0n;
 
     for await (const term of terms) sum += term;
@@ -37,10 +37,10 @@ export class Counter extends provider.CalculatorRouter {
 }
 
 export class BatchCounter extends provider.CalculatorRouter {
-  override async onCount(
+  override async handleCount(
     message: provider.Count,
     stream: ResponseWriter<Phase, number>,
-    _next: Next<bigint>
+    _next: NextHandler<bigint>
   ): Promise<bigint> {
     stream.start(Phase.Active);
     await stream.sendAll(Array.from({ length: message.to }, (_, index) => index + 1));
@@ -58,13 +58,13 @@ export async function exchange(link: MemoryLink): Promise<void> {
 
 export const WINDOW = 32;
 
-export const STREAMING: ChannelOptions = { ...NO_CHECKS, streamWindow: WINDOW };
+export const STREAM_OPTIONS: ChannelOptions = { ...NO_CHECKS, streamWindow: WINDOW };
 
-export async function connected() {
+export async function createConnectedChannels() {
   const link = new MemoryLink();
-  const user = new client.UserChannel(link.client, STREAMING);
+  const user = new client.UserChannel(link.client, STREAM_OPTIONS);
   const counter = new Counter();
-  const calculator = new provider.CalculatorChannel(link.provider, STREAMING).use(counter);
+  const calculator = new provider.CalculatorChannel(link.provider, STREAM_OPTIONS).use(counter);
 
   await exchange(link);
 

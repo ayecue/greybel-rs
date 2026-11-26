@@ -1,6 +1,6 @@
 [package]
 name = "typecast-ts"
-description = "TypeScript code generator of typecast-binary's encoding for typedef declarations"
+description = "TypeScript code generator of typecast-binary and typecast-json codecs for typedef declarations"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

@@ -1,21 +1,23 @@
 use std::path::{Path, PathBuf};
 
+use path_slash::PathExt as _;
 use proc_macro2::{Span, TokenStream};
 use quote::quote;
 use syn::LitStr;
 use syn::parse::{Parse, ParseStream};
-use typedef_schema::{MinorVersionTable, SchemaLibrary, VersionHistory, VersionedDefinition};
+use typedef_schema::{
+    HISTORY_FOLDER, MODEL_NAME, MajorData, MinorVersionTable, SchemaLibrary, VersionHistory,
+    VersionedDefinition,
+};
 
 const MANIFEST_DIR: &str = "CARGO_MANIFEST_DIR";
 
-/// The folder of versioned definitions a macro names: relative to `CARGO_MANIFEST_DIR`, or to the environment variable
-/// a leading `$NAME/` names. Imports resolve in the folder's parent folder, as `use greybel 1.0;` in
-/// `$SCHEMAS/language-server` reads `$SCHEMAS/greybel`.
+/// The path is relative to `CARGO_MANIFEST_DIR` or to the environment variable of a leading `$NAME/`; imports
+/// resolve in its parent folder.
 pub struct DefinitionFolder {
     path: LitStr,
 }
 
-/// The versions of a [`DefinitionFolder`] and the files they and their imports were read from.
 pub struct FolderHistory<D: VersionedDefinition> {
     history: VersionHistory<D>,
     files: Vec<PathBuf>,
@@ -41,11 +43,29 @@ impl DefinitionFolder {
         let mut files = Vec::new();
 
         for source_folder in std::iter::once(folder.as_path()).chain(library.folders()) {
+            let extension = if source_folder == folder {
+                D::EXTENSION
+            } else {
+                "schema"
+            };
+
+            files.push(source_folder.join(format!("{MODEL_NAME}.{extension}")));
+
+            let history_folder = source_folder.join(HISTORY_FOLDER);
+
+            if !history_folder.is_dir() {
+                continue;
+            }
+
             files.extend(
-                std::fs::read_dir(source_folder)
-                    .map_err(|failure| error(format!("{}: {failure}", source_folder.display())))?
+                std::fs::read_dir(&history_folder)
+                    .map_err(|failure| error(format!("{}: {failure}", history_folder.display())))?
                     .filter_map(|entry| entry.ok().map(|entry| entry.path()))
-                    .filter(|path| path.is_file()),
+                    .filter(|path| {
+                        path.is_file()
+                            && path.extension().and_then(|extension| extension.to_str())
+                                == Some(MajorData::EXTENSION)
+                    }),
             );
         }
 
@@ -89,9 +109,9 @@ impl<D: VersionedDefinition> FolderHistory<D> {
         })
     }
 
-    /// `include_bytes!` of each file of the folder, so that Cargo builds the crate again when one changes.
+    /// Makes Cargo rebuild the crate when a file changes.
     pub fn generate_file_dependencies(&self) -> TokenStream {
-        let files = self.files.iter().map(|file| file.display().to_string());
+        let files = self.files.iter().map(|file| file.to_slash_lossy());
 
         quote! { #(const _: &[u8] = ::std::include_bytes!(#files);)* }
     }

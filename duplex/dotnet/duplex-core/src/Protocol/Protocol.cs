@@ -26,8 +26,8 @@ public sealed class MessageType
         ushort since,
         Role sender,
         uint limit,
-        bool responds,
-        bool streams,
+        bool hasResponse,
+        bool hasStream,
         Func<BinaryReader, Message> read,
         IReadOnlyList<Tag>? tags = null,
         IReadOnlyList<FieldType>? fields = null,
@@ -39,8 +39,8 @@ public sealed class MessageType
         Since = since;
         Sender = sender;
         Limit = limit;
-        Responds = responds;
-        Streams = streams;
+        HasResponse = hasResponse;
+        HasStream = hasStream;
         this.read = read;
         Tags = tags ?? Array.Empty<Tag>();
         Fields = fields ?? Array.Empty<FieldType>();
@@ -57,9 +57,9 @@ public sealed class MessageType
 
     public uint Limit { get; }
 
-    public bool Responds { get; }
+    public bool HasResponse { get; }
 
-    public bool Streams { get; }
+    public bool HasStream { get; }
 
     public IReadOnlyList<Tag> Tags { get; }
 
@@ -87,7 +87,7 @@ public readonly struct VersionNumber : IEquatable<VersionNumber>
 
     public ushort Minor { get; }
 
-    public static VersionNumber FromVersion(Version version) =>
+    public static VersionNumber CreateFromVersion(Version version) =>
         new VersionNumber(version.Major, version.Minor);
 
     public Version ToVersion() => new Version(Major, Minor);
@@ -161,13 +161,13 @@ public sealed class Flavour
         string transport,
         HealthCheck? healthCheck,
         uint? maxMessage,
-        bool turnsOffHealthCheck = false
+        bool withoutHealthCheck = false
     )
     {
         Transport = transport;
         HealthCheck = healthCheck;
         MaxMessage = maxMessage;
-        TurnsOffHealthCheck = turnsOffHealthCheck;
+        WithoutHealthCheck = withoutHealthCheck;
     }
 
     public string Transport { get; }
@@ -176,7 +176,7 @@ public sealed class Flavour
 
     public uint? MaxMessage { get; }
 
-    public bool TurnsOffHealthCheck { get; }
+    public bool WithoutHealthCheck { get; }
 }
 
 public sealed class ProtocolDefinition

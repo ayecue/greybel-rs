@@ -26,7 +26,7 @@ impl ToLsp for DiagnosticKind {
 
     fn to_lsp(&self) -> Option<lsp::DiagnosticTag> {
         match self {
-            DiagnosticKind::Deprecated => Some(lsp::DiagnosticTag::Deprecated),
+            DiagnosticKind::DeprecatedUse => Some(lsp::DiagnosticTag::Deprecated),
             DiagnosticKind::UnusedLocal
             | DiagnosticKind::UnusedParameter
             | DiagnosticKind::DeadCodeAfterTerminator => Some(lsp::DiagnosticTag::Unnecessary),

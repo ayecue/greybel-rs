@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { Egress } from '../../src/transport/egress.js';
 import { Bundle, ChannelError, ErrorCode } from '../../src/index.js';
-import { BATCH_BYTES, flushAll, OTHER, payloadsOf, ROUTE, write } from '../support/egress.js';
+import { BATCH_BYTES, flushAll, OTHER, collectPayloads, ROUTE, write } from '../support/egress.js';
 
 describe('the egress of a transport', () => {
   it('should refuse writes once it has the most a transport has', () => {
@@ -10,16 +10,16 @@ describe('the egress of a transport', () => {
 
     write(egress, ROUTE, new Uint8Array(16 * 1024 * 1024));
 
-    const overloading = () => write(egress, ROUTE, new Uint8Array(1));
+    const writeBeyondCapacity = () => write(egress, ROUTE, new Uint8Array(1));
 
-    expect(overloading).toThrow(ChannelError.reject(ErrorCode.Overload));
+    expect(writeBeyondCapacity).toThrow(ChannelError.reject(ErrorCode.Overload));
   });
 
   it('should write nothing of a frame past the most a frame takes', () => {
     const egress = new Egress();
-    const overloading = () => write(egress, ROUTE, new Uint8Array(100), 100);
+    const writeBeyondCapacity = () => write(egress, ROUTE, new Uint8Array(100), 100);
 
-    expect(overloading).toThrow(ChannelError.reject(ErrorCode.Overload));
+    expect(writeBeyondCapacity).toThrow(ChannelError.reject(ErrorCode.Overload));
     expect(egress.isEmpty).toBe(true);
   });
 
@@ -28,11 +28,13 @@ describe('the egress of a transport', () => {
 
     for (let index = 0; index < 200; index++) write(egress, ROUTE, new Uint8Array(1000).fill(index));
 
-    const sent = flushAll(egress);
+    const sentBatches = flushAll(egress);
 
-    expect(sent).toHaveLength(4);
-    expect(sent.every((batch) => batch.length <= BATCH_BYTES + 16)).toBe(true);
-    expect(payloadsOf(sent).map((payload) => payload[0])).toEqual(Array.from({ length: 200 }, (_, index) => index));
+    expect(sentBatches).toHaveLength(4);
+    expect(sentBatches.every((batch) => batch.length <= BATCH_BYTES + 16)).toBe(true);
+    expect(collectPayloads(sentBatches).map((payload) => payload[0])).toEqual(
+      Array.from({ length: 200 }, (_, index) => index)
+    );
   });
 
   it('should send a frame past a batch in fragments that fit one', () => {
@@ -41,11 +43,11 @@ describe('the egress of a transport', () => {
 
     write(egress, ROUTE, frame);
 
-    const sent = flushAll(egress);
+    const sentBatches = flushAll(egress);
 
-    expect(sent).toHaveLength(Math.floor(300_000 / BATCH_BYTES) + 1);
-    expect(sent.every((batch) => batch.length <= BATCH_BYTES + 16)).toBe(true);
-    expect(payloadsOf(sent, ROUTE.channel)).toEqual([frame]);
+    expect(sentBatches).toHaveLength(Math.floor(300_000 / BATCH_BYTES) + 1);
+    expect(sentBatches.every((batch) => batch.length <= BATCH_BYTES + 16)).toBe(true);
+    expect(collectPayloads(sentBatches, ROUTE.channel)).toEqual([frame]);
   });
 
   it('should share batches with other channels while a frame goes in fragments', () => {
@@ -62,10 +64,10 @@ describe('the egress of a transport', () => {
     expect(first).toHaveLength(1);
     expect(first[0]!.length).toBeLessThanOrEqual(BATCH_BYTES / 2 + 16 * 1024);
 
-    const sent = [...first, ...flushAll(egress)];
+    const sentBatches = [...first, ...flushAll(egress)];
 
-    expect(payloadsOf(sent, OTHER.channel)).toEqual([small]);
-    expect(payloadsOf(sent, ROUTE.channel)).toEqual([large]);
+    expect(collectPayloads(sentBatches, OTHER.channel)).toEqual([small]);
+    expect(collectPayloads(sentBatches, ROUTE.channel)).toEqual([large]);
   });
 
   it('should send nothing more of a channel after its first frame past its share', () => {
@@ -79,7 +81,7 @@ describe('the egress of a transport', () => {
     const first: Uint8Array[] = [];
 
     egress.flush((batch) => first.push(batch));
-    expect(payloadsOf(first, ROUTE.channel)).toEqual([large]);
+    expect(collectPayloads(first, ROUTE.channel)).toEqual([large]);
   });
 
   it('should retain the frames after a fragmented one in their order', () => {
@@ -90,27 +92,27 @@ describe('the egress of a transport', () => {
     write(egress, ROUTE, large);
     write(egress, ROUTE, after);
 
-    const sent = flushAll(egress);
+    const sentBatches = flushAll(egress);
 
-    expect(payloadsOf(sent, ROUTE.channel)).toEqual([large, after]);
+    expect(collectPayloads(sentBatches, ROUTE.channel)).toEqual([large, after]);
   });
 
   it('should send a batch of each bundle in one flush, in the order written', () => {
     const egress = new Egress();
 
     for (let key = 1; key <= 3; key++) {
-      write(egress, ROUTE, Uint8Array.of(key), undefined, Bundle.createKeyed(key));
-      write(egress, OTHER, Uint8Array.of(10 + key), undefined, Bundle.createKeyed(key));
+      write(egress, ROUTE, Uint8Array.of(key), undefined, Bundle.createWithKey(key));
+      write(egress, OTHER, Uint8Array.of(10 + key), undefined, Bundle.createWithKey(key));
     }
 
-    const sent: Uint8Array[] = [];
+    const sentBatches: Uint8Array[] = [];
 
-    egress.flush((batch) => sent.push(batch));
-    expect(sent).toHaveLength(3);
+    egress.flush((batch) => sentBatches.push(batch));
+    expect(sentBatches).toHaveLength(3);
     expect(egress.isEmpty).toBe(true);
-    sent.forEach((batch, index) => {
-      expect(payloadsOf([batch], ROUTE.channel)).toEqual([Uint8Array.of(index + 1)]);
-      expect(payloadsOf([batch], OTHER.channel)).toEqual([Uint8Array.of(11 + index)]);
+    sentBatches.forEach((batch, index) => {
+      expect(collectPayloads([batch], ROUTE.channel)).toEqual([Uint8Array.of(index + 1)]);
+      expect(collectPayloads([batch], OTHER.channel)).toEqual([Uint8Array.of(11 + index)]);
     });
   });
 
@@ -118,7 +120,7 @@ describe('the egress of a transport', () => {
     const egress = new Egress();
 
     write(egress, ROUTE, Uint8Array.of(1));
-    write(egress, ROUTE, Uint8Array.of(2), undefined, Bundle.createKeyed(1));
+    write(egress, ROUTE, Uint8Array.of(2), undefined, Bundle.createWithKey(1));
     write(egress, ROUTE, Uint8Array.of(3));
 
     const first: Uint8Array[] = [];
@@ -127,8 +129,8 @@ describe('the egress of a transport', () => {
     egress.flush((batch) => first.push(batch));
     egress.flush((batch) => second.push(batch));
     expect(first).toHaveLength(2);
-    expect(payloadsOf(first, ROUTE.channel)).toEqual([Uint8Array.of(1), Uint8Array.of(2)]);
-    expect(payloadsOf(second, ROUTE.channel)).toEqual([Uint8Array.of(3)]);
+    expect(collectPayloads(first, ROUTE.channel)).toEqual([Uint8Array.of(1), Uint8Array.of(2)]);
+    expect(collectPayloads(second, ROUTE.channel)).toEqual([Uint8Array.of(3)]);
     expect(egress.isEmpty).toBe(true);
   });
 });

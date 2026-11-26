@@ -28,13 +28,11 @@ impl From<OutputMode> for BuildMode {
     }
 }
 
-/// The project a request's file belongs to, with the request's settings applied.
 #[derive(Clone)]
 pub(crate) struct RequestProject(Project);
 
 impl RequestProject {
-    /// The folder name of `project`, a project folder or its `greybel.json`, such as the group of its sessions.
-    pub fn folder_name(project: &str) -> String {
+    pub fn resolve_folder_name(project: &str) -> String {
         let path = Path::new(project);
         let folder = if path.is_dir() {
             path.to_owned()
@@ -49,11 +47,9 @@ impl RequestProject {
         )
     }
 
-    /// The project of the nearest `greybel.json` at or above the folder of `uri`, else the default one, with
-    /// `profile` applied.
     pub fn open(uri: &Uri, profile: Option<&str>) -> Result<Self, RequestError> {
         let options = OpenOptions {
-            folder: &FsProvider::current_folder(),
+            folder: &FsProvider::read_current_folder(),
             profile,
             read: FsProvider::text,
         };
@@ -67,7 +63,6 @@ impl RequestProject {
         }
     }
 
-    /// Replaces the run's seed and `params` when given.
     pub fn set_run(&mut self, seed: Option<String>, params: Option<Vec<String>>) {
         let run = &mut self.0.manifest.run;
 

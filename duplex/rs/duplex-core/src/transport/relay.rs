@@ -23,20 +23,17 @@ use crate::protocol::{Peer, Protocol};
 
 const ONE_SLICE: u32 = 1;
 
-/// Batch-channel endpoint connected to a spawned channel.
 pub struct Port {
     sender: UnboundedSender<Vec<u8>>,
     receiver: UnboundedReceiver<Vec<u8>>,
 }
 
-/// Sending half of a spawned channel port.
 pub struct PortSender(UnboundedSender<Vec<u8>>);
 
-/// Receiving half of a spawned channel port.
 pub struct PortReceiver(UnboundedReceiver<Vec<u8>>);
 
 impl Port {
-    fn pair() -> (Self, Self) {
+    fn create_pair() -> (Self, Self) {
         let (to_task, from_hub) = mpsc::unbounded();
         let (to_hub, from_task) = mpsc::unbounded();
 
@@ -53,14 +50,12 @@ impl Port {
     }
 
     #[must_use]
-    /// Splits the port into sender and receiver.
     pub fn split(self) -> (PortSender, PortReceiver) {
         (PortSender(self.sender), PortReceiver(self.receiver))
     }
 }
 
 impl PortSender {
-    /// Sends a batch or returns `false` if the channel is closed.
     #[must_use]
     pub fn send(&self, batch: &[u8]) -> bool {
         self.0.unbounded_send(batch.to_vec()).is_ok()
@@ -68,17 +63,12 @@ impl PortSender {
 }
 
 impl PortReceiver {
-    /// Returns the next received batch, or `None` after channel closure.
     pub async fn receive(&mut self) -> Option<Vec<u8>> {
         poll_fn(|context| Pin::new(&mut self.0).poll_next(context)).await
     }
 }
 
 #[must_use = "the spawned channel's batches only reach the transport while the relay is polled"]
-/// Relays batches between a transport and a channel on another task or thread.
-///
-/// Dropping the spawned channel port closes the current transport-peer connection with `ConnectionLoss`. Transport
-/// channel closure closes both sides; transport disconnection closes the spawned channel.
 pub struct Relay<D: Driver> {
     link: Rc<RelayLink<D>>,
     handle: EndpointId,
@@ -86,17 +76,12 @@ pub struct Relay<D: Driver> {
     aliases: RemoteAliasTable,
 }
 
-/// Transport endpoint forwarding inbound transport-peer batches to the spawned channel.
-struct Forward<D: Driver> {
-    to: RefCell<Option<UnboundedSender<Vec<u8>>>>,
+struct ForwardEndpoint<D: Driver> {
+    port_sender: RefCell<Option<UnboundedSender<Vec<u8>>>>,
     batch: RefCell<BinaryWriter>,
     link: Rc<RelayLink<D>>,
 }
 
-/// State shared by both relay directions.
-///
-/// Contains the channel transport role, spawned-channel batch bundle, and current connection. Slice routes and `Ack`
-/// frames update the connection; a `Close` frame clears it.
 struct RelayLink<D: Driver> {
     transport: Weak<TransportState<D>>,
     channel: u32,
@@ -107,11 +92,6 @@ struct RelayLink<D: Driver> {
 }
 
 impl<D: Driver> Transport<D> {
-    /// Spawns a `P` channel and passes its port to `spawn`.
-    ///
-    /// # Panics
-    ///
-    /// Panics if the transport already has a `P` protocol channel.
     pub fn spawn<P: Peer>(&self, spawn: impl FnOnce(Port)) -> Relay<D> {
         self.spawn_channel(
             <P::Protocol as Protocol>::CHANNEL_ID,
@@ -121,13 +101,6 @@ impl<D: Driver> Transport<D> {
         )
     }
 
-    /// Spawns the channel with id `channel` in which this transport's side has `role` and its peer `remote`, and
-    /// passes its port to `spawn`. A relay between two transports joins the ports of two such channels, the second
-    /// with the roles swapped, without knowing their protocol.
-    ///
-    /// # Panics
-    ///
-    /// Panics if the transport already has a channel with id `channel` and role `role`.
     pub fn spawn_channel(
         &self,
         channel: u32,
@@ -135,9 +108,9 @@ impl<D: Driver> Transport<D> {
         remote: Role,
         spawn: impl FnOnce(Port),
     ) -> Relay<D> {
-        let (here, there) = Port::pair();
+        let (hub_port, task_port) = Port::create_pair();
         let link = Rc::new(RelayLink {
-            transport: self.0.weak(),
+            transport: self.0.downgrade(),
             channel,
             role,
             remote,
@@ -149,18 +122,18 @@ impl<D: Driver> Transport<D> {
         self.0.attach(link.channel, role, |id| {
             handle = Some(id);
 
-            Rc::new(Forward {
-                to: RefCell::new(Some(here.sender)),
+            Rc::new(ForwardEndpoint {
+                port_sender: RefCell::new(Some(hub_port.sender)),
                 batch: RefCell::default(),
                 link: Rc::clone(&link),
             })
         });
-        spawn(there);
+        spawn(task_port);
 
         Relay {
             link,
             handle: handle.expect("the channel was just attached"),
-            receiver: here.receiver,
+            receiver: hub_port.receiver,
             aliases: RemoteAliasTable::default(),
         }
     }
@@ -172,7 +145,7 @@ impl<D: Driver> Relay<D> {
             return;
         };
 
-        if !slices.is_of_this_core() {
+        if !slices.is_current_core() {
             return;
         }
 
@@ -195,7 +168,7 @@ impl<D: Driver> Relay<D> {
             let _ = transport.write(
                 route,
                 link.bundle.get(),
-                BinaryWriter::NEWEST,
+                BinaryWriter::NEWEST_MINOR,
                 usize::MAX,
                 |encoder| {
                     while let Some(frame) = frames.read_raw()? {
@@ -246,7 +219,6 @@ impl<D: Driver> Future for Relay<D> {
 }
 
 impl<D: Driver> RelayLink<D> {
-    /// Updates current connection state from `route` and slice `frames` in `batch`.
     fn observe(&self, route: Option<ConnectionId>, batch: &[u8], frames: Range<usize>) {
         if route.is_some() {
             self.connection.set(route);
@@ -271,7 +243,6 @@ impl<D: Driver> RelayLink<D> {
         }
     }
 
-    /// Sends a `Close` frame for `connection` to the transport peer for the spawned channel.
     fn close_remote(
         &self,
         transport: &TransportState<D>,
@@ -286,28 +257,27 @@ impl<D: Driver> RelayLink<D> {
         let _ = transport.write(
             route,
             self.bundle.get(),
-            BinaryWriter::NEWEST,
+            BinaryWriter::NEWEST_MINOR,
             usize::MAX,
             |encoder| encoder.write_control(&Control::Close { reason }),
         );
     }
 }
 
-impl<D: Driver> Forward<D> {
-    /// Closes the spawned channel port. If `connection` is `Some`, first sends a transport-peer `Close` frame.
+impl<D: Driver> ForwardEndpoint<D> {
     fn close_port(&self, connection: Option<ConnectionId>, reason: ErrorCode) {
-        let Some(to) = self.to.borrow_mut().take() else {
+        let Some(port_sender) = self.port_sender.borrow_mut().take() else {
             return;
         };
         let Some(connection) = connection else {
             return;
         };
         let mut frames = BinaryWriter::default();
-        let mut encoder = FrameEncoder::new(&mut frames, BinaryWriter::NEWEST);
+        let mut encoder = FrameEncoder::new(&mut frames, BinaryWriter::NEWEST_MINOR);
         let Some(last) = encoder
             .write_control(&Control::Close { reason })
             .ok()
-            .and(encoder.last())
+            .and(encoder.last_frame_start())
         else {
             return;
         };
@@ -321,14 +291,14 @@ impl<D: Driver> Forward<D> {
             .and_then(|mut writer| writer.write_slice(key, frames.as_slice(), last));
 
         if outcome.is_ok() {
-            let _ = to.unbounded_send(batch.as_slice().to_vec());
+            let _ = port_sender.unbounded_send(batch.as_slice().to_vec());
         }
     }
 }
 
-impl<D: Driver> Endpoint for Forward<D> {
+impl<D: Driver> Endpoint for ForwardEndpoint<D> {
     fn receive(self: Rc<Self>, inbound: Inbound<'_>) {
-        let Some(to) = &*self.to.borrow() else {
+        let Some(port_sender) = &*self.port_sender.borrow() else {
             return;
         };
 
@@ -350,11 +320,11 @@ impl<D: Driver> Endpoint for Forward<D> {
             });
 
         if outcome.is_ok() {
-            let _ = to.unbounded_send(batch.as_slice().to_vec());
+            let _ = port_sender.unbounded_send(batch.as_slice().to_vec());
         }
     }
 
-    fn on_disconnect(&self) {
+    fn handle_disconnect(&self) {
         self.close_port(self.link.connection.take(), ErrorCode::ConnectionLoss);
     }
 

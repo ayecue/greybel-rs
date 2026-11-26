@@ -1,6 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- netstandard2.1 so that Unity's Mono loads it; projects for Unity compile its sources into themselves
-       (see README.md). -->
+  <!-- Unity's Mono requires netstandard2.1; Unity projects compile these sources directly. -->
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
     <RootNamespace>Duplex</RootNamespace>

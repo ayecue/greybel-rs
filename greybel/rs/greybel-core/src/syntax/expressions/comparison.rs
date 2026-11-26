@@ -87,7 +87,7 @@ impl InfixRule for ComparisonRule {
             ));
         }
 
-        let mut expressions = parser.stream.nodes.list_buffer();
+        let mut expressions = parser.stream.nodes.take_list_buffer();
 
         expressions.extend([left, right]);
 

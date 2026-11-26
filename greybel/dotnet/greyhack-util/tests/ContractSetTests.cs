@@ -26,7 +26,7 @@ public class ContractSetTests
             ["CatServerRpc", "HealthCheckRpc"],
             contracts.Server.TypedMessages.Select(m => m.Name)
         );
-        Assert.False(contracts.Server.Messages.Single(m => m.Name == "IgnoredServerRpc").IsTyped);
+        Assert.False(contracts.Server.Messages.Single(m => m.Name == "IgnoredServerRpc").HasFields);
     }
 
     [Fact]

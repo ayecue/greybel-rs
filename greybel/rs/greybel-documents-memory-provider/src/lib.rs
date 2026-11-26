@@ -30,7 +30,7 @@ impl MemoryProvider {
     }
 
     #[must_use]
-    pub fn uri(path: &str) -> Uri {
+    pub fn create_uri(path: &str) -> Uri {
         Uri::memory(&Self::normalize(path))
     }
 
@@ -93,12 +93,12 @@ impl ResourceProvider for MemoryProvider {
             return uri;
         }
 
-        Self::uri(target)
+        Self::create_uri(target)
     }
 
-    fn relative_to(&self, source: &Uri, target: &str) -> Uri {
+    fn resolve_relative(&self, source: &Uri, target: &str) -> Uri {
         self.resolution
-            .relative_to(source, target, |uri| self.uri_content(uri).is_some())
+            .resolve_relative(source, target, |uri| self.uri_content(uri).is_some())
     }
 
     fn read(&self, uri: &Uri) -> io::Result<Option<String>> {
@@ -111,8 +111,8 @@ impl AsyncResourceProvider for MemoryProvider {
         Ok(ResourceProvider::resolve(self, target))
     }
 
-    async fn relative_to(&self, source: &Uri, target: &str) -> io::Result<Uri> {
-        Ok(ResourceProvider::relative_to(self, source, target))
+    async fn resolve_relative(&self, source: &Uri, target: &str) -> io::Result<Uri> {
+        Ok(ResourceProvider::resolve_relative(self, source, target))
     }
 
     async fn read(&self, uri: &Uri) -> io::Result<Option<String>> {

@@ -16,7 +16,6 @@ const ACTIONS: Partial<Record<ActionCommand, { readonly label: string; readonly 
   'greybel.createManifest': { label: 'Create greybel.json', icon: 'new-file' }
 };
 
-/** The extension's commands as rows; Reset the world is in the Simulated World pane. */
 export function ActionsSection({
   actions,
   channel,

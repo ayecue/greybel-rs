@@ -7,7 +7,6 @@ export interface Visibility {
 
 export const ALL_VISIBLE: Visibility = { hiddenTypes: new Set(), hiddenMembers: new Map() };
 
-/** API contents whose visibility depends on a search result. */
 export class ApiSearch {
   readonly #overview: Overview;
 

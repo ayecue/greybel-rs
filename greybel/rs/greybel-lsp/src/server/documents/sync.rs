@@ -76,13 +76,13 @@ impl Server {
             }
             lsp::TextDocumentContentChangeEvent::TextDocumentContentChangePartial(partial) => {
                 let lines = LineIndex::new(text);
-                let offset = |position: lsp::Position| {
+                let compute_offset = |position: lsp::Position| {
                     lines
                         .offset(Position::from_lsp(position), ColumnSettings::default())
                         .map_or(text.len(), |offset| offset as usize)
                 };
-                let start = offset(partial.range.start);
-                let end = offset(partial.range.end).max(start);
+                let start = compute_offset(partial.range.start);
+                let end = compute_offset(partial.range.end).max(start);
 
                 text.replace_range(start..end, &partial.text);
             }

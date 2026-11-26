@@ -1,5 +1,3 @@
-//! Tests what requests log.
-
 use greybel_editor_service::store::MemoryStore;
 use serde_json::json;
 

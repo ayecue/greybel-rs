@@ -2,7 +2,6 @@ use text_mesh_font::{FontSet, SdfMaterial};
 
 use crate::mesh::MeshMaterial;
 
-/// Distance Field material uniforms with TMP defaults and the computed scale ratio.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SdfUniforms {
     pub face_color: [f32; 4],
@@ -38,9 +37,8 @@ impl SdfUniforms {
         }
     }
 
-    /// Builds uniforms for primary or fallback mesh materials; returns `None` for sprites.
     #[must_use]
-    pub fn of(fonts: &FontSet, material: MeshMaterial) -> Option<Self> {
+    pub fn from_mesh_material(fonts: &FontSet, material: MeshMaterial) -> Option<Self> {
         let material = match material {
             MeshMaterial::Font { font, .. } => fonts.font(font).material?,
             MeshMaterial::Fallback { source, font, .. } => {

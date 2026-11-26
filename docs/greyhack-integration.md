@@ -57,7 +57,7 @@ confirmation, and without a terminal nothing is downloaded. `--json` writes one
 JSON object per line, named after the event: `{"progress":{"message":…}}`, then
 `{"status":{…}}` or `{"done":{…}}` with the status report, or
 `{"error":{"message":…}}`. The format is the typedef schema
-[schemas/greyhack-setup/1.0.schema](../schemas/greyhack-setup/1.0.schema).
+[schemas/greyhack-setup/model.schema](../schemas/greyhack-setup/model.schema).
 `greybel setup remove-duplicate-steam-api` removes a `libsteam_api.dylib` in the
 macOS game folder, which crashes the game under BepInEx.
 

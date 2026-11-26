@@ -3,30 +3,28 @@ use reman::repository::Repository;
 
 use super::Fixture;
 
-/// A workspace `rs` where `app` uses `left` and `right`, which both use `core`.
-pub fn diamond() -> Fixture {
+pub fn create_diamond() -> Fixture {
     let fixture = Fixture::new();
 
     fixture
-        .cargo_workspace("rs")
-        .crate_("rs", "core", &[], Some("library"))
-        .crate_("rs", "left", &["core"], Some("library"))
-        .crate_("rs", "right", &["core"], Some("library"))
-        .crate_("rs", "app", &["left", "right"], Some("app"))
-        .released()
+        .write_cargo_workspace("rs")
+        .write_crate("rs", "core", &[], Some("library"))
+        .write_crate("rs", "left", &["core"], Some("library"))
+        .write_crate("rs", "right", &["core"], Some("library"))
+        .write_crate("rs", "app", &["left", "right"], Some("app"))
+        .write_release_record()
         .commit();
 
     fixture
 }
 
-pub fn plan_of(repository: &Repository) -> plan::Plan {
+pub fn create_plan(repository: &Repository) -> plan::Plan {
     Preparation::new(repository, jiff::civil::date(2026, 2, 2))
         .unwrap()
         .plan
 }
 
-/// `id old -> new` for each release of the plan.
-pub fn versions(repository: &Repository, plan: &plan::Plan) -> Vec<String> {
+pub fn format_versions(repository: &Repository, plan: &plan::Plan) -> Vec<String> {
     plan.releases
         .iter()
         .map(|release| {
@@ -38,7 +36,6 @@ pub fn versions(repository: &Repository, plan: &plan::Plan) -> Vec<String> {
         .collect()
 }
 
-/// Writes the prepared release.
 pub fn apply(repository: &Repository) {
     Preparation::new(repository, jiff::civil::date(2026, 2, 2))
         .unwrap()

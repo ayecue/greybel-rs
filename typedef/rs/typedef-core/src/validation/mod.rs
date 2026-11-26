@@ -6,8 +6,6 @@ pub use error::{Requirement, ValidationError};
 pub use pattern::Pattern;
 pub use validatable::Validatable;
 
-/// The requirements of a declared type's value: its length and pattern, its bounds, its items' requirements, or its
-/// entries' key and value requirements.
 #[doc(hidden)]
 #[derive(Debug, Clone, Copy)]
 pub enum Validation {
@@ -39,7 +37,6 @@ pub enum Validation {
 }
 
 impl Validation {
-    /// `requirement` of a value of this validation, with the bound it names.
     #[must_use]
     pub fn describe(&self, requirement: Requirement) -> String {
         let bound = match (*self, requirement) {
@@ -61,11 +58,6 @@ impl Validation {
         requirement.describe_bound(bound)
     }
 
-    /// Checks a length of bytes, items or entries against the minimum and maximum.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error for a length out of the bounds.
     pub fn verify_length(&self, length: usize) -> Result<(), ValidationError> {
         let (Self::Length { min, max, .. }
         | Self::Items { min, max, .. }
@@ -85,11 +77,7 @@ impl Validation {
         Ok(())
     }
 
-    /// Checks a length against the maximum only, for a value whose length is still growing.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error for a length above the maximum.
+    /// For a value whose length is still growing.
     pub fn verify_max_length(&self, length: usize) -> Result<(), ValidationError> {
         match *self {
             Self::Length { max, .. } | Self::Items { max, .. } | Self::Entries { max, .. }
@@ -101,11 +89,6 @@ impl Validation {
         }
     }
 
-    /// Checks text bytes against the pattern.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error for bytes the pattern doesn't match.
     pub fn verify_pattern(&self, bytes: &[u8]) -> Result<(), ValidationError> {
         match self {
             Self::Length {
@@ -116,7 +99,6 @@ impl Validation {
         }
     }
 
-    /// The requirements of each item.
     #[must_use]
     pub fn item(&self) -> &Self {
         match self {
@@ -125,7 +107,6 @@ impl Validation {
         }
     }
 
-    /// The requirements of each entry key.
     #[must_use]
     pub fn key(&self) -> &Self {
         match self {
@@ -134,7 +115,6 @@ impl Validation {
         }
     }
 
-    /// The requirements of each entry value.
     #[must_use]
     pub fn value(&self) -> &Self {
         match self {

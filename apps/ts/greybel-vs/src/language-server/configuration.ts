@@ -7,14 +7,10 @@ import { DidChangeConfigurationNotification } from 'vscode-languageclient/lib/co
 import { SECTION } from '../settings';
 import { BindingTable } from '../settings/binding';
 
-/**
- * The settings greybel-lsp reads, made from the extension settings that `schemas/language-server`'s `vscode_*` tags
- * name: the `greybel.json` values they mirror as the source settings, and the feature and inlay hint switches.
- */
+/** Maps the extension settings named by the `vscode_*` tags of `schemas/language-server` to greybel-lsp's settings. */
 export class LanguageServerConfiguration {
   readonly #bindings = new BindingTable(new VsCodeSettingTable(LanguageServerSettings));
 
-  /** The client middleware responding to the server's `workspace/configuration` requests for the `greybel` section. */
   createMiddleware(): Middleware {
     return {
       workspace: {
@@ -33,7 +29,7 @@ export class LanguageServerConfiguration {
     };
   }
 
-  /** Tells the server of `client` to request its settings again whenever an extension setting changes. */
+  /** `settings: null` makes the server request its settings again. */
   watch(client: BaseLanguageClient): Disposable {
     return vscode.workspace.onDidChangeConfiguration((event) => {
       if (!event.affectsConfiguration(SECTION)) return;
@@ -42,7 +38,6 @@ export class LanguageServerConfiguration {
     });
   }
 
-  /** The `greybel` section for `scope`; the defaults, after a warning, when a setting has a value it rejects. */
   createValue(scope: Uri | undefined): unknown {
     const json = this.#bindings.readJson(vscode.workspace.getConfiguration(SECTION, scope));
     let settings: LanguageServerSettings;

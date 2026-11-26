@@ -11,12 +11,12 @@ impl ConstraintTable<'_> {
         &self,
         ty: &TypeRef,
         span: Span,
-        what: &str,
+        description: &str,
     ) -> Result<(), DefinitionError> {
         self.schema.verify_type(ty, span)?;
 
         let declaration = match ty {
-            TypeRef::Declared(name) => self.definition.schema.find_declaration(name),
+            TypeRef::Declaration(name) => self.definition.schema.find_declaration(name),
             _ => None,
         };
 
@@ -24,7 +24,7 @@ impl ConstraintTable<'_> {
             Some(TypeKind::Enumeration(_) | TypeKind::Union(_)) => Ok(()),
             _ => Err(DefinitionError::new(
                 span,
-                format!("{what} must be a declared enumeration or union"),
+                format!("{description} must be a declared enumeration or union"),
             )),
         }
     }

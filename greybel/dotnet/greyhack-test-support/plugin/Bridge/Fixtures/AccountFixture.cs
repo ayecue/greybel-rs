@@ -8,15 +8,12 @@ using ServicioID = ServiceConfig.ServicioID;
 
 namespace GreyHackTestSupport.Plugin.Bridge.Fixtures;
 
-/// <summary>Creates external player accounts for debug access, CTF events, and mail.</summary>
 internal sealed class AccountFixture(Player player) : IFixture
 {
-    /// <summary>Credentials returned by <see cref="CreateDebug"/> and used by network queries to read debug state.</summary>
     public string DebugUser { get; private set; }
 
     public string DebugPassword { get; private set; }
 
-    /// <summary>CTF event created by <see cref="CreateCtf"/> and exposed through network queries.</summary>
     public string CtfEventName { get; private set; }
 
     public void Reset()
@@ -26,10 +23,6 @@ internal sealed class AccountFixture(Player player) : IFixture
         CtfEventName = null;
     }
 
-    /// <summary>
-    /// Obtains the current player's credentials using the zero-day rumor path
-    /// (<c>ZeroDaySystem.GetNpcPassword</c>) and configures test scripts to run as root.
-    /// </summary>
     public Reply CreateDebug()
     {
         PlayerServer server = player.Server;
@@ -48,7 +41,6 @@ internal sealed class AccountFixture(Player player) : IFixture
         return new Reply.DebugReady(new DebugReadyReply(user, password));
     }
 
-    /// <summary>Creates and accepts a CTF event through the same operations as the CTF browser server RPCs.</summary>
     public Reply CreateCtf(SetupCtfRpc request)
     {
         PlayerServer server = player.Server;
@@ -75,8 +67,8 @@ internal sealed class AccountFixture(Player player) : IFixture
         );
         CTF_Event gameEvent = Database.Singleton.GetEvent(request.EventName);
         PlayerComputer computer = server.GetComputer();
-        // Execute only the participation part of `AcceptMissionCTFServerRpc`. Its later `ServerMap.SpawnCTF` call
-        // requires UI CTF service configuration that the event-query intrinsics do not use.
+        // `AcceptMissionCTFServerRpc`'s later `ServerMap.SpawnCTF` needs UI CTF service configuration the event-query
+        // intrinsics don't use.
         if (
             gameEvent == null
             || !gameEvent.AddPlayer(
@@ -92,7 +84,6 @@ internal sealed class AccountFixture(Player player) : IFixture
         return new Reply.Applied();
     }
 
-    /// <summary>Rates an event as <c>MissionsHelperServer.RateCTFServerRpc</c> does, through <c>CTF_Event.AddScore</c>.</summary>
     public Reply WriteCtfScore(RateCtfRpc request)
     {
         CTF_Event gameEvent = Database.Singleton.GetEvent(request.EventName, "", "", false);
@@ -108,14 +99,14 @@ internal sealed class AccountFixture(Player player) : IFixture
         }
         else
         {
-            bool rated = gameEvent.AddScore(
+            bool ratingSuccess = gameEvent.AddScore(
                 player.Server.GetPlayerID(),
                 (int)request.Quality,
                 (int)request.Difficulty,
                 out output
             );
 
-            if (rated)
+            if (ratingSuccess)
             {
                 output = "Mission rated successfully";
             }
@@ -124,7 +115,6 @@ internal sealed class AccountFixture(Player player) : IFixture
         return new Reply.CtfRated(new CtfRatedReply(output));
     }
 
-    /// <summary>Applies mail body and recipient-filter state, or removes an account during a paused script.</summary>
     public Reply ConfigureMail(ConfigureMailRpc request)
     {
         switch (request.Fixture)
@@ -174,7 +164,6 @@ internal sealed class AccountFixture(Player player) : IFixture
         return new Reply.Applied();
     }
 
-    /// <summary>Deletes an event through the game's own CTF database operation.</summary>
     public Reply DeleteCtf(DeleteCtfRpc request)
     {
         CTF_Event gameEvent = Database.Singleton.GetEvent(request.EventName);
@@ -186,9 +175,6 @@ internal sealed class AccountFixture(Player player) : IFixture
         return new Reply.Applied();
     }
 
-    /// <summary>
-    /// Registers the player's <c>user@domain</c> mail account and a recipient account on the network SMTP server.
-    /// </summary>
     public Reply CreateMail(SetupMailRpc request)
     {
         PlayerComputer computer = player.Computer;

@@ -1,5 +1,6 @@
 use duplex_protocol::{Flavour, HealthCheckSetting, ProtocolPlan, Role, Status, Symbol};
 use oxc_ast::ast::{Expression, Statement};
+use oxc_span::SPAN;
 use typecast_ts::BinaryStatementBuilder;
 use typedef_ts::{EnumMember, Ts, TsMetadata};
 
@@ -14,7 +15,6 @@ impl Module<'_> {
     ) -> Vec<Statement<'t>> {
         let protocol = plan.protocol;
         let peers = Symbol::Peers(protocol).to_pascal();
-        let docs = ts.attach_doc(format!("Peer role IDs for `{}`.", protocol.name));
         let members = protocol
             .peers()
             .iter()
@@ -24,18 +24,18 @@ impl Module<'_> {
                 value: u32::from(peer.role.id()),
             })
             .collect();
-        let mut statements = vec![ts.create_enumeration(docs, &peers, members)];
+        let mut statements = vec![ts.create_enumeration(SPAN, &peers, members)];
 
         for message in &plan.messages {
-            statements.extend(MessageClass::new(ts, codec, plan, message).declaration());
+            statements.extend(MessageClass::new(ts, codec, plan, message).generate_declaration());
         }
 
         let handshake = protocol.handshake.is_declared().then(|| {
-            statements.push(HandshakeClass::new(ts, codec, plan).declaration());
+            statements.push(HandshakeClass::new(ts, codec, plan).generate_declaration());
 
             ts.create_id(&Symbol::Handshake(protocol).to_pascal())
         });
-        let version = |major: u16, minor: u16| {
+        let create_version_object = |major: u16, minor: u16| {
             ts.create_object(vec![
                 ("major", ts.create_number_literal(major)),
                 ("minor", ts.create_number_literal(minor)),
@@ -74,8 +74,14 @@ impl Module<'_> {
         let mut properties = vec![
             ("channel", ts.create_string_literal(&protocol.channel)),
             ("channelId", ts.create_number_literal(plan.channel_id)),
-            ("version", version(plan.version.major, plan.version.minor)),
-            ("core", version(plan.core.major, plan.core.minor)),
+            (
+                "version",
+                create_version_object(plan.version.major, plan.version.minor),
+            ),
+            (
+                "core",
+                create_version_object(plan.core.major, plan.core.minor),
+            ),
             ("versions", ts.create_array_literal(versions)),
             (
                 "peers",
@@ -107,7 +113,7 @@ impl Module<'_> {
                 "security",
                 ts.create_string_literal(security.level.keyword()),
             ));
-            if security.signed {
+            if security.is_signed {
                 properties.push(("signed", ts.create_boolean_literal(true)));
             }
         }
@@ -156,7 +162,7 @@ impl Module<'_> {
                 .collect(),
             ),
         });
-        let numbers = [
+        let number_properties = [
             ("streamWindow", flavour.stream_window),
             ("timeout", flavour.timeout),
             ("maxMessage", flavour.max_message),
@@ -168,7 +174,7 @@ impl Module<'_> {
             health_check
                 .map(|value| ("healthCheck", value))
                 .into_iter()
-                .chain(numbers)
+                .chain(number_properties)
                 .collect(),
         )
     }

@@ -43,7 +43,7 @@ impl Text {
     }
 
     #[must_use]
-    pub fn of_char(c: char) -> Self {
+    pub fn from_char(c: char) -> Self {
         match u8::try_from(c) {
             Ok(byte) if byte.is_ascii() => {
                 ASCII_CHARACTERS.with(|characters| characters[usize::from(byte)].clone())

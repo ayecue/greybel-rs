@@ -6,7 +6,6 @@ use super::RustDeclarationBuilder;
 use crate::type_mapper::names::RustIdent;
 
 impl<'s> RustDeclarationBuilder<'_, 's> {
-    /// `apply` of `overlay`, the overlay of `original`: the value of `original` with the overlay's changes.
     pub(super) fn generate_overlay_apply(
         &self,
         overlay: &TypeDeclaration,
@@ -26,11 +25,9 @@ impl<'s> RustDeclarationBuilder<'_, 's> {
 
                 quote!(#ident: #value)
             });
-        let docs = " `original` with the changes of the overlay.";
 
         quote! {
             impl #overlay_ident {
-                #[doc = #docs]
                 #[must_use]
                 pub fn apply(&self, original: &#original_ident) -> #original_ident {
                     #original_ident { #(#values),* }
@@ -39,7 +36,6 @@ impl<'s> RustDeclarationBuilder<'_, 's> {
         }
     }
 
-    /// The value of `field` after the change: the original's when the overlay has none.
     fn generate_overlay_value(&self, field: &Field) -> TokenStream {
         let schema = self.types.schema();
         let ident = field.name.to_snake_ident();

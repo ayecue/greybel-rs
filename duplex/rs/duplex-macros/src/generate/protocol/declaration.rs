@@ -14,7 +14,8 @@ impl<'a> ProtocolBuilder<'a> {
         let docs = protocol.docs.to_doc_attributes();
         let ident = protocol.name.to_pascal_ident();
         let channel = &protocol.channel;
-        let tags = RustMetadata::new(self.types.rust().schema()).generate_tags(&protocol.tags);
+        let tags =
+            RustMetadata::new(self.type_mapper.rust().schema()).generate_tags(&protocol.tags);
         let channel_id = plan.channel_id;
         let version = Self::generate_version(core, plan.version.major, plan.version.minor);
         let versions = plan.versions.iter().map(|version| {
@@ -27,17 +28,17 @@ impl<'a> ProtocolBuilder<'a> {
 
             quote! { #core::VersionInfo { fingerprint: #fingerprint, status: #status } }
         });
-        let payload = |payload: &Option<TypeShape<'_>>, no_payload: TokenStream2| {
-            payload
-                .as_ref()
-                .map_or(no_payload, |payload| self.types.rust().map_type(payload))
+        let map_payload = |payload: &Option<TypeShape<'_>>, no_payload: TokenStream2| {
+            payload.as_ref().map_or(no_payload, |payload| {
+                self.type_mapper.rust().map_type(payload)
+            })
         };
         let flavours = protocol
             .flavours
             .iter()
             .map(|flavour| Self::generate_flavour(core, flavour));
-        let handshake = protocol.handshake.is_declared();
-        let security = quote::format_ident!(
+        let has_handshake = protocol.handshake.is_declared();
+        let security_level = quote::format_ident!(
             "{}",
             match protocol.security.map(|security| security.level) {
                 None => "None",
@@ -45,11 +46,11 @@ impl<'a> ProtocolBuilder<'a> {
                 Some(SecurityLevel::Authentication) => "Authentication",
             }
         );
-        let signed = protocol.security.is_some_and(|security| security.signed);
-        let open = payload(&plan.open, quote!(()));
-        let ack = payload(&plan.ack, quote!(()));
-        let refusal = payload(&plan.refusal, quote!(::std::convert::Infallible));
-        let requires = if plan.collect_inbound_messages(Role::Client).next().is_some() {
+        let is_signed = protocol.security.is_some_and(|security| security.is_signed);
+        let open_type = map_payload(&plan.open, quote!(()));
+        let ack = map_payload(&plan.ack, quote!(()));
+        let refusal = map_payload(&plan.refusal, quote!(::std::convert::Infallible));
+        let capabilities = if plan.collect_inbound_messages(Role::Client).next().is_some() {
             quote!(#core::Capabilities::PERSISTENT)
         } else {
             quote!(#core::Capabilities::NONE)
@@ -82,11 +83,11 @@ impl<'a> ProtocolBuilder<'a> {
                 const VERSION: #core::Version = #version;
                 const VERSIONS: &'static [#core::VersionInfo] = &[#(#versions),*];
                 const FLAVOURS: &'static [#core::TransportFlavour] = &[#(#flavours),*];
-                const HANDSHAKE: bool = #handshake;
-                const SECURITY: #core::SecurityLevel = #core::SecurityLevel::#security;
-                const SIGNED: bool = #signed;
-                const REQUIRES: #core::Capabilities = #requires;
-                type Open = #open;
+                const HANDSHAKE: bool = #has_handshake;
+                const SECURITY: #core::SecurityLevel = #core::SecurityLevel::#security_level;
+                const SIGNED: bool = #is_signed;
+                const REQUIRES: #core::Capabilities = #capabilities;
+                type Open = #open_type;
                 type Ack = #ack;
                 type Refusal = #refusal;
             }
@@ -98,7 +99,7 @@ impl<'a> ProtocolBuilder<'a> {
         let health_check = match flavour.health_check {
             None => quote!(::std::option::Option::None),
             Some(HealthCheckSetting::Off) => {
-                quote!(::std::option::Option::Some(#core::HealthChecks::Off))
+                quote!(::std::option::Option::Some(#core::HealthCheckSetting::Off))
             }
             Some(HealthCheckSetting::On {
                 interval,
@@ -122,7 +123,7 @@ impl<'a> ProtocolBuilder<'a> {
                 });
 
                 quote! {
-                    ::std::option::Option::Some(#core::HealthChecks::On(#core::HealthCheck {
+                    ::std::option::Option::Some(#core::HealthCheckSetting::On(#core::HealthCheck {
                         #interval #unhealthy_threshold #close_threshold
                         ..#core::HealthCheck::DEFAULT
                     }))

@@ -69,10 +69,10 @@ describe.each<Downstream>(['long-poll', 'events', 'stream'])(
 
     it('should notify the user without a request', async () => {
       const { user, notes } = await calculate(downstream);
-      const nextNote = notes.nextNote();
+      const waitForNote = notes.waitForNote();
 
       user.send(new Log({ text: 'halfway' }));
-      await nextNote;
+      await waitForNote;
       expect(notes.notes).toEqual(['halfway']);
     });
   }
@@ -81,12 +81,12 @@ describe.each<Downstream>(['long-poll', 'events', 'stream'])(
 describe('the Rust calculator over HTTP, downstream by long polls', () => {
   it('should respond to each message within its POST, with the open poll still waiting', async () => {
     const requests: string[] = [];
-    const countingFetch = ((input: string, init?: RequestInit) => {
+    const countRequests = ((input: string, init?: RequestInit) => {
       requests.push(init?.method ?? 'GET');
 
       return fetch(input, init);
     }) as typeof fetch;
-    const { user } = await calculate('long-poll', countingFetch);
+    const { user } = await calculate('long-poll', countRequests);
 
     await user.send(new Add({ a: 0n, b: 0n }));
     requests.length = 0;
@@ -103,19 +103,19 @@ describe('the Rust calculator over HTTP, downstream by long polls', () => {
 describe('the batches of the Rust calculator over HTTP', () => {
   it('should post the batches of every bundle sent at once in one POST', async () => {
     const requests: string[] = [];
-    const countingFetch = ((input: string, init?: RequestInit) => {
+    const countRequests = ((input: string, init?: RequestInit) => {
       requests.push(init?.method ?? 'GET');
 
       return fetch(input, init);
     }) as typeof fetch;
-    const { user } = await calculate('long-poll', countingFetch);
+    const { user } = await calculate('long-poll', countRequests);
 
     await user.send(new Add({ a: 0n, b: 0n }));
     requests.length = 0;
 
     const sums = await Promise.all(
       Array.from({ length: 10 }, (_, index) =>
-        user.send(new Add({ a: BigInt(index), b: 1n }), { bundle: Bundle.createKeyed(index + 1) })
+        user.send(new Add({ a: BigInt(index), b: 1n }), { bundle: Bundle.createWithKey(index + 1) })
       )
     );
 
@@ -163,12 +163,12 @@ describe('the transports of the Rust calculator over HTTP', () => {
     'should name the transport only in headers, downstream by %s',
     async (downstream) => {
       const urls: string[] = [];
-      const recordingFetch = ((input: string, init?: RequestInit) => {
+      const recordUrls = ((input: string, init?: RequestInit) => {
         urls.push(input);
 
         return fetch(input, init);
       }) as typeof fetch;
-      const { user } = await calculate(downstream, recordingFetch);
+      const { user } = await calculate(downstream, recordUrls);
 
       await user.send(new Add({ a: 1n, b: 2n }));
       expect(urls.length).toBeGreaterThan(1);

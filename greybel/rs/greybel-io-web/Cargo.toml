@@ -21,9 +21,7 @@ typedef-core.workspace = true
 
 [features]
 default = ["program"]
-# The io protocol's types and channels only, for the pages that show a program's terminal.
 protocol = []
-# The program side: stdout and stdin that reach the page over the protocol.
 program = ["protocol", "dep:duplex-driver-web"]
 
 [dev-dependencies]

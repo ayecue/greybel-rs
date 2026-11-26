@@ -6,9 +6,9 @@ import { DownstreamReader } from './reader.js';
 export class LongPoll extends DownstreamReader {
   readonly transport = 'http';
 
-  async read(response: Response, onBatch: BatchListener): Promise<void> {
+  async read(response: Response, handleBatch: BatchListener): Promise<void> {
     ServerError.ensureOk(response);
     if (response.status === NO_CONTENT) return;
-    RecordReader.read(new Uint8Array(await response.arrayBuffer()), onBatch);
+    RecordReader.read(new Uint8Array(await response.arrayBuffer()), handleBatch);
   }
 }

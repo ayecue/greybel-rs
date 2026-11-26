@@ -1,34 +1,39 @@
-//! Integration tests for `greybel-lsp` over real pipes against an on-disk project.
-
 use serde_json::json;
 
 use crate::support::{
-    Session, codes, initialized_session, session_with_main_open, shut_down_session,
+    Session, extract_diagnostic_codes, shut_down_session, start_initialized_session,
+    start_session_with_open_main,
 };
 
 #[test]
 fn should_initialize_as_greybel_lsp() {
     let mut session = Session::start(env!("CARGO_BIN_EXE_greybel-lsp"));
-    let initialized = session.initialize();
+    let initialize_response = session.initialize();
 
-    assert_eq!(initialized["result"]["serverInfo"]["name"], "greybel-lsp");
+    assert_eq!(
+        initialize_response["result"]["serverInfo"]["name"],
+        "greybel-lsp"
+    );
 }
 
 #[test]
 fn should_accept_the_stdio_flag_language_clients_pass() {
     let mut session = Session::start_with(env!("CARGO_BIN_EXE_greybel-lsp"), &["--stdio"]);
-    let initialized = session.initialize();
+    let initialize_response = session.initialize();
 
-    assert_eq!(initialized["result"]["serverInfo"]["name"], "greybel-lsp");
+    assert_eq!(
+        initialize_response["result"]["serverInfo"]["name"],
+        "greybel-lsp"
+    );
 }
 
 #[test]
 fn should_report_diagnostics_of_a_project_on_disk() {
-    let mut session = initialized_session(env!("CARGO_BIN_EXE_greybel-lsp"));
-    let published = session.open_main();
+    let mut session = start_initialized_session(env!("CARGO_BIN_EXE_greybel-lsp"));
+    let notification = session.open_main();
 
     assert_eq!(
-        codes(&published),
+        extract_diagnostic_codes(&notification),
         ["unresolved-reference"],
         "greet comes from disk, nope from nowhere"
     );
@@ -36,8 +41,8 @@ fn should_report_diagnostics_of_a_project_on_disk() {
 
 #[test]
 fn should_find_workspace_symbols_on_disk() {
-    let mut session = session_with_main_open(env!("CARGO_BIN_EXE_greybel-lsp"));
-    let symbols = session.workspace_symbols("greet");
+    let mut session = start_session_with_open_main(env!("CARGO_BIN_EXE_greybel-lsp"));
+    let symbols = session.request_workspace_symbols("greet");
 
     assert_eq!(
         symbols["result"][0]["location"]["uri"],
@@ -48,43 +53,54 @@ fn should_find_workspace_symbols_on_disk() {
 
 #[test]
 fn should_leave_out_the_folders_excluded_by_default() {
-    let mut session = session_with_main_open(env!("CARGO_BIN_EXE_greybel-lsp"));
-    let vendored = session.workspace_symbols("vendored");
-    let hidden = session.workspace_symbols("hidden");
+    let mut session = start_session_with_open_main(env!("CARGO_BIN_EXE_greybel-lsp"));
+    let vendored_symbols = session.request_workspace_symbols("vendored");
+    let hidden_symbols = session.request_workspace_symbols("hidden");
 
-    assert_eq!(vendored["result"], json!([]), "node_modules is excluded");
-    assert_eq!(hidden["result"], json!([]), "dot folders are excluded");
+    assert_eq!(
+        vendored_symbols["result"],
+        json!([]),
+        "node_modules is excluded"
+    );
+    assert_eq!(
+        hidden_symbols["result"],
+        json!([]),
+        "dot folders are excluded"
+    );
 }
 
 #[test]
 fn should_find_the_files_of_folders_no_longer_excluded() {
-    let mut session = session_with_main_open(env!("CARGO_BIN_EXE_greybel-lsp"));
+    let mut session = start_session_with_open_main(env!("CARGO_BIN_EXE_greybel-lsp"));
 
     session.configure(json!({ "source": { "exclude": "**/.config/**" } }));
 
-    let vendored = session.workspace_symbols("vendored");
-    let hidden = session.workspace_symbols("hidden");
+    let vendored_symbols = session.request_workspace_symbols("vendored");
+    let hidden_symbols = session.request_workspace_symbols("hidden");
 
     assert_eq!(
-        vendored["result"][0]["location"]["uri"],
+        vendored_symbols["result"][0]["location"]["uri"],
         session.project.uri("node_modules/dep/vendored.src")
     );
-    assert_eq!(hidden["result"], json!([]));
+    assert_eq!(hidden_symbols["result"], json!([]));
 }
 
 #[test]
 fn should_read_the_files_itself() {
-    let mut session = session_with_main_open(env!("CARGO_BIN_EXE_greybel-lsp"));
+    let mut session = start_session_with_open_main(env!("CARGO_BIN_EXE_greybel-lsp"));
 
-    session.workspace_symbols("greet");
+    session.request_workspace_symbols("greet");
 
-    let asked: Vec<&String> = session
+    let custom_methods: Vec<&String> = session
         .methods
         .iter()
         .filter(|method| method.starts_with("custom/"))
         .collect();
 
-    assert!(asked.is_empty(), "the client was asked: {asked:?}");
+    assert!(
+        custom_methods.is_empty(),
+        "the client was asked: {custom_methods:?}"
+    );
 }
 
 #[test]

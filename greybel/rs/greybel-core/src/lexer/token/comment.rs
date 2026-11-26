@@ -5,14 +5,14 @@ use greybel_symbols::delimiters::{BLOCK_COMMENT_END, BLOCK_COMMENT_START, LINE_C
 use super::{AnyToken, PendingToken, Token, TokenKind};
 use crate::diagnostics::LexerDiagnostic;
 use crate::lexer::{
-    Keyword, LexResult, Lexer, TokenStream, is_end_of_line, is_windows_newline, offset,
+    Keyword, LexResult, Lexer, TokenStream, is_end_of_line, is_windows_newline, to_offset,
 };
 use crate::position::Span;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Comment {
     pub(super) span: Span,
-    pub(super) after_space: bool,
+    pub(super) has_whitespace_before: bool,
     pub(super) block: bool,
 }
 
@@ -35,8 +35,8 @@ impl Comment {
         };
 
         Span::new(
-            self.span.start + offset(open),
-            self.span.end - offset(close),
+            self.span.start + to_offset(open),
+            self.span.end - to_offset(close),
         )
     }
 }
@@ -51,7 +51,7 @@ impl Token for Comment {
     }
 
     fn has_whitespace_before(&self) -> bool {
-        self.after_space
+        self.has_whitespace_before
     }
 
     fn value<'s>(&self, source: &'s str) -> Cow<'s, str> {
@@ -69,9 +69,9 @@ impl Token for Comment {
 
 impl<'src> Lexer<'src> {
     fn finish_comment(stream: &TokenStream, token_start: PendingToken, block: bool) -> AnyToken {
-        token_start.finish(stream, |span, after_space| Comment {
+        token_start.finish(stream, |span, has_whitespace_before| Comment {
             span,
-            after_space,
+            has_whitespace_before,
             block,
         })
     }
@@ -125,18 +125,18 @@ impl<'src> Lexer<'src> {
     ) -> LexResult {
         stream.cursor.advance(BLOCK_COMMENT_START.len());
 
-        let mut closed = false;
+        let mut has_end = false;
 
         while !self.is_at_end(stream) {
             if self.starts_with(stream, BLOCK_COMMENT_END) {
-                closed = true;
+                has_end = true;
                 break;
             }
 
             stream.cursor.advance(1);
         }
 
-        if !closed {
+        if !has_end {
             return self.raise_at(stream, token_start, LexerDiagnostic::UnclosedBlockComment);
         }
 

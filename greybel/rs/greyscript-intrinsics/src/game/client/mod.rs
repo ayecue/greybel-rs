@@ -1,5 +1,3 @@
-//! Client-side game-server connection, responses, object handles, and program state.
-
 pub(super) mod check;
 pub(super) mod failure;
 pub(super) mod game;

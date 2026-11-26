@@ -5,7 +5,6 @@ use crate::code_highlighter::CodeHighlighter;
 use crate::markdown::{LinkTable, MarkdownReader};
 use crate::protocol::{Argument, Block, Literal, Member, MemberKind, Section, TypeText};
 
-/// Builds type sections with resolved links and highlighted examples.
 pub(super) struct SectionWriter<'a> {
     catalog: &'a ApiCatalog,
     links: &'a LinkTable,
@@ -25,12 +24,11 @@ impl<'a> SectionWriter<'a> {
         }
     }
 
-    /// The sections of the documented types, in their order.
     pub(super) fn sections(&self) -> Vec<Section> {
         self.catalog
-            .documented_types()
+            .reference_types()
             .iter()
-            .map(|signature| self.section(signature))
+            .map(|signature| self.write_section(signature))
             .collect()
     }
 
@@ -38,7 +36,7 @@ impl<'a> SectionWriter<'a> {
         MarkdownReader::new(self.links, self.highlighter).read(text)
     }
 
-    fn section(&self, signature: &Signature) -> Section {
+    fn write_section(&self, signature: &Signature) -> Section {
         let type_description = signature
             .descriptions(DEFAULT_LANGUAGE)
             .and_then(|table| table.type_description());
@@ -54,17 +52,17 @@ impl<'a> SectionWriter<'a> {
                 .unwrap_or_default(),
             example: type_description
                 .and_then(|description| description.example())
-                .map(|lines| self.highlighter.tokens(lines))
+                .map(|lines| self.highlighter.highlight_lines(lines))
                 .unwrap_or_default(),
             members: names
                 .into_iter()
                 .filter_map(|name| signature.definition(name, DEFAULT_LANGUAGE))
-                .map(|member| self.member(&member))
+                .map(|member| self.write_member(&member))
                 .collect(),
         }
     }
 
-    fn member(&self, member: &LocalizedDefinition<'_>) -> Member {
+    fn write_member(&self, member: &LocalizedDefinition<'_>) -> Member {
         let definition = member.definition();
         let kind = match definition.as_function() {
             Some(function) => MemberKind::Function {
@@ -74,11 +72,19 @@ impl<'a> SectionWriter<'a> {
                     .map(|argument| Argument {
                         name: argument.label().to_owned(),
                         optional: argument.is_optional(),
-                        types: argument.types().iter().map(TypeText::of).collect(),
+                        types: argument
+                            .types()
+                            .iter()
+                            .map(TypeText::from_type_meta)
+                            .collect(),
                         default: argument.default().map(Literal::from),
                     })
                     .collect(),
-                returns: function.returns().iter().map(TypeText::of).collect(),
+                returns: function
+                    .returns()
+                    .iter()
+                    .map(TypeText::from_type_meta)
+                    .collect(),
                 return_variations: self
                     .catalog
                     .container()
@@ -90,7 +96,7 @@ impl<'a> SectionWriter<'a> {
                     .collect(),
             },
             None => MemberKind::Value {
-                r#type: TypeText::of(definition.type_meta()),
+                r#type: TypeText::from_type_meta(definition.type_meta()),
             },
         };
 
@@ -104,7 +110,7 @@ impl<'a> SectionWriter<'a> {
                 .unwrap_or_default(),
             example: member
                 .example()
-                .map(|lines| self.highlighter.tokens(lines))
+                .map(|lines| self.highlighter.highlight_lines(lines))
                 .unwrap_or_default(),
         }
     }

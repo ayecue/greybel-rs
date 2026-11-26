@@ -9,7 +9,6 @@ repository = "https://github.com/ayecue/greybel-rs"
 publish = false
 autotests = false
 
-# Built and deployed on its own: not a member of the apps/rs workspace.
 [workspace]
 members = ["."]
 

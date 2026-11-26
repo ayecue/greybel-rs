@@ -4,8 +4,7 @@ pub mod values;
 
 pub const SCENARIOS: &str = "scenarios";
 
-/// Loads all shared scenarios as `(file_stem, JSON value)` pairs.
-pub fn scenario_files() -> Vec<(String, serde_json::Value)> {
+pub fn read_scenario_files() -> Vec<(String, serde_json::Value)> {
     let folder = std::path::Path::new(env!("DUPLEX")).join(SCENARIOS);
     let mut paths: Vec<_> = std::fs::read_dir(&folder)
         .expect("the scenario directory is readable")

@@ -1,0 +1,150 @@
+use core 1.0;
+
+protocol Builds = "greybel-builder" {
+    // Transformed code travels in a single message.
+    limit 16MiB;
+
+    provider Builder {
+        /// Reads sources through the documents protocol on the same transport.
+        message Build {
+            entries: list<string>,
+            /// Defaults to the first entry folder.
+            root?: string,
+            /// Extensions to try in declaration order when an import omits one.
+            extensions: list<string>,
+            transpile: TranspileSettings,
+            ingame_directory: string,
+            /// Only for single-entry builds.
+            output_name?: string,
+            /// Resources are written beside `ingame_directory`.
+            auto_compile?: AutoCompile,
+            /// Installer scripts recreate the build in the game.
+            installer_length?: u32,
+            deploy_port?: u16,
+        } -> Result<BuildResult, BuildFailure>
+        message Import {
+            root: string,
+            files: list<string>,
+            ingame_directory: string,
+            port: u16,
+        } -> Result<u32, BuildFailure>
+        message Transform {
+            code: string,
+            transpile: TranspileSettings,
+        } -> Result<string, BuildFailure>
+        /// Fails with `Unreachable` when nothing responds.
+        message CheckGame {
+            port: u16,
+        } -> Result<GameSession, BuildFailure>
+    }
+
+    client Editor {
+        /// The operation continues despite the mismatch.
+        message HookVersionNotice {
+            version: string,
+            target_version: string,
+        }
+        message DeployProgress {
+            stage: DeployStage,
+            done: u32,
+            /// 0 for a stage without files.
+            total: u32,
+            path?: string,
+        }
+    }
+}
+
+enum DeployStage {
+    Upload,
+    Allocation,
+    PreScript,
+    FileCreation,
+    PostScript,
+    Cleanup,
+}
+
+struct TranspileSettings {
+    mode: TranspileMode,
+    /// Shortens names even when runtime code accesses them as strings.
+    obfuscation: bool,
+    strict_mode: bool,
+    /// Values for `#envar`.
+    variables: record<string>,
+    /// `params` and game API names are always preserved.
+    excluded_names: list<string>,
+    /// Names as in `greybel.json`; absent turns none off.
+    disabled_syntax?: list<string>,
+    /// Absent writes `Replace`.
+    multiline_strings?: MultilineStringStyle,
+}
+
+/// Grey Hack's parser does not accept strings with line breaks.
+enum MultilineStringStyle {
+    /// `"a¶b".replace("¶",char(10))`, with a marker character the string doesn't contain.
+    Replace,
+    /// `"a"+__NL+"b"` with `__NL=char(10)`.
+    Concatenation,
+    /// `__MSTR(["a","b"])`, which joins the lines with `char(10)`.
+    Join,
+}
+
+union TranspileMode {
+    /// Removes comments while preserving source layout.
+    Default,
+    Uglify {
+        disable_literals_optimization: bool,
+        disable_namespaces_optimization: bool,
+    },
+    Beautify {
+        retain_parentheses: bool,
+        /// Absent means tabs.
+        indentation_spaces?: u32,
+    },
+}
+
+struct AutoCompile {
+    allow_import: bool,
+}
+
+struct BuildResult {
+    root: string,
+    files: list<BuiltFile>,
+    installer: list<BuiltFile>,
+    /// `.greybel-source-maps.json`, written into the output folder with the `files`.
+    source_map_index?: BuiltFile,
+    /// Files longer than Grey Hack's per-file character limit; importing or deploying them fails.
+    oversized_files?: list<string>,
+}
+
+struct BuiltFile {
+    path: string,
+    code: string,
+}
+
+union BuildFailure {
+    Invalid {
+        message: string,
+        location?: SourceLocation,
+    },
+    /// This host cannot deploy to the game, for example in a browser.
+    Unavailable,
+    Unreachable {
+        message: string,
+    },
+}
+
+/// Line and character are one-based.
+struct SourceLocation {
+    uri: string,
+    line: u32,
+    character: u32,
+}
+
+struct GameSession {
+    hook_version: string,
+    target_hook_version: string,
+    game_version: string,
+    /// A player is in a single-player or online session, not on the title screen.
+    has_player: bool,
+    is_single_player: bool,
+}

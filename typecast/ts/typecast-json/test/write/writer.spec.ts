@@ -37,11 +37,11 @@ describe('JsonWriter', () => {
   });
 
   it('should refuse values outside their type', () => {
-    const outOfRange = new JsonEncodeError(JsonEncodeFailure.OutOfRange);
+    const outOfRangeError = new JsonEncodeError(JsonEncodeFailure.OutOfRange);
 
-    expect(() => writeValue(JsonValue.u8, 256)).toThrow(outOfRange);
-    expect(() => writeValue(JsonValue.u8, 1.5)).toThrow(outOfRange);
-    expect(() => writeValue(JsonValue.i64, 2n ** 63n)).toThrow(outOfRange);
-    expect(() => writeValue(JsonValue.char, 'ab')).toThrow(outOfRange);
+    expect(() => writeValue(JsonValue.u8, 256)).toThrow(outOfRangeError);
+    expect(() => writeValue(JsonValue.u8, 1.5)).toThrow(outOfRangeError);
+    expect(() => writeValue(JsonValue.i64, 2n ** 63n)).toThrow(outOfRangeError);
+    expect(() => writeValue(JsonValue.char, 'ab')).toThrow(outOfRangeError);
   });
 });

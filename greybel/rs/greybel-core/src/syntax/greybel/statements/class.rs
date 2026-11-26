@@ -8,11 +8,11 @@ use crate::ast::{AstNode, DumpContext, NodeFieldContainer, NodeId, NodeKind, Nod
 use crate::diagnostics::GreybelDiagnostic;
 use crate::error::ParseResult;
 use crate::lexer::{Keyword, Punct, is_identifier_start};
-use crate::parser::{Expect, ExprContext, KeywordStatement, Parser, PendingBlock};
+use crate::parser::{Expectation, ExprContext, KeywordStatement, Parser, PendingBlock};
 use crate::position::Span;
 use crate::syntax::{
-    Assignment, Call, Function, Identifier, IdentifierKind, Invalid, Map, Member, Parenthesis,
-    Return, Unary, UnaryOp, Unknown,
+    Assignment, Call, Function, Identifier, IdentifierKind, InvalidCodeExpression, Map, Member,
+    Parenthesis, Return, Unary, UnaryOp, UnknownExpression,
 };
 
 #[derive(Debug, Clone, PartialEq, NodeFieldContainer)]
@@ -65,7 +65,7 @@ impl Class {
         let name = parser.parse_expr_with(
             None,
             ExprContext {
-                as_lval: true,
+                is_lvalue: true,
                 statement_start: false,
             },
         )?;
@@ -100,7 +100,7 @@ impl Class {
                 implements.push(parser.token().span());
                 parser.advance()?;
 
-                if !parser.consume(Expect::Punct(Punct::Comma))? {
+                if !parser.consume(Expectation::Punct(Punct::Comma))? {
                     break;
                 }
             }
@@ -128,8 +128,8 @@ impl Class {
             base,
             implements,
             names: FxHashSet::default(),
-            private: FxHashSet::default(),
-            statics: FxHashSet::default(),
+            private_names: FxHashSet::default(),
+            static_names: FxHashSet::default(),
             methods: FxHashSet::default(),
             body: Vec::new(),
         });
@@ -141,11 +141,11 @@ impl Class {
         let (mut private, mut is_static) = (false, false);
 
         loop {
-            if !private && Self::is_at_word(parser, PRIVATE) && Self::is_followed_by_name(parser) {
+            if !private && Self::is_at_word(parser, PRIVATE) && Self::has_following_name(parser) {
                 private = true;
             } else if !is_static
                 && Self::is_at_word(parser, STATIC)
-                && Self::is_followed_by_name(parser)
+                && Self::has_following_name(parser)
             {
                 is_static = true;
             } else {
@@ -162,9 +162,9 @@ impl Class {
         let name = identifier.name(parser.source()).to_owned();
         let after = parser.source()[start.end as usize..].trim_start_matches([' ', '\t']);
         let method = after.starts_with('(');
-        let assigns = after.starts_with('=') && !after.starts_with("==");
+        let is_assignment = after.starts_with('=') && !after.starts_with("==");
 
-        if !method && !assigns {
+        if !method && !is_assignment {
             return Self::reject_line(parser, start);
         }
 
@@ -174,11 +174,11 @@ impl Class {
         let is_new = class.names.insert(name.clone());
 
         if private {
-            class.private.insert(name.clone());
+            class.private_names.insert(name.clone());
         }
 
         if is_static {
-            class.statics.insert(name.clone());
+            class.static_names.insert(name.clone());
         }
 
         if method {
@@ -193,7 +193,7 @@ impl Class {
         let variable = Identifier::parse(parser, IdentifierKind::Property)?;
 
         if method {
-            let assignment = parser.alloc(Invalid, start.open());
+            let assignment = parser.alloc(InvalidCodeExpression, start.open());
             let function = Function::parse_method(parser, assignment)?;
 
             parser.stream.nodes.set_kind(
@@ -208,9 +208,9 @@ impl Class {
             parser.emit_statement(depth, assignment, false);
         } else {
             let assignment = Assignment::parse(parser, variable, start)?;
-            let closed = parser.stream.nodes.get(assignment).span.is_closed();
+            let is_closed = parser.stream.nodes.get(assignment).span.is_closed();
 
-            parser.emit_statement(depth, assignment, closed);
+            parser.emit_statement(depth, assignment, is_closed);
         }
 
         Ok(())
@@ -233,17 +233,17 @@ impl Class {
             .is_some_and(|identifier| identifier.name(parser.source()) == word)
     }
 
-    fn is_followed_by_name(parser: &Parser<'_>) -> bool {
+    fn has_following_name(parser: &Parser<'_>) -> bool {
         let span = parser.token().span();
         let after = &parser.source().as_bytes()[span.end as usize..];
-        let spaces = after
+        let space_count = after
             .iter()
             .take_while(|&&byte| byte == b' ' || byte == b'\t')
             .count();
 
-        spaces > 0
+        space_count > 0
             && after
-                .get(spaces)
+                .get(space_count)
                 .is_some_and(|&byte| is_identifier_start(byte))
     }
 }
@@ -255,8 +255,8 @@ struct PendingClass {
     base: Option<NodeId>,
     implements: Vec<Span>,
     names: FxHashSet<String>,
-    private: FxHashSet<String>,
-    statics: FxHashSet<String>,
+    private_names: FxHashSet<String>,
+    static_names: FxHashSet<String>,
     methods: FxHashSet<String>,
     body: Vec<NodeId>,
 }
@@ -274,7 +274,7 @@ impl PendingClass {
     }
 
     fn is_instance_field(&self, name: &str) -> bool {
-        !self.statics.contains(name) && !self.methods.contains(name)
+        !self.static_names.contains(name) && !self.methods.contains(name)
     }
 
     fn requires_constructor(&self, nodes: &NodeStore) -> bool {
@@ -337,7 +337,7 @@ impl PendingClass {
             Span::empty(at),
         );
 
-        parser.scope_data_mut().returns.push(statement);
+        parser.scope_data_mut().return_statements.push(statement);
 
         statement
     }
@@ -356,7 +356,7 @@ impl PendingClass {
         parser.resume_scope(function);
 
         let mut body = Self::instance_assignments(parser, fields, start);
-        let returns = parser.scope_data_mut().returns.clone();
+        let returns = parser.scope_data_mut().return_statements.clone();
         let mut self_returns = Vec::new();
 
         for statement in returns {
@@ -404,7 +404,7 @@ impl PendingClass {
     }
 
     fn generated_constructor(&self, parser: &mut Parser<'_>, fields: &[NodeId], at: u32) -> NodeId {
-        let assignment = parser.alloc(Invalid, Span::empty(at));
+        let assignment = parser.alloc(InvalidCodeExpression, Span::empty(at));
         let function = parser.alloc(
             Function {
                 assignment: Some(assignment),
@@ -484,11 +484,11 @@ impl PendingClass {
                 }
                 _ => {
                     let span = parser.stream.nodes.get(copy).span;
-                    let unknown = parser.alloc(Unknown, span);
+                    let unknown_expression = parser.alloc(UnknownExpression, span);
                     let definition = parser.alloc(
                         Assignment {
                             variable: copy,
-                            init: unknown,
+                            init: unknown_expression,
                             shorthand: false,
                             declaration: None,
                         },
@@ -531,7 +531,7 @@ impl PendingClass {
     }
 
     fn create(&self, parser: &mut Parser<'_>, constructor: Option<NodeId>, at: u32) -> NodeId {
-        let assignment = parser.alloc(Invalid, Span::empty(at));
+        let assignment = parser.alloc(InvalidCodeExpression, Span::empty(at));
         let function = parser.alloc(
             Function {
                 assignment: Some(assignment),
@@ -587,7 +587,7 @@ impl PendingClass {
             Span::empty(at),
         );
 
-        parser.scope_data_mut().returns.push(statement);
+        parser.scope_data_mut().return_statements.push(statement);
         parser.exit_scope();
 
         let parameters = parser.stream.nodes.push_list(&parameters);
@@ -693,8 +693,8 @@ impl PendingBlock for PendingClass {
                 .to_owned();
             let member = ClassMember {
                 assignment,
-                private: self.private.contains(&name),
-                is_static: self.statics.contains(&name),
+                private: self.private_names.contains(&name),
+                is_static: self.static_names.contains(&name),
                 method: self.methods.contains(&name),
             };
 
@@ -793,7 +793,7 @@ impl KeywordStatement for EndClassRule {
                 .top_mut_as::<PendingClass>()
                 .map(|class| (class.node, class.requires_constructor(&parser.stream.nodes)))
             else {
-                return parser.raise_without_starter(Keyword::EndClass.as_str());
+                return parser.raise_missing_starter(Keyword::EndClass.as_str());
             };
             let end = parser.prev().span();
 
@@ -817,6 +817,6 @@ impl KeywordStatement for EndClassRule {
 impl Parser<'_> {
     #[must_use]
     pub(crate) fn is_in_class(&self) -> bool {
-        self.stream.blocks.top_is::<PendingClass>()
+        self.stream.blocks.is_top::<PendingClass>()
     }
 }

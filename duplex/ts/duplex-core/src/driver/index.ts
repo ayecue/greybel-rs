@@ -5,7 +5,7 @@ export const DEFAULT_STREAM_WINDOW = 4096;
 
 export interface Receiver {
   receive(batch: Uint8Array): void;
-  onDisconnect(): void;
+  handleDisconnect(): void;
 }
 
 export type Capabilities = number;
@@ -37,7 +37,7 @@ export abstract class Driver {
     queueMicrotask(task);
   }
 
-  nextTurn(task: () => void): void {
+  scheduleNextTurn(task: () => void): void {
     const setImmediateFunction = (globalThis as { setImmediate?: (task: () => void) => unknown }).setImmediate;
 
     if (setImmediateFunction !== undefined) {
@@ -56,13 +56,13 @@ export abstract class Driver {
     messageChannel.port2.postMessage(undefined);
   }
 
-  interval(period: number, task: () => void): () => void {
+  scheduleInterval(period: number, task: () => void): () => void {
     const timer = setInterval(task, period);
 
     return () => clearInterval(timer);
   }
 
-  after(delay: number, task: () => void): () => void {
+  scheduleTimeout(delay: number, task: () => void): () => void {
     const timer = setTimeout(task, delay);
 
     return () => clearTimeout(timer);

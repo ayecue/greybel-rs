@@ -5,17 +5,13 @@ use crate::protocol::{
 };
 
 impl Section {
-    /// Serializes a section's name, base type, description, example, and members as Markdown, fencing examples with
-    /// `language`.
     #[must_use]
-    pub fn markdown(&self, language: &str) -> String {
+    pub fn to_markdown(&self, language: &str) -> String {
         MarkdownWriter::new(language).write_section(self)
     }
 }
 
 impl Member {
-    /// Formats a member function or value signature, for example
-    /// `replace(pattern: string, newValue: string = ""): string`.
     #[must_use]
     pub fn signature(&self) -> String {
         match &self.kind {
@@ -24,7 +20,7 @@ impl Member {
             } => {
                 let arguments = arguments
                     .iter()
-                    .map(Argument::text)
+                    .map(Argument::to_text)
                     .collect::<Vec<_>>()
                     .join(", ");
 
@@ -38,16 +34,14 @@ impl Member {
         }
     }
 
-    /// Serializes `owner`'s member as Markdown with its signature, known return values, tags, description, and example,
-    /// using `language` for the example fence.
     #[must_use]
-    pub fn markdown(&self, owner: &str, language: &str) -> String {
+    pub fn to_markdown(&self, owner: &str, language: &str) -> String {
         MarkdownWriter::new(language).write_member(owner, self)
     }
 }
 
 impl Argument {
-    fn text(&self) -> String {
+    fn to_text(&self) -> String {
         let mut text = self.name.clone();
 
         if self.optional && self.default.is_none() {
@@ -66,7 +60,6 @@ impl Argument {
     }
 }
 
-/// Writes sections and members as Markdown, fencing GreyScript examples with `language`.
 struct MarkdownWriter<'a> {
     text: String,
     language: &'a str,
@@ -92,7 +85,7 @@ impl<'a> MarkdownWriter<'a> {
         for member in &section.members {
             self.text.push('\n');
             self.text
-                .push_str(&member.markdown(&section.name, self.language));
+                .push_str(&member.to_markdown(&section.name, self.language));
         }
 
         self.text
@@ -124,7 +117,6 @@ impl<'a> MarkdownWriter<'a> {
         self.text
     }
 
-    /// Appends description blocks, then the example in a fence of `language`.
     fn write_description(&mut self, description: &[Block], example: &[Token]) {
         for block in description {
             self.text.push('\n');
@@ -172,7 +164,6 @@ impl<'a> MarkdownWriter<'a> {
         }
     }
 
-    /// A Markdown table row of `cells`, with pipes escaped.
     fn format_table_row(cells: &[TableCell]) -> String {
         cells.iter().fold("|".to_owned(), |mut text, cell| {
             let _ = write!(

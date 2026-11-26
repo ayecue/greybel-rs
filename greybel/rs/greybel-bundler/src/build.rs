@@ -106,7 +106,7 @@ impl Build {
 
             for (index, output) in outputs.into_iter().enumerate() {
                 let mut path = mapping
-                    .relative(&output.target)
+                    .relative_path(&output.target)
                     .unwrap_or_else(|| output.target.label());
 
                 if index == 0 {
@@ -158,7 +158,6 @@ impl Build {
         }
     }
 
-    /// `options.excluded_names` and `params`, which renaming preserves.
     pub(crate) fn excluded_names(options: &TranspileOptions) -> Vec<String> {
         let mut excluded_names = options.excluded_names.clone();
 
@@ -167,7 +166,6 @@ impl Build {
         excluded_names
     }
 
-    /// The dialect's general API functions, which renaming preserves and uglify may call through aliases.
     pub(crate) fn native_functions(options: &TranspileOptions) -> Vec<String> {
         let api = match options.dialect {
             Dialect::MiniScript => miniscript_meta::container(),
@@ -188,7 +186,6 @@ impl Build {
     }
 }
 
-/// The folder every URI given to [`Self::include`] is in, from the first one's folder.
 struct CommonFolder<'a> {
     first: &'a Uri,
     segments: Vec<&'a str>,
@@ -198,17 +195,16 @@ impl<'a> CommonFolder<'a> {
     fn new(first: &'a Uri) -> Self {
         Self {
             first,
-            segments: Self::folder_segments(first),
+            segments: Self::split_folder(first),
         }
     }
 
-    /// Shortens the folder to the part `uri`'s folder shares; fails for a URI of another scheme or authority.
     fn include(&mut self, uri: &'a Uri) -> Result<()> {
         if uri.scheme() != self.first.scheme() || uri.authority() != self.first.authority() {
             return Err(BuildError::NoCommonFolder(self.first.clone(), uri.clone()));
         }
 
-        let other = Self::folder_segments(uri);
+        let other = Self::split_folder(uri);
         let common = self
             .segments
             .iter()
@@ -234,7 +230,7 @@ impl<'a> CommonFolder<'a> {
             .map_err(|_| BuildError::NoCommonFolder(self.first.clone(), self.first.clone()))
     }
 
-    fn folder_segments(uri: &Uri) -> Vec<&str> {
+    fn split_folder(uri: &Uri) -> Vec<&str> {
         let path = uri.path();
         let folder = path.rsplit_once('/').map_or("", |(folder, _)| folder);
 

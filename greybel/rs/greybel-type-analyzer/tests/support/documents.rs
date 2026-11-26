@@ -1,18 +1,15 @@
-//! Fixtures for documents importing files with `#include`, `#import`, and `import_code`.
-
 use greybel_documents_memory_provider::MemoryProvider;
 use greybel_type_analyzer::{Database, Dialect, Workspace};
 
 use super::{globals_in, uri};
 
-/// Creates a workspace with `/main.src` loaded from `files`.
 pub fn load(dialect: Dialect, files: &[(&str, &str)]) -> Workspace<Database> {
     let provider: MemoryProvider = files.iter().copied().collect();
 
     super::workspace::load(dialect, &provider, &["/main.src"])
 }
 
-pub fn shared_include() -> Workspace<Database> {
+pub fn with_shared_include() -> Workspace<Database> {
     load(
         Dialect::Greybel,
         &[
@@ -28,7 +25,7 @@ pub fn shared_include() -> Workspace<Database> {
     )
 }
 
-pub fn module_import() -> Workspace<Database> {
+pub fn with_module_import() -> Workspace<Database> {
     load(
         Dialect::Greybel,
         &[
@@ -44,8 +41,7 @@ pub fn module_import() -> Workspace<Database> {
     )
 }
 
-/// `/main.src` importing `/game.src`, which exports `shoot` and calls it from `handle_input`.
-pub fn exported_module() -> Workspace<Database> {
+pub fn with_exported_module() -> Workspace<Database> {
     load(
         Dialect::Greybel,
         &[
@@ -61,8 +57,7 @@ pub fn exported_module() -> Workspace<Database> {
     )
 }
 
-/// `/main.src` and `/tool.src`, neither imported by the other, both importing `/lib.src`.
-pub fn shared_library() -> Workspace<Database> {
+pub fn with_shared_library() -> Workspace<Database> {
     let provider: MemoryProvider = [
         (
             "/main.src",
@@ -80,7 +75,7 @@ pub fn shared_library() -> Workspace<Database> {
     super::workspace::load(Dialect::Greybel, &provider, &["/main.src", "/tool.src"])
 }
 
-pub fn dependency() -> Workspace<Database> {
+pub fn with_dependency() -> Workspace<Database> {
     load(
         Dialect::Greybel,
         &[
@@ -90,9 +85,8 @@ pub fn dependency() -> Workspace<Database> {
     )
 }
 
-/// Queries [`dependency`], then edits the included file.
-pub fn dependency_edited() -> Workspace<Database> {
-    let mut workspace = dependency();
+pub fn with_edited_dependency() -> Workspace<Database> {
+    let mut workspace = with_dependency();
 
     globals_in(&workspace, "/main.src", &["out"]);
     workspace.set_file(&uri("/lib.src"), "value = \"changed\"");
@@ -100,9 +94,8 @@ pub fn dependency_edited() -> Workspace<Database> {
     workspace
 }
 
-/// Queries [`dependency_edited`], then edits the including file.
-pub fn dependent_edited() -> Workspace<Database> {
-    let mut workspace = dependency_edited();
+pub fn with_edited_dependent() -> Workspace<Database> {
+    let mut workspace = with_edited_dependency();
 
     globals_in(&workspace, "/main.src", &["out"]);
     workspace.set_file(&uri("/main.src"), "#include \"lib.src\"\nout = [value]");
@@ -110,7 +103,7 @@ pub fn dependent_edited() -> Workspace<Database> {
     workspace
 }
 
-pub fn missing_imports() -> Workspace<Database> {
+pub fn with_missing_imports() -> Workspace<Database> {
     load(
         Dialect::Greybel,
         &[(

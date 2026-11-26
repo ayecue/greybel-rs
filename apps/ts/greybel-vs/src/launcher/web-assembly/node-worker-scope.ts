@@ -1,11 +1,7 @@
-// Entry point for dist/node-worker-scope.js. Adapts worker_threads to a web worker scope, including message ports,
-// then runs the script.
 import { parentPort, workerData } from 'worker_threads';
 
 export interface NodeWorkerData {
-  /** Path of the web worker script. */
   readonly script: string;
-  /** The scope's `location`, whose query carries the worker's parameters. */
   readonly href: string;
 }
 

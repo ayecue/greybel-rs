@@ -1,5 +1,3 @@
-//! The software-drawn terminal against Unity's captures of the same lines with Grey Hack's setup.
-
 use std::fmt::Write as _;
 
 use crate::support::image::{CaptureSet, TOLERANCE};

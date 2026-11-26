@@ -14,18 +14,20 @@ import {
 
 describe('generated declarations', () => {
   it('should describe types and fields with their doc comments and value types', () => {
-    const name = Settings.fields.find((field) => field.property === 'name');
-    const settings = Tool.fields.find((field) => field.property === 'settings')?.type;
-    const levels = Settings.fields.find((field) => field.property === 'levels')?.type;
+    const nameField = Settings.fields.find((field) => field.property === 'name');
+    const settingsType = Tool.fields.find((field) => field.property === 'settings')?.type;
+    const levelsType = Settings.fields.find((field) => field.property === 'levels')?.type;
 
-    expect([Settings.docs, Level.docs, name?.docs, name?.type]).toEqual([
-      'Settings of a tool.',
+    expect([Settings.docs, Level.docs, nameField?.docs, nameField?.type]).toEqual([
+      'Options a tool reads at startup.',
       'Message severity.',
       'Name shown to users.',
       { kind: 'string' }
     ]);
-    expect(settings?.kind === 'struct' && settings.of()).toBe(Settings);
-    expect(levels?.kind === 'record' && levels.key.kind === 'enumeration' && levels.key.of()).toBe(Level);
+    expect(settingsType?.kind === 'struct' && settingsType.resolve()).toBe(Settings);
+    expect(levelsType?.kind === 'record' && levelsType.key.kind === 'enumeration' && levelsType.key.resolve()).toBe(
+      Level
+    );
   });
 
   it('should default lists and records to their literals', () => {

@@ -9,7 +9,6 @@ use crate::frame::Control;
 use crate::migration::Session;
 use crate::protocol::Protocol;
 
-/// State for an established connection.
 pub struct ConnectionActive<Pr: Protocol> {
     id: ConnectionId,
     owner: u32,
@@ -32,25 +31,21 @@ impl<Pr: Protocol> Clone for ConnectionActive<Pr> {
 
 impl<Pr: Protocol> ConnectionActive<Pr> {
     #[must_use]
-    /// Returns the provider-assigned connection ID.
     pub fn id(&self) -> ConnectionId {
         self.id
     }
 
     #[must_use]
-    /// Returns the protocol version selected during negotiation.
     pub fn version(&self) -> Version {
         self.session.protocol
     }
 
     #[must_use]
-    /// Returns the provider acknowledgement payload on the client.
     pub fn ack(&self) -> Option<&Pr::Ack> {
         self.ack.as_ref()
     }
 
     #[must_use]
-    /// Returns the deprecated protocol version and note, if available.
     pub fn deprecation(&self) -> Option<(Version, &str)> {
         self.deprecation
             .as_ref()
@@ -132,7 +127,7 @@ impl<Pr: Protocol> ConnectionHandler<Pr> for ConnectionActive<Pr> {
         Ok(Some((self.id, &self.session)))
     }
 
-    fn on_control(
+    fn handle_control(
         self,
         control: Control,
         connection: Option<ConnectionId>,
@@ -172,7 +167,7 @@ impl<Pr: Protocol> ConnectionHandler<Pr> for ConnectionActive<Pr> {
         }
     }
 
-    fn on_check(self, context: &mut ConnectionContext<Pr>) -> ConnectionState<Pr> {
+    fn handle_check(self, context: &mut ConnectionContext<Pr>) -> ConnectionState<Pr> {
         let Some(health_check) = context.health_check else {
             return self.into();
         };

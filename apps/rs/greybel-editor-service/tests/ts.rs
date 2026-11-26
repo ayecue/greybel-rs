@@ -1,6 +1,3 @@
-//! The TypeScript greybel-editor-service-client types, generated from `schemas/editor-service`. Set `UPDATE_TS=1` to
-//! regenerate them.
-
 use std::path::Path;
 
 use oxc_allocator::Allocator;
@@ -18,13 +15,13 @@ fn should_generate_the_types_of_the_typescript_client() {
         .expect("schemas/editor-service loads");
     let version = history.latest().expect("a version");
     let schema = &version.definition;
-    let requirements = RequirementTable::of(schema);
+    let requirements = RequirementTable::new(schema);
     let allocator = Allocator::default();
     let ts = Ts::new(&allocator);
     let arguments = TsRequirementBuilder::new(&ts, &requirements);
     let codec = JsonCodec::new(&ts, schema, &version.additions, &arguments);
     let types = TsTypeMapper::new(&ts);
-    let mut statements = arguments.patterns();
+    let mut statements = arguments.generate_patterns();
 
     statements.extend(
         TsDeclarationBuilder::new(&types, schema)

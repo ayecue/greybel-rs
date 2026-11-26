@@ -5,10 +5,8 @@ use crate::protocol::{
     StackFrame, StepMode, Variable,
 };
 
-/// One-shot callback for a command result.
 pub(crate) type Reply<T> = Box<dyn FnOnce(T)>;
 
-/// Controller command delivered to the runtime loop in order.
 pub(crate) enum Command {
     Launch(Launch<'static>, Reply<Result<Exit, LaunchFailure>>),
     Continue,
@@ -19,20 +17,16 @@ pub(crate) enum Command {
     Scopes(u32, Reply<Result<Vec<Scope>, InspectionFailure>>),
     Variables(u32, Reply<Result<Vec<Variable>, InspectionFailure>>),
     Evaluate(String, Reply<Result<Option<Evaluation>, EvaluationFailure>>),
-    /// Assigns an evaluated expression to a variable or collection item ([`crate::protocol::SetVariable`]).
     SetVariable(
         u32,
         String,
         String,
         Reply<Result<Variable, EvaluationFailure>>,
     ),
-    /// Notifies the active game program of breakpoint changes.
     BreakpointChange,
 }
 
 impl Command {
-    /// Rejects state-incompatible requests with declared failures. Drops notifications and state-change commands
-    /// without replies.
     pub(crate) fn refuse(self) {
         match self {
             Self::Launch(_, reply) => reply(Err(LaunchFailure::Busy)),
@@ -50,7 +44,6 @@ impl Command {
     }
 }
 
-/// FIFO controller-command receiver.
 pub(crate) struct CommandQueue(UnboundedReceiver<Command>);
 
 impl CommandQueue {
@@ -58,13 +51,10 @@ impl CommandQueue {
         Self(commands)
     }
 
-    /// Receives the next command, or `None` once all controllers are dropped.
     pub(crate) async fn recv(&mut self) -> Option<Command> {
         self.0.recv().await
     }
 
-    /// Waits for `Terminate` or queue closure, invoking `pause` for each ordered `Pause` and rejecting other commands.
-    /// Thus startup pauses take effect when the program runs.
     pub(crate) async fn wait_for_termination(&mut self, pause: impl Fn()) {
         loop {
             match self.recv().await {

@@ -1,4 +1,4 @@
-//! NPC roles, death, firing, and hiring (`NetworkLan`, `NpcInfo`, `NpcHiring`).
+//! Grey Hack `NetworkLan`, `NpcInfo`, `NpcHiring`.
 
 use greyhack_behaviour::{
     CompanyAlign, DEATH_DELAY_SECONDS, Gender, JobRole, NetworkAdmin, NetworkKind, NpcSchedule,
@@ -8,40 +8,41 @@ use greyhack_world_core::{ComputerId, NetworkId, PersonId, Result};
 
 use crate::{NetworkCreation, Npc, NpcJobChange, NpcSwitch};
 
-/// NPC firing errors (`NetworkLan.FireNpc`).
+/// Grey Hack `NetworkLan.FireNpc` failures.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FireFailure {
     /// No NPC with that name belongs to the network.
     UnknownPerson,
-    /// The position is already open because the NPC is dead, dying, or fired
-    /// (`NpcInfo.IsUnavailableForWork`).
+    /// Dead, dying, or fired (Grey Hack `NpcInfo.IsUnavailableForWork`).
     Unavailable,
     /// The NPC was hired less than one month ago.
     HiredRecently,
 }
 
-/// NPC hiring errors (`BankHelperServer.HireNpcServerRpc`).
+/// Grey Hack `BankHelperServer.HireNpcServerRpc` failures.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HireFailure {
     /// Police roles cannot be hired.
     InvalidJob,
-    /// The network company has no open position for the role.
     NoVacancy(JobRole),
 }
 
-/// Methods of [`World`] for npcs jobs.
 impl JobService {
     pub async fn assign_jobs(
         &self,
         network: NetworkId,
         npcs: &[(PersonId, ComputerId, String)],
     ) -> Result<()> {
-        let Some(row) = self.networks.network(network).await? else {
+        let Some(row) = self.networks.find_network(network).await? else {
             return Ok(());
         };
-        let public_ip = self.networks.topology.network_public_ip(network).await?;
-        let mut rng = Rng::stable(self.world.seed(), &[&public_ip, "jobs"]);
-        let mut roles = JobRole::available_for(row.kind == NetworkKind::Police).to_vec();
+        let public_ip = self
+            .networks
+            .topology
+            .read_network_public_ip(network)
+            .await?;
+        let mut rng = Rng::from_parts(self.world.seed(), &[&public_ip, "jobs"]);
+        let mut roles = JobRole::list_available(row.kind == NetworkKind::Police).to_vec();
 
         for (person, _, user) in npcs {
             let Some(mut npc) = self.npcs.npc(*person).await? else {
@@ -104,13 +105,14 @@ impl JobService {
         self.npcs.save_npc_job(&row).await
     }
 
-    /// Marks the NPC as the source of a first-rumor chat (`NpcInfo.SetRumor`).
+    /// Grey Hack `NpcInfo.SetRumor`.
     pub async fn set_npc_rumor(&self, npc: PersonId) -> Result<()> {
         let Some(mut row) = self.npcs.npc(npc).await? else {
             return Ok(());
         };
 
         row.rumor = true;
+
         self.npcs.save_npc_job(&row).await
     }
 
@@ -137,7 +139,7 @@ impl JobService {
         public_ip: &str,
         user: &str,
     ) -> Result<Option<Result<(), FireFailure>>> {
-        let Some(router) = self.networks.router_at(public_ip).await? else {
+        let Some(router) = self.networks.find_router_at(public_ip).await? else {
             return Ok(None);
         };
         let Some(npc) = self.npcs.npc_in_network(router.network, user).await? else {
@@ -166,21 +168,21 @@ impl JobService {
             return Ok(Some(Err(HireFailure::InvalidJob)));
         }
 
-        let Some(router) = self.networks.router_at(public_ip).await? else {
+        let Some(router) = self.networks.find_router_at(public_ip).await? else {
             return Ok(None);
         };
         let Some(computer) = self.npcs.npcs.close_job(router.network, role).await? else {
             return Ok(Some(Err(HireFailure::NoVacancy(role))));
         };
         let hire_time = self.world.time_seconds();
-        let mut rng = Rng::stable(
+        let mut rng = Rng::from_parts(
             self.world.seed(),
             &[public_ip, role.game_name(), &hire_time.to_string()],
         );
         let colleagues = self.npcs.npcs_on(computer).await?;
         let mut user = Word::Surname.generate(&mut rng);
 
-        while self.computers.user(computer, &user).await?.is_some() {
+        while self.computers.find_user(computer, &user).await?.is_some() {
             user = Word::Surname.generate(&mut rng);
         }
 
@@ -195,15 +197,17 @@ impl JobService {
             unreachable!("a new account of an unused name: {failure:?}");
         }
 
-        let name = format!("{} {user}", Gender::pick(&mut rng).first_name(&mut rng));
+        let name = format!(
+            "{} {user}",
+            Gender::pick(&mut rng).draw_first_name(&mut rng)
+        );
         let Some(person) = self.npcs.add_npc(computer, &user, &name, hire_time).await? else {
             unreachable!("the account was just added");
         };
         let Some(mut npc) = self.npcs.npc(person).await? else {
             unreachable!("the NPC was just added");
         };
-        // Candidates start on the day shift. Candidates sharing a living colleague's shift use the
-        // opposite shift and draw its work schedule (`NetworkLan.HireNpc`).
+        // Grey Hack `NetworkLan.HireNpc`: day shift unless a living colleague already works it.
         let day_shift = !colleagues
             .iter()
             .any(|colleague| !colleague.is_dead(hire_time) && colleague.schedule.is_day_shift());
@@ -242,7 +246,7 @@ impl JobService {
     pub async fn set_unavailable(
         &self,
         npc: &Npc,
-        fired: bool,
+        is_fired: bool,
         dead_at: Option<u64>,
     ) -> Result<bool> {
         if npc.is_unavailable_for_work() {
@@ -251,18 +255,17 @@ impl JobService {
 
         let mut npc = npc.clone();
 
-        npc.fired = fired;
+        npc.is_fired = is_fired;
         npc.dead_at = dead_at;
         self.npcs.save_npc_job(&npc).await?;
 
-        if let Some(computer) = self.computers.computer(npc.computer).await? {
+        if let Some(computer) = self.computers.find_computer(npc.computer).await? {
             self.npcs
                 .npcs
                 .open_job(computer.network, npc.job_role, npc.computer)
                 .await?;
 
-            // `NpcInfo.SetUnavailable`: the company's market data is synced, and a missing
-            // administrator costs the owning guild ranking points.
+            // Grey Hack `NpcInfo.SetUnavailable`: syncs market data; a missing administrator costs guild ranking.
             self.world.events().publish(NpcJobChange {
                 network: computer.network,
             });
@@ -286,7 +289,6 @@ impl JobService {
     }
 }
 
-/// NPC employment, hiring, firing, and rented-server administrators.
 pub struct JobService {
     pub(crate) world: greyhack_world_core::WorldRef,
     pub(crate) computers: greyhack_world_modules::Dep<greyhack_world_core::ComputerService>,
@@ -305,11 +307,11 @@ impl JobService {
     ) -> Self {
         Self {
             world: world.clone(),
-            computers: registry.get(),
-            networks: registry.get(),
-            npcs: registry.get(),
-            bank: registry.get(),
-            network_creation: registry.get(),
+            computers: registry.request(),
+            networks: registry.request(),
+            npcs: registry.request(),
+            bank: registry.request(),
+            network_creation: registry.request(),
             scheduler,
         }
     }

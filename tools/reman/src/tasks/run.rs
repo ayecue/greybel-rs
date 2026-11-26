@@ -1,5 +1,3 @@
-//! Executes shell commands in their task directories and stops on failure unless configured to continue.
-
 use std::path::Path;
 use std::process::Command;
 
@@ -9,14 +7,11 @@ use super::Step;
 use crate::paths::PathExt;
 
 pub struct RunOptions {
-    /// Displays commands without execution.
     pub dry_run: bool,
-    /// Stops on the first failure; otherwise, executes all steps and fails afterward.
     pub fail_fast: bool,
 }
 
 impl RunOptions {
-    /// Executes `steps` in repository `root`, printing each command before running it.
     pub fn run(&self, root: &Path, steps: &[Step]) -> Result<()> {
         let mut failures = Vec::new();
 
@@ -36,10 +31,9 @@ impl RunOptions {
                 continue;
             }
 
-            let status = step
-                .shell_command(root)
-                .status()
-                .with_context(|| format!("running {}", step.command))?;
+            let status = step.shell_command(root).status().with_context(|| {
+                format!("running `sh -c {}`; `sh` must be on PATH", step.command)
+            })?;
 
             if !status.success() {
                 if self.fail_fast {
@@ -59,17 +53,11 @@ impl RunOptions {
 }
 
 impl Step {
-    /// Runs the command through the shell (`sh -c`, `cmd /C` on Windows) in its folder below `root` with `env`.
     fn shell_command(&self, root: &Path) -> Command {
-        let (shell, flag) = if cfg!(windows) {
-            ("cmd", "/C")
-        } else {
-            ("sh", "-c")
-        };
-        let mut command = Command::new(shell);
+        let mut command = Command::new("sh");
 
         command
-            .arg(flag)
+            .arg("-c")
             .arg(&self.command)
             .current_dir(root.join(&self.cwd))
             .envs(&self.env);

@@ -20,7 +20,7 @@ pub(crate) struct Inbound<'b> {
 pub(crate) trait Endpoint {
     fn receive(self: Rc<Self>, inbound: Inbound<'_>);
     fn process(&self, _work: Work) {}
-    fn on_disconnect(&self);
+    fn handle_disconnect(&self);
     fn close(&self, reason: ErrorCode);
 }
 
@@ -64,7 +64,7 @@ impl<D: Driver> TransportState<D> {
         self.hub.exit_cycle();
     }
 
-    pub(crate) fn on_disconnect(&self) {
+    pub(crate) fn handle_disconnect(&self) {
         self.end(ErrorCode::ConnectionLoss);
     }
 }

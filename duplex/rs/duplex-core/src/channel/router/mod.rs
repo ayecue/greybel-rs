@@ -6,7 +6,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 pub use message::NextMessage;
-pub(crate) use message::{MessageHandler, MessageHandlerMeta, Streaming};
+pub(crate) use message::{MessageHandler, MessageHandlerMeta, StreamMode};
 pub use notification::NextNotification;
 pub(crate) use notification::NotificationHandler;
 use typecast_core::Codec;
@@ -26,7 +26,7 @@ pub(crate) type ConnectDispatch<Pr> = Rc<dyn Fn(<Pr as Protocol>::Open, PendingC
 pub(crate) struct HandlerTable<P: Peer, D: Driver> {
     notifications: RefCell<Vec<Option<NotificationHandler>>>,
     messages: RefCell<Vec<Option<MessageHandler<P, D>>>>,
-    connect: RefCell<Option<ConnectDispatch<P::Protocol>>>,
+    connect_dispatch: RefCell<Option<ConnectDispatch<P::Protocol>>>,
 }
 
 impl<P: Peer, D: Driver> Default for HandlerTable<P, D> {
@@ -34,7 +34,7 @@ impl<P: Peer, D: Driver> Default for HandlerTable<P, D> {
         Self {
             notifications: RefCell::default(),
             messages: RefCell::default(),
-            connect: RefCell::default(),
+            connect_dispatch: RefCell::default(),
         }
     }
 }
@@ -42,7 +42,7 @@ impl<P: Peer, D: Driver> Default for HandlerTable<P, D> {
 type Responder<M> = <<M as Message>::Exchange as Exchange>::Responder;
 
 impl<P: Peer, D: Driver> HandlerTable<P, D> {
-    pub(crate) fn on<C: Codec, N>(
+    pub(crate) fn subscribe<C: Codec, N>(
         &self,
         handler: impl for<'a> Fn(N::Ref<'a>, NextNotification<N>) + 'static,
     ) where
@@ -64,12 +64,12 @@ impl<P: Peer, D: Driver> HandlerTable<P, D> {
             .add::<M>(handler);
     }
 
-    pub(crate) fn on_connect(&self, handler: ConnectDispatch<P::Protocol>) {
-        self.connect.replace(Some(handler));
+    pub(crate) fn handle_connect(&self, handler: ConnectDispatch<P::Protocol>) {
+        self.connect_dispatch.replace(Some(handler));
     }
 
-    pub(crate) fn connect(&self) -> Option<ConnectDispatch<P::Protocol>> {
-        self.connect.borrow().clone()
+    pub(crate) fn connect_dispatch(&self) -> Option<ConnectDispatch<P::Protocol>> {
+        self.connect_dispatch.borrow().clone()
     }
 
     pub(crate) fn handles_notification(&self, type_id: u32) -> bool {
@@ -95,7 +95,6 @@ impl<P: Peer, D: Driver> HandlerTable<P, D> {
             .map(MessageHandler::meta)
     }
 
-    /// Returns dispatcher and required reference count for message type ID `type_id`.
     pub(crate) fn find_message_dispatch(
         &self,
         type_id: u32,

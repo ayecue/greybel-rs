@@ -6,15 +6,12 @@ using L = Typecast.Json.Tests.LimitsSchema;
 namespace Typecast.Json.Tests.PanelSchema;
 
 
-/// <summary>
-/// A panel with the limits of `limits`.
-/// </summary>
 public sealed class Panel
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "Panel",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("limits", typeof(L.Limits), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Panel)holder).Limits), new global::Typedef.Core.Tags.FieldType("level", typeof(L.Level), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Panel)holder).Level) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("limits", typeof(L.Limits), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Panel)instance).Limits), new global::Typedef.Core.Tags.FieldType("level", typeof(L.Level), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Panel)instance).Level) },
         values => new Panel((L.Limits)values[0]!, (L.Level)values[1]!));
 
     public Panel(L.Limits? limits = null, L.Level level = L.Level.Info)

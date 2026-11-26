@@ -3,7 +3,7 @@ use oxc_ast::ast::{ClassElement, TSType};
 use oxc_span::SPAN;
 use typecast_ts::BinaryMemberBuilder;
 use typedef_schema::TypeShape;
-use typedef_ts::{ModifierContainer, Parameter, Ts, TsTypeMapper};
+use typedef_ts::{ClassMemberModifiers, Parameter, Ts, TsTypeMapper};
 
 use super::MessageClass;
 
@@ -26,18 +26,18 @@ impl<'p, 't, 'a> MessageClass<'p, 't, 'a> {
 
     pub(crate) fn generate_exchange(ts: &Ts<'a>, plan: &MessagePlan<'_>) -> Option<TSType<'a>> {
         let response = plan.response.as_ref()?;
-        let segment = |segment| Self::create_segment_type(ts, plan, segment);
+        let map_segment_type = |segment| Self::create_segment_type(ts, plan, segment);
         let mut arguments = match &response.body {
-            ResponseBodyPlan::Value(_) => vec![segment(MessageSegment::ResponseEnd)],
+            ResponseBodyPlan::Value(_) => vec![map_segment_type(MessageSegment::ResponseEnd)],
             ResponseBodyPlan::Stream(_) => vec![
-                segment(MessageSegment::ResponseStart),
-                segment(MessageSegment::ResponseEnd),
-                segment(MessageSegment::ResponseItem),
+                map_segment_type(MessageSegment::ResponseStart),
+                map_segment_type(MessageSegment::ResponseEnd),
+                map_segment_type(MessageSegment::ResponseItem),
             ],
         };
 
         if plan.failure().is_some() {
-            arguments.push(segment(MessageSegment::Failure));
+            arguments.push(map_segment_type(MessageSegment::Failure));
         }
 
         let base = match &response.body {
@@ -53,8 +53,8 @@ impl<'p, 't, 'a> MessageClass<'p, 't, 'a> {
         Some(ts.create_type(
             STREAM_EXCHANGE,
             vec![
-                segment(MessageSegment::MessageEnd),
-                segment(MessageSegment::MessageItem),
+                map_segment_type(MessageSegment::MessageEnd),
+                map_segment_type(MessageSegment::MessageItem),
                 exchange,
             ],
         ))
@@ -90,7 +90,7 @@ impl<'p, 't, 'a> MessageClass<'p, 't, 'a> {
                 ],
                 ts.create_void_type(),
                 write,
-                ModifierContainer::STATIC,
+                ClassMemberModifiers::STATIC,
             ),
             ts.create_method(
                 SPAN,
@@ -98,7 +98,7 @@ impl<'p, 't, 'a> MessageClass<'p, 't, 'a> {
                 vec![BinaryMemberBuilder::create_reader_parameter(ts)],
                 types.map_type(shape),
                 read,
-                ModifierContainer::STATIC,
+                ClassMemberModifiers::STATIC,
             ),
         ]
     }

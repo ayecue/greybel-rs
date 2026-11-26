@@ -35,15 +35,15 @@ pub struct ImportContainer(Vec<Import>);
 
 impl ImportContainer {
     #[must_use]
-    pub fn of(ast: &Ast, native_imports: NativeImportMode) -> Self {
+    pub fn from_ast(ast: &Ast, native_imports: NativeImportMode) -> Self {
         let native = ast
             .native_imports
             .iter()
             .filter_map(|&node| match ast.kind(node) {
                 NodeKind::ImportCode(import)
-                    if import.eval
+                    if import.evaluation
                         && native_imports != NativeImportMode::Call
-                        && (import.emit || native_imports == NativeImportMode::Evaluation) =>
+                        && (import.emission || native_imports == NativeImportMode::Evaluation) =>
                 {
                     Some(Import {
                         node,

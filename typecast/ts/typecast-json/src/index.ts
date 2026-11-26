@@ -5,15 +5,16 @@ export type { JsonClass, JsonEnumerationNamespace, JsonValueCodec } from './valu
 export { JsonListCodec, JsonMapCodec, JsonNullableCodec, JsonRecordCodec } from './values/collection-codecs.js';
 export { JsonDeclarationCodec } from './values/declaration-codec.js';
 export { JsonEnumerationCodec } from './values/enumeration-codec.js';
+export { JsonImportCodec } from './values/import-codec.js';
 export { JsonValue } from './values/json-value.js';
 export { JsonFloatCodec, JsonIntegerCodec, JsonWideIntegerCodec } from './values/number-codecs.js';
-export { JsonLengthCheck, JsonRangeCheck, type Measurable } from './values/requirement-codecs.js';
+export { JsonLengthCheck, JsonRangeCheck, type MeasurableValue } from './values/requirement-codecs.js';
 export { JsonBoolCodec, JsonBytesCodec, JsonCharCodec, JsonStringCodec } from './values/scalar-codecs.js';
 export {
   JsonStruct,
   type JsonField,
   type JsonFieldEntry,
-  type JsonFlattenField,
+  type JsonFlattenedField,
   type JsonStructType
 } from './values/structs.js';
 export { JsonUnion, type JsonVariantTable } from './values/unions.js';

@@ -39,7 +39,7 @@ impl<'a> TokenScanner<'a> {
                 TokenKind::NumericLiteral => HighlightKind::Number,
                 TokenKind::BooleanLiteral | TokenKind::NilLiteral => HighlightKind::Constant,
                 TokenKind::Comment => HighlightKind::Comment,
-                TokenKind::Identifier => self.roles.of_token(span),
+                TokenKind::Identifier => self.roles.highlight_kind(span),
                 TokenKind::Punctuator => Self::punctuator_kind(&token),
                 TokenKind::SliceOperator => HighlightKind::Punctuator,
                 TokenKind::Eol | TokenKind::Invalid => continue,

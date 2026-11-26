@@ -1,5 +1,3 @@
-//! Checks of definitions: metadata, protocols, TextMate grammars and parser nesting.
-
 #[cfg(feature = "meta")]
 pub mod meta;
 #[cfg(feature = "node-depth")]

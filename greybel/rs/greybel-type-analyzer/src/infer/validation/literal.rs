@@ -78,7 +78,7 @@ impl Inference<'_> {
                 LiteralType::String(text.read(ast.source()).into_owned().into_boxed_str())
             }
             &LiteralValue::Number(value) => {
-                LiteralType::number(if literal.negated { -value } else { value })
+                LiteralType::from_number(if literal.has_negation { -value } else { value })
             }
             _ => {
                 self.literal_types.insert(key, None);
@@ -94,7 +94,7 @@ impl Inference<'_> {
     }
 
     fn validate_case_values(&mut self, switch: &Switch, subject: &[TypeId]) {
-        let is_known = |types: &crate::types::TypeTable, ty: TypeId| {
+        let is_concrete = |types: &crate::types::TypeTable, ty: TypeId| {
             !matches!(
                 types.get(ty),
                 Type::Any | Type::Unknown | Type::TypeParameter { .. }
@@ -104,7 +104,7 @@ impl Inference<'_> {
         if subject.is_empty()
             || !subject
                 .iter()
-                .all(|&variant| is_known(&self.types, variant))
+                .all(|&variant| is_concrete(&self.types, variant))
         {
             return;
         }
@@ -113,7 +113,7 @@ impl Inference<'_> {
             .iter()
             .all(|&variant| matches!(self.types.get(variant), Type::Literal(_)));
         let subject_kinds = subject.iter().fold(KindSet::NONE, |kinds, &variant| {
-            kinds | KindSet::of(self.types.get(variant))
+            kinds | KindSet::from_type(self.types.get(variant))
         });
         let values: Vec<NodeId> = switch
             .cases
@@ -127,7 +127,7 @@ impl Inference<'_> {
             let impossible = match literal {
                 Some(literal) if literal_subject => !subject.contains(&literal),
                 Some(literal) => {
-                    KindSet::of(self.types.get(literal)) & subject_kinds == KindSet::NONE
+                    KindSet::from_type(self.types.get(literal)) & subject_kinds == KindSet::NONE
                 }
                 None => {
                     let Some(ty) = self.node_types[self.current_document as usize][value.index()]
@@ -139,9 +139,10 @@ impl Inference<'_> {
                     !variants.is_empty()
                         && variants
                             .iter()
-                            .all(|&variant| is_known(&self.types, variant))
+                            .all(|&variant| is_concrete(&self.types, variant))
                         && variants.iter().all(|&variant| {
-                            KindSet::of(self.types.get(variant)) & subject_kinds == KindSet::NONE
+                            KindSet::from_type(self.types.get(variant)) & subject_kinds
+                                == KindSet::NONE
                         })
                 }
             };

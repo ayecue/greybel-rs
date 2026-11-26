@@ -12,7 +12,7 @@ impl Analyzer<'_> {
         position: Position,
     ) -> Option<Vec<CompletionItem>> {
         let (file, ast, offset) = self.locate(uri, position)?;
-        let target = ImportTarget::at(ast.source(), offset as usize, self.dialect())?;
+        let target = ImportTarget::parse(ast.source(), offset as usize, self.dialect())?;
         let db = self.workspace().db();
         let range = ast.lines().range(
             Span::new(
@@ -27,7 +27,7 @@ impl Analyzer<'_> {
             .filter(|&other| other != file && other.text(db).is_some())
             .filter_map(|other| {
                 let other = other.uri(db);
-                let relative = RelativePath::between(uri, other)?;
+                let relative = RelativePath::resolve(uri, other)?;
                 let label = if target.prefix.starts_with('/') {
                     other.path().to_owned()
                 } else {
@@ -44,7 +44,7 @@ impl Analyzer<'_> {
                     detail: other.label(),
                     documentation: None,
                     snippet: None,
-                    deprecated: false,
+                    has_deprecation: false,
                 })
             })
             .collect();

@@ -6,35 +6,35 @@ use typedef_core::Bytes;
 fn should_decode_the_pids_of_a_payload() {
     let payload = Bytes::from_json(&[3, 5][..]);
     let pids = WindowPidKind::Payload(&payload.0);
-    let [listed, unlisted] = [5, 4].map(|pid| pids.contains(pid));
+    let [contains_five, contains_four] = [5, 4].map(|pid| pids.contains(pid));
 
-    assert!(listed);
-    assert!(!unlisted);
+    assert!(contains_five);
+    assert!(!contains_four);
 }
 
 #[test]
 fn should_list_the_pids_of_a_payload() {
     let payload = Bytes::from_json(&[3, 5][..]);
     let pids = WindowPidKind::Payload(&payload.0);
-    let listed = pids.to_vec();
+    let pid_list = pids.to_vec();
 
-    assert_eq!(listed, [3, 5]);
+    assert_eq!(pid_list, [3, 5]);
 }
 
 #[test]
 fn should_contain_nothing_without_a_window() {
     let pids = WindowPidKind::None;
-    let contained = pids.contains(-10);
+    let contains_pid = pids.contains(-10);
 
-    assert!(!contained);
+    assert!(!contains_pid);
 }
 
 #[test]
 fn should_contain_a_pid_of_its_list() {
     let pids = WindowPidKind::List(vec![1, 2]);
-    let contained = pids.contains(2);
+    let contains_pid = pids.contains(2);
 
-    assert!(contained);
+    assert!(contains_pid);
 }
 
 #[test]

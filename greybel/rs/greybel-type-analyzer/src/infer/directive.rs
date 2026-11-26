@@ -22,7 +22,7 @@ impl Inference<'_> {
             return None;
         }
 
-        if kind == ImportKind::NativeImport && self.builds_own_file && !self.is_at_head(node) {
+        if kind == ImportKind::NativeImport && self.is_native_import && !self.is_at_head(node) {
             self.report(
                 DiagnosticKind::MisplacedImportCode,
                 node,
@@ -56,12 +56,12 @@ impl Inference<'_> {
 
             let body = self.ast().body();
 
-            let previous_own_file = self.builds_own_file;
+            let previous_native_import = self.is_native_import;
 
-            self.builds_own_file |= kind == ImportKind::NativeImport;
+            self.is_native_import |= kind == ImportKind::NativeImport;
             self.begin_side_effect(module.map(|_| top_level));
             self.infer_block(body);
-            self.builds_own_file = previous_own_file;
+            self.is_native_import = previous_native_import;
             (self.current_document, self.current_scope) = previous;
 
             let side_effect = self.end_document_side_effect(target);

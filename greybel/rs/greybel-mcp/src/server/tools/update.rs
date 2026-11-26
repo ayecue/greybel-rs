@@ -1,22 +1,16 @@
-//! Implements `update_check` when the host program provides a [`ReleaseCheck`].
-
 use rmcp::{tool, tool_router};
 
 use crate::server::Server;
 use crate::server::request::into_tool_contents;
 
-/// Looks up the newest release of the program serving MCP; `greybel mcp` provides it.
 pub trait ReleaseCheck: std::fmt::Debug + Send + Sync {
-    /// The running version and the newest released one, or why the newest is unknown.
     fn check(&self) -> Result<ReleaseStatus, String>;
 }
 
-/// The running version of the program and the newest released one.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ReleaseStatus {
-    pub current: String,
-    pub newest: String,
-    /// Whether `newest` is newer than `current`.
+    pub current_version: String,
+    pub newest_version: String,
     pub has_update: bool,
 }
 
@@ -47,10 +41,10 @@ impl Server {
         Ok(if status.has_update {
             format!(
                 "greybel {} is available; this is {}. Run `greybel update`, then restart the MCP server.",
-                status.newest, status.current
+                status.newest_version, status.current_version
             )
         } else {
-            format!("greybel {} is the newest version.", status.current)
+            format!("greybel {} is the newest version.", status.current_version)
         })
     }
 }

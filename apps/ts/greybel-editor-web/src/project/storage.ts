@@ -10,7 +10,6 @@ const CODE_PARAMETER = 'c';
 const ID_PARAMETER = 'id';
 const DEFAULT_CODE = 'print("Hello world")';
 
-/** Stores projects in local storage, in share links, and in greybel-editor-service when `serviceUrl` is set. */
 export class ProjectStorage {
   readonly #location: Location;
   readonly #storage: Storage;
@@ -26,8 +25,7 @@ export class ProjectStorage {
     return this.#service !== undefined;
   }
 
-  /** The project of the page's link, else the last stored one. */
-  async loadInitial(): Promise<ProjectContent> {
+  async loadInitialProject(): Promise<ProjectContent> {
     const parameters = new URLSearchParams(this.#location.search);
     const id = parameters.get(ID_PARAMETER);
 
@@ -50,7 +48,6 @@ export class ProjectStorage {
     return ProjectContent.decode(text);
   }
 
-  /** A project too large for local storage isn't stored; a local folder's project is also in `FolderStore`. */
   store(content: ProjectContent): void {
     try {
       this.#storage.setItem(STORAGE_KEY, content.encode());
@@ -60,14 +57,12 @@ export class ProjectStorage {
     }
   }
 
-  /** Whether the page's link carries a project, which then replaces the stored one. */
-  get isLinked(): boolean {
+  get hasProjectLink(): boolean {
     const parameters = new URLSearchParams(this.#location.search);
 
     return parameters.has(CODE_PARAMETER) || parameters.has(ID_PARAMETER);
   }
 
-  /** Removes the project of the page's link from the URL, so a reload shows the stored project. */
   unlink(): void {
     const url = new URL(this.#location.href);
 
@@ -85,7 +80,6 @@ export class ProjectStorage {
     return url.toString();
   }
 
-  /** Also sets the saved id in the page's URL. */
   async save(content: ProjectContent): Promise<string> {
     if (this.#service === undefined) throw new Error('The page has no editor service to save code to.');
 
@@ -107,7 +101,6 @@ export class ProjectStorage {
     return url.toString();
   }
 
-  /** The workspace `id`; `undefined` when its entry isn't one of its files. */
   async #loadWorkspace(service: EditorService, id: string): Promise<ProjectContent | undefined> {
     const workspace = await service.findWorkspace(id);
     const files = new Map(Object.entries(workspace.files));

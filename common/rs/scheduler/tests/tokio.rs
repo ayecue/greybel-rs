@@ -1,5 +1,3 @@
-//! Tests for Tokio clock, timer, and deferred-task behavior.
-
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
@@ -39,19 +37,19 @@ fn should_run_deferred_tasks_in_order() {
 fn should_sleep_and_fire_timers_on_tokios_clock() {
     run_local(async {
         let scheduler = TokioScheduler::new();
-        let fired = Rc::new(RefCell::new(0));
+        let fire_count = Rc::new(RefCell::new(0));
         let _timer = {
-            let fired = Rc::clone(&fired);
+            let fire_count = Rc::clone(&fire_count);
 
-            scheduler.interval(
+            scheduler.schedule_interval(
                 Duration::from_secs(1),
-                Box::new(move || *fired.borrow_mut() += 1),
+                Box::new(move || *fire_count.borrow_mut() += 1),
             )
         };
 
         scheduler.sleep(Duration::from_millis(3_500)).await;
 
-        assert_eq!(*fired.borrow(), 3);
+        assert_eq!(*fire_count.borrow(), 3);
         assert!(scheduler.now() >= Duration::from_millis(3_500));
     });
 }
@@ -60,19 +58,19 @@ fn should_sleep_and_fire_timers_on_tokios_clock() {
 fn should_not_run_a_dropped_timer() {
     run_local(async {
         let scheduler = TokioScheduler::new();
-        let fired = Rc::new(RefCell::new(false));
+        let has_fired = Rc::new(RefCell::new(false));
         let timer = {
-            let fired = Rc::clone(&fired);
+            let has_fired = Rc::clone(&has_fired);
 
-            scheduler.after(
+            scheduler.schedule_timeout(
                 Duration::from_secs(1),
-                Box::new(move || *fired.borrow_mut() = true),
+                Box::new(move || *has_fired.borrow_mut() = true),
             )
         };
 
         drop(timer);
         scheduler.sleep(Duration::from_secs(2)).await;
 
-        assert!(!*fired.borrow());
+        assert!(!*has_fired.borrow());
     });
 }

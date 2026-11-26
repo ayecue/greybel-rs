@@ -4,7 +4,6 @@ use super::ConstraintTable;
 use crate::model::{Message, Protocol};
 
 impl ConstraintTable<'_> {
-    /// Checks the tags of the protocol and its messages.
     pub(super) fn verify_protocol_tags(&self, protocol: &Protocol) -> Result<(), DefinitionError> {
         self.schema
             .verify_tags_of(&protocol.tags, TagPlace::Extension(Protocol::TAG_PLACE))?;

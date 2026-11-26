@@ -10,12 +10,12 @@ use duplex_test_support::conformance::{
 };
 use duplex_test_support::local::run_local;
 
-use crate::support::stream::{SETTLE, STREAM_BYTES, pair, transports};
+use crate::support::stream::{SETTLE_DELAY, STREAM_BYTES, create_pair, create_transports};
 
 #[test]
 fn should_reply_to_a_request_over_the_stream() {
     run_local(async {
-        let (user, _calculator) = pair();
+        let (user, _calculator) = create_pair();
         let sum = user
             .send(&user::Add { a: 2, b: 3 })
             .expect("the request is sent")
@@ -28,7 +28,7 @@ fn should_reply_to_a_request_over_the_stream() {
 #[test]
 fn should_carry_batches_larger_than_the_stream_buffer() {
     run_local(async {
-        let (user, _calculator) = pair();
+        let (user, _calculator) = create_pair();
         let sums: Vec<_> = (0..200)
             .map(|a| {
                 user.send(&user::Add { a, b: a })
@@ -55,7 +55,7 @@ fn should_close_when_the_stream_ends() {
             Channel::<user::User, _>::new(&transport, ChannelOptions::without_health_checks());
 
         drop(other_end);
-        tokio::time::sleep(SETTLE).await;
+        tokio::time::sleep(SETTLE_DELAY).await;
         assert_eq!(user.close_reason(), Some(ErrorCode::ConnectionLoss));
     });
 }
@@ -63,7 +63,7 @@ fn should_close_when_the_stream_ends() {
 #[test]
 fn should_carry_the_channels_of_two_protocols_over_one_stream() {
     run_local(async {
-        let (near, far) = transports();
+        let (near, far) = create_transports();
         let user = Channel::<user::User, _>::new(&near, ChannelOptions::without_health_checks());
         let member = Channel::<login::Member, _>::open(
             &near,
@@ -106,11 +106,12 @@ fn should_carry_the_channels_of_two_protocols_over_one_stream() {
 #[test]
 fn should_serve_from_a_channel_spawned_onto_another_thread() {
     run_local(async {
-        let (near, far) = transports();
-        let user = Channel::<user::User, _>::new(&near, ChannelOptions::without_health_checks());
-        let mut spawned = None;
-        let relay = far.spawn::<calculator::Calculator>(|port| {
-            spawned = Some(std::thread::spawn(move || {
+        let (near_transport, far_transport) = create_transports();
+        let user =
+            Channel::<user::User, _>::new(&near_transport, ChannelOptions::without_health_checks());
+        let mut spawned_thread = None;
+        let relay = far_transport.spawn::<calculator::Calculator>(|port| {
+            spawned_thread = Some(std::thread::spawn(move || {
                 run_local(async {
                     let transport = PortDriver::create_transport(port);
                     let calculator = Channel::<calculator::Calculator, _>::new(
@@ -124,16 +125,16 @@ fn should_serve_from_a_channel_spawned_onto_another_thread() {
                 })
             }));
         });
-        let relaying = tokio::task::spawn_local(relay);
+        let relay_task = tokio::task::spawn_local(relay);
         let sum = user
             .send(&user::Add { a: 2, b: 3 })
             .expect("the request is sent")
             .await;
 
-        drop(far);
+        drop(far_transport);
 
-        let closed = tokio::task::spawn_blocking(move || {
-            spawned
+        let close_reason = tokio::task::spawn_blocking(move || {
+            spawned_thread
                 .expect("the provider thread was spawned")
                 .join()
                 .expect("the provider thread does not panic")
@@ -141,22 +142,23 @@ fn should_serve_from_a_channel_spawned_onto_another_thread() {
         .await
         .expect("the provider thread join task completes");
 
-        relaying
+        relay_task
             .await
             .expect("the relay task finishes without panicking");
         assert_eq!(sum, Ok(5));
-        assert_eq!(closed, ErrorCode::ConnectionLoss);
+        assert_eq!(close_reason, ErrorCode::ConnectionLoss);
     });
 }
 
 #[test]
 fn should_close_a_spawned_channel_for_both_peers_with_the_transports_reason() {
     run_local(async {
-        let (near, far) = transports();
-        let user = Channel::<user::User, _>::new(&near, ChannelOptions::without_health_checks());
-        let mut spawned = None;
-        let relay = far.spawn::<calculator::Calculator>(|port| {
-            spawned = Some(std::thread::spawn(move || {
+        let (near_transport, far_transport) = create_transports();
+        let user =
+            Channel::<user::User, _>::new(&near_transport, ChannelOptions::without_health_checks());
+        let mut spawned_thread = None;
+        let relay = far_transport.spawn::<calculator::Calculator>(|port| {
+            spawned_thread = Some(std::thread::spawn(move || {
                 run_local(async {
                     let transport = PortDriver::create_transport(port);
                     let calculator = Channel::<calculator::Calculator, _>::new(
@@ -164,9 +166,10 @@ fn should_close_a_spawned_channel_for_both_peers_with_the_transports_reason() {
                         ChannelOptions::without_health_checks(),
                     );
                     let ends = Rc::new(RefCell::new(Vec::new()));
-                    let recorded = Rc::clone(&ends);
+                    let recorded_ends = Rc::clone(&ends);
 
-                    calculator.on_close(move |end| recorded.borrow_mut().push(end.reason()));
+                    calculator
+                        .subscribe_close(move |end| recorded_ends.borrow_mut().push(end.reason()));
                     Adder.attach(&calculator);
                     calculator.close_event().await;
 
@@ -174,17 +177,17 @@ fn should_close_a_spawned_channel_for_both_peers_with_the_transports_reason() {
                 })
             }));
         });
-        let relaying = tokio::task::spawn_local(relay);
+        let relay_task = tokio::task::spawn_local(relay);
         let sum = user
             .send(&user::Add { a: 2, b: 3 })
             .expect("the request is sent")
             .await;
 
-        far.close_all(ErrorCode::Denial);
+        far_transport.close_all(ErrorCode::Denial);
 
-        let user_closed = user.close_event().await;
+        let user_close_reason = user.close_event().await;
         let spawned_ends = tokio::task::spawn_blocking(move || {
-            spawned
+            spawned_thread
                 .expect("the provider thread was spawned")
                 .join()
                 .expect("the provider thread does not panic")
@@ -192,37 +195,37 @@ fn should_close_a_spawned_channel_for_both_peers_with_the_transports_reason() {
         .await
         .expect("the provider thread join task completes");
 
-        relaying
+        relay_task
             .await
             .expect("the relay task finishes without panicking");
         assert_eq!(sum, Ok(5));
         assert_eq!(
-            (user_closed, spawned_ends.first().copied()),
+            (user_close_reason, spawned_ends.first().copied()),
             (ErrorCode::Denial, Some(ErrorCode::Denial))
         );
     });
 }
 
 #[test]
-fn should_serve_connections_on_the_threads_of_a_hub_manager() {
+fn should_serve_connections_on_the_threads_of_a_worker_pool() {
     run_local(async {
-        let manager =
-            std::sync::Arc::new(duplex_tokio::HubManager::start(2).expect("the threads start"));
+        let worker_pool =
+            std::sync::Arc::new(duplex_tokio::WorkerPool::start(2).expect("the threads start"));
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
             .await
             .expect("it listens");
         let address = listener.local_addr().expect("an address");
-        let (threads, mut served) = tokio::sync::mpsc::unbounded_channel();
-        let serving = {
-            let manager = std::sync::Arc::clone(&manager);
+        let (thread_id_sender, mut served_threads) = tokio::sync::mpsc::unbounded_channel();
+        let serving_task = {
+            let worker_pool = std::sync::Arc::clone(&worker_pool);
 
             tokio::spawn(async move {
-                manager
+                worker_pool
                     .serve_tcp(listener, move |stream| {
-                        let threads = threads.clone();
+                        let thread_id_sender = thread_id_sender.clone();
 
                         async move {
-                            let _ = threads.send(std::thread::current().id());
+                            let _ = thread_id_sender.send(std::thread::current().id());
                             let transport =
                                 StreamDriver::from_tcp(stream).expect("the connection is set up");
                             let calculator = Channel::<calculator::Calculator, _>::new(
@@ -260,14 +263,19 @@ fn should_serve_connections_on_the_threads_of_a_hub_manager() {
             assert_eq!(sum, Ok(a + 1));
         }
 
-        let mut seen = std::collections::HashSet::new();
+        let mut seen_threads = std::collections::HashSet::new();
 
         for _ in 0..4 {
-            seen.insert(served.recv().await.expect("each connection is served"));
+            seen_threads.insert(
+                served_threads
+                    .recv()
+                    .await
+                    .expect("each connection is served"),
+            );
         }
 
-        assert_eq!(seen.len(), 2);
-        assert!(!seen.contains(&std::thread::current().id()));
-        serving.abort();
+        assert_eq!(seen_threads.len(), 2);
+        assert!(!seen_threads.contains(&std::thread::current().id()));
+        serving_task.abort();
     });
 }

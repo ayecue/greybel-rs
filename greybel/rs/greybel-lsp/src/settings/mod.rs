@@ -10,15 +10,9 @@ pub use types::{
 };
 
 impl LanguageServerSettings {
-    /// The section of the editor's settings the server reads.
     pub const SECTION: &str = "greybel";
 
-    /// The settings of `value`: values are validated, and a record entry whose key the server doesn't know, such as a
-    /// diagnostic code of a newer version, is skipped.
-    ///
-    /// # Errors
-    ///
-    /// Returns the path, line and column of the first value that isn't a setting.
+    /// Skips record entries with unknown keys, such as diagnostic codes of a newer version.
     pub fn read(value: &Value) -> Result<Self, typecast_json::Error> {
         let text = value.to_string();
         let mut reader = JsonReader::new(text.as_bytes())
@@ -34,11 +28,6 @@ impl LanguageServerSettings {
 }
 
 impl InitializationOptions {
-    /// The options of `value`; `null` or no options are the defaults.
-    ///
-    /// # Errors
-    ///
-    /// Returns the path, line and column of the first value that isn't an option.
     pub fn read(value: Option<&Value>) -> Result<Self, typecast_json::Error> {
         let text = match value {
             None | Some(Value::Null) => return Ok(Self::default()),

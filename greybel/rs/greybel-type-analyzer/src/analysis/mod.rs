@@ -21,7 +21,6 @@ pub struct Analysis {
     references: ReferenceTable,
     diagnostics: Vec<Vec<Diagnostic>>,
     documents: Vec<SourceFile>,
-    /// The types of `type` aliases, `@typedef`s and `enum`s by name.
     named_types: FxHashMap<String, TypeId>,
 }
 
@@ -47,7 +46,6 @@ impl Analysis {
         }
     }
 
-    /// The type an alias, `@typedef` or `enum` named `name` stands for.
     pub(crate) fn named_type(&self, name: &str) -> Option<TypeId> {
         self.named_types.get(name).copied()
     }

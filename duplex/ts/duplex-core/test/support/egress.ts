@@ -29,36 +29,39 @@ export function write(
 }
 
 export function flushAll(egress: Egress): Uint8Array[] {
-  const sent: Uint8Array[] = [];
+  const sentBatches: Uint8Array[] = [];
 
-  while (!egress.isEmpty) egress.flush((batch) => sent.push(batch));
+  while (!egress.isEmpty) egress.flush((batch) => sentBatches.push(batch));
 
-  return sent;
+  return sentBatches;
 }
 
-function* framesOf(sent: readonly Uint8Array[], channel?: number): Generator<{ bytes: Uint8Array; frame: RawFrame }> {
+function* iterateFrames(
+  sentBatches: readonly Uint8Array[],
+  channel?: number
+): Generator<{ bytes: Uint8Array; frame: RawFrame }> {
   const aliases = new InboundAliasTable();
 
-  for (const bytes of sent) {
+  for (const bytes of sentBatches) {
     const batch = BatchReader.read(bytes)!;
 
-    for (let slice = batch.next(); slice !== undefined; slice = batch.next()) {
+    for (let slice = batch.readNext(); slice !== undefined; slice = batch.readNext()) {
       const route = aliases.getRoute(slice.key);
 
       if (channel !== undefined && route?.channel !== channel) continue;
 
       const frames = new FrameReader(bytes, slice.start, slice.end);
 
-      for (let frame = frames.nextRaw(); frame !== undefined; frame = frames.nextRaw()) yield { bytes, frame };
+      for (let frame = frames.readNextRaw(); frame !== undefined; frame = frames.readNextRaw()) yield { bytes, frame };
     }
   }
 }
 
-export function payloadsOf(sent: readonly Uint8Array[], channel?: number): Uint8Array[] {
+export function collectPayloads(sentBatches: readonly Uint8Array[], channel?: number): Uint8Array[] {
   const payloads: Uint8Array[] = [];
   let fragments: number[] = [];
 
-  for (const { bytes, frame } of framesOf(sent, channel)) {
+  for (const { bytes, frame } of iterateFrames(sentBatches, channel)) {
     if (frame.kind !== FrameKind.Fragment) {
       payloads.push(bytes.subarray(frame.start, frame.end));
       continue;
@@ -67,10 +70,10 @@ export function payloadsOf(sent: readonly Uint8Array[], channel?: number): Uint8
     fragments.push(...bytes.subarray(frame.start + 1, frame.end));
     if (bytes[frame.start] !== 1) continue;
 
-    const reassembled = Uint8Array.from(fragments);
-    const raw = new FrameReader(reassembled, 0, reassembled.length).nextRaw()!;
+    const reassembledFrame = Uint8Array.from(fragments);
+    const raw = new FrameReader(reassembledFrame, 0, reassembledFrame.length).readNextRaw()!;
 
-    payloads.push(reassembled.subarray(raw.start, raw.end));
+    payloads.push(reassembledFrame.subarray(raw.start, raw.end));
     fragments = [];
   }
 

@@ -18,7 +18,7 @@ pub fn parse_expression_statement(parser: &mut Parser<'_>) -> ParseResult<NodeId
 
     let start = parser.token().span();
     let context = ExprContext {
-        as_lval: true,
+        is_lvalue: true,
         statement_start: true,
     };
     let target = parser.parse_expr_with(None, context)?;

@@ -13,36 +13,30 @@ const BATCH_CONTEXT: &[u8] = b"duplex batch";
 const NO_SLICES: u8 = 0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-/// Peer role in the Noise handshake.
 pub enum SecurityRole {
-    /// The initiator emits the opening handshake message.
     Initiator,
-    /// The responder answers the initiator's opening handshake message.
     Responder,
 }
 
 pub struct Identity(ed25519_dalek::SigningKey);
 
-/// Configuration for Noise XX handshakes, batch encryption, identity authentication, and batch signatures.
 pub struct Security {
     role: SecurityRole,
     identity: Option<Identity>,
     sign_batches: bool,
-    verify: Option<Verify>,
+    verify: Option<VerifyFn>,
     entropy: Entropy,
 }
 
-type Verify = Box<dyn Fn(&[u8; KEY_LEN]) -> bool>;
+type VerifyFn = Box<dyn Fn(&[u8; KEY_LEN]) -> bool>;
 
 type Entropy = Box<dyn Fn(&mut [u8]) -> Result<(), EntropyUnavailable>>;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-/// Secure operating-system randomness was unavailable, preventing transport security.
 pub struct EntropyUnavailable;
 
 impl Security {
     #[must_use]
-    /// Creates `role` security configuration with operating-system random keys.
     pub fn new(role: SecurityRole) -> Self {
         Self {
             role,
@@ -53,8 +47,6 @@ impl Security {
         }
     }
 
-    /// Generates keys from `entropy` instead of operating-system randomness.
-    ///
     /// Use only for tests.
     #[must_use]
     pub fn with_entropy(
@@ -67,15 +59,13 @@ impl Security {
     }
 
     #[must_use]
-    /// Sets the Ed25519 secret key for authenticating this peer.
     pub fn with_identity(mut self, secret: [u8; KEY_LEN]) -> Self {
-        self.identity = Some(Identity::of(secret));
+        self.identity = Some(Identity::from_secret(secret));
 
         self
     }
 
     #[must_use]
-    /// Requires identity authentication and accepts only remote identities approved by `verify`.
     pub fn with_verifier(mut self, verify: impl Fn(&[u8; KEY_LEN]) -> bool + 'static) -> Self {
         self.verify = Some(Box::new(verify));
 
@@ -83,13 +73,12 @@ impl Security {
     }
 
     #[must_use]
-    /// Accepts only the listed remote Ed25519 public keys.
     pub fn with_pinned_keys(self, keys: Vec<[u8; KEY_LEN]>) -> Self {
         self.with_verifier(move |key| keys.contains(key))
     }
 
     #[must_use]
-    /// Signs every batch with the identity key. Both peers must enable signing.
+    /// Both peers must enable signing.
     pub fn with_batch_signatures(mut self) -> Self {
         self.sign_batches = true;
 
@@ -97,8 +86,6 @@ impl Security {
     }
 
     #[must_use]
-    /// Returns [`SecurityLevel::Authentication`] with a verifier configured, or [`SecurityLevel::Encryption`]
-    /// otherwise.
     pub fn level(&self) -> SecurityLevel {
         if self.verify.is_some() {
             SecurityLevel::Authentication
@@ -107,13 +94,11 @@ impl Security {
         }
     }
 
-    /// Returns whether batch signing is enabled.
     #[must_use]
     pub fn signs_batches(&self) -> bool {
         self.sign_batches
     }
 
-    /// Derives the Ed25519 public key from `secret`.
     #[must_use]
     pub fn derive_public_key(secret: [u8; KEY_LEN]) -> [u8; KEY_LEN] {
         ed25519_dalek::SigningKey::from_bytes(&secret)
@@ -125,7 +110,7 @@ impl Security {
 pub(crate) enum ReceiveOutcome {
     Batch(Vec<u8>),
     Reply(Vec<u8>),
-    Nothing,
+    NoOutput,
     Failure,
 }
 
@@ -135,12 +120,12 @@ enum State {
     Failure,
 }
 
-pub(crate) struct Secure {
+pub(crate) struct SecureSession {
     security: Security,
     state: State,
 }
 
-impl Secure {
+impl SecureSession {
     pub(crate) fn new(security: Security) -> Result<(Self, Option<Vec<u8>>), EntropyUnavailable> {
         let key = || {
             let mut key = [0; KEY_LEN];
@@ -151,7 +136,7 @@ impl Secure {
         let prologue = [PROLOGUE, &[CORE_MAJOR]].concat();
         let mut handshake = Handshake::new(security.role, &prologue, static_key, ephemeral);
         let first = (security.role == SecurityRole::Initiator)
-            .then(|| Self::handshake_batch(&handshake.start()));
+            .then(|| Self::create_handshake_batch(&handshake.start()));
         let secure = Self {
             security,
             state: State::Handshake(handshake),
@@ -160,7 +145,7 @@ impl Secure {
         Ok((secure, first))
     }
 
-    pub(crate) fn is_established(&self) -> bool {
+    pub(crate) fn is_ready(&self) -> bool {
         matches!(self.state, State::Ready(_))
     }
 
@@ -185,15 +170,15 @@ impl Secure {
 
     pub(crate) fn receive(&mut self, envelope: &[u8]) -> ReceiveOutcome {
         let Some(header) = Self::measure_header(envelope) else {
-            return ReceiveOutcome::Nothing;
+            return ReceiveOutcome::NoOutput;
         };
 
         if envelope[header - 1] == NO_SLICES && header == 2 {
-            return self.handshake(&envelope[header..]);
+            return self.read_handshake(&envelope[header..]);
         }
 
         let State::Ready(outcome) = &mut self.state else {
-            return ReceiveOutcome::Nothing;
+            return ReceiveOutcome::NoOutput;
         };
         let mut ciphertext = &envelope[header..];
 
@@ -222,18 +207,18 @@ impl Secure {
         }
     }
 
-    fn handshake(&mut self, message: &[u8]) -> ReceiveOutcome {
+    fn read_handshake(&mut self, message: &[u8]) -> ReceiveOutcome {
         let State::Handshake(handshake) = &mut self.state else {
-            return ReceiveOutcome::Nothing;
+            return ReceiveOutcome::NoOutput;
         };
 
         match handshake.read(&self.security, message) {
-            Ok(Step::Send(reply)) => ReceiveOutcome::Reply(Self::handshake_batch(&reply)),
+            Ok(Step::Send(reply)) => ReceiveOutcome::Reply(Self::create_handshake_batch(&reply)),
             Ok(Step::Complete(reply, outcome)) => {
                 self.state = State::Ready(*outcome);
 
-                reply.map_or(ReceiveOutcome::Nothing, |reply| {
-                    ReceiveOutcome::Reply(Self::handshake_batch(&reply))
+                reply.map_or(ReceiveOutcome::NoOutput, |reply| {
+                    ReceiveOutcome::Reply(Self::create_handshake_batch(&reply))
                 })
             }
             Err(HandshakeRefusal::Invalid | HandshakeRefusal::UnknownIdentity) => self.fail(),
@@ -246,7 +231,7 @@ impl Secure {
         ReceiveOutcome::Failure
     }
 
-    fn handshake_batch(message: &[u8]) -> Vec<u8> {
+    fn create_handshake_batch(message: &[u8]) -> Vec<u8> {
         [&[CORE_MAJOR, NO_SLICES], message].concat()
     }
 

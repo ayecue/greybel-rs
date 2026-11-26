@@ -3,7 +3,6 @@ use hyper::header::HeaderValue;
 const BYTES: usize = 16;
 const HEX_DIGITS: &[u8; 16] = b"0123456789abcdef";
 
-/// Random server-assigned transport ID encoded as 32 hexadecimal header digits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) struct TransportId([u8; BYTES]);
 
@@ -28,7 +27,7 @@ impl TransportId {
         let mut bytes = [0; BYTES];
 
         for (byte, &[high, low]) in bytes.iter_mut().zip(pairs) {
-            *byte = (Self::encode_digit(high)? << 4) | Self::encode_digit(low)?;
+            *byte = (Self::decode_digit(high)? << 4) | Self::decode_digit(low)?;
         }
 
         Some(Self(bytes))
@@ -47,7 +46,7 @@ impl TransportId {
         HeaderValue::from_bytes(&text).expect("hexadecimal digits make a header value")
     }
 
-    fn encode_digit(character: u8) -> Option<u8> {
+    fn decode_digit(character: u8) -> Option<u8> {
         char::from(character)
             .to_digit(16)
             .and_then(|digit| u8::try_from(digit).ok())

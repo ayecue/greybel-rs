@@ -13,10 +13,8 @@ use typedef_schema::{Field, Import, NumberKind, Schema, TypeShape, Value};
 use crate::input::imports::ImportModuleTable;
 use crate::type_mapper::names::RustIdent;
 
-/// The owned Rust types of a schema's type references, and the Rust expressions of its values.
 pub struct RustTypeMapper<'s> {
     schema: &'s Schema,
-    /// The module declaring the schema's types, when the generated code is in another one.
     types: Option<&'s Path>,
     imports: Option<&'s ImportModuleTable>,
     path_names: RefCell<HashSet<&'s str>>,
@@ -33,7 +31,6 @@ impl<'s> RustTypeMapper<'s> {
         }
     }
 
-    /// References the types the schema imports in the modules of `imports`.
     #[must_use]
     pub fn with_imports(mut self, imports: &'s ImportModuleTable) -> Self {
         self.imports = Some(imports);
@@ -56,8 +53,6 @@ impl<'s> RustTypeMapper<'s> {
         self.map_sibling_type(name, &Import::strip_alias(name).to_ident())
     }
 
-    /// The path of a type `ident` declared beside the declared type `name`, such as a codec's borrowed form: in the
-    /// module of the schema that declares `name`.
     #[must_use]
     pub fn map_sibling_type(&self, name: &str, ident: &syn::Ident) -> TokenStream {
         match self.resolve_module(name) {
@@ -66,9 +61,8 @@ impl<'s> RustTypeMapper<'s> {
         }
     }
 
-    /// Whether the declaration `name` comes from an imported schema, whose module declares it.
     #[must_use]
-    pub fn is_imported(&self, name: &str) -> bool {
+    pub fn is_import(&self, name: &str) -> bool {
         self.schema
             .find_declaration(name)
             .is_some_and(|declaration| declaration.origin.is_some())
@@ -123,7 +117,6 @@ impl<'s> RustTypeMapper<'s> {
         }
     }
 
-    /// The owned type of `field`, in an `Option` when the field is optional.
     #[must_use]
     pub fn map_field(&self, field: &'s Field) -> TokenStream {
         let ty = self.map_type(&self.resolve_shape(&field.ty));
@@ -131,7 +124,6 @@ impl<'s> RustTypeMapper<'s> {
         Self::wrap_optional(field, ty)
     }
 
-    /// `ty` in an `Option` when `field` is optional.
     #[must_use]
     pub fn wrap_optional(field: &Field, ty: TokenStream) -> TokenStream {
         if field.optional {
@@ -208,7 +200,6 @@ impl<'s> RustTypeMapper<'s> {
         }
     }
 
-    /// The type of a constant of `shape`: a `&str` for strings.
     #[must_use]
     pub fn map_constant_type(&self, shape: &TypeShape<'_>) -> TokenStream {
         match shape {
@@ -225,7 +216,6 @@ impl<'s> RustTypeMapper<'s> {
         }
     }
 
-    /// Casts `value` to the integer type its literal was checked against.
     fn narrow<T: TryFrom<i128>>(value: i128) -> T {
         T::try_from(value)
             .ok()

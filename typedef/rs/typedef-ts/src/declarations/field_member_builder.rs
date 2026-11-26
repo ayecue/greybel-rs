@@ -2,53 +2,46 @@ use oxc_ast::ast::{BinaryOperator, ClassElement, Expression, Statement};
 use typedef_schema::{Field, Schema, TypeDeclaration, TypeShape};
 
 use super::{BODY_KEY, BODY_PARAMETER, FIELDS_INTERFACE, INIT_INTERFACE};
-use crate::ast::{InterfaceProperty, ModifierContainer, Parameter, Ts};
+use crate::ast::{ClassMemberModifiers, InterfaceProperty, Parameter, Ts};
 use crate::type_mapper::TsTypeMapper;
 use crate::type_mapper::names::TsName;
 
-/// The members a class of fields declares: the `Fields` and `Init` interfaces, the constructor that stores them with
-/// their defaults, and a getter for each. A class extending another declares only its own fields' getters and stores
-/// its fields through the base class's constructor.
 pub struct TsFieldMemberBuilder<'r, 't, 'a> {
     ts: &'t Ts<'a>,
     types: &'r TsTypeMapper<'t, 'a>,
     schema: &'t Schema,
-    /// The base class's properties, then the class's own.
     properties: Vec<&'t Field>,
-    /// The class's own `flatten` fields, whose struct a getter creates from the class's properties.
-    flatten_fields: Vec<&'t Field>,
-    own_start: usize,
+    flattened_fields: Vec<&'t Field>,
+    own_property_start: usize,
     parent: Option<String>,
-    class: String,
+    class_name: String,
 }
 
 impl<'r, 't, 'a> TsFieldMemberBuilder<'r, 't, 'a> {
-    /// The members of `class`, which has `fields` with flattened fields replaced by theirs.
     #[must_use]
     pub fn new(
         types: &'r TsTypeMapper<'t, 'a>,
         schema: &'t Schema,
         fields: &'t [Field],
-        class: String,
+        class_name: String,
     ) -> Self {
         Self {
             ts: types.ts(),
             types,
             schema,
             properties: schema.flatten_fields(fields),
-            flatten_fields: fields.iter().filter(|field| field.flatten).collect(),
-            own_start: 0,
+            flattened_fields: fields.iter().filter(|field| field.flatten).collect(),
+            own_property_start: 0,
             parent: None,
-            class,
+            class_name,
         }
     }
 
-    /// The members of the class when it extends the class of struct `parent`.
     #[must_use]
     pub fn with_parent(mut self, parent: &'t TypeDeclaration) -> Self {
         let mut properties = self.schema.resolve_struct_properties(parent);
 
-        self.own_start = properties.len();
+        self.own_property_start = properties.len();
         properties.append(&mut self.properties);
         self.properties = properties;
         self.parent = Some(parent.name.clone());
@@ -56,18 +49,17 @@ impl<'r, 't, 'a> TsFieldMemberBuilder<'r, 't, 'a> {
         self
     }
 
-    /// The base class's properties, then the class's own.
     #[must_use]
     pub fn properties(&self) -> &[&'t Field] {
         &self.properties
     }
 
     fn own_properties(&self) -> &[&'t Field] {
-        &self.properties[self.own_start..]
+        &self.properties[self.own_property_start..]
     }
 
     fn inherited_properties(&self) -> &[&'t Field] {
-        &self.properties[..self.own_start]
+        &self.properties[..self.own_property_start]
     }
 
     #[must_use]
@@ -77,10 +69,9 @@ impl<'r, 't, 'a> TsFieldMemberBuilder<'r, 't, 'a> {
 
     #[must_use]
     pub fn format_fields_type(&self) -> String {
-        format!("{}.{FIELDS_INTERFACE}", self.class)
+        format!("{}.{FIELDS_INTERFACE}", self.class_name)
     }
 
-    /// The type the constructor takes: `Init` when a field has a default, else `Fields`.
     #[must_use]
     pub fn format_init_type(&self) -> String {
         let interface = if self.has_defaults() {
@@ -89,7 +80,7 @@ impl<'r, 't, 'a> TsFieldMemberBuilder<'r, 't, 'a> {
             FIELDS_INTERFACE
         };
 
-        format!("{}.{interface}", self.class)
+        format!("{}.{interface}", self.class_name)
     }
 
     fn has_defaults(&self) -> bool {
@@ -102,16 +93,15 @@ impl<'r, 't, 'a> TsFieldMemberBuilder<'r, 't, 'a> {
             .any(|field| self.schema.resolve_default(field).is_some())
     }
 
-    /// The `Fields` or `Init` interface of the base class that the class's own interface extends.
     fn format_inherited_interface(&self, init: bool) -> Option<String> {
         let parent = self.parent.as_ref()?;
-        let inherited = self.inherited_properties();
+        let inherited_properties = self.inherited_properties();
 
-        if inherited.is_empty() {
+        if inherited_properties.is_empty() {
             return None;
         }
 
-        let interface = if init && self.has_defaults_in(inherited) {
+        let interface = if init && self.has_defaults_in(inherited_properties) {
             INIT_INTERFACE
         } else {
             FIELDS_INTERFACE
@@ -120,10 +110,9 @@ impl<'r, 't, 'a> TsFieldMemberBuilder<'r, 't, 'a> {
         Some(format!("{parent}.{interface}"))
     }
 
-    /// The `[BODY]` property and the constructor, which calls `super()` first in a variant or a class extending another.
-    /// A class extending a class of fields passes them to its constructor and adds the defaults of its own fields.
+    /// Derived JavaScript constructors must call `super()` before accessing `this`.
     #[must_use]
-    pub fn generate_body(&self, variant: bool) -> Vec<ClassElement<'a>> {
+    pub fn generate_body_members(&self, variant: bool) -> Vec<ClassElement<'a>> {
         let ts = self.ts;
 
         if !self.has_properties() {
@@ -158,9 +147,9 @@ impl<'r, 't, 'a> TsFieldMemberBuilder<'r, 't, 'a> {
         }
 
         let modifiers = if inherits_body {
-            ModifierContainer::PROTECTED_DECLARED_READONLY
+            ClassMemberModifiers::PROTECTED_DECLARED_READONLY
         } else {
-            ModifierContainer::PROTECTED_READONLY
+            ClassMemberModifiers::PROTECTED_READONLY
         };
 
         vec![
@@ -179,12 +168,10 @@ impl<'r, 't, 'a> TsFieldMemberBuilder<'r, 't, 'a> {
         ]
     }
 
-    /// A getter for each of the class's own fields, and for each of its `flatten` fields one that creates the field's
-    /// struct from the class's properties.
     #[must_use]
     pub fn generate_getters(&self) -> Vec<ClassElement<'a>> {
         let ts = self.ts;
-        let flatten_getters = self.flatten_fields.iter().filter_map(|field| {
+        let flatten_getters = self.flattened_fields.iter().filter_map(|field| {
             let TypeShape::Struct(name) = self.schema.resolve_shape(&field.ty) else {
                 return None;
             };
@@ -207,7 +194,7 @@ impl<'r, 't, 'a> TsFieldMemberBuilder<'r, 't, 'a> {
                     )
                 })
                 .collect();
-            let class = self.types.map_declared_name(name);
+            let class_name = self.types.map_declared_name(name);
 
             Some(
                 ts.create_getter(
@@ -216,7 +203,7 @@ impl<'r, 't, 'a> TsFieldMemberBuilder<'r, 't, 'a> {
                     self.types
                         .map_field_type(field, &self.schema.resolve_shape(&field.ty)),
                     vec![ts.create_return(Some(
-                        ts.create_new(ts.create_path(&class), vec![ts.create_object(values)]),
+                        ts.create_new(ts.create_path(&class_name), vec![ts.create_object(values)]),
                     ))],
                 ),
             )
@@ -242,8 +229,6 @@ impl<'r, 't, 'a> TsFieldMemberBuilder<'r, 't, 'a> {
             .collect()
     }
 
-    /// `source` with the defaults of `properties` absent from the constructor's argument:
-    /// `{ ...source, field: body.field ?? default }`.
     fn generate_defaults(&self, source: Expression<'a>, properties: &[&Field]) -> Expression<'a> {
         let ts = self.ts;
         let schema = self.schema;
@@ -283,10 +268,9 @@ impl<'r, 't, 'a> TsFieldMemberBuilder<'r, 't, 'a> {
             })
             .collect();
 
-        ts.create_spread(source, properties)
+        ts.create_object_with_spread(source, properties)
     }
 
-    /// The `Fields` interface, and `Init` with the defaulted fields optional when a field has a default.
     #[must_use]
     pub fn generate_interfaces(&self) -> Vec<Statement<'a>> {
         if !self.has_properties() {
@@ -302,7 +286,6 @@ impl<'r, 't, 'a> TsFieldMemberBuilder<'r, 't, 'a> {
         interfaces
     }
 
-    /// The interface of the class's own fields, extending the base class's.
     fn generate_interface(&self, name: &str, defaults_optional: bool) -> Statement<'a> {
         let schema = self.schema;
         let base = self.format_inherited_interface(defaults_optional);

@@ -32,7 +32,7 @@ namespace GreyHackMessageHook
             byte[] zipArguments
         )
         {
-            var process = ContextManager.GetContextByPid(terminalPID);
+            var process = ContextRegistry.GetContextByPid(terminalPID);
 
             if (process != null)
             {

@@ -1,10 +1,8 @@
 import { ReferenceTab, openApiReference } from 'greybel-api-reference-web';
 import wasm from 'greybel-api-reference-web/greybel-api-reference-web.wasm?url';
 
-/** Local-storage key for reference tags excluded between visits. */
 const EXCLUDED_TAGS = 'excludedTags';
 
-/** The title and description of each tab, which the page shows to search engines and in its tab. */
 const TAB_METADATA: Readonly<Record<ReferenceTab, { readonly title: string; readonly description: string }>> = {
   [ReferenceTab.Api]: {
     title: 'GreyScript API Reference – Grey Hack Scripting Documentation',
@@ -18,7 +16,6 @@ const TAB_METADATA: Readonly<Record<ReferenceTab, { readonly title: string; read
   }
 };
 
-/** The documentation page: the API reference with the selected tab in the address and in the page metadata. */
 class ReferencePage {
   readonly #document: Document;
 
@@ -42,13 +39,12 @@ class ReferencePage {
       onExcludedTagsChange: (tags) => window.localStorage.setItem(EXCLUDED_TAGS, JSON.stringify(tags)),
       tab,
       anchor: address.hash === '' ? undefined : decodeURIComponent(address.hash.slice(1)),
-      onTabChange: (next) => this.#showTab(next),
+      onTabChange: (nextTab) => this.#showTab(nextTab),
       repositoryUrl: 'https://github.com/ayecue/greybel-rs',
       logoUrl: 'https://greybel-assets.fra1.digitaloceanspaces.com/brand/greybel-logo.png'
     });
   }
 
-  /** Stores the selected tab in the URL: `?tab=guide` for the guide; no parameter for the default API tab. */
   #showTab(tab: ReferenceTab): void {
     const url = new URL(this.#document.location.href);
 

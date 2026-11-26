@@ -22,18 +22,18 @@ export class TransportSecurity {
     return new TransportSecurity(new SecureSession(security), security.level, security.signsBatches);
   }
 
-  get isSecured(): boolean {
+  get hasSecureSession(): boolean {
     return this.#secure !== undefined;
   }
 
   get canSend(): boolean {
-    return this.#secure?.isEstablished ?? true;
+    return this.#secure?.isReady ?? true;
   }
 
-  isAsSecureAs(level: SecurityLevel | undefined, signed: boolean): boolean {
+  matchesSecurity(level: SecurityLevel | undefined, requiresSignature: boolean): boolean {
     return (
       SECURITY_LEVEL_ORDER.indexOf(this.#level) >= SECURITY_LEVEL_ORDER.indexOf(level) &&
-      (!signed || this.#signsBatches)
+      (!requiresSignature || this.#signsBatches)
     );
   }
 

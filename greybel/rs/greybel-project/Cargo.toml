@@ -36,9 +36,7 @@ typecast-json.workspace = true
 typedef-core.workspace = true
 
 [features]
-# Builds and imports as greybel-builder's protocol describes them.
 builder = ["dep:greybel-builder"]
-# Runs as greybel-runtime's protocol describes them.
 runtime = ["dep:greybel-runtime"]
 
 [[test]]

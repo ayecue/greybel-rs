@@ -56,11 +56,11 @@ public class SessionFileTests
         session.Write(new SessionRecord(Environment.ProcessId, 4100, 4200, "player.log"));
         session.RequestStop();
 
-        bool requested = session.IsStopRequested;
+        bool hasStopRequest = session.HasStopRequest;
         session.Clear();
 
-        Assert.True(requested);
-        Assert.False(session.IsStopRequested);
+        Assert.True(hasStopRequest);
+        Assert.False(session.HasStopRequest);
         Assert.Null(session.Read());
     }
 }

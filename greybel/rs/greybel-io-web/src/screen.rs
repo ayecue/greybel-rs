@@ -1,12 +1,12 @@
 use std::borrow::Cow;
 
 use duplex_core::{Channel, Driver};
-use duplex_driver_web::PostMessage;
+use duplex_driver_web::PostMessageDriver;
 use greybel_io::{Output, Screen};
 
 use crate::protocol::{OutputBatch, OutputLimit, Program};
 
-pub struct PageScreen<D: Driver = PostMessage> {
+pub struct PageScreen<D: Driver = PostMessageDriver> {
     channel: Channel<Program, D>,
 }
 

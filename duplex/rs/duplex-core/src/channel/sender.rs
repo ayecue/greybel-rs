@@ -9,7 +9,7 @@ use super::message::{
     Event, Flow, INITIAL_CREDIT, MESSAGE_STREAM, Message, OutboundState, PendingBody,
     ReceiveWindow, StreamPair,
 };
-use super::state::{ChannelState, FrameTo};
+use super::state::{ChannelState, FrameOptions};
 use crate::codec::{MessagePayload, OutboundMessage, Payload};
 use crate::connection_id::ConnectionId;
 use crate::definition::{ErrorCode, Requirement, Violation};
@@ -38,13 +38,13 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         let payload = MessagePayload::<M, C>::new(body);
         let bundle = options.bundle.unwrap_or(self.settings.bundle);
 
-        if self.settings.validating {
+        if self.settings.validates {
             body.validate(&Validation::Any)?;
         }
 
         let route = self.active_target()?;
 
-        if !M::Exchange::RESPONDS {
+        if !M::Exchange::HAS_RESPONSE {
             match route {
                 Some((connection, session)) => {
                     let limit = self.limit_of(M::REQUIREMENTS);
@@ -62,8 +62,8 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
                     })?;
                 }
                 None => {
-                    let pending_body = self.encode_body::<C, M>(body, bundle)?;
-                    let message = Message::new(M::ID, Flow::Notification(pending_body), None);
+                    let notification_body = self.encode_body::<C, M>(body, bundle)?;
+                    let message = Message::new(M::ID, Flow::Notification(notification_body), None);
                     let mut messages = self.messages.borrow_mut();
                     let id = messages.insert(message);
 
@@ -81,13 +81,13 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         }
 
         let initial_state = match &route {
-            Some(_) => OutboundState::Unsent(None),
-            None => OutboundState::Pending(self.encode_body::<C, M>(body, bundle)?, None),
+            Some(_) => OutboundState::Dispatch(None),
+            None => OutboundState::Queue(self.encode_body::<C, M>(body, bundle)?, None),
         };
-        let input = M::Exchange::STREAMS_RESPONSE
+        let input = M::Exchange::HAS_RESPONSE_STREAM
             .then(|| ReceiveWindow::new(self.settings.window, M::REQUIREMENTS.response_item_size));
-        let output = M::Exchange::STREAMS.then_some(0);
-        let streams = StreamPair::of(M::ID, input, output);
+        let output = M::Exchange::HAS_MESSAGE_STREAM.then_some(0);
+        let streams = StreamPair::create(M::ID, input, output);
         let mut message = Message::new(M::ID, Flow::Outbound(initial_state), streams);
 
         message.refs = M::Exchange::SENT_REFS;
@@ -113,14 +113,14 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
                 body: MessageWriteBody::Value(&payload),
             };
             let limit = self.limit_of(M::REQUIREMENTS);
-            let to = FrameTo {
+            let frame_options = FrameOptions {
                 connection,
                 bundle,
                 minor: session.minor(),
-                starts: true,
+                is_exchange_start: true,
             };
 
-            if let Err(error) = self.write_message_frame(id, &to, |frames| {
+            if let Err(error) = self.write_message_frame(id, &frame_options, |frames| {
                 frames.set_limit(limit);
 
                 session.write_message(frames, &message)
@@ -166,7 +166,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         })
     }
 
-    pub(crate) fn on_dispatch(&self, id: EntryId) {
+    pub(crate) fn handle_dispatch(&self, id: EntryId) {
         let reads = {
             let mut messages = self.messages.borrow_mut();
             let Some(message) = messages.get_mut(id) else {
@@ -204,7 +204,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
                 type_id,
                 id: exchange_id,
                 since: pending_body.since,
-                body: MessageWriteBody::Pending(&pending_body, Self::NEWEST),
+                body: MessageWriteBody::PendingBody(&pending_body, Self::NEWEST_MINOR),
             };
 
             if exchange_id.is_none() {
@@ -218,16 +218,16 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
                 continue;
             }
 
-            let to = FrameTo {
+            let frame_options = FrameOptions {
                 connection,
                 bundle: pending_body.bundle,
                 minor: session.minor(),
-                starts: true,
+                is_exchange_start: true,
             };
 
-            if let Err(error) =
-                self.write_message_frame(id, &to, |frames| session.write_message(frames, &write))
-            {
+            if let Err(error) = self.write_message_frame(id, &frame_options, |frames| {
+                session.write_message(frames, &write)
+            }) {
                 let mut messages = self.messages.borrow_mut();
 
                 messages.release_from_outbound(id);
@@ -254,7 +254,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
             .borrow_mut()
             .receive_response(id, event, stream_error)
         {
-            self.enqueue(Work::Settle(id));
+            self.enqueue(Work::Settlement(id));
         }
     }
 
@@ -265,8 +265,8 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
             .borrow()
             .get(id)
             .map(|message| match message.flow {
-                Flow::Outbound(OutboundState::Pending(..)) => Some(false),
-                Flow::Outbound(OutboundState::Unsent(_) | OutboundState::ResponsePending(_)) => {
+                Flow::Outbound(OutboundState::Queue(..)) => Some(false),
+                Flow::Outbound(OutboundState::Dispatch(_) | OutboundState::Response(_)) => {
                     Some(true)
                 }
                 _ => None,
@@ -302,18 +302,18 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         };
 
         if let Some((connection, session)) = route {
-            let to = FrameTo {
+            let frame_options = FrameOptions {
                 connection,
                 bundle: self.settings.bundle,
                 minor: session.minor(),
-                starts: false,
+                is_exchange_start: false,
             };
-            let _ = self.write_message_frame(id, &to, |frames| frames.write_cancel(exchange_id));
+            let _ = self.write_message_frame(id, &frame_options, |frames| {
+                frames.write_cancel(exchange_id)
+            });
         }
     }
 
-    /// Resolves stream destination and session for message `id`.
-    /// Waits for and consumes one stream-credit item when a context is supplied.
     fn acquire_output_target(
         &self,
         id: EntryId,
@@ -334,8 +334,8 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
             }
 
             match message.flow {
-                Flow::Outbound(OutboundState::Unsent(_) | OutboundState::ResponsePending(_)) => {}
-                Flow::Outbound(OutboundState::CancelPending(_)) => {
+                Flow::Outbound(OutboundState::Dispatch(_) | OutboundState::Response(_)) => {}
+                Flow::Outbound(OutboundState::Cancellation(_)) => {
                     return Poll::Ready(Err(Error::Rejection(ErrorCode::Cancellation)));
                 }
                 _ => return Poll::Ready(Err(Error::ChannelEnd(ErrorCode::ClosedChannel))),
@@ -377,7 +377,6 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         }
     }
 
-    /// Writes the next stream item for message `id` when credit is available.
     pub(crate) fn write_message_item(
         &self,
         id: EntryId,
@@ -405,13 +404,13 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
             value,
         };
         let limit = self.limit_of(target.requirements);
-        let to = FrameTo {
+        let frame_options = FrameOptions {
             connection: target.connection,
             bundle: self.settings.bundle,
             minor: session.minor(),
-            starts: false,
+            is_exchange_start: false,
         };
-        let result = self.write_message_frame(id, &to, |frames| {
+        let result = self.write_message_frame(id, &frame_options, |frames| {
             frames.set_limit(limit);
 
             session.write_segment(frames, &write)
@@ -442,11 +441,11 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         let mut credit = self.take_all_credit(id)?;
         let segment = MessageSegment::MessageItem;
         let limit = self.limit_of(target.requirements);
-        let to = FrameTo {
+        let frame_options = FrameOptions {
             connection: target.connection,
             bundle: self.settings.bundle,
             minor: session.minor(),
-            starts: false,
+            is_exchange_start: false,
         };
         let mut item_count = target.item_count;
         let mut result = Ok(());
@@ -462,7 +461,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
                     value,
                 };
 
-                self.write_message_frame(id, &to, |frames| {
+                self.write_message_frame(id, &frame_options, |frames| {
                     frames.set_limit(limit);
 
                     session.write_segment(frames, &write)

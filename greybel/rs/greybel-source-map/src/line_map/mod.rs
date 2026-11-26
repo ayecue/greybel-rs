@@ -7,9 +7,8 @@ pub use types::LineMap;
 use crate::{Mapping, SourceMap};
 
 impl LineMap {
-    /// The line map of `map`.
     #[must_use]
-    pub fn of(map: &SourceMap) -> Self {
+    pub fn from_source_map(map: &SourceMap) -> Self {
         Self {
             sources: map.sources().to_vec(),
             mappings: map
@@ -20,11 +19,6 @@ impl LineMap {
         }
     }
 
-    /// The line map of the JSON `text`, such as the world's `source_map` column.
-    ///
-    /// # Errors
-    ///
-    /// Returns the path, line and column of the first value that isn't part of a line map.
     pub fn read(text: &str) -> Result<Self, typecast_json::Error> {
         let mut reader = JsonReader::new(text.as_bytes());
         let map = Self::decode(&mut reader)?;
@@ -39,7 +33,6 @@ impl LineMap {
         String::from_utf8(Json::to_bytes(self).expect("a line map encodes")).expect("JSON is UTF-8")
     }
 
-    /// The source map of the line map; a mapping without four numbers is left out.
     #[must_use]
     pub fn to_source_map(&self) -> SourceMap {
         let mappings = self

@@ -203,7 +203,7 @@ impl<P: AsyncResourceProvider, S: Scheduler> Interpreter<P, S> {
                 environment: self.options.environment.clone(),
                 strict_mode: self.options.strict_mode,
                 syntax_features: self.options.syntax_features,
-                mono_number_parsing: true,
+                mono_numbers: true,
                 ..ParserOptions::new(self.options.dialect)
             },
             native_imports: self.options.native_imports,

@@ -1,5 +1,3 @@
-//! Accepts loopback connections to one world and counts them for the idle timeout.
-
 use std::fs::File;
 use std::future::pending;
 use std::io::{self, Write};
@@ -9,7 +7,7 @@ use std::time::Duration;
 
 use duplex_driver_stdio::StreamDriver;
 use greybel_daemon_client::TaskReporter;
-use greyhack_world::{DatabaseOpen, PlayerOptions, World};
+use greyhack_world::{PlayerOptions, World, WorldDatabase};
 use greyhack_world_core::{Database, WorldError};
 use greyhack_world_operations::WorldServer;
 use scheduler::{Clock, TokioScheduler};
@@ -52,16 +50,12 @@ pub enum OpenError {
     },
 }
 
-/// The world of a machine's world server: the seed's saved world in the worlds folder, a `--database` file, or a
-/// world in memory.
 struct MachineWorldSource {
     options: ServeOptions,
-    /// Folder the world is saved in, with the lock of its saved world.
     store: Option<(WorldStore, File)>,
 }
 
 impl WorldSource for MachineWorldSource {
-    /// Does not reset a `--database` world.
     fn regenerate(&self) -> WorldGeneration<'_> {
         Box::pin(async move {
             if self.options.database.is_some() {
@@ -70,7 +64,7 @@ impl WorldSource for MachineWorldSource {
 
             match &self.store {
                 Some((store, _)) => store
-                    .regenerate(&self.options.seed, LoopbackWorldServer::clock())
+                    .regenerate(&self.options.seed, LoopbackWorldServer::create_clock())
                     .await
                     .map_err(|error| error.to_string()),
                 None => LoopbackWorldServer::generate(&self.options)
@@ -83,35 +77,24 @@ impl WorldSource for MachineWorldSource {
 
     fn finish_reset(&self) {
         if let Some((store, _)) = &self.store
-            && let Some(file) = store.file_of(&self.options.seed)
+            && let Some(file) = store.find_file(&self.options.seed)
         {
             store.remove_stale(&self.options.seed, &file);
         }
     }
 }
 
-/// A machine's world server: the [`WorldHost`] of one seed on a loopback port, which stops after an idle timeout.
 pub struct LoopbackWorldServer {
     options: ServeOptions,
     host: Rc<WorldHost<TokioScheduler>>,
-    /// Wakes the idle timer when a connection opens or ends.
     activity: Rc<Notify>,
 }
 
 impl LoopbackWorldServer {
-    /// The pause after a failed accept, such as when the process has no file descriptor left, so the loop yields.
+    /// Pausing after a failed accept lets the loop yield.
     const ACCEPT_RETRY: std::time::Duration = std::time::Duration::from_millis(100);
 
-    /// Listens on `options.port` of the loopback address, opens the world, and serves until the server's lifetime
-    /// ends or the daemon that supervises it stops it. Reports the address to that daemon with `Ready`; an
-    /// unsupervised server prints the port on the first output line. Saves a database world before returning.
-    ///
-    /// The port is bound before the world opens, so of two servers started at the same time on the same port, one
-    /// fails fast.
-    ///
-    /// # Errors
-    ///
-    /// Returns failures to bind the port, open or save the world, or print the port.
+    /// The port is bound before the world opens, so a second server on the same port fails fast.
     pub async fn serve(options: ServeOptions) -> Result<(), ServeError> {
         let listener = TcpListener::bind(("127.0.0.1", options.port))
             .await
@@ -148,7 +131,7 @@ impl LoopbackWorldServer {
             .then(|| TaskReporter::from_env(&StreamDriver::from_stdio()));
 
         if let Some(reporter) = &reporter {
-            reporter.ready(Some(&format!("127.0.0.1:{port}")));
+            reporter.report_ready(Some(&format!("127.0.0.1:{port}")));
         } else {
             let mut stdout = io::stdout();
 
@@ -159,7 +142,7 @@ impl LoopbackWorldServer {
 
         let stop = async {
             match &reporter {
-                Some(reporter) => reporter.stop_request().await,
+                Some(reporter) => reporter.await_stop_request().await,
                 None => pending().await,
             }
         };
@@ -187,8 +170,7 @@ impl LoopbackWorldServer {
         host.host.world().save().await.map_err(ServeError::Save)
     }
 
-    /// Ends with the server's lifetime; a supervised server's standard input carries the task protocol, so it has
-    /// no input lifetime.
+    /// A supervised server reads the task protocol from standard input, so it has no input lifetime.
     async fn end(&self, is_supervised: bool) {
         match self.options.lifetime() {
             Lifetime::Input if is_supervised => pending().await,
@@ -198,12 +180,12 @@ impl LoopbackWorldServer {
 
                 while input.read(&mut buffer).await.is_ok_and(|count| count > 0) {}
             }
-            Lifetime::Idle(timeout) => self.idle(timeout).await,
+            Lifetime::Idle(timeout) => self.wait_for_idle(timeout).await,
             Lifetime::Endless => pending().await,
         }
     }
 
-    async fn idle(&self, timeout: Duration) {
+    async fn wait_for_idle(&self, timeout: Duration) {
         loop {
             let activity = self.activity.notified();
             let mut activity = std::pin::pin!(activity);
@@ -224,11 +206,9 @@ impl LoopbackWorldServer {
     async fn generate(options: &ServeOptions) -> Result<WorldServer, WorldError> {
         let world = World::from_seed(&options.seed, &PlayerOptions::default()).await?;
 
-        WorldServer::new(world, Self::clock()).await
+        WorldServer::new(world, Self::create_clock()).await
     }
 
-    /// Opens the world: the seed's saved world in the worlds folder, a `--database` file, or with `--memory` a
-    /// memory-only world. With a worlds folder that can't be used, the world is in memory only.
     async fn open(
         options: &ServeOptions,
     ) -> Result<(WorldServer, Option<(WorldStore, File)>), OpenError> {
@@ -240,14 +220,18 @@ impl LoopbackWorldServer {
             return Ok((Self::open_database(path, options).await?, None));
         }
 
-        let Some(folder) = options.worlds.clone().or_else(WorldStore::default_folder) else {
+        let Some(folder) = options
+            .worlds
+            .clone()
+            .or_else(WorldStore::resolve_default_folder)
+        else {
             eprintln!("no data folder is known, so the world stays in memory");
 
             return Ok((Self::generate(options).await?, None));
         };
         let store = WorldStore::new(folder);
 
-        match store.open(&options.seed, Self::clock()).await {
+        match store.open(&options.seed, Self::create_clock()).await {
             Ok(world) => Ok((world.server, Some((store, world.lock)))),
             Err(error) => {
                 eprintln!("{error}, so the world stays in memory");
@@ -257,7 +241,6 @@ impl LoopbackWorldServer {
         }
     }
 
-    /// Loads the world of the database at `path`, or generates it there when the file doesn't exist.
     async fn open_database(
         path: &std::path::Path,
         options: &ServeOptions,
@@ -271,15 +254,15 @@ impl LoopbackWorldServer {
             })?;
 
         if exists {
-            return Ok(WorldServer::open(database, Self::clock()).await?);
+            return Ok(WorldServer::open(database, Self::create_clock()).await?);
         }
 
         let world = World::from_seed(&options.seed, &PlayerOptions::default()).await?;
 
-        Ok(WorldServer::with_database(world, database, Self::clock()).await?)
+        Ok(WorldServer::with_database(world, database, Self::create_clock()).await?)
     }
 
-    fn clock() -> Rc<dyn Clock> {
+    fn create_clock() -> Rc<dyn Clock> {
         Rc::new(TokioScheduler::new())
     }
 }

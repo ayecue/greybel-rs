@@ -1,6 +1,3 @@
-//! Release worked out in one pass over every pending change file: each project moves once, by the furthest any
-//! change moves it, however many changes and dependencies reach it.
-
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::path::PathBuf;
@@ -11,7 +8,6 @@ use crate::changes::{ChangeFile, Level, ReleaseRecord};
 use crate::language::{Scope, VersionSource};
 use crate::repository::Repository;
 
-/// Change file with its projects resolved.
 #[derive(Clone, Debug)]
 pub struct Change {
     pub path: PathBuf,
@@ -21,7 +17,6 @@ pub struct Change {
 
 #[derive(Debug)]
 pub struct Plan {
-    /// Sorted by dependencies.
     pub releases: Vec<Release>,
     pub change_files: Vec<PathBuf>,
 }
@@ -38,14 +33,12 @@ pub struct Release {
 #[derive(Clone, Debug)]
 pub struct Note {
     pub level: Level,
-    /// Projects the change was made in, when it reaches this one through them.
     pub through: Vec<usize>,
     pub text: String,
     pub change: PathBuf,
 }
 
 impl Change {
-    /// Resolves project names in `file` and requires every name to identify a project.
     pub fn resolve(repository: &Repository, file: &ChangeFile) -> Result<Change> {
         let mut levels = Vec::new();
 
@@ -72,14 +65,12 @@ impl Change {
         })
     }
 
-    /// Note it gives each project it reaches: its own level to those it names, a patch (through the projects
-    /// it names) to those depending on them.
     fn notes(&self, repository: &Repository) -> BTreeMap<usize, Note> {
         let levels = self.levels.iter().copied().collect::<BTreeMap<_, _>>();
         let mut reach: BTreeMap<usize, BTreeSet<usize>> = BTreeMap::new();
 
         for (&node, _) in levels.iter().filter(|(_, level)| **level != Level::None) {
-            for dependent in repository.with_dependents([node], &[Scope::Normal]) {
+            for dependent in repository.collect_dependent_closure([node], &[Scope::Normal]) {
                 reach.entry(dependent).or_default().insert(node);
             }
         }
@@ -116,7 +107,6 @@ impl Change {
 }
 
 impl Plan {
-    /// Plan of the repository's pending change files.
     pub fn from_change_files(repository: &Repository) -> Result<Plan> {
         let folder = repository.changes();
         let changes = folder
@@ -128,8 +118,6 @@ impl Plan {
         Plan::new(repository, &changes, folder.record()?.as_ref())
     }
 
-    /// Projects reached by `changes`, in dependency order, with the largest note increment; projects whose
-    /// versions its file names declare is at the version it declares (its previous one the `record`'s).
     pub fn new(
         repository: &Repository,
         changes: &[Change],
@@ -161,7 +149,6 @@ impl Plan {
         self.releases.is_empty() && self.change_files.is_empty()
     }
 
-    /// Plan's version of the project `node`, if it releases it.
     pub fn version_of(&self, node: usize) -> Option<&str> {
         self.releases
             .iter()
@@ -169,7 +156,6 @@ impl Plan {
             .map(|release| release.version.as_str())
     }
 
-    /// Human-readable release plan.
     pub fn describe(&self, repository: &Repository) -> String {
         let mut text = String::new();
 
@@ -231,7 +217,7 @@ impl Release {
 
                 (current.clone(), level.bump(&semver_version).to_string())
             }
-            VersionSource::FileNames => {
+            VersionSource::History => {
                 let previous = record
                     .and_then(|record| record.versions.get(&package.id))
                     .cloned();
@@ -251,7 +237,6 @@ impl Release {
 }
 
 impl Note {
-    /// Version increment rationale: change file, level, and intermediary projects.
     fn reason(&self, repository: &Repository) -> String {
         match self.through.as_slice() {
             [] => format!("{} ({})", self.change.display(), self.level),

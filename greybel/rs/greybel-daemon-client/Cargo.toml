@@ -31,7 +31,6 @@ tokio = { workspace = true, features = ["rt", "net", "process", "io-util", "time
 duplex-test-support.workspace = true
 
 [features]
-# `WorkerParameterTable` and `TaskReporter::from_parameters`, for programs that run as web workers.
 web = ["dep:js-sys", "dep:wasm-bindgen", "dep:web-sys"]
 
 [lints]

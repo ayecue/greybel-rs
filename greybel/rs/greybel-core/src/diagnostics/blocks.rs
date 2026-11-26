@@ -8,17 +8,17 @@ pub enum BlockDiagnostic {
     #[error("'{end}' without matching '{block}'")]
     UnmatchedEnd { end: String, block: &'static str },
     #[error("'{0}' without matching block starter")]
-    WithoutStarter(&'static str),
-    #[error("{}", unclosed_message(.block, *.awaits_end))]
+    MissingStarter(&'static str),
+    #[error("{}", unclosed_message(.block, *.requires_end_keyword))]
     MissingEnd {
         block: &'static str,
-        awaits_end: bool,
-        inside: Option<(&'static str, u32)>,
+        requires_end_keyword: bool,
+        enclosing_block: Option<(&'static str, u32)>,
     },
 }
 
-fn unclosed_message(block: &str, awaits_end: bool) -> String {
-    if awaits_end {
+fn unclosed_message(block: &str, requires_end_keyword: bool) -> String {
+    if requires_end_keyword {
         format!(
             "'{block}' without matching '{} {block}'",
             Keyword::End.as_str()
@@ -32,7 +32,7 @@ impl BlockDiagnostic {
     #[must_use]
     pub fn code(&self) -> ErrorCode {
         match self {
-            Self::UnmatchedEnd { .. } | Self::WithoutStarter(_) => ErrorCode::UnmatchedEnd,
+            Self::UnmatchedEnd { .. } | Self::MissingStarter(_) => ErrorCode::UnmatchedEnd,
             Self::MissingEnd { .. } => ErrorCode::UnclosedBlock,
         }
     }
@@ -40,11 +40,15 @@ impl BlockDiagnostic {
     #[must_use]
     pub fn hint(&self) -> Option<String> {
         match self {
-            Self::UnmatchedEnd { .. } | Self::WithoutStarter(_) => None,
-            Self::MissingEnd { block, inside, .. } => {
+            Self::UnmatchedEnd { .. } | Self::MissingStarter(_) => None,
+            Self::MissingEnd {
+                block,
+                enclosing_block,
+                ..
+            } => {
                 let mut hint = format!("Add 'end {block}' to close this block");
 
-                if let Some((parent, line)) = inside {
+                if let Some((parent, line)) = enclosing_block {
                     let _ = write!(hint, " (inside '{parent}' at line {line})");
                 }
 

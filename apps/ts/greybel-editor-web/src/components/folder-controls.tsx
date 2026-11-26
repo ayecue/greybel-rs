@@ -7,19 +7,17 @@ import type { ProjectFiles } from '../project-files.js';
 import type { ProjectContent } from '../project/content.js';
 import { useServices } from './services.js';
 
-/** Delay before an edit of a local folder's project is stored in IndexedDB. */
 const STORE_DELAY = 500;
 
 export interface FolderControlsConfiguration {
   readonly files: ProjectFiles;
   readonly editor: ProjectEditor | undefined;
   readonly folder: LocalFolder | undefined;
-  /** Replaces the page's project with `content`, opened from `folder` or without one. */
   readonly onOpen: (content: ProjectContent, folder: LocalFolder | undefined) => void;
   readonly onNotice: (message: string) => void;
 }
 
-function describe(error: unknown): string {
+function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
@@ -27,10 +25,7 @@ function listPaths(paths: readonly string[]): string {
   return paths.length <= 5 ? paths.join(', ') : `${paths.slice(0, 5).join(', ')} and ${paths.length - 5} more`;
 }
 
-/**
- * Opening a local folder, saving the project back to it, and downloading the project as a ZIP file. Browsers
- * without folder access open a folder read-only through `<input webkitdirectory>`.
- */
+/** Browsers without folder access open folders read-only through `<input webkitdirectory>`. */
 export function FolderControls({ files, editor, folder, onOpen, onNotice }: FolderControlsConfiguration) {
   const { paths, folders } = useServices();
   const input = useRef<HTMLInputElement>(null);
@@ -81,7 +76,7 @@ export function FolderControls({ files, editor, folder, onOpen, onNotice }: Fold
       await folder.store(files.content);
     };
 
-    const onFocus = () => void reload().catch((error: unknown) => onNotice(describe(error)));
+    const onFocus = () => void reload().catch((error: unknown) => onNotice(describeError(error)));
 
     window.addEventListener('focus', onFocus);
 
@@ -89,7 +84,7 @@ export function FolderControls({ files, editor, folder, onOpen, onNotice }: Fold
   }, [folder, editor, files]);
 
   const openFolder = async () => {
-    if (!LocalFolder.isSupported) {
+    if (!LocalFolder.isAvailable) {
       input.current?.click();
 
       return;
@@ -102,7 +97,7 @@ export function FolderControls({ files, editor, folder, onOpen, onNotice }: Fold
       if (selection === undefined) return;
       onOpen(await selection.read(), selection);
     } catch (error) {
-      onNotice(describe(error));
+      onNotice(describeError(error));
     } finally {
       setRequest(false);
     }
@@ -115,7 +110,7 @@ export function FolderControls({ files, editor, folder, onOpen, onNotice }: Fold
       onOpen(await LocalFolder.readFiles(files, paths), undefined);
       onNotice('This browser opens folders read-only. Download the project to save it.');
     } catch (error) {
-      onNotice(describe(error));
+      onNotice(describeError(error));
     }
   };
 
@@ -147,7 +142,7 @@ export function FolderControls({ files, editor, folder, onOpen, onNotice }: Fold
       await folder.save(files, plan);
       onNotice(`Saved ${plan.writes.length} file(s) to ${folder.name}.`);
     } catch (error) {
-      onNotice(describe(error));
+      onNotice(describeError(error));
     } finally {
       setRequest(false);
     }
@@ -166,7 +161,7 @@ export function FolderControls({ files, editor, folder, onOpen, onNotice }: Fold
         type="button"
         class="open-folder"
         disabled={hasRequest}
-        title={LocalFolder.isSupported ? 'Open a folder of this computer' : 'Open a folder of this computer read-only'}
+        title={LocalFolder.isAvailable ? 'Open a folder of this computer' : 'Open a folder of this computer read-only'}
         onClick={() => void openFolder()}
       >
         Open folder

@@ -9,7 +9,7 @@ impl Server {
         let options = self.settings.diagnostic_options();
 
         for uri in self.documents.uris() {
-            if self.fetch_handle.is_loading(&uri) {
+            if self.fetch_handle.has_active_fetch(&uri) {
                 continue;
             }
 

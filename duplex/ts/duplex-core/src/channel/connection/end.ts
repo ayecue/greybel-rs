@@ -11,7 +11,6 @@ export class ConnectionFailure implements ConnectionHandler {
   constructor(
     readonly reason: ErrorCode,
     readonly refusal: unknown,
-    /** The provider's and the client's versions when the provider refused the client's version. */
     readonly versionRefusal?: VersionRefusal
   ) {}
 
@@ -19,11 +18,11 @@ export class ConnectionFailure implements ConnectionHandler {
     throw ChannelError.createChannelEnd(this.reason);
   }
 
-  onControl(): void {}
+  handleControl(): void {}
 
-  onHealthCheck(): void {}
+  handleHealthCheck(): void {}
 
-  onOpenResult(): void {}
+  handleOpenResult(): void {}
 
   close(): void {}
 }
@@ -37,11 +36,11 @@ export class ConnectionEnd implements ConnectionHandler {
     throw ChannelError.createChannelEnd(this.reason);
   }
 
-  onControl(): void {}
+  handleControl(): void {}
 
-  onHealthCheck(): void {}
+  handleHealthCheck(): void {}
 
-  onOpenResult(): void {}
+  handleOpenResult(): void {}
 
   close(): void {}
 
@@ -54,8 +53,8 @@ export class ConnectionEnd implements ConnectionHandler {
     const finalState = context.enter(new ConnectionEnd(reason));
 
     if (notifyRemote) context.post({ kind: FrameKind.Close, reason }, connection);
-    context.listener.onEnd(connection, reason);
-    context.listener.onClose(reason);
-    context.listener.onEnter(finalState);
+    context.listener.handleEnd(connection, reason);
+    context.listener.handleClose(reason);
+    context.listener.handleEnter(finalState);
   }
 }

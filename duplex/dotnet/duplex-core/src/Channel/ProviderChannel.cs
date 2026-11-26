@@ -53,7 +53,7 @@ public abstract class ProviderChannel
         new Queue<(MessageType, byte[])>();
     private readonly HashSet<uint> pendingExchangeIds = new HashSet<uint>();
     private IDisposable? healthCheckTimer;
-    private Active? active;
+    private ActiveSession? active;
     private Control? ack;
     private uint missedChecks;
     private bool activitySinceCheck;
@@ -145,7 +145,12 @@ public abstract class ProviderChannel
     {
         var type = message.GetMessageType();
         var inbound = protocol.Messages[(int)Role.Client];
-        if (type.Id >= inbound.Length || inbound[type.Id] != type || type.Responds || type.Streams)
+        if (
+            type.Id >= inbound.Length
+            || inbound[type.Id] != type
+            || type.HasResponse
+            || type.HasStream
+        )
         {
             throw new ArgumentException(
                 $"{type} isn't a notification the client of \"{protocol.Channel}\" handles",
@@ -163,7 +168,7 @@ public abstract class ProviderChannel
                 throw ChannelException.CreateRejection(ErrorCode.Overload);
             }
             var writer = new BinaryWriter();
-            writer.Validate(settings.Validating);
+            writer.Validate(settings.Validates);
             settings.Codec.EncodeMessage(message, writer);
             queue.Enqueue((type, writer.ToArray()));
             return;
@@ -175,7 +180,7 @@ public abstract class ProviderChannel
         );
         try
         {
-            frames.Validate(settings.Validating, long.MaxValue);
+            frames.Validate(settings.Validates, long.MaxValue);
             if (type.Since > active.Protocol.Minor)
             {
                 throw ChannelException.CreateUnavailable();
@@ -281,7 +286,7 @@ public abstract class ProviderChannel
         }
     }
 
-    private void OnControl(Control control, uint connection)
+    private void HandleControl(Control control, uint connection)
     {
         if (CloseReason != null)
         {
@@ -338,7 +343,7 @@ public abstract class ProviderChannel
             }
             return;
         }
-        var agreed = open.Protocol.SelectLowerMinor(version);
+        var negotiatedVersion = open.Protocol.SelectLowerMinor(version);
         var core = CoreVersion.SelectLowerMinor(open.Core);
         var connection = GetConnectionId(transport.Driver.GetRandomBytes());
         ack = new Control(FrameKind.Ack)
@@ -346,19 +351,19 @@ public abstract class ProviderChannel
             Id = open.Id,
             Connection = connection,
             Core = core,
-            Protocol = agreed,
-            Fingerprint = protocol.GetVersion(agreed.Minor)?.Fingerprint ?? 0,
+            Protocol = negotiatedVersion,
+            Fingerprint = protocol.GetVersion(negotiatedVersion.Minor)?.Fingerprint ?? 0,
             Deprecation = info?.DeprecationNote,
         };
         missedChecks = 0;
         activitySinceCheck = false;
-        active = new Active(connection, open.Id, core, agreed);
+        active = new ActiveSession(connection, open.Id, core, negotiatedVersion);
         WriteControl(ack, 0);
         SendQueue();
         OnAck?.Invoke(
             new ActiveConnection(
                 connection,
-                agreed,
+                negotiatedVersion,
                 info?.DeprecationNote == null ? null : open.Protocol,
                 info?.DeprecationNote
             )
@@ -439,7 +444,7 @@ public abstract class ProviderChannel
     {
         var frames = transport.Begin(
             GetRoute(connection),
-            active?.Core.Minor ?? BinaryWriter.Newest,
+            active?.Core.Minor ?? BinaryWriter.NewestMinor,
             long.MaxValue
         );
         try
@@ -490,16 +495,16 @@ public abstract class ProviderChannel
         {
             for (; ; )
             {
-                reader.CoreMinor = active?.Core.Minor ?? BinaryWriter.Newest;
-                reader.ProtocolMinor = active?.Protocol.Minor ?? BinaryWriter.Newest;
-                var frame = reader.Next();
+                reader.CoreMinor = active?.Core.Minor ?? BinaryWriter.NewestMinor;
+                reader.ProtocolMinor = active?.Protocol.Minor ?? BinaryWriter.NewestMinor;
+                var frame = reader.ReadNext();
                 if (frame == null)
                 {
                     return;
                 }
                 if (frame.Kind == FrameKind.Fragment)
                 {
-                    OnFragment(connection, core, frame.Bytes!, frame.Ends);
+                    HandleFragment(connection, core, frame.Bytes!, frame.Ends);
                 }
                 else if (
                     reader.LastFrameLength > settings.MaxMessage
@@ -510,9 +515,9 @@ public abstract class ProviderChannel
                     Array.Copy(batch, reader.LastFrameStart, bytes, 0, bytes.Length);
                     RefuseOverLimit(connection, FrameReader.ReadHead(bytes));
                 }
-                else if (core == CoreVersion.Major || FrameLayout.IsFrozen(frame.Kind))
+                else if (core == CoreVersion.Major || FrameLayout.IsStable(frame.Kind))
                 {
-                    OnFrame(connection, frame);
+                    HandleFrame(connection, frame);
                 }
                 reader.SkipFrame();
             }
@@ -524,11 +529,11 @@ public abstract class ProviderChannel
             ) { }
     }
 
-    private void OnFrame(uint connection, Frame frame)
+    private void HandleFrame(uint connection, Frame frame)
     {
         if (frame.Control != null)
         {
-            OnControl(frame.Control, connection);
+            HandleControl(frame.Control, connection);
             return;
         }
         var current = active;
@@ -557,7 +562,7 @@ public abstract class ProviderChannel
         {
             return;
         }
-        if (type == null || !type.Responds)
+        if (type == null || !type.HasResponse)
         {
             WriteRejection(connection, exchangeId, ErrorCode.UnhandledMessage);
             return;
@@ -648,15 +653,15 @@ public abstract class ProviderChannel
         }
         catch (ValidationException error)
         {
-            throw ChannelException.From(error);
+            throw ChannelException.ConvertError(error);
         }
         body.VerifyEnd();
         return message;
     }
 
-    private void OnFragment(uint connection, byte core, byte[] bytes, bool ends)
+    private void HandleFragment(uint connection, byte core, byte[] bytes, bool ends)
     {
-        var refused = false;
+        var hasRefusal = false;
         FrameHead? refusedHead = null;
         var outcome = fragments.Add(
             bytes,
@@ -674,12 +679,12 @@ public abstract class ProviderChannel
                 {
                     return head.Value.Length;
                 }
-                refused = true;
+                hasRefusal = true;
                 refusedHead = head;
                 return null;
             }
         );
-        if (refused)
+        if (hasRefusal)
         {
             RefuseOverLimit(connection, refusedHead);
         }
@@ -699,9 +704,14 @@ public abstract class ProviderChannel
         }
     }
 
-    private sealed class Active
+    private sealed class ActiveSession
     {
-        public Active(uint connection, uint openId, VersionNumber core, VersionNumber protocol)
+        public ActiveSession(
+            uint connection,
+            uint openId,
+            VersionNumber core,
+            VersionNumber protocol
+        )
         {
             Connection = connection;
             OpenId = openId;
@@ -736,7 +746,7 @@ public abstract class ProviderChannel
                 slice.Core
             );
 
-        public void OnDisconnect() => channel.Close(ErrorCode.ConnectionLoss, false);
+        public void HandleDisconnect() => channel.Close(ErrorCode.ConnectionLoss, false);
 
         public void Close(ErrorCode reason) => channel.Close(reason);
     }

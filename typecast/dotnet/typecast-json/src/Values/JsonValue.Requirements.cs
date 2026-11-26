@@ -13,7 +13,6 @@ namespace Typecast.Json.Values;
 
 public static partial class JsonValue
 {
-    /// <summary><paramref name="codec"/> with the values it reads checked against <c>min..=max</c> when the reader validates.</summary>
     public static IJsonCodec<T> CreateRangeCheck<T>(IJsonCodec<T> codec, T min, T max)
         where T : IComparable<T> =>
         new JsonCodec<T>(
@@ -40,10 +39,7 @@ public static partial class JsonValue
             }
         );
 
-    /// <summary>
-    /// <paramref name="codec"/> with the length of the values it reads checked against <c>min..=max</c>, and strings
-    /// against <paramref name="pattern"/>, when the reader validates. A string's length counts its UTF-8 bytes.
-    /// </summary>
+    /// <summary>A string's length counts its UTF-8 bytes.</summary>
     public static IJsonCodec<T> CreateLengthCheck<T>(
         IJsonCodec<T> codec,
         long min,

@@ -1,6 +1,3 @@
-//! GitHub repository releases are published to, through its HTTP API (`api.github.com`): its tags, and creating a tag with its
-//! release. A real run needs a token (`GITHUB_TOKEN`, else `GH_TOKEN`); reading tags works without one.
-
 use anyhow::{Context, Result};
 use octocrab::Octocrab;
 use octocrab::params::repos::Reference;
@@ -18,15 +15,12 @@ pub struct GitHub {
     name: String,
 }
 
-/// Release to create.
 pub struct Release<'a> {
     pub tag: &'a str,
-    /// Commit the tag names.
     pub commit: &'a str,
     pub title: &'a str,
     pub notes: &'a str,
     pub draft: bool,
-    /// Marks the repository's latest release.
     pub latest: bool,
 }
 
@@ -36,7 +30,6 @@ struct TagObject {
 }
 
 impl GitHub {
-    /// Repository `owner/name`, authenticated by the first token variable set.
     pub fn connect(repository: &str) -> Result<Self> {
         let (owner, name) = repository
             .split_once('/')
@@ -86,7 +79,7 @@ impl GitHub {
         }
     }
 
-    /// Creates an annotated tag with the title as its message before creating the release, ensuring draft releases also have tags.
+    /// Create the annotated tag first because GitHub draft releases do not create their tag.
     pub fn create_release(&self, release: &Release<'_>) -> Result<()> {
         let repository = self.client.repos(&self.owner, &self.name);
         let tag_route = format!("/repos/{}/{}/git/tags", self.owner, self.name);

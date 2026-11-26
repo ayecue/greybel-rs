@@ -11,7 +11,6 @@ use typecast_json::Json;
 
 use super::{GameSetupRequest, SetupAction, SetupToolError};
 
-/// The game a request names, on this platform.
 pub struct GameTarget {
     platform: Platform,
     layout: GameLayout,
@@ -20,15 +19,13 @@ pub struct GameTarget {
 impl GameTarget {
     const NO_GAME_ACCESS: &str = "This MCP server runs programs only in the simulated world: `run` with `in_game` and `import` need a server started with `greybel mcp --allow-game`.";
 
-    pub fn of(game: Option<&str>) -> Result<Self, SetupError> {
-        let platform = Platform::current()?;
+    pub fn locate(game: Option<&str>) -> Result<Self, SetupError> {
+        let platform = Platform::detect()?;
         let layout = GameLocator::new(platform).require(game.map(Path::new))?;
 
         Ok(Self { platform, layout })
     }
 
-    /// The status as JSON; without game access, `mcpGameAccessText` says that this server runs no programs in the
-    /// game.
     pub fn report(&self, has_game_access: bool) -> String {
         let report = GameStatus::read(&self.layout, self.platform).create_report(self.platform);
         let text = Json::to_bytes(&report).unwrap_or_default();
@@ -41,13 +38,12 @@ impl GameTarget {
         serde_json::to_string_pretty(&value).unwrap_or_default()
     }
 
-    /// Applies `request`'s change to the game and returns its progress lines and the status afterwards.
     pub fn apply(&self, request: &GameSetupRequest) -> Result<String, SetupToolError> {
-        let downloader = Downloader::new(Downloader::default_cache_folder(self.platform));
+        let downloader = Downloader::new(Downloader::resolve_default_cache_folder(self.platform));
         let setup = Setup::new(self.layout.clone(), self.platform, &downloader);
-        let major = Self::bepinex_major(request.bepinex)?;
+        let major = Self::parse_bepinex_major(request.bepinex)?;
         let mut lines = Vec::new();
-        let mut progress = |line: String| lines.push(line);
+        let mut record_progress = |line: String| lines.push(line);
 
         match request.action {
             SetupAction::InstallBepinex => {
@@ -55,9 +51,9 @@ impl GameTarget {
                     action: "install_bepinex",
                 })?;
 
-                setup.install_bepinex(&BepInExSource::Download(major), &mut progress)?;
+                setup.install_bepinex(&BepInExSource::Download(major), &mut record_progress)?;
             }
-            SetupAction::RemoveBepinex => setup.remove_bepinex(&mut progress)?,
+            SetupAction::RemoveBepinex => setup.remove_bepinex(&mut record_progress)?,
             SetupAction::InstallHook => {
                 let release = HookRelease::find(
                     &downloader,
@@ -65,19 +61,19 @@ impl GameTarget {
                     Some(&MessageHook::release_tag()),
                 )?;
 
-                setup.install_hook(major, &HookSource::Release(release), &mut progress)?;
+                setup.install_hook(major, &HookSource::Release(release), &mut record_progress)?;
             }
-            SetupAction::RemoveHook => setup.remove_hook(&mut progress)?,
+            SetupAction::RemoveHook => setup.remove_hook(&mut record_progress)?,
             SetupAction::SetPort => {
                 let port = request
                     .port
                     .filter(|&port| port != 0)
                     .ok_or(SetupToolError::MissingPort)?;
 
-                setup.configure_port(u32::from(port), &mut progress)?;
+                setup.configure_port(u32::from(port), &mut record_progress)?;
             }
             SetupAction::RemoveDuplicateSteamApi => {
-                setup.remove_duplicate_steam_api(&mut progress)?
+                setup.remove_duplicate_steam_api(&mut record_progress)?
             }
         }
 
@@ -86,7 +82,7 @@ impl GameTarget {
         Ok(lines.join("\n"))
     }
 
-    fn bepinex_major(number: Option<u8>) -> Result<Option<BepInExMajor>, SetupToolError> {
+    fn parse_bepinex_major(number: Option<u8>) -> Result<Option<BepInExMajor>, SetupToolError> {
         number
             .map(|number| {
                 BepInExMajor::from_number(number).ok_or(SetupToolError::UnknownBepInEx(number))

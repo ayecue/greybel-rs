@@ -1,7 +1,3 @@
-//! Generates the C# code of typecast's codecs for typedef declarations, as [`typedef_cs::CsCodec`]s: the `Write` and
-//! static `Read` members of typecast-binary's encoding, and the `WriteJson` and static `ReadJson` members of
-//! typecast-json's.
-
 mod binary;
 mod json;
 mod requirements;

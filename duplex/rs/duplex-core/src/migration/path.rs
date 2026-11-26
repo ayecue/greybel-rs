@@ -12,10 +12,12 @@ pub(crate) struct MigrationTable(Vec<Rc<dyn MigrationStep>>);
 
 impl MigrationTable {
     pub(crate) fn add(&mut self, migration: Rc<dyn MigrationStep>) {
-        self.0
-            .retain(|stored_step| stored_step.from().major != migration.from().major);
+        self.0.retain(|stored_step| {
+            stored_step.older_version().major != migration.older_version().major
+        });
         self.0.push(migration);
-        self.0.sort_by_key(|migration| migration.from().major);
+        self.0
+            .sort_by_key(|migration| migration.older_version().major);
     }
 
     pub(crate) fn find_path(&self, major: u16, native: u16) -> Option<MigrationPath> {
@@ -23,7 +25,7 @@ impl MigrationTable {
             .map(|from| {
                 self.0
                     .iter()
-                    .find(|migration| migration.from().major == from)
+                    .find(|migration| migration.older_version().major == from)
                     .cloned()
             })
             .collect::<Option<_>>()?;
@@ -50,12 +52,12 @@ impl MigrationPath {
         let first = &self.0[0];
 
         VersionTable {
-            version: first.from(),
+            version: first.older_version(),
             versions: first.versions(),
         }
     }
 
-    pub(crate) fn up(
+    pub(crate) fn migrate_up(
         &self,
         segment: MessageSegment,
         receiver: Role,
@@ -69,12 +71,12 @@ impl MigrationPath {
             .0
             .split_first()
             .expect("a migration path has at least one step");
-        let mut rewritten = first.migrate(segment, receiver, type_id, body, minor, NEWEST_MINOR)?;
+        let mut output = first.migrate(segment, receiver, type_id, body, minor, NEWEST_MINOR)?;
 
         for link in remainder {
-            let (type_id, body) = rewritten;
+            let (type_id, body) = output;
 
-            rewritten = link.migrate(
+            output = link.migrate(
                 segment,
                 receiver,
                 type_id,
@@ -84,10 +86,10 @@ impl MigrationPath {
             )?;
         }
 
-        Ok(rewritten)
+        Ok(output)
     }
 
-    pub(crate) fn down(
+    pub(crate) fn migrate_down(
         &self,
         segment: MessageSegment,
         receiver: Role,
@@ -105,7 +107,7 @@ impl MigrationPath {
         let write_minor = |step: usize| {
             if step == last { minor } else { NEWEST_MINOR }
         };
-        let mut rewritten = first.migrate(
+        let mut output = first.migrate(
             segment,
             receiver,
             type_id,
@@ -115,9 +117,9 @@ impl MigrationPath {
         )?;
 
         for (step, link) in links {
-            let (type_id, body) = rewritten;
+            let (type_id, body) = output;
 
-            rewritten = link.migrate(
+            output = link.migrate(
                 segment,
                 receiver,
                 type_id,
@@ -127,7 +129,7 @@ impl MigrationPath {
             )?;
         }
 
-        Ok(rewritten)
+        Ok(output)
     }
 
     pub(crate) fn find_oldest(&self, receiver: Role, type_id: u32) -> Result<u32, ErrorCode> {

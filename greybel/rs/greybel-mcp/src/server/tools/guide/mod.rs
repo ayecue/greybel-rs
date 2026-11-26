@@ -1,5 +1,3 @@
-//! Implements `guide_search` and `guide_read` for the scripting guide of the API reference.
-
 mod book;
 
 use std::fmt::Write as _;
@@ -150,7 +148,7 @@ impl Server {
             return Ok(text);
         };
         let chapter = book
-            .chapter(&name)
+            .find_chapter(&name)
             .ok_or_else(|| GuideError::UnknownChapter(name.clone()))?;
 
         match params.section {

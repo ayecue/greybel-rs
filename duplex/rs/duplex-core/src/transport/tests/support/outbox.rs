@@ -45,7 +45,7 @@ pub const OTHER: Route = Route {
 
 pub const ANY_SIZE: usize = usize::MAX;
 
-pub fn batches(outboxes: &mut OutboxContainer) -> Vec<Vec<u8>> {
+pub fn take_batches(outboxes: &mut OutboxContainer) -> Vec<Vec<u8>> {
     let mut batch = BinaryWriter::new();
     let mut batches = Vec::new();
 
@@ -59,7 +59,7 @@ pub fn batches(outboxes: &mut OutboxContainer) -> Vec<Vec<u8>> {
 
 pub const FRAGMENT: u8 = FrameKind::Fragment as u8;
 
-pub fn payloads_of(batches: &[Vec<u8>], channel: u32) -> Vec<Vec<u8>> {
+pub fn collect_payloads(batches: &[Vec<u8>], channel: u32) -> Vec<Vec<u8>> {
     let mut payloads = Vec::new();
     let mut fragments = Vec::new();
     let mut aliases = std::collections::HashMap::new();
@@ -117,7 +117,7 @@ pub fn write(outboxes: &mut OutboxContainer, route: Route, bundle: Bundle, paylo
         .expect("the write fits the transport's buffer");
 }
 
-pub fn pass(outboxes: &mut OutboxContainer) -> Vec<Vec<u8>> {
+pub fn flush_batches(outboxes: &mut OutboxContainer) -> Vec<Vec<u8>> {
     let mut pass = FlushState::default();
     let mut batch = BinaryWriter::new();
     let mut batches = Vec::new();
@@ -126,8 +126,8 @@ pub fn pass(outboxes: &mut OutboxContainer) -> Vec<Vec<u8>> {
     loop {
         let start = match outboxes.take_next(&mut pass, &mut batch) {
             NextBatch::Ready { start } => start,
-            NextBatch::Failed => panic!("the batch is written"),
-            NextBatch::Done => break,
+            NextBatch::Failure => panic!("the batch is written"),
+            NextBatch::Complete => break,
         };
 
         batches.push(batch.as_slice()[start..].to_vec());
@@ -138,7 +138,6 @@ pub fn pass(outboxes: &mut OutboxContainer) -> Vec<Vec<u8>> {
     batches
 }
 
-/// Returns the frames of `channel` in `batches`, including `Fragment` frames, in relay order.
 pub fn collect_frames(batches: &[Vec<u8>], channel: u32) -> Vec<(u8, Vec<u8>)> {
     let mut frames = Vec::new();
 

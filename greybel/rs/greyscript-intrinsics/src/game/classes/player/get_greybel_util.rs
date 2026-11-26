@@ -4,7 +4,6 @@ use crate::error::IntrinsicError;
 use crate::game::classes::admin;
 use crate::game::game;
 
-/// Returns Greybel's sandbox admin object when the host enables the utility.
 #[native]
 pub fn get_greybel_util(vm: &mut Vm) -> Result<NativeFuture, IntrinsicError> {
     if !game(vm)?.admin {

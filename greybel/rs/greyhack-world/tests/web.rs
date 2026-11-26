@@ -1,14 +1,11 @@
-//! Saves and opens a world on `wasm32-unknown-unknown`, the browser's runtime.
-
 #![cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 
-use greyhack_world::{PlayerOptions, World, WorldOptions};
+use greyhack_world::{PlayerOptions, World, WorldDatabase, WorldOptions};
 use greyhack_world_core::Database;
 use wasm_bindgen_test::wasm_bindgen_test;
 
 #[wasm_bindgen_test]
 async fn should_open_the_world_it_saved_on_the_web() {
-    // Arrange
     let mut world = World::generate(&WorldOptions {
         seed: 7,
         networks: 2,
@@ -16,16 +13,20 @@ async fn should_open_the_world_it_saved_on_the_web() {
     })
     .await
     .expect("a generated world");
-    let database = Database::in_memory().await.expect("an in-memory database");
+    let database = Database::open_in_memory()
+        .await
+        .expect("an in-memory database");
 
-    // Act
     world.save_into(&database).await.expect("the world saves");
 
-    let loaded = World::load(&database).await.expect("the world loads");
+    let loaded_world = World::load(&database).await.expect("the world loads");
 
-    // Assert
     assert_eq!(
-        (loaded.seed, loaded.player(), loaded.date()),
+        (
+            loaded_world.seed,
+            loaded_world.player(),
+            loaded_world.date()
+        ),
         (
             world.handle.world().seed,
             world.handle.player(),
@@ -33,7 +34,7 @@ async fn should_open_the_world_it_saved_on_the_web() {
         )
     );
     assert_eq!(
-        loaded
+        loaded_world
             .modules
             .core
             .networks

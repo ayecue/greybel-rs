@@ -22,7 +22,7 @@ impl ResourceRequest {
     pub fn run(self, provider: &impl ResourceProvider) -> Result<ResourceResponse> {
         Ok(match self {
             Self::RelativeTo { source, target } => {
-                ResourceResponse::Uri(provider.relative_to(&source, &target))
+                ResourceResponse::Uri(provider.resolve_relative(&source, &target))
             }
             Self::Read(target) => match provider.read(&target) {
                 Ok(content) => ResourceResponse::Content(content),
@@ -37,7 +37,7 @@ impl ResourceRequest {
     ) -> Result<ResourceResponse> {
         Ok(match self {
             Self::RelativeTo { source, target } => {
-                match provider.relative_to(&source, &target).await {
+                match provider.resolve_relative(&source, &target).await {
                     Ok(uri) => ResourceResponse::Uri(uri),
                     Err(error) => return Err(Self::resolve_error(target, error)),
                 }

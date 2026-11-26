@@ -68,13 +68,13 @@ internal readonly struct SliceKey
 
     public SliceRoute Route { get; }
 
-    public static SliceKey FromRoute(SliceRoute route) =>
+    public static SliceKey CreateFromRoute(SliceRoute route) =>
         new SliceKey(SliceKeyKind.NoAlias, 0, route);
 
     public static SliceKey CreateAnnouncement(uint alias, SliceRoute route) =>
         new SliceKey(SliceKeyKind.Announcement, alias, route);
 
-    public static SliceKey FromAlias(uint alias) =>
+    public static SliceKey CreateFromAlias(uint alias) =>
         new SliceKey(SliceKeyKind.Alias, alias, default);
 
     public void Write(BinaryWriter writer)
@@ -100,13 +100,13 @@ internal readonly struct SliceKey
         var key = reader.ReadU32();
         if (key == 0)
         {
-            return FromRoute(SliceRoute.Read(reader));
+            return CreateFromRoute(SliceRoute.Read(reader));
         }
         if (key % 2 == 1)
         {
             return CreateAnnouncement((key + 1) / 2, SliceRoute.Read(reader));
         }
-        return FromAlias(key / 2);
+        return CreateFromAlias(key / 2);
     }
 }
 
@@ -129,14 +129,14 @@ internal readonly struct Slice
 internal sealed class BatchReader
 {
     private readonly BinaryReader reader;
-    private uint slicesLeft;
+    private uint remainingSlices;
 
     private BatchReader(byte[] bytes)
     {
         reader = new BinaryReader(bytes);
         Core = reader.ReadU8();
-        slicesLeft = reader.ReadU32();
-        if (slicesLeft == 0)
+        remainingSlices = reader.ReadU32();
+        if (remainingSlices == 0)
         {
             throw new DecodeException("a batch without slices");
         }
@@ -144,7 +144,7 @@ internal sealed class BatchReader
 
     public byte Core { get; }
 
-    public static BatchReader? FromBytes(byte[] bytes)
+    public static BatchReader? CreateFromBytes(byte[] bytes)
     {
         try
         {
@@ -156,15 +156,15 @@ internal sealed class BatchReader
         }
     }
 
-    public Slice? Next()
+    public Slice? ReadNext()
     {
-        if (slicesLeft == 0)
+        if (remainingSlices == 0)
         {
             return null;
         }
-        slicesLeft--;
+        remainingSlices--;
         var key = SliceKey.Read(reader);
-        var length = slicesLeft == 0 ? reader.UnreadLength : reader.ReadLength();
+        var length = remainingSlices == 0 ? reader.UnreadLength : reader.ReadLength();
         var start = reader.Offset;
         reader.Skip(length);
         return new Slice(key, start, start + length);
@@ -176,7 +176,7 @@ internal sealed class BatchWriter
     internal const byte CoreMajor = 1;
 
     private readonly BinaryWriter writer;
-    private int slicesLeft;
+    private int remainingSlices;
 
     public BatchWriter(BinaryWriter writer, byte core, int slices)
     {
@@ -184,19 +184,19 @@ internal sealed class BatchWriter
         writer.WriteU8(core);
         writer.WriteU32((uint)slices);
         this.writer = writer;
-        slicesLeft = slices;
+        remainingSlices = slices;
     }
 
     public void WriteSlice(SliceKey key, byte[] bytes, int start, int end, int lastFrameStart)
     {
-        slicesLeft--;
+        remainingSlices--;
         key.Write(writer);
         var lastBodyStart = Varuint.FindEnd(bytes, lastFrameStart + 1);
         if (lastBodyStart < 0 || lastBodyStart > end)
         {
-            throw new DecodeException("a frame cut short");
+            throw new DecodeException("a truncated frame");
         }
-        if (slicesLeft > 0)
+        if (remainingSlices > 0)
         {
             writer.WriteLength(end - start - (lastBodyStart - lastFrameStart - 1));
         }
@@ -207,9 +207,9 @@ internal sealed class BatchWriter
 
     public void WriteFragment(SliceKey key, byte[] bytes, int start, int end, bool isLastPiece)
     {
-        slicesLeft--;
+        remainingSlices--;
         key.Write(writer);
-        if (slicesLeft > 0)
+        if (remainingSlices > 0)
         {
             writer.WriteLength(2 + end - start);
         }

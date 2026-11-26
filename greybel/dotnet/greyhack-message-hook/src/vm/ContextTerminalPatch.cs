@@ -5,11 +5,6 @@ using Newtonsoft.Json;
 
 namespace GreyHackMessageHook
 {
-    /// <summary>
-    /// Redirects server messages for a program terminal window to the <see cref="ContextTerminal"/> of the
-    /// windowless context running that program. Game handling continues for any other windows named by the
-    /// message.
-    /// </summary>
     [HarmonyPatch(typeof(PlayerClientMethods))]
     public static class ContextTerminalPatch
     {
@@ -151,7 +146,7 @@ namespace GreyHackMessageHook
 
         private static ContextTerminal FindTerminal(int pid)
         {
-            return ContextManager.GetContextByPid(pid)?.Terminal;
+            return ContextRegistry.GetContextByPid(pid)?.Terminal;
         }
     }
 }

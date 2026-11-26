@@ -13,7 +13,6 @@ use super::options::{
 };
 use crate::report::{DeployLog, Failure, Report};
 
-/// Glob pattern metacharacters recognized within a path segment.
 const GLOB_CHARACTERS: &[char] = &['*', '?', '[', '{'];
 
 #[derive(Debug, Args)]
@@ -75,10 +74,10 @@ pub struct BuildCommand {
 impl BuildCommand {
     pub fn run(self, runtime: &CommandRuntime) -> Result<(), Failure> {
         let (project, entries) = self.entries()?;
-        let mut project = self.project(project);
+        let mut project = self.configure_project(project);
 
         if project.manifest.build.output_name.is_some() && entries.len() > 1 {
-            return Err(Failure::input(
+            return Err(Failure::from_input(
                 "The output filename names the build of one file only.",
             ));
         }
@@ -92,7 +91,7 @@ impl BuildCommand {
         let root = project
             .root
             .clone()
-            .unwrap_or_else(FsProvider::current_folder);
+            .unwrap_or_else(FsProvider::read_current_folder);
         let result = runtime.block_on(async {
             let builder = self
                 .daemon
@@ -113,27 +112,25 @@ impl BuildCommand {
         folder.write(result.source_map_index.as_slice())?;
 
         if self.create_ingame {
-            self.report.progress(format!(
+            self.report.print_progress(format!(
                 "Created the build in Grey Hack in {}.",
                 project.manifest.build.ingame_directory
             ));
         }
 
         self.report
-            .progress(format!("Build done. Available in {}.", output.display()));
+            .print_progress(format!("Build done. Available in {}.", output.display()));
 
         Ok(())
     }
 
-    /// Files to build and the project they are in: those `filepath` names in the project of the first, or the
-    /// entries of the current folder's project. Fails without files.
     fn entries(&self) -> Result<(Project, Vec<Uri>), Failure> {
         let Some(pattern) = &self.filepath else {
             let project = self.project.current_project()?;
             let entries = project.entries();
 
             if entries.is_empty() {
-                return Err(Failure::input(
+                return Err(Failure::from_input(
                     "Name the files to build, or the entries of greybel.json.",
                 ));
             }
@@ -142,14 +139,13 @@ impl BuildCommand {
         };
         let entries = EntryPattern(pattern).files();
         let Some(first) = entries.first() else {
-            return Err(Failure::input(format!("No files match {pattern}.")));
+            return Err(Failure::from_input(format!("No files match {pattern}.")));
         };
 
-        Ok((self.project.project_of(first)?, entries))
+        Ok((self.project.open_project(first)?, entries))
     }
 
-    /// Apply option overrides to `project` and return it.
-    fn project(&self, mut project: Project) -> Project {
+    fn configure_project(&self, mut project: Project) -> Project {
         let manifest = &mut project.manifest;
 
         self.sources.apply(manifest);
@@ -185,8 +181,6 @@ impl BuildCommand {
         project
     }
 
-    /// Folder the build is written into: greybel.json's build output in the output folder, emptied first, or the
-    /// output folder itself.
     fn output_folder(&self, project: &Project) -> Result<PathBuf, Failure> {
         let folder = match &self.output {
             Some(output) => output.clone(),
@@ -216,11 +210,9 @@ impl BuildCommand {
     }
 }
 
-/// The entries a command names: a file, or a pattern with a glob segment.
 struct EntryPattern<'a>(&'a str);
 
 impl EntryPattern<'_> {
-    /// The file the pattern names, or the files it matches when a segment of it is a glob pattern, sorted.
     fn files(&self) -> Vec<Uri> {
         let path = Path::new(self.0);
         let glob_start = path.components().position(|component| {
@@ -231,7 +223,7 @@ impl EntryPattern<'_> {
         });
         let Some(glob_start) = glob_start else {
             return if path.is_file() {
-                vec![FsProvider::uri(path)]
+                vec![FsProvider::create_uri(path)]
             } else {
                 Vec::new()
             };
@@ -248,11 +240,9 @@ impl EntryPattern<'_> {
     }
 }
 
-/// The folder a build writes its files to.
 struct BuildOutputFolder<'a>(&'a Path);
 
 impl BuildOutputFolder<'_> {
-    /// Writes each built file at its build-relative path.
     fn write(&self, files: &[BuiltFile]) -> Result<(), Failure> {
         for file in files {
             let path = self.0.join(&file.path);

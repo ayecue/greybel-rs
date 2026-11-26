@@ -1,6 +1,6 @@
 [package]
 name = "typedef-schema"
-description = "Parser, model and checks of typedef's type language: the structs, unions, enumerations, constants and tags of `.schema` files and of the languages built on it, such as duplex protocols"
+description = "Versions, migration pairing and commit workflow of typedef definitions"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -12,10 +12,13 @@ autotests = false
 doctest = false
 
 [dependencies]
-logos.workspace = true
-regex-automata.workspace = true
-serde_json.workspace = true
+path-slash.workspace = true
 thiserror.workspace = true
+typedef-schema-definition.workspace = true
+typedef-schema-history.workspace = true
+
+[dev-dependencies]
+typedef-test-support.workspace = true
 
 [lints]
 workspace = true

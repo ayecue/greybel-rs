@@ -25,7 +25,7 @@ impl KindSet {
     const NUMBER: Self = Self(1);
     const STRING: Self = Self(1 << 1);
 
-    pub(crate) fn of(ty: &Type) -> Self {
+    pub(crate) fn from_type(ty: &Type) -> Self {
         match ty {
             Type::Number | Type::Literal(LiteralType::Number(_)) => Self::NUMBER,
             Type::String | Type::Literal(LiteralType::String(_)) => Self::STRING,
@@ -97,8 +97,8 @@ impl Not for KindSet {
 pub(crate) enum IsaTest {
     #[default]
     Unknown,
-    Has(MapId),
-    Missing(MapId),
+    Instance(MapId),
+    NonInstance(MapId),
 }
 
 impl IsaTest {
@@ -179,9 +179,9 @@ pub(crate) struct Restriction {
 }
 
 impl Restriction {
-    const ALL: Self = Self::of_kinds(KindSet::ALL);
+    const ALL: Self = Self::from_kinds(KindSet::ALL);
 
-    const fn of_kinds(kinds: KindSet) -> Self {
+    const fn from_kinds(kinds: KindSet) -> Self {
         Self {
             kinds,
             isa: IsaTest::Unknown,
@@ -210,7 +210,7 @@ impl Restriction {
 pub(crate) struct FactTable(FxHashMap<AccessPath, Restriction>);
 
 impl FactTable {
-    fn for_path(path: AccessPath, restriction: Restriction) -> Self {
+    fn from_path(path: AccessPath, restriction: Restriction) -> Self {
         Self(FxHashMap::from_iter([(path, restriction)]))
     }
 
@@ -246,26 +246,26 @@ impl FactTable {
 
 #[derive(Default)]
 pub(crate) struct Guard {
-    pub when_true: FactTable,
-    pub when_false: FactTable,
+    pub true_facts: FactTable,
+    pub false_facts: FactTable,
 }
 
 impl Guard {
-    fn for_path(path: AccessPath, kinds: KindSet) -> Self {
+    fn from_kinds(path: AccessPath, kinds: KindSet) -> Self {
         Self {
-            when_true: FactTable::for_path(path.clone(), Restriction::of_kinds(kinds)),
-            when_false: FactTable::for_path(path, Restriction::of_kinds(!kinds)),
+            true_facts: FactTable::from_path(path.clone(), Restriction::from_kinds(kinds)),
+            false_facts: FactTable::from_path(path, Restriction::from_kinds(!kinds)),
         }
     }
 
-    fn truthy(path: AccessPath) -> Self {
+    fn from_truthiness(path: AccessPath) -> Self {
         Self {
-            when_true: FactTable::for_path(path, Restriction::of_kinds(!KindSet::NULL)),
-            when_false: FactTable::default(),
+            true_facts: FactTable::from_path(path, Restriction::from_kinds(!KindSet::NULL)),
+            false_facts: FactTable::default(),
         }
     }
 
-    fn isa(path: AccessPath, class: Option<MapId>) -> Self {
+    fn from_isa(path: AccessPath, class: Option<MapId>) -> Self {
         let restriction = |kinds, isa| Restriction {
             kinds,
             isa,
@@ -273,18 +273,18 @@ impl Guard {
         };
 
         Self {
-            when_true: FactTable::for_path(
+            true_facts: FactTable::from_path(
                 path.clone(),
                 restriction(
                     KindSet::MAP | KindSet::CLASS,
-                    class.map_or(IsaTest::Unknown, IsaTest::Has),
+                    class.map_or(IsaTest::Unknown, IsaTest::Instance),
                 ),
             ),
-            when_false: FactTable::for_path(
+            false_facts: FactTable::from_path(
                 path,
                 restriction(
                     KindSet::ALL,
-                    class.map_or(IsaTest::Unknown, IsaTest::Missing),
+                    class.map_or(IsaTest::Unknown, IsaTest::NonInstance),
                 ),
             ),
         }
@@ -292,8 +292,8 @@ impl Guard {
 
     fn negate(self) -> Self {
         Self {
-            when_true: self.when_false,
-            when_false: self.when_true,
+            true_facts: self.false_facts,
+            false_facts: self.true_facts,
         }
     }
 }
@@ -340,8 +340,8 @@ impl Inference<'_> {
                 };
 
                 match self.isa_operand(isa.right) {
-                    Some(IsaOperand::Kinds(kinds)) => Guard::for_path(path, kinds),
-                    Some(IsaOperand::Map(class)) => Guard::isa(path, class),
+                    Some(IsaOperand::Kinds(kinds)) => Guard::from_kinds(path, kinds),
+                    Some(IsaOperand::Map(class)) => Guard::from_isa(path, class),
                     None => Guard::default(),
                 }
             }
@@ -356,12 +356,12 @@ impl Inference<'_> {
             }
             NodeKind::Identifier(_) | NodeKind::Member(_) | NodeKind::Index(_) => self
                 .access_path(condition)
-                .map_or_else(Guard::default, Guard::truthy),
+                .map_or_else(Guard::default, Guard::from_truthiness),
             NodeKind::Call(call) => {
                 if let Some(path) = self.has_index_test(call) {
                     return Guard {
-                        when_true: FactTable::for_path(path, Restriction::ALL),
-                        when_false: FactTable::default(),
+                        true_facts: FactTable::from_path(path, Restriction::ALL),
+                        false_facts: FactTable::default(),
                     };
                 }
 
@@ -391,16 +391,16 @@ impl Inference<'_> {
     ) -> Guard {
         match operator {
             LogicalOp::And => Guard {
-                when_true: left
-                    .when_true
-                    .intersection(&right.when_true, &mut self.types),
-                when_false: self.union_facts(&left.when_false, &right.when_false),
+                true_facts: left
+                    .true_facts
+                    .intersection(&right.true_facts, &mut self.types),
+                false_facts: self.union_facts(&left.false_facts, &right.false_facts),
             },
             LogicalOp::Or => Guard {
-                when_true: self.union_facts(&left.when_true, &right.when_true),
-                when_false: left
-                    .when_false
-                    .intersection(&right.when_false, &mut self.types),
+                true_facts: self.union_facts(&left.true_facts, &right.true_facts),
+                false_facts: left
+                    .false_facts
+                    .intersection(&right.false_facts, &mut self.types),
             },
         }
     }
@@ -411,17 +411,17 @@ impl Inference<'_> {
         if let [map] = maps[..]
             && self.types.variants(ty).count() == 1
         {
-            return Guard::isa(path, Some(map));
+            return Guard::from_isa(path, Some(map));
         }
 
         let kinds = self
             .types
             .variants(ty)
             .fold(KindSet::NONE, |kinds, variant| {
-                kinds | KindSet::of(self.types.get(variant))
+                kinds | KindSet::from_type(self.types.get(variant))
             });
 
-        Guard::for_path(path, kinds)
+        Guard::from_kinds(path, kinds)
     }
 
     fn equality_guard(&mut self, operator: BinaryOp, left: NodeId, right: NodeId) -> Guard {
@@ -432,7 +432,7 @@ impl Inference<'_> {
             _ => None,
         };
         let guard = match comparison {
-            Some((path, kinds)) => Guard::for_path(path, kinds),
+            Some((path, kinds)) => Guard::from_kinds(path, kinds),
             None => match operator {
                 BinaryOp::Equal | BinaryOp::NotEqual => self
                     .literal_guard(left, right)
@@ -537,28 +537,28 @@ impl Inference<'_> {
         for variant in self.types.variants(ty) {
             match self.types.get(variant) {
                 Type::Literal(_) => has_literals = true,
-                other => other_kinds |= KindSet::of(other) & kinds == KindSet::NONE,
+                other => other_kinds |= KindSet::from_type(other) & kinds == KindSet::NONE,
             }
         }
 
         if !has_literals {
             return other_kinds.then(|| Guard {
-                when_true: FactTable::for_path(path, Restriction::of_kinds(kinds)),
-                when_false: FactTable::default(),
+                true_facts: FactTable::from_path(path, Restriction::from_kinds(kinds)),
+                false_facts: FactTable::default(),
             });
         }
 
         let literal = self.literal_type_of(against)?;
 
         Some(Guard {
-            when_true: FactTable::for_path(
+            true_facts: FactTable::from_path(
                 path.clone(),
                 Restriction {
                     literal: LiteralTest::Only(literal),
-                    ..Restriction::of_kinds(kinds)
+                    ..Restriction::from_kinds(kinds)
                 },
             ),
-            when_false: FactTable::for_path(
+            false_facts: FactTable::from_path(
                 path,
                 Restriction {
                     literal: LiteralTest::Except(literal),
@@ -623,7 +623,7 @@ impl Inference<'_> {
             let present = self.types.variants(ty).fold(KindSet::NONE, |acc, variant| {
                 match self.types.get(variant) {
                     Type::Any | Type::Unknown => acc | KindSet::ALL,
-                    other => acc | KindSet::of(other),
+                    other => acc | KindSet::from_type(other),
                 }
             });
 
@@ -633,7 +633,7 @@ impl Inference<'_> {
 
     pub(crate) fn access_path(&mut self, node: NodeId) -> Option<AccessPath> {
         match self.ast().kind(node) {
-            NodeKind::Identifier(_) => self.identifier_slot(node).map(AccessPath::variable),
+            NodeKind::Identifier(_) => self.identifier_slot(node).map(AccessPath::from_slot),
             NodeKind::Parenthesis(parenthesis) => self.access_path(parenthesis.expression),
             NodeKind::Unary(unary) if unary.operator == UnaryOp::AddressOf => {
                 self.access_path(unary.argument)
@@ -669,8 +669,8 @@ impl Inference<'_> {
     pub(crate) fn restrict_to_isa(&mut self, ty: TypeId, test: IsaTest) -> TypeId {
         let (class, has) = match test {
             IsaTest::Unknown => return ty,
-            IsaTest::Has(class) => (class, true),
-            IsaTest::Missing(class) => (class, false),
+            IsaTest::Instance(class) => (class, true),
+            IsaTest::NonInstance(class) => (class, false),
         };
         let variants: Vec<TypeId> = self
             .types
@@ -716,7 +716,7 @@ impl Inference<'_> {
             .variants(ty)
             .filter(|&variant| match self.types.get(variant) {
                 Type::Any => true,
-                other => KindSet::of(other) & kinds != KindSet::NONE,
+                other => KindSet::from_type(other) & kinds != KindSet::NONE,
             })
             .collect();
         let kinds_type = self.types.union_all(variants);

@@ -10,12 +10,10 @@ pub use protocol::{
 };
 pub use version::Status;
 
-/// Generates a public `span()` method for each declaration's source position.
-macro_rules! declared_at {
+macro_rules! span_getter {
     ($($declaration:ty),* $(,)?) => {
         $(
             impl $declaration {
-                /// Returns declaration source position.
                 #[must_use]
                 pub fn span(&self) -> typedef_schema::Span {
                     self.span
@@ -25,4 +23,4 @@ macro_rules! declared_at {
     };
 }
 
-declared_at!(Message, Peer, Protocol, StreamField);
+span_getter!(Message, Peer, Protocol, StreamField);

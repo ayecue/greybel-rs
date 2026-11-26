@@ -3,7 +3,7 @@ import { render } from 'preact';
 
 import { EditorRoot } from './components/editor-root.js';
 import { ServiceContext, type ServiceContainer } from './components/services.js';
-import { ManifestHelp } from './editor/manifest-help.js';
+import { ManifestLanguageSupport } from './editor/manifest-language-support.js';
 import { FolderStore } from './files/folder-store.js';
 import { LocalFolder } from './files/local-folder.js';
 import { TooltipHighlighter } from './editor/tooltip/highlighter.js';
@@ -30,13 +30,12 @@ const services: ServiceContainer = {
   daemon: new PageDaemon(wasm),
   layout: new Layout(document.documentElement, localStorage),
   highlighter: new TooltipHighlighter(),
-  manifestHelp: new ManifestHelp(Manifest, JSON.parse(ManifestText.write(new Manifest({})))),
+  manifestLanguageSupport: new ManifestLanguageSupport(Manifest, JSON.parse(ManifestText.write(new Manifest({})))),
   watches: new WatchList(localStorage)
 };
 
-/** The local folder opened before the reload with its project; a link's project replaces both. */
 async function restoreFolder(): Promise<{ content: ProjectContent; folder: LocalFolder } | undefined> {
-  if (services.storage.isLinked) {
+  if (services.storage.hasProjectLink) {
     await services.folders.clear();
 
     return undefined;
@@ -63,7 +62,7 @@ root.replaceChildren();
 render(
   <ServiceContext.Provider value={services}>
     <EditorRoot
-      content={folderProject?.content ?? (await services.storage.loadInitial())}
+      content={folderProject?.content ?? (await services.storage.loadInitialProject())}
       folder={folderProject?.folder}
     />
   </ServiceContext.Provider>,

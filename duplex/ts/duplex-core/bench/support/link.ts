@@ -4,7 +4,7 @@ import * as provider from '../../test/calculator.provider.generated.js';
 
 class LinkDriver extends Driver {
   readonly transport = 'memory';
-  other: LinkDriver | undefined;
+  peer: LinkDriver | undefined;
   receiver: Receiver | undefined;
 
   open(receiver: Receiver): () => void {
@@ -16,9 +16,9 @@ class LinkDriver extends Driver {
   }
 
   send(batch: Uint8Array): void {
-    const other = this.other;
+    const peer = this.peer;
 
-    queueMicrotask(() => other?.receiver?.receive(batch));
+    queueMicrotask(() => peer?.receiver?.receive(batch));
   }
 
   override defer(task: () => void): void {
@@ -28,12 +28,12 @@ class LinkDriver extends Driver {
 
 const NO_CHECKS = { healthCheck: false } as const;
 
-export async function connectedPair(...routers: provider.CalculatorRouter[]) {
+export async function createConnectedPair(...routers: provider.CalculatorRouter[]) {
   const userDriver = new LinkDriver();
   const calculatorDriver = new LinkDriver();
 
-  userDriver.other = calculatorDriver;
-  calculatorDriver.other = userDriver;
+  userDriver.peer = calculatorDriver;
+  calculatorDriver.peer = userDriver;
 
   const calculator = new provider.CalculatorChannel(calculatorDriver, NO_CHECKS);
 
@@ -41,7 +41,7 @@ export async function connectedPair(...routers: provider.CalculatorRouter[]) {
 
   const user = new client.UserChannel(userDriver, NO_CHECKS);
 
-  await new Promise<void>((resolve) => user.onAck(() => resolve()));
+  await new Promise<void>((resolve) => user.subscribeAck(() => resolve()));
 
   return { user, calculator };
 }

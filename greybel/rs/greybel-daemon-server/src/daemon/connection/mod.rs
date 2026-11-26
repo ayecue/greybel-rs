@@ -7,7 +7,7 @@ use duplex_core::{NextMessage, NextNotification, PendingConnection, Responder};
 use scheduler::Scheduler as _;
 pub(super) use table::ConnectionTable;
 
-use super::{Daemon, Platform, ToolchainInstallation};
+use super::{Daemon, Platform, ToolchainInstallMode};
 use crate::protocol::server::{
     AccessRefusal, Attach, AttachFailure, ConnectService, Daemon as DaemonProtocol,
     DaemonCredentials, Describe, Detach, FindToolchain, List, OpenWorkspace, OpenWorkspaceRef,
@@ -17,7 +17,6 @@ use crate::protocol::server::{
     Toolchains, Watch, Workspace, Workspaces,
 };
 
-/// Handles the daemon-protocol messages of one connection.
 pub(super) struct ConnectionHandler<P: Platform> {
     daemon: Weak<Daemon<P>>,
     connection: u64,
@@ -30,7 +29,7 @@ impl<P: Platform> ConnectionHandler<P> {
 }
 
 impl<P: Platform> ServerRouter for ConnectionHandler<P> {
-    fn on_connect(
+    fn handle_connect(
         &self,
         credentials: DaemonCredentials,
         connection_request: PendingConnection<DaemonProtocol>,
@@ -42,7 +41,7 @@ impl<P: Platform> ServerRouter for ConnectionHandler<P> {
         if daemon
             .platform
             .connection_policy()
-            .admits(&credentials.token)
+            .authorizes(&credentials.token)
         {
             connection_request.accept(daemon.platform.connection_policy().info());
         } else {
@@ -50,7 +49,7 @@ impl<P: Platform> ServerRouter for ConnectionHandler<P> {
         }
     }
 
-    fn on_stop_service(
+    fn handle_stop_service(
         &self,
         message: StopService,
         responder: Responder<TaskInfo, ServiceStopFailure>,
@@ -64,7 +63,7 @@ impl<P: Platform> ServerRouter for ConnectionHandler<P> {
         }
     }
 
-    fn on_service(
+    fn handle_service(
         &self,
         message: Service,
         responder: Responder<ServiceInfo, StartFailure>,
@@ -75,7 +74,7 @@ impl<P: Platform> ServerRouter for ConnectionHandler<P> {
             let task = message.task;
 
             daemon.platform.scheduler().spawn(Box::pin(async move {
-                match daemon.services.service(&daemon, key, task).await {
+                match daemon.services.acquire(&daemon, key, task).await {
                     Ok(info) => responder.respond(info),
                     Err(failure) => responder.fail(failure),
                 }
@@ -83,7 +82,7 @@ impl<P: Platform> ServerRouter for ConnectionHandler<P> {
         }
     }
 
-    fn on_start(
+    fn handle_start(
         &self,
         message: Start,
         responder: Responder<TaskInfo, StartFailure>,
@@ -108,7 +107,7 @@ impl<P: Platform> ServerRouter for ConnectionHandler<P> {
         }));
     }
 
-    fn on_attach(
+    fn handle_attach(
         &self,
         message: Attach,
         responder: Responder<TaskInfo, AttachFailure>,
@@ -126,7 +125,7 @@ impl<P: Platform> ServerRouter for ConnectionHandler<P> {
         }
     }
 
-    fn on_detach(
+    fn handle_detach(
         &self,
         message: Detach,
         responder: Responder<TaskInfo, TaskFailure>,
@@ -140,7 +139,7 @@ impl<P: Platform> ServerRouter for ConnectionHandler<P> {
         }
     }
 
-    fn on_stop(
+    fn handle_stop(
         &self,
         message: Stop,
         responder: Responder<TaskInfo, TaskFailure>,
@@ -154,7 +153,7 @@ impl<P: Platform> ServerRouter for ConnectionHandler<P> {
         }
     }
 
-    fn on_list(
+    fn handle_list(
         &self,
         _message: List,
         responder: Responder<Vec<TaskOverview>, Infallible>,
@@ -165,27 +164,27 @@ impl<P: Platform> ServerRouter for ConnectionHandler<P> {
         }
     }
 
-    fn on_describe(
+    fn handle_describe(
         &self,
         message: Describe,
         responder: Responder<TaskInfo, TaskLookupFailure>,
         _next: NextMessage<Describe>,
     ) {
         if let Some(daemon) = self.daemon.upgrade() {
-            match daemon.tasks.info(message.task) {
+            match daemon.tasks.find_info(message.task) {
                 Some(info) => responder.respond(info),
                 None => responder.fail(TaskLookupFailure::UnknownTask),
             }
         }
     }
 
-    fn on_watch(&self, _message: Watch, _next: NextNotification<Watch>) {
+    fn handle_watch(&self, _message: Watch, _next: NextNotification<Watch>) {
         if let Some(daemon) = self.daemon.upgrade() {
             daemon.connections.watch(self.connection);
         }
     }
 
-    fn on_open_workspace(
+    fn handle_open_workspace(
         &self,
         message: OpenWorkspaceRef<'_>,
         _next: NextNotification<OpenWorkspace>,
@@ -202,7 +201,7 @@ impl<P: Platform> ServerRouter for ConnectionHandler<P> {
         }
     }
 
-    fn on_workspaces(
+    fn handle_workspaces(
         &self,
         _message: Workspaces,
         responder: Responder<Vec<Workspace>, Infallible>,
@@ -213,7 +212,7 @@ impl<P: Platform> ServerRouter for ConnectionHandler<P> {
         }
     }
 
-    fn on_toolchains(
+    fn handle_toolchains(
         &self,
         _message: Toolchains,
         responder: Responder<Vec<ToolchainInfo>, Infallible>,
@@ -221,12 +220,12 @@ impl<P: Platform> ServerRouter for ConnectionHandler<P> {
     ) {
         if let Some(daemon) = self.daemon.upgrade() {
             daemon.platform.scheduler().spawn(Box::pin(async move {
-                responder.respond(daemon.toolchains().list().await)
+                responder.respond(daemon.create_toolchain_service().list().await)
             }));
         }
     }
 
-    fn on_program_path(
+    fn handle_program_path(
         &self,
         message: ProgramPath,
         responder: Responder<ToolchainInfo, ToolchainLookupFailure>,
@@ -238,8 +237,8 @@ impl<P: Platform> ServerRouter for ConnectionHandler<P> {
 
             daemon.platform.scheduler().spawn(Box::pin(async move {
                 match daemon
-                    .toolchains()
-                    .program_path(&program, &toolchain, ToolchainInstallation::Install)
+                    .create_toolchain_service()
+                    .resolve_program_path(&program, &toolchain, ToolchainInstallMode::Install)
                     .await
                 {
                     Ok(info) => responder.respond(info),
@@ -249,7 +248,7 @@ impl<P: Platform> ServerRouter for ConnectionHandler<P> {
         }
     }
 
-    fn on_connect_service(
+    fn handle_connect_service(
         &self,
         message: ConnectService,
         responder: Responder<ServiceInfo, ServiceConnectionFailure>,
@@ -273,7 +272,7 @@ impl<P: Platform> ServerRouter for ConnectionHandler<P> {
         }
     }
 
-    fn on_find_toolchain(
+    fn handle_find_toolchain(
         &self,
         message: FindToolchain,
         responder: Responder<ToolchainInfo, ToolchainLookupFailure>,
@@ -285,8 +284,8 @@ impl<P: Platform> ServerRouter for ConnectionHandler<P> {
 
             daemon.platform.scheduler().spawn(Box::pin(async move {
                 match daemon
-                    .toolchains()
-                    .program_path(&program, &toolchain, ToolchainInstallation::Lookup)
+                    .create_toolchain_service()
+                    .resolve_program_path(&program, &toolchain, ToolchainInstallMode::Lookup)
                     .await
                 {
                     Ok(info) => responder.respond(info),
@@ -296,7 +295,7 @@ impl<P: Platform> ServerRouter for ConnectionHandler<P> {
         }
     }
 
-    fn on_remove_toolchain(
+    fn handle_remove_toolchain(
         &self,
         message: RemoveToolchain,
         responder: Responder<ToolchainInfo, ToolchainFailure>,
@@ -306,7 +305,7 @@ impl<P: Platform> ServerRouter for ConnectionHandler<P> {
             let version = message.version.to_string();
 
             daemon.platform.scheduler().spawn(Box::pin(async move {
-                match daemon.toolchains().remove(&version).await {
+                match daemon.create_toolchain_service().remove(&version).await {
                     Ok(info) => responder.respond(info),
                     Err(failure) => responder.fail(failure),
                 }

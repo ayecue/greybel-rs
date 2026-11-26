@@ -13,33 +13,33 @@ use duplex_test_support::{Memory, TaskQueue};
 
 const MESSAGES: i64 = 1000;
 
-fn responses(criterion: &mut Criterion) {
+fn benchmark_responses(criterion: &mut Criterion) {
     let (user, calculator, queue) = Memory::create_connected_pair::<User>();
 
     queue.seal();
     Adder.attach(&calculator);
     criterion.bench_function("1000 messages and their responses", |bench| {
         bench.iter(|| {
-            let pending: Vec<_> = (0..MESSAGES)
+            let response_futures: Vec<_> = (0..MESSAGES)
                 .map(|a| user.send(&Add { a, b: 1 }).expect("the channel sends"))
                 .collect();
 
             queue.deliver();
-            for response in pending {
+            for response in response_futures {
                 black_box(poll_ready_output(response).expect("the provider responds"));
             }
         });
     });
 }
 
-fn keyed_responses(criterion: &mut Criterion) {
+fn benchmark_keyed_responses(criterion: &mut Criterion) {
     let (user, calculator, queue) = Memory::create_connected_pair::<User>();
 
     queue.seal();
     Adder.attach(&calculator);
     criterion.bench_function("1000 messages each in a bundle of its own", |bench| {
         bench.iter(|| {
-            let pending: Vec<_> = (0..MESSAGES)
+            let response_futures: Vec<_> = (0..MESSAGES)
                 .map(|a| {
                     let options = SendOptions {
                         bundle: Some(Bundle::Key(
@@ -53,18 +53,18 @@ fn keyed_responses(criterion: &mut Criterion) {
                 .collect();
 
             queue.deliver();
-            for response in pending {
+            for response in response_futures {
                 black_box(poll_ready_output(response).expect("the provider responds"));
             }
         });
     });
 }
 
-fn notifications(criterion: &mut Criterion) {
+fn benchmark_notifications(criterion: &mut Criterion) {
     let (user, calculator, queue) = Memory::create_connected_pair::<User>();
 
     queue.seal();
-    calculator.on::<Log>(|log, _next| {
+    calculator.subscribe::<Log>(|log, _next| {
         black_box(log);
     });
 
@@ -83,11 +83,11 @@ fn notifications(criterion: &mut Criterion) {
     });
 }
 
-fn nested_notifications(criterion: &mut Criterion) {
+fn benchmark_nested_notifications(criterion: &mut Criterion) {
     let (user, calculator, queue) = Memory::create_connected_pair::<User>();
 
     queue.seal();
-    user.on::<Progress>(|progress, _next| {
+    user.subscribe::<Progress>(|progress, _next| {
         black_box(progress);
     });
 
@@ -119,7 +119,7 @@ fn nested_notifications(criterion: &mut Criterion) {
     });
 }
 
-fn streamed_response(criterion: &mut Criterion) {
+fn benchmark_streamed_response(criterion: &mut Criterion) {
     let (user, calculator, queue) = Memory::create_connected_pair::<User>();
 
     queue.seal();
@@ -136,24 +136,24 @@ fn streamed_response(criterion: &mut Criterion) {
     criterion.bench_function("a response of 1000 items", |bench| {
         bench.iter(|| {
             let mut stream = user.send(&Count { to: 1000 }).expect("the channel sends");
-            let read = Rc::new(RefCell::new(0));
+            let total = Rc::new(RefCell::new(0));
 
             tasks.spawn({
-                let read = Rc::clone(&read);
+                let total = Rc::clone(&total);
 
                 async move {
                     while let Some(item) = stream.next().await {
-                        *read.borrow_mut() += black_box(item.expect("the streamed item reads"));
+                        *total.borrow_mut() += black_box(item.expect("the streamed item reads"));
                     }
                 }
             });
             tasks.run(&queue);
-            assert_eq!(*read.borrow(), 500_500);
+            assert_eq!(*total.borrow(), 500_500);
         });
     });
 }
 
-fn message_stream(criterion: &mut Criterion) {
+fn benchmark_message_stream(criterion: &mut Criterion) {
     let (user, calculator, queue) = Memory::create_connected_pair::<User>();
 
     queue.seal();
@@ -182,7 +182,7 @@ fn message_stream(criterion: &mut Criterion) {
     });
 }
 
-fn validated_responses(criterion: &mut Criterion) {
+fn benchmark_validated_responses(criterion: &mut Criterion) {
     let (user, calculator, queue) = Memory::create_connected_pair::<User>();
 
     queue.seal();
@@ -193,7 +193,7 @@ fn validated_responses(criterion: &mut Criterion) {
     });
     criterion.bench_function("1000 validated messages and their responses", |bench| {
         bench.iter(|| {
-            let pending: Vec<_> = (0..MESSAGES)
+            let response_futures: Vec<_> = (0..MESSAGES)
                 .map(|dividend| {
                     user.send(&Divide {
                         dividend,
@@ -205,7 +205,7 @@ fn validated_responses(criterion: &mut Criterion) {
                 .collect();
 
             queue.deliver();
-            for response in pending {
+            for response in response_futures {
                 black_box(poll_ready_output(response).expect("the provider responds"));
             }
         });
@@ -214,13 +214,13 @@ fn validated_responses(criterion: &mut Criterion) {
 
 criterion_group!(
     channel,
-    responses,
-    validated_responses,
-    keyed_responses,
-    notifications,
-    nested_notifications,
-    streamed_response,
-    message_stream
+    benchmark_responses,
+    benchmark_validated_responses,
+    benchmark_keyed_responses,
+    benchmark_notifications,
+    benchmark_nested_notifications,
+    benchmark_streamed_response,
+    benchmark_message_stream
 );
 
 criterion_main!(channel);

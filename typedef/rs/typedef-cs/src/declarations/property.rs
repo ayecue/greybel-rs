@@ -3,20 +3,14 @@ use typedef_schema::{Field, Schema, TypeShape, Value};
 use crate::declarations::owner::CsOwner;
 use crate::syntax::text::{CsFieldName, CsLiteral, CsType};
 
-/// How a property represents its field's presence and nullability.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PropertyForm {
-    /// Required and non-null.
-    Always,
-    /// Optional and non-null when present; null means absent.
-    Present,
-    /// Required and nullable.
+    Required,
+    Optional,
     Nullable,
-    /// Optional and nullable, as `Optional<T?>`.
-    Both,
+    OptionalNullable,
 }
 
-/// The C# property and constructor parameter of a field.
 pub struct CsProperty<'s> {
     pub field: &'s Field,
     pub shape: TypeShape<'s>,
@@ -27,7 +21,6 @@ pub struct CsProperty<'s> {
 }
 
 impl<'s> CsProperty<'s> {
-    /// The property of `field` in class `owner`.
     #[must_use]
     pub fn new(schema: &'s Schema, field: &'s Field, owner: &CsOwner) -> Self {
         Self {
@@ -48,35 +41,32 @@ impl<'s> CsProperty<'s> {
     #[must_use]
     pub fn resolve_form(field: &Field) -> PropertyForm {
         match (field.optional, field.ty.is_nullable()) {
-            (false, false) => PropertyForm::Always,
-            (true, false) => PropertyForm::Present,
+            (false, false) => PropertyForm::Required,
+            (true, false) => PropertyForm::Optional,
             (false, true) => PropertyForm::Nullable,
-            (true, true) => PropertyForm::Both,
+            (true, true) => PropertyForm::OptionalNullable,
         }
     }
 
-    /// `value` of the property's type as an expression in its class.
     #[must_use]
     pub fn format_value(&self, value: &Value) -> String {
         value.to_cs_literal_in(&self.shape, &self.owner)
     }
 
-    /// The type of a present, non-null value.
     #[must_use]
     pub fn inner(&self) -> &TypeShape<'s> {
         self.shape.non_null()
     }
 
-    /// Whether the default is a list, record or struct, which isn't a compile-time constant.
+    /// Lists, records and structs aren't C# compile-time constants.
     #[must_use]
-    pub fn has_collection_default(&self) -> bool {
+    pub fn has_non_constant_default(&self) -> bool {
         matches!(
             self.default,
             Some(Value::List(_) | Value::Record(_) | Value::StructDefaults)
         )
     }
 
-    /// Whether a constructor can omit the field.
     #[must_use]
     pub fn is_omittable(&self) -> bool {
         self.field.optional || self.default.is_some()
@@ -87,23 +77,24 @@ impl<'s> CsProperty<'s> {
         let inner = self.inner().to_cs_type();
 
         match self.form() {
-            PropertyForm::Always => inner,
-            PropertyForm::Present | PropertyForm::Nullable => format!("{inner}?"),
-            PropertyForm::Both => format!("global::Typedef.Core.Values.Optional<{inner}?>"),
+            PropertyForm::Required => inner,
+            PropertyForm::Optional | PropertyForm::Nullable => format!("{inner}?"),
+            PropertyForm::OptionalNullable => {
+                format!("global::Typedef.Core.Values.Optional<{inner}?>")
+            }
         }
     }
 
-    /// The value of an absent field: its default, or `null` or `default`.
     #[must_use]
     pub fn format_absent(&self) -> String {
         match (&self.default, self.form()) {
-            (Some(value), PropertyForm::Both) => format!(
+            (Some(value), PropertyForm::OptionalNullable) => format!(
                 "new global::Typedef.Core.Values.Optional<{}?>({})",
                 self.inner().to_cs_type(),
                 self.format_value(value)
             ),
             (Some(value), _) => self.format_value(value),
-            (None, PropertyForm::Both) => "default".to_owned(),
+            (None, PropertyForm::OptionalNullable) => "default".to_owned(),
             (None, _) => "null".to_owned(),
         }
     }

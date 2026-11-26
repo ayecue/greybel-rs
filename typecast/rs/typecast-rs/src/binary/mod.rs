@@ -13,9 +13,7 @@ use typedef_schema::TypeDeclaration;
 
 use crate::type_mapper::{BinaryTypeMapper, Form};
 
-/// The binary codec of declared types, and of the structs of languages built on typedef such as duplex messages:
-/// `Encode`, `Decode` and `ValidatedDecode` of typecast-binary's `Binary`, and the `Ref` forms that borrow the bytes they
-/// were read from.
+/// Duplex also uses this codec for message structs.
 pub struct BinaryCodec<'a> {
     types: &'a BinaryTypeMapper<'a>,
 }
@@ -25,7 +23,6 @@ impl<'a> BinaryCodec<'a> {
         Self { types }
     }
 
-    /// The codec of a struct or message `ty` with `fields`, whose strings and lists are of `form`.
     pub fn generate_structure(
         &self,
         ty: &TokenStream2,
@@ -34,13 +31,13 @@ impl<'a> BinaryCodec<'a> {
         form: Form,
     ) -> TokenStream2 {
         let codec = FieldsCodec::new(self.types, fields, form);
-        let write = codec.write(|field| {
+        let write = codec.generate_write(|field| {
             let ident = field.name.to_snake_ident();
 
             quote!(&self.#ident)
         });
-        let read = codec.read();
-        let construct = codec.construct();
+        let read = codec.generate_read();
+        let initializers = codec.generate_initializers();
         let validated_decode = Self::generate_validated_decode(ty, generics);
 
         quote! {
@@ -54,7 +51,7 @@ impl<'a> BinaryCodec<'a> {
             impl #generics ::typecast_core::Decode<::typecast_binary::Binary> for #ty {
                 fn decode(reader: &mut ::typecast_binary::BinaryReader<'_>) -> ::std::result::Result<Self, ::typecast_binary::Error> {
                     #read
-                    ::std::result::Result::Ok(Self { #construct })
+                    ::std::result::Result::Ok(Self { #initializers })
                 }
             }
 
@@ -62,7 +59,6 @@ impl<'a> BinaryCodec<'a> {
         }
     }
 
-    /// The pattern `field: field_field, …` binding each of `fields`.
     fn generate_bindings(fields: &FieldsPlan<'_>) -> TokenStream2 {
         RustDeclarationBuilder::generate_bindings(fields.fields().map(|field| field.field))
     }
@@ -111,7 +107,7 @@ impl RustCodec for BinaryCodec<'_> {
             TypeContent::Enumeration(members) => Self::generate_enumeration(name, members),
         };
         let reference = if self.types.is_plain_content(&plan.content) {
-            Self::borrow_decode(&quote!(#ident))
+            Self::generate_borrow_decode(&quote!(#ident))
         } else {
             match &plan.content {
                 TypeContent::Struct(fields) => {
@@ -120,7 +116,7 @@ impl RustCodec for BinaryCodec<'_> {
                 TypeContent::Union(variants) => {
                     self.generate_reference_union(plan.declaration, variants)
                 }
-                TypeContent::Enumeration(_) => Self::borrow_decode(&quote!(#ident)),
+                TypeContent::Enumeration(_) => Self::generate_borrow_decode(&quote!(#ident)),
             }
         };
 

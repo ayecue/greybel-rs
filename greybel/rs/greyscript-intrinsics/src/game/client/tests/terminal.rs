@@ -5,11 +5,11 @@ use greybel_interpreter::{PrintOptions, Stdout};
 #[path = "support/terminal.rs"]
 mod support;
 
-use support::output;
+use support::create_output;
 
 #[test]
 fn should_send_a_batch_every_200_ms_the_program_runs() {
-    let (output, sent, clock) = output();
+    let (output, sent, clock) = create_output();
 
     output.print("one", PrintOptions::default());
     clock.advance(Duration::from_millis(150));
@@ -24,7 +24,7 @@ fn should_send_a_batch_every_200_ms_the_program_runs() {
 
 #[test]
 fn should_keep_the_batch_on_a_flush() {
-    let (output, sent, _) = output();
+    let (output, sent, _) = create_output();
 
     output.print("one", PrintOptions::default());
     output.flush();
@@ -34,7 +34,7 @@ fn should_keep_the_batch_on_a_flush() {
 
 #[test]
 fn should_keep_the_last_160000_characters_of_a_batch() {
-    let (output, sent, _) = output();
+    let (output, sent, _) = create_output();
 
     output.print(&"a".repeat(100_000), PrintOptions::default());
     output.print(&"b".repeat(100_000), PrintOptions::default());
@@ -49,7 +49,7 @@ fn should_keep_the_last_160000_characters_of_a_batch() {
 
 #[test]
 fn should_count_the_batch_in_utf16_units() {
-    let (output, sent, _) = output();
+    let (output, sent, _) = create_output();
 
     output.print(&"é".repeat(100_000), PrintOptions::default());
     output.print(&"b".repeat(100_000), PrintOptions::default());
@@ -64,7 +64,7 @@ fn should_count_the_batch_in_utf16_units() {
 
 #[test]
 fn should_report_the_units_the_limit_discards() {
-    let (output, sent, _) = output();
+    let (output, sent, _) = create_output();
 
     output.print(&"a".repeat(100_000), PrintOptions::default());
     output.print(&"b".repeat(100_000), PrintOptions::default());

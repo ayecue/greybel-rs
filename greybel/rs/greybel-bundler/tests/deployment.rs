@@ -1,10 +1,10 @@
 use greybel_bundler::Deployment;
 
-use crate::support::{auto_compiled, build, options, parse_errors};
+use crate::support::{build, create_auto_compile_options, create_options, parse_errors};
 
 #[test]
 fn should_list_files_with_their_ingame_paths() {
-    let output = build(options());
+    let output = build(create_options());
     let deployment = Deployment::new(&output);
     let paths: Vec<&str> = deployment
         .files
@@ -24,7 +24,7 @@ fn should_list_files_with_their_ingame_paths() {
 
 #[test]
 fn should_compile_the_entries_after_the_files_with_auto_compile() {
-    let output = build(auto_compiled(true));
+    let output = build(create_auto_compile_options(true));
 
     let deployment = Deployment::new(&output);
 
@@ -44,7 +44,7 @@ fn should_compile_the_entries_after_the_files_with_auto_compile() {
 
 #[test]
 fn should_parse_the_deployment_script_as_greyscript() {
-    let output = build(auto_compiled(false));
+    let output = build(create_auto_compile_options(false));
 
     let deployment = Deployment::new(&output);
 

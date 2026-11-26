@@ -10,14 +10,12 @@ use scheduler::{ManualClock, TokioScheduler};
 
 const PROGRAM: ProgramId = ProgramId { id: 7 };
 
-/// Lets the server's and the runtime's tasks run until they wait.
 pub async fn settle() {
     for _ in 0..256 {
         tokio::task::yield_now().await;
     }
 }
 
-/// Passes `milliseconds` on `clock` in steps of 50 ms, letting the tasks run after each.
 pub async fn pass(clock: &ManualClock, milliseconds: u64) {
     for _ in 0..milliseconds / 50 {
         clock.advance(Duration::from_millis(50));
@@ -25,10 +23,8 @@ pub async fn pass(clock: &ManualClock, milliseconds: u64) {
     }
 }
 
-/// A game server that starts every program as [`PROGRAM`], throttles it for `milliseconds` right after, and accepts its
-/// end.
-pub fn throttling_server(milliseconds: u32) -> ServerConnection {
-    let (server, runtime) = MemoryDriver::pair(TokioScheduler::new());
+pub fn create_throttling_server(milliseconds: u32) -> ServerConnection {
+    let (server, runtime) = MemoryDriver::create_pair(TokioScheduler::new());
     let server = Channel::<GameServer, _>::new(&server, ChannelOptions::default());
     let notifier = server.clone();
 

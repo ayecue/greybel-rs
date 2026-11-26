@@ -20,7 +20,6 @@ extern "C" {
     fn performance_now() -> f64;
 }
 
-/// JavaScript `setTimeout` or `setInterval` callback handle. Drop clears the timer.
 pub struct WebTimer {
     id: JsValue,
     repeats: bool,
@@ -28,17 +27,17 @@ pub struct WebTimer {
 }
 
 impl WebTimer {
-    pub(super) fn interval(period: Duration, handler: impl FnMut() + 'static) -> Self {
+    pub(super) fn start_interval(period: Duration, handler: impl FnMut() + 'static) -> Self {
         let handler = Closure::<dyn FnMut()>::new(handler);
 
         Self {
-            id: set_interval(handler.as_ref(), Self::millis(period)),
+            id: set_interval(handler.as_ref(), Self::to_millis(period)),
             repeats: true,
             _handler: handler,
         }
     }
 
-    pub(super) fn once(delay: Duration, handler: Box<dyn FnOnce()>) -> Self {
+    pub(super) fn start_timeout(delay: Duration, handler: Box<dyn FnOnce()>) -> Self {
         let mut handler = Some(handler);
         let handler = Closure::<dyn FnMut()>::new(move || {
             if let Some(handler) = handler.take() {
@@ -47,7 +46,7 @@ impl WebTimer {
         });
 
         Self {
-            id: set_timeout(handler.as_ref(), Self::millis(delay)),
+            id: set_timeout(handler.as_ref(), Self::to_millis(delay)),
             repeats: false,
             _handler: handler,
         }
@@ -57,7 +56,7 @@ impl WebTimer {
         Duration::from_secs_f64(performance_now() / 1000.0)
     }
 
-    fn millis(duration: Duration) -> i32 {
+    fn to_millis(duration: Duration) -> i32 {
         i32::try_from(duration.as_millis()).unwrap_or(i32::MAX)
     }
 }

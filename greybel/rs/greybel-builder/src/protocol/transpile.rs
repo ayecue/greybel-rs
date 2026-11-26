@@ -38,7 +38,7 @@ impl From<&TranspileSettings> for TranspileOptions {
                 .map(|(name, value)| (name.clone(), value.clone()))
                 .collect(),
             strict_mode: settings.strict_mode,
-            syntax_features: SyntaxFeatures::except(
+            syntax_features: SyntaxFeatures::without_names(
                 settings.disabled_syntax.iter().flatten().map(AsRef::as_ref),
             ),
             excluded_names: settings
@@ -46,7 +46,7 @@ impl From<&TranspileSettings> for TranspileOptions {
                 .iter()
                 .map(ToString::to_string)
                 .collect(),
-            multiline_strings: match settings.multiline_strings {
+            multiline_string_style: match settings.multiline_strings {
                 Some(MultilineStringStyle::Join) => TranspiledStyle::Join,
                 Some(MultilineStringStyle::Concatenation) => TranspiledStyle::Concatenation,
                 Some(MultilineStringStyle::Replace) | None => TranspiledStyle::Replace,

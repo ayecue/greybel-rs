@@ -4,7 +4,6 @@ import type { Visibility } from '../state/api-search.js';
 import type { ChapterStructure } from './chapter.js';
 import { LinkTo } from './link.js';
 
-/** The guide's sidebar: each chapter with its parts, as far as the search shows them. */
 export function GuideContents({
   structures,
   visibility
@@ -34,7 +33,6 @@ export function GuideContents({
   );
 }
 
-/** The API's sidebar: each type with its members, as far as the search and the tags show them. */
 export function ApiContents({ entries, visibility }: { entries: readonly Entry[]; visibility: Visibility }) {
   return (
     <nav class="contents" aria-label="Types">

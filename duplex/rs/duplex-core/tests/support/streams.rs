@@ -8,29 +8,27 @@ use duplex_test_support::{Memory, MemoryQueue, TaskQueue, create_recorder};
 
 pub const WINDOW: u32 = 32;
 
-/// Records the result of sending each counted item.
-pub type Sent = Rc<RefCell<Vec<Result<u32, Error>>>>;
+pub type SendRecords = Rc<RefCell<Vec<Result<u32, Error>>>>;
 
-/// Installs spawned `Count` and `Sum` handlers on `calculator` and returns their task queue and send results.
-pub fn counting(calculator: &Channel<Calculator, Memory>) -> (TaskQueue, Sent) {
+pub fn create_send_recorder(calculator: &Channel<Calculator, Memory>) -> (TaskQueue, SendRecords) {
     let tasks = TaskQueue::default();
-    let sent = Rc::new(RefCell::new(Vec::new()));
+    let send_records = Rc::new(RefCell::new(Vec::new()));
 
     calculator.handle({
-        let (tasks, sent) = (tasks.clone(), Rc::clone(&sent));
+        let (tasks, send_records) = (tasks.clone(), Rc::clone(&send_records));
 
         move |count: Count, responder, _next| {
-            let sent = Rc::clone(&sent);
+            let send_records = Rc::clone(&send_records);
 
             tasks.spawn(async move {
                 let mut items = responder.start(Phase::Active);
 
                 for number in 1..=count.to {
                     let result = items.send(number).await;
-                    let failed = result.is_err();
+                    let has_error = result.is_err();
 
-                    sent.borrow_mut().push(result.map(|()| number));
-                    if failed {
+                    send_records.borrow_mut().push(result.map(|()| number));
+                    if has_error {
                         return;
                     }
                 }
@@ -45,10 +43,10 @@ pub fn counting(calculator: &Channel<Calculator, Memory>) -> (TaskQueue, Sent) {
         move |_: Sum, stream, _next| tasks.spawn(sum_terms(stream))
     });
 
-    (tasks, sent)
+    (tasks, send_records)
 }
 
-pub fn pair() -> (
+pub fn create_pair() -> (
     Channel<User, Memory>,
     Channel<Calculator, Memory>,
     MemoryQueue,
@@ -62,12 +60,12 @@ pub fn pair() -> (
     (user, calculator, queue)
 }
 
-pub type KeptSums = Rc<RefCell<Vec<(IncomingStream<(), i64>, Responder<i64>)>>>;
+pub type SumExchangeStore = Rc<RefCell<Vec<(IncomingStream<(), i64>, Responder<i64>)>>>;
 
-pub fn summing_later(calculator: &Channel<Calculator, Memory>) -> KeptSums {
-    let (kept, record) = create_recorder();
+pub fn store_sum_exchanges(calculator: &Channel<Calculator, Memory>) -> SumExchangeStore {
+    let (records, record) = create_recorder();
 
     calculator.handle(move |_: Sum, (terms, responder), _next| record((terms, responder)));
 
-    kept
+    records
 }

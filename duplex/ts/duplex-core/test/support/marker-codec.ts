@@ -14,7 +14,6 @@ import { NO_CHECKS, PortDriver } from './channel.js';
 
 export const MARKER = 0xa5;
 
-/** Binary payloads after a marker byte, so that a test can tell which codec wrote a payload. */
 export class MarkerPayloadCodec implements PayloadCodec {
   readonly #binary = BinaryPayloadCodec.INSTANCE;
 
@@ -58,7 +57,6 @@ export class MarkerPayloadCodec implements PayloadCodec {
 
 export const MARKER_OPTIONS: ChannelOptions = { ...NO_CHECKS, codec: new MarkerPayloadCodec() };
 
-/** A user channel of the marked codec and a calculator channel of `calculatorOptions` over one port pair. */
 export function createMarkerPair(calculatorOptions: ChannelOptions = MARKER_OPTIONS) {
   const ports = new MessageChannel();
   const calculator = new provider.CalculatorChannel(new PortDriver(ports.port2), calculatorOptions);

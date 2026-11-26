@@ -14,7 +14,6 @@ const STAGE_TEXTS: Record<DeployStage, string> = {
   [DeployStage.Cleanup]: 'Closing CodeEditor and Terminal in Grey Hack'
 };
 
-/** What a running job is doing, with the count of items done when the stage has items. */
 export class JobProgress {
   constructor(
     readonly text: string,
@@ -22,8 +21,7 @@ export class JobProgress {
     readonly total?: number
   ) {}
 
-  /** Progress of a deployment, as in `Creating files in Grey Hack: 120 of 250 (/root/app/lib.src)`. */
-  static ofDeploy(progress: DeployProgress): JobProgress {
+  static createFromDeploy(progress: DeployProgress): JobProgress {
     const count = progress.total > 0 ? `: ${progress.done} of ${progress.total}` : '';
     const path = progress.path !== undefined ? ` (${progress.path})` : '';
     const text = `${STAGE_TEXTS[progress.stage]}${count}${path}`;
@@ -32,7 +30,6 @@ export class JobProgress {
   }
 }
 
-/** A job as the job list stores it: what it is, when it ran, and how it ended. */
 export interface JobRecord {
   readonly id: number;
   readonly kind: JobKind;
@@ -45,11 +42,9 @@ export interface JobRecord {
   progress?: JobProgress;
 }
 
-/** Cancels a running job and shows its progress. */
 export interface JobControl {
   readonly cancellation: CancellationToken;
   report(progress: JobProgress): void;
 }
 
-/** The cancellation of a job because a newer job of the same group started. */
 export class JobReplacement extends CancellationError {}

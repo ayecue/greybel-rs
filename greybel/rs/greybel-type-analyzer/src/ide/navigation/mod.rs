@@ -96,7 +96,7 @@ impl<'w> Analyzer<'w> {
 
                 let sites = references
                     .find_referring_sites(slots)
-                    .filter(|&site| !self.is_generated(analysis, site))
+                    .filter(|&site| !self.is_synthetic(analysis, site))
                     .collect();
 
                 locations.extend(self.locations(analysis, sites));
@@ -116,9 +116,7 @@ impl<'w> Analyzer<'w> {
         Self::sort_locations(locations)
     }
 
-    /// Whether `site` is code the parser generates, such as the `@name` of an `export` statement's
-    /// `module.exports` assignment; it has an empty span.
-    pub(crate) fn is_generated(self, analysis: &Analysis, site: Site) -> bool {
+    pub(crate) fn is_synthetic(self, analysis: &Analysis, site: Site) -> bool {
         analysis
             .documents()
             .get(site.document as usize)

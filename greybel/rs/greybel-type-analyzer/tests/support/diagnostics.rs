@@ -1,11 +1,8 @@
-//! Diagnostic fixtures and filters for the document at [`PATH`].
-
 use greybel_documents_memory_provider::MemoryProvider;
 use greybel_type_analyzer::{Analyzer, Database, DiagnosticKind, Severity, Workspace};
 
 use super::{PATH, uri};
 
-/// Returns `(kind, line, message)` for diagnostics matching `kinds`, with 1-based lines.
 pub fn diagnostics(
     workspace: &Workspace<Database>,
     kinds: &[DiagnosticKind],
@@ -24,7 +21,6 @@ pub fn diagnostics(
         .collect()
 }
 
-/// Returns `(line, message)` for diagnostics of `kind`, with 1-based lines.
 pub fn messages_of_kind(
     workspace: &Workspace<Database>,
     kind: DiagnosticKind,
@@ -35,14 +31,13 @@ pub fn messages_of_kind(
         .collect()
 }
 
-pub fn owned(expected: &[(u32, &str)]) -> Vec<(u32, String)> {
+pub fn to_owned_messages(expected: &[(u32, &str)]) -> Vec<(u32, String)> {
     expected
         .iter()
         .map(|&(line, message)| (line, message.to_owned()))
         .collect()
 }
 
-/// Returns `(kind, severity)` for every diagnostic.
 pub fn severities(workspace: &Workspace<Database>) -> Vec<(DiagnosticKind, Severity)> {
     Analyzer::new(workspace)
         .diagnostics(&uri(PATH))
@@ -51,15 +46,13 @@ pub fn severities(workspace: &Workspace<Database>) -> Vec<(DiagnosticKind, Sever
         .collect()
 }
 
-/// Main includes a missing file and imports code from another file.
-pub fn missing_files() -> MemoryProvider {
+pub fn with_missing_files() -> MemoryProvider {
     MemoryProvider::from_iter([(
         PATH,
         "#include \"lib.src\"\nimport_code(\"/other.src\")\nx = 1",
     )])
 }
 
-/// Function containing an unused parameter and an unused local.
 pub const UNUSED: &str = "f = function(unused)\n  local = 1\nend function";
 
 pub const TEMPLATE_BOUNDS: &str = r#"// @template T extends string

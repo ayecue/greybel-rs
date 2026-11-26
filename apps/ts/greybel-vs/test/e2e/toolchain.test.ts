@@ -15,7 +15,7 @@ import { ReleaseFeed } from '../../src/launcher/toolchain/release-feed';
 import { ReleaseAsset, ReleaseManifest } from '../../src/launcher/toolchain/release.generated';
 import { ToolchainVersion } from '../../src/launcher/toolchain/version';
 import { RUNS_WEB_ASSEMBLY } from './support/programs';
-import { freePort } from './support/toolchain';
+import { findFreePort } from './support/toolchain';
 import { extensionUnderTest } from './support/webview';
 import { TIMEOUT } from './support/workspace';
 
@@ -78,7 +78,7 @@ describe('the toolchain', function () {
     manifest.writeJson(writer);
     files[`/${ToolchainVersion.VERSION}/release.json`] = Buffer.from(writer.getText());
     process.env.GREYBEL_UPDATE_URL = feedUrl;
-    access = new DaemonAccess(await freePort(), join(folder, 'daemon.token'));
+    access = new DaemonAccess(await findFreePort(), join(folder, 'daemon.token'));
   });
 
   after(async () => {

@@ -21,10 +21,10 @@ export class NextErrorCommand extends Feature {
     }
 
     const cursor = editor.selection.start;
-    const next = errors.find((error) => error.range.start.isAfter(cursor)) ?? errors[0];
+    const nextError = errors.find((error) => error.range.start.isAfter(cursor)) ?? errors[0];
 
-    editor.selection = new vscode.Selection(next.range.start, next.range.end);
-    editor.revealRange(next.range);
-    vscode.window.showErrorMessage(next.message);
+    editor.selection = new vscode.Selection(nextError.range.start, nextError.range.end);
+    editor.revealRange(nextError.range);
+    vscode.window.showErrorMessage(nextError.message);
   }
 }

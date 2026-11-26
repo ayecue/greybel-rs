@@ -1,5 +1,3 @@
-//! Builder protocol bindings for providers.
-
 mod failure;
 #[cfg(feature = "program")]
 mod location;

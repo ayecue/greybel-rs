@@ -11,7 +11,6 @@ use super::Ts;
 
 const CONSTRUCTOR: &str = "constructor";
 
-/// Type parameter `name extends constraint`.
 pub struct TypeParameter<'a> {
     pub name: &'static str,
     pub constraint: TSType<'a>,
@@ -32,7 +31,7 @@ impl<'a> Parameter<'a> {
         }
     }
 
-    pub fn optional(name: &'static str, ty: TSType<'a>) -> Self {
+    pub fn new_optional(name: &'static str, ty: TSType<'a>) -> Self {
         Self {
             name,
             ty,
@@ -44,31 +43,31 @@ impl<'a> Parameter<'a> {
 #[derive(Debug, Clone, Copy, Default)]
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "each bool is one TypeScript modifier a member may carry alongside the others"
+    reason = "each bool represents an independent TypeScript member modifier"
 )]
-pub struct ModifierContainer {
+pub struct ClassMemberModifiers {
     pub is_static: bool,
     pub readonly: bool,
     pub protected: bool,
-    pub is_override: bool,
+    pub has_override_modifier: bool,
     /// A property declared for its type only, which a base class stores.
-    pub is_declared: bool,
+    pub has_declare_modifier: bool,
 }
 
-impl ModifierContainer {
+impl ClassMemberModifiers {
     pub const NONE: Self = Self {
         is_static: false,
         readonly: false,
         protected: false,
-        is_override: false,
-        is_declared: false,
+        has_override_modifier: false,
+        has_declare_modifier: false,
     };
     pub const OVERRIDE: Self = Self {
-        is_override: true,
+        has_override_modifier: true,
         ..Self::NONE
     };
     pub const PROTECTED_DECLARED_READONLY: Self = Self {
-        is_declared: true,
+        has_declare_modifier: true,
         ..Self::PROTECTED_READONLY
     };
     pub const PROTECTED_READONLY: Self = Self {
@@ -87,9 +86,9 @@ impl ModifierContainer {
     };
 
     #[must_use]
-    pub fn with_override(self, is_override: bool) -> Self {
+    pub fn with_override(self, has_override_modifier: bool) -> Self {
         Self {
-            is_override,
+            has_override_modifier,
             ..self
         }
     }
@@ -170,7 +169,7 @@ impl<'a> Ts<'a> {
         name: Option<&str>,
         type_parameters: Vec<TypeParameter<'a>>,
         parameters: Vec<Parameter<'a>>,
-        returns: Option<TSType<'a>>,
+        return_type: Option<TSType<'a>>,
         body: Option<Vec<Statement<'a>>>,
     ) -> ArenaBox<'a, Function<'a>> {
         Function::boxed(
@@ -183,7 +182,7 @@ impl<'a> Ts<'a> {
             self.create_type_parameters(type_parameters),
             None,
             self.create_parameters(parameters),
-            returns.map(|returns| self.create_annotation(returns)),
+            return_type.map(|return_type| self.create_annotation(return_type)),
             body.map(|body| {
                 FunctionBody::boxed(SPAN, self.allocate_vec([]), self.allocate_vec(body), self)
             }),
@@ -197,7 +196,7 @@ impl<'a> Ts<'a> {
         name: &str,
         ty: Option<TSType<'a>>,
         value: Option<Expression<'a>>,
-        modifiers: ModifierContainer,
+        modifiers: ClassMemberModifiers,
     ) -> ClassElement<'a> {
         ClassElement::new_property_definition(
             span,
@@ -209,7 +208,7 @@ impl<'a> Ts<'a> {
             false,
             modifiers.is_static,
             false,
-            modifiers.is_override,
+            modifiers.has_override_modifier,
             false,
             false,
             modifiers.readonly,
@@ -218,12 +217,11 @@ impl<'a> Ts<'a> {
         )
     }
 
-    /// Creates computed class property `[key]: ty`.
     pub fn create_computed_property(
         &self,
         key: Expression<'a>,
         ty: TSType<'a>,
-        modifiers: ModifierContainer,
+        modifiers: ClassMemberModifiers,
     ) -> ClassElement<'a> {
         ClassElement::new_property_definition(
             SPAN,
@@ -234,8 +232,8 @@ impl<'a> Ts<'a> {
             None,
             true,
             modifiers.is_static,
-            modifiers.is_declared,
-            modifiers.is_override,
+            modifiers.has_declare_modifier,
+            modifiers.has_override_modifier,
             false,
             false,
             modifiers.readonly,
@@ -257,7 +255,7 @@ impl<'a> Ts<'a> {
             parameters,
             None,
             Some(body),
-            ModifierContainer::NONE,
+            ClassMemberModifiers::NONE,
         )
     }
 
@@ -266,9 +264,9 @@ impl<'a> Ts<'a> {
         span: Span,
         name: &str,
         parameters: Vec<Parameter<'a>>,
-        returns: TSType<'a>,
+        return_type: TSType<'a>,
         body: Vec<Statement<'a>>,
-        modifiers: ModifierContainer,
+        modifiers: ClassMemberModifiers,
     ) -> ClassElement<'a> {
         self.create_method_definition(
             span,
@@ -276,21 +274,20 @@ impl<'a> Ts<'a> {
             MethodDefinitionKind::Method,
             Vec::new(),
             parameters,
-            Some(returns),
+            Some(return_type),
             Some(body),
             modifiers,
         )
     }
 
-    /// Creates a method with generic `type_parameters`.
     pub fn create_generic_method(
         &self,
         name: &str,
         type_parameters: Vec<TypeParameter<'a>>,
         parameters: Vec<Parameter<'a>>,
-        returns: TSType<'a>,
+        return_type: TSType<'a>,
         body: Vec<Statement<'a>>,
-        modifiers: ModifierContainer,
+        modifiers: ClassMemberModifiers,
     ) -> ClassElement<'a> {
         self.create_method_definition(
             SPAN,
@@ -298,7 +295,7 @@ impl<'a> Ts<'a> {
             MethodDefinitionKind::Method,
             type_parameters,
             parameters,
-            Some(returns),
+            Some(return_type),
             Some(body),
             modifiers,
         )
@@ -308,7 +305,7 @@ impl<'a> Ts<'a> {
         &self,
         name: &str,
         parameters: Vec<Parameter<'a>>,
-        returns: TSType<'a>,
+        return_type: TSType<'a>,
     ) -> ClassElement<'a> {
         self.create_method_definition(
             SPAN,
@@ -316,9 +313,9 @@ impl<'a> Ts<'a> {
             MethodDefinitionKind::Method,
             Vec::new(),
             parameters,
-            Some(returns),
+            Some(return_type),
             None,
-            ModifierContainer::NONE,
+            ClassMemberModifiers::NONE,
         )
     }
 
@@ -326,7 +323,7 @@ impl<'a> Ts<'a> {
         &self,
         span: Span,
         name: &str,
-        returns: TSType<'a>,
+        return_type: TSType<'a>,
         body: Vec<Statement<'a>>,
     ) -> ClassElement<'a> {
         self.create_method_definition(
@@ -335,9 +332,9 @@ impl<'a> Ts<'a> {
             MethodDefinitionKind::Get,
             Vec::new(),
             Vec::new(),
-            Some(returns),
+            Some(return_type),
             Some(body),
-            ModifierContainer::NONE,
+            ClassMemberModifiers::NONE,
         )
     }
 
@@ -352,9 +349,9 @@ impl<'a> Ts<'a> {
         kind: MethodDefinitionKind,
         type_parameters: Vec<TypeParameter<'a>>,
         parameters: Vec<Parameter<'a>>,
-        returns: Option<TSType<'a>>,
+        return_type: Option<TSType<'a>>,
         body: Option<Vec<Statement<'a>>>,
-        modifiers: ModifierContainer,
+        modifiers: ClassMemberModifiers,
     ) -> ClassElement<'a> {
         let (definition, function) = if body.is_some() {
             (
@@ -373,11 +370,18 @@ impl<'a> Ts<'a> {
             definition,
             self.allocate_vec([]),
             self.create_key(name),
-            self.create_function(function, None, type_parameters, parameters, returns, body),
+            self.create_function(
+                function,
+                None,
+                type_parameters,
+                parameters,
+                return_type,
+                body,
+            ),
             kind,
             false,
             modifiers.is_static,
-            modifiers.is_override,
+            modifiers.has_override_modifier,
             false,
             modifiers.accessibility(),
             self,

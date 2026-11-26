@@ -7,7 +7,7 @@ use typedef_core::{Fixed32, Fixed64, Validation};
 use crate::error::Error;
 use crate::{Binary, BinaryReader};
 
-macro_rules! owned {
+macro_rules! impl_borrow_decode_via_decode {
     ($($ty:ty),*) => {
         $(
             impl<'de> BorrowDecode<'de, Binary> for $ty {
@@ -26,7 +26,7 @@ macro_rules! owned {
     };
 }
 
-owned!(
+impl_borrow_decode_via_decode!(
     bool,
     char,
     u8,

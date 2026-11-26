@@ -13,8 +13,6 @@ use crate::driver::MessageTarget;
 
 const MESSAGE: &str = "message";
 
-/// Stream returned by [`WorkerScope::listen`]. Yields [`WorkerScope`] for each valid host port-configuration message
-/// in the [`WorkerScope::accept`] format.
 pub struct WorkerListener {
     scope: MessageTarget,
     listener: Closure<dyn FnMut(MessageEvent)>,

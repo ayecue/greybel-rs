@@ -111,7 +111,7 @@ impl KeywordStatement for ElseEnvRule {
 
     fn parse(&self, parser: &mut Parser<'_>, keyword: Keyword) -> ParseResult<()> {
         parser.advance()?;
-        if !parser.stream.blocks().top_is::<EnvCondition>() {
+        if !parser.stream.blocks().is_top::<EnvCondition>() {
             return raise_unmatched_end(parser, keyword);
         }
 

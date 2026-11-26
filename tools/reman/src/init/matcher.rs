@@ -1,5 +1,3 @@
-//! Packages and folders `reman init`'s `--kind` and `--dev` patterns name: ids, names, or globs of folders.
-
 use std::path::Path;
 
 use anyhow::Result;
@@ -9,7 +7,6 @@ use crate::config::Kind;
 use crate::paths::GlobMatcher;
 use crate::repository::Node;
 
-/// Selects packages by ID, name, or folder glob.
 pub struct Matcher {
     names: Vec<String>,
     globs: GlobMatcher,
@@ -37,7 +34,6 @@ impl Matcher {
     }
 }
 
-/// Package project kind from command-line options.
 pub struct KindTable {
     kinds: Vec<(Kind, Matcher)>,
     dev: Matcher,
@@ -57,13 +53,10 @@ impl KindTable {
         })
     }
 
-    /// Development-only workspace folder status.
     pub fn is_dev_folder(&self, folder: &Path) -> bool {
         self.dev.matches_path(folder)
     }
 
-    /// Kind a package's project gets, or none for a development package: `--dev` matches it, or no `--kind`
-    /// pattern does and its manifest marks it unpublished; else `app` when it builds a program, `library` when not.
     pub fn kind_of(&self, node: &Node) -> Option<Kind> {
         let pattern_kind = self
             .kinds
@@ -74,7 +67,7 @@ impl KindTable {
         match pattern_kind {
             _ if self.dev.matches(node) => None,
             Some(kind) => Some(kind),
-            None if node.package.unpublished => None,
+            None if node.package.is_unpublished => None,
             None if node.package.binary => Some(Kind::App),
             None => Some(Kind::Library),
         }

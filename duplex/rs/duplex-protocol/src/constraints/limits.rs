@@ -16,7 +16,7 @@ impl ConstraintTable<'_> {
             return Err(DefinitionError::new(
                 message.span,
                 format!(
-                    "`{name}` is a notification sent by the provider, so it can't have a `limit`; limits apply to what the client sends"
+                    "`{name}` is a notification of the provider and cannot declare a `limit`; limits apply only to messages the client sends"
                 ),
             ));
         }
@@ -25,14 +25,14 @@ impl ConstraintTable<'_> {
             SchemaCheck::verify_length(stream.stream.items, stream.span)?;
         }
 
-        let limit = u64::from(protocol.limit_of(message));
+        let limit = u64::from(protocol.limit_for(message));
 
-        for (what, size) in self.collect_client_frames(message) {
+        for (description, size) in self.collect_client_frames(message) {
             if size > limit {
                 return Err(DefinitionError::new(
                     message.span,
                     format!(
-                        "{what} of `{name}` can take up to {size} bytes, more than its limit of {limit}; give `{name}` a larger `limit`"
+                        "{description} of `{name}` has a maximum encoded size of {size} bytes, more than its limit of {limit}; increase the `limit` of `{name}`"
                     ),
                 ));
             }
@@ -107,7 +107,7 @@ impl ConstraintTable<'_> {
         }
 
         match ty {
-            TypeRef::Declared(name) => match self.definition.schema.find_declaration(name) {
+            TypeRef::Declaration(name) => match self.definition.schema.find_declaration(name) {
                 Some(
                     declaration @ TypeDeclaration {
                         kind: TypeKind::Struct { .. },

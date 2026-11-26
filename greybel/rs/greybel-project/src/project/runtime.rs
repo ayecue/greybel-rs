@@ -7,17 +7,17 @@ use crate::manifest::{MultilineStringStyle, RunUser};
 use crate::project::Project;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Place {
+pub enum LaunchTarget {
     Simulation,
     Game { port: u16 },
 }
 
 impl Project {
     #[must_use]
-    pub fn launch(&self, entry: &Uri, place: Place, debug: bool) -> Launch<'static> {
+    pub fn launch(&self, entry: &Uri, target: LaunchTarget, debug: bool) -> Launch<'static> {
         let run = &self.manifest.run;
-        let environment = match place {
-            Place::Simulation => Environment::Mock {
+        let environment = match target {
+            LaunchTarget::Simulation => Environment::Mock {
                 seed: run.seed.clone(),
                 memory_limit: run.memory_limit,
                 user: Some(match run.user {
@@ -25,7 +25,7 @@ impl Project {
                     RunUser::Root => LaunchedUser::Root,
                 }),
             },
-            Place::Game { port } => Environment::Game { port },
+            LaunchTarget::Game { port } => Environment::Game { port },
         };
 
         Launch {
@@ -43,7 +43,7 @@ impl Project {
                 .manifest
                 .source
                 .syntax_settings()
-                .off_names()
+                .inactive_feature_names()
                 .map(Into::into),
             multiline_strings: Some(match self.manifest.build.multiline_strings {
                 MultilineStringStyle::Replace => LaunchedStyle::Replace,

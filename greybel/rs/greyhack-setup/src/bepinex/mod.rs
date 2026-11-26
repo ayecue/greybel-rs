@@ -24,11 +24,6 @@ impl BepInExMajor {
         Self::ALL.into_iter().find(|major| major.number() == number)
     }
 
-    /// The major of the number `text`, as `--bepinex 5` writes it.
-    ///
-    /// # Errors
-    ///
-    /// Returns why a text that isn't 5 or 6 names no major.
     pub fn parse_number(text: &str) -> Result<Self, String> {
         text.parse()
             .ok()

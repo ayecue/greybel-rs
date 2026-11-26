@@ -10,9 +10,6 @@ use tokio::task::LocalSet;
 
 use crate::{Runtime, WorldFactory, connect_over_tcp};
 
-/// The `greybel-runtime` program: serves one editor runtime over stdin/stdout, as a task of the daemon or for one
-/// editor. Ends when the editor closes the runtime protocol or its input, or when the daemon stops it. With
-/// `--world <endpoint>`, programs run in that world server, which the daemon passes a runtime task.
 #[derive(Debug, Args)]
 pub struct RuntimeProgram {
     /// Endpoint of the world server to run programs in.
@@ -20,20 +17,15 @@ pub struct RuntimeProgram {
     world: Option<String>,
 }
 
-/// Serves another protocol on a runtime program's transport.
 type TransportAttachment = Box<dyn FnOnce(&Transport<StreamDriver>)>;
 
-/// What a runtime program serves besides the runtime protocol.
 #[derive(Default)]
 pub struct RuntimeServices {
-    /// Serves other protocols on the program's transport, such as a terminal renderer.
     attach: Option<TransportAttachment>,
-    /// The worlds of programs run without `--world`; without, they run in Grey Hack only.
     worlds: Option<Rc<dyn WorldFactory<TokioScheduler>>>,
 }
 
 impl RuntimeServices {
-    /// Serves other protocols on the program's transport with `attach`.
     #[must_use]
     pub fn with_attachment(
         mut self,
@@ -44,7 +36,6 @@ impl RuntimeServices {
         self
     }
 
-    /// Runs programs without `--world` in the worlds `worlds` generates.
     #[must_use]
     pub fn with_worlds(mut self, worlds: Rc<dyn WorldFactory<TokioScheduler>>) -> Self {
         self.worlds = Some(worlds);
@@ -54,8 +45,6 @@ impl RuntimeServices {
 }
 
 impl RuntimeProgram {
-    /// Serves the runtime with `services` until it ends.
-    #[must_use]
     pub fn run(self, services: RuntimeServices) -> ExitCode {
         let runtime = tokio::runtime::Builder::new_current_thread()
             .enable_all()
@@ -88,7 +77,7 @@ impl RuntimeProgram {
 
         tokio::select! {
             () = runtime.serve() => {}
-            () = reporter.stop_request() => {}
+            () = reporter.await_stop_request() => {}
         }
 
         ExitCode::SUCCESS

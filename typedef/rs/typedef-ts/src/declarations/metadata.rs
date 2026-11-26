@@ -4,21 +4,19 @@ use typedef_schema::{
     DocumentationRef, Field, NumberKind, Schema, Tag, TagList, TypeRef, TypeShape, Value,
 };
 
-use crate::ast::{ModifierContainer, Ts};
+use crate::ast::{ClassMemberModifiers, Ts};
 use crate::declarations::VALUE_PROPERTY;
 use crate::type_mapper::TsTypeMapper;
 use crate::type_mapper::names::TsName;
 
 pub const TAG_TYPE: &str = "Tag";
-pub const FIELD_TAGS_TYPE: &str = "FieldTagContainer";
-pub const MEMBER_TAGS_TYPE: &str = "MemberTagContainer";
+pub const FIELD_METADATA_TYPE: &str = "FieldMetadata";
+pub const MEMBER_METADATA_TYPE: &str = "MemberMetadata";
 pub(crate) const TAGS: &str = "tags";
 pub(crate) const DOCS: &str = "docs";
 const FIELDS: &str = "fields";
 pub(crate) const MEMBERS: &str = "members";
 
-/// The metadata of generated classes and enumerations: their doc comments and `typedef-core`'s `Tag`,
-/// `FieldTagContainer` (with the field's `ValueType`) and `MemberTagContainer` objects.
 pub struct TsMetadata<'r, 't, 'a> {
     ts: &'t Ts<'a>,
     types: &'r TsTypeMapper<'t, 'a>,
@@ -35,23 +33,21 @@ impl<'r, 't, 'a> TsMetadata<'r, 't, 'a> {
         }
     }
 
-    /// The doc comment's lines joined by line breaks, or `None` without one.
     #[must_use]
     pub fn generate_docs(&self, docs: &DocumentationRef) -> Option<Expression<'a>> {
         (!docs.is_empty()).then(|| self.ts.create_string_literal(&docs.lines().join("\n")))
     }
 
-    /// The `ValueType` object of `shape`, referring to declared types through thunks.
     #[must_use]
     pub fn generate_value_type(&self, shape: &TypeShape<'_>) -> Expression<'a> {
         let ts = self.ts;
         let kind = |kind: &str| ("kind", ts.create_string_literal(kind));
-        let declaration = |name: &str, of: &str| {
+        let declaration = |name: &str, type_name: &str| {
             ts.create_object(vec![
                 kind(name),
                 (
-                    "of",
-                    ts.create_thunk(ts.create_path(&self.types.map_declared_name(of))),
+                    "resolve",
+                    ts.create_thunk(ts.create_path(&self.types.map_declared_name(type_name))),
                 ),
             ])
         };
@@ -80,13 +76,12 @@ impl<'r, 't, 'a> TsMetadata<'r, 't, 'a> {
         }
     }
 
-    /// `{ name, value }` objects of `tags`, without `value` for flags.
     #[must_use]
     pub fn generate_tags(&self, tags: &TagList) -> Expression<'a> {
         let ts = self.ts;
 
         ts.create_array_literal(
-            tags.all()
+            tags.tags()
                 .iter()
                 .map(|tag| {
                     let mut properties = vec![("name", ts.create_string_literal(&tag.name))];
@@ -123,9 +118,8 @@ impl<'r, 't, 'a> TsMetadata<'r, 't, 'a> {
         })
     }
 
-    /// `{ name, property, type, docs, tags }` objects of `properties`.
     #[must_use]
-    pub fn generate_field_tags(&self, properties: &[&Field]) -> Expression<'a> {
+    pub fn generate_field_metadata(&self, properties: &[&Field]) -> Expression<'a> {
         let ts = self.ts;
 
         ts.create_array_literal(
@@ -153,9 +147,8 @@ impl<'r, 't, 'a> TsMetadata<'r, 't, 'a> {
         )
     }
 
-    /// The field tags of a variant with one value of `shape`: its `value` field.
     #[must_use]
-    pub fn generate_value_field_tags(&self, shape: &TypeShape<'_>) -> Expression<'a> {
+    pub fn generate_value_field_metadata(&self, shape: &TypeShape<'_>) -> Expression<'a> {
         let ts = self.ts;
 
         ts.create_array_literal(vec![ts.create_object(vec![
@@ -166,19 +159,17 @@ impl<'r, 't, 'a> TsMetadata<'r, 't, 'a> {
         ])])
     }
 
-    /// The static readonly `docs` (with a doc comment), `tags` and `fields` properties, `override` when
-    /// `is_override` is true.
     #[must_use]
-    pub fn generate_statics(
+    pub fn generate_static_members(
         &self,
         docs: &DocumentationRef,
         tags: &TagList,
         fields: Expression<'a>,
-        is_override: bool,
+        has_override_modifier: bool,
     ) -> Vec<ClassElement<'a>> {
         let ts = self.ts;
-        let modifiers = ModifierContainer::STATIC_READONLY.with_override(is_override);
-        let mut statics: Vec<ClassElement<'a>> = self
+        let modifiers = ClassMemberModifiers::STATIC_READONLY.with_override(has_override_modifier);
+        let mut static_members: Vec<ClassElement<'a>> = self
             .generate_docs(docs)
             .map(|docs| {
                 ts.create_property(
@@ -192,7 +183,7 @@ impl<'r, 't, 'a> TsMetadata<'r, 't, 'a> {
             .into_iter()
             .collect();
 
-        statics.extend([
+        static_members.extend([
             ts.create_property(
                 SPAN,
                 TAGS,
@@ -203,16 +194,15 @@ impl<'r, 't, 'a> TsMetadata<'r, 't, 'a> {
             ts.create_property(
                 SPAN,
                 FIELDS,
-                Some(self.generate_list_type(FIELD_TAGS_TYPE)),
+                Some(self.generate_list_type(FIELD_METADATA_TYPE)),
                 Some(fields),
                 modifiers,
             ),
         ]);
 
-        statics
+        static_members
     }
 
-    /// The type `ReadonlyArray<item>`.
     #[must_use]
     pub fn generate_list_type(&self, item: &str) -> TSType<'a> {
         let ts = self.ts;

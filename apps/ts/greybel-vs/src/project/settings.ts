@@ -5,10 +5,8 @@ import { Feature } from '../feature';
 import { SECTION } from '../settings';
 import { BindingTable, type Json, type JsonObject, JsonPath, type SettingBinding } from '../settings/binding';
 
-/** Project settings filename in a workspace folder. */
 export const FILE_NAME = 'greybel.json';
 
-/** Reads the extension settings that mirror `greybel.json` values as a `greybel.json`. */
 export class ExtensionManifest {
   readonly #bindings = new BindingTable(new VsCodeSettingTable());
 
@@ -16,10 +14,6 @@ export class ExtensionManifest {
     return this.#bindings;
   }
 
-  /**
-   * The settings of a document without `greybel.json`: the extension settings for `uri` read as `greybel.json` values.
-   * Throws greybel-project's `ManifestError` for a setting it rejects.
-   */
   read(uri: Uri | undefined): Manifest {
     const manifest = this.#bindings.readJson(vscode.workspace.getConfiguration(SECTION, uri));
 
@@ -27,16 +21,14 @@ export class ExtensionManifest {
   }
 }
 
-/**
- * Synchronizes project settings between workspace folders and their `greybel.json`. Workspace/folder setting
- * changes update `greybel.json`; file edits update folder settings. `greybel.json` takes precedence at startup.
- */
+/** Synchronizes folder settings and `greybel.json` both ways; `greybel.json` takes precedence at startup. */
 export class SettingsSync extends Feature {
   readonly #bindings: BindingTable;
   /** Queued synchronization operations, serialized to prevent stale reads from overwriting newer writes. */
-  #syncs: Promise<void> = Promise.resolve();
-  /** Last synchronized `greybel.json` values keyed by workspace-folder URI. */
-  readonly #lastSync = new Map<string, JsonObject>();
+  #syncQueue: Promise<void> = Promise.resolve();
+  readonly #lastSyncedValues = new Map<string, JsonObject>();
+  /** The text each folder's file got from this sync's last write; its file events carry no change. */
+  readonly #writtenTexts = new Map<string, string>();
 
   readonly #manifest = new ExtensionManifest();
 
@@ -45,12 +37,10 @@ export class SettingsSync extends Feature {
     this.#bindings = this.#manifest.bindings;
   }
 
-  /** `ExtensionManifest.read`. */
   createManifest(uri: Uri | undefined): Manifest {
     return this.#manifest.read(uri);
   }
 
-  /** Starts continuous synchronization for every workspace folder's settings and `greybel.json`, until disposed. */
   watch(): void {
     const watcher = vscode.workspace.createFileSystemWatcher(`**/${FILE_NAME}`);
     const onFile = (uri: Uri) => {
@@ -83,91 +73,105 @@ export class SettingsSync extends Feature {
     for (const folder of vscode.workspace.workspaceFolders ?? []) this.#sync(() => this.#toSettings(folder));
   }
 
-  /** Queues `sync` to run after all earlier synchronization operations complete. */
   #sync(sync: () => Promise<void>): void {
-    this.#syncs = this.#syncs.then(sync).catch((error: unknown) => {
+    this.#syncQueue = this.#syncQueue.then(sync).catch((error: unknown) => {
       vscode.window.showWarningMessage(`Could not sync settings with ${FILE_NAME}: ${String(error)}`);
     });
   }
 
-  /**
-   * Applies `folder`'s `greybel.json` values to differing folder settings and removes values deleted since
-   * the last sync. A deleted file clears all synchronized values.
-   */
   async #toSettings(folder: WorkspaceFolder): Promise<void> {
-    const read = await this.#readManifest(folder);
+    const text = await this.#readText(folder);
+    const folderKey = folder.uri.toString();
 
-    if (read === INVALID) return;
+    // A file event of this sync's own write can arrive after the settings changed again, and would revert them.
+    if (text !== undefined && text === this.#writtenTexts.get(folderKey)) return;
+    this.#writtenTexts.delete(folderKey);
 
-    const manifest = read ?? {};
-    const lastSync = this.#lastSync.get(folder.uri.toString()) ?? {};
+    const readResult = this.#parseManifest(folder, text);
+
+    if (readResult === INVALID) return;
+
+    const manifest = readResult ?? {};
+    const lastSyncedValues = this.#lastSyncedValues.get(folder.uri.toString()) ?? {};
     const configuration = vscode.workspace.getConfiguration(SECTION, folder.uri);
 
     for (const binding of this.#bindings.values) {
       const value = binding.read(manifest);
-      const setting = value === undefined ? undefined : binding.toSetting(value);
+      const setting = value === undefined ? undefined : binding.convertToSetting(value);
       const current = this.#getFolderValue(configuration, binding.key);
 
-      if (value === undefined && (binding.read(lastSync) === undefined || current === undefined)) continue;
+      if (value === undefined && (binding.read(lastSyncedValues) === undefined || current === undefined)) continue;
       if (value !== undefined && this.#equals(current, setting)) continue;
       await configuration.update(binding.key, setting, ConfigurationTarget.WorkspaceFolder);
     }
 
-    this.#lastSync.set(folder.uri.toString(), manifest);
+    this.#lastSyncedValues.set(folder.uri.toString(), manifest);
   }
 
-  /**
-   * Writes `changes` for `folder` to `greybel.json` using workspace/folder values, removing unset values.
-   * Creates the file only for a defined value and skips invalid JSON.
-   */
   async #toFile(folder: WorkspaceFolder, changes: readonly SettingBinding[]): Promise<void> {
+    for (let attempt = 1; ; attempt++) {
+      const text = await this.#readText(folder);
+      const readResult = this.#parseManifest(folder, text);
+
+      if (readResult === INVALID) return;
+
+      const manifest = readResult ?? {};
+
+      if (!this.#mergeSettings(folder, changes, manifest)) return;
+
+      // Another program can write the file while this merges into it: merge into its newest text instead.
+      if (attempt < WRITE_ATTEMPTS && (await this.#readText(folder)) !== text) continue;
+
+      const newText = `${JSON.stringify(manifest, null, 2)}\n`;
+
+      this.#lastSyncedValues.set(folder.uri.toString(), manifest);
+      this.#writtenTexts.set(folder.uri.toString(), newText);
+      await vscode.workspace.fs.writeFile(this.#getFile(folder), new TextEncoder().encode(newText));
+
+      return;
+    }
+  }
+
+  /** Merges the settings of `changes` into `manifest` and returns whether it changed. */
+  #mergeSettings(folder: WorkspaceFolder, changes: readonly SettingBinding[], manifest: JsonObject): boolean {
     const configuration = vscode.workspace.getConfiguration(SECTION, folder.uri);
-    const read = await this.#readManifest(folder);
-
-    if (read === INVALID) return;
-
-    const manifest = read ?? {};
-    let dirty = false;
+    let isChanged = false;
 
     for (const binding of changes) {
       const setting = this.#getFolderValue(configuration, binding.key);
       const current = binding.read(manifest);
 
       if (setting === undefined || setting === null) {
-        dirty = (current !== undefined && binding.delete(manifest)) || dirty;
+        isChanged = (current !== undefined && binding.delete(manifest)) || isChanged;
         continue;
       }
 
-      const value = binding.toManifestValue(setting);
+      const value = binding.convertToManifestValue(setting);
 
       if (this.#equals(current, value)) continue;
       binding.write(manifest, value);
-      dirty = true;
+      isChanged = true;
     }
 
-    if (!dirty) return;
-
-    const text = `${JSON.stringify(manifest, null, 2)}\n`;
-
-    this.#lastSync.set(folder.uri.toString(), manifest);
-    await vscode.workspace.fs.writeFile(this.#getFile(folder), new TextEncoder().encode(text));
+    return isChanged;
   }
 
   #getFile(folder: WorkspaceFolder): Uri {
     return Uri.joinPath(folder.uri, FILE_NAME);
   }
 
-  /** Reads `folder`'s `greybel.json`; returns `undefined` if absent or `INVALID` if it is not a JSON object. */
-  async #readManifest(folder: WorkspaceFolder): Promise<JsonObject | typeof INVALID | undefined> {
-    let text: string;
-
+  async #readText(folder: WorkspaceFolder): Promise<string | undefined> {
     try {
-      text = new TextDecoder().decode(await vscode.workspace.fs.readFile(this.#getFile(folder)));
+      return new TextDecoder().decode(await vscode.workspace.fs.readFile(this.#getFile(folder)));
     } catch (error) {
       if (error instanceof vscode.FileSystemError && error.code === 'FileNotFound') return undefined;
 
       throw error;
     }
+  }
+
+  #parseManifest(folder: WorkspaceFolder, text: string | undefined): JsonObject | typeof INVALID | undefined {
+    if (text === undefined) return undefined;
 
     let manifest: Json;
 
@@ -183,14 +187,12 @@ export class SettingsSync extends Feature {
     return INVALID;
   }
 
-  /** Returns the workspace or folder value of `key`, excluding user and default values. */
   #getFolderValue(configuration: vscode.WorkspaceConfiguration, key: string): Json | undefined {
     const inspection = configuration.inspect<Json>(key);
 
     return inspection?.workspaceFolderValue ?? inspection?.workspaceValue;
   }
 
-  /** Returns whether `a` and `b` contain equivalent JSON regardless of key order. */
   #equals(a: Json | undefined, b: Json | undefined): boolean {
     return this.#toStableJson(a) === this.#toStableJson(b);
   }
@@ -208,5 +210,6 @@ export class SettingsSync extends Feature {
   }
 }
 
-/** Marker returned for a `greybel.json` that is not a JSON object. */
 const INVALID = Symbol('invalid');
+
+const WRITE_ATTEMPTS = 3;

@@ -1,9 +1,9 @@
-//! Tests type narrowing in `if` branches and branch-specific assignments.
-
 use greybel_type_analyzer::{Analyzer, Dialect};
 
 use crate::support::narrowing::{ITEM, NULLABLE, SHELL, THREE, branches, function_locals};
-use crate::support::{PATH, greyscript, locals, marked, miniscript, uri, with_document};
+use crate::support::{
+    PATH, greyscript_globals, locals, miniscript_globals, parse_markers, uri, with_document,
+};
 
 #[test]
 fn should_narrow_both_branches_by_isa_and_typeof() {
@@ -39,7 +39,7 @@ fn should_narrow_by_isa_against_a_map_of_the_script() {
         other = {}
         if other isa A then instance = other.a";
 
-    let types = miniscript(source, &["positive", "negative", "instance"]);
+    let types = miniscript_globals(source, &["positive", "negative", "instance"]);
 
     assert_eq!(types, ["number", "map or number", "number"]);
 }
@@ -60,15 +60,15 @@ fn should_combine_conjunctions_and_disjunctions() {
     let contradiction = "item = {}\nitem = \"hello\"\nif item isa map and typeof(item) == \"string\" then\n  output = item\nend if";
 
     let conjunction = branches(ITEM, "item isa string and typeof(item) == \"string\"");
-    let negated = branches(ITEM, "not (item isa string and typeof(item) == \"string\")");
+    let negated_condition = branches(ITEM, "not (item isa string and typeof(item) == \"string\")");
     let disjunction = branches(
         THREE,
         "typeof(item) == \"string\" or typeof(item) == \"number\"",
     );
-    let contradiction = miniscript(contradiction, &["output"]);
+    let contradiction = miniscript_globals(contradiction, &["output"]);
 
     assert_eq!(conjunction, ["string", "number"]);
-    assert_eq!(negated, ["number", "string"]);
+    assert_eq!(negated_condition, ["number", "string"]);
     assert_eq!(disjunction, ["number or string", "map"]);
     assert_eq!(contradiction, ["unknown"]);
 }
@@ -79,7 +79,7 @@ fn should_carry_earlier_negations_through_else_if_chains() {
         "{THREE}if item isa string then\n  a = item\nelse if item isa number then\n  b = item\nelse\n  c = item\nend if\nif item isa string then\n  d = item\nelse\n  if item isa number then\n    e = item\n  else\n    f = item\n  end if\nend if"
     );
 
-    let types = miniscript(&source, &["a", "b", "c", "d", "e", "f"]);
+    let types = miniscript_globals(&source, &["a", "b", "c", "d", "e", "f"]);
 
     assert_eq!(
         types,
@@ -101,7 +101,7 @@ fn should_hold_outer_facts_inside() {
           end if
         end if";
 
-    let types = miniscript(source, &["positive", "negative"]);
+    let types = miniscript_globals(source, &["positive", "negative"]);
 
     assert_eq!(types, ["string", "number"]);
 }
@@ -112,7 +112,7 @@ fn should_end_the_narrowing_on_assignment() {
         "{ITEM}if item isa string then\n  before = item\n  item = 123\n  after = item\nend if"
     );
 
-    let types = miniscript(&source, &["before", "after"]);
+    let types = miniscript_globals(&source, &["before", "after"]);
 
     assert_eq!(types, ["string", "number"]);
 }
@@ -121,7 +121,7 @@ fn should_end_the_narrowing_on_assignment() {
 fn should_write_properties_onto_the_narrowed_maps() {
     let source = format!("{THREE}if item isa map then\n  item.foo = 1\nend if\nresult = item.foo");
 
-    let types = miniscript(&source, &["result"]);
+    let types = miniscript_globals(&source, &["result"]);
 
     assert_eq!(types, ["number"]);
 }
@@ -130,7 +130,7 @@ fn should_write_properties_onto_the_narrowed_maps() {
 fn should_give_unknown_values_the_tested_kind() {
     let source = "item = get_custom_object.value\nif typeof(item) == \"string\" then\n  output = item\nend if";
 
-    let types = greyscript(source, &["output"]);
+    let types = greyscript_globals(source, &["output"]);
 
     assert_eq!(types, ["string"]);
 }
@@ -153,7 +153,7 @@ fn should_narrow_by_typeof_what_nothing_assigned() {
               output = item
             end if";
 
-    let types = greyscript(source, &["output"]);
+    let types = greyscript_globals(source, &["output"]);
 
     assert_eq!(types, ["string"]);
 }
@@ -169,14 +169,14 @@ fn should_land_entries_written_in_a_branch_on_the_map() {
             end if
             output = item.answer";
 
-    let types = greyscript(source, &["item", "output"]);
+    let types = greyscript_globals(source, &["item", "output"]);
 
     assert_eq!(types, ["map or string", "number"]);
 }
 
 #[test]
 fn should_narrow_else_if_conditions_by_the_earlier_conditions() {
-    let (source, positions) = marked(&format!(
+    let (source, positions) = parse_markers(&format!(
         "{THREE}if item isa map then\n  print 1\nelse if |item isa string then\n  print 2\nend if"
     ));
     let workspace = with_document(Dialect::MiniScript, &source);
@@ -207,7 +207,7 @@ fn should_not_narrow_outer_variables_in_a_function_defined_in_a_branch() {
 fn should_narrow_by_truthiness() {
     let truthy = branches(NULLABLE, "item");
     let falsy = branches(NULLABLE, "not item");
-    let exits = greyscript(
+    let exits = greyscript_globals(
         &format!("{NULLABLE}if not item then exit(\"none\")\noutput = item"),
         &["output"],
     );
@@ -220,7 +220,7 @@ fn should_narrow_by_truthiness() {
 #[test]
 fn should_narrow_the_right_side_of_and_and_or() {
     let hover = |condition: &str| {
-        let (source, positions) = marked(&format!("{NULLABLE}x = {condition}"));
+        let (source, positions) = parse_markers(&format!("{NULLABLE}x = {condition}"));
         let workspace = with_document(Dialect::MiniScript, &source);
 
         Analyzer::new(&workspace)
@@ -249,7 +249,7 @@ fn should_narrow_members_by_null_checks_truthiness_and_isa() {
         after = m.shell"
     );
 
-    let types = greyscript(&source, &["positive", "truthy", "indexed", "after"]);
+    let types = greyscript_globals(&source, &["positive", "truthy", "indexed", "after"]);
 
     assert_eq!(types, ["string", "string", "string", "string"]);
 }
@@ -280,30 +280,30 @@ fn should_read_a_member_as_its_last_assignment() {
         m[\"v\"] = \"b\"
         indexed = m.v";
 
-    let types = greyscript(source, &["assigned", "indexed"]);
+    let types = greyscript_globals(source, &["assigned", "indexed"]);
 
     assert_eq!(types, ["list<number>", "string"]);
 }
 
 #[test]
 fn should_drop_member_facts_at_assignments_and_calls_that_change_the_member() {
-    let alias = greyscript(
+    let alias = greyscript_globals(
         &format!(
             "{SHELL}if m.shell != null then\n  other = m\n  other.shell = null\n  after = m.shell\nend if"
         ),
         &["after"],
     );
-    let base = greyscript(
+    let base = greyscript_globals(
         &format!("{SHELL}n = m\nif m.shell != null then\n  m = n\n  after = m.shell\nend if"),
         &["after"],
     );
-    let function = greyscript(
+    let function = greyscript_globals(
         &format!(
             "{SHELL}reset = function\n  m.shell = null\nend function\nif m.shell != null then\n  reset\n  after = m.shell\nend if"
         ),
         &["after"],
     );
-    let computed = greyscript(
+    let computed_key = greyscript_globals(
         &format!(
             "{SHELL}k = \"shell\"\nif m.shell != null then\n  m[k] = null\n  after = m.shell\nend if"
         ),
@@ -316,7 +316,7 @@ fn should_drop_member_facts_at_assignments_and_calls_that_change_the_member() {
         0,
         &["after"],
     );
-    let list = greyscript(
+    let list = greyscript_globals(
         &format!("{SHELL}l = [1]\nif m.shell != null then\n  l[0] = 2\n  after = m.shell\nend if"),
         &["after"],
     );
@@ -324,18 +324,18 @@ fn should_drop_member_facts_at_assignments_and_calls_that_change_the_member() {
     assert_eq!(alias, ["null or string"]);
     assert_eq!(base, ["null or string"]);
     assert_eq!(function, ["null or string"]);
-    assert_eq!(computed, ["null or string"]);
+    assert_eq!(computed_key, ["null or string"]);
     assert_eq!(unknown, ["null or string"]);
     assert_eq!(list, ["string"]);
 }
 
 #[test]
 fn should_widen_a_member_fact_by_mutations() {
-    let member = greyscript(
+    let member = greyscript_globals(
         "m = {}\nm.items = []\nm.items.push(1)\noutput = m.items",
         &["output"],
     );
-    let variable = greyscript("items = []\nitems.push(1)\noutput = items", &["output"]);
+    let variable = greyscript_globals("items = []\nitems.push(1)\noutput = items", &["output"]);
 
     assert_eq!(member, variable);
 }

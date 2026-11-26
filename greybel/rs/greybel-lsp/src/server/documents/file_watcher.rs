@@ -1,19 +1,16 @@
 use gen_lsp_types as lsp;
 
 use crate::server::Server;
-use crate::server::state::Expectation;
+use crate::server::state::AwaitedResponse;
 
-/// The `workspace/didChangeWatchedFiles` registration: changes of files of the server's file pattern, and the
-/// creation and deletion of every path. A glob can't select folders, and a client reports a folder moved into or out
-/// of the workspace as the folder only, so creations and deletions of other files arrive too; each costs the server
-/// a glob match and, for a path outside excluded folders, one attempt to list it as a folder.
+/// A glob can't select folders, and a client reports a moved folder as the folder only, so creations and deletions
+/// of every path are watched too.
 #[derive(Debug, Default)]
 pub(in crate::server) struct FileWatcher {
     pattern: Option<String>,
 }
 
 impl FileWatcher {
-    /// `WatchKind.Create | WatchKind.Delete`.
     const CREATE_AND_DELETE: lsp::WatchKind = lsp::WatchKind::Custom(1 | 4);
     const EVERY_PATH: &str = "**/*";
     const ID: &str = "greybel-file-watcher";
@@ -21,8 +18,6 @@ impl FileWatcher {
 }
 
 impl Server {
-    /// Registers a watcher for the file pattern, replacing a registration of another pattern. Does nothing for a
-    /// client without dynamic registration of watched files.
     pub(in crate::server) fn watch_files(&mut self) {
         if !self.client.watcher_registration {
             return;
@@ -42,7 +37,7 @@ impl Server {
 
             self.outbound.request::<lsp::UnregistrationRequest>(
                 lsp::UnregistrationParams::new(vec![unregistration]),
-                Expectation::Registration,
+                AwaitedResponse::Registration,
             );
         }
 
@@ -64,7 +59,7 @@ impl Server {
 
         self.outbound.request::<lsp::RegistrationRequest>(
             lsp::RegistrationParams::new(vec![registration]),
-            Expectation::Registration,
+            AwaitedResponse::Registration,
         );
         self.file_watcher.pattern = Some(pattern);
     }

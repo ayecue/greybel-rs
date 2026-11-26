@@ -1,9 +1,3 @@
-//! Client of the Greybel daemon: [`DaemonClient`] connects to a machine's daemon, starting it with a
-//! [`DaemonCommand`] when none runs; [`DaemonHostClient`] updates or stops it across versions; [`ProgramLauncher`]
-//! has the daemon start a program for this client and relay its channels; [`TaskReporter`] reports for a program the
-//! daemon supervises, and `WorkerParameterTable` gives a web worker the parameters its host passes it.
-//! [`Acknowledgement`] waits for a channel of any protocol to open.
-
 mod acknowledgement;
 #[cfg(not(target_family = "wasm"))]
 mod client;

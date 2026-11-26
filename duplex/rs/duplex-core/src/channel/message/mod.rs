@@ -19,13 +19,12 @@ use crate::connection_id::ConnectionId;
 use crate::definition::ErrorCode;
 use crate::error::Error;
 
-type Transcode = fn(&[u8], &mut BinaryWriter) -> Result<(), Error>;
+type TranscodeFn = fn(&[u8], &mut BinaryWriter) -> Result<(), Error>;
 
-/// Send-time encoded message body queued until a connection is available.
 pub(crate) struct PendingBody {
     pub(crate) body: Vec<u8>,
     pub(crate) since: u16,
-    pub(crate) transcode: Transcode,
+    pub(crate) transcode: TranscodeFn,
     pub(crate) bundle: Bundle,
 }
 
@@ -41,7 +40,6 @@ impl PendingBody {
     }
 }
 
-/// Received message state from initial frame through response completion.
 pub(crate) enum InboundState {
     Ready {
         connection: ConnectionId,
@@ -55,7 +53,6 @@ pub(crate) enum InboundState {
     Complete,
 }
 
-/// A final response recorded on arrival and waiting behind earlier transport work.
 pub(crate) struct PendingSettlement {
     event: Event,
     stream_error: Error,
@@ -64,49 +61,42 @@ pub(crate) struct PendingSettlement {
     outcome: Option<Event>,
 }
 
-/// Locally sent message state from `send` through response consumption.
-/// Dispatch- and response-pending states store the sender waker.
 pub(crate) enum OutboundState {
-    Pending(PendingBody, Option<Waker>),
-    Unsent(Option<Waker>),
-    ResponsePending(Option<Waker>),
-    DeliveryPending(PendingSettlement),
-    /// Cancellation pending. Retains the exchange ID until the remote response and buffers any unconsumed outcome.
-    CancelPending(Option<Event>),
-    /// Final outcome waiting for sender consumption.
+    Queue(PendingBody, Option<Waker>),
+    Dispatch(Option<Waker>),
+    Response(Option<Waker>),
+    Delivery(PendingSettlement),
+    Cancellation(Option<Event>),
     Outcome(Option<Event>),
 }
 
 impl OutboundState {
     fn into_waker(self) -> Option<Waker> {
         match self {
-            Self::Pending(_, waker) | Self::Unsent(waker) | Self::ResponsePending(waker) => waker,
-            Self::DeliveryPending(settlement) => settlement.waker,
-            Self::CancelPending(_) | Self::Outcome(_) => None,
+            Self::Queue(_, waker) | Self::Dispatch(waker) | Self::Response(waker) => waker,
+            Self::Delivery(settlement) => settlement.waker,
+            Self::Cancellation(_) | Self::Outcome(_) => None,
         }
     }
 
-    /// Changes `Unsent` to `ResponsePending` after writing the first frame.
-    /// Returns whether the state changed.
     pub(crate) fn finish_dispatch(&mut self) -> bool {
-        let Self::Unsent(waker) = self else {
+        let Self::Dispatch(waker) = self else {
             return false;
         };
 
-        *self = Self::ResponsePending(waker.take());
+        *self = Self::Response(waker.take());
 
         true
     }
 
-    /// Changes `Pending` to `Unsent` and returns the queued body.
     pub(crate) fn dequeue(&mut self) -> Option<PendingBody> {
-        let Self::Pending(_, waker) = self else {
+        let Self::Queue(_, waker) = self else {
             return None;
         };
         let waker = waker.take();
 
-        match std::mem::replace(self, Self::Unsent(waker)) {
-            Self::Pending(pending_body, _) => Some(pending_body),
+        match std::mem::replace(self, Self::Dispatch(waker)) {
+            Self::Queue(pending_body, _) => Some(pending_body),
             _ => None,
         }
     }
@@ -115,16 +105,12 @@ impl OutboundState {
 pub(crate) enum Flow {
     Inbound(InboundState),
     Outbound(OutboundState),
-    /// Notification queued until a connection becomes available.
     Notification(PendingBody),
 }
 
-/// Message stream index in `StreamPair::items`.
 pub(crate) const MESSAGE_STREAM: usize = 0;
-/// Response stream index in `StreamPair::items`.
 pub(crate) const RESPONSE_STREAM: usize = 1;
 
-/// Message input/output stream state and item counts.
 pub(crate) struct StreamPair {
     pub(crate) remote_type_id: u32,
     pub(crate) items: [u32; 2],
@@ -133,7 +119,7 @@ pub(crate) struct StreamPair {
 }
 
 impl StreamPair {
-    pub(crate) fn of(
+    pub(crate) fn create(
         remote_type_id: u32,
         input: Option<ReceiveWindow>,
         output: Option<u32>,
@@ -151,7 +137,6 @@ impl StreamPair {
     }
 }
 
-/// Received notification waiting for handler dispatch.
 pub(crate) struct Notification {
     pub(crate) type_id: u32,
     pub(crate) connection: ConnectionId,
@@ -159,7 +144,6 @@ pub(crate) struct Notification {
     pub(crate) body: Body,
 }
 
-/// Message exchange state with flow data and optional stream state.
 pub(crate) struct Message {
     pub(crate) exchange_id: u32,
     pub(crate) type_id: u32,
@@ -185,7 +169,6 @@ impl Message {
         matches!(self.flow, Flow::Outbound(_))
     }
 
-    /// Returns the connection ID for a ready or handler-active inbound message.
     pub(crate) fn connection(&self) -> Option<ConnectionId> {
         match self.flow {
             Flow::Inbound(
@@ -236,7 +219,6 @@ impl Message {
             .map_or(0, |streams| streams.items[stream])
     }
 
-    /// Increments and returns the item count for `stream`, or returns 0 if stream state is absent.
     pub(crate) fn count_item(&mut self, stream: usize) -> u32 {
         self.streams.as_mut().map_or(0, |streams| {
             streams.items[stream] += 1;
@@ -260,9 +242,8 @@ impl Message {
         self.flow = Flow::Inbound(InboundState::Complete);
     }
 
-    /// Records a response stream event for delivery by its queued work item.
     pub(crate) fn defer_response_item(&mut self, event: Event) -> Result<(), Event> {
-        if !matches!(self.flow, Flow::Outbound(OutboundState::ResponsePending(_))) {
+        if !matches!(self.flow, Flow::Outbound(OutboundState::Response(_))) {
             return Err(event);
         }
 
@@ -271,35 +252,33 @@ impl Message {
         Ok(())
     }
 
-    /// Delivers the oldest response stream event, returning whether it was an error.
     pub(crate) fn deliver_response_item(&mut self) -> Option<bool> {
         let event = self.pending_events.pop_front()?;
-        let failed = matches!(event, Event::Error(_));
+        let has_error = matches!(event, Event::Error(_));
 
         if matches!(
             self.flow,
             Flow::Outbound(
-                OutboundState::ResponsePending(_)
-                    | OutboundState::DeliveryPending(_)
-                    | OutboundState::CancelPending(_)
+                OutboundState::Response(_)
+                    | OutboundState::Delivery(_)
+                    | OutboundState::Cancellation(_)
             )
         ) && let Some(input) = self.input_mut()
         {
             input.push(event);
         }
 
-        Some(failed)
+        Some(has_error)
     }
 
-    /// Records a final response without waking its sender before earlier work is handled.
     pub(crate) fn receive_response(&mut self, event: Event, stream_error: &Error) -> bool {
         let Flow::Outbound(outbound) = &mut self.flow else {
             return false;
         };
         let (waker, cancellation, outcome) =
             match std::mem::replace(outbound, OutboundState::Outcome(None)) {
-                OutboundState::ResponsePending(waker) => (waker, false, None),
-                OutboundState::CancelPending(outcome) => (None, true, outcome),
+                OutboundState::Response(waker) => (waker, false, None),
+                OutboundState::Cancellation(outcome) => (None, true, outcome),
                 other => {
                     *outbound = other;
 
@@ -307,7 +286,7 @@ impl Message {
                 }
             };
 
-        *outbound = OutboundState::DeliveryPending(PendingSettlement {
+        *outbound = OutboundState::Delivery(PendingSettlement {
             event,
             stream_error: stream_error.clone(),
             waker,
@@ -318,12 +297,11 @@ impl Message {
         true
     }
 
-    /// Delivers a final response previously recorded by [`Message::receive_response`].
     pub(crate) fn deliver_response(&mut self) {
-        let Flow::Outbound(OutboundState::DeliveryPending(_)) = &self.flow else {
+        let Flow::Outbound(OutboundState::Delivery(_)) = &self.flow else {
             return;
         };
-        let Flow::Outbound(OutboundState::DeliveryPending(settlement)) =
+        let Flow::Outbound(OutboundState::Delivery(settlement)) =
             std::mem::replace(&mut self.flow, Flow::Outbound(OutboundState::Outcome(None)))
         else {
             unreachable!()
@@ -340,13 +318,13 @@ impl Message {
         }
     }
 
-    pub(crate) fn on_event(&mut self, event: Event, stream_error: &Error) {
+    pub(crate) fn handle_event(&mut self, event: Event, stream_error: &Error) {
         if let Some(output) = self.output_mut() {
             output.fail(stream_error.clone());
         }
 
         match std::mem::replace(&mut self.flow, Flow::Outbound(OutboundState::Outcome(None))) {
-            Flow::Outbound(OutboundState::CancelPending(outcome)) => self.emit(outcome, None),
+            Flow::Outbound(OutboundState::Cancellation(outcome)) => self.emit(outcome, None),
             Flow::Outbound(outbound_state) => self.emit(Some(event), outbound_state.into_waker()),
             _ => {}
         }
@@ -377,7 +355,7 @@ impl Message {
             None => outcome,
         };
 
-        self.flow = Flow::Outbound(OutboundState::CancelPending(outcome));
+        self.flow = Flow::Outbound(OutboundState::Cancellation(outcome));
         if let Some(waker) = waker {
             waker.wake();
         }
@@ -398,7 +376,6 @@ impl Message {
         }
     }
 
-    /// Polls and consumes a ready response outcome, registering the sender waker while pending.
     pub(crate) fn poll_outcome(&mut self, context: &mut Context<'_>) -> Poll<Event> {
         let closed_event = || Event::Error(Error::ChannelEnd(ErrorCode::ClosedChannel));
         let Flow::Outbound(outbound) = &mut self.flow else {
@@ -406,20 +383,20 @@ impl Message {
         };
 
         match outbound {
-            OutboundState::Outcome(outcome) | OutboundState::CancelPending(outcome) => {
+            OutboundState::Outcome(outcome) | OutboundState::Cancellation(outcome) => {
                 Poll::Ready(outcome.take().unwrap_or_else(closed_event))
             }
-            OutboundState::Pending(_, waker)
-            | OutboundState::Unsent(waker)
-            | OutboundState::ResponsePending(waker) => {
+            OutboundState::Queue(_, waker)
+            | OutboundState::Dispatch(waker)
+            | OutboundState::Response(waker) => {
                 *waker = Some(context.waker().clone());
 
                 Poll::Pending
             }
-            OutboundState::DeliveryPending(settlement) if settlement.cancellation => {
+            OutboundState::Delivery(settlement) if settlement.cancellation => {
                 Poll::Ready(settlement.outcome.take().unwrap_or_else(closed_event))
             }
-            OutboundState::DeliveryPending(settlement) => {
+            OutboundState::Delivery(settlement) => {
                 settlement.waker = Some(context.waker().clone());
 
                 Poll::Pending

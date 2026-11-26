@@ -5,7 +5,6 @@ use greybel_runtime_client::RuntimeClient;
 
 use crate::server::request::Location;
 
-/// Debugger stop locations, call stacks, variables, and watch values.
 pub struct StopReport {
     watch: Vec<String>,
     max_stops: u32,
@@ -15,9 +14,7 @@ pub struct StopReport {
 }
 
 impl StopReport {
-    /// Most characters of a value shown.
     const VALUE_LIMIT: usize = 200;
-    /// Most variables listed per scope.
     const VARIABLE_LIMIT: usize = 40;
 
     pub fn new(watch: Vec<String>, max_stops: u32) -> Self {
@@ -30,7 +27,6 @@ impl StopReport {
         }
     }
 
-    /// Notes the breakpoints of `file` the runtime rejected, such as for an invalid hit condition.
     pub fn add_breakpoint_rejections(&mut self, file: &str, breakpoints: &[Breakpoint]) {
         for breakpoint in breakpoints.iter().filter(|breakpoint| !breakpoint.verified) {
             let reason = breakpoint
@@ -46,12 +42,10 @@ impl StopReport {
         }
     }
 
-    /// Whether the report has reached `max_stops`.
     pub const fn is_full(&self) -> bool {
         self.stops >= self.max_stops
     }
 
-    /// Adds the stop of `notice`: its location, call stack, the innermost frame's variables and the watch values.
     pub async fn add_stop(&mut self, controller: &RuntimeClient, notice: &StopNotice) {
         if notice.reason == StopReason::Entry {
             return;
@@ -69,8 +63,6 @@ impl StopReport {
         let _ = write!(self.text, "\nStop {} {description}", self.stops);
     }
 
-    /// The stop of `notice`: `at <location> (<reason>).`, the call stack, the innermost frame's variables and the
-    /// values of `watch`.
     pub async fn describe(
         controller: &RuntimeClient,
         notice: &StopNotice,
@@ -88,7 +80,11 @@ impl StopReport {
                 .to_string()
             },
         );
-        let _ = write!(text, "at {place} ({}).", Self::reason(notice.reason));
+        let _ = write!(
+            text,
+            "at {place} ({}).",
+            Self::to_reason_text(notice.reason)
+        );
 
         let Ok(frames) = controller.stack_trace().await else {
             return text;
@@ -157,7 +153,6 @@ impl StopReport {
         text
     }
 
-    /// The report: unverified breakpoints, the stops, and how many stops came after the last one shown.
     pub fn text(&self) -> String {
         let mut text = if self.stops == 0 {
             format!("{}The program didn't stop.", self.text)
@@ -195,7 +190,7 @@ impl StopReport {
         }
     }
 
-    pub const fn reason(reason: StopReason) -> &'static str {
+    pub const fn to_reason_text(reason: StopReason) -> &'static str {
         match reason {
             StopReason::Entry => "entry",
             StopReason::Breakpoint => "breakpoint",

@@ -1,5 +1,3 @@
-//! Worlds generated in process, for runtimes under test.
-
 use std::rc::Rc;
 
 use duplex_core::{Channel, ChannelOptions};
@@ -11,16 +9,11 @@ use greyhack_world_operations::WorldServer;
 use greyscript_intrinsics::ServerConnection;
 use scheduler::Scheduler;
 
-/// In-process world server with the default player's world.
 pub struct LocalWorld {
     server: WorldServer,
 }
 
 impl LocalWorld {
-    /// Generates the world of `seed`; `clock` drives its time.
-    ///
-    /// # Panics
-    /// Panics when the world can't be generated or its server can't restore payments.
     pub async fn generate(seed: &str, clock: Rc<dyn Clock>) -> Self {
         let world = World::from_seed(seed, &PlayerOptions::default())
             .await
@@ -49,7 +42,6 @@ impl LocalWorld {
     }
 }
 
-/// Generates a [`LocalWorld`] for each launch.
 pub struct LocalWorldFactory;
 
 impl<S: Scheduler> WorldFactory<S> for LocalWorldFactory {

@@ -13,7 +13,7 @@ use super::security::TransportSecurity;
 use super::work_queue::WorkQueue;
 use crate::definition::{ErrorCode, Role};
 use crate::driver::Driver;
-use crate::hub::{Hub, HubState, ProcessResult, Schedulable};
+use crate::hub::{Hub, HubState, ProcessResult, ScheduleTarget};
 use crate::keys::{EndpointId, TransportId};
 
 pub(crate) struct TransportState<D: Driver> {
@@ -24,7 +24,7 @@ pub(crate) struct TransportState<D: Driver> {
     pub(super) outboxes: RefCell<OutboxContainer>,
     pub(super) batches: Rc<OutboundPool>,
     pub(super) flush: RefCell<FlushState>,
-    pub(super) scheduled: Cell<bool>,
+    pub(super) has_pending_flush: Cell<bool>,
     pub(super) security: TransportSecurity,
     pub(super) work_queue: WorkQueue,
     pub(super) hub: Rc<HubState>,
@@ -42,7 +42,7 @@ impl<D: Driver> TransportState<D> {
             outboxes: RefCell::new(OutboxContainer::with_capacity(D::RESERVED_HEADER_BYTES)),
             batches: Rc::default(),
             flush: RefCell::default(),
-            scheduled: Cell::new(false),
+            has_pending_flush: Cell::new(false),
             security: TransportSecurity::default(),
             work_queue: WorkQueue::default(),
             hub: Rc::clone(Hub::current().state()),
@@ -52,7 +52,7 @@ impl<D: Driver> TransportState<D> {
     }
 
     pub(super) fn register(self: &Rc<Self>) {
-        let this: Weak<dyn Schedulable> = Rc::downgrade(self) as Weak<dyn Schedulable>;
+        let this: Weak<dyn ScheduleTarget> = Rc::downgrade(self) as Weak<dyn ScheduleTarget>;
 
         self.slot.set(Some(self.hub.register(this)));
     }
@@ -67,7 +67,7 @@ impl<D: Driver> TransportState<D> {
         &self.driver
     }
 
-    pub(crate) fn weak(&self) -> Weak<Self> {
+    pub(crate) fn downgrade(&self) -> Weak<Self> {
         Weak::clone(&self.this)
     }
 
@@ -86,7 +86,7 @@ impl<D: Driver> TransportState<D> {
         self.clear_work_queue();
         for endpoint in self.endpoints() {
             match reason {
-                ErrorCode::ConnectionLoss => endpoint.on_disconnect(),
+                ErrorCode::ConnectionLoss => endpoint.handle_disconnect(),
                 reason => endpoint.close(reason),
             }
         }
@@ -114,24 +114,24 @@ impl<D: Driver> TransportState<D> {
     }
 
     pub(crate) fn resolve_endpoint(&self, handle: EndpointId) -> Option<Rc<dyn Endpoint>> {
-        self.endpoints.get(handle)
+        self.endpoints.endpoint(handle)
     }
 
     pub(crate) fn endpoints(&self) -> Vec<Rc<dyn Endpoint>> {
-        self.endpoints.all()
+        self.endpoints.collect_endpoints()
     }
 }
 
-impl<D: Driver> Schedulable for TransportState<D> {
-    fn process_next(&self, most: usize) -> ProcessResult {
-        Self::process_next(self, most)
+impl<D: Driver> ScheduleTarget for TransportState<D> {
+    fn process_next(&self, limit: usize) -> ProcessResult {
+        Self::process_next(self, limit)
     }
 
     fn defer(&self, task: Box<dyn FnOnce()>) {
         self.driver.scheduler().defer(task);
     }
 
-    fn now(&self) -> Duration {
+    fn current_time(&self) -> Duration {
         self.driver.scheduler().now()
     }
 }

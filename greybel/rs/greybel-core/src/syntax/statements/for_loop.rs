@@ -10,7 +10,7 @@ use crate::diagnostics::StatementDiagnostic;
 use crate::dialect::SyntaxFeatures;
 use crate::error::ParseResult;
 use crate::lexer::{Keyword, Punct};
-use crate::parser::{Expect, KeywordStatement, Parser, groups};
+use crate::parser::{Expectation, KeywordStatement, Parser, groups};
 use crate::position::Span;
 use crate::syntax::greybel::{DestructuringAssignment, DestructuringExpansion};
 use crate::syntax::{Assignment, Identifier, IdentifierKind};
@@ -83,11 +83,11 @@ impl KeywordStatement for ForRule {
             )
         };
         let header = (!prelude.is_empty()).then(|| ForHeader {
-            span: header_start.to(&parser.prev().span()),
+            span: header_start.extend_to(&parser.prev().span()),
             prelude: prelude.len(),
         });
 
-        parser.require(Expect::Keyword(Keyword::In), Some(start.start))?;
+        parser.require(Expectation::Keyword(Keyword::In), Some(start.start))?;
 
         let sequence = parser.parse_expr(None)?;
 
@@ -163,7 +163,7 @@ impl ForRule {
             if after.starts_with(',') {
                 let index = Identifier::parse(parser, IdentifierKind::Variable)?;
 
-                parser.require(Expect::Punct(Punct::Comma), None)?;
+                parser.require(Expectation::Punct(Punct::Comma), None)?;
 
                 Some(index)
             } else {

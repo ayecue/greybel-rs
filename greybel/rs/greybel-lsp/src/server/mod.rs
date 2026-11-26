@@ -58,10 +58,10 @@ impl Server {
 
         Self {
             state: State::Initial,
-            access: FileAccess::Client(settings.resolution(&[])),
+            access: FileAccess::Client(settings.create_resolution(&[])),
             workspace: Workspace::with_database(
                 Database::default(),
-                settings.document_options(dialect),
+                settings.create_document_options(dialect),
             ),
             dialect,
             settings,
@@ -106,12 +106,12 @@ impl Server {
     pub fn receive(&mut self, message: Message) -> Vec<Message> {
         match message {
             Message::Request(request) => {
-                if let Some(response) = self.request(request) {
+                if let Some(response) = self.dispatch_request(request) {
                     self.outbound.push(Message::Response(response));
                 }
             }
-            Message::Notification(notification) => self.notification(&notification),
-            Message::Response(response) => self.response(&response),
+            Message::Notification(notification) => self.dispatch_notification(&notification),
+            Message::Response(response) => self.dispatch_response(&response),
         }
 
         if self.state == State::Active {

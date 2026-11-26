@@ -1,14 +1,12 @@
 use greyhack_behaviour::{NetworkKind, SECONDS_PER_DAY, day_of_year};
-use greyhack_world::{DatabaseOpen, World};
+use greyhack_world::{World, WorldDatabase};
 use greyhack_world_core::Database;
 
-use crate::support::npcs_jobs::{public_ip, world_with};
+use crate::support::npcs_jobs::{create_world_with_network, public_ip};
 
 #[tokio::test]
-/// Lateness doesn't log an NPC out, as being logged in follows only the schedule (`Persona.IsLogged`); a completed one
-/// counts as a strike, and the third fires the NPC (`Persona.NextCita`).
 async fn should_count_late_npcs_as_logged_in_and_fire_on_the_third_strike() {
-    let (world, network) = world_with(NetworkKind::Supermarket).await;
+    let (world, network) = create_world_with_network(NetworkKind::Supermarket).await;
     let address = public_ip(&world, network).await;
     let admin = world
         .modules
@@ -44,7 +42,7 @@ async fn should_count_late_npcs_as_logged_in_and_fire_on_the_third_strike() {
         let midnight = world.handle.time_seconds() / SECONDS_PER_DAY * SECONDS_PER_DAY;
         let mut work = midnight + work_start;
 
-        while work <= world.handle.time_seconds() || !npc.schedule.is_working(work) {
+        while work <= world.handle.time_seconds() || !npc.schedule.is_in_work_block(work) {
             work += SECONDS_PER_DAY;
         }
 
@@ -70,25 +68,25 @@ async fn should_count_late_npcs_as_logged_in_and_fire_on_the_third_strike() {
             .await
             .unwrap();
 
-        let after = world.modules.npcs.npcs.npc(admin).await.unwrap().unwrap();
+        let npc_after_alarm = world.modules.npcs.npcs.npc(admin).await.unwrap().unwrap();
 
         assert_eq!(
-            after.late_strikes,
+            npc_after_alarm.late_strikes,
             strike,
-            "{after:?} at {}",
+            "{npc_after_alarm:?} at {}",
             world.handle.time_seconds()
         );
-        assert_eq!(after.fired, strike == 3);
-        assert_eq!(after.wake_up_time, None);
-        assert!(!after.alarm.is_modified);
+        assert_eq!(npc_after_alarm.is_fired, strike == 3);
+        assert_eq!(npc_after_alarm.wake_up_time, None);
+        assert!(!npc_after_alarm.alarm.is_modified);
     }
 
-    let database = Database::in_memory().await.unwrap();
+    let database = Database::open_in_memory().await.unwrap();
 
     world.save_into(&database).await.unwrap();
 
-    let restored = World::load(&database).await.unwrap();
-    let npc = restored
+    let restored_world = World::load(&database).await.unwrap();
+    let npc = restored_world
         .modules
         .npcs
         .npcs
@@ -98,5 +96,5 @@ async fn should_count_late_npcs_as_logged_in_and_fire_on_the_third_strike() {
         .unwrap();
 
     assert_eq!(npc.late_strikes, 3);
-    assert!(npc.fired);
+    assert!(npc.is_fired);
 }

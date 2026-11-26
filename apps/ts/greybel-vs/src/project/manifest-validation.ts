@@ -3,7 +3,6 @@ import vscode, { Diagnostic, DiagnosticSeverity, Position, Range, type TextDocum
 
 import { Feature } from '../feature';
 
-/** Reports what greybel-project rejects in each open `greybel.json` at its line and column, as the document changes. */
 export class ManifestValidation extends Feature {
   readonly #diagnostics = vscode.languages.createDiagnosticCollection('greybel.json');
 

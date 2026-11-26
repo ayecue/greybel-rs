@@ -1,9 +1,0 @@
-// Imports `limits` under the alias `l`.
-
-use limits 1.0 as l;
-
-/// A panel with the limits of `limits`.
-struct Panel {
-    limits: l.Limits = {},
-    level: l.Level = Info,
-}

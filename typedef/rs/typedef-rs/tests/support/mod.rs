@@ -7,7 +7,6 @@ use typedef_rs::{RustCodec, RustDeclarationBuilder, RustIdent, RustTypeMapper, R
 use typedef_schema::{RequirementTable, Schema, TypeDeclaration};
 
 pub const SETTINGS: &str = r#"
-/// Message severity.
 enum Level {
     Warning = 1,
     Error = 4,
@@ -15,7 +14,6 @@ enum Level {
 
 const MAX_CHARS: u32 = 160000;
 
-/// Settings of a tool.
 struct Settings {
     name: string(1..=8) = "tool",
     max_chars: u32(1..=160000) = MAX_CHARS,
@@ -33,7 +31,6 @@ union Output {
 }
 "#;
 
-/// A codec that adds an empty struct `<Type>Codec` after each declared type.
 pub struct MarkerCodec;
 
 impl RustCodec for MarkerCodec {
@@ -44,10 +41,9 @@ impl RustCodec for MarkerCodec {
     }
 }
 
-/// The items `RustDeclarationBuilder` declares for `source`, with `MarkerCodec`.
 pub fn declare(source: &str) -> Vec<Item> {
     let schema = Schema::parse(source).unwrap();
-    let requirements = RequirementTable::of(&schema);
+    let requirements = RequirementTable::new(&schema);
     let types = RustTypeMapper::new(&schema, None);
     let validation = RustValidation::new(&schema, &requirements);
     let tokens = RustDeclarationBuilder::new(&types, &validation)
@@ -57,7 +53,6 @@ pub fn declare(source: &str) -> Vec<Item> {
     syn::parse2::<File>(tokens).unwrap().items
 }
 
-/// The text of the item that `matches` selects among `items`.
 pub fn format_item(items: &[Item], matches: impl Fn(&Item) -> bool) -> String {
     let item = items
         .iter()
@@ -67,7 +62,6 @@ pub fn format_item(items: &[Item], matches: impl Fn(&Item) -> bool) -> String {
     quote!(#item).to_string()
 }
 
-/// The self type of `item` when it is an `impl` of the trait whose last segment is `name`.
 pub fn find_impl_type(item: &Item, name: &str) -> Option<String> {
     let Item::Impl(implementation) = item else {
         return None;
@@ -81,7 +75,6 @@ pub fn find_impl_type(item: &Item, name: &str) -> Option<String> {
     })
 }
 
-/// The name of each item, `impl Trait for Type` for implementations.
 pub fn list_item_names(items: &[Item]) -> Vec<String> {
     items
         .iter()

@@ -13,7 +13,7 @@ import ApiReferenceWorker from './worker.ts?worker&inline';
 const STYLE_ID = 'api-reference-styles';
 
 export interface ApiReferenceOptions {
-  /** The package's `greybel-api-reference-web.wasm`: its URL, or its bytes or module, or the promise of one. */
+  /** The package's `greybel-api-reference-web.wasm`. */
   readonly wasm: WasmSource | PromiseLike<WasmSource>;
 
   readonly editor?: MessageTarget;
@@ -26,18 +26,16 @@ export interface ApiReferenceOptions {
 
   readonly onExcludedTagsChange?: (tags: readonly string[]) => void;
 
-  /** The id of the part of the guide, type or member to show first, such as `guide-values-lists`. */
+  /** Shown first, e.g. `guide-values-lists`. */
   readonly anchor?: string;
 
-  /** The tab shown first: the API's types and members by default. */
+  /** The API tab by default. */
   readonly tab?: ReferenceTab;
 
   readonly onTabChange?: (tab: ReferenceTab) => void;
 
-  /** Shows a "Star on GitHub" link to this address in the header. */
   readonly repositoryUrl?: string;
 
-  /** Shows the image at this address before the title in the header. */
   readonly logoUrl?: string;
 }
 
@@ -109,10 +107,6 @@ class ApiReferenceView implements ApiReference {
     this.#host.close();
   }
 
-  /**
-   * Copies the address of `link` in the documentation: a member as `?filter=owner.name`, a part of the guide as
-   * `?tab=guide#anchor`.
-   */
   #copyLink(link: Link): void {
     if (this.#documentationUrl === undefined) return;
 

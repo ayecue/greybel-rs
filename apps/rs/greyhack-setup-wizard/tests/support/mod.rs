@@ -1,5 +1,3 @@
-//! A fake game for the window and the command line.
-
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -9,7 +7,6 @@ use greyhack_setup::Platform;
 use greyhack_setup::game::GameLayout;
 use greyhack_setup_wizard::window::SetupWindow;
 
-/// A fake macOS game in a temporary folder, removed when dropped.
 pub struct FakeGame {
     folder: PathBuf,
 }
@@ -43,7 +40,6 @@ impl FakeGame {
         &self.folder
     }
 
-    /// Runs greyhack-setup with `--json` against this game.
     pub fn run_setup(&self, args: &[&str]) -> Output {
         Command::new(env!("CARGO_BIN_EXE_greyhack-setup"))
             .args(args)

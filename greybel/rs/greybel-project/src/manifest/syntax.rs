@@ -5,7 +5,6 @@ use typedef_core::RecordKey;
 
 use super::SyntaxFeature;
 
-/// Syntax features turned on or off, of `greybel.json`'s `syntax` or of editor settings.
 #[derive(Debug, Clone, Copy)]
 pub struct SyntaxSettings<'s> {
     switches: &'s BTreeMap<SyntaxFeature, bool>,
@@ -17,7 +16,7 @@ impl<'s> SyntaxSettings<'s> {
         Self { switches }
     }
 
-    pub fn off(&self) -> impl Iterator<Item = &'s str> {
+    pub fn inactive_features(&self) -> impl Iterator<Item = &'s str> {
         self.switches
             .iter()
             .filter(|&(_, &on)| !on)
@@ -25,14 +24,14 @@ impl<'s> SyntaxSettings<'s> {
     }
 
     #[must_use]
-    pub fn off_names(&self) -> Option<Vec<String>> {
-        let names: Vec<String> = self.off().map(str::to_owned).collect();
+    pub fn inactive_feature_names(&self) -> Option<Vec<String>> {
+        let names: Vec<String> = self.inactive_features().map(str::to_owned).collect();
 
         (!names.is_empty()).then_some(names)
     }
 
     #[must_use]
     pub fn features(&self) -> SyntaxFeatures {
-        SyntaxFeatures::except(self.off())
+        SyntaxFeatures::without_names(self.inactive_features())
     }
 }

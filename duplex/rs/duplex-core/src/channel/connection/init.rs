@@ -11,14 +11,12 @@ use crate::migration::Session;
 use crate::protocol::Protocol;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-/// Initial state while a client opens a connection or a provider listens.
 pub struct ConnectionInit {
     pub(crate) id: u32,
 }
 
 impl ConnectionInit {
     #[must_use]
-    /// Returns the client open-request ID, or 0 on a provider.
     pub fn id(&self) -> u32 {
         self.id
     }
@@ -51,7 +49,7 @@ impl ConnectionInit {
         context.post(open, None);
     }
 
-    fn on_ack<Pr: Protocol>(
+    fn handle_ack<Pr: Protocol>(
         self,
         connection: ConnectionId,
         session: Session,
@@ -125,7 +123,7 @@ impl<Pr: Protocol> ConnectionHandler<Pr> for ConnectionInit {
         Ok(None)
     }
 
-    fn on_control(
+    fn handle_control(
         self,
         control: Control,
         _: Option<ConnectionId>,
@@ -167,7 +165,7 @@ impl<Pr: Protocol> ConnectionHandler<Pr> for ConnectionInit {
                     migration_path: None,
                 };
 
-                self.on_ack(
+                self.handle_ack(
                     connection,
                     session,
                     fingerprint,
@@ -189,8 +187,13 @@ impl<Pr: Protocol> ConnectionHandler<Pr> for ConnectionInit {
                 } else {
                     None
                 };
-                let version_refusal =
-                    VersionRefusal::of(reason, core, protocol, &majors, context.versions.version);
+                let version_refusal = VersionRefusal::create(
+                    reason,
+                    core,
+                    protocol,
+                    &majors,
+                    context.versions.version,
+                );
 
                 Self::fail(reason, refusal, version_refusal, context)
             }
@@ -198,7 +201,7 @@ impl<Pr: Protocol> ConnectionHandler<Pr> for ConnectionInit {
         }
     }
 
-    fn on_check(self, context: &mut ConnectionContext<Pr>) -> ConnectionState<Pr> {
+    fn handle_check(self, context: &mut ConnectionContext<Pr>) -> ConnectionState<Pr> {
         let Some(health_check) = context.health_check.filter(|_| context.is_client()) else {
             return self.into();
         };
@@ -213,7 +216,7 @@ impl<Pr: Protocol> ConnectionHandler<Pr> for ConnectionInit {
         self.into()
     }
 
-    fn on_open_result(
+    fn handle_open_result(
         self,
         id: u32,
         outcome: OpenOutcome<Pr>,

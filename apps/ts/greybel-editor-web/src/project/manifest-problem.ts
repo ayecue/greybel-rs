@@ -16,13 +16,12 @@ export class ManifestProblem {
     this.column = column;
   }
 
-  /** The problem greybel-project's `ProjectError` describes; another error is placed on line 1 of `greybel.json`. */
   static create(error: unknown, paths: PathResolver): ManifestProblem {
     if (!(error instanceof ProjectError)) {
       return new ManifestProblem(MANIFEST_PATH, error instanceof Error ? error.message : String(error), 1, 1);
     }
 
-    return new ManifestProblem(paths.toPath(error.uri) ?? MANIFEST_PATH, error.reason, error.line, error.column);
+    return new ManifestProblem(paths.resolvePath(error.uri) ?? MANIFEST_PATH, error.reason, error.line, error.column);
   }
 
   toString(): string {

@@ -1,10 +1,7 @@
-//! Derives a scenario's `requires` entries from its options, steps, and frames.
-
 use std::collections::BTreeSet;
 
 use serde_json::Value;
 
-/// Requirement names in schema order.
 pub const REQUIREMENTS: [&str; 10] = [
     "responses",
     "streams",
@@ -32,19 +29,17 @@ const STREAM_FRAMES: [&str; 6] = [
     "ResponseItem",
     "ResponseCredit",
 ];
-/// `Failure` fields that indicate rejection rather than a declared failure.
 const REJECTION_FIELDS: [&str; 3] = ["id", "rejected", "violation"];
 
-/// Returns the requirements used by `scenario` in schema order.
-pub fn required(scenario: &Value) -> Vec<&'static str> {
-    let mut found = BTreeSet::new();
+pub fn collect_requirements(scenario: &Value) -> Vec<&'static str> {
+    let mut requirements = BTreeSet::new();
     let steps = scenario["steps"].as_array().map_or(&[][..], Vec::as_slice);
-    let mut sent = Vec::new();
-    let mut received = Vec::new();
+    let mut sent_frames = Vec::new();
+    let mut received_frames = Vec::new();
 
     for step in steps {
         if let Some(batch) = step.get("receive") {
-            received.extend(frames(batch));
+            received_frames.extend(collect_frames(batch));
         }
 
         if let Some(expectation) = step.get("expect") {
@@ -52,11 +47,11 @@ pub fn required(scenario: &Value) -> Vec<&'static str> {
                 .as_array()
                 .map_or(&[][..], Vec::as_slice)
             {
-                sent.extend(frames(batch));
+                sent_frames.extend(collect_frames(batch));
             }
 
             if expectation.get("settled").is_some() {
-                found.insert("responses");
+                requirements.insert("responses");
             }
         }
 
@@ -69,32 +64,32 @@ pub fn required(scenario: &Value) -> Vec<&'static str> {
             ("check", "health-check"),
         ] {
             if step.get(key).is_some() {
-                found.insert(requirement);
+                requirements.insert(requirement);
             }
         }
     }
 
-    for (kind, _) in sent.iter().chain(&received) {
+    for (kind, _) in sent_frames.iter().chain(&received_frames) {
         if STREAM_FRAMES.contains(kind) {
-            found.insert("streams");
+            requirements.insert("streams");
         }
 
         if RESPONSE_FRAMES.contains(kind) {
-            found.insert("responses");
+            requirements.insert("responses");
         }
 
         match *kind {
             "Cancel" => {
-                found.insert("cancellation");
+                requirements.insert("cancellation");
             }
             "Fragment" => {
-                found.insert("fragments");
+                requirements.insert("fragments");
             }
             _ => {}
         }
     }
 
-    for (kind, frame) in &sent {
+    for (kind, frame) in &sent_frames {
         let declared_failure = *kind == "Failure"
             && frame.as_object().is_some_and(|fields| {
                 fields
@@ -104,7 +99,7 @@ pub fn required(scenario: &Value) -> Vec<&'static str> {
         let awaits_response = *kind == "Message" && frame.get("id").is_some();
 
         if declared_failure || awaits_response {
-            found.insert("responses");
+            requirements.insert("responses");
         }
     }
 
@@ -114,42 +109,41 @@ pub fn required(scenario: &Value) -> Vec<&'static str> {
         ("limits", "limits"),
     ] {
         if scenario.get(option).is_some() {
-            found.insert(requirement);
+            requirements.insert(requirement);
         }
     }
 
     if scenario["major"] == 2 {
-        found.insert("migration");
+        requirements.insert("migration");
     }
 
     if scenario["protocol"] == "login" {
-        found.insert("handshake");
+        requirements.insert("handshake");
     }
 
     if scenario["healthCheck"] == true {
-        found.insert("health-check");
+        requirements.insert("health-check");
     }
 
     REQUIREMENTS
         .into_iter()
-        .filter(|requirement| found.contains(requirement))
+        .filter(|requirement| requirements.contains(requirement))
         .collect()
 }
 
-/// Returns `(kind, frame)` pairs for `batch`, including each fragment's wrapped frame.
-fn frames(batch: &Value) -> Vec<(&str, &Value)> {
-    let mut found = Vec::new();
+fn collect_frames(batch: &Value) -> Vec<(&str, &Value)> {
+    let mut frame_entries = Vec::new();
 
     for frame in batch["frames"].as_array().map_or(&[][..], Vec::as_slice) {
         for (kind, value) in frame.as_object().into_iter().flatten() {
-            found.push((kind.as_str(), value));
+            frame_entries.push((kind.as_str(), value));
             if kind == "Fragment" {
                 for (inner, value) in value["of"].as_object().into_iter().flatten() {
-                    found.push((inner.as_str(), value));
+                    frame_entries.push((inner.as_str(), value));
                 }
             }
         }
     }
 
-    found
+    frame_entries
 }

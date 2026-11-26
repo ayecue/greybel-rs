@@ -1,17 +1,16 @@
-//! End-to-end tests against headless Grey Hack, its message-hook plugin, proxy, and interpreter.
-
 use std::time::Duration;
 
 use greybel_source_map::{Location, SourceMap};
 use greybel_test_support::game::headless::Game;
-use greyhack_message_hook_client::protocol::game_version;
+use greyhack_message_hook_client::protocol::read_game_version;
 use greyhack_message_hook_client::{
     Breakpoint, BuildOutcome, BuildState, DebugEntry, DebugFrame, Evaluation, GreybelNotification,
     Payload, ScriptType, StepMode,
 };
 
 use crate::support::game::{
-    FILEPATH, disposal, resume_to_end, run_to_end, script, stop, stopping_context,
+    FILEPATH, create_breakpoint_context, create_script_options, resume_to_end, run_to_end,
+    wait_for_breakpoint, wait_for_disposal,
 };
 
 #[tokio::test]
@@ -22,14 +21,14 @@ async fn should_report_a_single_player_game_on_a_health_check() {
     client.shutdown().await;
     assert!(status.has_player_client);
     assert!(status.is_single_player);
-    assert_eq!(status.game_version, game_version());
+    assert_eq!(status.game_version, read_game_version());
 }
 
 #[tokio::test]
 async fn should_print_what_a_script_prints_on_the_games_computer() {
     let (_game, client) = Game::start_with_player(env!("CARGO_TARGET_TMPDIR")).await;
     let context = client
-        .create_context(script(
+        .create_context(create_script_options(
             "print(\"hello \" + (1 + 1))\nprint(typeof(get_shell.host_computer))",
         ))
         .await
@@ -38,15 +37,15 @@ async fn should_print_what_a_script_prints_on_the_games_computer() {
 
     client.shutdown().await;
     assert_eq!(run.output(), "hello 2\ncomputer");
-    assert!(!run.finished.failed);
+    assert!(!run.completion.failed);
 }
 
 #[tokio::test]
 async fn should_name_the_files_a_script_was_built_from_by_its_source_map() {
     let (_game, client) = Game::start_with_player(env!("CARGO_TARGET_TMPDIR")).await;
-    let mut options = script("x = 1\ny = [1][5]");
+    let mut options = create_script_options("x = 1\ny = [1][5]");
 
-    options.source_map = SourceMap::of_lines([
+    options.source_map = SourceMap::from_lines([
         Some(Location::new("/project/main.src", 1)),
         Some(Location::new("/project/lib.src", 7)),
     ]);
@@ -61,14 +60,13 @@ async fn should_name_the_files_a_script_was_built_from_by_its_source_map() {
         "{}",
         run.output()
     );
-    assert!(run.finished.failed);
+    assert!(run.completion.failed);
 }
 
-/// In strict GreyScript, as in the game, `debugger` is a name; elsewhere a `debugger` statement stops the script.
 #[tokio::test]
 async fn should_read_debugger_as_a_name_in_strict_mode() {
     let (_game, client) = Game::start_with_player(env!("CARGO_TARGET_TMPDIR")).await;
-    let mut options = script("debugger = 2\nprint debugger");
+    let mut options = create_script_options("debugger = 2\nprint debugger");
 
     options.strict_mode = true;
 
@@ -77,14 +75,14 @@ async fn should_read_debugger_as_a_name_in_strict_mode() {
 
     client.shutdown().await;
     assert_eq!(run.output(), "2");
-    assert!(!run.finished.failed);
+    assert!(!run.completion.failed);
 }
 
 #[tokio::test]
 async fn should_report_a_script_that_fails() {
     let (_game, client) = Game::start_with_player(env!("CARGO_TARGET_TMPDIR")).await;
     let context = client
-        .create_context(script("print(1)\nexit(nope.length)"))
+        .create_context(create_script_options("print(1)\nexit(nope.length)"))
         .await
         .unwrap();
     let run = run_to_end(&context).await;
@@ -98,15 +96,16 @@ async fn should_report_a_script_that_fails() {
         output.contains("Undefined Identifier: 'nope'"),
         "output {output}"
     );
-    assert!(run.finished.failed, "output {output}");
+    assert!(run.completion.failed, "output {output}");
 }
 
 #[tokio::test]
 async fn should_stop_at_a_breakpoint_with_the_scripts_variables() {
     let (_game, client) = Game::start_with_player(env!("CARGO_TARGET_TMPDIR")).await;
-    let (context, mut events) = stopping_context(&client, "x = 41\nx = x + 1\nprint(x)", 2).await;
-    let breakpoint = stop(&mut events).await;
-    let state = context.runtime_state().await.unwrap();
+    let (context, mut events) =
+        create_breakpoint_context(&client, "x = 41\nx = x + 1\nprint(x)", 2).await;
+    let breakpoint = wait_for_breakpoint(&mut events).await;
+    let state = context.request_runtime_state().await.unwrap();
     let run = resume_to_end(&context).await;
 
     client.shutdown().await;
@@ -124,12 +123,13 @@ async fn should_stop_at_a_breakpoint_with_the_scripts_variables() {
 #[tokio::test]
 async fn should_step_into_the_next_line() {
     let (_game, client) = Game::start_with_player(env!("CARGO_TARGET_TMPDIR")).await;
-    let (context, mut events) = stopping_context(&client, "x = 1\nx = x + 1\nprint(x)", 1).await;
-    let first = stop(&mut events).await;
+    let (context, mut events) =
+        create_breakpoint_context(&client, "x = 1\nx = x + 1\nprint(x)", 1).await;
+    let first = wait_for_breakpoint(&mut events).await;
 
     context.step(StepMode::Into).await.unwrap();
 
-    let second = stop(&mut events).await;
+    let second = wait_for_breakpoint(&mut events).await;
     let run = resume_to_end(&context).await;
 
     client.shutdown().await;
@@ -140,11 +140,12 @@ async fn should_step_into_the_next_line() {
 #[tokio::test]
 async fn should_run_code_injected_at_a_breakpoint() {
     let (_game, client) = Game::start_with_player(env!("CARGO_TARGET_TMPDIR")).await;
-    let (context, mut events) = stopping_context(&client, "x = 1\nx = x + 1\nprint(x)", 2).await;
+    let (context, mut events) =
+        create_breakpoint_context(&client, "x = 1\nx = x + 1\nprint(x)", 2).await;
 
-    stop(&mut events).await;
+    wait_for_breakpoint(&mut events).await;
     context.inject_code("x = 10").await.unwrap();
-    stop(&mut events).await;
+    wait_for_breakpoint(&mut events).await;
 
     let run = resume_to_end(&context).await;
 
@@ -156,24 +157,24 @@ async fn should_run_code_injected_at_a_breakpoint() {
 async fn should_dispose_a_context_as_soon_as_it_is_created() {
     let (_game, client) = Game::start_with_player(env!("CARGO_TARGET_TMPDIR")).await;
     let context = client
-        .create_context(script("while true\n  wait(0.1)\nend while"))
+        .create_context(create_script_options("while true\n  wait(0.1)\nend while"))
         .await
         .unwrap();
     let mut events = context.events();
 
     context.dispose().await.unwrap();
 
-    let disposed = disposal(&mut events).await;
+    let disposal = wait_for_disposal(&mut events).await;
 
     client.shutdown().await;
-    assert_eq!(disposed.context_id, context.id());
+    assert_eq!(disposal.context_id, context.id());
 }
 
 #[tokio::test]
 async fn should_dispose_a_running_context() {
     let (_game, client) = Game::start_with_player(env!("CARGO_TARGET_TMPDIR")).await;
     let context = client
-        .create_context(script(
+        .create_context(create_script_options(
             "print(\"running\")\nwhile true\n  wait(0.1)\nend while",
         ))
         .await
@@ -181,16 +182,16 @@ async fn should_dispose_a_running_context() {
     let mut events = context.events();
 
     while !matches!(
-        events.next().await,
+        events.receive().await,
         Some(GreybelNotification::PrintSentClientRpc(_))
     ) {}
 
     context.dispose().await.unwrap();
 
-    let disposed = disposal(&mut events).await;
+    let disposal = wait_for_disposal(&mut events).await;
 
     client.shutdown().await;
-    assert_eq!(disposed.context_id, context.id());
+    assert_eq!(disposal.context_id, context.id());
 }
 
 #[tokio::test]
@@ -213,7 +214,7 @@ async fn should_build_resources_into_new_folders_and_run_the_build_scripts_in_th
         .perform_and_wait(Some(Duration::from_secs(120)))
         .await
         .unwrap();
-    let disposed = build.dispose().await.unwrap();
+    let disposal = build.dispose().await.unwrap();
 
     client.shutdown().await;
     assert!(
@@ -231,7 +232,7 @@ async fn should_build_resources_into_new_folders_and_run_the_build_scripts_in_th
         "output {}",
         outcome.output()
     );
-    assert!(disposed.dispose_success);
+    assert!(disposal.dispose_success);
 }
 
 #[tokio::test]
@@ -239,27 +240,27 @@ async fn should_step_over_into_and_out_of_calls_with_each_frames_variables() {
     let (_game, client) = Game::start_with_player(env!("CARGO_TARGET_TMPDIR")).await;
     let source =
         "f = function(x)\n  y = x * 2\n  return y\nend function\na = f(1)\nb = f(a)\nprint(b)";
-    let (context, mut events) = stopping_context(&client, source, 5).await;
-    let mut lines = vec![stop(&mut events).await.line_num];
+    let (context, mut events) = create_breakpoint_context(&client, source, 5).await;
+    let mut lines = vec![wait_for_breakpoint(&mut events).await.line_num];
 
     context.step(StepMode::Over).await.unwrap();
-    lines.push(stop(&mut events).await.line_num);
+    lines.push(wait_for_breakpoint(&mut events).await.line_num);
     context.step(StepMode::Into).await.unwrap();
 
-    let inside = stop(&mut events).await;
+    let inside = wait_for_breakpoint(&mut events).await;
 
     lines.push(inside.line_num);
     context.step(StepMode::Over).await.unwrap();
-    lines.push(stop(&mut events).await.line_num);
+    lines.push(wait_for_breakpoint(&mut events).await.line_num);
     context.step(StepMode::Out).await.unwrap();
-    lines.push(stop(&mut events).await.line_num);
+    lines.push(wait_for_breakpoint(&mut events).await.line_num);
 
     let run = resume_to_end(&context).await;
 
     client.shutdown().await;
     assert_eq!(lines, [5, 6, 2, 3, 7]);
 
-    let frames: Vec<DebugFrame> = inside.frames.json().expect("the frames");
+    let frames: Vec<DebugFrame> = inside.frames.decode_json().expect("the frames");
     let names: Vec<(&str, i32)> = frames
         .iter()
         .map(|frame| (frame.name.as_str(), frame.line_num))
@@ -287,13 +288,13 @@ async fn should_step_over_into_and_out_of_calls_with_each_frames_variables() {
 async fn should_show_the_items_of_lists_and_maps() {
     let (_game, client) = Game::start_with_player(env!("CARGO_TARGET_TMPDIR")).await;
     let source = "data = {\"name\": \"neo\", \"items\": [1, [2]]}\nprint(data.name)";
-    let (context, mut events) = stopping_context(&client, source, 2).await;
-    let stopped = stop(&mut events).await;
+    let (context, mut events) = create_breakpoint_context(&client, source, 2).await;
+    let breakpoint = wait_for_breakpoint(&mut events).await;
 
     resume_to_end(&context).await;
     client.shutdown().await;
 
-    let globals: Vec<DebugEntry> = stopped.globals.json().expect("the globals");
+    let globals: Vec<DebugEntry> = breakpoint.globals.decode_json().expect("the globals");
     let data = globals
         .iter()
         .find(|entry| entry.name == "data")
@@ -336,7 +337,7 @@ async fn should_show_the_items_of_lists_and_maps() {
 #[tokio::test]
 async fn should_stop_at_a_breakpoint_set_while_the_program_runs() {
     let (_game, client) = Game::start_with_player(env!("CARGO_TARGET_TMPDIR")).await;
-    let mut options = script("wait(2)\nprint(1)\nprint(2)");
+    let mut options = create_script_options("wait(2)\nprint(1)\nprint(2)");
 
     options.debug_mode = true;
 
@@ -351,16 +352,16 @@ async fn should_stop_at_a_breakpoint_set_while_the_program_runs() {
         .await
         .unwrap();
 
-    // The game sends the program's prints in batches, so the first one can arrive before or after the stop: one
-    // subscription reads them all.
     let mut prints = Vec::new();
-    let mut stopped = None;
+    let mut stop_line = None;
 
     loop {
-        match events.next().await.expect("the context runs") {
-            GreybelNotification::PrintSentClientRpc(print) => prints.push(print.zip_output.text()),
+        match events.receive().await.expect("the context runs") {
+            GreybelNotification::PrintSentClientRpc(print) => {
+                prints.push(print.zip_output.decode_text())
+            }
             GreybelNotification::ContextBreakpointRpc(breakpoint) => {
-                stopped = Some(breakpoint.line_num);
+                stop_line = Some(breakpoint.line_num);
                 context
                     .set_debug_mode(false)
                     .await
@@ -372,7 +373,7 @@ async fn should_stop_at_a_breakpoint_set_while_the_program_runs() {
     }
 
     client.shutdown().await;
-    assert_eq!(stopped, Some(3));
+    assert_eq!(stop_line, Some(3));
     assert_eq!(prints.join("\n"), "1\n2");
 }
 
@@ -380,14 +381,14 @@ async fn should_stop_at_a_breakpoint_set_while_the_program_runs() {
 async fn should_evaluate_code_where_the_program_stopped() {
     let (_game, client) = Game::start_with_player(env!("CARGO_TARGET_TMPDIR")).await;
     let source = "f = function(n)\n  return n * 2\nend function\nx = 1\nprint(x)";
-    let (context, mut events) = stopping_context(&client, source, 5).await;
+    let (context, mut events) = create_breakpoint_context(&client, source, 5).await;
 
-    stop(&mut events).await;
+    wait_for_breakpoint(&mut events).await;
 
     let value = context.evaluate("f(x) * 21").await.unwrap();
     let statements = context.evaluate("x = 5").await.unwrap();
     let invalid = context.evaluate("1 +").await.unwrap();
-    let raised = context.evaluate("undefined_name + 1").await.unwrap();
+    let evaluation = context.evaluate("undefined_name + 1").await.unwrap();
     let after = context.evaluate("x").await.unwrap();
     let run = resume_to_end(&context).await;
 
@@ -404,8 +405,8 @@ async fn should_evaluate_code_where_the_program_stopped() {
     assert_eq!(statements, Evaluation::Statements);
     assert!(matches!(invalid, Evaluation::Failure(_)), "{invalid:?}");
     assert!(
-        matches!(&raised, Evaluation::Failure(message) if message.contains("undefined_name")),
-        "{raised:?}"
+        matches!(&evaluation, Evaluation::Failure(message) if message.contains("undefined_name")),
+        "{evaluation:?}"
     );
     assert!(
         matches!(&after, Evaluation::Value(value) if value.text == "5"),

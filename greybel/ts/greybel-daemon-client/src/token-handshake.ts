@@ -2,11 +2,7 @@ import { readFile } from 'node:fs/promises';
 
 import { DaemonFailure } from './session.js';
 
-/**
- * The token a client opens a daemon connection with. A daemon binds its port before it writes its token file, and
- * writes the file before it accepts connections, so a client denied with a token that has changed since it read it
- * opened the connection to the daemon that replaced the previous one, and opens it again with the new token.
- */
+/** A denial with a changed token means a new daemon replaced the old; retry with the new token. */
 export class TokenHandshake {
   readonly #tokenFile: string;
 
@@ -14,12 +10,7 @@ export class TokenHandshake {
     this.#tokenFile = tokenFile;
   }
 
-  /**
-   * Connects with `connect`, then opens the connection with `open` and the token of the token file; after a denial,
-   * connects and opens once more when the token changed meanwhile. The token file is read after connecting, so a port
-   * without a daemon is reported as such, not as a missing token file; `close` closes a connection the token file
-   * can't be read for.
-   */
+  /** Reads the token file after connecting, so a port without a daemon is not reported as a missing token file. */
   async open<S, T>(
     connect: () => Promise<S>,
     open: (socket: S, token: string) => Promise<T>,

@@ -4,12 +4,8 @@ use std::collections::BTreeMap;
 use super::{Validation, ValidationError};
 use crate::values::{Bytes, Fixed32, Fixed64};
 
-/// A value that checks itself against the requirements of its declared type.
 #[doc(hidden)]
 pub trait Validatable {
-    /// # Errors
-    ///
-    /// Returns the first requirement the value violates.
     fn validate(&self, validation: &Validation) -> Result<(), ValidationError>;
 }
 
@@ -55,7 +51,7 @@ macro_rules! floats {
 
 floats!(f32, f64);
 
-macro_rules! unvalidated {
+macro_rules! impl_always_valid {
     ($($ty:ty),*) => {
         $(
             impl Validatable for $ty {
@@ -67,7 +63,7 @@ macro_rules! unvalidated {
     };
 }
 
-unvalidated!(bool, char, (), std::convert::Infallible);
+impl_always_valid!(bool, char, (), std::convert::Infallible);
 
 impl Validatable for str {
     fn validate(&self, validation: &Validation) -> Result<(), ValidationError> {

@@ -9,15 +9,12 @@ public static partial class Constants
     public const uint MAX_LINES = 100u;
 }
 
-/// <summary>
-/// Limits of terminal lines.
-/// </summary>
 public sealed class Limits
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "Limits",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("text_per_line", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Limits)holder).TextPerLine), new global::Typedef.Core.Tags.FieldType("tags_per_line", typeof(uint?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Limits)holder).TagsPerLine) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("text_per_line", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Limits)instance).TextPerLine), new global::Typedef.Core.Tags.FieldType("tags_per_line", typeof(uint?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Limits)instance).TagsPerLine) },
         values => new Limits((uint)values[0]!, (uint?)values[1]));
 
     public Limits(uint textPerLine = 256u, uint? tagsPerLine = default)
@@ -84,18 +81,12 @@ public sealed class Limits
     }
 }
 
-/// <summary>
-/// Severity of a message.
-/// </summary>
 public enum Level : uint
 {
     Info = 0,
     Error = 1,
 }
 
-/// <summary>
-/// Serializes and deserializes `Level`.
-/// </summary>
 public static class LevelCodec
 {
     public static readonly global::Typedef.Core.Tags.EnumType EnumType = new global::Typedef.Core.Tags.EnumType(
@@ -103,5 +94,5 @@ public static class LevelCodec
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
         new global::Typedef.Core.Tags.MemberType[] { new global::Typedef.Core.Tags.MemberType("Info", 0u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Error", 1u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()) });
 
-    public static readonly global::Typecast.Json.Values.JsonEnumeration<Level> Json = new global::Typecast.Json.Values.JsonEnumeration<Level>(EnumType, value => (uint)value, value => (Level)value);
+    public static readonly global::Typecast.Json.Values.JsonEnumerationCodec<Level> Json = new global::Typecast.Json.Values.JsonEnumerationCodec<Level>(EnumType, value => (uint)value, value => (Level)value);
 }

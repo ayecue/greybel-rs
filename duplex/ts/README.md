@@ -6,13 +6,13 @@ This pnpm workspace contains the TypeScript core, generated-code support, and cl
 
 | Package | Purpose |
 |---|---|
-| [`duplex-core`](duplex-core/) | Client and provider channels over any driver, plus the binary readers and writers used by generated code |
+| [`duplex-core`](duplex-core/) | Client and provider channels over any driver; generated code reads and writes with `typecast-binary` |
 | [`duplex-driver-worker`](duplex-driver-worker/) | `MessageTargetDriver` for one batch per `postMessage`, and `WorkerHost`/`WorkerScope` for worker-owned channels and relays |
 | [`duplex-driver-stdio`](duplex-driver-stdio/) | Node `StreamDriver` for batches with length headers over standard input/output, child processes, and TCP connections |
 | [`duplex-driver-http`](duplex-driver-http/) | Browser and Node `HttpDriver` client; POST batches upstream and long polls, server-sent events, or a streamed binary body downstream |
 | [`duplex-driver-websocket`](duplex-driver-websocket/) | Browser and Node `WebSocketDriver` client; one binary WebSocket message per batch |
 
-The workspace uses `emitter`, `handle-error`, and `presets` from [`common/ts`](../../common/ts/) through the overrides in [`pnpm-workspace.yaml`](pnpm-workspace.yaml). Install that workspace first, then run:
+The workspace uses `emitter`, `handle-error`, and `presets` from [`common/ts`](../../common/ts/), `typedef-core` from [`typedef/ts`](../../typedef/ts/) and the `typecast-*` packages from [`typecast/ts`](../../typecast/ts/) through the overrides in [`pnpm-workspace.yaml`](pnpm-workspace.yaml). Install those workspaces first, then run:
 
 ```sh
 pnpm install
@@ -78,11 +78,11 @@ Connection state is represented by `ConnectionInit`, `ConnectionActive`, `Connec
 
 - `ConnectionActive` exposes `ack`, `version`, and `deprecation`.
 - `ConnectionFailure` exposes `reason` and `refusal`.
-- `onOpen`, `onAck`, `onFailure`, and `onClose` run when the corresponding state is entered; `onHealth` reports health changes.
+- `subscribeOpen`, `subscribeAck`, `subscribeFailure`, and `subscribeClose` run their hooks when the corresponding state is entered; `subscribeHealth` reports health changes.
 - Channel startup is deferred one task, so hooks registered immediately after construction observe the first state. A throwing hook does not stop the channel or other hooks.
 - `closeEvent` resolves with the channel's final close reason.
 
-A provider router accepts a declared handshake in `onConnect` by returning its acknowledgement payload. It denies the opening by throwing `ChannelError.deny(refusal)`. Protocols without a handshake accept compatible clients automatically.
+A provider router accepts a declared handshake in `handleConnect` by returning its acknowledgement payload. It denies the opening by throwing `ChannelError.deny(refusal)`. Protocols without a handshake accept compatible clients automatically.
 
 Response errors are `ChannelError` values:
 
@@ -127,7 +127,7 @@ Generated declarations expose definition tags without affecting their binary lay
 | Union variant | The variant class's `fields` and `tags` |
 | Enum member | The enum namespace's `members` |
 
-Use `findTag`, `findAllTags`, and `findFieldByTag` from `typedef-core` to query this metadata. Tag declaration rules are canonical in [`protocols/README.md`](../../protocols/README.md#tags).
+Use `Tag.find`, `Tag.findAll` and `FieldMetadata.findByTag` from `typedef-core` to query this metadata. Tag declaration rules are canonical in [`protocols/README.md`](../../protocols/README.md#tags).
 
 ## Worker channels
 
@@ -143,7 +143,7 @@ const host = new WorkerHost(new Worker(url, { type: 'module' }), {
     routers: [new ScreenOutput((screen) => render(screen.lines)), new KeyboardInput(window)]
   }
 });
-host.channels.io.onHealth((health) => showHealth(health));
+host.channels.io.subscribeHealth((health) => showHealth(health));
 host.channels.io.closeEvent.then((reason) => showFailure(reason));
 ```
 

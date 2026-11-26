@@ -8,7 +8,7 @@ pub(crate) enum Rejection {
 }
 
 impl Rejection {
-    pub(crate) fn of(error: &Error) -> Self {
+    pub(crate) fn from_error(error: &Error) -> Self {
         match error {
             Error::Unavailable => Self::Code(ErrorCode::UnsupportedVersion),
             Error::Rejection(code) => Self::Code(*code),

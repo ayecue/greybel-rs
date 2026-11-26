@@ -134,11 +134,11 @@ impl Inference<'_> {
             self.model.set_guard_type(function, guard_type);
         }
 
-        let returns_nothing = self
+        let has_no_returns = self
             .ast()
             .kind(node)
             .as_scope()
-            .is_none_or(|scope| scope.scope().returns.is_empty());
+            .is_none_or(|scope| scope.scope().return_statements.is_empty());
 
         if let Some(annotation) = annotation {
             let annotation_type = self.resolve_signature_type(annotation);
@@ -146,7 +146,7 @@ impl Inference<'_> {
             self.widen(returns, annotation_type);
         } else if self.flow.is_reachable() {
             self.widen(returns, TypeId::NULL);
-        } else if returns_nothing {
+        } else if has_no_returns {
             self.widen(returns, TypeId::NEVER);
         }
     }

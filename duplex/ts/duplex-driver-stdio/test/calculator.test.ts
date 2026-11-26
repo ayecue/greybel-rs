@@ -4,14 +4,14 @@ import { afterEach, beforeAll, describe, expect, inject, it } from 'vitest';
 import { ChannelError } from 'duplex-core';
 
 import { Add, Divide, DivisionFailure, Log, Quotient } from './calculator.client.generated.js';
-import { BUILD_TIMEOUT, calculate, EXAMPLE, path, calculators } from './support/calculator.js';
+import { BUILD_TIMEOUT, calculate, EXAMPLE, resolveExamplePath, calculators } from './support/calculator.js';
 
 beforeAll(() => {
   execFileSync('cargo', ['build', '--quiet', '--package', 'duplex-driver-stdio', '--example', EXAMPLE], {
     cwd: inject('rust'),
     stdio: 'inherit'
   });
-  execFileSync(path(), { input: '', stdio: ['pipe', 'ignore', 'inherit'] });
+  execFileSync(resolveExamplePath(), { input: '', stdio: ['pipe', 'ignore', 'inherit'] });
 }, BUILD_TIMEOUT);
 
 afterEach(() => {
@@ -49,10 +49,10 @@ describe('the Rust calculator over standard input and output', () => {
 
   it('should notify the user back', async () => {
     const { user, confirmer } = calculate();
-    const nextNote = confirmer.nextNote();
+    const waitForNote = confirmer.waitForNote();
 
     user.send(new Log({ text: 'halfway' }));
-    await nextNote;
+    await waitForNote;
     expect(confirmer.notes).toEqual(['halfway']);
   });
 
@@ -61,9 +61,9 @@ describe('the Rust calculator over standard input and output', () => {
 
     await user.send(new Add({ a: 1n, b: 1n }));
 
-    const exited = new Promise<number | null>((resolve) => calculator.once('exit', resolve));
+    const exitEvent = new Promise<number | null>((resolve) => calculator.once('exit', resolve));
 
     calculator.stdin.end();
-    expect(await exited).toBe(0);
+    expect(await exitEvent).toBe(0);
   });
 });

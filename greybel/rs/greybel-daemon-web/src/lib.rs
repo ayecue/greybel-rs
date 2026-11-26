@@ -1,6 +1,5 @@
-//! Serves the daemon in a worker. The host first posts `{ greybelLauncher: [program names] }` with the launcher port,
-//! on which it starts, connects and terminates the workers of the daemon's tasks; then each client connection is a
-//! port the host opens, as duplex-driver-worker's `WorkerHost.open` does.
+//! The host posts `{ greybelLauncher: [program names] }` with the launcher port, then supplies client ports via
+//! `WorkerHost.open`.
 
 #![cfg(target_family = "wasm")]
 

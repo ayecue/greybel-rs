@@ -13,7 +13,7 @@ export class ImportCommand extends Feature {
   readonly #projects: ProjectReader;
   readonly #tasks: BuilderTaskRunner;
   readonly #jobs: JobList;
-  readonly #errors = new BuildFailureReporter();
+  readonly #failureReporter = new BuildFailureReporter();
 
   constructor(tasks: BuilderTaskRunner, projects: ProjectReader, jobs: JobList) {
     super();
@@ -44,7 +44,7 @@ export class ImportCommand extends Feature {
     try {
       const project = await this.#projects.read(files[0]!);
       const picker = new IngameDirectoryPicker(config);
-      const ingameDirectory = (await picker.get(project.manifest.build.ingameDirectory)).path;
+      const ingameDirectory = (await picker.resolveDirectory(project.manifest.build.ingameDirectory)).path;
       const message = new Import({
         root: root.toString(),
         files: files.map((file) => file.toString()),
@@ -57,18 +57,17 @@ export class ImportCommand extends Feature {
           title: `Importing ${files.length} ${files.length === 1 ? 'file' : 'files'} into Grey Hack at ${ingameDirectory}`,
           group: BuildFailureReporter.JOB_GROUP,
           notification: true,
-          describeFailure: (error) => this.#errors.describe(error)
+          describeFailure: (error) => this.#failureReporter.describe(error)
         },
         (control) => this.#tasks.import(message, control)
       );
 
       vscode.window.showInformationMessage(`Imported ${count} ${count === 1 ? 'file' : 'files'} into Grey Hack.`);
     } catch (error) {
-      this.#errors.show(error);
+      this.#failureReporter.show(error);
     }
   }
 
-  /** Returns files imported from `uri` and the root for their game-relative paths. */
   async #collectFiles(uri: Uri): Promise<{ root: Uri; files: Uri[] }> {
     const stat = await vscode.workspace.fs.stat(uri);
 

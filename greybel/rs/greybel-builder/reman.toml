@@ -1,12 +1,10 @@
 [project]
 kind = "library"
 
-# Imports against a mock message hook (the `game` feature).
 [tasks.message-hook]
 suite = "integration"
 run = "cargo nextest run -p greybel-builder --features game -E 'test(/message_hook/)'"
 
-# Deployments and imports into the game, headless.
 [tasks.game]
 suite = "game"
 run = "cargo nextest run -p greybel-builder --features game-tests -E 'test(/^game::/)'"

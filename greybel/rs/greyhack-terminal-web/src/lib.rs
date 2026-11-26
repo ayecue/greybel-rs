@@ -1,6 +1,3 @@
-//! Hosts Grey Hack's terminal in a browser worker, exposing the terminal view to the page and rendering program
-//! output relayed through the io protocol.
-
 pub mod protocol;
 mod service;
 mod terminal;

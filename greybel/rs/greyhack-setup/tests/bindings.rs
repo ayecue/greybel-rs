@@ -1,7 +1,6 @@
-//! The TypeScript greybel-vs and C# test support types of `setup --json`, generated from `schemas/greyhack-setup`.
 //! Set `UPDATE_TS=1` or `UPDATE_CS=1` to regenerate them.
 
-use greybel_test_support::definition::protocols::{app_typescript, csharp};
+use greybel_test_support::definition::protocols::{create_app_typescript, create_csharp};
 use oxc_allocator::Allocator;
 use typecast_cs::{CsRequirementBuilder, JsonCodec as CsJsonCodec};
 use typecast_ts::{JsonCodec as TsJsonCodec, TsRequirementBuilder};
@@ -16,20 +15,20 @@ fn should_generate_the_setup_types_of_greybel_vs() {
     let history = load_history();
     let version = history.latest().expect("a version");
     let schema = &version.definition;
-    let requirements = RequirementTable::of(schema);
+    let requirements = RequirementTable::new(schema);
     let allocator = Allocator::default();
     let ts = Ts::new(&allocator);
     let arguments = TsRequirementBuilder::new(&ts, &requirements);
     let codec = TsJsonCodec::new(&ts, schema, &version.additions, &arguments);
     let types = TsTypeMapper::new(&ts);
-    let mut statements = arguments.patterns();
+    let mut statements = arguments.generate_patterns();
 
     statements.extend(
         TsDeclarationBuilder::new(&types, schema)
             .with_codec(&codec)
             .generate_declarations(),
     );
-    app_typescript("greybel-vs", "greyhack-setup").assert_up_to_date(
+    create_app_typescript("greybel-vs", "greyhack-setup").assert_up_to_date(
         "src/setup/setup.generated.ts",
         format!("{TS_HEADER}{}", ts.print(statements)),
     );
@@ -40,7 +39,7 @@ fn should_generate_the_setup_types_of_the_test_support() {
     let history = load_history();
     let version = history.latest().expect("a version");
     let schema = &version.definition;
-    let table = RequirementTable::of(schema);
+    let table = RequirementTable::new(schema);
     let requirements = CsRequirementBuilder::new(&table);
     let codec = CsJsonCodec::new(schema, &version.additions, &requirements);
     let declarations = CsDeclarationBuilder::new(schema).with_codec(&codec);
@@ -54,6 +53,6 @@ fn should_generate_the_setup_types_of_the_test_support() {
     requirements.generate_patterns(&mut code);
     declarations.write_constants(&mut code);
     declarations.write_types(&mut code);
-    csharp("greyhack-test-support/src/Setup", "greyhack-setup")
+    create_csharp("greyhack-test-support/src/Setup", "greyhack-setup")
         .assert_up_to_date("SetupReport.g.cs", code.into_text());
 }

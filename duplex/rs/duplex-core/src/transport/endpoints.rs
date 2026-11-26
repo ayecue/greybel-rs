@@ -57,14 +57,14 @@ impl EndpointTable {
             .map(|entry| Rc::clone(&entry.endpoint))
     }
 
-    pub(super) fn get(&self, handle: EndpointId) -> Option<Rc<dyn Endpoint>> {
+    pub(super) fn endpoint(&self, handle: EndpointId) -> Option<Rc<dyn Endpoint>> {
         self.0
             .borrow()
             .get(handle)
             .map(|entry| Rc::clone(&entry.endpoint))
     }
 
-    pub(super) fn all(&self) -> Vec<Rc<dyn Endpoint>> {
+    pub(super) fn collect_endpoints(&self) -> Vec<Rc<dyn Endpoint>> {
         self.0
             .borrow()
             .values()

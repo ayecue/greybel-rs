@@ -5,7 +5,7 @@ use crate::error::ParseResult;
 use crate::lexer::Punct;
 use crate::parser::Parser;
 use crate::position::Span;
-use crate::syntax::{Binary, BinaryOp, Invalid, Parenthesis};
+use crate::syntax::{Binary, BinaryOp, InvalidCodeExpression, Parenthesis};
 
 #[derive(Debug, Clone, PartialEq, NodeFieldContainer)]
 pub struct Assignment {
@@ -81,11 +81,18 @@ impl Assignment {
 
         parser.advance()?;
 
-        let assignment = parser.alloc(Invalid, start.open());
-        let previous = parser.stream.scopes.replace_assignment(Some(assignment));
+        let assignment = parser.alloc(InvalidCodeExpression, start.open());
+        let previous_assignment = parser.stream.scopes.replace_assignment(Some(assignment));
         let init = parser.parse_expr(Some(assignment))?;
 
-        Self::finish(parser, assignment, target, init, false, (scope, previous));
+        Self::finish(
+            parser,
+            assignment,
+            target,
+            init,
+            false,
+            (scope, previous_assignment),
+        );
 
         Ok(assignment)
     }
@@ -100,8 +107,8 @@ impl Assignment {
 
         parser.advance()?;
 
-        let assignment = parser.alloc(Invalid, start.open());
-        let previous = parser.stream.scopes.replace_assignment(Some(assignment));
+        let assignment = parser.alloc(InvalidCodeExpression, start.open());
+        let previous_assignment = parser.stream.scopes.replace_assignment(Some(assignment));
         let binary_start = parser.token().span();
         let value = parser.parse_expr(Some(assignment))?;
         let value_span = parser.stream.nodes.get(value).span;
@@ -121,7 +128,14 @@ impl Assignment {
             scope,
         );
 
-        Self::finish(parser, assignment, target, init, true, (scope, previous));
+        Self::finish(
+            parser,
+            assignment,
+            target,
+            init,
+            true,
+            (scope, previous_assignment),
+        );
 
         Ok(assignment)
     }
@@ -132,7 +146,7 @@ impl Assignment {
         variable: NodeId,
         init: NodeId,
         shorthand: bool,
-        (scope, previous): (Option<NodeId>, Option<NodeId>),
+        (scope, previous_assignment): (Option<NodeId>, Option<NodeId>),
     ) {
         let end = parser.prev().span();
 
@@ -146,7 +160,7 @@ impl Assignment {
                 declaration: None,
             },
         );
-        parser.stream.scopes.replace_assignment(previous);
+        parser.stream.scopes.replace_assignment(previous_assignment);
         if let Some(scope) = scope.and_then(|s| parser.stream.scopes.pending_mut(s)) {
             scope.definitions.push(assignment);
         }

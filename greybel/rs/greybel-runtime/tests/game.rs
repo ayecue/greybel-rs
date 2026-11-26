@@ -1,18 +1,16 @@
-//! Tests running and debugging in headless Grey Hack through the editor-facing runtime protocol.
-
 use greybel_test_support::game::headless::RUN_TIME;
 
 use crate::support::editor::{
     Continue, Evaluate, Exit, Scopes, SetVariable, SourceBreakpoint, StackTrace, StepMode,
     StopReason,
 };
-use crate::support::game::{in_game, set_breakpoints_on_io, variables_on_io};
-use crate::support::runtime::{breakpoint, breakpoints_request, stop};
-use crate::support::{Harness, LIBRARY, MAIN, named};
+use crate::support::game::{request_variables_on_io, run_game_test, set_breakpoints_on_io};
+use crate::support::runtime::{create_breakpoint, create_breakpoints_request, create_stop};
+use crate::support::{Harness, LIBRARY, MAIN, find_variable};
 
 #[test]
 fn should_run_a_program_in_the_game_and_show_what_it_prints() {
-    in_game(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+    run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let mut harness = Harness::new(&[(
             MAIN,
             "print(\"hello \" + (1 + 1))\nprint(get_shell.host_computer.get_name.len > 0)",
@@ -29,7 +27,7 @@ fn should_run_a_program_in_the_game_and_show_what_it_prints() {
 
 #[test]
 fn should_run_the_files_a_program_imports_from_the_editor() {
-    in_game(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+    run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let main = "import_code(\"/lib.src\")\nprint(double(4))";
         let library = "double = function(n)\n  return n * 2\nend function";
         let mut harness = Harness::new(&[(MAIN, main), (LIBRARY, library)]);
@@ -44,10 +42,10 @@ fn should_run_the_files_a_program_imports_from_the_editor() {
 
 #[test]
 fn should_stop_at_a_breakpoint_in_the_game_step_and_continue() {
-    in_game(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+    run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let mut harness = Harness::new(&[(MAIN, "a = 1\nb = a + 1\nprint(b)\nprint(a)")]);
 
-        set_breakpoints_on_io(&mut harness, vec![breakpoint(2)]).await;
+        set_breakpoints_on_io(&mut harness, vec![create_breakpoint(2)]).await;
 
         let mut launch = Box::pin(harness.launch_in_game(port, true));
 
@@ -61,7 +59,7 @@ fn should_stop_at_a_breakpoint_in_the_game_step_and_continue() {
             .request_on_io(&Scopes { frame: 0 })
             .await
             .expect("scopes");
-        let variables = variables_on_io(&mut harness, scopes[0].reference).await;
+        let variables = request_variables_on_io(&mut harness, scopes[0].reference).await;
 
         harness.step(StepMode::Over);
         harness.stops_on_io(2, RUN_TIME).await;
@@ -71,7 +69,10 @@ fn should_stop_at_a_breakpoint_in_the_game_step_and_continue() {
 
         assert_eq!(
             *harness.stops.borrow(),
-            [stop(StopReason::Breakpoint, 2), stop(StopReason::Step, 3)]
+            [
+                create_stop(StopReason::Breakpoint, 2),
+                create_stop(StopReason::Step, 3)
+            ]
         );
 
         let location = frames[0].location.as_ref().expect("a location");
@@ -90,11 +91,11 @@ fn should_stop_at_a_breakpoint_in_the_game_step_and_continue() {
 
 #[test]
 fn should_step_into_and_out_of_calls_in_the_game_and_show_every_frames_variables() {
-    in_game(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+    run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let source = "f = function(x)\n  y = x * 2\n  return y\nend function\nnested = [[[[[1]]]]]\na = f(1)\nprint(a)";
         let mut harness = Harness::new(&[(MAIN, source)]);
 
-        set_breakpoints_on_io(&mut harness, vec![breakpoint(6)]).await;
+        set_breakpoints_on_io(&mut harness, vec![create_breakpoint(6)]).await;
 
         let mut launch = Box::pin(harness.launch_in_game(port, true));
 
@@ -111,12 +112,12 @@ fn should_step_into_and_out_of_calls_in_the_game_and_show_every_frames_variables
             .request_on_io(&Scopes { frame: 1 })
             .await
             .expect("scopes");
-        let outer_globals = variables_on_io(&mut harness, outer[1].reference).await;
-        let mut nested = named(&outer_globals, "nested").clone();
+        let outer_globals = request_variables_on_io(&mut harness, outer[1].reference).await;
+        let mut nested = find_variable(&outer_globals, "nested").clone();
         let mut depth = 0;
 
         while nested.reference != 0 {
-            nested = variables_on_io(&mut harness, nested.reference)
+            nested = request_variables_on_io(&mut harness, nested.reference)
                 .await
                 .remove(0);
             depth += 1;
@@ -141,11 +142,11 @@ fn should_step_into_and_out_of_calls_in_the_game_and_show_every_frames_variables
 
 #[test]
 fn should_evaluate_and_set_variables_in_the_game() {
-    in_game(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+    run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let source = "data = {\"name\": \"neo\"}\nx = 1\nprint(x)\nprint(data.name)";
         let mut harness = Harness::new(&[(MAIN, source)]);
 
-        set_breakpoints_on_io(&mut harness, vec![breakpoint(3)]).await;
+        set_breakpoints_on_io(&mut harness, vec![create_breakpoint(3)]).await;
 
         let mut launch = Box::pin(harness.launch_in_game(port, true));
 
@@ -155,8 +156,8 @@ fn should_evaluate_and_set_variables_in_the_game() {
             .request_on_io(&Scopes { frame: 0 })
             .await
             .expect("scopes");
-        let globals = variables_on_io(&mut harness, scopes[1].reference).await;
-        let data = named(&globals, "data").clone();
+        let globals = request_variables_on_io(&mut harness, scopes[1].reference).await;
+        let data = find_variable(&globals, "data").clone();
 
         let list = harness
             .request_on_io(&Evaluate {
@@ -165,7 +166,7 @@ fn should_evaluate_and_set_variables_in_the_game() {
             .await
             .expect("evaluated")
             .expect("a value");
-        let items = variables_on_io(&mut harness, list.reference).await;
+        let items = request_variables_on_io(&mut harness, list.reference).await;
         let invalid = harness
             .request_on_io(&Evaluate { code: "1 +".into() })
             .await;
@@ -214,7 +215,7 @@ fn should_evaluate_and_set_variables_in_the_game() {
 
 #[test]
 fn should_stop_by_conditions_hit_counts_and_log_in_the_game() {
-    in_game(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+    run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let source = "total = 0\nfor i in range(1, 5)\n  total = total + i\n  wait(0.01)\nend for\nprint(total)";
         let mut harness = Harness::new(&[(MAIN, source)]);
 
@@ -224,11 +225,11 @@ fn should_stop_by_conditions_hit_counts_and_log_in_the_game() {
                 SourceBreakpoint {
                     condition: Some("i % 2 == 0".to_owned()),
                     hit_condition: Some("2".to_owned()),
-                    ..breakpoint(3)
+                    ..create_breakpoint(3)
                 },
                 SourceBreakpoint {
                     log_message: Some("i is {i}".to_owned()),
-                    ..breakpoint(4)
+                    ..create_breakpoint(4)
                 },
             ],
         )
@@ -244,7 +245,7 @@ fn should_stop_by_conditions_hit_counts_and_log_in_the_game() {
             .expect("evaluated")
             .expect("a value");
 
-        set_breakpoints_on_io(&mut harness, vec![breakpoint(6)]).await;
+        set_breakpoints_on_io(&mut harness, vec![create_breakpoint(6)]).await;
         harness.editor.send(&Continue {}).expect("sent");
         harness.stops_on_io(2, RUN_TIME).await;
         harness.editor.send(&Continue {}).expect("sent");
@@ -269,7 +270,7 @@ fn should_stop_by_conditions_hit_counts_and_log_in_the_game() {
 
 #[test]
 fn should_name_the_files_of_a_program_that_launches_itself_in_the_game() {
-    in_game(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+    run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let main = "#include \"/inc.src\"\n#import m from \"/mod.src\"\nimport_code(\"/lib.src\")\nwhat = \"\"\nif params.len > 0 then what = params[0]\nif what == \"\" then\n  for name in [\"inc\", \"mod\", \"lib\", \"main\"]\n    print name + \"=\" + get_shell.launch(program_path, name)\n  end for\nend if\nif what == \"inc\" then crash_inc\nif what == \"mod\" then m.crash\nif what == \"lib\" then crash_lib\nif what == \"main\" then x = [1][8]";
         let mut harness = Harness::new(&[
             (MAIN, main),
@@ -292,7 +293,6 @@ fn should_name_the_files_of_a_program_that_launches_itself_in_the_game() {
 
         assert_eq!(exit, Ok(Exit::Completion));
 
-        // Each launch runs the program's binary, whose source map names the file and line of each error.
         let crash = |index: u32, at: &str, stack: &[&str]| {
             let mut lines = vec![format!(
                 "<color=red>Runtime Error: Index Error: list index ({index}) out of range (-1 to 0) [{at}]</color>"
@@ -306,7 +306,7 @@ fn should_name_the_files_of_a_program_that_launches_itself_in_the_game() {
 
             lines.join("\n")
         };
-        let expected = [
+        let expected_output = [
             crash(
                 5,
                 "/project/inc.src line 2",
@@ -331,26 +331,29 @@ fn should_name_the_files_of_a_program_that_launches_itself_in_the_game() {
 
         assert_eq!(
             harness.terminal.print_log.borrow().join("\n"),
-            expected.join("\n")
+            expected_output.join("\n")
         );
     });
 }
 
 #[test]
 fn should_stop_in_the_files_a_program_includes_and_imports_in_the_game() {
-    in_game(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+    run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let main = "#include \"/inc.src\"\nimport_code(\"/lib.src\")\nprint(triple(2) + double(4))";
-        let included = "triple = function(n)\n  return n * 3\nend function";
+        let included_source = "triple = function(n)\n  return n * 3\nend function";
         let library = "double = function(n)\n  return n * 2\nend function";
         let mut harness = Harness::new(&[
             (MAIN, main),
-            ("file:///project/inc.src", included),
+            ("file:///project/inc.src", included_source),
             (LIBRARY, library),
         ]);
 
         for (uri, line) in [("file:///project/inc.src", 2), (LIBRARY, 2)] {
             harness
-                .request_on_io(&breakpoints_request(uri, vec![breakpoint(line)]))
+                .request_on_io(&create_breakpoints_request(
+                    uri,
+                    vec![create_breakpoint(line)],
+                ))
                 .await
                 .expect("set");
         }

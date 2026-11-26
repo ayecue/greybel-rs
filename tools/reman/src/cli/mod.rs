@@ -1,5 +1,3 @@
-//! Command line: its commands and options (here) and what each does (`run`).
-
 mod run;
 
 use std::path::PathBuf;
@@ -137,7 +135,7 @@ pub struct TaskOptions {
     #[arg(long = "task")]
     pub tasks: Vec<String>,
     /// Select tasks by language (repeatable).
-    #[arg(long = "language", value_parser = LanguageRegistry::by_name)]
+    #[arg(long = "language", value_parser = LanguageRegistry::find_by_name)]
     pub languages: Vec<&'static dyn Language>,
     /// Select tasks covering packages changed since a commit (`--since` alone: last release) and their dependents.
     #[arg(long, num_args = 0..=1, default_missing_value = "")]

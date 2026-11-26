@@ -1,14 +1,11 @@
-/// What a chunk added to a [`ChunkAssembler`] completes.
 #[derive(Debug, PartialEq, Eq)]
 pub enum ChunkOutcome {
-    /// The record has more chunks.
     Incomplete,
     Complete(Vec<u8>),
-    /// The record was refused or outgrew its limit; its chunks are dropped up to its last one.
+    /// After refusal or exceeding the limit, chunks are discarded through the record's last chunk.
     Refusal,
 }
 
-/// Joins the chunks of a record split for transmission: chunks are added in order, the last one flagged.
 #[derive(Debug, Default)]
 pub struct ChunkAssembler {
     bytes: Vec<u8>,
@@ -17,12 +14,12 @@ pub struct ChunkAssembler {
 }
 
 impl ChunkAssembler {
-    /// Adds `chunk`, the record's last when `ends`. `limit` reads the first chunk of each record and returns the most
-    /// bytes the record may take, or `None` to refuse it.
+    /// `is_last_chunk` marks the record's last chunk; `limit` receives its first chunk and returns the maximum record length,
+    /// or `None` to refuse it.
     pub fn add(
         &mut self,
         chunk: &[u8],
-        ends: bool,
+        is_last_chunk: bool,
         limit: impl FnOnce(&[u8]) -> Option<usize>,
     ) -> ChunkOutcome {
         if self.limit.is_none() && !self.refuses {
@@ -37,13 +34,13 @@ impl ChunkAssembler {
         if self.refuses || !fits {
             self.bytes.clear();
             self.limit = None;
-            self.refuses = !ends;
+            self.refuses = !is_last_chunk;
 
             return ChunkOutcome::Refusal;
         }
 
         self.bytes.extend_from_slice(chunk);
-        if !ends {
+        if !is_last_chunk {
             return ChunkOutcome::Incomplete;
         }
 
@@ -52,7 +49,6 @@ impl ChunkAssembler {
         ChunkOutcome::Complete(std::mem::take(&mut self.bytes))
     }
 
-    /// Drops the chunks of the current record.
     pub fn clear(&mut self) {
         self.bytes.clear();
         self.limit = None;

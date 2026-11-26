@@ -1,6 +1,3 @@
-//! Cargo workspace support: members, path dependencies, versions, `Cargo.lock`, and folder paths from the root
-//! `.cargo/config.toml`. Released crates replace `version.workspace = true` with explicit versions.
-
 mod environment;
 mod lock;
 mod manifest;
@@ -14,7 +11,7 @@ use lock::CargoLock;
 use manifest::CargoManifest;
 use workspace::CargoWorkspace;
 
-use super::{Language, LockChange, LockedPackage, Package, VersionChange};
+use super::{Language, LockChange, Package, RegistryPackage, VersionChange};
 use crate::edits::EditTable;
 
 pub struct Rust;
@@ -67,7 +64,7 @@ impl Language for Rust {
             .flat_map(|workspace| self.lock_files(workspace))
         {
             if let Some(text) = edits.read(&lock)?
-                && let Some(text) = CargoLock::new(&text).with_version(
+                && let Some(text) = CargoLock::new(&text).replace_version(
                     &change.package.name,
                     change.previous,
                     change.version,
@@ -85,10 +82,10 @@ impl Language for Rust {
     }
 
     fn lock_changes(&self, _lock: &Path, before: &str, after: &str) -> Result<Vec<LockChange>> {
-        CargoLock::new(before).changes_to(&CargoLock::new(after))
+        CargoLock::new(before).find_changes(&CargoLock::new(after))
     }
 
-    fn locked_packages(&self, text: &str) -> Result<Vec<LockedPackage>> {
+    fn parse_registry_packages(&self, text: &str) -> Result<Vec<RegistryPackage>> {
         CargoLock::new(text).registry_packages()
     }
 
@@ -100,7 +97,7 @@ impl Language for Rust {
     ) -> Result<Option<Vec<String>>> {
         let mut arguments = vec!["cargo".to_owned(), "update".to_owned()];
 
-        for package in CargoLock::new(lock).with_registry_dependents(packages, depth)? {
+        for package in CargoLock::new(lock).collect_registry_dependents(packages, depth)? {
             arguments.push("--package".to_owned());
             arguments.push(format!("{}@{}", package.name, package.version));
         }

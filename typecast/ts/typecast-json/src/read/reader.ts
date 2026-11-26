@@ -4,25 +4,18 @@ import { JsonDecodeError, JsonLocation, JsonValidationError } from '../errors.js
 import { JsonDocument } from './document.js';
 import { JsonPath } from './path.js';
 
-const UTF8 = new TextDecoder('utf-8', { fatal: true });
+const UTF8_DECODER = new TextDecoder('utf-8', { fatal: true });
 const NEWEST_MINOR = 0xffff;
 const SURROGATE = /\p{Surrogate}/u;
 
 export interface JsonReaderOptions {
   readonly minor?: number;
   readonly validates?: boolean;
-  /**
-   * Fails for an object entry that isn't a field of its struct or variant, such as a misspelled one, instead of
-   * skipping it as a field of a newer minor.
-   */
+  /** Unknown object entries are otherwise skipped as fields of a newer minor. */
   readonly rejectsUnknownFields?: boolean;
 }
 
-/**
- * Reads typedef values from a JSON document, or from one value of it for a field, item or entry. The document is read
- * with `JSON.parse`, so an object entry whose key appears again is replaced by the later one; the positions of errors
- * are found only when a read fails.
- */
+/** Reads with `JSON.parse`: a repeated key replaces the earlier entry, and error positions are computed on failure. */
 export class JsonReader {
   readonly minor: number;
   readonly validates: boolean;
@@ -48,7 +41,7 @@ export class JsonReader {
     this.rejectsUnknownFields = options.rejectsUnknownFields;
   }
 
-  /** A reader of the document `input`; a document that isn't JSON fails the first read. */
+  /** Malformed JSON fails the first read, not this call. */
   static parse(input: Uint8Array | string, options: JsonReaderOptions = {}): JsonReader {
     const document = JsonReader.#readDocument(input);
 
@@ -95,7 +88,6 @@ export class JsonReader {
     return value;
   }
 
-  /** The reader of each item of an array. */
   readArray(): JsonReader[] {
     const value = this.#getValue();
 
@@ -119,7 +111,6 @@ export class JsonReader {
     return new JsonDecodeError(failure, this.getLocation());
   }
 
-  /** The error of this value for a requirement it doesn't meet, with the bound the requirement names. */
   failValidation(requirement: Requirement, bound?: number | bigint): JsonValidationError {
     return new JsonValidationError(
       new ValidationError(requirement),
@@ -177,16 +168,15 @@ export class JsonReader {
     let text: string;
 
     try {
-      text = UTF8.decode(input);
+      text = UTF8_DECODER.decode(input);
     } catch {
-      return JsonDocument.fromError(new JsonDecodeError("the input isn't UTF-8", JsonLocation.DOCUMENT_START));
+      return JsonDocument.createFromError(new JsonDecodeError("the input isn't UTF-8", JsonLocation.DOCUMENT_START));
     }
 
     return JsonDocument.parse(text);
   }
 }
 
-/** The entries of an object, read by key. */
 export class JsonObject {
   readonly #reader: JsonReader;
   readonly #entries: readonly (readonly [JsonReader, JsonReader])[];
@@ -200,7 +190,7 @@ export class JsonObject {
     return this.#entries.length;
   }
 
-  /** The readers of the key, a string, and of the value of each entry, in the order of `Object.keys`: keys that are integers first. */
+  /** In `Object.keys` order: integer keys first. */
   getEntries(): readonly (readonly [JsonReader, JsonReader])[] {
     return this.#entries;
   }

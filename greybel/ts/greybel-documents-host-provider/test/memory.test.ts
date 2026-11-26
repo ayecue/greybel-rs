@@ -20,15 +20,15 @@ describe('MemoryEditor', () => {
 
   it('should find the files matching a glob', async () => {
     const server = connect(FILES);
-    const found = server.send(new FindFiles({ include: '**/*.src' }));
+    const uris = server.send(new FindFiles({ include: '**/*.src' }));
 
-    await expect(found).resolves.toEqual(['file:///work/main.src', 'file:///work/lib/a.src']);
+    await expect(uris).resolves.toEqual(['file:///work/main.src', 'file:///work/lib/a.src']);
   });
 
   it('should not find the excluded files', async () => {
     const server = connect(FILES);
-    const found = server.send(new FindFiles({ include: '**/*.src', exclude: '**/lib/**' }));
+    const uris = server.send(new FindFiles({ include: '**/*.src', exclude: '**/lib/**' }));
 
-    await expect(found).resolves.toEqual(['file:///work/main.src']);
+    await expect(uris).resolves.toEqual(['file:///work/main.src']);
   });
 });

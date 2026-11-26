@@ -189,7 +189,7 @@ impl Inference<'_> {
             .parameters
             .iter()
             .map(|parameter| match parameter.ty {
-                SignatureType::Value(ty) if parameter.is_annotated => Some(ty),
+                SignatureType::Value(ty) if parameter.has_annotation => Some(ty),
                 _ => None,
             })
             .collect();
@@ -404,7 +404,7 @@ impl Inference<'_> {
     }
 
     pub(crate) fn validate_variables(&mut self) {
-        let read = self.references.read_slots();
+        let read_slots = self.references.read_slots();
         let mut unused_diagnostics = Vec::new();
 
         for id in self.model.functions() {
@@ -449,14 +449,14 @@ impl Inference<'_> {
                     continue;
                 }
 
-                let is_unused_reportable = name != SELF
+                let is_reportable = name != SELF
                     && !name.starts_with('_')
                     && self
                         .model
                         .known_slot_type(slot)
                         .is_none_or(|ty| self.types.function_refs(ty).next().is_none());
 
-                if is_unused_reportable && !read.contains(&slot) {
+                if is_reportable && !read_slots.contains(&slot) {
                     let (kind, label) = if parameter {
                         (DiagnosticKind::UnusedParameter, "Unused parameter")
                     } else {

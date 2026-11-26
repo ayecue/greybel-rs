@@ -1,7 +1,7 @@
 #[path = "support/parser.rs"]
 mod support;
 
-use support::{nested, parsed};
+use support::{format_nested_type, format_parsed_type};
 
 use super::*;
 
@@ -16,12 +16,19 @@ fn should_read_the_grammar() {
         "map<list,map>",
     ];
 
-    let [number, list, map, spaced, list_of_map, map_of_list_and_map] = texts.map(parsed);
+    let [
+        number,
+        list,
+        map,
+        whitespace_type,
+        list_of_map,
+        map_of_list_and_map,
+    ] = texts.map(format_parsed_type);
 
     assert_eq!(number, "number");
     assert_eq!(list, "list<any>");
     assert_eq!(map, "map<any,any>");
-    assert_eq!(spaced, "map<string,list<sub-string>>");
+    assert_eq!(whitespace_type, "map<string,list<sub-string>>");
     assert_eq!(list_of_map, "list<map<any,any>>");
     assert_eq!(map_of_list_and_map, "map<list<any>,map<any,any>>");
 }
@@ -41,7 +48,7 @@ fn should_report_where_the_text_stops_fitting() {
     let [
         empty,
         empty_list,
-        unclosed,
+        unclosed_list,
         one_map_type,
         stray_close,
         generic_name,
@@ -54,7 +61,7 @@ fn should_report_where_the_text_stops_fitting() {
         Err(TypeParseError::ExpectedName { position: 5 })
     );
     assert_eq!(
-        unclosed,
+        unclosed_list,
         Err(TypeParseError::MissingChar {
             character: '>',
             position: 11
@@ -81,26 +88,26 @@ fn should_report_where_the_text_stops_fitting() {
 #[test]
 fn should_limit_nesting() {
     let texts = [
-        nested(MAX_TYPE_DEPTH),
-        nested(MAX_TYPE_DEPTH + 1),
+        format_nested_type(MAX_TYPE_DEPTH),
+        format_nested_type(MAX_TYPE_DEPTH + 1),
         "list<".repeat(100_000),
     ];
 
-    let [at_limit, too_deep, unclosed] = texts.map(|text| parse(&text));
+    let [at_limit, excess_depth, unclosed_list] = texts.map(|text| parse(&text));
 
     assert!(at_limit.is_ok());
     assert_eq!(
-        too_deep,
+        excess_depth,
         Err(TypeParseError::DepthLimit {
             position: 5 * (MAX_TYPE_DEPTH + 1)
         })
     );
-    assert!(unclosed.is_err());
+    assert!(unclosed_list.is_err());
 }
 
 #[test]
 fn should_read_back_what_display_writes() {
-    let any = || Box::new(TypeMeta::any());
+    let any = || Box::new(TypeMeta::new_any());
     let metas = [
         TypeMeta::from_name("sub-string"),
         TypeMeta::List(Box::new(TypeMeta::Map {

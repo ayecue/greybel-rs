@@ -19,7 +19,10 @@ pub fn enclose_all(records: &[&[u8]]) -> Vec<u8> {
     bytes
 }
 
-pub fn records_of(stream: &mut BinaryStream, bytes: &[u8]) -> Result<Vec<Vec<u8>>, StreamError> {
+pub fn collect_records(
+    stream: &mut BinaryStream,
+    bytes: &[u8],
+) -> Result<Vec<Vec<u8>>, StreamError> {
     let mut records = Vec::new();
 
     stream.process(bytes, |record| records.push(record.as_slice().to_vec()))?;

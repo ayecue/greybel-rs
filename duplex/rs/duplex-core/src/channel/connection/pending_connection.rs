@@ -4,11 +4,10 @@ use crate::protocol::Protocol;
 pub(crate) type OpenOutcome<Pr> =
     Result<<Pr as Protocol>::Ack, Result<<Pr as Protocol>::Refusal, ErrorCode>>;
 
-type Settle<Pr> = Box<dyn FnOnce(OpenOutcome<Pr>)>;
+type SettleCallback<Pr> = Box<dyn FnOnce(OpenOutcome<Pr>)>;
 
-/// Client open request awaiting provider acceptance or denial.
 pub struct PendingConnection<Pr: Protocol> {
-    settle: Option<Settle<Pr>>,
+    settle: Option<SettleCallback<Pr>>,
 }
 
 impl<Pr: Protocol> PendingConnection<Pr> {
@@ -18,12 +17,10 @@ impl<Pr: Protocol> PendingConnection<Pr> {
         }
     }
 
-    /// Accepts the client and sends the protocol `Ack` payload.
     pub fn accept(mut self, ack: Pr::Ack) {
         self.settle(Ok(ack));
     }
 
-    /// Denies the client and sends the protocol `Refusal` payload.
     pub fn deny(mut self, refusal: Pr::Refusal) {
         self.settle(Err(Ok(refusal)));
     }

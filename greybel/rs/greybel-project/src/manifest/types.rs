@@ -1,5 +1,3 @@
-//! The types of `greybel.json` and their JSON codec, generated from `schemas/greybel`.
-
 #[allow(
     clippy::all,
     clippy::pedantic,

@@ -1,5 +1,3 @@
-//! Implements `import_into_game` for unchanged files in Grey Hack single-player when game access is enabled.
-
 use std::cell::{Cell, RefCell};
 use std::io;
 use std::path::{Path, PathBuf};
@@ -83,7 +81,7 @@ impl Server {
                 .clone(),
         };
         let message = Import {
-            root: FsProvider::uri(target.parent().unwrap_or(&target))
+            root: FsProvider::create_uri(target.parent().unwrap_or(&target))
                 .to_string()
                 .into(),
             files: files
@@ -105,7 +103,7 @@ impl Server {
             ),
             step: Cell::new(0),
         });
-        let root = FsProvider::uri(target.parent().unwrap_or(&target));
+        let root = FsProvider::create_uri(target.parent().unwrap_or(&target));
         let import = async {
             let count = match self
                 .start_builder(root, Rc::clone(&report) as Rc<dyn DeployReport>)
@@ -119,12 +117,12 @@ impl Server {
 
             (count, report.warning.take())
         };
-        let forward = async {
+        let forward_notifications = async {
             while let Some(notification) = queue.recv().await {
                 let _ = context.peer.notify_progress(notification).await;
             }
         };
-        let ((count, warning), ()) = tokio::join!(import, forward);
+        let ((count, warning), ()) = tokio::join!(import, forward_notifications);
         let count = count.map_err(|failure| ImportError::Import { failure })?;
 
         let noun = if count == 1 { "file" } else { "files" };
@@ -138,24 +136,21 @@ impl Server {
     }
 }
 
-/// Records a message hook of another version and sends each progress report as an MCP progress notification when
-/// the request has a progress token.
 struct ImportReport {
     warning: RefCell<Option<HookVersionWarning>>,
-    /// The client's progress token and the queue of its notifications, which closes when the import ends.
     progress: RefCell<Option<(ProgressToken, UnboundedSender<ProgressNotificationParam>)>>,
     step: Cell<u32>,
 }
 
 impl DeployReport for ImportReport {
-    fn hook_version(&self, notice: &HookVersionNotice<'_>) {
+    fn report_hook_version(&self, notice: &HookVersionNotice<'_>) {
         *self.warning.borrow_mut() = Some(HookVersionWarning {
             version: notice.version.to_string(),
             target_version: notice.target_version.to_string(),
         });
     }
 
-    fn progress(&self, progress: &DeployProgress<'_>) {
+    fn report_progress(&self, progress: &DeployProgress<'_>) {
         let queue = self.progress.borrow();
         let Some((token, notifications)) = queue.as_ref() else {
             return;

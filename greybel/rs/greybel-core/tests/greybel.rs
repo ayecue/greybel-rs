@@ -1,5 +1,3 @@
-//! Snapshot tests for `tests/fixtures/greybel/`; run `INSTA_UPDATE=always cargo test` to update them.
-
 use std::collections::HashMap;
 
 use greybel_core::{Dialect, ParserOptions};
@@ -30,7 +28,6 @@ fn should_report_every_error_fixture() {
     });
 }
 
-/// Tests `#if` resolution with `ENABLED=true`, `DISABLED=false`, and `ZERO=0`.
 #[test]
 fn should_resolve_if_directives_from_the_environment() {
     insta::glob!("fixtures/greybel/env/*.src", |path| {

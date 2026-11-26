@@ -28,20 +28,20 @@ export type OpenOutcome =
 export type ConnectionState = ConnectionInit | ConnectionActive | ConnectionFailure | ConnectionEnd;
 
 export interface ConnectionListener {
-  onControlOut(control: Control, connection: number | undefined): void;
-  onConnect(connection: number, session: Session, queue: readonly QueueItem[]): void;
-  onOpen(id: number, open: unknown): void;
-  onEnd(connection: number | undefined, reason: ErrorCode): void;
-  onClose(reason: ErrorCode): void;
-  onEnter(state: ConnectionState): void;
-  onHealth(health: Health): void;
+  handleControlOut(control: Control, connection: number | undefined): void;
+  handleConnect(connection: number, session: Session, queue: readonly QueueItem[]): void;
+  handleOpen(id: number, open: unknown): void;
+  handleEnd(connection: number | undefined, reason: ErrorCode): void;
+  handleClose(reason: ErrorCode): void;
+  handleEnter(state: ConnectionState): void;
+  handleHealth(health: Health): void;
 }
 
 export interface ConnectionHandler {
   readonly reason: ErrorCode | undefined;
   getActiveRoute(): { connection: number; session: Session } | undefined;
-  onControl(control: Control, connection: number | undefined, context: ConnectionContext): void;
-  onHealthCheck(context: ConnectionContext): void;
-  onOpenResult(id: number, outcome: OpenOutcome, random: Uint8Array, context: ConnectionContext): void;
+  handleControl(control: Control, connection: number | undefined, context: ConnectionContext): void;
+  handleHealthCheck(context: ConnectionContext): void;
+  handleOpenResult(id: number, outcome: OpenOutcome, random: Uint8Array, context: ConnectionContext): void;
   close(reason: ErrorCode, notifyRemote: boolean, context: ConnectionContext): void;
 }

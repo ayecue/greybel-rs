@@ -56,7 +56,7 @@ impl Control {
         }
     }
 
-    pub(crate) fn is_frozen(&self) -> bool {
+    pub(crate) fn is_stable(&self) -> bool {
         matches!(self, Self::Listen | Self::Open { .. } | Self::Refuse { .. })
     }
 
@@ -92,7 +92,7 @@ impl Control {
             } => {
                 Ack {
                     id: Fixed32(*id),
-                    connection: Fixed32(connection.get()),
+                    connection: Fixed32(connection.value()),
                     core: *core,
                     protocol: *protocol,
                     fingerprint: Fixed32(*fingerprint),
@@ -184,7 +184,7 @@ impl Control {
 
                 Self::Ack {
                     id: id.0,
-                    connection: ConnectionId::of(connection.0)
+                    connection: ConnectionId::new(connection.0)
                         .ok_or(Error::Decode(ERR_NO_CONNECTION))?,
                     core,
                     protocol,

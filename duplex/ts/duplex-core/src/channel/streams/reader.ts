@@ -29,11 +29,11 @@ class ItemReader {
     return this.#finalEvent;
   }
 
-  nextEntry(): unknown {
+  readNextEntry(): unknown {
     if (this.#finalEvent !== undefined) return FINAL_EVENT_MARKER;
 
     const inbox = this.inbox;
-    const item = inbox.nextItem();
+    const item = inbox.takeNextItem();
 
     if (item !== NOTHING) {
       this.#source.ackItem();
@@ -51,7 +51,7 @@ class ItemReader {
 
   async next(): Promise<IteratorResult<unknown>> {
     for (;;) {
-      const entry = this.nextEntry();
+      const entry = this.readNextEntry();
 
       if (entry === NOTHING) await this.inbox.wait();
       else if (entry !== FINAL_EVENT_MARKER) return { done: false, value: entry };
@@ -62,7 +62,7 @@ class ItemReader {
 
   async drain(): Promise<FinalEvent> {
     for (;;) {
-      const entry = this.nextEntry();
+      const entry = this.readNextEntry();
 
       if (entry === FINAL_EVENT_MARKER) return this.#finalEvent!;
       if (entry !== NOTHING) continue;
@@ -97,7 +97,7 @@ export class ResponseStream<S, E, I> implements AsyncIterableIterator<I> {
 
       if (start !== NOTHING) return start as S;
       if (inbox.hasItems) throw ChannelError.reject(ErrorCode.MalformedMessage);
-      if (items.nextEntry() !== NOTHING) continue;
+      if (items.readNextEntry() !== NOTHING) continue;
       await inbox.wait();
     }
   }

@@ -2,18 +2,14 @@ use crate::program::Evaluator;
 use crate::protocol::{LogMessage, SourceLocation};
 use crate::runtime::{Host, RuntimeState};
 
-/// Action to take when execution reaches a breakpoint line.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum BreakpointAction {
     Stop,
-    /// Continues without pausing for a false condition, unmet hit condition, or emitted logpoint.
     Pass,
 }
 
 impl<H: Host> RuntimeState<H> {
-    /// Determines whether the breakpoint at `uri:line` pauses. False conditions, unmet hit conditions, and emitted
-    /// logpoints continue; condition evaluation errors are logged and stop execution.
-    pub(crate) async fn breakpoint_action(
+    pub(crate) async fn resolve_breakpoint_action(
         &self,
         uri: &str,
         line: u32,

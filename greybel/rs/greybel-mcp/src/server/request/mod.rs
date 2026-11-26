@@ -1,5 +1,3 @@
-//! Request handling the tools share: the requested source and its project, errors, and locations in messages.
-
 mod breakpoint;
 mod error;
 mod hook_version;

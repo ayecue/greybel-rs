@@ -3,16 +3,13 @@ use quote::{format_ident, quote};
 use syn::Ident;
 use typedef_schema::{DocumentationRef, Name};
 
-/// A declared name as a Rust identifier.
 pub trait RustIdent {
-    /// The name as written, raw when it is a keyword.
     fn to_ident(&self) -> Ident;
 
     fn to_pascal_ident(&self) -> Ident;
 
     fn to_snake_ident(&self) -> Ident;
 
-    /// The local a pattern binds the field of this name to.
     fn to_binding_ident(&self) -> Ident;
 }
 
@@ -28,11 +25,11 @@ impl RustIdent for str {
     }
 
     fn to_pascal_ident(&self) -> Ident {
-        Name::of_pascal(self).to_pascal().to_ident()
+        Name::from_pascal(self).to_pascal().to_ident()
     }
 
     fn to_snake_ident(&self) -> Ident {
-        Name::of_snake(self).to_snake().to_ident()
+        Name::from_snake(self).to_snake().to_ident()
     }
 
     fn to_binding_ident(&self) -> Ident {
@@ -40,7 +37,6 @@ impl RustIdent for str {
     }
 }
 
-/// Documentation as `#[doc]` attributes.
 pub trait RustDocumentation {
     fn to_doc_attributes(&self) -> TokenStream;
 }

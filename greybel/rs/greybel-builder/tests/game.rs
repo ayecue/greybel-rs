@@ -1,13 +1,11 @@
-//! Tests deployment and imports into headless Grey Hack through the builder protocol.
-
 use crate::support::editor::{AutoCompile, Build, DeployStage, Import};
-use crate::support::game::{in_game, run_in_game};
+use crate::support::game::{run_game_test, run_in_game};
 use crate::support::requests::build;
 use crate::support::{Harness, LIBRARY, MAIN, ProgressReport};
 
 #[test]
 fn should_deploy_a_build_into_the_game_and_run_it_there() {
-    in_game(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+    run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let folder = format!("/root/builder{}", std::process::id());
         let main = "import_code(\"/lib.src\")\nprint(double(21))";
         let library = "double = function(n)\n  return n * 2\nend function";
@@ -21,21 +19,21 @@ fn should_deploy_a_build_into_the_game_and_run_it_there() {
             ..build(&[MAIN], None, Some(port))
         };
 
-        let built = harness.request_on_io(&deployment).await;
+        let build_result = harness.request_on_io(&deployment).await;
         let check = format!(
             "computer = get_shell.host_computer\nprint(typeof(computer.File(\"{folder}/main\")))\nprint(typeof(computer.File(\"{folder}/main.src\")))"
         );
-        let (completed, printed) = run_in_game(port, &check).await;
+        let (completed, print_log) = run_in_game(port, &check).await;
 
-        assert!(built.is_ok(), "{built:?}");
+        assert!(build_result.is_ok(), "{build_result:?}");
         assert!(completed);
-        assert_eq!(printed.join("\n"), "file\nnull");
+        assert_eq!(print_log.join("\n"), "file\nnull");
     });
 }
 
 #[test]
 fn should_import_files_into_the_game_as_they_are() {
-    in_game(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+    run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let folder = format!("/root/import{}", std::process::id());
         let mut harness = Harness::new(&[(MAIN, "print(1)"), (LIBRARY, "x = 2")]);
         let import = Import {
@@ -45,20 +43,20 @@ fn should_import_files_into_the_game_as_they_are() {
             port,
         };
 
-        let imported = harness.request_on_io(&import).await;
+        let import_result = harness.request_on_io(&import).await;
         let check =
             format!("print(get_shell.host_computer.File(\"{folder}/lib.src\").get_content)");
-        let (completed, printed) = run_in_game(port, &check).await;
+        let (completed, print_log) = run_in_game(port, &check).await;
 
-        assert_eq!(imported, Ok(2));
+        assert_eq!(import_result, Ok(2));
         assert!(completed);
-        assert_eq!(printed, ["x = 2"]);
+        assert_eq!(print_log, ["x = 2"]);
     });
 }
 
 #[test]
 fn should_report_each_stage_and_file_of_an_import() {
-    in_game(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+    run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let folder = format!("/root/progress{}", std::process::id());
         let names: Vec<String> = (1..=12)
             .map(|index| format!("file:///project/lib/f{index}.src"))
@@ -77,11 +75,11 @@ fn should_report_each_stage_and_file_of_an_import() {
             port,
         };
 
-        let imported = harness.request_on_io(&import).await;
+        let import_result = harness.request_on_io(&import).await;
         let check = format!(
             "for index in range(1, 12)\n  print(get_shell.host_computer.File(\"{folder}/lib/f\" + index + \".src\").get_content)\nend for"
         );
-        let (completed, printed) = run_in_game(port, &check).await;
+        let (completed, print_log) = run_in_game(port, &check).await;
         let progress = harness.progress.borrow();
         let stages: Vec<DeployStage> =
             progress
@@ -94,12 +92,12 @@ fn should_report_each_stage_and_file_of_an_import() {
 
                     stages
                 });
-        let created: Vec<ProgressReport> = progress
+        let created_reports: Vec<ProgressReport> = progress
             .iter()
             .filter(|report| report.stage == DeployStage::FileCreation)
             .cloned()
             .collect();
-        let expected_created: Vec<ProgressReport> = std::iter::once(ProgressReport {
+        let expected_created_reports: Vec<ProgressReport> = std::iter::once(ProgressReport {
             stage: DeployStage::FileCreation,
             done: 0,
             total: 12,
@@ -113,9 +111,9 @@ fn should_report_each_stage_and_file_of_an_import() {
         }))
         .collect();
 
-        assert_eq!(imported, Ok(12));
+        assert_eq!(import_result, Ok(12));
         assert!(completed);
-        assert_eq!(printed.join("\n"), contents.join("\n"));
+        assert_eq!(print_log.join("\n"), contents.join("\n"));
         assert_eq!(
             stages,
             [
@@ -132,6 +130,6 @@ fn should_report_each_stage_and_file_of_an_import() {
                 .map(|report| report.done),
             Some(12)
         );
-        assert_eq!(created, expected_created);
+        assert_eq!(created_reports, expected_created_reports);
     });
 }

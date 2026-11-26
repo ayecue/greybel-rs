@@ -1,4 +1,3 @@
-/// Definition exercising every supported tag location.
 pub const DEFINITION: &str = r#"use core 1.0;
 tag origin: string on protocol, message;
 tag game_id: u32 on message;

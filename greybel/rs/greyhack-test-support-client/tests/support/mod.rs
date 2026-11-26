@@ -1,5 +1,3 @@
-//! Shared helpers for `greyhack-test-support-client` integration tests.
-
 #[cfg(feature = "game")]
 pub mod game;
 #[cfg(feature = "game")]

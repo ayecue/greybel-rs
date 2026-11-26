@@ -6,26 +6,29 @@ pub use protocol::{
     MessagePlan, ProtocolPlan, ResponseBodyPlan, ResponsePlan, RolePlan, StreamPlan, VersionPlan,
 };
 use typecast_binary_layout::BinaryLayout;
-use typedef_schema::MinorVersionTable;
+use typedef_schema::{ImportMinorTable, MinorVersionTable, TypeRef};
 
 use crate::model::Definition;
+use crate::names::MessageSegment;
 
-/// Generation plan for a major's latest minor.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Plan<'d> {
     pub definition: &'d Definition,
-    /// The binary layout of the declared types, with the patterns of the messages' types in its requirements.
     pub layout: BinaryLayout<'d>,
     pub protocol: Option<ProtocolPlan<'d>>,
 }
 
 impl<'d> Plan<'d> {
-    /// Resolves the generation plan for the latest minor in `major`.
     #[must_use]
-    pub fn of(major: MinorVersionTable<'d, Definition>) -> Self {
-        let latest = major.latest();
-        let definition = &latest.definition;
-        let mut layout = BinaryLayout::of(&definition.schema, latest.additions.types());
+    pub fn new(major: MinorVersionTable<'d, Definition>) -> Self {
+        let latest_minor = major.latest();
+        let definition = &latest_minor.definition;
+        let mut layout = BinaryLayout::at_revision(
+            &definition.schema,
+            latest_minor.additions.types(),
+            latest_minor.encoding_revision,
+        )
+        .expect("the history's encoding revision is supported");
 
         if let Some(protocol) = definition.protocol() {
             for message in protocol.messages() {
@@ -39,8 +42,58 @@ impl<'d> Plan<'d> {
             definition,
             protocol: definition
                 .protocol()
-                .map(|protocol| ProtocolPlan::of(major, &layout, protocol)),
+                .map(|protocol| ProtocolPlan::new(major, &layout, protocol)),
             layout,
         }
+    }
+
+    pub fn verify_import_minors(&self) -> Result<(), String> {
+        let Some(protocol) = &self.protocol else {
+            return Ok(());
+        };
+        let table = ImportMinorTable::new(self.layout.schema(), self.layout.additions());
+        let handshake = &protocol.protocol.handshake;
+        let payloads = [
+            ("the open payload", &handshake.open),
+            ("the ack payload", &handshake.ack),
+            ("the refusal payload", &handshake.refusal),
+        ];
+
+        for (payload_description, ty) in payloads {
+            if let Some(ty) = ty.as_ref().filter(|ty| table.find(ty).is_some()) {
+                return Err(self.describe_import_payload(payload_description, ty));
+            }
+        }
+
+        for message in &protocol.messages {
+            for segment in MessageSegment::ALL {
+                if let Some(ty) = message
+                    .find_segment_type(segment)
+                    .filter(|ty| table.find(ty).is_some())
+                {
+                    return Err(self.describe_import_payload(
+                        &format!("the {} of `{}`", segment.describe(), message.message.name),
+                        ty,
+                    ));
+                }
+            }
+        }
+
+        Ok(())
+    }
+
+    fn describe_import_payload(&self, payload: &str, ty: &TypeRef) -> String {
+        let schemas: Vec<String> = self
+            .layout
+            .schema()
+            .find_type_origins(ty)
+            .keys()
+            .map(|schema| format!("`{schema}`"))
+            .collect();
+
+        format!(
+            "{payload} uses types of {}, which the protocol imports at a minor other than its own, but is encoded at the protocol's minor; declare it as a field of a struct of the protocol",
+            schemas.join(" and ")
+        )
     }
 }

@@ -37,7 +37,7 @@ impl DocumentSymbol {
     pub(super) fn from_ast_with_types(ast: &Ast, comments: &CommentTable) -> Vec<Self> {
         let mut symbols = Self::nest_member_paths(Self::from_ast(ast));
 
-        Self::declared_types(ast, comments, &mut symbols);
+        Self::collect_declared_types(ast, comments, &mut symbols);
         symbols.sort_by_key(|symbol| symbol.range.start);
 
         symbols
@@ -99,7 +99,7 @@ impl DocumentSymbol {
         Some(from + text[from..].find(name)?)
     }
 
-    fn declared_types(ast: &Ast, comments: &CommentTable, symbols: &mut Vec<Self>) {
+    fn collect_declared_types(ast: &Ast, comments: &CommentTable, symbols: &mut Vec<Self>) {
         let range = |span| ast.lines().range(span, ColumnSettings::default());
 
         for block in &comments.blocks {
@@ -154,7 +154,7 @@ impl DocumentSymbol {
         }
     }
 
-    fn class(ast: &Ast, statement: NodeId, class: &Class) -> Option<Self> {
+    fn from_class(ast: &Ast, statement: NodeId, class: &Class) -> Option<Self> {
         let name = ast.text(class.name)?;
         let range = |node| ast.lines().range(ast.span(node), ColumnSettings::default());
         let mut children = Vec::new();
@@ -202,7 +202,7 @@ impl DocumentSymbol {
         })
     }
 
-    fn assignment_symbol(
+    fn from_assignment(
         ast: &Ast,
         statement: NodeId,
         assignment: NodeId,
@@ -260,7 +260,7 @@ impl DocumentSymbol {
         })
     }
 
-    fn type_statement_symbol(ast: &Ast, statement: NodeId, declaration: &TypeStatement) -> Self {
+    fn from_type_statement(ast: &Ast, statement: NodeId, declaration: &TypeStatement) -> Self {
         let range = |span| ast.lines().range(span, ColumnSettings::default());
         let children = match &declaration.body {
             TypeBody::Alias(_) => Vec::new(),
@@ -293,10 +293,10 @@ impl DocumentSymbol {
         for &statement in body {
             match ast.kind(statement) {
                 NodeKind::Assignment(_) => {
-                    symbols.extend(Self::assignment_symbol(ast, statement, statement, None));
+                    symbols.extend(Self::from_assignment(ast, statement, statement, None));
                 }
                 NodeKind::Export(export) => {
-                    symbols.extend(Self::assignment_symbol(
+                    symbols.extend(Self::from_assignment(
                         ast,
                         statement,
                         export.assignment,
@@ -304,7 +304,7 @@ impl DocumentSymbol {
                     ));
                 }
                 NodeKind::Enum(declaration) => {
-                    symbols.extend(Self::assignment_symbol(
+                    symbols.extend(Self::from_assignment(
                         ast,
                         statement,
                         declaration.assignment,
@@ -312,7 +312,7 @@ impl DocumentSymbol {
                     ));
                 }
                 NodeKind::TypeStatement(declaration) => {
-                    symbols.push(Self::type_statement_symbol(ast, statement, declaration));
+                    symbols.push(Self::from_type_statement(ast, statement, declaration));
                 }
                 NodeKind::If(statement) => {
                     for &clause in ast.list(statement.clauses) {
@@ -338,7 +338,7 @@ impl DocumentSymbol {
                 }
                 NodeKind::While(statement) => Self::collect(ast, ast.list(statement.body), symbols),
                 NodeKind::For(statement) => Self::collect(ast, ast.list(statement.body), symbols),
-                NodeKind::Class(class) => symbols.extend(Self::class(ast, statement, class)),
+                NodeKind::Class(class) => symbols.extend(Self::from_class(ast, statement, class)),
                 _ => {}
             }
         }

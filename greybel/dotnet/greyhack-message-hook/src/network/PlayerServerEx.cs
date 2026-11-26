@@ -40,8 +40,7 @@ namespace GreyHackMessageHook
                         Logger.Log("PlayerServerEx - Received message: " + line);
                         RawMessage message = RawMessage.Parse(line);
 
-                        // Process game messages synchronously in arrival order; asynchronous processing makes saves
-                        // contend for the computer lock in 100 ms intervals.
+                        // Asynchronous processing makes saves contend for the computer lock in 100 ms intervals.
                         if (!Proxy.Converter.IsExtension(message, Role.Client))
                         {
                             ProcessReceivedData(message, server);
@@ -168,14 +167,14 @@ namespace GreyHackMessageHook
                                 new List<string>()
                             )
                         );
-                        SourceMap sourceMap = SourceMap.FromLineMap(
+                        SourceMap sourceMap = SourceMap.CreateFromLineMap(
                             ContextPayloads.SourceMap.Read(
                                 StringCompressor.Unzip(request.SourceMap),
                                 new SourceMaps.LineMap()
                             )
                         );
                         PlayerComputer computer = server.GetComputer();
-                        ContextManager.CreateContext(
+                        ContextRegistry.CreateContext(
                             request.ContextId,
                             request.DebugMode,
                             server,
@@ -189,7 +188,7 @@ namespace GreyHackMessageHook
                             computer,
                             breakpoints
                         );
-                        ContextManager.ContextProcess process = ContextManager.GetContext(
+                        ContextRegistry.ContextProcess process = ContextRegistry.GetContext(
                             request.ContextId
                         );
                         SendData(new CreatedContextRpc(request.ContextId, process.Pid), server);
@@ -198,7 +197,7 @@ namespace GreyHackMessageHook
                     }
                     case ContextRuntimeStateServerRpc request:
                     {
-                        ContextManager.ContextProcess process = ContextManager.GetContext(
+                        ContextRegistry.ContextProcess process = ContextRegistry.GetContext(
                             request.ContextId
                         );
 
@@ -208,7 +207,7 @@ namespace GreyHackMessageHook
                             {
                                 var context =
                                     process.AppController.AppInstance.Interpreter.vm.GetTopContext();
-                                var metadata = RuntimeMetadataManager.GetMetadata(
+                                var metadata = RuntimeMetadataRegistry.GetMetadata(
                                     context.interpreter
                                 );
                                 var stackTrace = metadata.GetStackTrace();
@@ -233,7 +232,7 @@ namespace GreyHackMessageHook
                     }
                     case ContextDebugModeRpc request:
                     {
-                        ContextManager.ContextProcess process = ContextManager.GetContext(
+                        ContextRegistry.ContextProcess process = ContextRegistry.GetContext(
                             request.ContextId
                         );
 
@@ -243,7 +242,7 @@ namespace GreyHackMessageHook
                             {
                                 var context =
                                     process.AppController.AppInstance.Interpreter.vm.GetTopContext();
-                                var metadata = RuntimeMetadataManager.GetMetadata(
+                                var metadata = RuntimeMetadataRegistry.GetMetadata(
                                     context.interpreter
                                 );
                                 bool shouldResume = metadata.activeBreakpoint;
@@ -266,7 +265,7 @@ namespace GreyHackMessageHook
                     case ContextInjectCodeRpc request:
                     {
                         string source = StringCompressor.Unzip(request.Source);
-                        ContextManager.ContextProcess process = ContextManager.GetContext(
+                        ContextRegistry.ContextProcess process = ContextRegistry.GetContext(
                             request.ContextId
                         );
 
@@ -276,11 +275,11 @@ namespace GreyHackMessageHook
                             {
                                 var context =
                                     process.AppController.AppInstance.Interpreter.vm.GetTopContext();
-                                var metadata = RuntimeMetadataManager.GetMetadata(
+                                var metadata = RuntimeMetadataRegistry.GetMetadata(
                                     context.interpreter
                                 );
 
-                                ContextHelper.InjectCode(context, source);
+                                TacContextAccessor.InjectCode(context, source);
 
                                 context.lineNum--;
                                 process.AppController.AppInstance.Interpreter.Resume();
@@ -291,7 +290,7 @@ namespace GreyHackMessageHook
                     }
                     case ContextStepRpc request:
                     {
-                        ContextManager.ContextProcess process = ContextManager.GetContext(
+                        ContextRegistry.ContextProcess process = ContextRegistry.GetContext(
                             request.ContextId
                         );
 
@@ -301,13 +300,13 @@ namespace GreyHackMessageHook
                             {
                                 var context =
                                     process.AppController.AppInstance.Interpreter.vm.GetTopContext();
-                                var metadata = RuntimeMetadataManager.GetMetadata(
+                                var metadata = RuntimeMetadataRegistry.GetMetadata(
                                     context.interpreter
                                 );
 
                                 if (metadata.activeBreakpoint && metadata.pendingEvaluation == null)
                                 {
-                                    int depth = ContextHelper.GetStack(context).Count;
+                                    int depth = TacContextAccessor.GetStack(context).Count;
                                     metadata.activeBreakpoint = false;
 
                                     metadata.stopDepth =
@@ -323,7 +322,7 @@ namespace GreyHackMessageHook
                     }
                     case ContextPassBreakpointRpc request:
                     {
-                        ContextManager.ContextProcess process = ContextManager.GetContext(
+                        ContextRegistry.ContextProcess process = ContextRegistry.GetContext(
                             request.ContextId
                         );
 
@@ -333,7 +332,7 @@ namespace GreyHackMessageHook
                             {
                                 var context =
                                     process.AppController.AppInstance.Interpreter.vm.GetTopContext();
-                                var metadata = RuntimeMetadataManager.GetMetadata(
+                                var metadata = RuntimeMetadataRegistry.GetMetadata(
                                     context.interpreter
                                 );
 
@@ -349,7 +348,7 @@ namespace GreyHackMessageHook
                     }
                     case ContextSetBreakpointsRpc request:
                     {
-                        ContextManager.ContextProcess process = ContextManager.GetContext(
+                        ContextRegistry.ContextProcess process = ContextRegistry.GetContext(
                             request.ContextId
                         );
 
@@ -369,7 +368,7 @@ namespace GreyHackMessageHook
                     }
                     case ContextEvaluateRpc request:
                     {
-                        ContextManager.ContextProcess process = ContextManager.GetContext(
+                        ContextRegistry.ContextProcess process = ContextRegistry.GetContext(
                             request.ContextId
                         );
 
@@ -382,7 +381,7 @@ namespace GreyHackMessageHook
                         {
                             var context =
                                 process.AppController.AppInstance.Interpreter.vm.GetTopContext();
-                            var metadata = RuntimeMetadataManager.GetMetadata(context.interpreter);
+                            var metadata = RuntimeMetadataRegistry.GetMetadata(context.interpreter);
 
                             if (!metadata.activeBreakpoint || metadata.pendingEvaluation != null)
                             {
@@ -425,7 +424,7 @@ namespace GreyHackMessageHook
                     }
                     case DisposeContextRpc request:
                     {
-                        if (ContextManager.DisposeContext(request.ContextId))
+                        if (ContextRegistry.DisposeContext(request.ContextId))
                         {
                             SendData(new DisposedContextRpc(request.ContextId), server);
                         }

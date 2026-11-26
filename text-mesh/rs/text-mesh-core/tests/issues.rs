@@ -1,14 +1,12 @@
-//! The tags `TextComponent::inspect` reports.
-
 use text_mesh_core::{TagIssue, TagIssueKind};
 
-use crate::support::issues;
+use crate::support::inspect_issues;
 
 #[test]
 fn should_report_literal_tags() {
     let text = "<foo>a<Color=red>b<color=#zz>c<b>d</b>";
 
-    let issues = issues(text);
+    let issues = inspect_issues(text);
 
     assert_eq!(
         issues,
@@ -33,7 +31,7 @@ fn should_report_literal_tags() {
 fn should_report_a_size_above_the_cap() {
     let text = "<size=80>big</size><size=40>fine";
 
-    let issues = issues(text);
+    let issues = inspect_issues(text);
 
     assert_eq!(
         issues,
@@ -51,7 +49,7 @@ fn should_report_a_size_above_the_cap() {
 fn should_not_report_tags_inside_noparse() {
     let text = "<noparse><foo></noparse>";
 
-    let issues = issues(text);
+    let issues = inspect_issues(text);
 
     assert_eq!(issues, []);
 }

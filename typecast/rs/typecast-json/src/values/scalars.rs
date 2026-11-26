@@ -11,7 +11,6 @@ use crate::error::{DecodeFailure, EncodeFailure};
 use crate::{Error, Json, JsonReader, JsonWriter};
 
 impl JsonReader<'_> {
-    /// Parses the integer text of a number, or of a string for 64-bit integers.
     fn parse_integer<T: FromStr + TryFrom<u64>>(&self, text: &str) -> Result<T, Error> {
         const MAX_EXACT_DIGITS: usize = 19;
 
@@ -39,8 +38,7 @@ impl JsonReader<'_> {
 }
 
 impl JsonReader<'_> {
-    /// Parses a number as an integer of type `T`. A number written with a fraction or an exponent is read when its
-    /// value is an integer, as `JSON.parse` reads it: `1.0` and `1e2` are 1 and 100.
+    /// Accepts integral values written as fractions or exponents, matching `JSON.parse`.
     fn parse_integral_number<T: FromStr + TryFrom<u64>>(&self, text: &str) -> Result<T, Error> {
         if !text.contains(['.', 'e', 'E']) {
             return self.parse_integer(text);
@@ -89,7 +87,7 @@ macro_rules! number {
 
 number!(u8, u16, u32, i8, i16, i32);
 
-/// 64-bit integers are strings: JSON numbers lose their precision above 2^53 in most readers.
+/// 64-bit integers are strings because most JSON readers are exact only up to 2^53.
 macro_rules! wide_number {
     ($($ty:ty),*) => {
         $(

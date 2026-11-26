@@ -1,7 +1,7 @@
 use oxc_ast::ast::{ClassElement, Statement};
 use oxc_span::SPAN;
 use typecast_binary_layout::FieldsPlan;
-use typedef_ts::{BODY_KEY, ModifierContainer, Parameter, Ts};
+use typedef_ts::{BODY_KEY, ClassMemberModifiers, Parameter, Ts};
 
 use crate::BODY;
 use crate::binary::statements::BinaryStatementBuilder;
@@ -9,7 +9,6 @@ use crate::binary::statements::BinaryStatementBuilder;
 pub const WRITER_TYPE: &str = "BinaryWriter";
 pub const READER_TYPE: &str = "BinaryReader";
 
-/// The binary `write` and `read` members of a class of fields.
 pub struct BinaryMemberBuilder<'p, 't, 'a> {
     ts: &'t Ts<'a>,
     codec: &'t BinaryStatementBuilder<'t, 'a>,
@@ -39,7 +38,6 @@ impl<'p, 't, 'a> BinaryMemberBuilder<'p, 't, 'a> {
         Parameter::new("reader", ts.create_type(READER_TYPE, Vec::new()))
     }
 
-    /// `write`, an `override` when `is_override` is true, with `header_statements` before the fields.
     pub fn generate_write(
         &self,
         is_override: bool,
@@ -66,7 +64,7 @@ impl<'p, 't, 'a> BinaryMemberBuilder<'p, 't, 'a> {
             vec![Self::create_writer_parameter(ts)],
             ts.create_void_type(),
             statements,
-            ModifierContainer::NONE.with_override(is_override),
+            ClassMemberModifiers::NONE.with_override(is_override),
         )
     }
 
@@ -98,7 +96,7 @@ impl<'p, 't, 'a> BinaryMemberBuilder<'p, 't, 'a> {
             vec![Self::create_reader_parameter(ts)],
             ts.create_type(&self.class, Vec::new()),
             statements,
-            ModifierContainer::STATIC,
+            ClassMemberModifiers::STATIC,
         )
     }
 }

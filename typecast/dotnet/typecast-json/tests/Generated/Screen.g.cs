@@ -6,15 +6,12 @@ using Typecast.Json.Tests.LimitsSchema;
 namespace Typecast.Json.Tests.ScreenSchema;
 
 
-/// <summary>
-/// A screen with the limits of `limits`.
-/// </summary>
 public sealed class Screen
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "Screen",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("limits", typeof(Limits), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Screen)holder).Limits), new global::Typedef.Core.Tags.FieldType("level", typeof(Level), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Screen)holder).Level), new global::Typedef.Core.Tags.FieldType("lines", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Screen)holder).Lines) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("limits", typeof(Limits), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Screen)instance).Limits), new global::Typedef.Core.Tags.FieldType("level", typeof(Level), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Screen)instance).Level), new global::Typedef.Core.Tags.FieldType("lines", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Screen)instance).Lines) },
         values => new Screen((Limits)values[0]!, (Level)values[1]!, (uint)values[2]!));
 
     public Screen(Limits? limits = null, Level level = Level.Error, uint lines = 100u)
@@ -92,15 +89,12 @@ public sealed class Screen
     }
 }
 
-/// <summary>
-/// A terminal whose JSON has the fields of `Limits` beside its own.
-/// </summary>
 public sealed class Terminal
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "Terminal",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Terminal)holder).Name), new global::Typedef.Core.Tags.FieldType("text_per_line", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Terminal)holder).TextPerLine), new global::Typedef.Core.Tags.FieldType("tags_per_line", typeof(uint?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Terminal)holder).TagsPerLine) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Terminal)instance).Name), new global::Typedef.Core.Tags.FieldType("text_per_line", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Terminal)instance).TextPerLine), new global::Typedef.Core.Tags.FieldType("tags_per_line", typeof(uint?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Terminal)instance).TagsPerLine) },
         values => new Terminal((string)values[0]!, (uint)values[1]!, (uint?)values[2]));
 
     public Terminal(string name = "terminal", uint textPerLine = 256u, uint? tagsPerLine = default)

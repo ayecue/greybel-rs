@@ -10,7 +10,7 @@ use clap::Parser;
 use command::{Cli, CommandRuntime};
 
 fn main() -> ExitCode {
-    let cli = Cli::parse_from(arguments::CommandLine::from_env().with_long_names());
+    let cli = Cli::parse_from(arguments::CommandLine::from_env().into_long_names());
 
     match CommandRuntime::new() {
         Ok(runtime) => cli.run(&runtime),

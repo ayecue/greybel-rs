@@ -6,17 +6,12 @@ using GreyHackTestSupport.Platform;
 
 namespace GreyHackTestSupport.Session;
 
-/// <summary>
-/// Manages one detached game per work folder. The first <c>game start</c> launches it; subsequent calls from any
-/// test process reuse it until <c>game stop</c> or the idle timeout expires.
-/// </summary>
 internal static class GameSession
 {
     private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan HostStartGrace = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(100);
 
-    /// <summary>Starts the host if necessary and prints the active session record.</summary>
     public static int Start(GameOptions options, TimeSpan idleTimeout, TextWriter output)
     {
         using WorkFolderLock sessionLock = options.WorkFolder.LockSession();
@@ -32,7 +27,6 @@ internal static class GameSession
         return 0;
     }
 
-    /// <summary>Sends a host stop request and waits for termination.</summary>
     public static int Stop(WorkFolder folder)
     {
         using WorkFolderLock sessionLock = folder.LockSession();
@@ -51,7 +45,6 @@ internal static class GameSession
         return 0;
     }
 
-    /// <summary>Launches a detached <c>game host</c> and waits for its session to become available.</summary>
     private static SessionRecord StartHost(
         GameOptions options,
         TimeSpan idleTimeout,
@@ -83,6 +76,7 @@ internal static class GameSession
         {
             UseShellExecute = false,
             RedirectStandardOutput = true,
+            RedirectStandardError = true,
         };
         if (
             Path.GetFileNameWithoutExtension(executable)
@@ -99,9 +93,18 @@ internal static class GameSession
         {
             start.ArgumentList.Add(argument);
         }
+        HandleInheritance.DisableForOutput();
         Process host =
             Process.Start(start) ?? throw new TestSupportException("the game host doesn't start");
+        host.ErrorDataReceived += (_, line) =>
+        {
+            if (line.Data is not null)
+            {
+                Console.Error.WriteLine(line.Data);
+            }
+        };
         host.BeginOutputReadLine();
+        host.BeginErrorReadLine();
         return host;
     }
 

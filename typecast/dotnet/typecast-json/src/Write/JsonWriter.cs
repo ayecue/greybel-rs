@@ -2,22 +2,30 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
+using Typecast.Core.Imports;
 using Typecast.Json.Errors;
 using Typecast.Json.Read;
 
 namespace Typecast.Json.Write;
 
-/// <summary>Writes compact JSON: no whitespace, and newlines only escaped.</summary>
+/// <summary>Writes no whitespace and no raw newline.</summary>
 public sealed class JsonWriter
 {
     private readonly StringBuilder text = new();
 
-    /// <summary>For each open array or object, whether its next element needs a comma before it.</summary>
+    /// <summary>Per open container: whether the next element needs a comma.</summary>
     private readonly List<bool> commas = new();
 
     private bool hasKey;
 
-    public ushort Minor { get; set; } = JsonReader.Newest;
+    public ushort Minor { get; set; } = JsonReader.NewestMinor;
+
+    public ushort EnterImportMinor(params ushort[] minors)
+    {
+        var importerMinor = Minor;
+        Minor = new ImportMinorMapping(minors).Resolve(importerMinor);
+        return importerMinor;
+    }
 
     public void BeginObject()
     {
@@ -45,11 +53,10 @@ public sealed class JsonWriter
         text.Append(']');
     }
 
-    /// <summary>Writes the key of the next entry of the open object.</summary>
     public void WriteKey(string key)
     {
         BeginValue();
-        text.Append(FormatString(key)).Append(':');
+        text.Append(FormatStringLiteral(key)).Append(':');
         hasKey = true;
     }
 
@@ -57,12 +64,11 @@ public sealed class JsonWriter
 
     public void WriteBool(bool value) => WriteToken(value ? "true" : "false");
 
-    public void WriteString(string value) => WriteToken(FormatString(value));
+    public void WriteString(string value) => WriteToken(FormatStringLiteral(value));
 
     public void WriteInteger(long value) =>
         WriteToken(value.ToString(CultureInfo.InvariantCulture));
 
-    /// <exception cref="JsonEncodeException">NaN or an infinity.</exception>
     public void WriteDouble(double value)
     {
         if (double.IsNaN(value) || double.IsInfinity(value))
@@ -73,7 +79,6 @@ public sealed class JsonWriter
         WriteToken(value.ToString("R", CultureInfo.InvariantCulture));
     }
 
-    /// <exception cref="JsonEncodeException">NaN or an infinity.</exception>
     public void WriteSingle(float value)
     {
         if (float.IsNaN(value) || float.IsInfinity(value))
@@ -95,8 +100,8 @@ public sealed class JsonWriter
         hasKey = false;
     }
 
-    /// <summary>The JSON string of <paramref name="value"/>, escaped as JavaScript's <c>JSON.stringify</c> escapes it.</summary>
-    public static string FormatString(string value)
+    /// <summary>Escapes the string as <c>JSON.stringify</c> does.</summary>
+    public static string FormatStringLiteral(string value)
     {
         var literal = new StringBuilder(value.Length + 2).Append('"');
 

@@ -1,8 +1,4 @@
-// Builds the toolchain's programs into dist/bin for development builds and tests of the desktop extension: greybel
-// (with greyhack-setup without its window), greybel-daemon, greybel-runtime, greybel-builder, greyhack-world-server and
-// greybel-lsp. Published packages carry no dist/bin; they use the greybel version of the toolchain store. `--debug`
-// builds them without optimizations, for tests. A daemon running from dist/bin is shut down first, which stops its
-// world servers and other tasks, so the next run starts the new programs instead of talking to the old ones.
+// A daemon running from dist/bin is shut down first, so the next run starts the new programs instead of the old ones.
 const { execFileSync } = require('node:child_process');
 const { chmodSync, copyFileSync, mkdirSync, rmSync } = require('node:fs');
 const { join, resolve } = require('node:path');
@@ -11,7 +7,6 @@ const RUST_WORKSPACE = resolve(__dirname, '../../../rs');
 const TARGET = process.env.CARGO_TARGET_DIR ?? resolve(__dirname, '../../../../target');
 const OUTPUT = resolve(__dirname, '../dist/bin');
 const SUFFIX = process.platform === 'win32' ? '.exe' : '';
-/** The toolchain's programs by package. */
 const PROGRAMS = {
   'greybel-cli': 'greybel',
   'greybel-daemon': 'greybel-daemon',
@@ -21,11 +16,10 @@ const PROGRAMS = {
   'greybel-lsp-stdio': 'greybel-lsp'
 };
 
-/** Time a daemon has to close the connection after its shutdown request. */
 const SHUTDOWN_TIMEOUT = 10_000;
 
-/** The daemon processes running from dist/bin, which clients start by its absolute path, with their arguments. */
-function runningDaemons() {
+/** Clients start the daemon by its absolute path, which identifies it here. */
+function findDaemonProcesses() {
   const daemon = join(OUTPUT, `greybel-daemon${SUFFIX}`);
   const processes =
     process.platform === 'win32'
@@ -46,18 +40,43 @@ function runningDaemons() {
           .filter((match) => match !== null)
           .map(([, pid, commandLine]) => ({ pid: Number(pid), commandLine }));
 
+  // Windows paths ignore case, and VS Code names the extension's folder with a lowercase drive letter.
+  const toComparable = (path) => (process.platform === 'win32' ? path.toLowerCase() : path);
+  const program = toComparable(daemon);
+
   return processes
     .map(({ pid, commandLine }) => ({ pid, commandLine: commandLine.replaceAll('"', '') }))
-    .filter(({ commandLine }) => commandLine === daemon || commandLine.startsWith(`${daemon} `))
+    .filter(({ commandLine }) => {
+      const comparable = toComparable(commandLine);
+
+      return comparable === program || comparable.startsWith(`${program} `);
+    })
     .map(({ pid, commandLine }) => ({ pid, arguments: commandLine.slice(daemon.length) }));
 }
 
-/**
- * Shuts down each daemon running from dist/bin over the daemon-host protocol, which every daemon version speaks, and
- * waits until it closed the connection, which it does when it ends.
- */
-async function stopRunningDaemons() {
-  const daemons = runningDaemons();
+function isRunning(pid) {
+  try {
+    process.kill(pid, 0);
+
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Windows keeps a program's file locked until its process ends, which is after the daemon closes its connections. */
+async function waitForExit(pid) {
+  const end = Date.now() + SHUTDOWN_TIMEOUT;
+
+  while (isRunning(pid)) {
+    if (Date.now() > end) throw new Error(`it didn't end within ${SHUTDOWN_TIMEOUT} ms`);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+}
+
+/** Every daemon version implements the daemon-host protocol. */
+async function stopDaemons() {
+  const daemons = findDaemonProcesses();
 
   if (daemons.length === 0) return;
 
@@ -85,16 +104,17 @@ async function stopRunningDaemons() {
       host.close();
 
       if (!isClosed) throw new Error(`it didn't close the connection within ${SHUTDOWN_TIMEOUT} ms`);
+      await waitForExit(pid);
 
       console.log(`Shut down the daemon ${pid} on port ${port}, which ran from dist/bin.`);
     } catch (error) {
       console.warn(`The daemon ${pid} on port ${port} couldn't be shut down (${error.message}); terminating it.`);
       process.kill(pid);
+      await waitForExit(pid);
     }
   }
 }
 
-/** Replaces dist/bin with the toolchain's programs for this machine. */
 async function buildBinaries({ debug = false } = {}) {
   execFileSync(
     'cargo',
@@ -107,8 +127,9 @@ async function buildBinaries({ debug = false } = {}) {
     { cwd: RUST_WORKSPACE, stdio: 'inherit' }
   );
 
-  await stopRunningDaemons();
-  rmSync(OUTPUT, { recursive: true, force: true });
+  await stopDaemons();
+  // Windows releases an ended program's files with a delay, and virus scanners open new executables.
+  rmSync(OUTPUT, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
   mkdirSync(OUTPUT, { recursive: true });
 
   for (const program of Object.values(PROGRAMS)) {

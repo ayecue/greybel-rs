@@ -46,20 +46,19 @@ public sealed class ChannelException : Exception
             $"a field breaks its requirement {violation.Requirement}"
         );
 
-    /// <summary>
-    /// The <see cref="ChannelException"/> of a value's validation or encoding error; any other error unchanged.
-    /// </summary>
-    public static Exception From(Exception error) =>
+    public static Exception ConvertError(Exception error) =>
         error switch
         {
             ValidationException validation => CreateInvalid(
-                new Violation(validation.Path.ToArray(), ToRequirement(validation.Requirement))
+                new Violation(validation.Path.ToArray(), ConvertRequirement(validation.Requirement))
             ),
             EncodeException { Failure: EncodeFailure.Unavailable } => CreateUnavailable(),
             _ => error,
         };
 
-    private static Requirement ToRequirement(Typedef.Core.Validation.Requirement requirement) =>
+    private static Requirement ConvertRequirement(
+        Typedef.Core.Validation.Requirement requirement
+    ) =>
         requirement switch
         {
             Typedef.Core.Validation.Requirement.MinLength => Requirement.MinLength,

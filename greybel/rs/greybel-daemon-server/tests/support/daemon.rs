@@ -6,11 +6,11 @@ use greybel_daemon_server::protocol::client::{
     RelayChannel, Start, Stdio, TaskDescription, TaskInfo,
 };
 use greybel_daemon_server::{DaemonAccess, NativeDaemon, NativeOptions};
+use greybel_test_support::examples::ExampleFolder;
 use greybel_toolchain::{ReleaseArchive, ReleaseFeed, ToolchainStore};
 use tokio::net::TcpListener;
 use tokio::task::LocalSet;
 
-/// Runs `test` on a current-thread runtime's `LocalSet`.
 pub fn run_local<F: Future>(test: F) -> F::Output {
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
@@ -20,26 +20,22 @@ pub fn run_local<F: Future>(test: F) -> F::Output {
     LocalSet::new().block_on(&runtime, test)
 }
 
-/// A daemon served on a free port of this test's `LocalSet`, starting the programs of the crate's examples folder.
 pub struct TestDaemon {
     pub access: DaemonAccess,
 }
 
 impl TestDaemon {
-    /// Seconds a test waits for a task to change.
     pub const WAIT: Duration = Duration::from_secs(20);
 
-    /// Serves a daemon that stops after `idle_timeout` without use.
     pub async fn start(idle_timeout: Option<Duration>) -> Self {
         Self::start_with_toolchains(idle_timeout, None).await
     }
 
-    /// Serves a daemon that starts programs of versions in `toolchains`.
     pub async fn start_with_toolchains(
         idle_timeout: Option<Duration>,
         toolchains: Option<ToolchainStore>,
     ) -> Self {
-        let port = Self::free_port().await;
+        let port = Self::find_free_port().await;
         let access = DaemonAccess {
             port,
             token_file: std::env::temp_dir().join(format!(
@@ -70,13 +66,12 @@ impl TestDaemon {
         panic!("the daemon listens on port {port}");
     }
 
-    pub async fn client(&self) -> DaemonClient {
+    pub async fn connect_client(&self) -> DaemonClient {
         DaemonClient::connect(&self.access)
             .await
             .expect("connects to the daemon")
     }
 
-    /// Waits until task `id` passes `condition`.
     pub async fn wait_for(
         client: &DaemonClient,
         id: u64,
@@ -99,8 +94,41 @@ impl TestDaemon {
         }
     }
 
-    /// The `Start` of `program` with `arguments`, relaying `relays`.
-    pub fn start_message(
+    pub fn is_process_running(pid: u32) -> bool {
+        let output = if cfg!(windows) {
+            std::process::Command::new("tasklist")
+                .args(["/FO", "CSV", "/NH", "/FI", &format!("PID eq {pid}")])
+                .output()
+        } else {
+            std::process::Command::new("ps")
+                .args(["-o", "stat=", "-p", &pid.to_string()])
+                .output()
+        }
+        .expect("lists the process");
+        let text = String::from_utf8_lossy(&output.stdout);
+
+        if cfg!(windows) {
+            text.contains(&format!("\"{pid}\""))
+        } else {
+            !text.trim().is_empty() && !text.trim().starts_with('Z')
+        }
+    }
+
+    pub async fn wait_for_process_end(pid: u32) -> bool {
+        let deadline = tokio::time::Instant::now() + Self::WAIT;
+
+        while Self::is_process_running(pid) {
+            if tokio::time::Instant::now() >= deadline {
+                return false;
+            }
+
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+
+        true
+    }
+
+    pub fn create_start_message(
         program: &str,
         arguments: &[&str],
         stdio: Stdio,
@@ -128,9 +156,7 @@ impl TestDaemon {
         }
     }
 
-    /// A store in a new temporary folder named after `name` whose versions `versions` have the example `program` as
-    /// their greybel program. Its feed has no releases.
-    pub fn toolchain_store(name: &str, versions: &[&str], program: &str) -> ToolchainStore {
+    pub fn create_toolchain_store(name: &str, versions: &[&str], program: &str) -> ToolchainStore {
         let folder =
             std::env::temp_dir().join(format!("greybel-daemon-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&folder);
@@ -146,12 +172,11 @@ impl TestDaemon {
 
         ToolchainStore::new(
             folder,
-            ReleaseFeed::at("http://127.0.0.1:9"),
+            ReleaseFeed::from_url("http://127.0.0.1:9"),
             "greybel-daemon-test",
         )
     }
 
-    /// Copies the example `example` into version `version` of `store` as its program `name`.
     pub fn add_example(store: &ToolchainStore, version: &str, example: &str, name: &str) {
         let suffix = std::env::consts::EXE_SUFFIX;
 
@@ -162,18 +187,11 @@ impl TestDaemon {
         .expect("copies the example");
     }
 
-    /// The examples folder next to the test executable's `deps` folder.
     pub fn examples_folder() -> PathBuf {
-        let executable = std::env::current_exe().expect("the test executable's path");
-
-        executable
-            .parent()
-            .and_then(std::path::Path::parent)
-            .expect("the target folder")
-            .join("examples")
+        ExampleFolder::instance().folder().to_owned()
     }
 
-    async fn free_port() -> u16 {
+    async fn find_free_port() -> u16 {
         TcpListener::bind(("127.0.0.1", 0))
             .await
             .and_then(|listener| listener.local_addr())

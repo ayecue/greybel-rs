@@ -7,7 +7,6 @@ export enum JsonKind {
   Object
 }
 
-/** A parsed JSON value and where it starts; numbers retain their text. */
 export type JsonNode = { readonly line: number; readonly column: number } & (
   | { readonly kind: JsonKind.Null }
   | { readonly kind: JsonKind.Bool; readonly value: boolean }

@@ -2,7 +2,7 @@ import * as assert from 'assert';
 import * as vscode from 'vscode';
 
 import { ENTRY, waitForFiles } from './support/build';
-import { isSyntaxOff, obfuscation, readManifest, removeManifest, writeManifest } from './support/project';
+import { isSyntaxOff, readManifest, readObfuscation, removeManifest, writeManifest } from './support/project';
 import { TIMEOUT, fixture, waitFor } from './support/workspace';
 
 describe("the project's greybel.json", function () {
@@ -10,7 +10,6 @@ describe("the project's greybel.json", function () {
 
   const settings = () => vscode.workspace.getConfiguration('greybel', fixture(ENTRY));
   const workspaceValue = (key: string) => settings().inspect(key)?.workspaceValue;
-  /** Waits until the workspace settings hold what a greybel.json with `build.autoCompile` and `installer` false gives. */
   const synced = () =>
     waitFor(
       'the workspace settings of autoCompile: false and installer.active: false',
@@ -32,13 +31,16 @@ describe("the project's greybel.json", function () {
   it("should get the workspace's settings, and lose them with them", async () => {
     await settings().update('transpiler.obfuscation', true, vscode.ConfigurationTarget.Workspace);
 
-    await waitFor('build.obfuscation: true in greybel.json', async () => obfuscation(await readManifest()) === true);
+    await waitFor(
+      'build.obfuscation: true in greybel.json',
+      async () => readObfuscation(await readManifest()) === true
+    );
 
     await settings().update('transpiler.obfuscation', undefined, vscode.ConfigurationTarget.Workspace);
 
     await waitFor(
       'build.obfuscation to leave greybel.json',
-      async () => obfuscation(await readManifest()) === undefined
+      async () => readObfuscation(await readManifest()) === undefined
     );
   });
 

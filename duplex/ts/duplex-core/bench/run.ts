@@ -9,15 +9,15 @@ function include(label: string): boolean {
 }
 
 for (const { name, cases } of groups) {
-  const selected = cases.filter((entry) => include(`${name} / ${entry.name}`));
+  const selectedCases = cases.filter((entry) => include(`${name} / ${entry.name}`));
 
-  if (selected.length === 0) continue;
+  if (selectedCases.length === 0) continue;
 
-  const iterations = await Promise.all(selected.map((entry) => entry.setup()));
+  const iterations = await Promise.all(selectedCases.map((entry) => entry.createIteration()));
 
   group(name, () => {
     summary(() => {
-      selected.forEach((entry, index) => bench(entry.name, iterations[index]!));
+      selectedCases.forEach((entry, index) => bench(entry.name, iterations[index]!));
     });
   });
 }

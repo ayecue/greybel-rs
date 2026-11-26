@@ -519,6 +519,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "path-slash"
+version = "0.2.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1e91099d4268b0e11973f036e885d652fb0b21fedcf69738c627f94db6a44f42"
+
+[[package]]
 name = "percent-encoding"
 version = "2.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -914,6 +920,7 @@ dependencies = [
 name = "typedef-rs"
 version = "0.1.0"
 dependencies = [
+ "path-slash",
  "proc-macro2",
  "quote",
  "syn 2.0.119",
@@ -924,15 +931,36 @@ dependencies = [
 name = "typedef-schema"
 version = "0.1.0"
 dependencies = [
+ "path-slash",
+ "thiserror",
+ "typedef-schema-definition",
+ "typedef-schema-history",
+]
+
+[[package]]
+name = "typedef-schema-definition"
+version = "0.1.0"
+dependencies = [
  "logos",
  "regex-automata",
+ "thiserror",
+]
+
+[[package]]
+name = "typedef-schema-history"
+version = "0.1.0"
+dependencies = [
  "serde_json",
  "thiserror",
+ "typedef-schema-definition",
 ]
 
 [[package]]
 name = "typedef-test-support"
 version = "0.1.0"
+dependencies = [
+ "typedef-schema",
+]
 
 [[package]]
 name = "typedef-ts"

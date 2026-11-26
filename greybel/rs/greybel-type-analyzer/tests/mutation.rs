@@ -1,8 +1,8 @@
-//! Tests mutations through API functions, `@mutates` annotations, and index assignment.
-
 use greybel_type_analyzer::{Analyzer, DiagnosticKind, Dialect};
 
-use crate::support::{PATH, greyscript, marked, miniscript, uri, with_document};
+use crate::support::{
+    PATH, greyscript_globals, miniscript_globals, parse_markers, uri, with_document,
+};
 
 #[test]
 fn should_widen_a_list_on_push() {
@@ -16,7 +16,7 @@ fn should_widen_a_list_on_push() {
         empty = []
         nothing = empty.pop";
 
-    let types = miniscript(
+    let types = miniscript_globals(
         source,
         &[
             "items", "first", "again", "popped", "values", "empty", "nothing",
@@ -41,7 +41,7 @@ fn should_widen_a_list_on_push() {
 fn should_widen_a_list_on_index_assignment() {
     let source = "xs = []\nxs[0] = \"a\"\nys = [1]\nys[ys.len - 1] = \"b\"";
 
-    let types = miniscript(source, &["xs", "ys"]);
+    let types = miniscript_globals(source, &["xs", "ys"]);
 
     assert_eq!(types, ["list<string>", "list<number or string>"]);
 }
@@ -58,7 +58,7 @@ fn should_widen_members_and_self() {
         Bag.add(\"x\")
         all = Bag.all";
 
-    let types = miniscript(source, &["n", "all"]);
+    let types = miniscript_globals(source, &["n", "all"]);
 
     assert_eq!(types, ["list<number>", "list<any>"]);
 }
@@ -72,7 +72,7 @@ fn should_add_keys_when_pushing_onto_a_map() {
         key = seen.pop
         same = seen.push(\"b\")";
 
-    let types = greyscript(source, &["keys", "values", "key", "same"]);
+    let types = greyscript_globals(source, &["keys", "values", "key", "same"]);
 
     assert_eq!(
         types,
@@ -84,7 +84,7 @@ fn should_add_keys_when_pushing_onto_a_map() {
 fn should_not_widen_aliases() {
     let source = "a = []\nb = a\nb.push(1)";
 
-    let types = miniscript(source, &["a", "b"]);
+    let types = miniscript_globals(source, &["a", "b"]);
 
     assert_eq!(types, ["list<unknown>", "list<number>"]);
 }
@@ -101,7 +101,7 @@ fn should_widen_the_argument_a_mutates_tag_names() {
         add(names, \"x\")
         add(names, 1)";
 
-    let types = miniscript(source, &["names"]);
+    let types = miniscript_globals(source, &["names"]);
 
     assert_eq!(types, ["list<number or string>"]);
 }
@@ -121,7 +121,7 @@ fn should_widen_a_generic_custom_type_by_mutates() {
         again = stack.push(1)
         top = stack.pop";
 
-    let types = miniscript(source, &["stack", "again", "top"]);
+    let types = miniscript_globals(source, &["stack", "again", "top"]);
 
     assert_eq!(
         types,
@@ -157,7 +157,7 @@ fn should_report_a_mutates_tag_naming_no_parameter() {
 fn should_widen_an_entry_reached_by_index_on_push() {
     let source = "m = {\"k\": []}\nm[\"k\"].push(1)\nf = function\n  m[\"k\"].push(\"a\")\nend function\nf\nx = m[\"k\"]";
 
-    let types = miniscript(source, &["x"]);
+    let types = miniscript_globals(source, &["x"]);
 
     assert_eq!(types, ["list<number or string>"]);
 }
@@ -187,7 +187,7 @@ fn should_widen_an_argument_a_function_adds_to() {
         put(m, \"a\")
         keys = m.indexes";
 
-    let types = miniscript(source, &["filled", "passed", "replaced", "keys"]);
+    let types = miniscript_globals(source, &["filled", "passed", "replaced", "keys"]);
 
     assert_eq!(
         types,
@@ -202,7 +202,7 @@ fn should_widen_an_argument_a_function_adds_to() {
 
 #[test]
 fn should_type_self_in_functions_stored_on_a_value_type() {
-    let (source, positions) = marked(
+    let (source, positions) = parse_markers(
         "list.append = function(v)\n  |self.push(v)\nend function\nstring.shout = function\n  return |self.upper\nend function\nitems = []\nitems.append(3)\n|items",
     );
     let workspace = with_document(Dialect::MiniScript, &source);

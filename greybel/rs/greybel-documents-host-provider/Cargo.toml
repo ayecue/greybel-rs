@@ -20,9 +20,7 @@ typedef-core.workspace = true
 
 [features]
 default = ["program"]
-# The documents protocol's types and channels only, for editors that handle file reads.
 protocol = []
-# The program side: a resource provider that reads the editor's files over the protocol.
 program = ["protocol", "dep:greybel-documents"]
 
 [dev-dependencies]

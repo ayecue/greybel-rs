@@ -1,22 +1,21 @@
-use greyhack_behaviour::{NetworkKind, Rng, kind_for_ip};
+use greyhack_behaviour::{NetworkKind, Rng, derive_kind_for_ip};
 use greyhack_world::{PlayerOptions, World};
 use greyhack_world_core::NetworkId;
 use greyhack_world_creation::NetworkOptions;
 
-/// A world with a generated network of `kind`, and that network.
-pub async fn world_with(kind: NetworkKind) -> (World, NetworkId) {
+pub async fn create_world_with_network(kind: NetworkKind) -> (World, NetworkId) {
     let world = World::new(&PlayerOptions::default()).await.unwrap();
     let mut rng = Rng::new(7);
     let address = loop {
-        let address = rng.public_ip();
+        let address = rng.draw_public_ip();
 
-        if kind_for_ip(&world.handle.world().world_seed, &address) == kind
+        if derive_kind_for_ip(&world.handle.world().world_seed, &address) == kind
             && world
                 .modules
                 .core
                 .networks
                 .routers
-                .router_at(&address)
+                .find_router_at(&address)
                 .await
                 .unwrap()
                 .is_none()
@@ -38,7 +37,7 @@ pub async fn world_with(kind: NetworkKind) -> (World, NetworkId) {
         .modules
         .core
         .networks
-        .router(router)
+        .find_router(router)
         .await
         .unwrap()
         .unwrap()
@@ -47,14 +46,13 @@ pub async fn world_with(kind: NetworkKind) -> (World, NetworkId) {
     (world, network)
 }
 
-/// The public address of `network`.
 pub async fn public_ip(world: &World, network: NetworkId) -> String {
     world
         .modules
         .core
         .networks
         .topology
-        .main_router(network)
+        .find_main_router(network)
         .await
         .unwrap()
         .unwrap()

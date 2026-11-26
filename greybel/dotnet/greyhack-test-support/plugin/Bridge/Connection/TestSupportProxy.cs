@@ -6,17 +6,12 @@ using GreyHackTestSupport.Protocol;
 
 namespace GreyHackTestSupport.Plugin.Bridge.Connection;
 
-/// <summary>
-/// Listens for test-only protocol connections. Each connection receives a channel and dedicated request router;
-/// replies use the same connection.
-/// </summary>
 internal sealed class TestSupportProxy : IDisposable
 {
     private readonly Hub hub = new Hub();
     private readonly List<TestSupportPluginChannel> channels = new List<TestSupportPluginChannel>();
     private TcpProvider provider;
 
-    /// <summary>Creates the request router for a new connection.</summary>
     private Func<TestConnection, TestSupportPluginRouter> createRouter;
 
     public IPEndPoint Endpoint =>

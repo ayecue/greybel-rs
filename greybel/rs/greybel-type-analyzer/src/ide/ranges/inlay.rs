@@ -14,8 +14,6 @@ pub struct InlayHint {
 }
 
 impl InlayHint {
-    /// One hint per position and kind from the hints of each program of a file; type hints whose types differ
-    /// between the programs show the union of the types.
     pub(super) fn merge(programs: Vec<Vec<Self>>) -> Vec<Self> {
         let mut hints: Vec<Self> = Vec::new();
 
@@ -35,7 +33,6 @@ impl InlayHint {
         hints
     }
 
-    /// Adds the variants of the type of `label` that the type of this hint lacks.
     fn add_type(&mut self, label: &str) {
         let mut variants = Self::split_union(self.label.trim_start_matches(": "));
 
@@ -48,7 +45,6 @@ impl InlayHint {
         self.label = Self::truncate(format!(": {}", variants.join(" or ")));
     }
 
-    /// The variants of a displayed union type, split at its top-level ` or `.
     fn split_union(text: &str) -> Vec<&str> {
         let mut variants = Vec::new();
         let mut depth = 0_i32;
@@ -78,7 +74,6 @@ impl InlayHint {
         variants
     }
 
-    /// `label`, cut to [`MAX_LABEL`] bytes ending in `...` when it is longer.
     fn truncate(mut label: String) -> String {
         if label.len() > MAX_LABEL {
             let cut = (0..=MAX_LABEL - 3)
@@ -166,18 +161,18 @@ impl<'a> InlayHintCollector<'a> {
             if span.start >= self.span.start {
                 match self.ast.kind(node) {
                     NodeKind::Assignment(assignment) if self.options.variable_types => {
-                        self.variable_type(assignment.variable, assignment.init);
+                        self.add_variable_type_hint(assignment.variable, assignment.init);
                     }
                     NodeKind::Call(call) if self.options.parameter_names => {
-                        self.parameter_names(call.base, self.ast.list(call.arguments));
+                        self.add_parameter_name_hints(call.base, self.ast.list(call.arguments));
                     }
                     NodeKind::Function(_) => {
                         if self.options.parameter_types {
-                            self.parameter_types(node);
+                            self.add_parameter_type_hints(node);
                         }
 
                         if self.options.return_types {
-                            self.return_type(node);
+                            self.add_return_type_hint(node);
                         }
                     }
                     _ => {}
@@ -186,7 +181,7 @@ impl<'a> InlayHintCollector<'a> {
         }
     }
 
-    fn variable_type(&mut self, variable: NodeId, init: NodeId) {
+    fn add_variable_type_hint(&mut self, variable: NodeId, init: NodeId) {
         let ast = self.ast;
 
         if !matches!(ast.kind(variable), NodeKind::Identifier(_))
@@ -220,7 +215,7 @@ impl<'a> InlayHintCollector<'a> {
         self.push_type(ast.span(variable).end, ty);
     }
 
-    fn parameter_names(&mut self, callee: NodeId, arguments: &[NodeId]) {
+    fn add_parameter_name_hints(&mut self, callee: NodeId, arguments: &[NodeId]) {
         let ast = self.ast;
         let Some(ty) = self.analysis.node_type(self.document, callee) else {
             return;
@@ -246,7 +241,7 @@ impl<'a> InlayHintCollector<'a> {
         }
     }
 
-    fn parameter_types(&mut self, node: NodeId) {
+    fn add_parameter_type_hints(&mut self, node: NodeId) {
         let ast = self.ast;
         let model = self.analysis.model();
         let Some(id) = model.function_at(self.site(node)) else {
@@ -273,7 +268,7 @@ impl<'a> InlayHintCollector<'a> {
         }
     }
 
-    fn return_type(&mut self, node: NodeId) {
+    fn add_return_type_hint(&mut self, node: NodeId) {
         let model = self.analysis.model();
         let Some(id) = model.function_at(self.site(node)) else {
             return;
@@ -301,14 +296,14 @@ impl<'a> InlayHintCollector<'a> {
         let mut end = offset;
         let mut parentheses = 0_u32;
         let mut angles = 0_u32;
-        let mut quoted = false;
+        let mut is_in_string = false;
 
         for (index, character) in header.char_indices() {
             let index = u32::try_from(index).ok()?;
 
             match character {
-                '"' if parentheses > 0 => quoted = !quoted,
-                _ if quoted => {}
+                '"' if parentheses > 0 => is_in_string = !is_in_string,
+                _ if is_in_string => {}
                 '(' if angles == 0 => parentheses += 1,
                 ')' if parentheses > 0 => {
                     parentheses -= 1;
@@ -338,11 +333,12 @@ impl<'a> InlayHintCollector<'a> {
 
     fn argument_start(ast: &Ast, node: NodeId) -> u32 {
         let start = ast.span(node).start;
-        let negated = matches!(ast.kind(node), NodeKind::Literal(literal) if literal.negated);
+        let is_negative =
+            matches!(ast.kind(node), NodeKind::Literal(literal) if literal.has_negation);
         let before = ast.source()[..start as usize].trim_end();
 
         match before.strip_suffix('-') {
-            Some(prefix) if negated => u32::try_from(prefix.len()).unwrap_or(start),
+            Some(prefix) if is_negative => u32::try_from(prefix.len()).unwrap_or(start),
             _ => start,
         }
     }

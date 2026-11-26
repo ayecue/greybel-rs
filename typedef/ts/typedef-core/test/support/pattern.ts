@@ -1,7 +1,6 @@
 import { Pattern } from '../../src/index.js';
 
-/** `[a-z]+` in the table format generators write: a start state, the state and slot counts, the byte classes, then
- * the base, next, owner and acceptance tables. */
+/** `[a-z]+` in the pattern table format that generators write. */
 export function createLowercasePattern(): Pattern {
   const states = 3;
   const slots = 2;

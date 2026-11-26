@@ -22,15 +22,12 @@ use tower_http::trace::TraceLayer;
 
 use crate::store::WorkspaceStore;
 
-/// The HTTP API over a workspace store.
 #[derive(Clone)]
 pub struct Api<S> {
     store: S,
     limiter: RateLimiter,
 }
 
-/// Which origins browsers may call the API from: every origin, or the listed ones. A listed origin may start its
-/// host with `*.` to allow every subdomain, such as `https://*.vscode-cdn.net` for VS Code for the Web.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum OriginPolicy {
     Any,
@@ -38,7 +35,6 @@ pub enum OriginPolicy {
 }
 
 impl<S: WorkspaceStore> Api<S> {
-    /// Request bodies above this size are rejected; the character limit of `Workspace` applies after decoding.
     pub const BODY_LIMIT: usize = 8 * 1024 * 1024;
 
     pub fn new(store: S, limiter: RateLimiter) -> Self {
@@ -46,7 +42,7 @@ impl<S: WorkspaceStore> Api<S> {
     }
 
     /// `/health` is outside the request log, so App Platform's health checks don't fill it.
-    pub fn router(self, origins: &OriginPolicy) -> Router {
+    pub fn into_router(self, origins: &OriginPolicy) -> Router {
         let saves = Router::new()
             .route("/workspaces", axum::routing::post(Self::save_workspace))
             .route("/code", axum::routing::post(Self::save_code))
@@ -104,7 +100,6 @@ impl<S: WorkspaceStore> Api<S> {
     }
 }
 
-/// As written in `ALLOWED_ORIGINS`.
 impl std::fmt::Display for OriginPolicy {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
@@ -134,7 +129,6 @@ impl OriginPolicy {
             .is_some_and(|subdomain| subdomain.len() > 1 && subdomain.ends_with('.'))
     }
 
-    /// `*` for every origin, else a comma-separated list such as `https://editor.greyscript.org`.
     pub fn parse(text: &str) -> Self {
         if text.trim() == "*" {
             return Self::Any;

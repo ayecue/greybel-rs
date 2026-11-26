@@ -46,7 +46,6 @@ pub struct Position {
     pub y: f32,
 }
 
-/// Corners of an element's quad in TMP's vertex order (BL, TL, TR, BR), padded, sheared for italics and rotated or scaled.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Quad {
     pub bottom_left: Position,
@@ -55,7 +54,6 @@ pub struct Quad {
     pub bottom_right: Position,
 }
 
-/// Additional TMP vertex-buffer data for an [`Element`]: font, base font, and quad and UV padding.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct ElementGeometry {
     pub quad: Quad,
@@ -71,7 +69,6 @@ pub struct LineGeometry {
     pub last_visible: usize,
 }
 
-/// Per-element and per-line [`Layout`] data consumed by TMP mesh generation.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct LayoutGeometry {
     pub elements: Vec<ElementGeometry>,

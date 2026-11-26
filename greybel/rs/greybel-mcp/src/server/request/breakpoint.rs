@@ -25,8 +25,7 @@ pub struct BreakpointRequest {
 }
 
 impl BreakpointRequest {
-    /// The breakpoints of `requests` by file; a breakpoint without `path` is in `entry`.
-    pub fn by_file(
+    pub fn group_by_file(
         requests: Vec<Self>,
         entry: &Uri,
     ) -> Result<BTreeMap<Uri, Vec<SourceBreakpoint>>, RequestError> {
@@ -34,7 +33,7 @@ impl BreakpointRequest {
 
         for breakpoint in requests {
             let uri = match &breakpoint.path {
-                Some(path) => SourceDocument::file_uri(path)?,
+                Some(path) => SourceDocument::resolve_file_uri(path)?,
                 None => entry.clone(),
             };
 

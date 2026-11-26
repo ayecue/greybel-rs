@@ -33,13 +33,13 @@ impl<'a> Inference<'a> {
             NodeKind::Member(_) => {
                 let (target, receiver) = self.infer_reference_with_receiver(node);
 
-                self.call_result_type(target, &CallSite::member_access(receiver))
+                self.call_result_type(target, &CallSite::from_receiver(receiver))
             }
             NodeKind::Index(index) => {
                 let (target, receiver) = self.infer_reference_with_receiver(node);
 
                 if index.is_statement_start {
-                    self.call_result_type(target, &CallSite::member_access(receiver))
+                    self.call_result_type(target, &CallSite::from_receiver(receiver))
                 } else {
                     target
                 }
@@ -65,19 +65,19 @@ impl<'a> Inference<'a> {
         let guard = self.condition_guard(ternary.condition);
         let entry = self.flow.clone();
 
-        self.refine_flow(&guard.when_true);
+        self.refine_flow(&guard.true_facts);
 
-        let if_true = self.infer_value(ternary.if_true);
+        let true_type = self.infer_value(ternary.then_branch);
         let true_state = mem::replace(&mut self.flow, entry);
 
-        self.refine_flow(&guard.when_false);
+        self.refine_flow(&guard.false_facts);
 
-        let if_false = self.infer_value(ternary.if_false);
+        let false_type = self.infer_value(ternary.else_branch);
         let false_state = mem::take(&mut self.flow);
 
         self.flow = self.join_flows(true_state, &false_state);
 
-        self.types.union(if_true, if_false)
+        self.types.union(true_type, false_type)
     }
 
     fn infer_coalesce(&mut self, node: NodeId) -> TypeId {
@@ -208,7 +208,7 @@ impl<'a> Inference<'a> {
         };
         let mut items = self.type_buffers.take();
 
-        for &item in ast.list(list.fields) {
+        for &item in ast.list(list.items) {
             let ty = match ast.kind(item) {
                 NodeKind::Spread(spread) => {
                     let argument = self.infer_value(spread.argument);
@@ -392,10 +392,12 @@ impl<'a> Inference<'a> {
                 let results: Vec<TypeId> = self
                     .types
                     .variants(operand)
-                    .map(|variant| match Operand::of(self.types.get(variant)) {
-                        Some(operand) if !operand.is_number_or_null() => TypeId::NULL,
-                        _ => TypeId::NUMBER,
-                    })
+                    .map(
+                        |variant| match Operand::from_type(self.types.get(variant)) {
+                            Some(operand) if !operand.is_number_or_null() => TypeId::NULL,
+                            _ => TypeId::NUMBER,
+                        },
+                    )
                     .collect();
                 let result = self.types.union_all(results);
 
@@ -483,7 +485,7 @@ impl<'a> Inference<'a> {
             | NodeKind::Member(_)
             | NodeKind::Index(_)
             | NodeKind::Parenthesis(_) => return self.infer_value(node),
-            NodeKind::Unknown(_) => TypeId::ANY,
+            NodeKind::UnknownExpression(_) => TypeId::ANY,
             NodeKind::Import(_)
             | NodeKind::Include(_)
             | NodeKind::ImportCode(_)
@@ -528,8 +530,8 @@ impl<'a> Inference<'a> {
                     };
 
                     self.refine_flow(match logical.operator {
-                        LogicalOp::And => &guard.when_true,
-                        LogicalOp::Or => &guard.when_false,
+                        LogicalOp::And => &guard.true_facts,
+                        LogicalOp::Or => &guard.false_facts,
                     });
                     self.infer_value(logical.right);
 
@@ -603,8 +605,8 @@ impl<'a> Inference<'a> {
         for left in self.types.variants(left) {
             for right in self.types.variants(right) {
                 let operands = (
-                    Operand::of(self.types.get(left)),
-                    Operand::of(self.types.get(right)),
+                    Operand::from_type(self.types.get(left)),
+                    Operand::from_type(self.types.get(right)),
                 );
 
                 results.push(match operands {
@@ -628,8 +630,10 @@ impl<'a> Inference<'a> {
         );
         let (left_type, right_type) = (self.types.get(left).clone(), self.types.get(right).clone());
 
-        if let (Some(left), Some(right)) = (Operand::of(&left_type), Operand::of(&right_type))
-            && Evaluation::of_binary(operator, left, right) == Evaluation::Null
+        if let (Some(left), Some(right)) = (
+            Operand::from_type(&left_type),
+            Operand::from_type(&right_type),
+        ) && Evaluation::from_binary_operation(operator, left, right) == Evaluation::Null
         {
             return TypeId::NULL;
         }

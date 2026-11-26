@@ -1,18 +1,15 @@
-//! Helpers for constructing, persisting, mutating, and inspecting test worlds.
-
 #[cfg(feature = "runtime-world")]
 pub mod local;
 
-use greyhack_world::{DatabaseOpen, PlayerOptions, World, WorldOptions};
+use greyhack_world::{PlayerOptions, World, WorldDatabase, WorldOptions};
 use greyhack_world_core::{CoinId, Computer, ComputerId, Database, Router, RouterId};
 use greyhack_world_economy::SubWallet;
 use greyhack_world_effects::WorkEnvelope;
 use greyhack_world_libraries::Library;
 use greyhack_world_traces::StrikeEvent;
 
-/// Creates `WorldOptions` with the requested seed, network count, and default player.
 #[must_use]
-pub fn world_options(seed: u64, networks: u32) -> WorldOptions {
+pub fn create_world_options(seed: u64, networks: u32) -> WorldOptions {
     WorldOptions {
         seed,
         networks,
@@ -20,42 +17,31 @@ pub fn world_options(seed: u64, networks: u32) -> WorldOptions {
     }
 }
 
-/// Returns `world`'s row for computer `id`.
-///
-/// # Panics
-///
-/// Panics on world read failure or a missing computer.
-pub async fn computer(world: &World, id: ComputerId) -> Computer {
+pub async fn read_computer(world: &World, id: ComputerId) -> Computer {
     world
         .modules
         .core
         .networks
         .topology
-        .computer(id)
+        .find_computer(id)
         .await
         .expect("the world reads")
         .expect("the computer")
 }
 
-/// Returns `world`'s row for router `id`.
-///
-/// # Panics
-///
-/// Panics on world read failure or a missing router.
-pub async fn router(world: &World, id: RouterId) -> Router {
+pub async fn read_router(world: &World, id: RouterId) -> Router {
     world
         .modules
         .core
         .networks
         .routers
-        .router(id)
+        .find_router(id)
         .await
         .expect("the world reads")
         .expect("the router")
 }
 
-/// Returns all `world` routers ordered by public address.
-pub async fn routers(world: &World) -> Vec<Router> {
+pub async fn read_routers(world: &World) -> Vec<Router> {
     let mut routers = Vec::new();
 
     for address in world
@@ -63,7 +49,7 @@ pub async fn routers(world: &World) -> Vec<Router> {
         .core
         .networks
         .routers
-        .public_addresses()
+        .list_public_addresses()
         .await
         .expect("the world reads")
     {
@@ -72,7 +58,7 @@ pub async fn routers(world: &World) -> Vec<Router> {
             .core
             .networks
             .routers
-            .router_at(&address)
+            .find_router_at(&address)
             .await
             .expect("the world reads")
         {
@@ -83,17 +69,16 @@ pub async fn routers(world: &World) -> Vec<Router> {
     routers
 }
 
-/// Returns all `world` computers grouped by router network.
-pub async fn computers(world: &World) -> Vec<Computer> {
+pub async fn read_computers(world: &World) -> Vec<Computer> {
     let mut computers = Vec::new();
 
-    for router in routers(world).await {
+    for router in read_routers(world).await {
         for id in world
             .modules
             .core
             .networks
             .topology
-            .devices(router.id)
+            .list_devices(router.id)
             .await
             .expect("the world reads")
         {
@@ -102,7 +87,7 @@ pub async fn computers(world: &World) -> Vec<Computer> {
                 .core
                 .networks
                 .topology
-                .computer(id)
+                .find_computer(id)
                 .await
                 .expect("the world reads")
             {
@@ -114,17 +99,12 @@ pub async fn computers(world: &World) -> Vec<Computer> {
     computers
 }
 
-/// Applies `change` to computer `id` and persists its row.
-///
-/// # Panics
-///
-/// Panics on world read/write failure or a missing computer.
 pub async fn change_computer<T>(
     world: &mut World,
     id: ComputerId,
     change: impl FnOnce(&mut Computer) -> T,
 ) -> T {
-    let mut computer = computer(world, id).await;
+    let mut computer = read_computer(world, id).await;
     let result = change(&mut computer);
 
     world
@@ -139,17 +119,12 @@ pub async fn change_computer<T>(
     result
 }
 
-/// Applies `change` to router `id` and persists its row.
-///
-/// # Panics
-///
-/// Panics on world read/write failure or a missing router.
 pub async fn change_router<T>(
     world: &mut World,
     id: RouterId,
     change: impl FnOnce(&mut Router) -> T,
 ) -> T {
-    let mut router = router(world, id).await;
+    let mut router = read_router(world, id).await;
     let result = change(&mut router);
 
     world
@@ -164,21 +139,19 @@ pub async fn change_router<T>(
     result
 }
 
-/// Checks for computer `id` in `world`; world read failures panic.
 pub async fn has_computer(world: &World, id: ComputerId) -> bool {
     world
         .modules
         .core
         .networks
         .topology
-        .computer(id)
+        .find_computer(id)
         .await
         .expect("the world reads")
         .is_some()
 }
 
-/// Clones library file `path` on `computer`; read failures and missing data panic.
-pub async fn library(world: &World, computer: ComputerId, path: &str) -> Library {
+pub async fn read_library(world: &World, computer: ComputerId, path: &str) -> Library {
     world
         .modules
         .libraries
@@ -189,18 +162,18 @@ pub async fn library(world: &World, computer: ComputerId, path: &str) -> Library
         .expect("a library")
 }
 
-/// Copies `world` into and returns a new in-memory database.
 pub async fn save_copy(world: &mut World) -> Database {
-    let database = Database::in_memory().await.expect("an in-memory database");
+    let database = Database::open_in_memory()
+        .await
+        .expect("an in-memory database");
 
     world.save_into(&database).await.expect("the world saves");
 
     database
 }
 
-/// Creates a passwordless `coin` subwallet for `user` with `balance`.
 #[must_use]
-pub fn subwallet(coin: CoinId, user: &str, balance: f64) -> SubWallet {
+pub fn create_subwallet(coin: CoinId, user: &str, balance: f64) -> SubWallet {
     SubWallet {
         coin,
         user: user.to_owned(),
@@ -211,9 +184,9 @@ pub fn subwallet(coin: CoinId, user: &str, balance: f64) -> SubWallet {
     }
 }
 
-/// Comparable persistent-state fingerprint containing `world`'s date and each router's devices. Verifies reloaded
-/// worlds against live state without the removed `WorldData` snapshot.
-pub async fn persistent_fingerprint(world: &World) -> (String, Vec<(String, Vec<ComputerId>)>) {
+pub async fn read_persistent_fingerprint(
+    world: &World,
+) -> (String, Vec<(String, Vec<ComputerId>)>) {
     let mut routers = Vec::new();
 
     for address in world
@@ -221,7 +194,7 @@ pub async fn persistent_fingerprint(world: &World) -> (String, Vec<(String, Vec<
         .core
         .networks
         .routers
-        .public_addresses()
+        .list_public_addresses()
         .await
         .expect("the world reads")
     {
@@ -230,7 +203,7 @@ pub async fn persistent_fingerprint(world: &World) -> (String, Vec<(String, Vec<
             .core
             .networks
             .routers
-            .router_at(&address)
+            .find_router_at(&address)
             .await
             .expect("the world reads")
             .expect("the router");
@@ -239,7 +212,7 @@ pub async fn persistent_fingerprint(world: &World) -> (String, Vec<(String, Vec<
             .core
             .networks
             .topology
-            .devices(router.id)
+            .list_devices(router.id)
             .await
             .expect("the world reads");
 
@@ -254,8 +227,7 @@ thread_local! {
         std::cell::RefCell::new(std::collections::HashMap::new());
 }
 
-/// Delivers queued events and returns their typed work completions.
-pub fn work_ends(world: &World) -> Vec<WorkEnvelope> {
+pub fn drain_work_completions(world: &World) -> Vec<WorkEnvelope> {
     let events = &world.assembly.events;
     let key = std::rc::Rc::as_ptr(events) as usize;
     let ends = WORK_LOGS.with(|logs| {
@@ -264,7 +236,7 @@ pub fn work_ends(world: &World) -> Vec<WorkEnvelope> {
             .or_insert_with(|| {
                 let ends = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
 
-                events.on({
+                events.subscribe({
                     let ends = ends.clone();
 
                     move |event: &greyhack_world_effects::WorkCompletion| {
@@ -286,11 +258,10 @@ pub fn work_ends(world: &World) -> Vec<WorkEnvelope> {
     ends.borrow_mut().drain(..).collect()
 }
 
-/// Delivers queued events and returns strikes in publish order.
-pub fn strikes(world: &World) -> Vec<StrikeEvent> {
+pub fn collect_strikes(world: &World) -> Vec<StrikeEvent> {
     let strikes = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
 
-    world.assembly.events.on({
+    world.assembly.events.subscribe({
         let strikes = strikes.clone();
 
         move |event: &StrikeEvent| strikes.borrow_mut().push(*event)

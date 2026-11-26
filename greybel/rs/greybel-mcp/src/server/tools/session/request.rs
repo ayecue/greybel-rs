@@ -15,8 +15,8 @@ pub enum SessionKindRequest {
     /// Runs the program; each `user_input` waits for session_input.
     #[default]
     Run,
-    /// Runs it with the debugger: it stops at `breakpoints` and `debugger` statements, and can be paused, stepped
-    /// and inspected.
+    /// Runs the program with the debugger: it stops at `breakpoints` and `debugger` statements, and can be paused,
+    /// stepped and inspected.
     Debug,
     /// Runs the code to its end and stops there; session_evaluate then runs code in that state.
     Repl,
@@ -40,8 +40,8 @@ pub struct SessionStartRequest {
     /// Runs in Grey Hack single-player instead of the simulated world when the server permits game access.
     #[serde(default)]
     pub in_game: bool,
-    /// Prompts the user of the MCP client for input the program waits for, through the client's elicitation dialog,
-    /// instead of returning the prompt; used when the client supports elicitation.
+    /// Requests the program's input from the MCP client's user through elicitation instead of returning the prompt,
+    /// when the client supports elicitation.
     #[serde(default)]
     pub prompt_user: bool,
     /// Program `params`; defaults to the project values.
@@ -103,8 +103,8 @@ pub struct SessionWaitRequest {
     /// The sessions to wait for: `session` or `group`.
     #[serde(flatten)]
     pub selection: SessionSelection,
-    /// Waits until one of the sessions printed this text since its previous reply, or one of them ended, instead of
-    /// until one of them stops or waits for input; such as `listening` for a server that is ready.
+    /// Waits until a session prints this text since its previous reply or ends, instead of until one stops or waits
+    /// for input; such as `listening` for a server that is ready.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub until_output: Option<String>,
     /// Seconds to wait at most: default 3, maximum 120.
@@ -204,13 +204,12 @@ pub struct SessionListRequest {
     pub group: Option<String>,
 }
 
-/// The wait of a request's `wait_seconds`: 3 seconds by default, at most [`Program::MAX_TIMEOUT`].
 pub struct SessionWait;
 
 impl SessionWait {
     const DEFAULT: Duration = Duration::from_secs(3);
 
-    pub fn of(seconds: Option<f64>) -> Duration {
+    pub fn resolve_duration(seconds: Option<f64>) -> Duration {
         seconds
             .filter(|seconds| seconds.is_finite() && *seconds >= 0.0)
             .map_or(Self::DEFAULT, Duration::from_secs_f64)
@@ -219,8 +218,10 @@ impl SessionWait {
 }
 
 impl SessionSelection {
-    /// The ids of the selected sessions, from `members` for a group.
-    pub fn ids(&self, members: impl FnOnce(&str) -> Vec<u32>) -> Result<Vec<u32>, SessionError> {
+    pub fn resolve_ids(
+        &self,
+        members: impl FnOnce(&str) -> Vec<u32>,
+    ) -> Result<Vec<u32>, SessionError> {
         match (self.session, &self.group) {
             (Some(id), None) => Ok(vec![id]),
             (None, Some(group)) => {

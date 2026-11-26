@@ -10,19 +10,25 @@ rust-version = "1.93"
 repository = "https://github.com/ayecue/greybel-rs"
 
 [workspace.dependencies]
+typedef-cli = { path = "typedef-cli" }
 typedef-core = { path = "typedef-core" }
 typedef-cs = { path = "typedef-cs" }
 typedef-macros = { path = "typedef-macros" }
 typedef-rs = { path = "typedef-rs" }
 typedef-ts = { path = "typedef-ts" }
 typedef-schema = { path = "typedef-schema" }
+typedef-schema-definition = { path = "typedef-schema-definition" }
+typedef-schema-history = { path = "typedef-schema-history" }
 typedef-test-support = { path = "typedef-test-support" }
 
+clap = { version = "4.6", features = ["derive"] }
+toml = "1"
 logos = "0.16"
 oxc_allocator = "0.155"
 oxc_ast = "0.155"
 oxc_codegen = { version = "0.155", default-features = false }
 oxc_span = "0.155"
+path-slash = "0.2"
 prettyplease = "0.2"
 proc-macro2 = "1"
 quote = "1"

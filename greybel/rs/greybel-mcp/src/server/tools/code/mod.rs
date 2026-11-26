@@ -1,6 +1,3 @@
-//! Code navigation tools backed by the type analyzer: document symbols, symbol search, references, descriptions,
-//! the call hierarchy and rename.
-
 mod edit;
 mod fix_list;
 mod index;
@@ -41,7 +38,7 @@ pub enum CodeError {
     #[error("There is no fix {0}; quick_fixes lists them.")]
     UnknownFix(u32),
     #[error("Nothing at that position can be renamed.")]
-    NotRenamable,
+    NoRenameTarget,
     #[error("{path} can't be written: {error}")]
     Write { path: String, error: std::io::Error },
 }
@@ -125,7 +122,7 @@ impl Server {
         Parameters(params): Parameters<DocumentSymbolsRequest>,
     ) -> Result<String, CodeError> {
         let project = CodeProject::open(Some(&params.path))?;
-        let uri = project.file(&params.path)?;
+        let uri = project.resolve_file(&params.path)?;
         let symbols = project.analyzer().document_symbols(&uri);
 
         if symbols.is_empty() {
@@ -140,7 +137,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Finds GreyScript symbols of a project by name: each with its kind, full name such as `App.utils.format`, type, location and description, and its code when asked."
+        description = "Finds GreyScript symbols of a project by name: each with its kind, full name such as `App.utils.format`, type, location and description, and its code with `include_code`."
     )]
     async fn find_symbol(
         &self,
@@ -148,7 +145,7 @@ impl Server {
     ) -> Result<String, CodeError> {
         let project = CodeProject::open(params.path.as_deref())?;
         let file = match params.path.as_deref() {
-            Some(path) if std::path::Path::new(path).is_file() => Some(project.file(path)?),
+            Some(path) if std::path::Path::new(path).is_file() => Some(project.resolve_file(path)?),
             _ => None,
         };
         let index = SymbolIndex::new(&project);
@@ -197,8 +194,8 @@ impl Server {
             let _ = writeln!(
                 text,
                 "{}: {}",
-                CodeProject::place(&location.uri, location.range.start),
-                project.line_text(&location.uri, location.range.start.line)
+                CodeProject::format_place(&location.uri, location.range.start),
+                project.read_line_text(&location.uri, location.range.start.line)
             );
         }
 
@@ -220,9 +217,9 @@ impl Server {
         let (uri, position) = target.locate(&project)?;
         let analyzer = project.analyzer();
         let Some(hover) = analyzer.hover(&uri, position) else {
-            return Ok("Nothing is known about the symbol there.".to_owned());
+            return Ok("No information is available for the symbol at this position.".to_owned());
         };
-        let mut text = SymbolText::hover_text(&hover);
+        let mut text = SymbolText::format_hover_text(&hover);
         let definitions = analyzer.definition(&uri, position);
 
         if !definitions.is_empty() {
@@ -232,7 +229,7 @@ impl Server {
                 let _ = write!(
                     text,
                     "\n{}",
-                    CodeProject::place(&location.uri, location.range.start)
+                    CodeProject::format_place(&location.uri, location.range.start)
                 );
             }
         }
@@ -241,7 +238,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Lists the functions that call a GreyScript function (callers), or that it calls (callees), one level deep, with the call sites. Give the function by name, or by path, line and column."
+        description = "Lists the functions that directly call a GreyScript function (callers), or that it directly calls (callees), with the call sites. Give the function by name, or by path, line and column."
     )]
     async fn call_hierarchy(
         &self,
@@ -263,9 +260,9 @@ impl Server {
         };
         let mut text = format!(
             "{} {} at {}\n",
-            SymbolText::kind_name(item.kind),
+            SymbolText::to_kind_name(item.kind),
             item.name,
-            CodeProject::place(&item.uri, item.selection_range.start)
+            CodeProject::format_place(&item.uri, item.selection_range.start)
         );
 
         if calls.is_empty() {
@@ -295,7 +292,7 @@ impl Server {
         let analyzer = project.analyzer();
 
         if analyzer.prepare_rename(&uri, position).is_none() {
-            return Err(CodeError::NotRenamable);
+            return Err(CodeError::NoRenameTarget);
         }
 
         let edit = analyzer
@@ -315,7 +312,11 @@ impl Server {
 
         for (file, edits) in &edit.changes {
             for change in edits {
-                let _ = writeln!(text, "{}", CodeProject::place(file, change.range.start));
+                let _ = writeln!(
+                    text,
+                    "{}",
+                    CodeProject::format_place(file, change.range.start)
+                );
             }
         }
 
@@ -334,25 +335,25 @@ impl Server {
         Parameters(params): Parameters<QuickFixListRequest>,
     ) -> Result<String, CodeError> {
         let project = CodeProject::open(Some(&params.path))?;
-        let uri = project.file(&params.path)?;
+        let uri = project.resolve_file(&params.path)?;
         let fixes = FixList::new(&project, &uri, params.line);
 
         if fixes.actions.is_empty() {
             return Ok("There are no quick fixes.".to_owned());
         }
 
-        Ok(fixes.text(&uri))
+        Ok(fixes.format_text(&uri))
     }
 
     #[tool(
-        description = "Applies a quick fix by its number in quick_fixes's list for the same file and line, and returns the edits."
+        description = "Applies a quick fix by its number in the list `quick_fixes` returns for the same file and line, and returns the edits."
     )]
     async fn apply_fix(
         &self,
         Parameters(params): Parameters<ApplyFixRequest>,
     ) -> Result<String, CodeError> {
         let project = CodeProject::open(Some(&params.path))?;
-        let uri = project.file(&params.path)?;
+        let uri = project.resolve_file(&params.path)?;
         let fixes = FixList::new(&project, &uri, params.line);
         let action = (params.fix as usize)
             .checked_sub(1)
@@ -370,7 +371,7 @@ impl Server {
                 let _ = writeln!(
                     text,
                     "{}: {:?}",
-                    CodeProject::place(file, change.range.start),
+                    CodeProject::format_place(file, change.range.start),
                     change.new_text
                 );
             }

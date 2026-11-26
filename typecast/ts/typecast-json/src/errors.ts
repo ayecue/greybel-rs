@@ -1,6 +1,6 @@
 import { ValidationError } from 'typedef-core';
 
-/** Where a value is: its path from the document's value, such as `programs[1].name`, and its line and column, both starting at 1. */
+/** `path` is like `programs[1].name`; `line` and `column` start at 1. */
 export class JsonLocation {
   static readonly DOCUMENT_START = new JsonLocation('', 1, 1);
 
@@ -19,15 +19,14 @@ export class JsonLocation {
 
 export enum JsonEncodeFailure {
   NonFinite,
-  /** The value's variant or member is newer than the minor version written. */
   Unavailable,
-  /** A number or text that isn't a value of its type, which the type system of TypeScript doesn't rule out. */
+  /** Also a char that is not one code point. */
   OutOfRange
 }
 
 const ENCODE_FAILURE_MESSAGES: Readonly<Record<JsonEncodeFailure, string>> = {
   [JsonEncodeFailure.NonFinite]: "a number is NaN or infinite, which JSON can't represent",
-  [JsonEncodeFailure.Unavailable]: "the version written doesn't declare the value",
+  [JsonEncodeFailure.Unavailable]: 'the minor written does not declare the value',
   [JsonEncodeFailure.OutOfRange]: 'a value is outside the values of its type'
 };
 
@@ -39,7 +38,6 @@ export class JsonEncodeError extends Error {
   }
 }
 
-/** A document that isn't JSON, or a value that isn't one of its type. */
 export class JsonDecodeError extends Error {
   override readonly name = 'JsonDecodeError';
 
@@ -51,7 +49,6 @@ export class JsonDecodeError extends Error {
   }
 }
 
-/** A value that doesn't meet a requirement of its type. */
 export class JsonValidationError extends Error {
   override readonly name = 'JsonValidationError';
 

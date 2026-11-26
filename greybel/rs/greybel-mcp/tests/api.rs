@@ -1,13 +1,11 @@
-//! Tests `api_search` and `api_reference`.
-
 use serde_json::json;
 
-use crate::support::{Client, options, run};
+use crate::support::{Client, create_options, run};
 
 #[test]
 fn should_read_the_api_reference() {
     run(async {
-        let mut client = Client::connect(options()).await;
+        let mut client = Client::connect(create_options()).await;
 
         let (matches, _) = client
             .call("api_search", json!({ "query": "shell.host" }))
@@ -18,7 +16,7 @@ fn should_read_the_api_reference() {
         let (section, _) = client
             .call("api_reference", json!({ "name": "shell" }))
             .await;
-        let (missing, failed) = client
+        let (error, is_error) = client
             .call("api_reference", json!({ "name": "nothing" }))
             .await;
 
@@ -31,6 +29,6 @@ fn should_read_the_api_reference() {
             "{member}"
         );
         assert!(section.starts_with("# shell\n"), "{section}");
-        assert!(failed, "{missing}");
+        assert!(is_error, "{error}");
     });
 }

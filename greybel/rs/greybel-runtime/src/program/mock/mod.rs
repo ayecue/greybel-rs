@@ -1,5 +1,3 @@
-//! Executes runtime programs in a simulated Grey Hack world.
-
 mod debugger;
 mod entry;
 mod inspection;
@@ -23,19 +21,15 @@ use crate::runtime::{CommandQueue, Host, RuntimeState};
 use crate::uri::EditorUri as _;
 use crate::world::LaunchWorld;
 
-/// Username matching `greyhack_world::PlayerOptions::default().user`.
 pub const PLAYER_USER: &str = "test";
 
 const WORLD_DISCONNECT: &str =
     "the world server closed the connection: its world was reset or the server stopped";
 
-/// Native API global for expression values, named to avoid program-variable collisions.
 const EVALUATION_GLOBAL: &str = "__greybel_evaluation";
 
-/// Grey Hack interpreter using the host's document provider.
 type MockGame<H> = GreyHackInterpreter<<H as Host>::Provider>;
 
-/// Allows mutable VM access after startup.
 trait StartedGame {
     fn vm(&mut self) -> &mut Vm;
 }
@@ -46,19 +40,14 @@ impl<P: AsyncResourceProvider> StartedGame for GreyHackInterpreter<P> {
     }
 }
 
-/// State of one mock-world launch.
 pub(crate) struct MockProgram<'r, H: Host> {
     state: &'r Rc<RuntimeState<H>>,
     commands: &'r mut CommandQueue,
-    /// Latest pinned expression result captured through [`EVALUATION_GLOBAL`].
     evaluation_value: Rc<RefCell<Option<Pin>>>,
-    /// Memory allowance in bytes before program interruption.
     memory_limit: usize,
 }
 
 impl<'r, H: Host> MockProgram<'r, H> {
-    /// Runs `launch` as `user` in the host world or a world seeded by `seed`, handles debugger stops until exit, and
-    /// limits memory to `memory_limit` MiB.
     pub(crate) async fn run(
         state: &'r Rc<RuntimeState<H>>,
         commands: &'r mut CommandQueue,
@@ -77,7 +66,7 @@ impl<'r, H: Host> MockProgram<'r, H> {
         let LaunchWorld {
             connection: world,
             guard: _guard,
-        } = state.host.world(seed).await?;
+        } = state.host.create_world(seed).await?;
         let user = match user {
             RunUser::User => PLAYER_USER,
             RunUser::Root => ROOT_USER,
@@ -96,7 +85,7 @@ impl<'r, H: Host> MockProgram<'r, H> {
         let (exit, end) = {
             let drive = pin!(program.drive(&mut game, launch.debug));
 
-            match select(drive, pin!(world.on_disconnect())).await {
+            match select(drive, pin!(world.wait_for_disconnect())).await {
                 Either::Left((outcome, _)) => outcome,
                 Either::Right(((), _)) => (
                     Exit::Crash {
@@ -116,7 +105,6 @@ impl<'r, H: Host> MockProgram<'r, H> {
         Ok(exit)
     }
 
-    /// Compiles and starts `launch` in `world`, installing [`EVALUATION_GLOBAL`] for expression-result capture.
     async fn start(
         &self,
         launch: &Launch<'static>,
@@ -125,7 +113,7 @@ impl<'r, H: Host> MockProgram<'r, H> {
     ) -> Result<MockGame<H>, LaunchFailure> {
         let Io { stdout, stdin } = self.state.host.io();
         let options = InterpreterOptions {
-            target: launch.entry.canonical(),
+            target: launch.entry.to_canonical(),
             params: launch.params.iter().map(ToString::to_string).collect(),
             environment: launch
                 .variables
@@ -134,7 +122,7 @@ impl<'r, H: Host> MockProgram<'r, H> {
                 .collect(),
             debug: launch.debug,
             strict_mode: launch.strict_mode,
-            syntax_features: SyntaxFeatures::except(
+            syntax_features: SyntaxFeatures::without_names(
                 launch
                     .disabled_syntax
                     .iter()
@@ -155,7 +143,7 @@ impl<'r, H: Host> MockProgram<'r, H> {
             self.state.provider(launch),
         )
         .await
-        .map_err(|error| LaunchFailure::invalid(error.to_string()))?;
+        .map_err(|error| LaunchFailure::create_invalid(error.to_string()))?;
         let interpreter = game.interpreter_mut();
         let start_result = match interpreter.compile().await {
             Ok(_) => interpreter.start().await,
@@ -165,7 +153,7 @@ impl<'r, H: Host> MockProgram<'r, H> {
         if let Err(error) = start_result {
             let location = match &error {
                 InterpreterError::Documents(error) => {
-                    SourceLocation::of_syntax_error(error, &self.state.provider(launch)).await
+                    SourceLocation::from_syntax_error(error, &self.state.provider(launch)).await
                 }
                 _ => None,
             };
@@ -177,13 +165,14 @@ impl<'r, H: Host> MockProgram<'r, H> {
         }
 
         let provider = self.state.provider(launch);
-        // Format error filenames like the program's own errors.
-        let binary =
-            binary::name_sources(binary::build(launch, &provider, false).await?, Uri::label);
+        let binary = binary::name_sources(
+            binary::build(launch, &provider, false).await?,
+            Uri::slash_label,
+        );
 
         game.install_binary(&binary)
             .await
-            .map_err(|error| LaunchFailure::invalid(error.to_string()))?;
+            .map_err(|error| LaunchFailure::create_invalid(error.to_string()))?;
 
         let evaluation_value = Rc::clone(&self.evaluation_value);
         let vm = game.vm();
@@ -203,8 +192,6 @@ impl<'r, H: Host> MockProgram<'r, H> {
         Ok(game)
     }
 
-    /// Runs the interpreter alongside editor commands and returns protocol exit and server-end reasons. Pause stops
-    /// execution only when `debug` is true.
     async fn drive(&mut self, game: &mut MockGame<H>, debug: bool) -> (Exit, ClientEnd) {
         let state = self.state;
         let pause = || {
@@ -226,7 +213,6 @@ impl<'r, H: Host> MockProgram<'r, H> {
             };
 
             match result {
-                // The server stopped the program at its current instruction.
                 Ok(RunResult::Complete) if game.has_ended() => {
                     return (Exit::Termination, ClientEnd::Acknowledged);
                 }

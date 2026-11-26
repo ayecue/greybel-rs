@@ -1,5 +1,3 @@
-//! Implements `api_search` and `api_reference` for the GreyScript API.
-
 use std::fmt::Write as _;
 
 use greybel_api_reference::ApiReference;
@@ -22,7 +20,6 @@ enum ApiError {
 
 into_tool_contents!(ApiError);
 
-/// Fence language for reference code.
 const LANGUAGE: &str = "greyscript";
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -84,12 +81,12 @@ impl Server {
             })?;
 
         match member {
-            None => Ok(section.markdown(LANGUAGE)),
+            None => Ok(section.to_markdown(LANGUAGE)),
             Some(member) => section
                 .members
                 .iter()
                 .find(|candidate| candidate.name == member)
-                .map(|member| member.markdown(&section.name, LANGUAGE))
+                .map(|member| member.to_markdown(&section.name, LANGUAGE))
                 .ok_or_else(|| ApiError::UnknownMember {
                     owner: section.name.clone(),
                     member: member.to_owned(),

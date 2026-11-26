@@ -11,7 +11,7 @@ use crate::frame::Rejection;
 use crate::keys::EntryId;
 use crate::protocol::{MessageSegment, Peer};
 
-fn create_closed_error() -> Error {
+fn create_channel_end_error() -> Error {
     Error::ChannelEnd(ErrorCode::ClosedChannel)
 }
 
@@ -28,7 +28,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
             .and_then(Message::output_mut)
         {
             Some(output) => poll(output),
-            None => Poll::Ready(Err(create_closed_error())),
+            None => Poll::Ready(Err(create_channel_end_error())),
         }
     }
 
@@ -52,7 +52,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
             };
 
             match message.flow {
-                Flow::Outbound(OutboundState::ResponsePending(_)) => self
+                Flow::Outbound(OutboundState::Response(_)) => self
                     .current_connection()
                     .map(|connection| (FrameKind::ResponseCredit, connection, message.exchange_id)),
                 _ => message
@@ -74,7 +74,6 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         );
     }
 
-    /// Returns whether message `id` is outbound, or `None` if unregistered.
     fn is_outbound(&self, id: EntryId) -> Option<bool> {
         let messages = self.messages.borrow();
         let message = messages.get(id)?;
@@ -126,7 +125,7 @@ impl<P: Peer, D: Driver> ChannelIo for ChannelState<P, D> {
         let (event, credit) = {
             let mut messages = self.messages.borrow_mut();
             let Some(input) = messages.get_mut(id).and_then(Message::input_mut) else {
-                return Poll::Ready(Event::Error(create_closed_error()));
+                return Poll::Ready(Event::Error(create_channel_end_error()));
             };
             let Poll::Ready(event) = input.poll(context) else {
                 return Poll::Pending;
@@ -193,7 +192,7 @@ impl<P: Peer, D: Driver> ChannelIo for ChannelState<P, D> {
         match self.is_outbound(id) {
             Some(true) => self.write_message_items(id, items),
             Some(false) => self.write_response_items(id, items),
-            _ => Err(create_closed_error()),
+            _ => Err(create_channel_end_error()),
         }
     }
 
@@ -215,7 +214,7 @@ impl<P: Peer, D: Driver> ChannelIo for ChannelState<P, D> {
         self.messages.borrow_mut().release(id);
     }
 
-    fn is_finished(&self, id: EntryId) -> bool {
+    fn is_complete(&self, id: EntryId) -> bool {
         !self
             .messages
             .borrow()

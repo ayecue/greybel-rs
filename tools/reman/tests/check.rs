@@ -1,90 +1,75 @@
 use reman::check::Check;
 
 use crate::support::Fixture;
-use crate::support::check::lock_with_serde;
-use crate::support::release::{apply, diamond};
+use crate::support::check::create_lock_with_serde;
+use crate::support::release::{apply, create_diamond};
 
 #[test]
 fn should_report_a_changed_project_no_change_file_names() {
-    // Arrange
-    let fixture = diamond();
+    let fixture = create_diamond();
 
-    fixture.file("rs/core/src/lib.rs", "pub fn changed() {}\n");
+    fixture.write_file("rs/core/src/lib.rs", "pub fn change() {}\n");
 
-    // Act
     let report = Check::run(&fixture.repository(), None).unwrap();
 
-    // Assert
     assert_eq!(report.errors.len(), 1, "{:?}", report.errors);
 }
 
 #[test]
 fn should_accept_a_changed_project_named_none() {
-    // Arrange
-    let fixture = diamond();
+    let fixture = create_diamond();
 
     fixture
-        .file("rs/core/src/lib.rs", "// A comment.\n")
-        .change("comment", &[("core", "none")], "");
+        .write_file("rs/core/src/lib.rs", "// A comment.\n")
+        .write_change_file("comment", &[("core", "none")], "");
 
-    // Act
     let report = Check::run(&fixture.repository(), None).unwrap();
 
-    // Assert
     assert!(report.errors.is_empty(), "{:?}", report.errors);
 }
 
 #[test]
 fn should_count_changes_from_the_last_release_when_it_came_after_the_base() {
-    // Arrange
-    let fixture = diamond();
+    let fixture = create_diamond();
 
     fixture
-        .file("rs/core/src/lib.rs", "// A comment.\n")
-        .change("comment", &[("core", "none")], "")
+        .write_file("rs/core/src/lib.rs", "// A comment.\n")
+        .write_change_file("comment", &[("core", "none")], "")
         .commit();
     apply(&fixture.repository());
     fixture.commit();
 
-    // Act
     let report = Check::run(&fixture.repository(), Some("HEAD~2")).unwrap();
 
-    // Assert
     assert!(report.errors.is_empty(), "{:?}", report.errors);
 }
 
 #[test]
 fn should_accept_a_change_matching_skip() {
-    // Arrange
-    let fixture = diamond();
+    let fixture = create_diamond();
 
-    fixture.file("rs/core/tests/main.rs", "#[test]\nfn should_pass() {}\n");
+    fixture.write_file("rs/core/tests/main.rs", "#[test]\nfn should_pass() {}\n");
 
-    // Act
     let report = Check::run(&fixture.repository(), None).unwrap();
 
-    // Assert
     assert!(report.errors.is_empty(), "{:?}", report.errors);
 }
 
 #[test]
 fn should_report_a_project_whose_locked_dependency_changed() {
-    // Arrange
     let fixture = Fixture::new();
 
     fixture
-        .cargo_workspace("rs")
-        .crate_("rs", "core", &[], Some("library"))
-        .crate_("rs", "left", &[], Some("library"))
-        .file("rs/Cargo.lock", &lock_with_serde("1.0.0"))
-        .released()
+        .write_cargo_workspace("rs")
+        .write_crate("rs", "core", &[], Some("library"))
+        .write_crate("rs", "left", &[], Some("library"))
+        .write_file("rs/Cargo.lock", &create_lock_with_serde("1.0.0"))
+        .write_release_record()
         .commit()
-        .file("rs/Cargo.lock", &lock_with_serde("1.0.1"));
+        .write_file("rs/Cargo.lock", &create_lock_with_serde("1.0.1"));
 
-    // Act
     let report = Check::run(&fixture.repository(), None).unwrap();
 
-    // Assert
     assert!(
         report.errors.len() == 1 && report.errors[0].starts_with("rs/core changed"),
         "{:?}",
@@ -94,20 +79,17 @@ fn should_report_a_project_whose_locked_dependency_changed() {
 
 #[test]
 fn should_report_a_shipped_package_without_a_project() {
-    // Arrange
     let fixture = Fixture::new();
 
     fixture
-        .cargo_workspace("rs")
-        .crate_("rs", "helpers", &[], None)
-        .crate_("rs", "app", &["helpers"], Some("app"))
-        .released()
+        .write_cargo_workspace("rs")
+        .write_crate("rs", "helpers", &[], None)
+        .write_crate("rs", "app", &["helpers"], Some("app"))
+        .write_release_record()
         .commit();
 
-    // Act
     let report = Check::run(&fixture.repository(), None).unwrap();
 
-    // Assert
     assert_eq!(
         report.errors,
         ["rs/app ships rs/helpers (its manifest), which has no [project]"]
@@ -116,26 +98,27 @@ fn should_report_a_shipped_package_without_a_project() {
 
 #[test]
 fn should_report_a_definition_named_patch_after_a_new_minor() {
-    // Arrange
     let fixture = Fixture::new();
 
     fixture
-        .file(
+        .write_file(
             "protocols/reman.toml",
             "[workspace]\nlanguage = \"duplex\"\n",
         )
-        .file("protocols/io/1.0.protocol", "use core 1.0;\n")
-        .file("protocols/io/reman.toml", "[project]\nkind = \"library\"\n")
-        .file("protocols/io/CHANGELOG.md", "# io\n")
-        .released()
+        .write_file("protocols/io/model.protocol", "use core 1.0;\n")
+        .write_file("protocols/io/.history/1.notes", "# 1.0\n\nno changes\n")
+        .write_file("protocols/io/reman.toml", "[project]\nkind = \"library\"\n")
+        .write_file("protocols/io/CHANGELOG.md", "# io\n")
+        .write_release_record()
         .commit()
-        .file("protocols/io/1.1.protocol", "use core 1.0;\n")
-        .change("io", &[("io", "patch")], "Keys.");
+        .write_file(
+            "protocols/io/.history/1.notes",
+            "# 1.0\n\nno changes\n\n# 1.1\n\nno changes\n",
+        )
+        .write_change_file("io", &[("io", "patch")], "Keys.");
 
-    // Act
     let report = Check::run(&fixture.repository(), None).unwrap();
 
-    // Assert
     assert_eq!(
         report.errors,
         ["duplex/io moved 1.0 -> 1.1, a minor change, but is named `patch`"]
@@ -144,24 +127,21 @@ fn should_report_a_definition_named_patch_after_a_new_minor() {
 
 #[test]
 fn should_report_released_apps_sharing_a_tag() {
-    // Arrange
-    let fixture = diamond();
+    let fixture = create_diamond();
 
     fixture
-        .file(
+        .write_file(
             "rs/left/reman.toml",
             "[project]\nkind = \"app\"\ntag = \"shared/v{version}\"\n",
         )
-        .file(
+        .write_file(
             "rs/app/reman.toml",
             "[project]\nkind = \"app\"\ntag = \"shared/v{version}\"\n",
         )
         .commit();
 
-    // Act
     let report = Check::run(&fixture.repository(), None).unwrap();
 
-    // Assert
     assert_eq!(
         report.errors,
         ["released apps rs/app and rs/left share the tag shared/v{version}"]
@@ -170,29 +150,23 @@ fn should_report_released_apps_sharing_a_tag() {
 
 #[test]
 fn should_accept_a_change_to_build_output() {
-    // Arrange
-    let fixture = diamond();
+    let fixture = create_diamond();
 
-    fixture.file("rs/core/target/debug/output", "built\n");
+    fixture.write_file("rs/core/target/debug/output", "built\n");
 
-    // Act
     let report = Check::run(&fixture.repository(), None).unwrap();
 
-    // Assert
     assert!(report.errors.is_empty(), "{:?}", report.errors);
 }
 
 #[test]
 fn should_report_a_project_without_its_changelog() {
-    // Arrange
-    let fixture = diamond();
+    let fixture = create_diamond();
 
     std::fs::remove_file(fixture.root().join("rs/left/CHANGELOG.md")).unwrap();
 
-    // Act
     let report = Check::run(&fixture.repository(), None).unwrap();
 
-    // Assert
     assert_eq!(
         report.errors,
         ["rs/left has no changelog rs/left/CHANGELOG.md (`reman init` writes one)"]
@@ -201,28 +175,27 @@ fn should_report_a_project_without_its_changelog() {
 
 #[test]
 fn should_report_a_project_in_a_development_workspace() {
-    // Arrange
     let fixture = Fixture::new();
 
     fixture
-        .file("fixtures/echo/1.0.protocol", "use core 1.0;\n")
-        .file("fixtures/ping/1.0.protocol", "use core 1.0;\n")
-        .file(
+        .write_file("fixtures/echo/model.protocol", "use core 1.0;\n")
+        .write_file("fixtures/echo/.history/1.notes", "# 1.0\n\nno changes\n")
+        .write_file("fixtures/ping/model.protocol", "use core 1.0;\n")
+        .write_file("fixtures/ping/.history/1.notes", "# 1.0\n\nno changes\n")
+        .write_file(
             "fixtures/reman.toml",
             "[workspace]\nlanguage = \"duplex\"\ndevelopment = true\n",
         )
-        .file(
+        .write_file(
             "fixtures/echo/reman.toml",
             "[project]\nkind = \"library\"\n",
         )
-        .file("fixtures/echo/CHANGELOG.md", "# echo\n")
-        .released()
+        .write_file("fixtures/echo/CHANGELOG.md", "# echo\n")
+        .write_release_record()
         .commit();
 
-    // Act
     let report = Check::run(&fixture.repository(), None).unwrap();
 
-    // Assert
     assert_eq!(
         report.errors,
         ["duplex/echo is a [project] in fixtures, a workspace for development only"]

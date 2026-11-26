@@ -9,7 +9,6 @@ import { JobsSection } from './jobs-section';
 import type { PaneToggle } from './pane-state';
 import { WorldSection } from './world-section';
 
-/** Jobs, Grey Hack, the simulated world and actions; the setup replaces them while it is open. */
 export function ControlCenterPage({ channel }: { channel: ControlCenterChannel }) {
   const [state, setState] = useState<ControlCenterState | null>(null);
   const [isSetupOpen, setIsSetupOpen] = useState(false);
@@ -28,13 +27,13 @@ export function ControlCenterPage({ channel }: { channel: ControlCenterChannel }
   useEffect(() => channel.post({ type: 'ready' }), [channel]);
 
   const toggle = (pane: string): PaneToggle => ({
-    isCollapsed: collapsedPanes.has(pane),
+    hasCollapsedBody: collapsedPanes.has(pane),
     onToggle: () => {
-      const next = new Set(collapsedPanes);
+      const nextCollapsedPanes = new Set(collapsedPanes);
 
-      if (!next.delete(pane)) next.add(pane);
-      setCollapsedPanes(next);
-      channel.viewState = { collapsedPanes: [...next] };
+      if (!nextCollapsedPanes.delete(pane)) nextCollapsedPanes.add(pane);
+      setCollapsedPanes(nextCollapsedPanes);
+      channel.viewState = { collapsedPanes: [...nextCollapsedPanes] };
     }
   });
 

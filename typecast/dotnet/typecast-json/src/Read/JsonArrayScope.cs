@@ -2,16 +2,15 @@
 
 namespace Typecast.Json.Read;
 
-/// <summary>The state of an array being read: whether its items are read, and how many were.</summary>
 public struct JsonArrayScope
 {
-    internal JsonArrayScope(bool isDone)
+    internal JsonArrayScope(bool isComplete)
     {
-        IsDone = isDone;
+        IsComplete = isComplete;
         Count = 0;
     }
 
-    internal bool IsDone { get; set; }
+    internal bool IsComplete { get; set; }
 
     public int Count { get; internal set; }
 }

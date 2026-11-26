@@ -10,21 +10,21 @@ const titleText = document.getElementById('window-title-text')!;
 const sourcePicker = document.getElementById('source-picker')!;
 const sourceSelect = document.getElementById('window-source') as HTMLSelectElement;
 
-/** `Terminal (main.src)`, as the title names the source. */
-function describe(source: SourceDescription | undefined, isListed: boolean): string {
+function describeSource(source: SourceDescription | undefined, isListEntry: boolean): string {
   if (source === undefined) return 'Terminal';
 
-  return `Terminal (${source.label})${isListed && !source.isRunning ? ' · ended' : ''}`;
+  return `Terminal (${source.label})${isListEntry && !source.isActive ? ' · ended' : ''}`;
 }
 
-/** Shows the selected source in the title, and a list of the sources while there are several. */
 function showSources(sources: readonly SourceDescription[], currentId: number | null): void {
-  const current = sources.find((source) => source.id === currentId);
+  const currentSource = sources.find((source) => source.id === currentId);
 
-  titleText.textContent = describe(current, false);
+  titleText.textContent = describeSource(currentSource, false);
   sourcePicker.classList.toggle('has-choices', sources.length > 1);
   sourceSelect.replaceChildren(
-    ...sources.map((source) => new Option(describe(source, true), String(source.id), false, source.id === currentId))
+    ...sources.map(
+      (source) => new Option(describeSource(source, true), String(source.id), false, source.id === currentId)
+    )
   );
 }
 
@@ -39,11 +39,11 @@ let page: ReturnType<typeof openTerminal> | undefined;
 try {
   page = openTerminal(canvas, new ExtensionTarget(api), loadPageWasm());
 } catch (error) {
-  const failure = document.createElement('p');
+  const failureElement = document.createElement('p');
 
-  failure.className = 'render-failure';
-  failure.textContent = `Cannot render the terminal preview: ${error instanceof Error ? error.message : String(error)}`;
-  canvas.replaceWith(failure);
+  failureElement.className = 'render-failure';
+  failureElement.textContent = `Cannot render the terminal preview: ${error instanceof Error ? error.message : String(error)}`;
+  canvas.replaceWith(failureElement);
 }
 
 window.addEventListener('message', ({ data }: MessageEvent<unknown>) => {
@@ -51,6 +51,6 @@ window.addEventListener('message', ({ data }: MessageEvent<unknown>) => {
 
   const event = data as PreviewEvent;
 
-  if (event.type === 'sources') showSources(event.sources, event.current);
+  if (event.type === 'sources') showSources(event.sources, event.currentSourceId);
   else page?.setLineLimits(event.lineLimits ?? undefined);
 });

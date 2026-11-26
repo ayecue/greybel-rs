@@ -18,14 +18,14 @@ impl<'t, 'a> TsDeclarationBuilder<'_, 't, 'a> {
             members = members.with_parent(parent);
         }
 
-        let mut elements = self.metadata.generate_statics(
+        let mut elements = self.metadata.generate_static_members(
             &declaration.docs,
             &declaration.tags,
-            self.metadata.generate_field_tags(members.properties()),
+            self.metadata.generate_field_metadata(members.properties()),
             false,
         );
 
-        elements.extend(members.generate_body(false));
+        elements.extend(members.generate_body_members(false));
         elements.extend(members.generate_getters());
 
         if let Some(original) = declaration
@@ -33,7 +33,7 @@ impl<'t, 'a> TsDeclarationBuilder<'_, 't, 'a> {
             .as_deref()
             .and_then(|original| self.schema.find_declaration(original))
         {
-            elements.push(self.generate_overlay_apply(declaration, original));
+            elements.push(self.generate_overlay_apply(original));
         }
 
         for codec in &self.codecs {

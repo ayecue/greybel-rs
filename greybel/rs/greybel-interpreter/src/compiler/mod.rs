@@ -307,7 +307,7 @@ impl<'g> Compiler<'g> {
 
         compiler.modules.push(entry);
         compiler.code_builder.push(CodeBuilder::new(true));
-        compiler.body(graph.module(entry).ast.body())?;
+        compiler.compile_body(graph.module(entry).ast.body())?;
         compiler.finish_code_builder(code);
 
         let imports = u32::try_from(compiler.imports.len()).expect("fewer than 2^32 imports");
@@ -326,7 +326,7 @@ impl<'g> Compiler<'g> {
         })
     }
 
-    pub(crate) fn loop_index(variable: &str) -> String {
+    pub(crate) fn format_loop_index(variable: &str) -> String {
         format!("{LOOP_INDEX_PREFIX}{variable}{LOOP_INDEX_SUFFIX}")
     }
 
@@ -344,7 +344,7 @@ impl<'g> Compiler<'g> {
         *self.modules.last().expect("a file is being compiled")
     }
 
-    pub(crate) fn shared_str(&mut self, text: &str) -> Rc<str> {
+    pub(crate) fn insert_str(&mut self, text: &str) -> Rc<str> {
         if let Some(string_handle) = self.strings.get(text) {
             return Rc::clone(string_handle);
         }
@@ -356,12 +356,12 @@ impl<'g> Compiler<'g> {
         string_handle
     }
 
-    pub(crate) fn text(&mut self, text: &str) -> Text {
+    pub(crate) fn insert_text(&mut self, text: &str) -> Text {
         if let Some(string_handle) = self.texts.get(text) {
             return string_handle.clone();
         }
 
-        let name = self.shared_str(text);
+        let name = self.insert_str(text);
 
         self.texts
             .entry(name)
@@ -369,8 +369,8 @@ impl<'g> Compiler<'g> {
             .clone()
     }
 
-    pub(crate) fn key(&mut self, text: &str) -> Key {
-        Key::new(self.text(text))
+    pub(crate) fn insert_key(&mut self, text: &str) -> Key {
+        Key::new(self.insert_text(text))
     }
 
     pub(crate) fn kind(&self, id: NodeId) -> &'g NodeKind {
@@ -392,7 +392,7 @@ impl<'g> Compiler<'g> {
         }
     }
 
-    fn file(&mut self, module: ModuleId) -> FileId {
+    fn insert_file(&mut self, module: ModuleId) -> FileId {
         if let Some(&id) = self.file_ids.get(&module) {
             return id;
         }
@@ -401,7 +401,7 @@ impl<'g> Compiler<'g> {
         let module_ref = self.graph.module(module);
 
         self.files.push(File {
-            path: module_ref.uri.label().into(),
+            path: module_ref.uri.slash_label().into(),
             uri: module_ref.uri.to_string().into(),
             lines: module_ref.ast.lines().clone(),
         });
@@ -418,7 +418,7 @@ impl<'g> Compiler<'g> {
             .position(module.ast.span(id).start, ColumnSettings::default());
 
         Location {
-            path: module.uri.label().into(),
+            path: module.uri.slash_label().into(),
             uri: module.uri.to_string().into(),
             line: position.line,
             character: position.character,
@@ -433,7 +433,7 @@ impl<'g> Compiler<'g> {
 
     pub fn emit(&mut self, op: Op, node: NodeId) {
         let source = Source {
-            file: self.file(self.module()),
+            file: self.insert_file(self.module()),
             span: self.ast().span(node),
         };
         let op = self.map_to_dialect(op);
@@ -476,14 +476,14 @@ impl<'g> Compiler<'g> {
 
     pub(crate) fn push(&mut self, value: impl Into<Value>, node: NodeId) {
         let value = match value.into() {
-            Value::String(text) => Value::String(self.text(&text)),
+            Value::String(text) => Value::String(self.insert_text(&text)),
             other => other,
         };
 
         self.emit(Op::Push(value), node);
     }
 
-    pub(crate) fn label(&mut self) -> Label {
+    pub(crate) fn create_label(&mut self) -> Label {
         let code_builder = self.code_builder();
 
         code_builder.labels.push(None);
@@ -509,7 +509,7 @@ impl<'g> Compiler<'g> {
         block.jumps.push((index, label));
     }
 
-    pub(crate) fn jump_if_false() -> Op {
+    pub(crate) fn create_jump_if_false() -> Op {
         Op::JumpIf {
             target: 0,
             when: Truthy::False,
@@ -571,9 +571,9 @@ impl<'g> Compiler<'g> {
             .is_some_and(|block| block.top_level)
     }
 
-    pub(crate) fn body(&mut self, body: &[NodeId]) -> CompileResult {
+    pub(crate) fn compile_body(&mut self, body: &[NodeId]) -> CompileResult {
         for &id in body {
-            self.statement(id)?;
+            self.compile_statement(id)?;
         }
 
         Ok(())
@@ -591,8 +591,8 @@ impl<'g> Compiler<'g> {
 
             self.warnings.push(format!(
                 "Circular dependency between \"{}\" and \"{}\" at line {line}; the import uses noop to prevent overflow.",
-                self.graph.module(self.module()).uri.label(),
-                self.graph.module(target).uri.label(),
+                self.graph.module(self.module()).uri.slash_label(),
+                self.graph.module(target).uri.slash_label(),
             ));
 
             return None;
@@ -604,7 +604,7 @@ impl<'g> Compiler<'g> {
     pub fn include(&mut self, module: ModuleId) -> CompileResult {
         self.modules.push(module);
 
-        let result = self.body(self.graph.module(module).ast.body());
+        let result = self.compile_body(self.graph.module(module).ast.body());
 
         self.modules.pop();
 
@@ -629,15 +629,15 @@ impl<'g> Compiler<'g> {
                 discard: false,
             });
 
-            let module_key = c.key(MODULE);
+            let module_key = c.insert_key(MODULE);
 
             c.emit_internal(Op::AssignLocal {
                 key: module_key,
                 cache: EntryCache::default(),
             });
-            c.body(c.graph.module(module).ast.body())?;
+            c.compile_body(c.graph.module(module).ast.body())?;
 
-            let name = c.key(MODULE);
+            let name = c.insert_key(MODULE);
 
             c.emit_internal(Op::GetVariable {
                 key: name,
@@ -671,7 +671,7 @@ impl<'g> Compiler<'g> {
             .map_or(Value::Null, |value| Value::from_string(value.as_str()))
     }
 
-    pub(crate) fn file_name(path: &str) -> Rc<str> {
+    pub(crate) fn extract_file_name(path: &str) -> Rc<str> {
         Path::new(path)
             .file_name()
             .map_or(path.into(), |name| name.to_string_lossy().into())
@@ -681,7 +681,7 @@ impl<'g> Compiler<'g> {
         self.options.debug
     }
 
-    pub(crate) fn unexpected_node_error(&self, id: NodeId) -> CompileError {
+    pub(crate) fn create_unexpected_node_error(&self, id: NodeId) -> CompileError {
         CompileError::UnexpectedNode {
             kind: self.kind(id).as_node().type_name(),
             location: self.location(id),

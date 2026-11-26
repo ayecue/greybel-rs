@@ -21,8 +21,8 @@ pub enum KeyRef<'a> {
 
 impl Key {
     #[must_use]
-    pub fn number(value: f64) -> Self {
-        KeyRef::number(value).to_key()
+    pub fn from_number(value: f64) -> Self {
+        KeyRef::from_number(value).to_key()
     }
 
     #[must_use]
@@ -42,7 +42,7 @@ impl Hash for Key {
 
 impl<'a> KeyRef<'a> {
     #[must_use]
-    pub fn number(value: f64) -> Self {
+    pub fn from_number(value: f64) -> Self {
         Self::Number(if value == 0.0 { 0 } else { value.to_bits() })
     }
 

@@ -13,11 +13,11 @@ export class KeyboardInput extends PageRouter {
 
     if (this.#isReading || !KeyPoll.accepts(keyEvent)) return;
     event.preventDefault();
-    this.#keyPoll?.keyDown(keyEvent);
+    this.#keyPoll?.recordKeyDown(keyEvent);
   };
 
   readonly #onPollKeyUp = (event: Event) => {
-    this.#keyPoll?.keyUp(event as KeyboardEvent);
+    this.#keyPoll?.recordKeyUp(event as KeyboardEvent);
   };
 
   constructor(target: EventTarget) {
@@ -25,11 +25,11 @@ export class KeyboardInput extends PageRouter {
     this.#target = target;
   }
 
-  override onReadKey(): Promise<Key> {
+  override handleReadKey(): Promise<Key> {
     return this.#readUntil((key) => key);
   }
 
-  override onReadLine(): Promise<string> {
+  override handleReadLine(): Promise<string> {
     let line: string[] = [];
 
     return this.#readUntil((key) => {
@@ -41,8 +41,8 @@ export class KeyboardInput extends PageRouter {
     });
   }
 
-  /** Tracks key presses from the first poll on; see `KeyPoll`. */
-  override onPollKey(): KeyPollResult {
+  /** Tracks key presses from the first poll on. */
+  override handlePollKey(): KeyPollResult {
     if (this.#keyPoll === undefined) {
       this.#keyPoll = new KeyPoll();
       this.#target.addEventListener('keydown', this.#onPollKeyDown);
@@ -52,17 +52,17 @@ export class KeyboardInput extends PageRouter {
     return new KeyPollResult({ key: this.#keyPoll.poll() });
   }
 
-  #readUntil<T>(until: (key: Key) => T | undefined): Promise<T> {
+  #readUntil<T>(consumeKey: (key: Key) => T | undefined): Promise<T> {
     this.#isReading = true;
 
     return new Promise((resolve) => {
       const listener = (event: Event) => {
-        const key = KeyMap.of(event as KeyboardEvent);
+        const key = KeyMap.findKey(event as KeyboardEvent);
 
         if (key === undefined) return;
         event.preventDefault();
 
-        const value = until(key);
+        const value = consumeKey(key);
 
         if (value === undefined) return;
         this.#target.removeEventListener('keydown', listener);

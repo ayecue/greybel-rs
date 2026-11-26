@@ -7,13 +7,12 @@ import { useEffect, useRef } from 'preact/hooks';
 import type { ProjectEditor } from '../editor/view.js';
 import { useServices } from './services.js';
 
-/** Inserts examples opened in the reference at the selection. */
 class ExampleRouter extends EditorRouter {
   constructor(private readonly editor: ProjectEditor) {
     super();
   }
 
-  override onOpenDocument(message: OpenDocument): void {
+  override handleOpenDocument(message: OpenDocument): void {
     this.editor.insertCode(message.content);
   }
 }
@@ -33,7 +32,7 @@ export function ReferencePanel({ editor }: ReferencePanelConfiguration) {
 
     const closeReference = wasm.load('API reference', referenceWasm).then((module) => {
       const { port1, port2 } = new MessageChannel();
-      const examples = new EditorChannel(new MessageTargetDriver(port1)).use(new ExampleRouter(editor));
+      const examplesChannel = new EditorChannel(new MessageTargetDriver(port1)).use(new ExampleRouter(editor));
       const reference = openApiReference(root, {
         wasm: module,
         editor: port2,
@@ -42,7 +41,7 @@ export function ReferencePanel({ editor }: ReferencePanelConfiguration) {
 
       return () => {
         reference.close();
-        examples.close();
+        examplesChannel.close();
       };
     });
 

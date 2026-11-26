@@ -1,17 +1,17 @@
-mod link;
-
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-pub(crate) use link::ImportLink;
+use typedef_schema_definition::{ImportResolver, ImportedSchema};
 
+use crate::commit::{HistoryError, HistoryFileError, HistoryFolder, MODEL_NAME, hash_model_source};
 use crate::error::DefinitionError;
-use crate::model::{Import, Schema};
+use crate::model::{Import, ImportRequirement, Schema};
 use crate::names::Name;
-use crate::versions::{Version, VersionHistory, VersionedDefinition, VersionsError};
+use crate::versions::{
+    DefinitionVersion, Version, VersionHistory, VersionHistoryError, VersionedDefinition,
+};
 
-/// The schema folders imports resolve in: `<root>/<name>/<M.m>.schema` of the first root with a folder `name`. Loads
-/// each folder once, with its fingerprints checked.
+/// Resolves imports in the folder `name` of the first root that has one, loading each folder once.
 #[derive(Debug, Default)]
 pub struct SchemaLibrary {
     roots: Vec<PathBuf>,
@@ -28,61 +28,73 @@ impl SchemaLibrary {
         }
     }
 
-    /// Loads and checks the versions in `folder`, resolving their imports in this library.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error for invalid files, versions, imports or recorded fingerprints.
     pub fn load<D: VersionedDefinition>(
         &mut self,
         folder: &Path,
-    ) -> Result<VersionHistory<D>, VersionsError> {
-        VersionHistory::load_in(folder, self)
+    ) -> Result<VersionHistory<D>, HistoryError> {
+        let name = folder
+            .file_name()
+            .and_then(|name| name.to_str())
+            .ok_or_else(|| HistoryFileError::Folder {
+                folder: folder.to_owned(),
+                reason: "the schema folder has no UTF-8 name".to_owned(),
+            })?;
+        let history = HistoryFolder::load(folder)?;
+        let versions = VersionHistory::from_history_in(name, &history, self)?;
+
+        Self::verify_model(folder, D::EXTENSION, versions.footer().model_hash)?;
+
+        Ok(versions)
     }
 
-    /// [`VersionHistory::release`], resolving imports in this library.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error for an invalid folder or failed fingerprint update.
-    pub fn release<D: VersionedDefinition>(
-        &mut self,
+    fn verify_model(
         folder: &Path,
-    ) -> Result<Vec<Version>, VersionsError> {
-        VersionHistory::<D>::release_in(folder, self)
+        extension: &str,
+        committed_hash: u32,
+    ) -> Result<(), HistoryFileError> {
+        let model = folder.join(format!("{MODEL_NAME}.{extension}"));
+        let source = std::fs::read(&model).map_err(|source| HistoryFileError::Read {
+            file: model,
+            source,
+        })?;
+
+        if committed_hash != 0 && hash_model_source(&source) != committed_hash {
+            let command = if extension == "protocol" {
+                "duplex"
+            } else {
+                "typedef"
+            };
+
+            return Err(HistoryFileError::Folder {
+                folder: folder.to_owned(),
+                reason: format!(
+                    "the model source changed without commit; run `{command} commit {}`",
+                    folder.display()
+                ),
+            });
+        }
+
+        Ok(())
     }
 
-    /// Builds the versions of `sources` in memory, resolving imports in this library.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error for an invalid source or a minor that changes an existing layout.
-    pub fn read_sources<D: VersionedDefinition>(
+    pub fn build_versions<D: VersionedDefinition>(
         &mut self,
         name: &str,
         sources: &[(Version, &str)],
-    ) -> Result<VersionHistory<D>, VersionsError> {
-        VersionHistory::of_sources_in(name, sources, self)
+    ) -> Result<VersionHistory<D>, VersionHistoryError> {
+        VersionHistory::from_sources_in(name, sources, self)
     }
 
-    /// The imported schema version, with its own imports linked: `use source_map 1.0;` reads the folder
-    /// `source-map`.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error for a schema missing from every root, an unknown version, an invalid folder, or a circular
-    /// import.
-    pub fn resolve(&mut self, import: &Import) -> Result<Schema, DefinitionError> {
-        let error = |message: String| DefinitionError::new(import.span, message);
-        let folder_name = Name::of_snake(&import.name).to_kebab();
-        let Some(folder) = self
-            .roots
-            .iter()
-            .map(|root| root.join(&folder_name))
-            .find(|folder| folder.is_dir())
-        else {
+    /// `use source_map;` reads the folder `source-map`.
+    fn resolve_version(
+        &mut self,
+        import: &Import,
+    ) -> Result<DefinitionVersion<Schema>, DefinitionError> {
+        let error = |message: String| DefinitionError::new(import.span(), message);
+        let Some(folder) = self.find_folder(&import.name) else {
             return Err(error(format!(
-                "no schema folder `{folder_name}` in {}",
+                "no schema folder `{}` in {}",
+                Name::from_snake(&import.name).to_kebab(),
                 self.describe_roots()
             )));
         };
@@ -97,7 +109,7 @@ impl SchemaLibrary {
 
             self.resolution_stack.push(folder.clone());
 
-            let history = VersionHistory::load_in(&folder, self);
+            let history = self.load::<Schema>(&folder);
 
             self.resolution_stack.pop();
             self.histories.insert(
@@ -107,20 +119,34 @@ impl SchemaLibrary {
             );
         }
 
-        self.histories[&folder]
-            .all()
+        let versions = self.histories[&folder].versions();
+
+        versions
             .iter()
-            .find(|version| version.version == import.version)
-            .map(|version| version.definition.clone())
+            .rev()
+            .find(|version| import.requirement.accepts(version.version))
+            .cloned()
             .ok_or_else(|| {
-                error(format!(
-                    "`{}` has no version {}",
-                    import.name, import.version
-                ))
+                let requirement = match import.requirement {
+                    ImportRequirement::Newest => "a version".to_owned(),
+                    ImportRequirement::Major(major) => format!("a version {major}.x"),
+                    ImportRequirement::Exact(version) => format!("version {version}"),
+                };
+
+                error(format!("`{}` has no {requirement}", import.name))
             })
     }
 
-    /// The folders of the schemas the library loaded for imports.
+    #[must_use]
+    pub fn find_folder(&self, name: &str) -> Option<PathBuf> {
+        let folder_name = Name::from_snake(name).to_kebab();
+
+        self.roots
+            .iter()
+            .map(|root| root.join(&folder_name))
+            .find(|folder| folder.is_dir())
+    }
+
     pub fn folders(&self) -> impl Iterator<Item = &Path> {
         self.histories.keys().map(PathBuf::as_path)
     }
@@ -137,5 +163,15 @@ impl SchemaLibrary {
             .collect();
 
         roots.join(", ")
+    }
+}
+
+impl ImportResolver for SchemaLibrary {
+    fn resolve(&mut self, import: &Import) -> Result<ImportedSchema, DefinitionError> {
+        self.resolve_version(import).map(|version| ImportedSchema {
+            version: version.version,
+            schema: version.definition,
+            additions: version.additions,
+        })
     }
 }

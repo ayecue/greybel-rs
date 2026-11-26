@@ -259,7 +259,6 @@ pub(super) enum RequestKind {
     },
 }
 
-/// A guild the game gets: see `SetupGuildRpc`.
 #[derive(Debug, Clone, Default)]
 pub struct GuildSetup {
     pub name: String,

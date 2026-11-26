@@ -1,4 +1,3 @@
-/** Text with one `NAME=value` assignment per line; blank lines and lines starting with `#` are skipped. */
 export class VariableFile {
   readonly #text: string;
 

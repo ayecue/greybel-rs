@@ -1,6 +1,3 @@
-//! The `greybel-daemon` program: serves the machine's daemon on a loopback port, prints the port on the first output
-//! line, and runs until it is stopped, updated or idle.
-
 use std::process::ExitCode;
 
 use clap::Parser;

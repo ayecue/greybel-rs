@@ -3,8 +3,8 @@ import { JsonKind, type JsonEntry, type JsonNode } from './node.js';
 
 const MAX_DEPTH = 256;
 const CONTROL_LIMIT = 0x20;
-const HIGH_SURROGATES = [0xd800, 0xdc00] as const;
-const LOW_SURROGATES = [0xdc00, 0xe000] as const;
+const HIGH_SURROGATE_RANGE = [0xd800, 0xdc00] as const;
+const LOW_SURROGATE_RANGE = [0xdc00, 0xe000] as const;
 const ESCAPES: Readonly<Record<string, string>> = {
   '"': '"',
   '\\': '\\',
@@ -16,12 +16,11 @@ const ESCAPES: Readonly<Record<string, string>> = {
   t: '\t'
 };
 
-/** Parses a JSON document into nodes, each with the line and column it starts at. */
 export class JsonParser {
   readonly #text: string;
   #index = 0;
   #line = 1;
-  /** The index and column of the latest position computed on the current line. */
+  /** `[index, column]` of the last position computed on the current line. */
   #columnCache: [number, number] = [0, 1];
   #depth = 0;
 
@@ -97,10 +96,10 @@ export class JsonParser {
       entries.push({ key, value: this.#parseValue() });
       this.#skipWhitespace();
 
-      const next = this.#text[this.#index];
+      const nextCharacter = this.#text[this.#index];
 
-      if (next === '}') return this.#exit('}', entries);
-      if (next !== ',') throw this.#fail('expected `,` or `}`');
+      if (nextCharacter === '}') return this.#exit('}', entries);
+      if (nextCharacter !== ',') throw this.#fail('expected `,` or `}`');
       this.#index++;
       this.#skipWhitespace();
     }
@@ -119,10 +118,10 @@ export class JsonParser {
       items.push(this.#parseValue());
       this.#skipWhitespace();
 
-      const next = this.#text[this.#index];
+      const nextCharacter = this.#text[this.#index];
 
-      if (next === ']') return this.#exit(']', items);
-      if (next !== ',') throw this.#fail('expected `,` or `]`');
+      if (nextCharacter === ']') return this.#exit(']', items);
+      if (nextCharacter !== ',') throw this.#fail('expected `,` or `]`');
       this.#index++;
       this.#skipWhitespace();
     }
@@ -137,7 +136,7 @@ export class JsonParser {
     for (;;) {
       const code = this.#text.charCodeAt(this.#index);
 
-      if (Number.isNaN(code)) throw this.#fail("a string isn't closed");
+      if (Number.isNaN(code)) throw this.#fail('an unterminated string');
       if (code === 0x22) {
         value += this.#text.slice(start, this.#index);
         this.#index++;
@@ -145,7 +144,7 @@ export class JsonParser {
         return value;
       }
 
-      if (code < CONTROL_LIMIT) throw this.#fail('a string contains a control character; escape it');
+      if (code < CONTROL_LIMIT) throw this.#fail('a string contains an unescaped control character');
       if (code === 0x5c) {
         value += this.#text.slice(start, this.#index);
         this.#index++;
@@ -174,22 +173,21 @@ export class JsonParser {
     return character;
   }
 
-  /** The character of `\uXXXX`, or of the surrogate pair `\uXXXX\uXXXX`. */
   #parseUnicodeEscape(): string {
     const high = this.#parseHex();
 
-    if (high >= HIGH_SURROGATES[0] && high < HIGH_SURROGATES[1]) {
+    if (high >= HIGH_SURROGATE_RANGE[0] && high < HIGH_SURROGATE_RANGE[1]) {
       if (!this.#text.startsWith('\\u', this.#index)) throw this.#fail('an unpaired surrogate');
       this.#index += 2;
 
       const low = this.#parseHex();
 
-      if (low < LOW_SURROGATES[0] || low >= LOW_SURROGATES[1]) throw this.#fail('an unpaired surrogate');
+      if (low < LOW_SURROGATE_RANGE[0] || low >= LOW_SURROGATE_RANGE[1]) throw this.#fail('an unpaired surrogate');
 
       return String.fromCharCode(high, low);
     }
 
-    if (high >= LOW_SURROGATES[0] && high < LOW_SURROGATES[1]) throw this.#fail('an unpaired surrogate');
+    if (high >= LOW_SURROGATE_RANGE[0] && high < LOW_SURROGATE_RANGE[1]) throw this.#fail('an unpaired surrogate');
 
     return String.fromCharCode(high);
   }
@@ -246,12 +244,12 @@ export class JsonParser {
   }
 
   #enter(): void {
-    if (this.#depth === MAX_DEPTH) throw this.#fail(`values nest deeper than ${MAX_DEPTH} levels`);
+    if (this.#depth === MAX_DEPTH) throw this.#fail(`value nesting exceeds ${MAX_DEPTH} levels`);
     this.#depth++;
   }
 
-  #exit<T>(close: string, value: T): T {
-    this.#index += close.length;
+  #exit<T>(closingDelimiter: string, value: T): T {
+    this.#index += closingDelimiter.length;
     this.#depth--;
 
     return value;
@@ -273,7 +271,7 @@ export class JsonParser {
     }
   }
 
-  /** The line and column of the current index, both starting at 1; the column counts characters. */
+  /** Both 1-based; the column counts characters. */
   #locate(): [number, number] {
     const [index, column] = this.#columnCache;
     const current = column + JsonParser.#countCharacters(this.#text.slice(index, this.#index));

@@ -149,9 +149,9 @@ impl Inference<'_> {
                         .map(|&(_, ty)| ty),
                 );
 
-                let bound = self.types.union_all(types);
+                let bound_type = self.types.union_all(types);
 
-                (name, bound)
+                (name, bound_type)
             })
             .collect();
         let (node, current) = match effect.target {
@@ -277,12 +277,12 @@ impl Inference<'_> {
                 continue;
             };
             // Without a call context, an `any` in a change stands for the call's arguments, which weren't bound.
-            let unbound = body == callee
+            let has_unbound_any = body == callee
                 && self
                     .types
                     .contains(container_type, &|shape| matches!(shape, Type::Any));
 
-            if !unbound && self.has_shape_of(current, container_type) {
+            if !has_unbound_any && self.has_shape_of(current, container_type) {
                 self.widen_targets(node, container_type);
             }
         }

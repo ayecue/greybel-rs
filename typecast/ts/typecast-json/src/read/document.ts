@@ -3,10 +3,7 @@ import { JsonKind, type JsonNode } from './node.js';
 import { JsonParser } from './parser.js';
 import type { JsonPath } from './path.js';
 
-/**
- * A JSON document read with `JSON.parse`. The positions of its values come from the positional `JsonParser`, which
- * only runs for an error: it reports a document that isn't JSON, and finds the line and column of a failing value.
- */
+/** Parsed with `JSON.parse`; `JsonParser` runs only on an error, to find the syntax error or the value's position. */
 export class JsonDocument {
   readonly text: string;
   readonly value: unknown;
@@ -33,16 +30,15 @@ export class JsonDocument {
     }
   }
 
-  static fromError(error: JsonDecodeError): JsonDocument {
+  static createFromError(error: JsonDecodeError): JsonDocument {
     return new JsonDocument('', undefined, error);
   }
 
-  /** The syntax error of a string the document contains that `JSON.parse` accepts but isn't text: an unpaired surrogate. */
+  /** For an unpaired surrogate, which `JSON.parse` accepts. */
   createStringError(): JsonDecodeError {
     return this.#findSyntaxError() ?? new JsonDecodeError('an unpaired surrogate', JsonLocation.DOCUMENT_START);
   }
 
-  /** The location of the value at `path`, or of its key when `key` is set. */
   locate(path: JsonPath, key: boolean): JsonLocation {
     let node = this.#getNodes();
     const segments = path.getSegments();

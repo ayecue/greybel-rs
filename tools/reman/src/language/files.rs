@@ -2,7 +2,6 @@ use std::path::{Path, PathBuf};
 
 use super::LanguageRegistry;
 
-/// Files below a root, skipping `.git`, what `.gitignore` skips, and every language's build folders.
 pub struct FileTree<'a> {
     root: &'a Path,
 }
@@ -12,7 +11,6 @@ impl<'a> FileTree<'a> {
         FileTree { root }
     }
 
-    /// Files below `folder` (relative to the root) that `matches` accepts, relative to the root.
     pub fn files(&self, folder: &Path, matches: impl Fn(&Path) -> bool) -> Vec<PathBuf> {
         let walker = ignore::WalkBuilder::new(self.root.join(folder))
             .hidden(false)
@@ -34,7 +32,6 @@ impl<'a> FileTree<'a> {
         files
     }
 
-    /// Checks whether `path` belongs to a language build-output directory such as `target` or `obj`.
     pub fn is_build_output(path: &Path) -> bool {
         path.components()
             .any(|component| Self::is_build_folder(&component.as_os_str().to_string_lossy()))

@@ -1,0 +1,34 @@
+# 1.0 (open)
+
++ core core
++ protocol protocol
++ protocol settings protocol
++ peer provider
++ peer client
++ const DEFAULT_PORT
++ const DEFAULT_IDLE_TIMEOUT_SECONDS
++ struct DaemonCredentials
++ enum AccessRefusal
++ struct ServiceInfo
++ struct DaemonInfo
++ struct TaskDescription
++ enum Stdio
++ struct ToolchainRequest
++ struct ToolchainInfo
++ struct ServiceUse
++ enum ServiceScope
++ struct RelayChannel
++ enum ChannelRole
++ struct TaskInfo
++ struct TaskOverview
++ struct TaskProgress
++ union TaskEnd
++ union StartFailure
++ union ToolchainFailure
++ union ToolchainLookupFailure
++ union TaskLookupFailure
++ union ServiceConnectionFailure
++ union ServiceStopFailure
++ union AttachFailure
++ union TaskFailure
++ struct Workspace

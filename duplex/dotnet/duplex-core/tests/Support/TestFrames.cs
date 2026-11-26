@@ -30,7 +30,7 @@ internal static class TestFrames
 {
     public static string ToHex(byte[] bytes) => Convert.ToHexString(bytes).ToLowerInvariant();
 
-    public static byte[] Unhex(string text) => Convert.FromHexString(text);
+    public static byte[] DecodeHex(string text) => Convert.FromHexString(text);
 
     public sealed class Reader
     {
@@ -39,17 +39,17 @@ internal static class TestFrames
         public List<TestBatch> Read(byte[] postedBatch)
         {
             var batch =
-                BatchReader.FromBytes(postedBatch)
+                BatchReader.CreateFromBytes(postedBatch)
                 ?? throw new InvalidOperationException("no batch");
             var slices = new List<TestBatch>();
-            for (var slice = batch.Next(); slice != null; slice = batch.Next())
+            for (var slice = batch.ReadNext(); slice != null; slice = batch.ReadNext())
             {
                 var route =
                     aliases.GetRoute(slice.Value.Key)
                     ?? throw new InvalidOperationException("an alias never announced");
                 var frames = new List<string>();
                 var reader = new FrameReader(postedBatch, slice.Value.Start, slice.Value.End);
-                for (var frame = reader.Next(); frame != null; frame = reader.Next())
+                for (var frame = reader.ReadNext(); frame != null; frame = reader.ReadNext())
                 {
                     frames.Add(Describe(frame));
                     reader.SkipFrame();
@@ -144,7 +144,7 @@ internal static class TestFrames
             encoder.LastFrameStart ?? throw new InvalidOperationException("a batch of no frames");
         var output = new BinaryWriter();
         new BatchWriter(output, BatchWriter.CoreMajor, 1).WriteSlice(
-            SliceKey.FromRoute(new SliceRoute(from, channel, connection)),
+            SliceKey.CreateFromRoute(new SliceRoute(from, channel, connection)),
             frames.Buffer,
             0,
             frames.Size,

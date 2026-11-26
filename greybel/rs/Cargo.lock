@@ -879,6 +879,7 @@ dependencies = [
  "thiserror",
  "typecast-binary",
  "typecast-core",
+ "typecast-macros",
  "typecast-stream",
  "typedef-core",
 ]
@@ -969,6 +970,7 @@ dependencies = [
  "tokio",
  "typecast-binary",
  "typecast-core",
+ "typecast-macros",
  "typecast-stream",
  "typedef-core",
  "typedef-schema",
@@ -1583,6 +1585,7 @@ dependencies = [
  "greybel-documents",
  "greybel-documents-host-provider",
  "greybel-test-support",
+ "path-slash",
 ]
 
 [[package]]
@@ -1748,6 +1751,7 @@ dependencies = [
  "greybel-type-analyzer",
  "greyhack-setup",
  "greyhack-terminal-text",
+ "path-slash",
  "rmcp",
  "schemars",
  "serde",
@@ -3733,6 +3737,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2ee67f1008b1ba2321834326597b8e186293b049a023cdef258527550b9935b4"
 
 [[package]]
+name = "path-slash"
+version = "0.2.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1e91099d4268b0e11973f036e885d652fb0b21fedcf69738c627f94db6a44f42"
+
+[[package]]
 name = "pelite"
 version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5484,6 +5494,7 @@ dependencies = [
 name = "typedef-rs"
 version = "0.1.0"
 dependencies = [
+ "path-slash",
  "proc-macro2",
  "quote",
  "syn 2.0.119",
@@ -5494,10 +5505,28 @@ dependencies = [
 name = "typedef-schema"
 version = "0.1.0"
 dependencies = [
+ "path-slash",
+ "thiserror",
+ "typedef-schema-definition",
+ "typedef-schema-history",
+]
+
+[[package]]
+name = "typedef-schema-definition"
+version = "0.1.0"
+dependencies = [
  "logos",
  "regex-automata",
+ "thiserror",
+]
+
+[[package]]
+name = "typedef-schema-history"
+version = "0.1.0"
+dependencies = [
  "serde_json",
  "thiserror",
+ "typedef-schema-definition",
 ]
 
 [[package]]

@@ -1,5 +1,3 @@
-//! Shared futures polled with [`MemoryQueue`] batch delivery.
-
 use std::cell::RefCell;
 use std::future::Future;
 use std::pin::Pin;
@@ -10,7 +8,6 @@ use crate::future::poll;
 
 type Task = Pin<Box<dyn Future<Output = ()>>>;
 
-/// Cloneable queue for test- and handler-spawned futures.
 #[derive(Clone, Default)]
 pub struct TaskQueue(Rc<RefCell<Vec<Task>>>);
 
@@ -19,7 +16,6 @@ impl TaskQueue {
         self.0.borrow_mut().push(Box::pin(future));
     }
 
-    /// Polls every pending future once and returns whether any completed.
     pub fn poll(&self) -> bool {
         let tasks = std::mem::take(&mut *self.0.borrow_mut());
         let count = tasks.len();
@@ -27,20 +23,19 @@ impl TaskQueue {
             .into_iter()
             .filter_map(|mut task| poll(&mut task).is_pending().then_some(task))
             .collect();
-        let any_ended = pending_tasks.len() < count;
+        let has_completed_tasks = pending_tasks.len() < count;
 
         self.0.borrow_mut().extend(pending_tasks);
 
-        any_ended
+        has_completed_tasks
     }
 
-    /// Alternates batch delivery and future polling until neither makes progress.
     pub fn run(&self, queue: &MemoryQueue) {
         loop {
             let step_count = queue.deliver();
-            let any_ended = self.poll();
+            let has_completed_tasks = self.poll();
 
-            if step_count == 0 && !any_ended {
+            if step_count == 0 && !has_completed_tasks {
                 return;
             }
         }

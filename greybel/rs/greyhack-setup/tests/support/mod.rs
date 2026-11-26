@@ -1,5 +1,3 @@
-//! Temporary folders, fake games, zip archives and a download server.
-
 pub mod bindings;
 pub mod download;
 
@@ -11,7 +9,6 @@ use greyhack_setup::game::GameLayout;
 use zip::ZipWriter;
 use zip::write::SimpleFileOptions;
 
-/// A new folder in the system's temporary folder, removed when dropped.
 pub struct TemporaryFolder {
     path: PathBuf,
 }
@@ -39,15 +36,13 @@ impl TemporaryFolder {
         self.path.join(name)
     }
 
-    /// A macOS game in this folder: `Grey Hack.app` with its `Managed` folder.
-    pub fn game(&self) -> GameLayout {
+    pub fn create_game(&self) -> GameLayout {
         std::fs::create_dir_all(self.join("Grey Hack.app/Contents/Resources/Data/Managed"))
             .expect("the game's folders");
 
         GameLayout::from_folder(&self.path).expect("the game")
     }
 
-    /// Writes `text` to `path` in this folder.
     pub fn write(&self, path: &str, text: &str) -> PathBuf {
         let full = self.join(path);
 
@@ -57,7 +52,6 @@ impl TemporaryFolder {
         full
     }
 
-    /// Copies the fixture `fixture` of tests/fixtures to `path` in this folder.
     pub fn copy_fixture(&self, fixture: &str, path: &str) -> PathBuf {
         let full = self.join(path);
 
@@ -73,8 +67,7 @@ impl TemporaryFolder {
         full
     }
 
-    /// A zip file `name` in this folder with the given files and contents.
-    pub fn archive(&self, name: &str, files: &[(&str, &str)]) -> PathBuf {
+    pub fn create_archive(&self, name: &str, files: &[(&str, &str)]) -> PathBuf {
         let path = self.join(name);
         let mut zip = ZipWriter::new(std::fs::File::create(&path).expect("the archive"));
 

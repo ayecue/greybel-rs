@@ -1,13 +1,11 @@
 use super::SkillFrontmatter;
 
-/// A file of a bundled skill, by its path in the skill folder.
 #[derive(Debug, Clone, Copy)]
 pub struct BundledFile {
     pub path: &'static str,
     pub text: &'static str,
 }
 
-/// A skill bundled with the server: its folder name and files, `SKILL.md` first.
 #[derive(Debug, Clone, Copy)]
 pub struct BundledSkill {
     pub name: &'static str,
@@ -18,27 +16,22 @@ impl BundledSkill {
     pub const MANIFEST: &str = "SKILL.md";
     pub const URI_SCHEME: &str = "skill://";
 
-    /// The `SKILL.md` file.
     #[must_use]
     pub fn manifest(&self) -> &'static BundledFile {
         &self.files[0]
     }
 
-    /// The frontmatter of `SKILL.md`.
     #[must_use]
-    pub fn frontmatter(&self) -> SkillFrontmatter {
+    pub fn parse_frontmatter(&self) -> SkillFrontmatter {
         SkillFrontmatter::parse(self.manifest().text)
     }
 
-    /// The resource URI of the file at `path`, such as `skill://greyscript-coder/SKILL.md`.
     #[must_use]
-    pub fn uri(&self, path: &str) -> String {
+    pub fn format_uri(&self, path: &str) -> String {
         format!("{}{}/{path}", Self::URI_SCHEME, self.name)
     }
 }
 
-/// The skills bundled with the server. Shared references have one source in `skills/references/` and are included in
-/// every skill that links them.
 pub struct SkillLibrary;
 
 macro_rules! skill_file {
@@ -128,9 +121,8 @@ impl SkillLibrary {
         ),
     ];
 
-    /// The skill and file that `uri` names, such as `skill://greyscript-coder/references/running.md`.
     #[must_use]
-    pub fn file_at(uri: &str) -> Option<(&'static BundledSkill, &'static BundledFile)> {
+    pub fn find_file(uri: &str) -> Option<(&'static BundledSkill, &'static BundledFile)> {
         let (name, path) = uri
             .strip_prefix(BundledSkill::URI_SCHEME)?
             .split_once('/')?;

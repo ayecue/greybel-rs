@@ -1,5 +1,3 @@
-//! `update-check.json`, the reminder's last lookup of the newest version.
-
 mod types;
 
 use typecast_core::{Codec, Decode};
@@ -7,7 +5,6 @@ use typecast_json::{Json, JsonReader};
 pub use types::UpdateCheckRecord;
 
 impl UpdateCheckRecord {
-    /// The record of `text`; `None` when it isn't one. Fields a newer version added are skipped.
     #[must_use]
     pub fn read(text: &str) -> Option<Self> {
         let mut reader = JsonReader::new(text.as_bytes());
@@ -26,5 +23,5 @@ impl UpdateCheckRecord {
 }
 
 #[cfg(test)]
-#[path = "../tests/check_record.rs"]
+#[path = "tests/mod.rs"]
 mod tests;

@@ -7,7 +7,7 @@ use rustc_hash::FxHashSet;
 use crate::client_requests::{FileSearch, FindFilesRequest};
 use crate::from_lsp::TryFromLsp;
 use crate::server::Server;
-use crate::server::state::{Expectation, FileAccess};
+use crate::server::state::{AwaitedResponse, FileAccess};
 
 impl Server {
     pub(in crate::server) fn find_files(&mut self) {
@@ -22,7 +22,7 @@ impl Server {
         match &self.access {
             FileAccess::Client(_) => self
                 .outbound
-                .request::<FileSearch>(params, Expectation::FileSearch),
+                .request::<FileSearch>(params, AwaitedResponse::FileSearch),
             #[cfg(not(target_family = "wasm"))]
             FileAccess::Local(provider) => {
                 let uris = provider.find(&params.include, params.exclude.as_deref());
@@ -75,10 +75,8 @@ impl Server {
         self.execute_all();
     }
 
-    /// Reads changed files the workspace stores. A created file of the file pattern outside excluded folders is added
-    /// and read on its own, without searching the workspace folders again. Any other created path outside excluded
-    /// folders is searched as a folder, such as one moved into the workspace, whose files are reported only as the
-    /// folder; a deleted folder removes the files below it.
+    /// A created file of the pattern is added and read on its own; any other created path is searched as a folder,
+    /// since a client reports a folder moved into the workspace only as the folder.
     pub(in crate::server) fn did_change_watched_files(
         &mut self,
         params: lsp::DidChangeWatchedFilesParams,
@@ -109,11 +107,11 @@ impl Server {
                 }
                 lsp::FileChangeType::Changed => self.read_workspace_file(&uri),
                 lsp::FileChangeType::Deleted => {
-                    let below = self.files.remove_below(&uri);
+                    let uris_below = self.files.remove_below(&uri);
 
                     self.files.remove(&uri);
 
-                    for file in std::iter::once(uri).chain(below) {
+                    for file in std::iter::once(uri).chain(uris_below) {
                         if !self.documents.is_open(&file) && self.workspace.file(&file).is_some() {
                             self.workspace.remove_file(&file);
                         }
@@ -158,7 +156,6 @@ impl Server {
         }
     }
 
-    /// The file pattern and the exclude glob of the settings; `None` when the file pattern isn't a valid glob.
     fn file_pattern(&self) -> Option<FilePattern> {
         let exclude = &self.settings.source.exclude;
 
@@ -185,7 +182,6 @@ impl Server {
         }
     }
 
-    /// Searches the files of the file pattern below `folder`; a path that isn't a folder has none.
     fn search_folder(&mut self, pattern: &FilePattern, folder: &Uri) {
         let exclude = &self.settings.source.exclude;
         let exclude = (!exclude.is_empty()).then(|| exclude.clone());
@@ -205,7 +201,7 @@ impl Server {
                 };
 
                 self.outbound
-                    .request::<FileSearch>(params, Expectation::FolderSearch);
+                    .request::<FileSearch>(params, AwaitedResponse::FolderSearch);
             }
             #[cfg(not(target_family = "wasm"))]
             FileAccess::Local(provider) => {
@@ -218,11 +214,9 @@ impl Server {
     }
 }
 
-/// Glob syntax of a literal path.
 struct GlobText;
 
 impl GlobText {
-    /// `path` with each glob metacharacter as a one-character class, such as `[[]` for `[`.
     fn escape(path: &str) -> String {
         path.chars()
             .map(|char| match char {

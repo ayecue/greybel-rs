@@ -1,5 +1,3 @@
-//! `LineMap` with its JSON codec, generated from `schemas/source-map`.
-
 #[allow(
     clippy::all,
     clippy::pedantic,

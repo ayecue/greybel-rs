@@ -21,24 +21,24 @@ export type Child = ChildProcessByStdio<Writable, Readable, null>;
 
 class SilentEditor extends EditorRouter {}
 
-export function settings(mode: TranspileMode): TranspileSettings {
+export function createSettings(mode: TranspileMode): TranspileSettings {
   return new TranspileSettings({ mode, obfuscation: false, strictMode: false, variables: {}, excludedNames: [] });
 }
 
 export const children: Child[] = [];
 
-export function binaryPath(): string {
+export function getBinaryPath(): string {
   const target = process.env.CARGO_TARGET_DIR ?? inject('target');
 
   return join(target, 'debug', 'examples', EXAMPLE);
 }
 
 export function start(files: Array<[string, string]>): EditorChannel {
-  const child = spawn(binaryPath(), [], { stdio: ['pipe', 'pipe', 'inherit'] });
+  const child = spawn(getBinaryPath(), [], { stdio: ['pipe', 'pipe', 'inherit'] });
 
   children.push(child);
 
-  const transport = Transport.resolve(StreamDriver.fromChild(child));
+  const transport = Transport.resolve(StreamDriver.createFromChild(child));
   const editor = new EditorChannel(transport).use(new SilentEditor());
 
   new DocumentsChannel(transport).use(new MemoryEditor(files));

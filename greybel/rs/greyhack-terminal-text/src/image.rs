@@ -6,7 +6,6 @@ use text_mesh_webgl::Projection;
 
 use crate::view::TerminalView;
 
-/// The game's font atlases and sprite sheet.
 static TEXTURES: LazyLock<TextureTable<'static>> = LazyLock::new(|| {
     let mut textures = TextureTable::default();
 
@@ -37,12 +36,9 @@ static TEXTURES: LazyLock<TextureTable<'static>> = LazyLock::new(|| {
     textures
 });
 
-/// Draws a terminal view as the web terminal does: Grey Hack's fonts, sprites, background, multisampling and
-/// anisotropic filtering.
 pub struct TerminalImage;
 
 impl TerminalImage {
-    /// The view's visible part at `pixel_ratio` device pixels per pixel.
     #[must_use]
     pub fn draw(view: &TerminalView, pixel_ratio: f32) -> RgbaImage {
         let frame = RasterFrame {

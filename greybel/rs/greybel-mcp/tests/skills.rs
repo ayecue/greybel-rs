@@ -1,6 +1,3 @@
-//! Tests the bundled skills: their format, their links, the tools and fields they name, and how the server offers
-//! them.
-
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -8,19 +5,20 @@ use greybel_mcp::skills::{BundledSkill, SkillLibrary};
 use serde_json::{Value, json};
 
 use crate::support::skills::{
-    SKILL_WORD_ALLOWLIST, backticked_words, collect_manifest_words, every_tool, game_queries,
-    guide_chapter_ids, json_examples, schema_words, texts,
+    SKILL_WORD_ALLOWLIST, collect_manifest_words, collect_schema_words, extract_backticked_words,
+    extract_game_queries, extract_json_examples, fetch_guide_chapter_ids, iter_texts,
+    list_every_tool,
 };
-use crate::support::{Client, options, run};
+use crate::support::{Client, create_options, run};
 
 #[test]
 fn should_bundle_valid_skills_named_after_their_folders() {
-    let skills = SkillLibrary::mcp_skills();
+    let skills = SkillLibrary::create_mcp_skills();
 
     rmcp::model::validate_skills(&skills).expect("valid skills");
 
     for skill in SkillLibrary::SKILLS {
-        let frontmatter = skill.frontmatter();
+        let frontmatter = skill.parse_frontmatter();
         let description = &frontmatter.description;
 
         assert_eq!(frontmatter.name, skill.name);
@@ -58,18 +56,18 @@ fn should_bundle_exactly_the_references_each_skill_links() {
         .collect();
 
     for skill in SkillLibrary::SKILLS {
-        let linked: BTreeSet<&str> = skill
+        let linked_paths: BTreeSet<&str> = skill
             .manifest()
             .text
             .split("](")
             .skip(1)
             .filter_map(|link| link.split(')').next())
             .collect();
-        let bundled: BTreeSet<&str> = skill.files[1..].iter().map(|file| file.path).collect();
+        let bundled_paths: BTreeSet<&str> = skill.files[1..].iter().map(|file| file.path).collect();
 
-        assert_eq!(linked, bundled, "{}", skill.name);
+        assert_eq!(linked_paths, bundled_paths, "{}", skill.name);
 
-        for path in bundled {
+        for path in bundled_paths {
             sources.remove(path);
         }
     }
@@ -80,32 +78,33 @@ fn should_bundle_exactly_the_references_each_skill_links() {
 #[test]
 fn should_cover_every_tool_and_name_only_known_words() {
     run(async {
-        let tools = every_tool().await;
+        let tools = list_every_tool().await;
         let names: BTreeSet<String> = tools
             .iter()
             .map(|tool| tool["name"].as_str().expect("a name").to_owned())
             .collect();
-        let mentioned: BTreeSet<String> = texts().flat_map(backticked_words).collect();
-        let mut known = names.clone();
+        let mentioned_words: BTreeSet<String> =
+            iter_texts().flat_map(extract_backticked_words).collect();
+        let mut known_words = names.clone();
 
         for tool in &tools {
-            schema_words(&tool["inputSchema"], &mut known);
+            collect_schema_words(&tool["inputSchema"], &mut known_words);
         }
 
-        collect_manifest_words(&mut known);
-        known.extend(SKILL_WORD_ALLOWLIST.iter().map(|word| (*word).to_owned()));
-        known.extend(guide_chapter_ids().await);
+        collect_manifest_words(&mut known_words);
+        known_words.extend(SKILL_WORD_ALLOWLIST.iter().map(|word| (*word).to_owned()));
+        known_words.extend(fetch_guide_chapter_ids().await);
 
-        let unmentioned: Vec<&String> = names.difference(&mentioned).collect();
-        let unknown: Vec<&String> = mentioned.difference(&known).collect();
+        let unmentioned_tools: Vec<&String> = names.difference(&mentioned_words).collect();
+        let unknown_words: Vec<&String> = mentioned_words.difference(&known_words).collect();
 
         assert!(
-            unmentioned.is_empty(),
-            "tools no skill mentions: {unmentioned:?}"
+            unmentioned_tools.is_empty(),
+            "tools no skill mentions: {unmentioned_tools:?}"
         );
         assert!(
-            unknown.is_empty(),
-            "words that name no tool, field or setting: {unknown:?}"
+            unknown_words.is_empty(),
+            "words that name no tool, field or setting: {unknown_words:?}"
         );
     });
 }
@@ -113,10 +112,10 @@ fn should_cover_every_tool_and_name_only_known_words() {
 #[test]
 fn should_use_valid_and_mandatory_fields_in_examples() {
     run(async {
-        let tools = every_tool().await;
+        let tools = list_every_tool().await;
 
-        for example in json_examples() {
-            let fits = tools.iter().any(|tool| {
+        for example in extract_json_examples() {
+            let is_compatible = tools.iter().any(|tool| {
                 let schema = &tool["inputSchema"];
                 let properties = schema["properties"].as_object();
                 let has_fields = example.as_object().is_some_and(|fields| {
@@ -134,7 +133,7 @@ fn should_use_valid_and_mandatory_fields_in_examples() {
                 has_fields && has_required
             });
 
-            assert!(fits, "no tool takes {example}");
+            assert!(is_compatible, "no tool takes {example}");
         }
     });
 }
@@ -142,9 +141,9 @@ fn should_use_valid_and_mandatory_fields_in_examples() {
 #[test]
 fn should_offer_the_skills_through_mcp() {
     run(async {
-        let mut client = Client::connect(options()).await;
-        let listed = client.request("skills/list", json!({})).await;
-        let uris: Vec<&str> = listed["skills"]
+        let mut client = Client::connect(create_options()).await;
+        let listed_response = client.request("skills/list", json!({})).await;
+        let uris: Vec<&str> = listed_response["skills"]
             .as_array()
             .expect("skills")
             .iter()
@@ -168,13 +167,13 @@ fn should_offer_the_skills_through_mcp() {
             uris,
             SkillLibrary::SKILLS
                 .iter()
-                .map(|skill| skill.uri(BundledSkill::MANIFEST))
+                .map(|skill| skill.format_uri(BundledSkill::MANIFEST))
                 .collect::<Vec<_>>()
         );
         assert_eq!(coder["skill"]["frontmatter"]["name"], "greyscript-coder");
         assert_eq!(
             reference["contents"][0]["text"],
-            SkillLibrary::file_at("skill://greyscript-qa/references/testing.md")
+            SkillLibrary::find_file("skill://greyscript-qa/references/testing.md")
                 .expect("the file")
                 .1
                 .text
@@ -189,9 +188,9 @@ fn should_offer_the_skills_through_mcp() {
 #[test]
 fn should_run_the_game_queries_in_the_simulated_world() {
     run(async {
-        let mut client = Client::connect(options()).await;
+        let mut client = Client::connect(create_options()).await;
 
-        for query in game_queries() {
+        for query in extract_game_queries() {
             let (text, _) = client.call("run", json!({ "code": query })).await;
 
             assert!(

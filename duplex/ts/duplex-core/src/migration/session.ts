@@ -29,9 +29,9 @@ export class Session {
 
     if (type.since > this.minor) throw ChannelError.createUnavailable();
     try {
-      frames.message(type.id, exchangeId, (writer) => this.codec.encodeMessage(migratedMessage, writer));
+      frames.writeMessage(type.id, exchangeId, (writer) => this.codec.encodeMessage(migratedMessage, writer));
     } catch (error) {
-      throw ChannelError.from(error);
+      throw ChannelError.convertError(error);
     }
   }
 
@@ -40,9 +40,10 @@ export class Session {
     type: IMessage,
     body: Uint8Array,
     exchangeId: number | undefined,
-    newest: number
+    newestMinor: number
   ): void {
-    if (this.migrationPath === undefined && this.minor >= newest) frames.writeEncodedMessage(type.id, exchangeId, body);
+    if (this.migrationPath === undefined && this.minor >= newestMinor)
+      frames.writeEncodedMessage(type.id, exchangeId, body);
     else this.writeMessage(frames, this.codec.decodeMessage(type, new BinaryReader(body)), exchangeId);
   }
 
@@ -55,14 +56,14 @@ export class Session {
   ): void {
     const path = this.migrationPath;
     const migratedType = path === undefined ? type : path.getOldestType(type);
-    const rewritten = path === undefined ? value : path.migrateDown(segment, type, value);
+    const rewrittenValue = path === undefined ? value : path.migrateDown(segment, type, value);
 
     try {
-      frames.segment(segment, exchangeId, (writer) =>
-        this.codec.encodeSegment(migratedType, segment, rewritten, writer)
+      frames.writeSegment(segment, exchangeId, (writer) =>
+        this.codec.encodeSegment(migratedType, segment, rewrittenValue, writer)
       );
     } catch (error) {
-      throw ChannelError.from(error);
+      throw ChannelError.convertError(error);
     }
   }
 
@@ -85,7 +86,7 @@ export class Session {
     try {
       message = this.codec.decodeMessage(remoteType, body);
     } catch (error) {
-      throw ChannelError.from(error);
+      throw ChannelError.convertError(error);
     }
 
     body.verifyEnd();
@@ -101,7 +102,7 @@ export class Session {
     try {
       value = this.codec.decodeSegment(codecType, segment, body);
     } catch (error) {
-      throw ChannelError.from(error);
+      throw ChannelError.convertError(error);
     }
 
     body.verifyEnd();

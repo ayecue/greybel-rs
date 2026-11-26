@@ -13,7 +13,7 @@ use crate::variation::Variation;
 #[serde(try_from = "payload::DefinitionPayload")]
 pub struct Definition {
     type_meta: TypeMeta,
-    is_protected: bool,
+    protection: bool,
     description: Option<String>,
     example: Option<Vec<String>>,
     variations: Vec<Variation>,
@@ -31,7 +31,7 @@ impl Definition {
 
     #[must_use]
     pub fn is_protected(&self) -> bool {
-        self.is_protected
+        self.protection
     }
 
     pub(crate) fn description(&self) -> Option<&str> {
@@ -57,8 +57,6 @@ impl Definition {
         self.tags.iter().any(|candidate| candidate == tag)
     }
 
-    /// Whether the definition is a method that is also callable as a general function with the object first, e.g.
-    /// `name(file)`.
     #[must_use]
     pub fn is_detached(&self) -> bool {
         self.has_tag(Self::DETACHED_TAG)

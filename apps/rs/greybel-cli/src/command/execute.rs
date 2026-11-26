@@ -7,7 +7,7 @@ use std::sync::Arc;
 use clap::{Args, ValueEnum};
 use greybel_documents::Uri;
 use greybel_documents_fs_provider::FsProvider;
-use greybel_project::{Place, Project};
+use greybel_project::{LaunchTarget, Project};
 use greybel_runtime::protocol::{Exit, Launch, LaunchFailure, SourceBreakpoint};
 use greyhack_terminal_text::LineSplitRule;
 
@@ -68,7 +68,6 @@ pub struct ExecuteCommand {
     screenshot: ScreenshotOptions,
 }
 
-/// Program execution environment.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
 enum EnvironmentType {
     /// Use a simulated Grey Hack world.
@@ -81,7 +80,7 @@ enum EnvironmentType {
 impl ExecuteCommand {
     pub fn run(self, runtime: &CommandRuntime) -> Result<(), Failure> {
         let (launch, root, split_rule) = self.launch()?;
-        let breakpoints = self.breakpoints().map_err(Failure::input)?;
+        let breakpoints = self.breakpoints().map_err(Failure::from_input)?;
         let capture = self.screenshot.capture();
         let terminal = TerminalRuntime {
             launcher: self.world.launcher()?,
@@ -95,10 +94,9 @@ impl ExecuteCommand {
 
         self.screenshot.write(capture.as_ref(), split_rule)?;
 
-        Failure::of_exit(exit)
+        Failure::check_exit(exit)
     }
 
-    /// The launch, its project folder, and how its output splits long lines.
     fn launch(&self) -> Result<(Launch<'static>, Uri, LineSplitRule), Failure> {
         let (mut project, entry) = self.entry()?;
         let manifest = &mut project.manifest;
@@ -113,58 +111,57 @@ impl ExecuteCommand {
         if self.interactive {
             manifest.run.params = TerminalLine::new("Params: ")
                 .read_words()
-                .map_err(|error| Failure::input(ParameterError::Read(error)))?;
+                .map_err(|error| Failure::from_input(ParameterError::Read(error)))?;
         } else if let Some(params) = &self.params {
             manifest.run.params.clone_from(params);
         }
 
         let place = match self.env_type {
-            EnvironmentType::Mock => Place::Simulation,
-            EnvironmentType::InGame => Place::Game {
+            EnvironmentType::Mock => LaunchTarget::Simulation,
+            EnvironmentType::InGame => LaunchTarget::Game {
                 port: self.message_hook.port,
             },
         };
+
         self.variables.apply(&mut project.run_variables)?;
 
         let launch = project.launch(&entry, place, self.debug || !self.breakpoints.is_empty());
 
         let root = project.root.clone().unwrap_or_else(|| {
             FsProvider::path(&entry)
-                .and_then(|path| path.parent().map(FsProvider::uri))
+                .and_then(|path| path.parent().map(FsProvider::create_uri))
                 .unwrap_or_else(|| entry.clone())
         });
 
         Ok((
             launch,
             root,
-            RichTextScreen::split_rule_of(project.manifest.run.line_limits.as_ref()),
+            RichTextScreen::create_split_rule(project.manifest.run.line_limits.as_ref()),
         ))
     }
 
-    /// File to run and its project: `filepath` in its project, or the first entry of the current folder's project.
     fn entry(&self) -> Result<(Project, Uri), Failure> {
         let Some(filepath) = &self.filepath else {
             let project = self.project.current_project()?;
             let entry = project.entries().into_iter().next();
 
             return entry.map(|entry| (project, entry)).ok_or_else(|| {
-                Failure::input("Name the file to run, or the entries of greybel.json.")
+                Failure::from_input("Name the file to run, or the entries of greybel.json.")
             });
         };
 
         if !filepath.is_file() {
-            return Err(Failure::input(format!(
+            return Err(Failure::from_input(format!(
                 "{} isn't a file.",
                 filepath.display()
             )));
         }
 
-        let entry = FsProvider::uri(filepath);
+        let entry = FsProvider::create_uri(filepath);
 
-        Ok((self.project.project_of(&entry)?, entry))
+        Ok((self.project.open_project(&entry)?, entry))
     }
 
-    /// Convert `FILE:LINE` options into source breakpoints grouped by file URI.
     fn breakpoints(&self) -> Result<BTreeMap<String, Vec<SourceBreakpoint>>, BreakpointError> {
         let mut breakpoints: BTreeMap<String, Vec<SourceBreakpoint>> = BTreeMap::new();
 
@@ -177,7 +174,7 @@ impl ExecuteCommand {
                 })?;
 
             breakpoints
-                .entry(FsProvider::uri(Path::new(file)).to_string())
+                .entry(FsProvider::create_uri(Path::new(file)).to_string())
                 .or_default()
                 .push(SourceBreakpoint {
                     line,
@@ -190,8 +187,6 @@ impl ExecuteCommand {
         Ok(breakpoints)
     }
 
-    /// Runs `launch` on `command_runtime` in `terminal` with `breakpoints`, serving the debugger at each
-    /// stop.
     fn run_program(
         command_runtime: &CommandRuntime,
         launch: Launch<'static>,
@@ -223,14 +218,12 @@ impl ExecuteCommand {
     }
 }
 
-/// Invalid breakpoint option error.
 #[derive(Debug, thiserror::Error)]
 enum BreakpointError {
     #[error("The breakpoint {breakpoint} isn't FILE:LINE.")]
     Invalid { breakpoint: String },
 }
 
-/// Program parameter read error.
 #[derive(Debug, thiserror::Error)]
 enum ParameterError {
     #[error("{0}")]

@@ -62,7 +62,7 @@ public class TagTests
     [Fact]
     public void ShouldReadAndMakeAMessageByItsFields()
     {
-        var reading = new Reading(
+        var readingMessage = new Reading(
             1.5,
             3,
             ["north"],
@@ -71,7 +71,9 @@ public class TagTests
             Unit.Kelvin
         );
 
-        object?[] values = Reading.MessageType.Fields.Select(field => field.Get(reading)).ToArray();
+        object?[] values = Reading
+            .MessageType.Fields.Select(field => field.Get(readingMessage))
+            .ToArray();
         var copy = (Reading)Reading.MessageType.Create(values);
 
         Assert.Equal(
@@ -79,19 +81,24 @@ public class TagTests
             {
                 1.5,
                 3u,
-                reading.Labels,
-                reading.Position,
-                reading.Shape,
+                readingMessage.Labels,
+                readingMessage.Position,
+                readingMessage.Shape,
                 Unit.Kelvin,
                 null,
             },
             values
         );
         Assert.Equal(
-            (reading.Value, reading.Station, reading.Unit, reading.Note),
+            (
+                readingMessage.Value,
+                readingMessage.Station,
+                readingMessage.Unit,
+                readingMessage.Note
+            ),
             (copy.Value, copy.Station, copy.Unit, copy.Note)
         );
-        Assert.Same(reading.Position, copy.Position);
+        Assert.Same(readingMessage.Position, copy.Position);
     }
 
     [Fact]

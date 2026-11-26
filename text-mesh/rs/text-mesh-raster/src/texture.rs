@@ -1,6 +1,5 @@
 use std::collections::HashMap;
 
-/// Texture pixels, rows from top to bottom: one byte per pixel for a font atlas, four (RGBA) for a sprite sheet.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Texture<'a> {
     pub width: u32,
@@ -9,34 +8,33 @@ pub struct Texture<'a> {
 }
 
 impl Texture<'_> {
-    /// Bilinear sample at Unity UV `uv` (v from the bottom row up), clamped to the edges, as WebGL's `LINEAR`
-    /// filtering of the texture uploaded with `UNPACK_FLIP_Y_WEBGL`. Returns `channels` values from 0 to 1.
+    /// Unity UV v runs from the bottom row up, as with `UNPACK_FLIP_Y_WEBGL`.
     pub(crate) fn sample<const CHANNELS: usize>(&self, uv: [f32; 2]) -> [f32; CHANNELS] {
         let x = uv[0] * self.width as f32 - 0.5;
         let y = uv[1] * self.height as f32 - 0.5;
         let (x0, y0) = (x.floor(), y.floor());
         let (fx, fy) = (x - x0, y - y0);
-        let column = |x: f32| x.clamp(0.0, self.width as f32 - 1.0) as usize;
-        let row =
+        let to_column = |x: f32| x.clamp(0.0, self.width as f32 - 1.0) as usize;
+        let to_row =
             |y: f32| self.height as usize - 1 - y.clamp(0.0, self.height as f32 - 1.0) as usize;
-        let (left, right) = (column(x0), column(x0 + 1.0));
-        let (bottom, top) = (row(y0), row(y0 + 1.0));
-        let texel = |row: usize, column: usize, channel: usize| {
+        let (left, right) = (to_column(x0), to_column(x0 + 1.0));
+        let (bottom, top) = (to_row(y0), to_row(y0 + 1.0));
+        let read_texel = |row: usize, column: usize, channel: usize| {
             f32::from(self.pixels[(row * self.width as usize + column) * CHANNELS + channel])
                 / 255.0
         };
 
         std::array::from_fn(|channel| {
-            let lower =
-                texel(bottom, left, channel) * (1.0 - fx) + texel(bottom, right, channel) * fx;
-            let upper = texel(top, left, channel) * (1.0 - fx) + texel(top, right, channel) * fx;
+            let lower = read_texel(bottom, left, channel) * (1.0 - fx)
+                + read_texel(bottom, right, channel) * fx;
+            let upper =
+                read_texel(top, left, channel) * (1.0 - fx) + read_texel(top, right, channel) * fx;
 
             lower * (1.0 - fy) + upper * fy
         })
     }
 }
 
-/// The font atlases and the sprite sheet meshes sample.
 #[derive(Debug, Clone, Default)]
 pub struct TextureTable<'a> {
     atlases: HashMap<(usize, u8), Texture<'a>>,

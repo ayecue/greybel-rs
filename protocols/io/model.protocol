@@ -1,0 +1,82 @@
+use core 1.0;
+
+protocol Io = "greybel-io" {
+    provider Page {
+        message OutputBatch {
+            entries: list<Output>,
+        } limit 16MiB
+        message ReadLine {
+            prompt: string,
+            echo: Echo,
+        } -> Result<string, ReadFailure>
+        message ReadKey {
+            prompt: string,
+        } -> Result<Key, ReadFailure>
+        /// Returns the key pressed since the previous poll, else the key still down, without waiting (`poll_input`).
+        message PollKey {} -> KeyPollResult
+        /// Grey Hack's output limit discarded the oldest `excess_units` UTF-16 units before they reached the terminal.
+        message OutputLimit {
+            excess_units: u64,
+        }
+        /// Key press times count from here.
+        message ProgramStart {}
+    }
+
+    client Program {}
+}
+
+/// Mirrors `TerminalListAdapter.GetPasswordBuildLine`.
+enum Echo {
+    Visible,
+    Masked,
+    Hidden,
+}
+
+enum ReadFailure {
+    Cancellation,
+}
+
+union Output {
+    Print {
+        text: string,
+        flatten options: PrintOptions,
+    },
+    Clear,
+}
+
+struct KeyPollResult {
+    /// Absent when no key was pressed since the previous poll and none is down.
+    key?: Key,
+}
+
+struct PrintOptions {
+    new_line: bool,
+    replace: bool,
+}
+
+union Key {
+    Char(char),
+    Enter,
+    Escape,
+    Tab,
+    Backspace,
+    Delete,
+    Insert,
+    Home,
+    End,
+    PageUp,
+    PageDown,
+    Up,
+    Down,
+    Left,
+    Right,
+    F(u8),
+    Shift(Side),
+    Control(Side),
+    Alt(Side),
+}
+
+enum Side {
+    Left,
+    Right,
+}

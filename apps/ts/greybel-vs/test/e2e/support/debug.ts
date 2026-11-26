@@ -1,5 +1,7 @@
 import * as vscode from 'vscode';
 
+import { findUnsavedUntitled } from './workspace';
+
 const TYPE = 'greyscript';
 
 export const PROGRAM = 'debug/main.src';
@@ -60,6 +62,14 @@ export class DebugRecorder {
   }
 
   async start(program: vscode.Uri, debug: boolean): Promise<void> {
+    const unsaved = findUnsavedUntitled();
+
+    if (unsaved.length > 0) {
+      throw new Error(
+        `debug.saveBeforeStart would ask where to save ${unsaved.map((document) => document.uri.toString()).join(', ')}; a test left it open`
+      );
+    }
+
     const started = await vscode.debug.startDebugging(
       vscode.workspace.getWorkspaceFolder(program),
       {

@@ -9,12 +9,6 @@ pub enum ProfileError {
 }
 
 impl Manifest {
-    /// The manifest with profile `name` and the profiles it extends applied, the root profile first. Struct settings
-    /// change by field, records by key; other values, lists included, replace the manifest's.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error for an unknown profile or profiles that extend each other.
     pub fn with_profile(&self, name: &str) -> Result<Self, ProfileError> {
         let mut manifest = self.clone();
 
@@ -39,7 +33,6 @@ impl Manifest {
             .try_for_each(|name| self.profile_chain(name).map(drop))
     }
 
-    /// Profile `name` and the profiles it extends, the root first.
     fn profile_chain(&self, name: &str) -> Result<Vec<&Profile>, ProfileError> {
         let mut names = Vec::new();
         let mut next = Some(name);

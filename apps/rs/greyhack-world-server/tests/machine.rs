@@ -1,20 +1,18 @@
-//! Tests the world servers that the daemon of a machine runs, one per seed, for the runtimes of the machine.
-
 use std::time::Instant;
 
 use duplex_test_support::local::run_local;
 use tokio::time::{sleep, timeout};
 
 use crate::support::{
-    EVENT_LIMIT, IDLE, connect, run, shared_world, wait_for_shutdown, worlds_folder,
+    EVENT_LIMIT, IDLE, connect, create_worlds_folder, run, start_shared_world, wait_for_shutdown,
 };
 
 #[test]
 fn should_start_the_shared_server_once_and_share_its_world() {
     run_local(async {
-        let world = shared_world(
+        let world = start_shared_world(
             IDLE,
-            &worlds_folder("should_start_the_shared_server_once_and_share_its_world"),
+            &create_worlds_folder("should_start_the_shared_server_once_and_share_its_world"),
         )
         .await;
         let (writer, reader) = tokio::join!(connect(&world, "test"), connect(&world, "test"));
@@ -42,7 +40,11 @@ fn should_start_the_shared_server_once_and_share_its_world() {
 #[test]
 fn should_run_a_server_for_each_seed() {
     run_local(async {
-        let world = shared_world(IDLE, &worlds_folder("should_run_a_server_for_each_seed")).await;
+        let world = start_shared_world(
+            IDLE,
+            &create_worlds_folder("should_run_a_server_for_each_seed"),
+        )
+        .await;
         let test = connect(&world, "test")
             .await
             .expect("the test server starts");
@@ -56,20 +58,23 @@ fn should_run_a_server_for_each_seed() {
         )
         .await;
 
-        let seen = run(
+        let visibility_output = run(
             &other,
             "print get_shell.host_computer.File(home_dir + \"/test.txt\") == null",
         )
         .await;
         let addresses = (
-            world.endpoint("test").await.expect("the test server runs"),
             world
-                .endpoint("other")
+                .resolve_endpoint("test")
+                .await
+                .expect("the test server runs"),
+            world
+                .resolve_endpoint("other")
                 .await
                 .expect("the other server runs"),
         );
 
-        assert_eq!(seen, "1");
+        assert_eq!(visibility_output, "1");
         assert_ne!(addresses.0, addresses.1);
     });
 }
@@ -77,9 +82,9 @@ fn should_run_a_server_for_each_seed() {
 #[test]
 fn should_shut_down_only_after_the_idle_timeout_and_start_again_on_request() {
     run_local(async {
-        let world = shared_world(
+        let world = start_shared_world(
             IDLE,
-            &worlds_folder(
+            &create_worlds_folder(
                 "should_shut_down_only_after_the_idle_timeout_and_start_again_on_request",
             ),
         )
@@ -116,9 +121,9 @@ fn should_shut_down_only_after_the_idle_timeout_and_start_again_on_request() {
 #[test]
 fn should_interrupt_its_connections_and_generate_the_world_again_on_reset() {
     run_local(async {
-        let world = shared_world(
+        let world = start_shared_world(
             IDLE,
-            &worlds_folder(
+            &create_worlds_folder(
                 "should_interrupt_its_connections_and_generate_the_world_again_on_reset",
             ),
         )
@@ -133,7 +138,9 @@ fn should_interrupt_its_connections_and_generate_the_world_again_on_reset() {
 
         world.reset("test").await.expect("the world resets");
         assert!(
-            timeout(EVENT_LIMIT, before.on_disconnect()).await.is_ok(),
+            timeout(EVENT_LIMIT, before.wait_for_disconnect())
+                .await
+                .is_ok(),
             "the reset closes earlier connections"
         );
 

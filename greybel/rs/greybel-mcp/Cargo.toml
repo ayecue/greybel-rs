@@ -27,6 +27,7 @@ greybel-builder-client.workspace = true
 greybel-daemon-client.workspace = true
 greybel-runtime-client.workspace = true
 greyhack-setup.workspace = true
+path-slash.workspace = true
 rmcp.workspace = true
 schemars.workspace = true
 serde.workspace = true

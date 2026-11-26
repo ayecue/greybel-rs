@@ -8,14 +8,13 @@ use crate::syntax::text::{CsText, CsType};
 const ORIGINAL: &str = "original";
 
 impl<'s> CsDeclarationBuilder<'_, 's> {
-    /// `Apply(original)` of `overlay`, the overlay of `original`: a copy of `original` with the overlay's changes.
     pub(super) fn write_overlay_apply(
         &self,
         code: &mut CsCode,
         overlay: &'s TypeDeclaration,
         original: &'s TypeDeclaration,
     ) {
-        let class = original.name.to_pascal_name();
+        let class_name = original.name.to_pascal_name();
         let changes = self.create_struct_properties(overlay);
         let values: Vec<String> = self
             .create_struct_properties(original)
@@ -25,24 +24,19 @@ impl<'s> CsDeclarationBuilder<'_, 's> {
             .collect();
 
         code.write_line("");
-        code.write_docs(&[format!(
-            "`{ORIGINAL}` with the changes of the `{}`.",
-            overlay.name
-        )]);
         code.write_block(
-            format!("public {class} Apply({class} {ORIGINAL})"),
+            format!("public {class_name} Apply({class_name} {ORIGINAL})"),
             |code| {
-                Self::write_arguments(code, &format!("return new {class}("), values);
+                Self::write_arguments(code, &format!("return new {class_name}("), values);
             },
         );
     }
 
-    /// The value of the property `original` after the change `overlay`: the original's when the overlay has none.
     fn format_overlay_value(&self, original: &CsProperty<'_>, overlay: &CsProperty<'_>) -> String {
         let (original_value, overlay_value) =
             (format!("{ORIGINAL}.{}", original.name), &overlay.name);
         let (absent, present) = match overlay.form() {
-            PropertyForm::Both => (
+            PropertyForm::OptionalNullable => (
                 format!("!{overlay_value}.HasValue"),
                 format!("{overlay_value}.Value"),
             ),
@@ -53,7 +47,7 @@ impl<'s> CsDeclarationBuilder<'_, 's> {
             _ => (format!("{overlay_value} is null"), overlay_value.clone()),
         };
         let value = match self.schema.resolve_overlay_change(original.field) {
-            OverlayChange::Replace if original.form() == PropertyForm::Both => {
+            OverlayChange::Replace if original.form() == PropertyForm::OptionalNullable => {
                 overlay_value.clone()
             }
             OverlayChange::Replace => present,
@@ -64,7 +58,7 @@ impl<'s> CsDeclarationBuilder<'_, 's> {
             }
             OverlayChange::Apply(structure) => {
                 let base = match original.form() {
-                    PropertyForm::Always => original_value.clone(),
+                    PropertyForm::Required => original_value.clone(),
                     _ => format!(
                         "{original_value} ?? new {}()",
                         structure.name.to_pascal_name()

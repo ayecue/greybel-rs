@@ -30,7 +30,7 @@ impl Project {
             strict_mode: manifest.source.strict_mode,
             variables: self.build_variables.clone(),
             excluded_names: build.excluded_namespaces.clone(),
-            disabled_syntax: manifest.source.syntax_settings().off_names(),
+            disabled_syntax: manifest.source.syntax_settings().inactive_feature_names(),
             multiline_strings: Some(match build.multiline_strings {
                 MultilineStringStyle::Replace => BuiltStyle::Replace,
                 MultilineStringStyle::Concatenation => BuiltStyle::Concatenation,

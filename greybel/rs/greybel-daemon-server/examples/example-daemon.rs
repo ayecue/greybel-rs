@@ -1,5 +1,3 @@
-//! Serves the daemon as `greybel-daemon` does, for the tests of the daemon's clients and of the TypeScript package.
-
 use std::process::ExitCode;
 
 use clap::Parser;

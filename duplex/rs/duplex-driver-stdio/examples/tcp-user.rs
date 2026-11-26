@@ -1,6 +1,3 @@
-//! Conformance calculator client for C# core tests. Connects to the supplied TCP port, sends a log message, prints the
-//! reported progress phase, then prints the calculator's close reason.
-
 use duplex_core::{Channel, ChannelOptions};
 use duplex_driver_stdio::StreamDriver;
 use duplex_test_support::conformance::user::{Log, Progress, User};
@@ -20,10 +17,10 @@ fn main() {
             .expect("the calculator accepts");
         let transport = StreamDriver::from_tcp(stream).expect("the connection is set up");
         let channel = Channel::<User, _>::new(&transport, ChannelOptions::default());
-        let (progress, mut phases) = mpsc::unbounded_channel();
+        let (progress_sender, mut phase_receiver) = mpsc::unbounded_channel();
 
-        channel.on::<Progress>(move |message, _next| {
-            let _ = progress.send(format!("{:?}", message.phase));
+        channel.subscribe::<Progress>(move |message, _next| {
+            let _ = progress_sender.send(format!("{:?}", message.phase));
         });
         channel
             .send(&Log {
@@ -31,7 +28,7 @@ fn main() {
             })
             .expect("the log is sent");
 
-        let phase = phases
+        let phase = phase_receiver
             .recv()
             .await
             .expect("the calculator sends its progress");

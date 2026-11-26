@@ -5,7 +5,6 @@ use typecast_rs::{BinaryTypeMapper, Form};
 use typedef_rs::{FieldTypeMapper, RustTypeMapper};
 use typedef_schema::Field;
 
-/// The field types of a message struct: `Cow`s for its strings and lists when it has any, and otherwise owned types.
 pub(super) struct MessageFieldTypeMapper<'a> {
     types: &'a BinaryTypeMapper<'a>,
     pub lifetime: Option<TokenStream2>,
@@ -15,7 +14,7 @@ impl<'a> MessageFieldTypeMapper<'a> {
     pub fn new(types: &'a BinaryTypeMapper<'a>, body: &FieldsPlan<'_>) -> Self {
         Self {
             types,
-            lifetime: BinaryTypeMapper::borrows(body).then(|| quote!(<'a>)),
+            lifetime: BinaryTypeMapper::has_borrowed_fields(body).then(|| quote!(<'a>)),
         }
     }
 

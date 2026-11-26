@@ -2,7 +2,6 @@ import type { JsonReader } from '../read/reader.js';
 import type { JsonWriter } from '../write/writer.js';
 import type { JsonClass, JsonValueCodec } from './codec.js';
 
-/** A struct or union of a generated class, which `getType` returns once the module declares it. */
 export class JsonDeclarationCodec<T extends { writeJson(writer: JsonWriter): void }> implements JsonValueCodec<T> {
   readonly #getType: () => JsonClass<T>;
 

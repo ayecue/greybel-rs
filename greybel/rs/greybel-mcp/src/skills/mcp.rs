@@ -8,22 +8,20 @@ use super::{BundledSkill, SkillLibrary};
 impl SkillLibrary {
     const MARKDOWN: &str = "text/markdown";
 
-    /// Every bundled skill as the MCP Skills extension lists it, with each file's digest and size.
     #[must_use]
-    pub fn mcp_skills() -> Vec<Skill> {
-        Self::SKILLS.iter().map(Self::mcp_skill).collect()
+    pub fn create_mcp_skills() -> Vec<Skill> {
+        Self::SKILLS.iter().map(Self::to_mcp_skill).collect()
     }
 
-    /// The `SKILL.md` of every bundled skill, for `resources/list`.
     #[must_use]
-    pub fn manifest_resources() -> Vec<Resource> {
+    pub fn create_manifest_resources() -> Vec<Resource> {
         Self::SKILLS
             .iter()
             .map(|skill| {
-                let frontmatter = skill.frontmatter();
+                let frontmatter = skill.parse_frontmatter();
                 let manifest = skill.manifest();
 
-                Resource::new(skill.uri(manifest.path), frontmatter.name)
+                Resource::new(skill.format_uri(manifest.path), frontmatter.name)
                     .with_description(frontmatter.description)
                     .with_mime_type(Self::MARKDOWN)
                     .with_size(manifest.text.len() as u64)
@@ -31,18 +29,17 @@ impl SkillLibrary {
             .collect()
     }
 
-    /// The file at `uri` for `resources/read`; `None` when no bundled skill has it.
     #[must_use]
     pub fn read(uri: &str) -> Option<ReadResourceResult> {
-        let (_, file) = Self::file_at(uri)?;
+        let (_, file) = Self::find_file(uri)?;
 
         Some(ReadResourceResult::new(vec![
             ResourceContents::text(file.text, uri).with_mime_type(Self::MARKDOWN),
         ]))
     }
 
-    fn mcp_skill(skill: &BundledSkill) -> Skill {
-        let frontmatter_text = skill.frontmatter();
+    fn to_mcp_skill(skill: &BundledSkill) -> Skill {
+        let frontmatter_text = skill.parse_frontmatter();
         let mut frontmatter =
             SkillFrontmatter::new(frontmatter_text.name, frontmatter_text.description);
 
@@ -54,13 +51,15 @@ impl SkillLibrary {
         let mut files: Vec<SkillResource> = skill
             .files
             .iter()
-            .map(|file| SkillResource::from_bytes(skill.uri(file.path), file.text.as_bytes()))
+            .map(|file| {
+                SkillResource::from_bytes(skill.format_uri(file.path), file.text.as_bytes())
+            })
             .collect();
 
         files.sort_by(|a, b| a.uri.cmp(&b.uri));
 
         Skill::new(
-            skill.uri(BundledSkill::MANIFEST),
+            skill.format_uri(BundledSkill::MANIFEST),
             frontmatter,
             SkillResources::Files(files),
         )

@@ -2,11 +2,9 @@ use typedef_schema::{Field, Payload, TypeDeclaration, TypeKind, TypeShape};
 
 use super::RustTypeMapper;
 
-/// The traits a generated type derives in addition to `Debug`, `Clone` and `PartialEq`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DeriveSet {
     pub copy: bool,
-    /// `Eq` and `Hash`.
     pub eq: bool,
 }
 

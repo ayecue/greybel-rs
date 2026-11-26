@@ -11,11 +11,6 @@ using GameProtocol = GreyHackMessageHook.Protocol;
 
 namespace GreyHackTestSupport.Plugin.Bridge.Scripts;
 
-/// <summary>
-/// Runs test scripts as the player user in message-hook contexts on the player's computer. After game completion,
-/// it replies with printed output. It supports standalone scripts, queued input, test-driven input pauses, and pairs
-/// whose results are returned together.
-/// </summary>
 internal sealed class ScriptRunner(MainThread main, Player player)
 {
     private const int NoTerminal = -1;
@@ -24,11 +19,6 @@ internal sealed class ScriptRunner(MainThread main, Player player)
     private readonly Dictionary<string, PairExecution> pairs =
         new Dictionary<string, PairExecution>();
 
-    /// <summary>
-    /// Runs the script as typed into the terminal of the player's computer: the safe-mode terminal while the computer
-    /// runs one (the desktop isn't running then, so it is the only terminal), otherwise a terminal that isn't
-    /// protected (which needs no process to tell). The other execution requests do the same.
-    /// </summary>
     public void Execute(Requester requester, ExecuteRpc request)
     {
         main.Post(
@@ -46,11 +36,6 @@ internal sealed class ScriptRunner(MainThread main, Player player)
         );
     }
 
-    /// <summary>
-    /// Runs the script as typed into the safe-mode terminal that a restart in safe mode starts, or into a terminal
-    /// process of the player's computer that isn't protected (<c>Computer.AddProcess</c>, as
-    /// <c>ShellIntrinsics.StartProgram</c> adds the process of a terminal). The terminal process ends with the script.
-    /// </summary>
     public void ExecuteInTerminal(Requester requester, ExecuteInTerminalRpc request)
     {
         main.Post(
@@ -98,7 +83,6 @@ internal sealed class ScriptRunner(MainThread main, Player player)
         );
     }
 
-    /// <summary>Starts a context that consumes queued input at each input request.</summary>
     public void ExecuteInteractive(Requester requester, ExecuteInteractiveRpc request)
     {
         main.Post(
@@ -120,10 +104,6 @@ internal sealed class ScriptRunner(MainThread main, Player player)
         );
     }
 
-    /// <summary>
-    /// Starts a context that sends <see cref="Reply.InputRequested"/> at each input request and waits for
-    /// <see cref="SendInput"/> to supply the input.
-    /// </summary>
     public void ExecuteUntilInput(Requester requester, ExecuteUntilInputRpc request)
     {
         main.Post(
@@ -141,7 +121,6 @@ internal sealed class ScriptRunner(MainThread main, Player player)
         );
     }
 
-    /// <summary>Starts two independent contexts and correlates their replies even when completion order differs.</summary>
     public void ExecutePair(Requester requester, ExecutePairRpc request)
     {
         main.Post(
@@ -173,10 +152,6 @@ internal sealed class ScriptRunner(MainThread main, Player player)
         );
     }
 
-    /// <summary>
-    /// Supplies <paramref name="input"/> to the waiting context. Its next input request or completion reply is sent to
-    /// <paramref name="requester"/>.
-    /// </summary>
     public void SendInput(Requester requester, string input)
     {
         main.Post(
@@ -203,9 +178,8 @@ internal sealed class ScriptRunner(MainThread main, Player player)
     }
 
     /// <summary>
-    /// Processes game messages for bridge contexts on the main thread after their starting request returns. Messages
-    /// may originate on the script thread, and because contexts start inside <c>ContextManager.CreateContext</c>, output
-    /// and completion can arrive before the PID is available.
+    /// Output and completion can arrive before the PID is available: contexts start inside
+    /// <c>ContextRegistry.CreateContext</c>.
     /// </summary>
     public void Handle(Duplex.Message message)
     {
@@ -243,7 +217,7 @@ internal sealed class ScriptRunner(MainThread main, Player player)
                 break;
             case GameProtocol.FinishedContextRpc contextEnd
                 when executions.Remove(contextEnd.ContextId, out Execution execution):
-                // ContextManager.Finish sends this only after its teardown has saved the computer.
+                // ContextRegistry.Finish sends this only after its teardown has saved the computer.
                 Finish(
                     execution,
                     new ExecutionResultReply(execution.Output.ToString(), contextEnd.Failed)
@@ -267,7 +241,7 @@ internal sealed class ScriptRunner(MainThread main, Player player)
         int terminalPid = terminal ?? FindSafeTerminal(host);
         try
         {
-            ContextManager.CreateContext(
+            ContextRegistry.CreateContext(
                 id,
                 false,
                 player.Server,
@@ -282,7 +256,7 @@ internal sealed class ScriptRunner(MainThread main, Player player)
                 new List<GreyHackMessageHook.Payloads.Breakpoint>(),
                 player.User,
                 printsCallStack: false,
-                safeTerminal: IsProtectedTerminal(host, terminalPid)
+                safeTerminal: HasProtectedTerminal(host, terminalPid)
             );
         }
         catch
@@ -291,21 +265,17 @@ internal sealed class ScriptRunner(MainThread main, Player player)
             CloseOwnedTerminal(execution);
             throw;
         }
-        ContextManager.ContextProcess process = ContextManager.GetContext(id);
+        ContextRegistry.ContextProcess process = ContextRegistry.GetContext(id);
         if (process == null)
         {
-            // A very short program can finish on the script thread before CreateContext returns. Its completion message
-            // is still handled below and resolves the execution; there is no live PID left to record.
+            // A very short program can finish before CreateContext returns; its completion message still resolves the
+            // execution.
             return;
         }
 
         execution.Pid = process.Pid;
     }
 
-    /// <summary>
-    /// Finds the protected terminal that a restart in safe mode starts on <paramref name="host"/>
-    /// (<c>PlayerHelperServer.CheckIniErrorServerRpc</c>), or <see cref="NoTerminal"/>.
-    /// </summary>
     private static int FindSafeTerminal(Computer host)
     {
         Computer.Proceso terminal = host.GetProcesos()
@@ -319,16 +289,14 @@ internal sealed class ScriptRunner(MainThread main, Player player)
     }
 
     /// <summary>
-    /// Whether the program typed into terminal <paramref name="terminalPid"/> of <paramref name="host"/> runs in a safe
-    /// terminal: the terminal process is protected (<c>GreyScriptHelperServer.PrepareTerminalServerRpc</c> passes
-    /// <c>Proceso.isProtected</c> as <c>GreyInterpreter.isSafeTerminal</c>).
+    /// The game passes <c>Proceso.isProtected</c> as <c>GreyInterpreter.isSafeTerminal</c>
+    /// (<c>GreyScriptHelperServer.PrepareTerminalServerRpc</c>).
     /// </summary>
-    private static bool IsProtectedTerminal(Computer host, int terminalPid)
+    private static bool HasProtectedTerminal(Computer host, int terminalPid)
     {
         return terminalPid != NoTerminal && host.GetProceso(terminalPid)?.isProtected == true;
     }
 
-    /// <summary>Ends the terminal process that the execution's request added, which has no program left to type into.</summary>
     private void CloseOwnedTerminal(Execution execution)
     {
         if (execution.OwnedTerminal == NoTerminal)
@@ -376,7 +344,6 @@ internal sealed class ScriptRunner(MainThread main, Player player)
         }
     }
 
-    /// <summary>Consumes the next queued input for program <paramref name="pid"/>, or returns <c>null</c> if none remains.</summary>
     private string SendQueuedInput(int pid)
     {
         Execution execution = FindExecution(pid);
@@ -392,7 +359,6 @@ internal sealed class ScriptRunner(MainThread main, Player player)
         return input;
     }
 
-    /// <summary>Gets the execution for program <paramref name="pid"/>, or <c>null</c> if it is not tracked.</summary>
     private Execution FindExecution(int pid)
     {
         return executions.Values.FirstOrDefault(item => item.Pid == pid);

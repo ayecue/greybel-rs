@@ -53,7 +53,7 @@ export class Inbox {
     return start;
   }
 
-  nextItem(): unknown {
+  takeNextItem(): unknown {
     const items = this.#items;
 
     return items === undefined || items.size === 0 ? NOTHING : items.shift();

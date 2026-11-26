@@ -1,5 +1,3 @@
-//! Metadata-container consistency checks and snapshot splitting.
-
 use std::collections::BTreeSet;
 
 use meta_utils::{
@@ -8,32 +6,25 @@ use meta_utils::{
 use serde_json::{Map, Value, json};
 
 const LANGUAGE: &str = "en";
-/// Definition-metadata receiver type name `self`.
 const SELF: &str = "self";
 const OTHER_LANGUAGE: &str = "xx";
-/// Fallback `unknown` description from TypeScript `Signature.parseDescriptions` when `$meta` is absent.
+/// TypeScript `Signature.parseDescriptions` uses this fallback when `$meta` is absent.
 const UNKNOWN_TYPE_DESCRIPTION: &str = "unknown";
 
-/// Asserts that no consistency errors exist.
-///
-/// # Panics
-/// Panics with all errors when the list is nonempty.
-pub fn assert_no_mistakes(mistakes: &[String]) {
+pub fn assert_no_errors(errors: &[String]) {
     assert!(
-        mistakes.is_empty(),
+        errors.is_empty(),
         "{} mistake(s) in the data:\n{}",
-        mistakes.len(),
-        mistakes.join("\n")
+        errors.len(),
+        errors.join("\n")
     );
 }
 
-/// Finds relationship errors outside payload-schema validation: unknown types, dangling inheritance/descriptions,
-/// duplicate arguments/types, invalid mutations/variations, and variation lists not ordered by `Variation`.
 #[must_use]
-pub fn consistency_mistakes(container: &Container) -> Vec<String> {
-    let mut mistakes = Vec::new();
+pub fn find_consistency_errors(container: &Container) -> Vec<String> {
+    let mut errors = Vec::new();
     let check_type =
-        |signature: &Signature, place: &str, meta: &TypeMeta, mistakes: &mut Vec<String>| {
+        |signature: &Signature, place: &str, meta: &TypeMeta, errors: &mut Vec<String>| {
             let mut pending_metas = vec![meta];
 
             while let Some(meta) = pending_metas.pop() {
@@ -42,7 +33,7 @@ pub fn consistency_mistakes(container: &Container) -> Vec<String> {
                     name == SELF || signature.type_parameters().iter().any(|own| own == name);
 
                 if !local && matches!(container.lookup_type(name), TypeLookup::Unknown) {
-                    mistakes.push(format!("{place}: unknown type `{name}`"));
+                    errors.push(format!("{place}: unknown type `{name}`"));
                 }
 
                 pending_metas.extend(meta.key_type());
@@ -57,7 +48,7 @@ pub fn consistency_mistakes(container: &Container) -> Vec<String> {
             .extends()
             .filter(|parent| container.signature(parent).is_none())
         {
-            mistakes.push(format!("{type_name}: extends unknown type `{parent}`"));
+            errors.push(format!("{type_name}: extends unknown type `{parent}`"));
         }
 
         for language in signature.languages() {
@@ -65,7 +56,7 @@ pub fn consistency_mistakes(container: &Container) -> Vec<String> {
 
             for name in descriptions.flat_map(|own| own.members().keys()) {
                 if !signature.definitions().contains_key(name) {
-                    mistakes.push(format!(
+                    errors.push(format!(
                         "{type_name}.{name}: described in `{language}` but not defined"
                     ));
                 }
@@ -75,7 +66,7 @@ pub fn consistency_mistakes(container: &Container) -> Vec<String> {
         for (name, definition) in signature.definitions() {
             let place = format!("{type_name}.{name}");
 
-            check_type(signature, &place, definition.type_meta(), &mut mistakes);
+            check_type(signature, &place, definition.type_meta(), &mut errors);
 
             let mut variations = vec![definition.variations()];
 
@@ -84,8 +75,8 @@ pub fn consistency_mistakes(container: &Container) -> Vec<String> {
 
                 let labels = function.arguments().iter().map(Argument::label);
 
-                for label in duplicates(labels) {
-                    mistakes.push(format!(
+                for label in find_duplicates(labels) {
+                    errors.push(format!(
                         "{place}: argument `{label}` appears more than once"
                     ));
                 }
@@ -93,51 +84,51 @@ pub fn consistency_mistakes(container: &Container) -> Vec<String> {
                 for argument in function.arguments() {
                     let names = argument.types().iter().map(TypeMeta::name);
 
-                    for type_name in duplicates(names) {
-                        mistakes.push(format!(
+                    for type_name in find_duplicates(names) {
+                        errors.push(format!(
                             "{place}({}): type `{type_name}` appears more than once",
                             argument.label()
                         ));
                     }
 
                     for meta in argument.types() {
-                        check_type(signature, &place, meta, &mut mistakes);
+                        check_type(signature, &place, meta, &mut errors);
                     }
                 }
 
-                for type_name in duplicates(function.returns().iter().map(TypeMeta::name)) {
-                    mistakes.push(format!(
+                for type_name in find_duplicates(function.returns().iter().map(TypeMeta::name)) {
+                    errors.push(format!(
                         "{place}: return type `{type_name}` appears more than once"
                     ));
                 }
 
                 for meta in function.returns() {
-                    check_type(signature, &place, meta, &mut mistakes);
+                    check_type(signature, &place, meta, &mut errors);
                 }
 
                 if let Some(mutation) = function.mutation() {
                     if signature.type_parameters().is_empty() {
-                        mistakes.push(format!("{place}: mutates a type without type parameters"));
+                        errors.push(format!("{place}: mutates a type without type parameters"));
                     }
 
                     for (parameter, meta) in mutation.fixed_types() {
                         if !signature.type_parameters().contains(parameter) {
-                            mistakes
+                            errors
                                 .push(format!("{place}: mutates `{parameter}`, no type parameter"));
                         }
 
-                        check_type(signature, &place, meta, &mut mistakes);
+                        check_type(signature, &place, meta, &mut errors);
                     }
                 }
             }
 
             for list in variations {
                 if let Err(error) = container.variations().resolve(list) {
-                    mistakes.push(format!("{place}: {error}"));
+                    errors.push(format!("{place}: {error}"));
                 }
 
                 if !list.is_sorted() {
-                    mistakes.push(format!("{place}: variations aren't in order"));
+                    errors.push(format!("{place}: variations aren't in order"));
                 }
             }
         }
@@ -145,26 +136,24 @@ pub fn consistency_mistakes(container: &Container) -> Vec<String> {
 
     for (name, group) in container.variations().groups() {
         if !group.is_sorted() {
-            mistakes.push(format!(
+            errors.push(format!(
                 "variation group `{name}`: variations aren't in order"
             ));
         }
     }
 
-    mistakes
+    errors
 }
 
-fn duplicates<'a>(names: impl Iterator<Item = &'a str>) -> BTreeSet<&'a str> {
+fn find_duplicates<'a>(names: impl Iterator<Item = &'a str>) -> BTreeSet<&'a str> {
     let mut names_so_far = BTreeSet::new();
 
     names.filter(|name| !names_so_far.insert(*name)).collect()
 }
 
-/// Splits an observable container dump into `types`, per-signature `signature_<type>`, `queries`, and `by_id`
-/// snapshots.
 #[must_use]
-pub fn snapshot_parts(container: &Container) -> Vec<(String, Value)> {
-    let Value::Object(mut dump) = dump(container) else {
+pub fn create_snapshot_parts(container: &Container) -> Vec<(String, Value)> {
+    let Value::Object(mut dump) = serialize_container(container) else {
         unreachable!("a dump is an object")
     };
     let mut take = |key: &str| dump.remove(key).unwrap_or_default();
@@ -183,14 +172,14 @@ pub fn snapshot_parts(container: &Container) -> Vec<(String, Value)> {
         .collect()
 }
 
-fn dump(container: &Container) -> Value {
+fn serialize_container(container: &Container) -> Value {
     let all_types: Vec<&str> = container.signatures().map(Signature::type_name).collect();
     let signatures: Map<String, Value> = container
         .signatures()
         .map(|signature| {
             (
                 signature.type_name().to_owned(),
-                dump_signature(container, signature),
+                serialize_signature(container, signature),
             )
         })
         .collect();
@@ -268,7 +257,7 @@ fn dump(container: &Container) -> Value {
     })
 }
 
-fn dump_signature(container: &Container, signature: &Signature) -> Value {
+fn serialize_signature(container: &Container, signature: &Signature) -> Value {
     let mut description_order = Vec::new();
     let mut descriptions = Map::new();
 
@@ -296,7 +285,7 @@ fn dump_signature(container: &Container, signature: &Signature) -> Value {
         .map(|(name, definition)| {
             (
                 name.clone(),
-                dump_definition(container.variations(), signature, name, definition),
+                serialize_definition(container.variations(), signature, name, definition),
             )
         })
         .collect();
@@ -311,7 +300,7 @@ fn dump_signature(container: &Container, signature: &Signature) -> Value {
     })
 }
 
-fn dump_definition(
+fn serialize_definition(
     variations: &VariationRegistry,
     signature: &Signature,
     name: &str,

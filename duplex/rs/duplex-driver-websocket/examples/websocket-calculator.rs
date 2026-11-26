@@ -1,6 +1,3 @@
-//! Conformance calculator over a WebSocket for TypeScript package tests. `ALLOW_ORIGIN` configures the accepted
-//! `Origin` header.
-
 use duplex_driver_websocket::{WebSocketOptions, WebSocketServer};
 use duplex_test_support::conformance::serve_calculator;
 use duplex_test_support::local::run_until_input_ends;

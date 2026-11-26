@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- netstandard2.1 so that Unity's Mono loads it; projects for Unity compile its sources into themselves. -->
+  <!-- netstandard2.1 for Unity's Mono runtime; Unity projects compile these sources directly. -->
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
     <RootNamespace>Typecast.Json</RootNamespace>

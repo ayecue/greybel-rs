@@ -7,7 +7,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::analysis::Analysis;
 use crate::api::Api;
-use crate::database::{Annotate, Db};
+use crate::database::{CommentSource, Db};
 use crate::diagnostic::{Diagnostic, DiagnosticKind};
 use crate::infer::{Document, Inference};
 use crate::model::DocumentIndex;
@@ -203,9 +203,9 @@ impl Program {
             .filter_map(|(start, _)| {
                 let start = u32::try_from(start).ok()?;
                 let end = start + u32::try_from(call.len()).ok()?;
-                let is_skipped = source[..start as usize].ends_with("//");
+                let is_in_comment = source[..start as usize].ends_with("//");
 
-                (!is_skipped && !statements.contains(&start)).then(|| {
+                (!is_in_comment && !statements.contains(&start)).then(|| {
                     Diagnostic::new(
                         DiagnosticKind::IgnoredImportCode,
                         ast.lines(),

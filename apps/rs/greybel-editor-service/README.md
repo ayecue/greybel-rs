@@ -19,7 +19,7 @@ It is its own Cargo workspace, outside `apps/rs`, so a deployment builds only th
 `{"greybel": "project", "version": 1, "entry", "files"}`. Errors are `{"message"}` with status `400`, `404`, `413`,
 `415` or `429`; a body that isn't a workspace gets `400` with the path, line and column of the first wrong value.
 
-The bodies are declared in the typedef schema [`schemas/editor-service/1.0.schema`](../../../schemas/editor-service/1.0.schema),
+The bodies are declared in the typedef schema [`schemas/editor-service/model.schema`](../../../schemas/editor-service/model.schema),
 which the service's types and TypeScript's `greybel-editor-service-client` are generated from. A workspace has 1 to
 500 files; paths are relative, use `/`, have no empty, `.` or `..` folders, and are at most 255 bytes long. The service
 also requires the entry to be one of the files and at most 1,200,000 characters in all files.

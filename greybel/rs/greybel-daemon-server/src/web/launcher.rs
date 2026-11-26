@@ -21,7 +21,6 @@ const INIT_KEY: &str = "greybelLauncher";
 pub(super) struct WorkerLauncher {
     port: MessagePort,
     programs: Vec<String>,
-    /// Receivers of the end of each task's worker.
     ends: Rc<RefCell<BTreeMap<u64, oneshot::Sender<ProgramEnd>>>>,
     _listener: Closure<dyn FnMut(MessageEvent)>,
 }
@@ -82,7 +81,7 @@ impl WorkerLauncher {
                     return;
                 }
 
-                let Some(task) = Self::task_of(&data) else {
+                let Some(task) = Self::parse_task(&data) else {
                     return;
                 };
                 let end = match Reflect::get(&data, &JsValue::from_str("message"))
@@ -109,23 +108,16 @@ impl WorkerLauncher {
         }
     }
 
-    /// Whether the host starts workers of `program`.
     pub(super) fn has_program(&self, program: &str) -> bool {
         self.programs.iter().any(|name| name == program)
     }
 
-    /// Requests that the host start a worker of `program` for `task` with `parameters` in its URL query, transferring
-    /// `main` as its own port and each port in `relays` with its channel id; resolves when the worker ends.
-    ///
-    /// # Errors
-    ///
-    /// Returns the host's error when the request can't be posted, such as after the host closed its port.
     pub(super) fn launch(
         &self,
         task: u64,
         program: &str,
         parameters: &[(String, String)],
-        main: &MessagePort,
+        main_port: &MessagePort,
         relays: &[(u32, MessagePort)],
     ) -> Result<oneshot::Receiver<ProgramEnd>, String> {
         let (sender, receiver) = oneshot::channel();
@@ -142,7 +134,7 @@ impl WorkerLauncher {
                 .collect::<Vec<_>>()
                 .as_slice(),
         );
-        let transfer = Array::of1(main);
+        let transfer = Array::of1(main_port);
 
         for (_, port) in relays {
             transfer.push(port);
@@ -153,7 +145,7 @@ impl WorkerLauncher {
         let post_result = self.post(
             &[
                 ("type", JsValue::from_str("launch")),
-                ("task", Self::task_value(task)),
+                ("task", Self::to_task_value(task)),
                 ("program", JsValue::from_str(program)),
                 ("parameters", query.into()),
                 ("channels", channels.into()),
@@ -170,28 +162,21 @@ impl WorkerLauncher {
         Ok(receiver)
     }
 
-    /// Requests that the host transfer `port` to task `task`'s worker as a new connection, as for a service worker.
-    ///
-    /// # Errors
-    ///
-    /// Returns the host's error when the request can't be posted.
     pub(super) fn connect(&self, task: u64, port: &MessagePort) -> Result<(), String> {
         self.post(
             &[
                 ("type", JsValue::from_str("connect")),
-                ("task", Self::task_value(task)),
+                ("task", Self::to_task_value(task)),
             ],
             &Array::of1(port),
         )
     }
 
-    /// Has the host terminate the worker of `task`, which it reports with `end`; when the request can't be posted, the
-    /// task ends at once with the failure.
     pub(super) fn terminate(&self, task: u64) {
         let post_result = self.post(
             &[
                 ("type", JsValue::from_str("terminate")),
-                ("task", Self::task_value(task)),
+                ("task", Self::to_task_value(task)),
             ],
             &Array::new(),
         );
@@ -220,9 +205,8 @@ impl WorkerLauncher {
             })
     }
 
-    /// Task ids travel as numbers; ids stay far below 2^53.
     #[expect(clippy::cast_precision_loss, reason = "task ids stay below 2^53")]
-    fn task_value(task: u64) -> JsValue {
+    fn to_task_value(task: u64) -> JsValue {
         JsValue::from_f64(task as f64)
     }
 
@@ -231,7 +215,7 @@ impl WorkerLauncher {
         clippy::cast_sign_loss,
         reason = "task ids are whole numbers below 2^53"
     )]
-    fn task_of(data: &JsValue) -> Option<u64> {
+    fn parse_task(data: &JsValue) -> Option<u64> {
         Reflect::get(data, &JsValue::from_str("task"))
             .ok()
             .and_then(|task| task.as_f64())

@@ -7,14 +7,10 @@ use tokio::task::LocalSet;
 
 use crate::Builder;
 
-/// The `greybel-builder` program: serves one builder protocol session over stdin/stdout, as a task of the daemon or
-/// for one editor. Ends when the editor closes the protocol or its input, or when the daemon stops it.
 #[derive(Debug, Args)]
 pub struct BuilderProgram {}
 
 impl BuilderProgram {
-    /// Serves the builder until it ends.
-    #[must_use]
     pub fn run(self) -> ExitCode {
         let runtime = tokio::runtime::Builder::new_current_thread()
             .enable_all()
@@ -27,7 +23,7 @@ impl BuilderProgram {
 
             tokio::select! {
                 () = Builder::new(&transport).serve() => {}
-                () = reporter.stop_request() => {}
+                () = reporter.await_stop_request() => {}
             }
         });
 

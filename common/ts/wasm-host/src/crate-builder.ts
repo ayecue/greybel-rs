@@ -11,7 +11,6 @@ const TARGET_DIR = process.env.CARGO_TARGET_DIR;
 
 const BINARYEN = dirname(createRequire(import.meta.url).resolve('binaryen/package.json'));
 
-// A native wasm-opt of binaryen's version runs about ten times faster than the package's JavaScript one.
 const NATIVE_WASM_OPT = process.env.WASM_OPT;
 
 const WASM_BINDGEN = process.env.WASM_BINDGEN ?? 'wasm-bindgen';
@@ -48,7 +47,7 @@ export interface CrateBuild {
   readonly wasm: Buffer;
 }
 
-function buildProfile(options: WasmOptions): BuildProfile {
+function createBuildProfile(options: WasmOptions): BuildProfile {
   if (options.test) {
     return {
       cargo: 'dev',
@@ -87,7 +86,7 @@ export class CrateBuilder {
     this.#crates = fileURLToPath(options.crates);
     this.#target = join(TARGET_DIR ?? fileURLToPath(options.target), 'wasm');
     this.#options = options;
-    this.#profile = buildProfile(options);
+    this.#profile = createBuildProfile(options);
   }
 
   async build(crate: string): Promise<CrateBuild> {
@@ -112,9 +111,9 @@ export class CrateBuilder {
 
     await rm(outDir, { recursive: true, force: true });
 
-    const bindgen = await this.#wasmBindgen();
+    const bindgen = await this.#resolveWasmBindgen();
 
-    await this.#bindings(bindgen, artifact, outDir);
+    await this.#generateBindings(bindgen, artifact, outDir);
 
     const wasm = await this.#optimize(join(outDir, 'index_bg.wasm'), outDir);
 
@@ -132,7 +131,7 @@ export class CrateBuilder {
     return join(this.#target, 'wasm32-unknown-unknown', output, `${crate.replaceAll('-', '_')}.wasm`);
   }
 
-  async #bindings(command: string, artifact: string, outDir: string): Promise<void> {
+  async #generateBindings(command: string, artifact: string, outDir: string): Promise<void> {
     await this.#invokeProcess(command, [
       '--out-dir',
       outDir,
@@ -152,7 +151,7 @@ export class CrateBuilder {
     if (level === undefined) return wasm;
 
     const output = join(outDir, 'optimized.wasm');
-    const [command, ...prefix] = await this.#wasmOptCommand();
+    const [command, ...prefix] = await this.#resolveWasmOptCommand();
 
     await this.#invokeProcess(command, [
       ...prefix,
@@ -167,8 +166,7 @@ export class CrateBuilder {
     return output;
   }
 
-  /** `WASM_OPT` when it is binaryen's version, else the package's wasm-opt through Node. */
-  #wasmOptCommand(): Promise<string[]> {
+  #resolveWasmOptCommand(): Promise<string[]> {
     this.#wasmOpt ??= (async () => {
       if (NATIVE_WASM_OPT === undefined) return [process.execPath, join(BINARYEN, 'bin', 'wasm-opt')];
 
@@ -188,7 +186,7 @@ export class CrateBuilder {
     return this.#wasmOpt;
   }
 
-  #wasmBindgen(): Promise<string> {
+  #resolveWasmBindgen(): Promise<string> {
     this.#bindgen ??= (async () => {
       const lockVersion = /@([\d.]+)\s*$/.exec(
         (await this.#invokeProcess('cargo', ['pkgid', 'wasm-bindgen'])).trim()

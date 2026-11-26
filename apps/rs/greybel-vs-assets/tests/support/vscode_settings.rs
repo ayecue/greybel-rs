@@ -1,6 +1,3 @@
-//! The greybel-vs settings a schema's `vscode_*` tags name: those that mirror `greybel.json` (`schemas/greybel`) and
-//! greybel-lsp's settings (`schemas/language-server`), and the extension's own (`schemas/greybel-vs`).
-
 use std::path::Path;
 
 use serde_json::{Map, Value as Json, json};
@@ -13,14 +10,12 @@ const SETTING_TAG: &str = "vscode_setting";
 const SECTION_TAG: &str = "vscode_section";
 const FORMAT_TAG: &str = "vscode_format";
 
-/// The newest version of a schema, whose fields from its root struct on name the settings that mirror them.
 pub struct VsCodeSettingTable {
     schema: Schema,
     root: &'static str,
 }
 
 impl VsCodeSettingTable {
-    /// The settings of `schemas/greybel`, `schemas/language-server` and `schemas/greybel-vs`.
     pub fn load_all() -> [Self; 3] {
         [
             Self::load("greybel", "Manifest"),
@@ -29,7 +24,6 @@ impl VsCodeSettingTable {
         ]
     }
 
-    /// The settings of the struct `root` of the newest version of `schemas/<name>`.
     pub fn load(name: &str, root: &'static str) -> Self {
         let schemas = Path::new(env!("SCHEMAS"));
         let history = SchemaLibrary::new([schemas.to_owned()])
@@ -43,7 +37,6 @@ impl VsCodeSettingTable {
         }
     }
 
-    /// The default of the field `path` (JSON keys) below the root struct.
     pub fn find_default(&self, path: &[&str]) -> Value {
         let mut declaration = self.find_root();
         let mut default = Value::Null;
@@ -72,7 +65,6 @@ impl VsCodeSettingTable {
             .unwrap_or_else(|| panic!("the schema declares {}", self.root))
     }
 
-    /// Each mirrored setting: its key and the parts of its `package.json` declaration the schema decides.
     pub fn to_json(&self) -> Json {
         let manifest = self.find_root();
         let mut settings = Vec::new();
@@ -82,8 +74,6 @@ impl VsCodeSettingTable {
         Json::Array(settings)
     }
 
-    /// The settings of the fields of struct `declaration`, below `section`, whose value defaults to `default`: `null`
-    /// or the struct's defaults.
     fn collect(
         &self,
         declaration: &TypeDeclaration,
@@ -117,8 +107,8 @@ impl VsCodeSettingTable {
     }
 
     fn describe(&self, field: &Field, key: String, default: &Value) -> Json {
-        let format =
-            Self::find_member(field, FORMAT_TAG).map(|member| Name::of_pascal(&member).to_camel());
+        let format = Self::find_member(field, FORMAT_TAG)
+            .map(|member| Name::from_pascal(&member).to_camel());
         let shape = self.schema.resolve_shape(&field.ty);
         let mut setting = Map::new();
 
@@ -182,7 +172,7 @@ impl VsCodeSettingTable {
                 .as_deref()
                 .map(|digits| digits.parse::<i64>().expect("an integer bound"))
         };
-        let unsigned = matches!(
+        let is_unsigned = matches!(
             kind,
             NumberKind::U8
                 | NumberKind::U16
@@ -192,7 +182,7 @@ impl VsCodeSettingTable {
                 | NumberKind::Fixed64
         );
 
-        if let Some(minimum) = parse(&range.min).or(unsigned.then_some(0)) {
+        if let Some(minimum) = parse(&range.min).or(is_unsigned.then_some(0)) {
             setting.insert("minimum".to_owned(), json!(minimum));
         }
 
@@ -207,7 +197,6 @@ impl VsCodeSettingTable {
         }
     }
 
-    /// The `additionalProperties` of a record of `value`s.
     fn describe_value(&self, value: &TypeShape<'_>) -> Json {
         match value {
             TypeShape::Enumeration(name) => {
@@ -219,7 +208,6 @@ impl VsCodeSettingTable {
         }
     }
 
-    /// `default` as the setting writes it: a list joined or reduced to its first item for `format`.
     fn format_default(&self, default: &Value, shape: &TypeShape<'_>, format: Option<&str>) -> Json {
         let value = self.to_json_value(default, shape);
 

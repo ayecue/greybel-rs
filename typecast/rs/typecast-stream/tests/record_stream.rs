@@ -1,7 +1,7 @@
 use typecast_core::StreamError;
 use typecast_stream::BufferPool;
 
-use crate::support::{BinaryStream, MAX_RECORD_BYTES, enclose_all, records_of};
+use crate::support::{BinaryStream, MAX_RECORD_BYTES, collect_records, enclose_all};
 
 #[test]
 fn should_write_a_record_after_its_length() {
@@ -21,7 +21,7 @@ fn should_write_a_long_record_after_its_length_as_a_varuint() {
 #[test]
 fn should_read_back_the_records_of_one_read() {
     let bytes = enclose_all(&[&[1], &[], &[2, 3], &[4; 200]]);
-    let records = records_of(&mut BinaryStream::default(), &bytes);
+    let records = collect_records(&mut BinaryStream::default(), &bytes);
 
     assert_eq!(records, Ok(vec![vec![1], vec![], vec![2, 3], vec![4; 200]]));
 }
@@ -33,7 +33,8 @@ fn should_wait_for_the_remainder_of_a_record_split_across_reads() {
     let reads: Vec<_> = bytes
         .chunks(3)
         .map(|chunk| {
-            records_of(&mut stream, chunk).expect("every chunk of the split records is processed")
+            collect_records(&mut stream, chunk)
+                .expect("every chunk of the split records is processed")
         })
         .collect();
     let records: Vec<_> = reads.iter().flatten().cloned().collect();
@@ -46,8 +47,9 @@ fn should_wait_for_the_remainder_of_a_record_split_across_reads() {
 fn should_wait_for_the_remainder_of_a_length_split_across_reads() {
     let bytes = enclose_all(&[&[5; 200]]);
     let mut stream = BinaryStream::default();
-    let first = records_of(&mut stream, &bytes[..1]).expect("the first length byte is processed");
-    let remainder = records_of(&mut stream, &bytes[1..])
+    let first =
+        collect_records(&mut stream, &bytes[..1]).expect("the first length byte is processed");
+    let remainder = collect_records(&mut stream, &bytes[1..])
         .expect("the remaining length and record bytes are processed");
 
     assert_eq!(first, Vec::<Vec<u8>>::new());
@@ -56,14 +58,14 @@ fn should_wait_for_the_remainder_of_a_length_split_across_reads() {
 
 #[test]
 fn should_reject_a_length_past_the_longest_record() {
-    let records = records_of(&mut BinaryStream::default(), &[0xff, 0xff, 0xff, 0x7f]);
+    let records = collect_records(&mut BinaryStream::default(), &[0xff, 0xff, 0xff, 0x7f]);
 
     assert!(matches!(records, Err(StreamError::RecordSize { .. })));
 }
 
 #[test]
 fn should_limit_records_to_the_longest_length_a_header_frames() {
-    let records = records_of(
+    let records = collect_records(
         &mut BinaryStream::default().with_max_record_bytes(usize::MAX),
         &[0xff, 0xff, 0xff],
     );
@@ -73,7 +75,7 @@ fn should_limit_records_to_the_longest_length_a_header_frames() {
 
 #[test]
 fn should_reject_a_length_of_more_than_four_bytes() {
-    let records = records_of(
+    let records = collect_records(
         &mut BinaryStream::default(),
         &[0x80, 0x80, 0x80, 0x80, 0x01],
     );
@@ -87,14 +89,17 @@ fn should_reject_a_length_of_more_than_four_bytes() {
 #[test]
 fn should_hand_out_records_without_copying_them_and_read_into_the_same_buffer_once_free() {
     let mut stream = BinaryStream::default();
-    let first_at = {
+    let first_record_address = {
         let mut first = None;
 
         stream
             .process(&enclose_all(&[&[1, 2]]), |record| first = Some(record))
             .expect("the record is read");
 
-        first.expect("the record is handed out").as_slice().as_ptr()
+        first
+            .expect("the stream emits the record")
+            .as_slice()
+            .as_ptr()
     };
     let mut second = None;
 
@@ -102,10 +107,10 @@ fn should_hand_out_records_without_copying_them_and_read_into_the_same_buffer_on
         .process(&enclose_all(&[&[3, 4]]), |record| second = Some(record))
         .expect("the record is read");
 
-    let second = second.expect("the record is handed out");
+    let second = second.expect("the stream emits the record");
 
     assert_eq!(second.as_slice(), [3, 4]);
-    assert_eq!(second.as_slice().as_ptr(), first_at);
+    assert_eq!(second.as_slice().as_ptr(), first_record_address);
 }
 
 #[test]
@@ -117,7 +122,7 @@ fn should_read_into_another_buffer_while_a_record_is_held() {
         .process(&enclose_all(&[&[1; 100]]), |record| slot = Some(record))
         .expect("the record is read");
 
-    let record = slot.expect("the record is handed out");
+    let record = slot.expect("the stream emits the record");
 
     let mut later = Vec::new();
 
@@ -170,11 +175,11 @@ fn should_split_whole_records_sharing_their_buffer() {
 
 #[test]
 fn should_refuse_to_split_records_ending_inside_one() {
-    let mut cut = enclose_all(&[&[1, 2, 3]]);
+    let mut truncated_bytes = enclose_all(&[&[1, 2, 3]]);
 
-    cut.pop();
+    truncated_bytes.pop();
 
-    let input = BufferPool::default().copy(&cut);
+    let input = BufferPool::default().copy(&truncated_bytes);
 
     let split = BinaryStream::split(&input, MAX_RECORD_BYTES, |_| {});
 
@@ -187,13 +192,13 @@ fn should_read_little_at_first_and_more_after_each_read_that_filled_its_room() {
     let mut sizes = Vec::new();
 
     for _ in 0..6 {
-        let space = stream.take_remains();
+        let read_target = stream.prepare_read_target();
 
-        sizes.push(space.len());
+        sizes.push(read_target.len());
 
-        let count = space.len();
+        let count = read_target.len();
 
-        space.fill(0);
+        read_target.fill(0);
         stream
             .read(count, |_| {})
             .expect("the empty records are read");
@@ -209,10 +214,10 @@ fn should_keep_reading_little_while_its_reads_leave_room() {
     let mut sizes = Vec::new();
 
     for _ in 0..3 {
-        let space = stream.take_remains();
+        let read_target = stream.prepare_read_target();
 
-        sizes.push(space.len());
-        space[..record.len()].copy_from_slice(&record);
+        sizes.push(read_target.len());
+        read_target[..record.len()].copy_from_slice(&record);
         stream
             .read(record.len(), |_| {})
             .expect("the record is read");

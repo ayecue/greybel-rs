@@ -15,9 +15,9 @@ public sealed class ChannelOptions
 
     public long? MaxMessage { get; set; }
 
-    public bool Unvalidated { get; set; }
+    public bool SkipValidation { get; set; }
 
-    /// <summary>The codec of the payloads, binary by default; both peers must use the same one.</summary>
+    /// <summary>Both peers must use the same codec.</summary>
     public IPayloadCodec? Codec { get; set; }
 }
 
@@ -27,14 +27,14 @@ internal sealed class ChannelSettings
     {
         if (
             !options.WithoutHealthCheck
-            && (flavour == null || !flavour.TurnsOffHealthCheck || options.HealthCheck != null)
+            && (flavour == null || !flavour.WithoutHealthCheck || options.HealthCheck != null)
         )
         {
             HealthCheck = options.HealthCheck ?? flavour?.HealthCheck ?? HealthCheck.Default;
         }
         MaxQueue = options.MaxQueue;
         MaxMessage = options.MaxMessage ?? flavour?.MaxMessage ?? ChannelOptions.DefaultMaxMessage;
-        Validating = !options.Unvalidated;
+        Validates = !options.SkipValidation;
         Codec = options.Codec ?? BinaryPayloadCodec.Instance;
     }
 
@@ -44,7 +44,7 @@ internal sealed class ChannelSettings
 
     public long MaxMessage { get; }
 
-    public bool Validating { get; }
+    public bool Validates { get; }
 
     public IPayloadCodec Codec { get; }
 }

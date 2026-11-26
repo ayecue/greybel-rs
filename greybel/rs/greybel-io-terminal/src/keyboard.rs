@@ -20,41 +20,43 @@ pub(crate) enum Press {
 
 #[derive(Default)]
 pub(crate) struct Keyboard {
-    enhanced: OnceLock<bool>,
+    enhancement_support: OnceLock<bool>,
 }
 
 impl Keyboard {
-    pub(crate) fn raw(&self) -> io::Result<RawMode> {
-        let enhanced = *self
-            .enhanced
+    pub(crate) fn enter_raw_mode(&self) -> io::Result<RawMode> {
+        let supports_enhancement = *self
+            .enhancement_support
             .get_or_init(|| terminal::supports_keyboard_enhancement().unwrap_or(false));
 
-        RawMode::enter(enhanced)
+        RawMode::enter(supports_enhancement)
     }
 }
 
 pub(crate) struct RawMode {
-    enhanced: bool,
+    has_enhancement: bool,
 }
 
 impl RawMode {
-    fn enter(enhanced: bool) -> io::Result<Self> {
+    fn enter(supports_enhancement: bool) -> io::Result<Self> {
         terminal::enable_raw_mode()?;
 
-        let mut mode = Self { enhanced: false };
+        let mut mode = Self {
+            has_enhancement: false,
+        };
 
-        if enhanced {
+        if supports_enhancement {
             execute!(io::stdout(), PushKeyboardEnhancementFlags(ENHANCEMENT))?;
-            mode.enhanced = true;
+            mode.has_enhancement = true;
         }
 
         Ok(mode)
     }
 
-    pub(crate) fn next() -> io::Result<Press> {
+    pub(crate) fn read_press() -> io::Result<Press> {
         loop {
             if let Event::Key(event) = event::read()?
-                && let Some(press) = Press::of_event(event)
+                && let Some(press) = Press::from_event(event)
             {
                 return Ok(press);
             }
@@ -67,7 +69,7 @@ impl RawMode {
         }
 
         match event::read()? {
-            Event::Key(event) => Ok(Press::of_event(event)),
+            Event::Key(event) => Ok(Press::from_event(event)),
             _ => Ok(None),
         }
     }
@@ -75,7 +77,7 @@ impl RawMode {
 
 impl Drop for RawMode {
     fn drop(&mut self) {
-        if self.enhanced {
+        if self.has_enhancement {
             let _ = execute!(io::stdout(), PopKeyboardEnhancementFlags);
         }
 
@@ -83,10 +85,8 @@ impl Drop for RawMode {
     }
 }
 
-/// Terminal key events as presses of keys by Grey Hack's names.
 impl Press {
-    /// The press of a key event: `None` for a release or a key Grey Hack has no name for.
-    fn of_event(event: KeyEvent) -> Option<Self> {
+    fn from_event(event: KeyEvent) -> Option<Self> {
         if event.kind == KeyEventKind::Release {
             return None;
         }
@@ -111,15 +111,14 @@ impl Press {
             KeyCode::Left => Key::Left,
             KeyCode::Right => Key::Right,
             KeyCode::F(number) => Key::F(number),
-            KeyCode::Modifier(modifier) => Self::modifier_key(modifier)?,
+            KeyCode::Modifier(modifier) => Self::map_modifier(modifier)?,
             _ => return None,
         };
 
         Some(Self::Key(key))
     }
 
-    /// The key of a modifier: `None` for one Grey Hack has no name for.
-    fn modifier_key(modifier: ModifierKeyCode) -> Option<Key> {
+    fn map_modifier(modifier: ModifierKeyCode) -> Option<Key> {
         Some(match modifier {
             ModifierKeyCode::LeftShift => Key::Shift(Side::Left),
             ModifierKeyCode::RightShift => Key::Shift(Side::Right),

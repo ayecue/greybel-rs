@@ -1,6 +1,8 @@
 mod constraints;
 mod fingerprint;
 mod folders;
+mod golden;
+mod history;
 mod imports;
 mod names;
 mod plan;

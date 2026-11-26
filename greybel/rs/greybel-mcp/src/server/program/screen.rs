@@ -3,32 +3,28 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use greybel_io::{Echo, InputFuture, Key, PrintOptions, Stdin, Stdout, TextScreen};
-use greyhack_terminal_text::{LineSplitRule, plain_text};
+use greyhack_terminal_text::{LineSplitRule, render_plain_text};
 use tokio::sync::Notify;
 
 use super::KeyPress;
 use super::input::{InputKind, InputReply, ProgramInput};
 
-/// Plain-text and rich-text terminal buffers of at most [`Self::LINE_LIMIT`] lines each.
 pub struct ScreenCapture {
     pub plain: TextScreen,
     pub rich: TextScreen,
     split_rule: LineSplitRule,
     pub excess_units: usize,
-    /// The number of lines removed from the start of `plain` to stay within the limit.
     pub line_offset: usize,
     /// Counts clears and line replacements, after which earlier positions no longer address the text.
     revision: u64,
     changes: Option<Arc<Notify>>,
 }
 
-/// The end of the plain text at one moment, from which [`ScreenCapture::text_after`] returns what followed.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct ScreenPosition {
     revision: u64,
     /// Line number counted from the first line ever printed, removed ones included.
     line: usize,
-    /// Byte offset in that line.
     column: usize,
 }
 
@@ -47,7 +43,6 @@ impl ScreenCapture {
         }
     }
 
-    /// Notifies `changes` of every print and clear.
     pub fn notify_changes_to(&mut self, changes: Arc<Notify>) {
         self.changes = Some(changes);
     }
@@ -84,7 +79,6 @@ impl ScreenCapture {
         Some(text)
     }
 
-    /// The number of lines printed after `position` that were removed from the start of `plain`.
     pub const fn line_gap_after(&self, position: ScreenPosition) -> usize {
         self.line_offset.saturating_sub(position.line)
     }
@@ -95,12 +89,11 @@ impl ScreenCapture {
         }
 
         self.plain
-            .print(&plain_text(text, self.split_rule), options);
+            .print(&render_plain_text(text, self.split_rule), options);
         self.rich.print(text, options);
         self.limit_lines();
     }
 
-    /// Appends typed input unchanged and ends the line.
     fn print_echo(&mut self, text: &str) {
         let options = PrintOptions {
             new_line: true,
@@ -150,11 +143,9 @@ impl Stdout for ScreenStdout {
     }
 }
 
-/// Stdin reading [`ProgramInput`] that echoes prompts and lines to the screen.
 pub struct ScreenStdin {
     pub screen: Rc<RefCell<ScreenCapture>>,
     pub input: Rc<ProgramInput>,
-    /// The key the latest poll returned; it stays down for its `duration`.
     pub down_key: RefCell<Option<KeyPress>>,
 }
 
@@ -165,8 +156,7 @@ impl ScreenStdin {
             .print(prompt, PrintOptions::OPEN_LINE);
     }
 
-    /// What the terminal shows of a typed `line`.
-    fn echo_text(line: &str, echo: Echo) -> String {
+    fn format_echo(line: &str, echo: Echo) -> String {
         match echo {
             Echo::Visible => line.to_owned(),
             Echo::Masked => "*".repeat(line.chars().count()),
@@ -176,27 +166,28 @@ impl ScreenStdin {
 }
 
 impl Stdin for ScreenStdin {
-    /// The next preset line; past them, the line an interactive session responds with, or an empty line.
     fn read_line(&self, prompt: &str, echo: Echo) -> InputFuture<String> {
         self.print_prompt(prompt);
 
         if let Some(line) = self.input.next_line() {
             self.screen
                 .borrow_mut()
-                .print_echo(&Self::echo_text(&line, echo));
+                .print_echo(&Self::format_echo(&line, echo));
 
             return Box::pin(std::future::ready(Ok(line)));
         }
 
         let Some(response) = self.input.request(prompt, InputKind::Line(echo)) else {
-            return Box::pin(std::future::ready(Err(ProgramInput::exhaustion())));
+            return Box::pin(std::future::ready(Err(
+                ProgramInput::create_exhaustion_error(),
+            )));
         };
         let screen = Rc::clone(&self.screen);
 
         Box::pin(async move {
             let line = match response
                 .await
-                .unwrap_or_else(|_| Err(ProgramInput::exhaustion()))?
+                .unwrap_or_else(|_| Err(ProgramInput::create_exhaustion_error()))?
             {
                 InputReply::Line(line) => line,
                 InputReply::Key(Key::Char(char)) => char.to_string(),
@@ -205,19 +196,17 @@ impl Stdin for ScreenStdin {
 
             screen
                 .borrow_mut()
-                .print_echo(&Self::echo_text(&line, echo));
+                .print_echo(&Self::format_echo(&line, echo));
 
             Ok(line)
         })
     }
 
-    /// The next key press, waiting for its time; past them, the key an interactive session responds with, else the
-    /// first character of the next line.
     fn read_key(&self, prompt: &str) -> InputFuture<Key> {
         self.print_prompt(prompt);
 
         if let Some(press) = self.input.next_key() {
-            let time = self.input.start() + press.at;
+            let time = self.input.start() + press.time;
 
             return Box::pin(async move {
                 tokio::time::sleep_until(time).await;
@@ -233,13 +222,15 @@ impl Stdin for ScreenStdin {
         }
 
         let Some(response) = self.input.request(prompt, InputKind::Key) else {
-            return Box::pin(std::future::ready(Err(ProgramInput::exhaustion())));
+            return Box::pin(std::future::ready(Err(
+                ProgramInput::create_exhaustion_error(),
+            )));
         };
 
         Box::pin(async move {
             match response
                 .await
-                .unwrap_or_else(|_| Err(ProgramInput::exhaustion()))?
+                .unwrap_or_else(|_| Err(ProgramInput::create_exhaustion_error()))?
             {
                 InputReply::Key(key) => Ok(key),
                 InputReply::Line(line) => Ok(line.chars().next().map_or(Key::Enter, Key::Char)),
@@ -258,7 +249,7 @@ impl Stdin for ScreenStdin {
         }
 
         let key = latest_press
-            .or_else(|| down_key.filter(|press| press.at + press.duration > elapsed))
+            .or_else(|| down_key.filter(|press| press.time + press.duration > elapsed))
             .map(|press| press.key);
 
         Box::pin(std::future::ready(Ok(key)))

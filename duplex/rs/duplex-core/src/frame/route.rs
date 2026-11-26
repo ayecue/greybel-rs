@@ -33,7 +33,7 @@ impl Route {
         Ok(Self {
             from: route.from,
             channel: route.channel.0,
-            connection: ConnectionId::of(route.connection.0),
+            connection: ConnectionId::new(route.connection.0),
         })
     }
 }

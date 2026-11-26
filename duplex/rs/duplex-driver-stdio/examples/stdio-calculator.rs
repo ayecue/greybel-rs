@@ -1,5 +1,3 @@
-//! Conformance calculator over stdin/stdout for TypeScript package tests.
-
 use duplex_core::{Channel, ChannelOptions, NextMessage, Responder};
 use duplex_driver_stdio::StreamDriver;
 use duplex_test_support::conformance::migration::{CalculationMigration1 as _, Upgrade};
@@ -8,12 +6,10 @@ use duplex_test_support::local::run_local;
 use tokio::task;
 use v2::{Calculator, CalculatorRouter, Confirm, Divide, DivisionFailure, Quotient};
 
-/// Division handler registered before the calculator's default handler; requests user confirmation before computing
-/// the quotient.
 struct ConfirmedDivision(Channel<Calculator, StreamDriver>);
 
 impl CalculatorRouter for ConfirmedDivision {
-    fn on_divide(
+    fn handle_divide(
         &self,
         message: Divide,
         responder: Responder<Quotient, DivisionFailure>,

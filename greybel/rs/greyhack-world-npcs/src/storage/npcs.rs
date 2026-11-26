@@ -1,5 +1,3 @@
-//! NPC, job, open-position, and rented-server administrator storage.
-
 use greyhack_behaviour::{AlarmConfig, CompanyAlign, JobRole, NpcSchedule, WorkPerformance};
 use greyhack_world_core::{ComputerId, Database, NetworkId, PersonId, Result};
 use greyhack_world_storage::sql::{FromRow, RowView, execute, fetch_all, fetch_opt};
@@ -25,7 +23,7 @@ impl FromRow for Npc {
                 })?
             },
             license_plate: row.get("license_plate")?,
-            fired: row.get("fired")?,
+            is_fired: row.get("fired")?,
             hire_time: row.get("hire_time")?,
             forced_login_until: row.get("forced_login_until")?,
             schedule: NpcSchedule::from_schedule(
@@ -64,7 +62,6 @@ impl FromRow for Npc {
     }
 }
 
-/// Open job position and its computer.
 struct Vacancy {
     id: i64,
     computer: ComputerId,
@@ -79,8 +76,6 @@ impl FromRow for Vacancy {
     }
 }
 
-/// Queries of [`Database`] for npcs.
-/// Queries of the tables owned by this area.
 pub(crate) struct NpcRepository {
     db: Database,
 }
@@ -174,7 +169,7 @@ impl NpcRepository {
                 npc.dead_at.map(u64::cast_signed),
                 npc.job_role.code(),
                 npc.license_plate.as_deref(),
-                npc.fired,
+                npc.is_fired,
                 npc.hire_time.map(u64::cast_signed),
                 npc.schedule.work1_start().cast_signed(),
                 npc.schedule.work2_start().cast_signed(),

@@ -7,7 +7,6 @@ use greybel_type_analyzer::{CallHierarchyCall, DocumentSymbol, Hover, SymbolKind
 use super::index::IndexedSymbol;
 use super::{CallDirection, CodeProject};
 
-/// Formats symbols, their types and calls as tool text.
 pub struct SymbolText<'p> {
     project: &'p CodeProject,
 }
@@ -17,7 +16,7 @@ impl<'p> SymbolText<'p> {
         Self { project }
     }
 
-    pub fn kind_name(kind: SymbolKind) -> &'static str {
+    pub fn to_kind_name(kind: SymbolKind) -> &'static str {
         match kind {
             SymbolKind::Variable => "variable",
             SymbolKind::Function => "function",
@@ -30,18 +29,16 @@ impl<'p> SymbolText<'p> {
         }
     }
 
-    /// The first line of the hover text at `position`.
-    pub fn signature(&self, uri: &Uri, position: Position) -> Option<String> {
+    pub fn find_signature(&self, uri: &Uri, position: Position) -> Option<String> {
         let hover = self.project.analyzer().hover(uri, position)?;
 
         hover.text.lines().next().map(str::to_owned)
     }
 
-    /// `name_path` followed by the part of the hover signature after the symbol's own name.
     pub fn describe_name(&self, name_path: &str, uri: &Uri, position: Position) -> String {
         let leaf = name_path.rsplit('.').next().unwrap_or(name_path);
 
-        match self.signature(uri, position) {
+        match self.find_signature(uri, position) {
             Some(signature) => match signature.strip_prefix(leaf) {
                 Some(tail) => format!("{name_path}{tail}"),
                 None => format!("{name_path} ({signature})"),
@@ -71,11 +68,11 @@ impl<'p> SymbolText<'p> {
                 text,
                 "{}{} {}  ({lines})",
                 "  ".repeat(depth),
-                Self::kind_name(symbol.kind),
+                Self::to_kind_name(symbol.kind),
                 self.describe_name(
                     &symbol.name,
                     uri,
-                    IndexedSymbol::leaf_position(
+                    IndexedSymbol::compute_leaf_position(
                         symbol.selection_range,
                         symbol.name.rsplit('.').next().unwrap_or(&symbol.name)
                     )
@@ -90,9 +87,9 @@ impl<'p> SymbolText<'p> {
         let _ = writeln!(
             text,
             "{} {} at {}",
-            Self::kind_name(symbol.kind),
+            Self::to_kind_name(symbol.kind),
             self.describe_name(&symbol.name_path, &symbol.uri, symbol.name_position()),
-            CodeProject::place(&symbol.uri, symbol.name_position())
+            CodeProject::format_place(&symbol.uri, symbol.name_position())
         );
 
         let description = self
@@ -115,7 +112,7 @@ impl<'p> SymbolText<'p> {
         }
     }
 
-    pub fn hover_text(hover: &Hover) -> String {
+    pub fn format_hover_text(hover: &Hover) -> String {
         let mut text = hover.text.clone();
 
         if let Some(documentation) = &hover.documentation {
@@ -144,15 +141,15 @@ impl<'p> SymbolText<'p> {
         let sites: Vec<String> = call
             .ranges
             .iter()
-            .map(|range| CodeProject::place(sites_uri, range.start))
+            .map(|range| CodeProject::format_place(sites_uri, range.start))
             .collect();
 
         let _ = writeln!(
             text,
             "  {} {} at {}; calls at {}",
-            Self::kind_name(call.item.kind),
+            Self::to_kind_name(call.item.kind),
             call.item.name,
-            CodeProject::place(&call.item.uri, call.item.selection_range.start),
+            CodeProject::format_place(&call.item.uri, call.item.selection_range.start),
             sites.join(", ")
         );
     }

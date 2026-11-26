@@ -19,7 +19,7 @@ pub use annotation::{
     TextPosition, TypeDoc, TypeExpr, TypeLiteral,
 };
 pub use api::Api;
-pub use database::{Analyze, Database, Db};
+pub use database::{AnalysisSource, Database, Db};
 pub use diagnostic::{Diagnostic, DiagnosticKind, DiagnosticOptions, Severity};
 pub use greybel_core::Dialect;
 pub use greybel_documents::{Uri, Workspace};

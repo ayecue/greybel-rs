@@ -16,8 +16,8 @@ import { Credentials } from './login.generated.js';
 import * as member from './login.member.generated.js';
 import {
   addFrame,
-  connectedClient,
-  connectedProvider,
+  createConnectedClient,
+  createConnectedProvider,
   CONNECTION,
   Logger,
   MemoryDriver,
@@ -40,7 +40,7 @@ import {
   read,
   SECURE_FIXTURES
 } from './support/fixtures.js';
-import { decode, hex, unhex, written } from './support/frames.js';
+import { decode, encodeHex, decodeHex, writeToHex } from './support/frames.js';
 
 describe('defaults', () => {
   it('should fill the defaults of a struct', () => {
@@ -76,22 +76,22 @@ describe('defaults', () => {
 
     writer.minor = 0;
     new DefaultLayout({}).write(writer);
-    expect(hex(writer.getBytes())).toBe(fixtures[DEFAULTS_OF_MINOR_0]);
+    expect(encodeHex(writer.getBytes())).toBe(fixtures[DEFAULTS_OF_MINOR_0]);
   });
 });
 
 describe('binary layouts', () => {
   it.each(layouts)('should lay out %s as the crate does', (name, value, layout) => {
-    const bytes = written((writer) => value.write(writer));
+    const bytes = writeToHex((writer) => value.write(writer));
 
     expect(bytes).toBe(fixtures[name]);
     expect(read(layout, bytes)).toEqual(value);
   });
 
   it('should lay out message bodies as the crate does', () => {
-    const written = Object.entries(bodies).map(([name, body]) => [name, body()]);
+    const encodedBodies = Object.entries(bodies).map(([name, body]) => [name, body()]);
 
-    for (const [name, body] of written) expect(body, name).toBe(fixtures[name!]);
+    for (const [name, body] of encodedBodies) expect(body, name).toBe(fixtures[name!]);
   });
 
   it('should describe its fixtures as their schema says', () => {
@@ -103,22 +103,22 @@ describe('binary layouts', () => {
     expect(valid).toBe(true);
   });
 
-  it('should refuse to write a text with half a surrogate pair', () => {
+  it('should refuse to write a text with an unpaired surrogate', () => {
     const writer = new BinaryWriter();
-    const writing = () => writer.writeString('a\ud800b');
+    const writeText = () => writer.writeString('a\ud800b');
 
-    expect(writing).toThrow(TypeError);
+    expect(writeText).toThrow(TypeError);
   });
 
   it('should refuse a text that is not UTF-8', () => {
-    const reader = new BinaryReader(unhex(fixtures[MALFORMED_TEXT_BODY]!));
-    const reading = () => client.Log.read(reader);
+    const reader = new BinaryReader(decodeHex(fixtures[MALFORMED_TEXT_BODY]!));
+    const readLog = () => client.Log.read(reader);
 
-    expect(reading).toThrow();
+    expect(readLog).toThrow();
   });
 
   it('should cover every conformance fixture', () => {
-    const covered = [
+    const coveredFixtures = [
       ...layouts.map(([name]) => name),
       DEFAULTS_OF_MINOR_0,
       ...Object.keys(bodies),
@@ -130,7 +130,7 @@ describe('binary layouts', () => {
       ...SECURE_FIXTURES
     ].sort();
 
-    expect(covered).toEqual(Object.keys(fixtures).sort());
+    expect(coveredFixtures).toEqual(Object.keys(fixtures).sort());
   });
 
   it('should read every optional state back', () => {
@@ -146,7 +146,7 @@ describe('binary layouts', () => {
 
     Object.defineProperty(counts, '__proto__', { value: 7, enumerable: true, writable: true, configurable: true });
 
-    const sent = new provider.Progress({
+    const progressMessage = new provider.Progress({
       phase: Phase.Active,
       doneShare: null,
       steps: [],
@@ -156,33 +156,33 @@ describe('binary layouts', () => {
     });
     const writer = new BinaryWriter();
 
-    sent.write(writer);
+    progressMessage.write(writer);
 
-    const reading = () => provider.Progress.read(new BinaryReader(writer.getBytes()));
+    const readProgress = () => provider.Progress.read(new BinaryReader(writer.getBytes()));
 
-    expect(reading).toThrow('a record key is `__proto__`');
+    expect(readProgress).toThrow('a record key is `__proto__`');
   });
 
   it('should reject flags no field uses', () => {
-    const reading = () => read(Example, '020000');
+    const readExample = () => read(Example, '020000');
 
-    expect(reading).toThrow('invalid flags');
+    expect(readExample).toThrow('invalid flags');
   });
 
   it('should reject an index that tags no variant or member', () => {
-    const variant = () => read(Shape, '03');
-    const member = () => read({ read: (reader) => Phase.read(reader) }, '03');
+    const readVariant = () => read(Shape, '03');
+    const readMember = () => read({ read: (reader) => Phase.read(reader) }, '03');
 
-    expect(variant).toThrow('no variant 3 of `Shape`');
-    expect(member).toThrow('no member 3 of `Phase`');
+    expect(readVariant).toThrow('no variant 3 of `Shape`');
+    expect(readMember).toThrow('no member 3 of `Phase`');
   });
 
   it('should write members as their given values, and reject a value no member has', () => {
-    const bytes = written((writer) => Signal.write(writer, Signal.Kill));
-    const unknown = () => read({ read: (reader) => Signal.read(reader) }, '03');
+    const bytes = writeToHex((writer) => Signal.write(writer, Signal.Kill));
+    const readUnknownMember = () => read({ read: (reader) => Signal.read(reader) }, '03');
 
     expect(bytes).toBe('09');
-    expect(unknown).toThrow('no member 3 of `Signal`');
+    expect(readUnknownMember).toThrow('no member 3 of `Signal`');
   });
 
   it('should write and read every 64-bit integer, as Rust does', () => {
@@ -209,14 +209,14 @@ describe('binary layouts', () => {
     ];
 
     for (const [bytes, write, readValue, value] of extremes) {
-      expect(written(write)).toBe(bytes);
+      expect(writeToHex(write)).toBe(bytes);
       expect(read({ read: readValue }, bytes)).toBe(value);
     }
   });
 
   it('should write and read 64-bit integers either side of where they stop fitting a number', () => {
     const zigzag = (value: bigint) => (value < 0n ? -value * 2n - 1n : value * 2n);
-    const varuint = (value: bigint) => {
+    const encodeVaruint = (value: bigint) => {
       let hex = '';
 
       for (; value >= 0x80n; value >>= 7n) hex += ((value & 0x7fn) | 0x80n).toString(16).padStart(2, '0');
@@ -229,9 +229,9 @@ describe('binary layouts', () => {
       .flatMap((value) => [value, -value]);
 
     for (const value of values) {
-      const bytes = varuint(zigzag(value));
+      const bytes = encodeVaruint(zigzag(value));
 
-      expect(written((writer) => writer.writeI64(value))).toBe(bytes);
+      expect(writeToHex((writer) => writer.writeI64(value))).toBe(bytes);
       expect(read({ read: (reader) => reader.readI64() }, bytes)).toBe(value);
     }
 
@@ -249,7 +249,9 @@ describe('binary layouts', () => {
   });
 
   it('should zigzag signed integers', () => {
-    const values = [-1n, 1n, -64n, 64n, -(2n ** 52n) - 3n].map((value) => written((writer) => writer.writeI64(value)));
+    const values = [-1n, 1n, -64n, 64n, -(2n ** 52n) - 3n].map((value) =>
+      writeToHex((writer) => writer.writeI64(value))
+    );
 
     expect(values.slice(0, 4)).toEqual(['01', '02', '7f', '8001']);
     expect(read({ read: (reader) => reader.readI64() }, values[4]!)).toBe(-(2n ** 52n) - 3n);
@@ -269,7 +271,7 @@ describe('binary layouts', () => {
 
     const bytes = writer.getBytes();
 
-    expect(hex(bytes.subarray(0, 3))).toBe('ac0207');
+    expect(encodeHex(bytes.subarray(0, 3))).toBe('ac0207');
     expect(bytes.length).toBe(302);
   });
 });
@@ -280,49 +282,49 @@ describe('binary batches', () => {
   afterEach(restoreMocksAndTimers);
 
   it('should post a notification as the crate does', async () => {
-    const { driver, user } = await connectedClient();
+    const { driver, user } = await createConnectedClient();
 
     user.send(new client.Log({ text: 'adding' }));
     await settle();
-    expect(driver.posted.map((posted) => hex(posted as Uint8Array))).toEqual([fixtures[BATCH]]);
+    expect(driver.postedBatches.map((postedBatch) => encodeHex(postedBatch as Uint8Array))).toEqual([fixtures[BATCH]]);
   });
 
   it('should alias the next batch of a connection as the crate does', async () => {
-    const { driver, user } = await connectedClient();
+    const { driver, user } = await createConnectedClient();
 
     user.send(new client.Log({ text: 'adding' }));
     await settle();
-    driver.posted.splice(0);
+    driver.postedBatches.splice(0);
     user.send(new client.Log({ text: 'adding' }));
     await settle();
-    expect(driver.posted.map((posted) => hex(posted))).toEqual([fixtures[ALIASED_BATCH]]);
+    expect(driver.postedBatches.map((postedBatch) => encodeHex(postedBatch))).toEqual([fixtures[ALIASED_BATCH]]);
   });
 
   it('should read the alias a batch of the crate announced', async () => {
-    const { driver, calculator } = await connectedProvider();
+    const { driver, calculator } = await createConnectedProvider();
     const logger = new Logger();
 
     calculator.use(logger);
-    driver.dispatch(unhex(fixtures[BATCH]!));
-    driver.dispatch(unhex(fixtures[ALIASED_BATCH]!));
+    driver.dispatch(decodeHex(fixtures[BATCH]!));
+    driver.dispatch(decodeHex(fixtures[ALIASED_BATCH]!));
     await settle();
-    expect(logger.logged).toEqual(['adding', 'adding']);
+    expect(logger.loggedTexts).toEqual(['adding', 'adding']);
   });
 
   it('should read the frames of a batch of the crate', () => {
-    const batch = decode(unhex(fixtures[BATCH]!));
+    const batch = decode(decodeHex(fixtures[BATCH]!));
 
     expect(batch.from).toBe(Role.Client);
     expect(batch.frames).toEqual([{ kind: 0, typeId: 0, id: undefined, body: fixtures.logBody }]);
   });
 
   it('should fail requests and close as the crate does', async () => {
-    const { driver, calculator } = await connectedProvider();
+    const { driver, calculator } = await createConnectedProvider();
 
     vi.spyOn(driver, 'defer').mockImplementation(() => undefined);
     calculator.use(new Decliner());
 
-    const divide = written((writer) => new client.Divide({ dividend: 1n, divisor: 2n }).write(writer));
+    const divide = writeToHex((writer) => new client.Divide({ dividend: 1n, divisor: 2n }).write(writer));
 
     driver.deliver(
       Role.Provider,
@@ -332,7 +334,7 @@ describe('binary batches', () => {
     );
     await new Promise((resolve) => setTimeout(resolve));
     calculator.close();
-    expect(driver.posted.map((posted) => hex(posted))).toEqual([fixtures[FAILURE_BATCH]]);
+    expect(driver.postedBatches.map((postedBatch) => encodeHex(postedBatch))).toEqual([fixtures[FAILURE_BATCH]]);
   });
 
   it('should open as the crate does', async () => {
@@ -340,17 +342,17 @@ describe('binary batches', () => {
 
     new member.MemberChannel(driver, new Credentials({ user: 'ada', token: 't0k' }), NO_CHECKS);
     await settle();
-    expect(driver.posted.map((posted) => hex(posted))).toEqual([fixtures[OPEN_BATCH]]);
+    expect(driver.postedBatches.map((postedBatch) => encodeHex(postedBatch))).toEqual([fixtures[OPEN_BATCH]]);
   });
 
   it('should read the failures of a batch of the crate', async () => {
-    const { driver, user } = await connectedClient();
-    const declined = user.send(new client.Divide({ dividend: 1n, divisor: 2n }));
-    const unhandled = user.send(new client.Add({ a: 1n, b: 2n }));
+    const { driver, user } = await createConnectedClient();
+    const declinedResponse = user.send(new client.Divide({ dividend: 1n, divisor: 2n }));
+    const unhandledResponse = user.send(new client.Add({ a: 1n, b: 2n }));
 
-    driver.dispatch(unhex(fixtures[FAILURE_BATCH]!));
-    await expect(declined).rejects.toEqual(ChannelError.fail(DivisionFailure.Refusal));
-    await expect(unhandled).rejects.toEqual(ChannelError.reject(ErrorCode.UnhandledMessage));
+    driver.dispatch(decodeHex(fixtures[FAILURE_BATCH]!));
+    await expect(declinedResponse).rejects.toEqual(ChannelError.fail(DivisionFailure.Refusal));
+    await expect(unhandledResponse).rejects.toEqual(ChannelError.reject(ErrorCode.UnhandledMessage));
     expect(user.closeReason).toBe(ErrorCode.ClosedChannel);
   });
 });

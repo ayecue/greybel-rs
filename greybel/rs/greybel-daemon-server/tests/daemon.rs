@@ -13,9 +13,9 @@ use crate::support::daemon::{TestDaemon, run_local};
 fn should_record_what_a_program_reports_and_stop_it_on_request() {
     run_local(async {
         let daemon = TestDaemon::start(None).await;
-        let client = daemon.client().await;
+        let client = daemon.connect_client().await;
         let task = client
-            .start(&TestDaemon::start_message(
+            .start(&TestDaemon::create_start_message(
                 "task-reporter",
                 &[],
                 Stdio::Protocol,
@@ -24,19 +24,20 @@ fn should_record_what_a_program_reports_and_stop_it_on_request() {
             ))
             .await
             .expect("starts the task");
-        let reported = TestDaemon::wait_for(&client, task.id, |task| !task.log.is_empty()).await;
+        let reported_task =
+            TestDaemon::wait_for(&client, task.id, |task| !task.log.is_empty()).await;
 
         client.stop(task.id).await.expect("stops the task");
 
-        let ended = TestDaemon::wait_for(&client, task.id, |task| task.end.is_some()).await;
+        let ended_task = TestDaemon::wait_for(&client, task.id, |task| task.end.is_some()).await;
 
         assert_eq!(
             (
-                reported.progress,
-                reported.state.as_deref(),
-                reported.output.as_deref(),
-                reported.log,
-                ended.end,
+                reported_task.progress,
+                reported_task.state.as_deref(),
+                reported_task.output.as_deref(),
+                reported_task.log,
+                ended_task.end,
             ),
             (
                 Some(TaskProgress {
@@ -59,9 +60,9 @@ fn should_record_what_a_program_reports_and_stop_it_on_request() {
 fn should_kill_a_program_that_ignores_the_stop_request() {
     run_local(async {
         let daemon = TestDaemon::start(None).await;
-        let client = daemon.client().await;
+        let client = daemon.connect_client().await;
         let task = client
-            .start(&TestDaemon::start_message(
+            .start(&TestDaemon::create_start_message(
                 "task-reporter",
                 &["ignore-stop"],
                 Stdio::Protocol,
@@ -74,10 +75,10 @@ fn should_kill_a_program_that_ignores_the_stop_request() {
         TestDaemon::wait_for(&client, task.id, |task| task.state.is_some()).await;
         client.stop(task.id).await.expect("stops the task");
 
-        let ended = TestDaemon::wait_for(&client, task.id, |task| task.end.is_some()).await;
+        let ended_task = TestDaemon::wait_for(&client, task.id, |task| task.end.is_some()).await;
 
         assert_eq!(
-            (ended.end, ended.pid),
+            (ended_task.end, ended_task.pid),
             (
                 Some(TaskEnd::Termination {
                     reason: "it was stopped".to_owned(),
@@ -89,12 +90,46 @@ fn should_kill_a_program_that_ignores_the_stop_request() {
 }
 
 #[test]
+fn should_end_the_descendants_of_a_stopped_task() {
+    run_local(async {
+        let daemon = TestDaemon::start(None).await;
+        let client = daemon.connect_client().await;
+        let task = client
+            .start(&TestDaemon::create_start_message(
+                "task-reporter",
+                &["ignore-stop", "spawn-descendant"],
+                Stdio::Protocol,
+                Vec::new(),
+                true,
+            ))
+            .await
+            .expect("starts the task");
+        let running = TestDaemon::wait_for(&client, task.id, |task| {
+            task.log.iter().any(|line| line.starts_with("descendant:"))
+        })
+        .await;
+        let descendant: u32 = running
+            .log
+            .iter()
+            .find_map(|line| line.strip_prefix("descendant:"))
+            .and_then(|pid| pid.parse().ok())
+            .expect("the descendant's process id");
+        let started = TestDaemon::is_process_running(descendant);
+
+        client.stop(task.id).await.expect("stops the task");
+        TestDaemon::wait_for(&client, task.id, |task| task.end.is_some()).await;
+
+        assert!(started && TestDaemon::wait_for_process_end(descendant).await);
+    });
+}
+
+#[test]
 fn should_refuse_a_program_outside_the_program_folder() {
     run_local(async {
         let daemon = TestDaemon::start(None).await;
-        let client = daemon.client().await;
+        let client = daemon.connect_client().await;
         let refusal = client
-            .start(&TestDaemon::start_message(
+            .start(&TestDaemon::create_start_message(
                 "sh",
                 &[],
                 Stdio::Text,
@@ -117,9 +152,9 @@ fn should_refuse_a_program_outside_the_program_folder() {
 fn should_record_the_exit_of_a_text_program_with_its_output() {
     run_local(async {
         let daemon = TestDaemon::start(None).await;
-        let client = daemon.client().await;
+        let client = daemon.connect_client().await;
         let task = client
-            .start(&TestDaemon::start_message(
+            .start(&TestDaemon::create_start_message(
                 "relayed-calculator",
                 &[],
                 Stdio::Text,
@@ -128,9 +163,9 @@ fn should_record_the_exit_of_a_text_program_with_its_output() {
             ))
             .await
             .expect("starts the task");
-        let ended = TestDaemon::wait_for(&client, task.id, |task| task.end.is_some()).await;
+        let ended_task = TestDaemon::wait_for(&client, task.id, |task| task.end.is_some()).await;
 
-        assert_eq!(ended.end, Some(TaskEnd::Exit { code: Some(0) }));
+        assert_eq!(ended_task.end, Some(TaskEnd::Exit { code: Some(0) }));
     });
 }
 
@@ -138,7 +173,7 @@ fn should_record_the_exit_of_a_text_program_with_its_output() {
 fn should_list_the_workspaces_of_open_connections() {
     run_local(async {
         let daemon = TestDaemon::start(None).await;
-        let editor = daemon.client().await;
+        let editor = daemon.connect_client().await;
         let workspace = Workspace {
             folder: "/projects/viper".to_owned(),
             name: "viper".to_owned(),
@@ -147,17 +182,26 @@ fn should_list_the_workspaces_of_open_connections() {
 
         editor.open_workspace(workspace.clone());
 
-        let other = daemon.client().await;
-        let open = other.workspaces().await.expect("lists the workspaces");
+        let other_client = daemon.connect_client().await;
+        let open_workspaces = other_client
+            .workspaces()
+            .await
+            .expect("lists the workspaces");
 
         editor
             .channel()
             .close(duplex_core::ErrorCode::ClosedChannel);
         tokio::time::sleep(Duration::from_millis(100)).await;
 
-        let closed = other.workspaces().await.expect("lists the workspaces");
+        let workspaces_after_close = other_client
+            .workspaces()
+            .await
+            .expect("lists the workspaces");
 
-        assert_eq!((open, closed), (vec![workspace], Vec::new()));
+        assert_eq!(
+            (open_workspaces, workspaces_after_close),
+            (vec![workspace], Vec::new())
+        );
     });
 }
 
@@ -201,18 +245,23 @@ fn should_start_a_daemon_when_the_daemon_on_its_port_closes_the_connection_while
 #[test]
 fn should_stop_after_the_idle_timeout_without_connections_or_tasks() {
     run_local(async {
-        let daemon = TestDaemon::start(Some(Duration::from_millis(300))).await;
-        let client = daemon.client().await;
+        // Windows takes a second to refuse a connection, which waiting for the daemon to listen may take.
+        let idle_timeout = Duration::from_secs(3);
+        let daemon = TestDaemon::start(Some(idle_timeout)).await;
+        let client = daemon.connect_client().await;
 
-        tokio::time::sleep(Duration::from_millis(500)).await;
+        tokio::time::sleep(idle_timeout + Duration::from_millis(500)).await;
 
-        let while_connected = DaemonClient::connect(&daemon.access).await.is_ok();
+        let is_reachable_with_client = DaemonClient::connect(&daemon.access).await.is_ok();
 
         drop(client);
-        tokio::time::sleep(Duration::from_millis(800)).await;
+        tokio::time::sleep(idle_timeout * 2).await;
 
-        let after_idle = DaemonClient::connect(&daemon.access).await.is_ok();
+        let is_reachable_after_idle = DaemonClient::connect(&daemon.access).await.is_ok();
 
-        assert_eq!((while_connected, after_idle), (true, false));
+        assert_eq!(
+            (is_reachable_with_client, is_reachable_after_idle),
+            (true, false)
+        );
     });
 }

@@ -1,5 +1,3 @@
-//! Operations on shell objects (`ShellIntrinsics`).
-
 use greybel_source_map::{Mapping, SourceMap};
 use greyhack_behaviour::{BASH_PATH, GUEST_USER, path};
 use greyhack_world_core::{Access, AccessHandle, AccessKind, ObjectTableExt as _};
@@ -103,9 +101,7 @@ fn register_shell_connections<
             .await?;
 
             Ok(match service {
-                ServiceAccess::Failure(Failure::Login(failure))
-                    if login_reaches_computer(&failure) =>
-                {
+                ServiceAccess::Failure(Failure::Login(failure)) if reaches_computer(&failure) => {
                     ctx.print(call, PrintLine::LoginFailure(failure));
 
                     ServiceConnection::Null
@@ -120,12 +116,12 @@ fn register_shell_connections<
                 },
                 ServiceAccess::Encryption {
                     access,
-                    message,
+                    message_flag,
                     failure,
-                    encode,
-                    decode,
+                    encoder,
+                    decoder,
                 } => {
-                    if message {
+                    if message_flag {
                         ctx.print(call, PrintLine::EncryptionEnabled);
                     }
 
@@ -142,8 +138,8 @@ fn register_shell_connections<
                             kind: AccessKind::Shell,
                         }),
                         failure,
-                        encode,
-                        decode,
+                        encode: encoder,
+                        decode: decoder,
                     }
                 }
             })
@@ -216,7 +212,7 @@ fn register_shell_builds<
                 &message.name,
                 &message.source,
                 message.allow_import,
-                source_map(&message.source_map),
+                to_source_map(&message.source_map),
             )
             .await
         },
@@ -253,7 +249,7 @@ fn register_shell_launch<
                         let session_computer =
                             ctx.trees.objects(call.tree).session(session_id)?.computer;
                         let shell = ctx.trees.objects(call.tree).shell(message.shell)?.clone();
-                        let launch = world
+                        let launch_result = world
                             .module::<crate::ShellModule>()
                             .launches
                             .launch_program(
@@ -262,11 +258,11 @@ fn register_shell_launch<
                                 &message.path,
                                 &message.params,
                                 ctx.depth(call, program),
-                                ctx.safe_terminal(call),
+                                ctx.has_safe_terminal(call),
                             )
                             .await?;
 
-                        Ok(match launch {
+                        Ok(match launch_result {
                             Launch::Missing => LaunchOutcome::Refusal,
                             Launch::Refusal(crate::LaunchFailure::GuiUnavailable) => {
                                 LaunchOutcome::Failure(Failure::Launch(
@@ -287,7 +283,7 @@ fn register_shell_launch<
                                 process,
                                 path,
                                 source,
-                                source_map: lines,
+                                source_map,
                             }) => {
                                 let user = shell.user.clone();
                                 let home = if shell.computer == session_computer {
@@ -295,7 +291,7 @@ fn register_shell_launch<
                                 } else {
                                     path::home(&shell.user)
                                 };
-                                let shell_at = (shell.computer, shell.bounces);
+                                let location = (shell.computer, shell.bounces);
                                 let session = ctx.trees.objects(call.tree).insert(AccessHandle {
                                     access: shell,
                                     kind: AccessKind::Shell,
@@ -308,12 +304,10 @@ fn register_shell_launch<
                                     greyhack_world_programs::ProgramKind::Script,
                                 )?;
 
-                                // `ShellIntrinsics.launch`: the program's shell on a company's computer starts an
-                                // active trace, which ends with the program.
                                 world
                                     .module::<crate::ShellModule>()
                                     .connections
-                                    .trace_shell(shell_at.0, shell_at.1, u64::from(child.id))
+                                    .trace_shell(location.0, location.1, u64::from(child.id))
                                     .await?;
 
                                 LaunchOutcome::Program {
@@ -325,7 +319,7 @@ fn register_shell_launch<
                                         path,
                                     },
                                     source,
-                                    source_map: protocol_source_map(&lines),
+                                    source_map: to_protocol_source_map(&source_map),
                                 }
                             }
                         })
@@ -353,16 +347,12 @@ fn prepare_terminal<
     let launcher_bounces = ctx.trees.objects(call.tree).session(launcher)?.bounces;
     let shell = ctx.trees.objects(call.tree).shell(shell_id)?.clone();
 
-    // Register the shell computer for the tree even if terminal startup fails
-    // (`HelperScript.AddPendingShell`).
     ctx.trees
         .get_mut(call.tree)
         .expect("the indexed tree exists")
         .terminals
         .push(shell.computer);
 
-    // `ShellIntrinsics.start_terminal` adds the shell's computer to the terminal process's
-    // main-terminal list before it checks anything (`Proceso.AddMainTerminalRemote`).
     ctx.trees
         .get_mut(call.tree)
         .expect("the indexed tree exists")
@@ -399,7 +389,7 @@ fn register_shell_terminal<
                             match world
                                 .module::<crate::ShellModule>()
                                 .launches
-                                .terminal_program(
+                                .load_terminal_program(
                                     shell.computer,
                                     &shell.user,
                                     ctx.depth(call, program),
@@ -411,7 +401,7 @@ fn register_shell_terminal<
                                         ShellFailure::ComputerUnavailable,
                                     ))
                                 }
-                                Err(TerminalFailure::TooManyStackCalls) => {
+                                Err(TerminalFailure::StackCallLimit) => {
                                     ctx.print(
                                         call,
                                         PrintLine::LaunchFailure(Failure::Launch(
@@ -422,8 +412,6 @@ fn register_shell_terminal<
                                     LaunchOutcome::Refusal
                                 }
                                 Ok(TerminalProgram { source, source_map }) => {
-                                    // A launched program becoming a terminal closes its original process
-                                    // This matches `ShellIntrinsics.start_terminal`.
                                     let launched_process = ctx
                                         .trees
                                         .get_mut(call.tree)
@@ -446,7 +434,7 @@ fn register_shell_terminal<
                                         bounces: shell.bounces,
                                         launcher_bounces,
                                     };
-                                    let shell_at = (shell.computer, shell.bounces);
+                                    let location = (shell.computer, shell.bounces);
                                     let session =
                                         ctx.trees.objects(call.tree).insert(AccessHandle {
                                             access: shell,
@@ -460,12 +448,10 @@ fn register_shell_terminal<
                                         greyhack_world_programs::ProgramKind::Terminal(info),
                                     )?;
 
-                                    // `ShellIntrinsics.start_terminal`: the terminal's shell on a company's
-                                    // computer starts an active trace for the script that started it.
                                     world
                                         .module::<crate::ShellModule>()
                                         .connections
-                                        .trace_shell(shell_at.0, shell_at.1, u64::from(program.id))
+                                        .trace_shell(location.0, location.1, u64::from(program.id))
                                         .await?;
 
                                     LaunchOutcome::Program {
@@ -477,7 +463,7 @@ fn register_shell_terminal<
                                             path: BASH_PATH.to_owned(),
                                         },
                                         source,
-                                        source_map: protocol_source_map(&source_map),
+                                        source_map: to_protocol_source_map(&source_map),
                                     }
                                 }
                             },
@@ -489,8 +475,7 @@ fn register_shell_terminal<
     );
 }
 
-/// Whether `connect_service` prints `failure` after reaching the target computer (`PlayerUtils.ConnectService`).
-fn login_reaches_computer(failure: &LoginFailure) -> bool {
+fn reaches_computer(failure: &LoginFailure) -> bool {
     matches!(
         failure,
         LoginFailure::Connection(ConnectionFailure::Lan(_) | ConnectionFailure::Startup(_))
@@ -503,16 +488,10 @@ mod connect;
 
 pub use connect::{ServiceAccess, ServiceLogin, complete_encrypted_login, connect_service};
 
-/// Copies `source` between `from` and `to`. A missing `to` uses the player's first-user computer;
-/// `upload` reverses the copy direction.
-///
-/// # Errors
-///
-/// Returns errors from database reads.
 pub async fn scp(
     world: &impl greyhack_world_router::WorldContext<Computer = greyhack_world_core::ComputerId>,
-    from: &Access,
-    to: Option<&Access>,
+    source_access: &Access,
+    target_access: Option<&Access>,
     source: &str,
     destination: &str,
     upload: bool,
@@ -521,8 +500,9 @@ pub async fn scp(
         .module::<crate::ShellModule>()
         .builds
         .scp(
-            (from.computer, &from.user),
-            to.map(|to| (to.computer, to.user.as_str())),
+            (source_access.computer, &source_access.user),
+            target_access
+                .map(|target_access| (target_access.computer, target_access.user.as_str())),
             source,
             destination,
             upload,
@@ -538,11 +518,6 @@ pub async fn scp(
     })
 }
 
-/// Validates a build from `source` into `folder` as `shell`, expanding imports through `session`.
-///
-/// # Errors
-///
-/// Returns errors from database reads.
 pub async fn build(
     world: &impl greyhack_world_router::WorldContext<Computer = greyhack_world_core::ComputerId>,
     shell: &Access,
@@ -565,9 +540,8 @@ pub async fn build(
             Ok(build_result) => BuildSource::Code {
                 source: build_result.source,
                 name: build_result.name,
-                source_map: protocol_source_map(&build_result.source_map),
+                source_map: to_protocol_source_map(&build_result.source_map),
             },
-            // Return `PlayerUtils.ImportCode` failures as compiler-error descriptions from `build`.
             Err(failure) => BuildSource::Failure(Failure::Shell(
                 <ShellFailure as crate::routes::protocol::TryProtocolFrom<_>>::try_from(failure)
                     .map_err(OperationError::Script)?,
@@ -576,11 +550,6 @@ pub async fn build(
     )
 }
 
-/// Writes compiled `source` to `folder`/`name`, returning any shell failure.
-///
-/// # Errors
-///
-/// Returns errors from database reads.
 pub async fn write_binary(
     world: &impl greyhack_world_router::WorldContext<Computer = greyhack_world_core::ComputerId>,
     shell: &Access,
@@ -612,8 +581,7 @@ pub async fn write_binary(
     )
 }
 
-/// Converts `map` to protocol form.
-pub fn protocol_source_map(map: &SourceMap) -> crate::routes::protocol::SourceMap {
+pub fn to_protocol_source_map(map: &SourceMap) -> crate::routes::protocol::SourceMap {
     crate::routes::protocol::SourceMap {
         sources: map.sources().to_vec(),
         mappings: map
@@ -629,8 +597,7 @@ pub fn protocol_source_map(map: &SourceMap) -> crate::routes::protocol::SourceMa
     }
 }
 
-/// Converts protocol `map` to its runtime source-map representation.
-pub fn source_map(map: &crate::routes::protocol::SourceMap) -> SourceMap {
+pub fn to_source_map(map: &crate::routes::protocol::SourceMap) -> SourceMap {
     SourceMap::new(
         map.sources.clone(),
         map.mappings

@@ -10,16 +10,11 @@ import type { TerminalLineLimits } from '../project';
 import { type PreviewSource, PreviewSourceList, type SourceListObserver } from './source-list';
 import { WebviewTarget } from '../webview/target';
 
-/**
- * The output preview: Grey Hack's terminal showing one source, by default the newest run or debug session; the
- * title selects another while several are stored.
- */
 export class Preview extends Feature implements SourceListObserver {
   readonly #extensionUri: Uri;
   readonly #sources = new PreviewSourceList(this);
   #panel: vscode.WebviewPanel | null = null;
   #channel: ProgramChannel | null = null;
-  /** The source the terminal shows, to replace its content when the selection changes. */
   #visibleSource: PreviewSource | null = null;
 
   constructor(extensionUri: Uri) {
@@ -55,7 +50,7 @@ export class Preview extends Feature implements SourceListObserver {
 
     this.#panel = panel;
     this.#channel = channel;
-    this.#showCurrent();
+    this.#showCurrentSource();
 
     panel.onDidDispose(() => {
       requests.dispose();
@@ -65,18 +60,17 @@ export class Preview extends Feature implements SourceListObserver {
     });
   }
 
-  /** Adds the source of a run or debug session of `name` and shows it. */
   createSource(name: string, lineLimits: TerminalLineLimits | undefined): PreviewSource {
     return this.#sources.create(name, lineLimits);
   }
 
-  onEntries(source: PreviewSource, entries: Output[]): void {
+  handleEntries(source: PreviewSource, entries: Output[]): void {
     if (source !== this.#visibleSource) return;
     this.#channel?.send(new OutputBatch({ entries }));
   }
 
-  onChange(): void {
-    if (this.#sources.current !== this.#visibleSource) this.#showCurrent();
+  handleChange(): void {
+    if (this.#sources.currentSource !== this.#visibleSource) this.#showCurrentSource();
     else this.#postSources();
   }
 
@@ -85,9 +79,8 @@ export class Preview extends Feature implements SourceListObserver {
     this.#sources.select(request.id);
   }
 
-  /** Replaces the terminal's content with the current source's output. */
-  #showCurrent(): void {
-    const source = this.#sources.current;
+  #showCurrentSource(): void {
+    const source = this.#sources.currentSource;
 
     this.#visibleSource = source;
     this.#post({ type: 'lineLimits', lineLimits: source?.lineLimits ?? null });
@@ -99,10 +92,10 @@ export class Preview extends Feature implements SourceListObserver {
     const sources = this.#sources.sources.map((source): SourceDescription => ({
       id: source.id,
       label: source.label,
-      isRunning: source.isRunning
+      isActive: source.isActive
     }));
 
-    this.#post({ type: 'sources', sources, current: this.#sources.current?.id ?? null });
+    this.#post({ type: 'sources', sources, currentSourceId: this.#sources.currentSource?.id ?? null });
   }
 
   #post(event: PreviewEvent): void {

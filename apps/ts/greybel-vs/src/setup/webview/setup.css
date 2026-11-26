@@ -1,5 +1,3 @@
-/* The setup in the control center; theme.css styles the panes, buttons and inputs. */
-
 .page {
   display: flex;
   flex-direction: column;

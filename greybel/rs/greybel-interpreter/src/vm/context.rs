@@ -154,7 +154,7 @@ impl Vm {
         let end = (parent.on_child_end)(self, exit);
 
         self.pending_call = Some(end);
-        self.state = State::Pending {
+        self.state = State::Await {
             discard: parent.discard,
         };
     }

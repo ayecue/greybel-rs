@@ -17,18 +17,15 @@ pub enum TypeContent<'d> {
     Enumeration(Vec<MemberPlan<'d>>),
 }
 
-/// Binary layout of a union variant.
 #[derive(Debug, Clone, PartialEq)]
 pub struct VariantPlan<'d> {
     pub variant: &'d Variant,
-    /// Index written for the variant.
     pub index: u32,
-    /// Introducing minor version. Older writers cannot encode this variant.
+    /// Writers before this minor cannot encode the variant.
     pub since: u16,
     pub payload: PayloadPlan<'d>,
 }
 
-/// Binary layout of a union variant's payload.
 #[derive(Debug, Clone, PartialEq)]
 pub enum PayloadPlan<'d> {
     Unit,
@@ -36,43 +33,43 @@ pub enum PayloadPlan<'d> {
     Fields(FieldsPlan<'d>),
 }
 
-/// Binary layout of an enumeration member.
 #[derive(Debug, Clone, PartialEq)]
 pub struct MemberPlan<'d> {
     pub member: &'d Member,
-    /// Number written for the member.
     pub value: u32,
-    /// Introducing minor version. Older writers cannot encode this member.
+    /// Writers before this minor cannot encode the member.
     pub since: u16,
 }
 
 impl<'d> TypePlan<'d> {
-    pub(crate) fn of(
+    pub(crate) fn new(
         schema: &'d Schema,
         additions: &AdditionTable,
         declaration: &'d TypeDeclaration,
     ) -> Self {
         let content = match &declaration.kind {
-            TypeKind::Struct { .. } => TypeContent::Struct(FieldsPlan::of(
+            TypeKind::Struct { .. } => TypeContent::Struct(FieldsPlan::new(
                 schema,
                 additions,
                 &schema.resolve_struct_fields(declaration),
             )),
             TypeKind::Union(variants) => TypeContent::Union(
-                (0..)
-                    .zip(variants)
-                    .map(|(index, variant)| VariantPlan {
+                variants
+                    .iter()
+                    .map(|variant| VariantPlan {
                         variant,
-                        index,
+                        index: variant.index,
                         since: additions.resolve_variant_minor(variant),
                         payload: match &variant.payload {
                             Payload::Unit => PayloadPlan::Unit,
                             Payload::Value(ty) => PayloadPlan::Value(schema.resolve_shape(ty)),
-                            Payload::Fields(fields) => PayloadPlan::Fields(FieldsPlan::of(
-                                schema,
-                                additions,
-                                &fields.iter().collect::<Vec<_>>(),
-                            )),
+                            Payload::Fields(fields) => {
+                                let mut fields: Vec<_> = fields.iter().collect();
+
+                                fields.sort_by_key(|field| field.order);
+
+                                PayloadPlan::Fields(FieldsPlan::new(schema, additions, &fields))
+                            }
                         },
                     })
                     .collect(),

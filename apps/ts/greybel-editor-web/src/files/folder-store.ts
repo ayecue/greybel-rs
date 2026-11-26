@@ -1,14 +1,12 @@
 const DATABASE = 'greybel-editor';
 const STORE = 'folders';
-const KEY = 'current';
+const RECORD_KEY = 'current';
 
-/** A file's state on disk at the last read or save: its modification time (`File.lastModified`) and the hash of its text. */
 export interface FileStamp {
   readonly modificationTime: number;
   readonly hash: string;
 }
 
-/** The local folder of the project and the project's files, which local storage may not fit. */
 export interface FolderRecord {
   readonly handle: FileSystemDirectoryHandle;
   readonly stamps: ReadonlyMap<string, FileStamp>;
@@ -16,22 +14,22 @@ export interface FolderRecord {
   readonly files: ReadonlyMap<string, string>;
 }
 
-/** Stores the open local folder in IndexedDB, which can store directory handles, so a reload reopens it. */
+/** IndexedDB can store directory handles, so a reload reopens the folder. */
 export class FolderStore {
   #database: Promise<IDBDatabase> | undefined;
 
   async load(): Promise<FolderRecord | undefined> {
-    const record = await this.#request<FolderRecord | undefined>('readonly', (store) => store.get(KEY));
+    const record = await this.#request<FolderRecord | undefined>('readonly', (store) => store.get(RECORD_KEY));
 
     return record?.handle === undefined ? undefined : record;
   }
 
   async put(record: FolderRecord): Promise<void> {
-    await this.#request('readwrite', (store) => store.put(record, KEY));
+    await this.#request('readwrite', (store) => store.put(record, RECORD_KEY));
   }
 
   async clear(): Promise<void> {
-    await this.#request('readwrite', (store) => store.delete(KEY));
+    await this.#request('readwrite', (store) => store.delete(RECORD_KEY));
   }
 
   async #request<T>(mode: IDBTransactionMode, start: (store: IDBObjectStore) => IDBRequest): Promise<T> {

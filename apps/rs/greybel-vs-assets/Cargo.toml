@@ -1,6 +1,6 @@
 [package]
 name = "greybel-vs-assets"
-description = "What greybel-vs and greybel-editor-web take from the libraries, kept up to date by its tests: the game's scripts as snippets, the schema-decided parts of the settings greybel-vs mirrors from greybel.json, and the defaults its settings declare for the language server"
+description = "Tests that generate greybel-vs's command snippets, settings types and schema-derived package.json settings, and check the settings' protocol-constant defaults"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

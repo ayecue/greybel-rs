@@ -2,11 +2,11 @@ use std::fmt::Write as _;
 
 use greyhack_terminal_text::{LineSplitRule, TerminalReport};
 
-use crate::support::report::report_of;
+use crate::support::report::create_report;
 
 #[test]
 fn should_list_the_styles_of_lines_with_markup() {
-    let report = report_of(
+    let report = create_report(
         &[
             "plain line",
             "<color=#FF0000><b>Error:</b></color> file missing",
@@ -29,7 +29,7 @@ fn should_list_the_styles_of_lines_with_markup() {
 
 #[test]
 fn should_note_literal_tags_and_size_caps() {
-    let report = report_of(&["<colr=red>typo</colr> and <size=80>huge</size>"], 600.0);
+    let report = create_report(&["<colr=red>typo</colr> and <size=80>huge</size>"], 600.0);
 
     let notes = report.notes();
 
@@ -45,7 +45,7 @@ fn should_note_literal_tags_and_size_caps() {
 
 #[test]
 fn should_note_overlapping_glyphs_and_text_past_the_edge() {
-    let report = report_of(&["aaa<pos=0>bbb", "<pos=1200>gone"], 600.0);
+    let report = create_report(&["aaa<pos=0>bbb", "<pos=1200>gone"], 600.0);
 
     let notes = report.notes();
 
@@ -67,7 +67,7 @@ fn should_note_split_lines_and_lines_out_of_view() {
 
     lines.extend(rows.iter().map(String::as_str));
 
-    let report = report_of(&lines, 300.0);
+    let report = create_report(&lines, 300.0);
 
     let notes = report.notes();
 
@@ -96,7 +96,7 @@ fn should_shorten_lines_of_many_runs() {
 
         line
     });
-    let report = report_of(&[&line], 600.0);
+    let report = create_report(&[&line], 600.0);
 
     let styles = report.styles();
 

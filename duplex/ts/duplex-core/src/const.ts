@@ -1,5 +1,5 @@
 export const FRAME_KIND_MASK = 0x7f;
-export const ERR_CUT_SHORT = 'a frame is cut short';
+export const ERR_FRAME_TRUNCATION = 'a truncated frame';
 export const LENGTH_PLACEHOLDER = 0;
 export const DECLARED_FAILURE = 0;
 export const ID_FLAG = 1;

@@ -58,7 +58,7 @@ async fn should_preserve_ctf_accounts_events_and_completion() {
             quality_rank: 3,
             difficulty_rank: 3,
             num_votes: 1,
-            is_rated: false,
+            rated_flag: false,
         })
         .await
         .unwrap();
@@ -92,9 +92,9 @@ async fn should_preserve_ctf_accounts_events_and_completion() {
 
     let database = save_copy(&mut world).await;
 
-    let restored = World::load(&database).await.unwrap();
+    let restored_world = World::load(&database).await.unwrap();
 
-    let event = restored
+    let event = restored_world
         .modules
         .player
         .ctf
@@ -105,18 +105,18 @@ async fn should_preserve_ctf_accounts_events_and_completion() {
 
     assert_eq!(event.description, "desc");
     assert!(
-        restored
+        restored_world
             .modules
             .player
             .ctf
             .ctf_players("mission")
             .await
             .unwrap()[0]
-            .completed
+            .completed_flag
     );
     assert_eq!(event.password_hash, hash_password("new"));
     assert_eq!(
-        restored
+        restored_world
             .modules
             .player
             .ctf

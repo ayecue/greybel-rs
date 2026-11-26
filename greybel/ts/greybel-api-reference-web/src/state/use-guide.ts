@@ -16,10 +16,6 @@ export interface GuideContent {
 
 const NOTHING: GuideContent = { introduction: [], chapters: [] };
 
-/**
- * Renders `guide` introduction and chapter Markdown through the reader and resolves when all rendering
- * completes.
- */
 export function useGuide(reader: ReaderChannel, guide: Guide, onFailure?: (error: unknown) => void): GuideContent {
   const [content, setContent] = useState(NOTHING);
 

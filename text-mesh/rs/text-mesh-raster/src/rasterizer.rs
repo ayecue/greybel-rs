@@ -8,24 +8,19 @@ use crate::sample_buffer::{Blend, SampleBuffer};
 use crate::texture::TextureTable;
 use crate::triangle::Triangle;
 
-/// Frame projection, sample count, anisotropic filtering, and background colour.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct RasterFrame {
     pub projection: Projection,
-    /// Samples per pixel: 1, 2, 4 or 8.
     pub sample_count: u8,
-    /// Maximum atlas taps per fragment.
     pub anisotropy: u8,
     pub background: Color,
 }
 
-/// Draws meshes of `fonts` over `textures` as the WebGL renderer does.
 pub struct Rasterizer<'a> {
     fonts: &'a FontSet,
     textures: &'a TextureTable<'a>,
 }
 
-/// A mesh's shader with its inputs.
 enum Program<'a> {
     Sdf(SdfProgram<'a>),
     Sprite(SpriteProgram<'a>),
@@ -39,8 +34,7 @@ impl<'a> Rasterizer<'a> {
         Self { fonts, textures }
     }
 
-    /// Draws `meshes` in order over the frame's background. Meshes without their atlas or sprite sheet are
-    /// skipped; a font mesh without a material uses the previous font mesh's uniforms, as WebGL program state does.
+    /// A font mesh without a material reuses the previous font mesh's uniforms, as WebGL program state does.
     #[must_use]
     #[expect(
         clippy::cast_possible_truncation,
@@ -73,7 +67,8 @@ impl<'a> Rasterizer<'a> {
         for mesh in meshes {
             let program = match mesh.material.font() {
                 Some((font, atlas)) => {
-                    uniforms = SdfUniforms::of(self.fonts, mesh.material).or(uniforms);
+                    uniforms =
+                        SdfUniforms::from_mesh_material(self.fonts, mesh.material).or(uniforms);
 
                     let (Some(uniforms), Some(atlas)) =
                         (uniforms, self.textures.atlas(font, atlas))

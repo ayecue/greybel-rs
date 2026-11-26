@@ -4,10 +4,10 @@ import { ProjectContent } from '../src/project/content.js';
 
 describe('the text of a project', () => {
   it("should be the code of greybel-js's single file", () => {
-    const single = new ProjectContent('main.src', new Map([['main.src', 'print(1)']]));
+    const singleFileProject = new ProjectContent('main.src', new Map([['main.src', 'print(1)']]));
 
-    expect(single.encode()).toBe('print(1)');
-    expect(ProjectContent.decode('print(1)')).toEqual(single);
+    expect(singleFileProject.encode()).toBe('print(1)');
+    expect(ProjectContent.decode('print(1)')).toEqual(singleFileProject);
   });
 
   it('should be a project document for several files', () => {

@@ -6,7 +6,7 @@ use super::message::{
     Arrival, Body, Event, Flow, INITIAL_CREDIT, InboundState, MESSAGE_STREAM, Message,
     Notification, OutboundState, RESPONSE_STREAM, ReceiveWindow, StreamPair,
 };
-use super::router::Streaming;
+use super::router::StreamMode;
 use super::state::ChannelState;
 use crate::connection_id::ConnectionId;
 use crate::definition::ErrorCode;
@@ -37,7 +37,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
             };
 
             if let Frame::Fragment { ends, bytes } = frame {
-                self.on_fragment(
+                self.receive_fragment(
                     inbound.connection,
                     inbound.core,
                     &inbound.batch[bytes],
@@ -56,7 +56,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
             }
 
             if !matches_core_major
-                && !matches!(&frame, Frame::Control(control) if control.is_frozen())
+                && !matches!(&frame, Frame::Control(control) if control.is_stable())
             {
                 continue;
             }
@@ -65,7 +65,6 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         }
     }
 
-    /// Routes one frame. `active` records connection activity reported by earlier frames in the batch.
     pub(super) fn route(
         self: &Rc<Self>,
         connection: Option<ConnectionId>,
@@ -75,7 +74,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
     ) {
         if let Frame::Control(control) = frame {
             *active = false;
-            self.on_control(*control, connection);
+            self.handle_control(*control, connection);
 
             return;
         }
@@ -88,7 +87,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         };
 
         if !std::mem::replace(active, true) {
-            self.on_activity();
+            self.record_activity();
         }
 
         let body = |range| Body::new(Rc::clone(batch), range, session.minor());
@@ -98,17 +97,17 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
                 type_id,
                 id,
                 body: range,
-            } => self.on_message(connection, &session, type_id, id, body(range)),
+            } => self.receive_message(connection, &session, type_id, id, body(range)),
             Frame::Segment {
                 segment,
                 id,
                 body: range,
-            } if segment.is_response() => self.on_response(&session, segment, id, body(range)),
+            } if segment.is_response() => self.receive_response(&session, segment, id, body(range)),
             Frame::Segment {
                 segment,
                 id,
                 body: range,
-            } => self.on_message_stream(&session, segment, id, body(range)),
+            } => self.receive_message_stream(&session, segment, id, body(range)),
             Frame::Rejection { id, rejection } => {
                 let exchange_id = self.messages.borrow().find_outbound_id(id);
 
@@ -148,7 +147,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         }
     }
 
-    fn on_message(
+    fn receive_message(
         self: &Rc<Self>,
         connection: ConnectionId,
         session: &Session,
@@ -157,7 +156,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         body: Body,
     ) {
         let (type_id, body) = match session.read_message(remote_type_id, body) {
-            Ok(read) => read,
+            Ok(message) => message,
             Err(code) => {
                 if let Some(exchange_id) = exchange_id {
                     self.write_rejection(connection, exchange_id, code);
@@ -185,19 +184,19 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         };
         let route = self.handlers.find_message(type_id);
         let streams = route.and_then(|route| {
-            let input = match route.streaming {
-                Streaming::Items { max_size } => {
+            let input = match route.stream_mode {
+                StreamMode::Items { max_size } => {
                     Some(ReceiveWindow::new(self.settings.window, max_size))
                 }
-                Streaming::No => None,
+                StreamMode::No => None,
             };
             let output = route.has_response.then_some(INITIAL_CREDIT);
 
-            StreamPair::of(remote_type_id, input, output)
+            StreamPair::create(remote_type_id, input, output)
         });
         let deadline = self
             .find_timeout(type_id)
-            .and_then(|timeout| Some(self.now()? + timeout));
+            .and_then(|timeout| Some(self.current_time()? + timeout));
         let ready = InboundState::Ready {
             connection,
             body,
@@ -251,8 +250,8 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
     }
 
     pub(crate) fn handle_settle(&self, id: EntryId) {
-        if let Some(failed) = self.messages.borrow_mut().deliver_response_item(id) {
-            if failed {
+        if let Some(has_error) = self.messages.borrow_mut().deliver_response_item(id) {
+            if has_error {
                 self.cancel_outbound(id, ErrorCode::Cancellation);
             }
 
@@ -292,7 +291,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         if Self::VALIDATES_INPUT
             && let Err(error) = body.validate(&Validation::Any, limit)
         {
-            return self.handle_message_rejection(id, Rejection::of(&error), refs);
+            return self.handle_message_rejection(id, Rejection::from_error(&error), refs);
         }
 
         dispatch(self, id, &body, reads);
@@ -303,7 +302,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         self.messages.borrow_mut().release_by(id, refs);
     }
 
-    fn on_response(
+    fn receive_response(
         &self,
         session: &Session,
         segment: MessageSegment,
@@ -339,7 +338,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
             .read_segment(segment, type_id, body)
             .and_then(|mut body| {
                 if Self::VALIDATES_INPUT {
-                    body.validate(requirements.of(segment), requirements.limit)?;
+                    body.validate(requirements.validation(segment), requirements.limit)?;
                     Self::validate_count(requirements, segment, item_count)?;
                 }
 
@@ -364,10 +363,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
                 return;
             };
 
-            if !matches!(
-                entry.flow,
-                Flow::Outbound(OutboundState::ResponsePending(_))
-            ) {
+            if !matches!(entry.flow, Flow::Outbound(OutboundState::Response(_))) {
                 return;
             }
 
@@ -391,12 +387,12 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
                 Err(error) => Event::Error(error),
             }
         };
-        let failed = matches!(event, Event::Error(_));
+        let has_error = matches!(event, Event::Error(_));
 
         if self.has_queued_work() {
             let event = match self.messages.borrow_mut().defer_response_item(id, event) {
                 Ok(()) => {
-                    self.enqueue(Work::Settle(id));
+                    self.enqueue(Work::Settlement(id));
 
                     return;
                 }
@@ -420,12 +416,12 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
             input.push(event);
         }
 
-        if failed {
+        if has_error {
             self.cancel_outbound(id, ErrorCode::Cancellation);
         }
     }
 
-    fn on_message_stream(
+    fn receive_message_stream(
         &self,
         session: &Session,
         segment: MessageSegment,
@@ -441,11 +437,11 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         else {
             return;
         };
-        let read = session
+        let payload = session
             .read_segment(segment, type_id, body)
             .and_then(|mut body| {
                 if Self::VALIDATES_INPUT {
-                    body.validate(requirements.of(segment), requirements.limit)?;
+                    body.validate(requirements.validation(segment), requirements.limit)?;
                     Self::validate_count(requirements, segment, item_count)?;
                 }
 
@@ -457,7 +453,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
                 return;
             };
 
-            if Self::VALIDATES_INPUT && read.is_ok() && segment == MessageSegment::MessageItem {
+            if Self::VALIDATES_INPUT && payload.is_ok() && segment == MessageSegment::MessageItem {
                 message.count_item(MESSAGE_STREAM);
             }
 
@@ -465,7 +461,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
                 return;
             };
 
-            match read {
+            match payload {
                 Ok(body) if segment == MessageSegment::MessageEnd => {
                     input.push(Event::End(body));
 
@@ -477,7 +473,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
                     None
                 }
                 Err(error) => {
-                    let rejection = Rejection::of(&error);
+                    let rejection = Rejection::from_error(&error);
 
                     input.push(Event::Error(error));
 
@@ -504,7 +500,6 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         })
     }
 
-    /// Resolves inbound message stream `exchange_id` and refreshes its deadline.
     fn find_input_target(&self, exchange_id: u32) -> Option<FrameTarget> {
         let mut messages = self.messages.borrow_mut();
         let id = messages.find_inbound_id(exchange_id)?;
@@ -525,7 +520,6 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         Some(target)
     }
 
-    /// Validates item or end `segment` against declared stream item-count requirements.
     fn validate_count(
         requirements: &MessageRequirementTable,
         segment: MessageSegment,

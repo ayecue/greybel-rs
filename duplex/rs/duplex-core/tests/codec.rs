@@ -10,7 +10,7 @@ use super::support::codec::{MARKER, MarkerCodec};
 
 #[test]
 fn should_respond_over_channels_of_a_codec_other_than_binary() {
-    let (user, calculator, queue) = MarkerCodec::pair();
+    let (user, calculator, queue) = MarkerCodec::create_pair();
 
     calculator.handle(|message: Add, responder, _| responder.respond(message.a + message.b));
     queue.deliver();
@@ -24,7 +24,7 @@ fn should_respond_over_channels_of_a_codec_other_than_binary() {
 
 #[test]
 fn should_write_payloads_with_the_codec_of_their_channel() {
-    let (user, _calculator, queue) = MarkerCodec::pair();
+    let (user, _calculator, queue) = MarkerCodec::create_pair();
 
     queue.deliver();
 
@@ -45,10 +45,10 @@ fn should_write_payloads_with_the_codec_of_their_channel() {
 
 #[test]
 fn should_deliver_a_notification_borrowed_from_a_frame_of_another_codec() {
-    let (user, calculator, queue) = MarkerCodec::pair();
+    let (user, calculator, queue) = MarkerCodec::create_pair();
     let (texts, record) = create_recorder();
 
-    calculator.on::<Log>(move |message: LogRef<'_>, _| record(message.text.to_owned()));
+    calculator.subscribe::<Log>(move |message: LogRef<'_>, _| record(message.text.to_owned()));
     queue.deliver();
 
     user.send(&Log {
@@ -62,7 +62,7 @@ fn should_deliver_a_notification_borrowed_from_a_frame_of_another_codec() {
 
 #[test]
 fn should_refuse_a_client_of_another_codec() {
-    let (user, _calculator, queue) = MarkerCodec::pair_with_binary_calculator();
+    let (user, _calculator, queue) = MarkerCodec::create_pair_with_binary_calculator();
 
     queue.deliver();
 

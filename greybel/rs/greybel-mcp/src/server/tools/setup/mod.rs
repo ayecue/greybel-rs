@@ -1,6 +1,3 @@
-//! Implements `game_setup_status`, and `game_setup` when game access is enabled: Grey Hack's BepInEx, message hook
-//! and port, through the greyhack-setup steps `greybel setup` runs.
-
 mod game;
 
 use game::GameTarget;
@@ -81,7 +78,7 @@ impl Server {
         let has_game_access = self.options.allow_game;
 
         tokio::task::spawn_blocking(move || {
-            Ok(GameTarget::of(params.game.as_deref())?.report(has_game_access))
+            Ok(GameTarget::locate(params.game.as_deref())?.report(has_game_access))
         })
         .await
         .map_err(|error| SetupToolError::Task(error.to_string()))?
@@ -97,8 +94,10 @@ impl Server {
         &self,
         Parameters(params): Parameters<GameSetupRequest>,
     ) -> Result<String, SetupToolError> {
-        tokio::task::spawn_blocking(move || GameTarget::of(params.game.as_deref())?.apply(&params))
-            .await
-            .map_err(|error| SetupToolError::Task(error.to_string()))?
+        tokio::task::spawn_blocking(move || {
+            GameTarget::locate(params.game.as_deref())?.apply(&params)
+        })
+        .await
+        .map_err(|error| SetupToolError::Task(error.to_string()))?
     }
 }

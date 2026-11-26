@@ -1,7 +1,3 @@
-//! The binary layout of typedef types that the code generators of typecast-binary's encoding write: each struct's
-//! fields in blocks by the minor that introduced them, with the flag bits of optional, nullable and Boolean fields,
-//! and the numbers of union variants and enumeration members.
-
 mod fields;
 mod types;
 
@@ -9,7 +5,23 @@ pub use fields::{Bit, BlockPlan, FieldPlan, FieldValue, FieldsPlan, Presence};
 use typedef_schema::{AdditionTable, Field, RequirementTable, Schema, TypeRef};
 pub use types::{MemberPlan, PayloadPlan, TypeContent, TypePlan, VariantPlan};
 
-/// The binary layout of a schema's types, and the requirements their values are validated against.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EncodingRevisionError {
+    pub revision: u32,
+}
+
+impl std::fmt::Display for EncodingRevisionError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            formatter,
+            "binary encoding revision {} is not supported; only revision 0 is available",
+            self.revision
+        )
+    }
+}
+
+impl std::error::Error for EncodingRevisionError {}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct BinaryLayout<'s> {
     schema: &'s Schema,
@@ -20,22 +32,39 @@ pub struct BinaryLayout<'s> {
 
 impl<'s> BinaryLayout<'s> {
     #[must_use]
-    pub fn of(schema: &'s Schema, additions: &'s AdditionTable) -> Self {
-        Self {
+    pub fn new(schema: &'s Schema, additions: &'s AdditionTable) -> Self {
+        Self::at_revision(schema, additions, 0).expect("revision 0 is supported")
+    }
+
+    pub fn at_revision(
+        schema: &'s Schema,
+        additions: &'s AdditionTable,
+        revision: u32,
+    ) -> Result<Self, EncodingRevisionError> {
+        if revision != 0 {
+            return Err(EncodingRevisionError { revision });
+        }
+
+        Ok(Self {
             schema,
             additions,
             types: schema
                 .types()
                 .iter()
-                .map(|declaration| TypePlan::of(schema, additions, declaration))
+                .map(|declaration| TypePlan::new(schema, additions, declaration))
                 .collect(),
-            requirements: RequirementTable::of(schema),
-        }
+            requirements: RequirementTable::new(schema),
+        })
     }
 
     #[must_use]
     pub fn schema(&self) -> &'s Schema {
         self.schema
+    }
+
+    #[must_use]
+    pub fn additions(&self) -> &'s AdditionTable {
+        self.additions
     }
 
     #[must_use]
@@ -53,13 +82,16 @@ impl<'s> BinaryLayout<'s> {
         &self.requirements
     }
 
-    /// Plans `fields` of a declaration outside the schema's types, such as a duplex message.
+    /// For fields outside the schema's types, such as duplex message fields.
     #[must_use]
     pub fn plan_fields(&self, fields: &[&'s Field]) -> FieldsPlan<'s> {
-        FieldsPlan::of(self.schema, self.additions, fields)
+        let mut fields = fields.to_vec();
+
+        fields.sort_by_key(|field| field.order);
+
+        FieldsPlan::new(self.schema, self.additions, &fields)
     }
 
-    /// Adds the string patterns of `ty`, a type outside the schema's types, to the requirements.
     pub fn add_patterns_of(&mut self, ty: &'s TypeRef) {
         self.requirements.add_patterns_of(ty);
     }

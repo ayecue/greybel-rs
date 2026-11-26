@@ -44,7 +44,6 @@ describe('the Rust runtime over standard input and output', () => {
     const exit = await launch(editor, false);
 
     expect(exit).toBeInstanceOf(Exit.Completion);
-    // The program's prints reach the page in one batch, as the game sends them.
     expect(screen.printedTexts).toEqual(['2\n3']);
   });
 
@@ -55,9 +54,9 @@ describe('the Rust runtime over standard input and output', () => {
 
     const exit = launch(editor, true);
 
-    await recorder.next();
+    await recorder.awaitStop();
     editor.send(new Step({ mode: StepMode.Into }));
-    await recorder.next();
+    await recorder.awaitStop();
 
     const frames = await editor.send(new StackTrace());
     const [locals] = await editor.send(new Scopes({ frame: frames[0].id }));
@@ -84,7 +83,7 @@ describe('the Rust runtime over standard input and output', () => {
 
       const exit = launch(editor, true);
 
-      await recorder.next();
+      await recorder.awaitStop();
       await new Promise((resolve) => setTimeout(resolve, IDLE_TIME));
       editor.send(new Continue());
 

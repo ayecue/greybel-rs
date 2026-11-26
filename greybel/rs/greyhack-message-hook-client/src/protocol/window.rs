@@ -2,13 +2,11 @@ use typedef_core::Bytes;
 
 use super::payload::Payload;
 
-/// A message's tagged `pid` field: absent, one PID, a PID list, or a compressed JSON PID list.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum WindowPidKind<'a> {
     None,
     One(i32),
     List(Vec<i32>),
-    /// PID list encoded as compressed JSON.
     Payload(&'a [u8]),
 }
 
@@ -29,7 +27,7 @@ impl WindowPidKind<'_> {
             Self::None => Vec::new(),
             Self::One(pid) => vec![*pid],
             Self::List(pids) => pids.clone(),
-            Self::Payload(payload) => Bytes(payload.to_vec()).json().unwrap_or_default(),
+            Self::Payload(payload) => Bytes(payload.to_vec()).decode_json().unwrap_or_default(),
         }
     }
 }

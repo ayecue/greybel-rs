@@ -23,7 +23,7 @@ impl Inference<'_> {
             return false;
         }
 
-        let missing_in_all = self.types.variants(ty).all(|variant| {
+        let is_missing_in_all = self.types.variants(ty).all(|variant| {
             let Type::Object(map) = *self.types.get(variant) else {
                 return false;
             };
@@ -31,7 +31,7 @@ impl Inference<'_> {
             self.is_missing_from_chain(map, key)
         });
 
-        missing_in_all && ty != TypeId::NEVER && !self.lookup().has_map_member(key)
+        is_missing_in_all && ty != TypeId::NEVER && !self.lookup().has_map_member(key)
     }
 
     fn is_missing_from_chain(&self, map: MapId, key: KeyRef<'_>) -> bool {

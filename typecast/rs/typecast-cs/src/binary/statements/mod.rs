@@ -6,18 +6,18 @@ use std::cell::Cell;
 
 pub use property::Property;
 use typecast_binary_layout::{BinaryLayout, Bit, BlockPlan, FieldPlan, FieldValue, FieldsPlan};
-use typedef_cs::{CsCode, CsNumber, CsOwner, CsText, CsType, PropertyForm};
-use typedef_schema::TypeShape;
+use typedef_cs::{CsCode, CsLiteral, CsNumber, CsOwner, CsText, CsType, PropertyForm};
+use typedef_schema::{FillSource, ImportMinorTable, TypeRef, TypeShape};
 
 use crate::requirements::CsRequirementBuilder;
 
 const WRITER: &str = "writer";
 const READER: &str = "reader";
 
-/// Writes the C# statements that write and read values with typecast-binary's `BinaryWriter` and `BinaryReader`.
 pub struct BinaryStatementBuilder<'p, 'd> {
     layout: &'p BinaryLayout<'d>,
     requirements: CsRequirementBuilder<'p>,
+    import_minors: ImportMinorTable<'d>,
     locals: Cell<usize>,
 }
 
@@ -26,11 +26,11 @@ impl<'p, 'd> BinaryStatementBuilder<'p, 'd> {
         Self {
             layout,
             requirements: CsRequirementBuilder::new(layout.requirements()),
+            import_minors: ImportMinorTable::new(layout.schema(), layout.additions()),
             locals: Cell::new(0),
         }
     }
 
-    /// The class `name` with the properties of `fields`.
     pub fn create_owner(&self, name: String, fields: &FieldsPlan<'d>) -> CsOwner {
         CsOwner::new(
             self.layout.schema(),
@@ -60,6 +60,32 @@ impl<'p, 'd> BinaryStatementBuilder<'p, 'd> {
         self.locals.set(index + 1);
 
         format!("{base}{index}")
+    }
+
+    pub fn write_at_import_minor(
+        &self,
+        code: &mut CsCode,
+        object: &str,
+        ty: &TypeRef,
+        write: impl FnOnce(&mut CsCode),
+    ) {
+        let Some(minors) = self.import_minors.find(ty) else {
+            write(code);
+
+            return;
+        };
+        let importer_minor = self.create_local("importerMinor");
+        let minor_list = minors
+            .iter()
+            .map(u16::to_string)
+            .collect::<Vec<_>>()
+            .join(", ");
+
+        code.write_line(format!(
+            "var {importer_minor} = {object}.EnterImportMinor({minor_list});"
+        ));
+        write(code);
+        code.write_line(format!("{object}.Minor = {importer_minor};"));
     }
 
     fn write_in_field(
@@ -108,7 +134,6 @@ impl<'p, 'd> BinaryStatementBuilder<'p, 'd> {
         }
     }
 
-    /// Writes statements encoding `source` properties for fields in `plan`.
     pub fn write_fields(
         &self,
         code: &mut CsCode,
@@ -133,8 +158,8 @@ impl<'p, 'd> BinaryStatementBuilder<'p, 'd> {
                 .fields
                 .iter()
                 .flat_map(|field| {
-                    Self::flag_terms(
-                        &Property::of(self.layout.schema(), field, owner),
+                    Self::create_flag_terms(
+                        &Property::new(self.layout.schema(), field, owner),
                         source,
                         byte,
                     )
@@ -156,20 +181,24 @@ impl<'p, 'd> BinaryStatementBuilder<'p, 'd> {
         }
     }
 
-    fn flag_terms(property: &Property<'_, '_>, source: &str, byte: usize) -> Vec<String> {
+    fn create_flag_terms(property: &Property<'_, '_>, source: &str, byte: usize) -> Vec<String> {
         let access = format!("{source}.{}", property.cs.name);
         let present = || match property.cs.form() {
-            PropertyForm::Both => format!("{access}.HasValue"),
+            PropertyForm::OptionalNullable => format!("{access}.HasValue"),
             _ => format!("{access} != null"),
         };
         let non_null = || match property.cs.form() {
-            PropertyForm::Both => format!("({access}.HasValue && {access}.Value != null)"),
+            PropertyForm::OptionalNullable => {
+                format!("({access}.HasValue && {access}.Value != null)")
+            }
             _ => format!("{access} != null"),
         };
         let flag = || match property.cs.form() {
-            PropertyForm::Always => access.clone(),
-            PropertyForm::Both => format!("({access}.HasValue && {access}.Value == true)"),
-            PropertyForm::Present | PropertyForm::Nullable => format!("{access} == true"),
+            PropertyForm::Required => access.clone(),
+            PropertyForm::OptionalNullable => {
+                format!("({access}.HasValue && {access}.Value == true)")
+            }
+            PropertyForm::Optional | PropertyForm::Nullable => format!("{access} == true"),
         };
         let presence = property.plan.presence;
         let value_flag = match property.plan.value {
@@ -201,12 +230,12 @@ impl<'p, 'd> BinaryStatementBuilder<'p, 'd> {
             }
             FieldValue::Value(ty) => ty,
         };
-        let property = Property::of(self.layout.schema(), field, owner);
+        let property = Property::new(self.layout.schema(), field, owner);
         let access = format!("{source}.{}", property.cs.name);
         let value_type = ty.is_value_type();
         let (condition, value) = match property.cs.form() {
-            PropertyForm::Always => (None, access.clone()),
-            PropertyForm::Present | PropertyForm::Nullable => (
+            PropertyForm::Required => (None, access.clone()),
+            PropertyForm::Optional | PropertyForm::Nullable => (
                 Some(format!("{access} != null")),
                 if value_type {
                     format!("{access}.Value")
@@ -214,7 +243,7 @@ impl<'p, 'd> BinaryStatementBuilder<'p, 'd> {
                     format!("{access}!")
                 },
             ),
-            PropertyForm::Both => (
+            PropertyForm::OptionalNullable => (
                 Some(format!("{access}.HasValue && {access}.Value != null")),
                 if value_type {
                     format!("{access}.Value.Value")
@@ -224,21 +253,16 @@ impl<'p, 'd> BinaryStatementBuilder<'p, 'd> {
             ),
         };
 
-        self.write_in_field(
-            code,
-            WRITER,
-            field.position,
-            &field.ty,
-            |code| match condition {
+        self.write_in_field(code, WRITER, field.position, &field.ty, |code| {
+            self.write_at_import_minor(code, WRITER, &field.field.ty, |code| match condition {
                 None => self.write_value(code, ty, &value),
                 Some(condition) => code.write_block(format!("if ({condition})"), |code| {
                     self.write_value(code, ty, &value);
                 }),
-            },
-        );
+            });
+        });
     }
 
-    /// Writes statements encoding C# expression `value` with `shape`.
     pub fn write_value(&self, code: &mut CsCode, shape: &TypeShape<'_>, value: &str) {
         match shape {
             TypeShape::Bool => code.write_line(format!("{WRITER}.WriteBool({value});")),
@@ -332,7 +356,7 @@ impl<'p, 'd> BinaryStatementBuilder<'p, 'd> {
         }
     }
 
-    /// Decodes `plan` fields into locals and returns local names in class property order.
+    /// Returns local names in class property order.
     pub fn read_fields(
         &self,
         code: &mut CsCode,
@@ -347,14 +371,19 @@ impl<'p, 'd> BinaryStatementBuilder<'p, 'd> {
                 continue;
             }
 
-            for field in Self::block_properties(block) {
-                let property = Property::of(self.layout.schema(), field, owner);
+            for field in Self::collect_block_properties(block) {
+                let property = Property::new(self.layout.schema(), field, owner);
+
+                let absent = if field.field.fill.is_some() {
+                    self.create_fill_expression(plan, field, owner)
+                } else {
+                    property.cs.format_absent()
+                };
 
                 code.write_line(format!(
-                    "{} {} = {};",
+                    "{} {} = {absent};",
                     property.cs.format_type(),
                     Self::create_field_local(&property),
-                    property.cs.format_absent()
                 ));
             }
 
@@ -369,7 +398,66 @@ impl<'p, 'd> BinaryStatementBuilder<'p, 'd> {
         locals
     }
 
-    fn block_properties<'b, 'e>(block: &'b BlockPlan<'e>) -> Vec<&'b FieldPlan<'e>> {
+    fn create_fill_expression(
+        &self,
+        fields: &FieldsPlan<'_>,
+        field: &FieldPlan<'_>,
+        owner: &CsOwner,
+    ) -> String {
+        let schema = self.layout.schema();
+        let map_literal = |literal| {
+            let value = schema
+                .resolve_value(literal, &field.field.ty)
+                .expect("a fill literal has the field's type");
+
+            value.to_cs_literal_in(&field.ty, owner)
+        };
+
+        match field.field.fill.as_ref().expect("a fill field") {
+            FillSource::Constant(literal) => map_literal(literal),
+            FillSource::Copy(source) => {
+                let source = fields
+                    .fields()
+                    .find(|candidate| candidate.field.name == *source)
+                    .expect("a fill source is a field of the same struct");
+                let property = Property::new(schema, source, owner);
+
+                Self::create_field_local(&property)
+            }
+            FillSource::Map {
+                field: source,
+                values,
+            } => {
+                let source_field = fields
+                    .fields()
+                    .find(|candidate| candidate.field.name == *source)
+                    .expect("a fill source is a field of the same struct");
+                let source_property = Property::new(schema, source_field, owner);
+                let source_local = Self::create_field_local(&source_property);
+                let arms = values
+                    .iter()
+                    .map(|(from, to)| {
+                        let from = schema
+                            .resolve_value(from, &source_field.field.ty)
+                            .expect("a map key has the source field's type");
+
+                        format!(
+                            "{} => {}",
+                            from.to_cs_literal_in(&source_field.ty, owner),
+                            map_literal(to)
+                        )
+                    })
+                    .collect::<Vec<_>>()
+                    .join(", ");
+
+                format!(
+                    "{source_local} switch {{ {arms}, _ => throw new global::System.InvalidOperationException(\"the fill map is not exhaustive\") }}"
+                )
+            }
+        }
+    }
+
+    fn collect_block_properties<'b, 'e>(block: &'b BlockPlan<'e>) -> Vec<&'b FieldPlan<'e>> {
         let mut properties = Vec::new();
 
         for field in &block.fields {
@@ -414,7 +502,7 @@ impl<'p, 'd> BinaryStatementBuilder<'p, 'd> {
                 continue;
             }
 
-            let property = Property::of(self.layout.schema(), field, owner);
+            let property = Property::new(self.layout.schema(), field, owner);
             let local = Self::create_field_local(&property);
 
             self.write_in_field(code, READER, field.position, &field.ty, |code| {
@@ -442,24 +530,23 @@ impl<'p, 'd> BinaryStatementBuilder<'p, 'd> {
             }
         };
         let presence = property.plan.presence;
-        let inner_type = property.cs.inner().to_cs_type();
 
         if let FieldValue::Flag(bit) = property.plan.value {
-            let flag = Self::is_set(flags, bit);
+            let flag = Self::create_flag_check(flags, bit);
             let value = match property.cs.form() {
-                PropertyForm::Always => flag,
-                PropertyForm::Present => format!(
+                PropertyForm::Required => flag,
+                PropertyForm::Optional => format!(
                     "{} ? {flag} : (bool?)null",
-                    Self::is_set(flags, presence.present.expect("present"))
+                    Self::create_flag_check(flags, presence.present.expect("present"))
                 ),
                 PropertyForm::Nullable => format!(
                     "{} ? {flag} : (bool?)null",
-                    Self::is_set(flags, presence.non_null.expect("non-null"))
+                    Self::create_flag_check(flags, presence.non_null.expect("non-null"))
                 ),
-                PropertyForm::Both => format!(
+                PropertyForm::OptionalNullable => format!(
                     "{} ? new global::Typedef.Core.Values.Optional<bool?>({} ? {flag} : (bool?)null) : default",
-                    Self::is_set(flags, presence.present.expect("present")),
-                    Self::is_set(flags, presence.non_null.expect("non-null"))
+                    Self::create_flag_check(flags, presence.present.expect("present")),
+                    Self::create_flag_check(flags, presence.non_null.expect("non-null"))
                 ),
             };
 
@@ -468,11 +555,33 @@ impl<'p, 'd> BinaryStatementBuilder<'p, 'd> {
             return;
         }
 
+        self.write_at_import_minor(code, READER, &property.plan.field.ty, |code| {
+            self.read_field_value(code, property, flags, local, declares);
+        });
+    }
+
+    fn read_field_value(
+        &self,
+        code: &mut CsCode,
+        property: &Property<'_, '_>,
+        flags: &[String],
+        local: &str,
+        declares: bool,
+    ) {
+        let assign = |value: String| {
+            if declares {
+                format!("{} {local} = {value};", property.cs.format_type())
+            } else {
+                format!("{local} = {value};")
+            }
+        };
+        let presence = property.plan.presence;
+        let inner_type = property.cs.inner().to_cs_type();
         let FieldValue::Value(ty) = &property.plan.value else {
             unreachable!("flattened fields are read in their place");
         };
 
-        if property.cs.form() == PropertyForm::Always {
+        if property.cs.form() == PropertyForm::Required {
             if let Some(value) = self.read_expression(ty) {
                 code.write_line(assign(value));
             } else {
@@ -490,7 +599,7 @@ impl<'p, 'd> BinaryStatementBuilder<'p, 'd> {
                 "{} {local} = {};",
                 property.cs.format_type(),
                 match property.cs.form() {
-                    PropertyForm::Both => "default",
+                    PropertyForm::OptionalNullable => "default",
                     _ => "null",
                 }
             ));
@@ -504,10 +613,10 @@ impl<'p, 'd> BinaryStatementBuilder<'p, 'd> {
         };
 
         match property.cs.form() {
-            PropertyForm::Present => code.write_block(
+            PropertyForm::Optional => code.write_block(
                 format!(
                     "if ({})",
-                    Self::is_set(flags, presence.present.expect("present"))
+                    Self::create_flag_check(flags, presence.present.expect("present"))
                 ),
                 |code| {
                     read_into(code, &|read| read);
@@ -516,22 +625,22 @@ impl<'p, 'd> BinaryStatementBuilder<'p, 'd> {
             PropertyForm::Nullable => code.write_block(
                 format!(
                     "if ({})",
-                    Self::is_set(flags, presence.non_null.expect("non-null"))
+                    Self::create_flag_check(flags, presence.non_null.expect("non-null"))
                 ),
                 |code| {
                     read_into(code, &|read| read);
                 },
             ),
-            PropertyForm::Both => code.write_block(
+            PropertyForm::OptionalNullable => code.write_block(
                 format!(
                     "if ({})",
-                    Self::is_set(flags, presence.present.expect("present"))
+                    Self::create_flag_check(flags, presence.present.expect("present"))
                 ),
                 |code| {
                     code.write_block(
                         format!(
                             "if ({})",
-                            Self::is_set(flags, presence.non_null.expect("non-null"))
+                            Self::create_flag_check(flags, presence.non_null.expect("non-null"))
                         ),
                         |code| {
                             read_into(code, &|read| {
@@ -546,11 +655,11 @@ impl<'p, 'd> BinaryStatementBuilder<'p, 'd> {
                     });
                 },
             ),
-            PropertyForm::Always => unreachable!("read above"),
+            PropertyForm::Required => unreachable!("read above"),
         }
     }
 
-    /// Returns a C# decoding expression for `shape`, or `None` when statements are required.
+    /// Returns `None` when decoding `shape` requires statements.
     pub fn read_expression(&self, shape: &TypeShape<'_>) -> Option<String> {
         Some(match shape {
             TypeShape::Bool => format!("{READER}.ReadBool()"),
@@ -595,7 +704,6 @@ impl<'p, 'd> BinaryStatementBuilder<'p, 'd> {
         })
     }
 
-    /// Writes statements decoding `shape` into new local `target`.
     pub fn read_value(&self, code: &mut CsCode, shape: &TypeShape<'_>, target: &str) {
         if let Some(value) = self.read_expression(shape) {
             code.write_line(format!("var {target} = {value};"));
@@ -672,7 +780,7 @@ impl<'p, 'd> BinaryStatementBuilder<'p, 'd> {
         }
     }
 
-    fn is_set(flags: &[String], bit: Bit) -> String {
+    fn create_flag_check(flags: &[String], bit: Bit) -> String {
         format!("({} & {}) != 0", flags[bit.byte], bit.mask)
     }
 }

@@ -1,6 +1,3 @@
-//! Task as it applies to one place: the repository, a workspace (its language's defaults under its own) or a
-//! project; and the step it becomes for a selection.
-
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
@@ -12,12 +9,9 @@ use crate::language::Language;
 use crate::paths::PathExt;
 use crate::repository::Repository;
 
-/// Replacement for `{packages}` in a command.
 const PACKAGES: &str = "{packages}";
-/// Replacement for `{name}` in `select.each`.
 const NAME: &str = "{name}";
 
-/// File declaring a task: the root's, a workspace's or a project's.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum Owner {
     Repository,
@@ -30,15 +24,13 @@ pub struct Instance {
     pub key: String,
     owner: Owner,
     pub table: TaskTable,
-    /// Declaring file's folder, relative to the root.
     folder: PathBuf,
     language: Option<&'static dyn Language>,
     select: Option<Select>,
 }
 
 impl Instance {
-    /// All repository tasks: root, workspaces in dependency order, then projects.
-    pub fn all(repository: &Repository) -> Vec<Instance> {
+    pub fn find_all(repository: &Repository) -> Vec<Instance> {
         let mut instances = Vec::new();
 
         for (key, table) in &repository.tasks {
@@ -103,16 +95,15 @@ impl Instance {
         instances
     }
 
-    /// Command `selection` runs of it, if it picks it.
     pub fn command(&self, selection: &Selection<'_>) -> Option<String> {
-        let excluded = self.table.enabled == Some(false)
+        let is_excluded = self.table.enabled == Some(false)
             || (!selection.tasks.is_empty() && !selection.tasks.contains(&self.key))
             || (!selection.languages.is_empty()
                 && !self
                     .language
                     .is_some_and(|language| selection.languages.contains(&language)));
 
-        if excluded {
+        if is_excluded {
             return None;
         }
 
@@ -132,7 +123,6 @@ impl Instance {
         }
     }
 
-    /// Step running `command`, unless `coverage` (packages to cover; none for everything) skips it.
     pub fn step(
         &self,
         repository: &Repository,
@@ -146,7 +136,7 @@ impl Instance {
         let covers = |path: &Path| path.starts_with(&cwd) || cwd.starts_with(path);
         let label = self.label(repository);
         let command = match (self.owner, coverage) {
-            (_, None) => self.with_packages(&label, command, None)?,
+            (_, None) => self.replace_packages(&label, command, None)?,
             (Owner::Repository, Some(coverage)) => {
                 if !coverage
                     .iter()
@@ -171,7 +161,7 @@ impl Instance {
                     return Ok(None);
                 }
 
-                self.with_packages(&label, command, Some(&names))?
+                self.replace_packages(&label, command, Some(&names))?
             }
             (Owner::Project(index), Some(coverage)) => {
                 if !coverage.contains(&index) {
@@ -190,7 +180,6 @@ impl Instance {
         }))
     }
 
-    /// Runs after tasks named `key`.
     pub fn runs_after(&self, key: &str) -> bool {
         self.key != key
             && self
@@ -212,8 +201,7 @@ impl Instance {
         }
     }
 
-    /// Expands `{packages}` using `select.all`, or expands `select.each` separately for every entry in `names`.
-    fn with_packages(
+    fn replace_packages(
         &self,
         label: &str,
         command: String,

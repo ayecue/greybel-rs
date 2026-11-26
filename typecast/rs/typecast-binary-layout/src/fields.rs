@@ -2,44 +2,37 @@ use typedef_schema::{AdditionTable, Field, Schema, TypeRef, TypeShape, Value};
 
 const BYTE_BITS: usize = 8;
 
-/// Flag bit location in a field block.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Bit {
     pub byte: usize,
-    /// Bit mask within the flag byte.
     pub mask: u8,
 }
 
-/// Field blocks, one per minor that introduced fields, in encoding order.
+/// One block per minor that introduced fields, in encoding order.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FieldsPlan<'d> {
     pub blocks: Vec<BlockPlan<'d>>,
 }
 
-/// Flag bytes and non-flag values for fields from one minor version.
 #[derive(Debug, Clone, PartialEq)]
 pub struct BlockPlan<'d> {
-    /// Introducing minor version, or 0 for initial major-version fields.
     pub since: u16,
     pub fields: Vec<FieldPlan<'d>>,
-    /// Defined flag-bit masks. Readers reject unknown bits.
+    /// Readers reject bits outside these masks.
     pub flags: Vec<u8>,
 }
 
-/// Binary layout of a field.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FieldPlan<'d> {
     pub field: &'d Field,
     pub position: usize,
     pub ty: TypeShape<'d>,
-    /// Field presence and nullability flag bits.
     pub presence: Presence,
     pub value: FieldValue<'d>,
-    /// Value used when the sender omits this field block.
+    /// Used when an older sender omits the field's block.
     pub default: Option<Value>,
 }
 
-/// Optional presence and non-null flags controlling field encoding.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Presence {
     pub present: Option<Bit>,
@@ -48,7 +41,7 @@ pub struct Presence {
 
 impl FieldPlan<'_> {
     #[must_use]
-    pub fn can_be_left_out(&self) -> bool {
+    pub fn is_omittable(&self) -> bool {
         self.field.optional || self.default.is_some()
     }
 }
@@ -60,14 +53,12 @@ impl Presence {
     }
 }
 
-/// Field representation in the containing binary layout.
 #[derive(Debug, Clone, PartialEq)]
 pub enum FieldValue<'d> {
-    /// Boolean in flag bytes.
+    /// Boolean in a flag bit.
     Flag(Bit),
     /// Non-Boolean value after flag bytes.
     Value(TypeShape<'d>),
-    /// Inline struct fields in the containing layout.
     Flatten {
         name: &'d str,
         fields: FieldsPlan<'d>,
@@ -75,8 +66,7 @@ pub enum FieldValue<'d> {
 }
 
 impl<'d> FieldsPlan<'d> {
-    /// The plan of `fields`: a declaration's, or a struct's after those of the structs it extends.
-    pub(crate) fn of(schema: &'d Schema, additions: &AdditionTable, fields: &[&'d Field]) -> Self {
+    pub(crate) fn new(schema: &'d Schema, additions: &AdditionTable, fields: &[&'d Field]) -> Self {
         let mut blocks: Vec<BlockPlan<'d>> = Vec::new();
         let mut start = 0;
 
@@ -87,7 +77,7 @@ impl<'d> FieldsPlan<'d> {
                 .position(|field| additions.resolve_field_minor(field) != since)
                 .map_or(fields.len(), |end| start + end);
 
-            blocks.push(BlockPlan::of(
+            blocks.push(BlockPlan::new(
                 schema,
                 additions,
                 since,
@@ -101,7 +91,7 @@ impl<'d> FieldsPlan<'d> {
     }
 
     fn flatten(schema: &'d Schema, additions: &AdditionTable, ty: &'d TypeRef) -> FieldValue<'d> {
-        let TypeRef::Declared(name) = ty else {
+        let TypeRef::Declaration(name) = ty else {
             unreachable!("the schema check flattens only structs");
         };
         let Some(declaration) = schema.find_declaration(name) else {
@@ -110,7 +100,7 @@ impl<'d> FieldsPlan<'d> {
 
         FieldValue::Flatten {
             name,
-            fields: Self::of(
+            fields: Self::new(
                 schema,
                 additions,
                 &schema.resolve_struct_fields(declaration),
@@ -143,7 +133,7 @@ impl<'d> FieldsPlan<'d> {
 }
 
 impl<'d> BlockPlan<'d> {
-    fn of(
+    fn new(
         schema: &'d Schema,
         additions: &AdditionTable,
         since: u16,

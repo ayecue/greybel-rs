@@ -1,5 +1,3 @@
-//! Implements standalone code transpilation for `transform`.
-
 use std::rc::Rc;
 
 use greybel_builder::protocol::{BuildFailure, Transform};
@@ -55,7 +53,7 @@ impl Server {
         Parameters(params): Parameters<TransformRequest>,
     ) -> Result<String, TransformError> {
         let mut project = RequestProject::open(
-            &FsProvider::current_folder()
+            &FsProvider::read_current_folder()
                 .join_path(&["code.src"])
                 .map_err(|error| TransformError::CodePath {
                     source: Box::new(error),

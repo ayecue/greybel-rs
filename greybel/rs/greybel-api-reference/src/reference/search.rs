@@ -2,16 +2,14 @@ use crate::catalog::ApiCatalog;
 use crate::protocol::{MemberPath, Search, SearchResult};
 
 impl SearchResult {
-    /// Finds case-insensitive matches in reference order and omits members with excluded tags, and types whose
-    /// members all have one.
-    pub(crate) fn of(catalog: &ApiCatalog, search: &Search<'_>) -> Self {
+    pub(crate) fn find(catalog: &ApiCatalog, search: &Search<'_>) -> Self {
         let query = search.query.to_lowercase();
         let mut result = Self {
             types: Vec::new(),
             members: Vec::new(),
         };
 
-        for signature in catalog.documented_types() {
+        for signature in catalog.reference_types() {
             let owner = signature.type_name();
             let mut names: Vec<&String> = signature
                 .definitions()

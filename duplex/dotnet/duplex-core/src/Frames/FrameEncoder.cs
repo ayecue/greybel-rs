@@ -22,9 +22,9 @@ internal sealed class FrameEncoder
         set => writer.Minor = value;
     }
 
-    public void Validate(bool validating, long bodyLimit)
+    public void Validate(bool validates, long bodyLimit)
     {
-        writer.Validate(validating);
+        writer.Validate(validates);
         limit = bodyLimit;
     }
 
@@ -45,7 +45,7 @@ internal sealed class FrameEncoder
         catch (Exception error)
         {
             writer.Truncate(start);
-            var exception = ChannelException.From(error);
+            var exception = ChannelException.ConvertError(error);
             if (exception == error)
             {
                 throw;

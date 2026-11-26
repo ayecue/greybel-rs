@@ -4,14 +4,14 @@ export function stubReceiver(): {
   batches: number[][];
   disconnections: number;
   receive(batch: Uint8Array): void;
-  onDisconnect(): void;
+  handleDisconnect(): void;
 } {
   const batches: number[][] = [];
   const receiver = {
     batches,
     disconnections: 0,
     receive: (batch: Uint8Array) => batches.push([...batch]),
-    onDisconnect: () => {
+    handleDisconnect: () => {
       receiver.disconnections += 1;
     }
   };

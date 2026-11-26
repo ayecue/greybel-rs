@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- netstandard2.1 so that Unity's Mono loads it; the plugin compiles its sources into itself (see README.md). -->
+  <!-- netstandard2.1 so Unity's Mono loads it. -->
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
     <RootNamespace>GreyHackMessageHook</RootNamespace>

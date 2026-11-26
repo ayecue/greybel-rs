@@ -22,8 +22,7 @@ export interface TransformPanelConfiguration {
 type Output =
   { readonly kind: 'transform'; readonly code: string } | { readonly kind: 'build'; readonly files: BuiltFile[] };
 
-/** Output paths without a leading slash, as an archive stores them. */
-function toArchivePath(path: string): string {
+function normalizeArchivePath(path: string): string {
   return path.replace(/^\/+/, '');
 }
 
@@ -61,8 +60,8 @@ export function TransformPanel({ builder, editor, files, projects, onFailure }: 
   const build = async () => {
     setRequest(true);
     try {
-      const manifestEntries = projects.current?.manifest.entries ?? [];
-      const entries = manifestEntries.length === 0 ? [files.entry] : manifestEntries.map(toArchivePath);
+      const manifestEntries = projects.currentProject?.manifest.entries ?? [];
+      const entries = manifestEntries.length === 0 ? [files.entry] : manifestEntries.map(normalizeArchivePath);
       const result: BuildResult = await builder.build(files, entries, await projects.read(entries[0]!));
       const outputFiles = [...result.files, ...result.installer];
 
@@ -83,7 +82,7 @@ export function TransformPanel({ builder, editor, files, projects, onFailure }: 
 
     const archive = new Archive();
 
-    for (const file of output.files) archive.add(toArchivePath(file.path), file.code);
+    for (const file of output.files) archive.add(normalizeArchivePath(file.path), file.code);
     archive.download('build.zip');
   };
 
@@ -94,7 +93,7 @@ export function TransformPanel({ builder, editor, files, projects, onFailure }: 
       <header class="panel-header">
         <h2>Build</h2>
         <span class="transform-mode" title="build.mode in greybel.json">
-          {projects.current === undefined ? undefined : BuildMode[projects.current.manifest.build.mode]}
+          {projects.currentProject === undefined ? undefined : BuildMode[projects.currentProject.manifest.build.mode]}
         </span>
         <button
           type="button"
@@ -123,7 +122,7 @@ export function TransformPanel({ builder, editor, files, projects, onFailure }: 
           >
             {output.files.map((file) => (
               <option key={file.path} value={file.path}>
-                {toArchivePath(file.path)}
+                {normalizeArchivePath(file.path)}
               </option>
             ))}
           </select>

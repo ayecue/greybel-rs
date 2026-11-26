@@ -8,12 +8,12 @@ use crate::definition::ErrorCode;
 use crate::error::Error;
 use crate::protocol::MessageSegment;
 
-struct Respond {
+struct ResponseState {
     message: MessageRef,
-    settled: bool,
+    is_final: bool,
 }
 
-impl Respond {
+impl ResponseState {
     fn new(exchange: &IncomingExchange) -> Self {
         Self {
             message: MessageRef::new(
@@ -21,29 +21,29 @@ impl Respond {
                 exchange.message,
                 Release::Message,
             ),
-            settled: false,
+            is_final: false,
         }
     }
 
-    fn is_finished(&self) -> bool {
-        self.settled
+    fn is_complete(&self) -> bool {
+        self.is_final
             || self
                 .message
-                .query(|channel, id| channel.is_finished(id))
+                .query(|channel, id| channel.is_complete(id))
                 .unwrap_or(true)
     }
 
     fn write_segment(&self, segment: MessageSegment, value: &dyn Payload) -> Result<(), Error> {
-        if self.settled {
+        if self.is_final {
             return Err(Error::ChannelEnd(ErrorCode::ClosedChannel));
         }
 
         self.message
-            .try_with(|channel, id| channel.respond(id, segment, value))
+            .try_run(|channel, id| channel.respond(id, segment, value))
     }
 
     async fn write_item(&self, value: &dyn Payload) -> Result<(), Error> {
-        if self.settled {
+        if self.is_final {
             return Err(Error::ChannelEnd(ErrorCode::ClosedChannel));
         }
 
@@ -57,23 +57,23 @@ impl Respond {
     }
 
     fn settle(&mut self, segment: MessageSegment, value: &dyn Payload) {
-        if !std::mem::replace(&mut self.settled, true) {
+        if !std::mem::replace(&mut self.is_final, true) {
             self.message
-                .with(|channel, id| channel.settle(id, segment, value));
+                .run(|channel, id| channel.settle(id, segment, value));
             self.message.release();
         }
     }
 
     fn reject(&mut self, code: ErrorCode) {
-        if !std::mem::replace(&mut self.settled, true) {
+        if !std::mem::replace(&mut self.is_final, true) {
             self.message
-                .with(|channel, id| channel.reject(id, code.into()));
+                .run(|channel, id| channel.reject(id, code.into()));
             self.message.release();
         }
     }
 }
 
-impl Drop for Respond {
+impl Drop for ResponseState {
     fn drop(&mut self) {
         self.reject(ErrorCode::DroppedMessage);
     }
@@ -106,11 +106,11 @@ impl Writer {
 
     fn write(&self, segment: MessageSegment, value: &dyn Payload) -> Result<(), Error> {
         self.0
-            .try_with(|channel, id| channel.write_stream(id, segment, value))
+            .try_run(|channel, id| channel.write_stream(id, segment, value))
     }
 
     fn cancel(&self) {
-        self.0.with(|channel, id| channel.cancel_message(id));
+        self.0.run(|channel, id| channel.cancel_message(id));
     }
 
     async fn write_all<I, T: Borrow<I>>(
@@ -130,7 +130,7 @@ impl Writer {
             })
             .await?;
             self.0
-                .try_with(|channel, id| channel.write_items(id, &mut batch))?;
+                .try_run(|channel, id| channel.write_items(id, &mut batch))?;
         }
 
         Ok(())
@@ -153,17 +153,15 @@ impl<I, T: Borrow<I>, J: Iterator<Item = T>> ItemSource for ItemIterator<I, J> {
     }
 }
 
-/// Sends one response to a received message.
-/// Drop without a response rejects the message as `DroppedMessage`.
 pub struct Responder<R, F = std::convert::Infallible> {
-    respond: Respond,
+    response_state: ResponseState,
     response: ValueCodec<R>,
     failure: ValueCodec<F>,
 }
 
 #[expect(
     clippy::needless_pass_by_value,
-    reason = "a responder takes the values it sends"
+    reason = "a responder consumes the values it sends"
 )]
 impl<R, F> Responder<R, F> {
     pub(crate) fn new(
@@ -172,75 +170,69 @@ impl<R, F> Responder<R, F> {
         failure: ValueCodec<F>,
     ) -> Self {
         Self {
-            respond: Respond::new(exchange),
+            response_state: ResponseState::new(exchange),
             response,
             failure,
         }
     }
 
     #[must_use]
-    /// Returns whether the sender canceled the message.
-    pub fn is_finished(&self) -> bool {
-        self.respond.is_finished()
+    pub fn is_complete(&self) -> bool {
+        self.response_state.is_complete()
     }
 
-    /// Sends a successful response value.
     pub fn respond(mut self, response: R) {
         let codec = self.response;
 
-        self.respond.settle(
+        self.response_state.settle(
             MessageSegment::ResponseEnd,
             &codec.encode_payload(&response),
         );
     }
 
-    /// Sends a declared failure value.
     pub fn fail(mut self, failure: F) {
         let codec = self.failure;
 
-        self.respond
+        self.response_state
             .settle(MessageSegment::Failure, &codec.encode_payload(&failure));
     }
 
     pub(crate) fn reject(mut self, code: ErrorCode) {
-        self.respond.reject(code);
+        self.response_state.reject(code);
     }
 }
 
-/// Sends a streamed response or declared failure for a received message.
 pub struct StreamResponder<S, E, I, F = std::convert::Infallible> {
-    respond: Respond,
+    response_state: ResponseState,
     response: Writer,
     codec: StreamCodec<S, E, I, F>,
 }
 
 #[expect(
     clippy::needless_pass_by_value,
-    reason = "a responder takes the values it sends"
+    reason = "a responder consumes the values it sends"
 )]
 impl<S, E, I, F> StreamResponder<S, E, I, F> {
     pub(crate) fn new(exchange: &IncomingExchange, codec: StreamCodec<S, E, I, F>) -> Self {
         Self {
-            respond: Respond::new(exchange),
+            response_state: ResponseState::new(exchange),
             response: Writer::new(std::rc::Weak::clone(&exchange.channel), exchange.message),
             codec,
         }
     }
 
     #[must_use]
-    /// Returns whether the sender canceled the message.
-    pub fn is_finished(&self) -> bool {
-        self.respond.is_finished()
+    pub fn is_complete(&self) -> bool {
+        self.response_state.is_complete()
     }
 
-    /// Starts the response stream and returns the item writer.
     pub fn start(self, start: S) -> ItemWriter<E, I, F> {
         let Self {
-            respond,
+            response_state,
             response,
             codec,
         } = self;
-        let failure = respond
+        let failure = response_state
             .write_segment(
                 MessageSegment::ResponseStart,
                 &codec.start.encode_payload(&start),
@@ -248,7 +240,7 @@ impl<S, E, I, F> StreamResponder<S, E, I, F> {
             .err();
 
         ItemWriter {
-            respond,
+            response_state,
             response,
             failure,
             end: codec.end,
@@ -257,29 +249,26 @@ impl<S, E, I, F> StreamResponder<S, E, I, F> {
         }
     }
 
-    /// Sends a declared failure value.
     pub fn fail(mut self, failure: F) {
         let codec = self.codec.failure;
 
-        self.respond
+        self.response_state
             .settle(MessageSegment::Failure, &codec.encode_payload(&failure));
     }
 
     pub(crate) fn reject(mut self, code: ErrorCode) {
-        self.respond.reject(code);
+        self.response_state.reject(code);
     }
 }
 
 impl<E, I, F> StreamResponder<(), E, I, F> {
-    /// Starts a stream with a unit start value and returns the item writer.
-    pub fn items(self) -> ItemWriter<E, I, F> {
+    pub fn start_items(self) -> ItemWriter<E, I, F> {
         self.start(())
     }
 }
 
-/// Writes streamed response items after receiving credit.
 pub struct ItemWriter<E, I, F = std::convert::Infallible> {
-    respond: Respond,
+    response_state: ResponseState,
     response: Writer,
     failure: Option<Error>,
     end: ValueCodec<E>,
@@ -289,28 +278,21 @@ pub struct ItemWriter<E, I, F = std::convert::Infallible> {
 
 #[expect(
     clippy::needless_pass_by_value,
-    reason = "a responder takes the values it sends"
+    reason = "a responder consumes the values it sends"
 )]
 impl<E, I, F> ItemWriter<E, I, F> {
     #[must_use]
-    /// Returns whether the sender canceled the message.
-    pub fn is_finished(&self) -> bool {
-        self.respond.is_finished()
+    pub fn is_complete(&self) -> bool {
+        self.response_state.is_complete()
     }
 
-    /// Sends one item when stream credit is available.
-    ///
-    /// # Errors
-    ///
-    /// Returns `Invalid` if an item violates its requirements, `Encode` if encoding fails, `Rejection` if the message
-    /// was canceled, and `ChannelEnd` if the channel or connection ends first.
     pub async fn send(&mut self, item: I) -> Result<(), Error> {
         if let Some(failure) = &self.failure {
             return Err(failure.clone());
         }
 
         let result = self
-            .respond
+            .response_state
             .write_item(&self.item.encode_payload(&item))
             .await;
 
@@ -321,12 +303,6 @@ impl<E, I, F> ItemWriter<E, I, F> {
         result
     }
 
-    /// Sends all items, waiting for credit and batching writes within available credit.
-    ///
-    /// # Errors
-    ///
-    /// Returns `Invalid` if an item violates its requirements, `Encode` if encoding fails, `Rejection` if the message
-    /// was canceled, and `ChannelEnd` if the channel or connection ends first.
     pub async fn send_all<T: Borrow<I>>(
         &mut self,
         items: impl IntoIterator<Item = T>,
@@ -344,34 +320,30 @@ impl<E, I, F> ItemWriter<E, I, F> {
         result
     }
 
-    /// Ends the response stream with the provided end value.
     pub fn end(mut self, end: E) {
         let codec = self.end;
 
-        self.respond
+        self.response_state
             .settle(MessageSegment::ResponseEnd, &codec.encode_payload(&end));
     }
 
-    /// Ends the response with a declared failure value.
     pub fn fail(mut self, failure: F) {
         let codec = self.fail;
 
-        self.respond
+        self.response_state
             .settle(MessageSegment::Failure, &codec.encode_payload(&failure));
     }
 }
 
 impl<I, F> ItemWriter<(), I, F> {
-    /// Ends the response stream with a unit end value.
     pub fn finish(self) {
         self.end(());
     }
 }
 
-/// Outgoing message stream. Drop before ending the stream cancels the message.
 pub struct StreamWriter<E, I> {
     writer: Writer,
-    ended: bool,
+    is_complete: bool,
     end: ValueCodec<E>,
     item: ValueCodec<I>,
 }
@@ -384,30 +356,18 @@ impl<E, I> StreamWriter<E, I> {
     ) -> Self {
         Self {
             writer: Writer::new(std::rc::Weak::clone(&exchange.channel), exchange.message),
-            ended: false,
+            is_complete: false,
             end,
             item,
         }
     }
 
-    /// Sends one item when stream credit is available.
-    ///
-    /// # Errors
-    ///
-    /// Returns `Invalid` if an item violates its requirements, `Encode` if encoding fails, `Rejection` if the message
-    /// was canceled, and `ChannelEnd` if the channel or connection ends first.
     pub async fn send(&mut self, item: &I) -> Result<(), Error> {
         self.writer
             .write_item(&self.item.encode_payload(item))
             .await
     }
 
-    /// Sends all items, waiting for credit and batching writes within available credit.
-    ///
-    /// # Errors
-    ///
-    /// Returns `Invalid` if an item violates its requirements, `Encode` if encoding fails, `Rejection` if the message
-    /// was canceled, and `ChannelEnd` if the channel or connection ends first.
     pub async fn send_all<T: Borrow<I>>(
         &mut self,
         items: impl IntoIterator<Item = T>,
@@ -415,16 +375,10 @@ impl<E, I> StreamWriter<E, I> {
         self.writer.write_all(items, self.item).await
     }
 
-    /// Waits for the message to send, then ends its stream with the provided end value.
-    ///
-    /// # Errors
-    ///
-    /// Returns `Invalid` if an item violates its requirements, `Encode` if encoding fails, `Rejection` if the message
-    /// was canceled, and `ChannelEnd` if the channel or connection ends first.
     pub async fn end(mut self, end: &E) -> Result<(), Error> {
         let open_result = self.writer.open().await;
 
-        self.ended = true;
+        self.is_complete = true;
         open_result?;
 
         self.writer
@@ -433,12 +387,6 @@ impl<E, I> StreamWriter<E, I> {
 }
 
 impl<I> StreamWriter<(), I> {
-    /// Ends the message stream with a unit end value.
-    ///
-    /// # Errors
-    ///
-    /// Returns `Invalid` if an item violates its requirements, `Encode` if encoding fails, `Rejection` if the message
-    /// was canceled, and `ChannelEnd` if the channel or connection ends first.
     pub async fn finish(self) -> Result<(), Error> {
         self.end(&()).await
     }
@@ -446,7 +394,7 @@ impl<I> StreamWriter<(), I> {
 
 impl<E, I> Drop for StreamWriter<E, I> {
     fn drop(&mut self) {
-        if !self.ended {
+        if !self.is_complete {
             self.writer.cancel();
         }
     }

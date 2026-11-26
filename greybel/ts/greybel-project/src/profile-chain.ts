@@ -4,10 +4,7 @@ import { Manifest, type Profile } from './manifest.generated.js';
 import { ProfileError } from './manifest-error.js';
 import { ManifestText } from './manifest-text.js';
 
-/**
- * Profile `name` of `manifest` with the profiles it extends: from the root profile down, each applied to `build` and
- * `run`. Struct settings change by field, records by key; other values, lists included, replace.
- */
+/** Struct settings change by field, records by key; other values, lists included, replace. */
 export class ProfileChain {
   readonly #manifest: Manifest;
   readonly #name: string;
@@ -17,7 +14,7 @@ export class ProfileChain {
     this.#name = name;
   }
 
-  /** The manifest with the chain applied. Throws a `ProfileError`. */
+  /** Throws a `ProfileError`. */
   apply(): Manifest {
     let build = this.#manifest.build;
     let run = this.#manifest.run;
@@ -30,12 +27,11 @@ export class ProfileChain {
     return ManifestText.normalize(new Manifest({ ...this.#manifest[BODY], build, run }));
   }
 
-  /** Checks that the profile and the profiles it extends exist and don't extend each other. Throws a `ProfileError`. */
+  /** Checks the chain exists and has no cycle; throws a `ProfileError`. */
   verify(): void {
     this.#getProfiles();
   }
 
-  /** The profiles of the chain, the root first. */
   #getProfiles(): Profile[] {
     const profiles = this.#manifest.profiles;
     const names: string[] = [];

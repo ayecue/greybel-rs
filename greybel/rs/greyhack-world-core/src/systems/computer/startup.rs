@@ -1,6 +1,3 @@
-//! Computer startup checks (`Computer.CheckInicio`) and library filename validation
-//! (`Library.IsValidLibrary`).
-
 use std::rc::Rc;
 
 use greyhack_behaviour::{
@@ -13,15 +10,9 @@ use crate::systems::{FileLookup, LibraryFileService, Startup as StartupService};
 use crate::{ComputerId, Node, Result, StartupFailure};
 
 impl StartupService {
-    /// Returns startup failures for `computer` in file-check order (`Computer.CheckInicio`),
-    /// following symlinks. Routers and switches check their own files; hubs have no file system and
-    /// no failures. Empty result means startup succeeds.
-    ///
-    /// # Errors
-    ///
-    /// Returns any database read error.
-    pub async fn startup_failures(&self, computer: ComputerId) -> Result<Vec<StartupFailure>> {
-        let Some(row) = self.computer_rows.computer(computer).await? else {
+    /// Hubs have no failures (`Computer.CheckInicio`).
+    pub async fn list_startup_failures(&self, computer: ComputerId) -> Result<Vec<StartupFailure>> {
+        let Some(row) = self.computer_rows.find_computer(computer).await? else {
             return Ok(Vec::new());
         };
 
@@ -33,7 +24,7 @@ impl StartupService {
         let mut failures = Vec::new();
 
         for &(path, role) in files {
-            let Some(file) = self.lookup.file(computer, path, true).await? else {
+            let Some(file) = self.lookup.find_file(computer, path, true).await? else {
                 failures.push(match role {
                     StartupRole::Kernel => StartupFailure::MissingKernelFile(path),
                     StartupRole::Graphics => StartupFailure::MissingGraphicsFile(path),
@@ -41,7 +32,7 @@ impl StartupService {
                 });
                 continue;
             };
-            let intact = match StartupContent::of(path) {
+            let intact = match StartupContent::from_path(path) {
                 StartupContent::Library => self.is_valid_library(&file).await?,
                 StartupContent::Text => !file.data().is_some_and(|data| data.is_binary()),
                 StartupContent::Binary => file.data().is_some_and(|data| data.is_binary()),
@@ -55,12 +46,7 @@ impl StartupService {
         Ok(failures)
     }
 
-    /// Returns whether `file` contains the library named by its filename
-    /// (`Library.IsValidLibrary`). Renaming another library does not make it valid.
-    ///
-    /// # Errors
-    ///
-    /// Returns any database read error.
+    /// Renaming another library does not make it valid (`Library.IsValidLibrary`).
     pub async fn is_valid_library(&self, file: &Node) -> Result<bool> {
         if file
             .data()
@@ -71,13 +57,12 @@ impl StartupService {
 
         Ok(self
             .library_files
-            .library_of(file)
+            .find_library_of(file)
             .await?
             .is_some_and(|library| library.name() == file.name()))
     }
 }
 
-/// Computer startup validation.
 pub struct Startup {
     pub(crate) computer_rows: Rc<ComputerRepository>,
     pub(crate) lookup: Dep<FileLookup>,
@@ -91,8 +76,8 @@ impl Startup {
     ) -> Self {
         Self {
             computer_rows,
-            lookup: registry.get(),
-            library_files: registry.get(),
+            lookup: registry.request(),
+            library_files: registry.request(),
         }
     }
 }

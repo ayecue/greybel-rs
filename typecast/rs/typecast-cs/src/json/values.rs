@@ -1,13 +1,31 @@
 use typedef_cs::{CsNumber, CsText, CsType};
-use typedef_schema::{NumberKind, TypeShape};
+use typedef_schema::{NumberKind, TypeRef, TypeShape};
 
 use super::JsonCodec;
 use crate::requirements::CsRequirementBuilder;
 
 const JSON_VALUE: &str = "global::Typecast.Json.Values.JsonValue";
 
+const JSON_IMPORT_CODEC: &str = "global::Typecast.Json.Values.JsonImportCodec";
+
 impl JsonCodec<'_> {
-    /// The `JsonValue` codec of values of `shape`, checking their requirements when the reader validates.
+    pub(super) fn map_field_codec(&self, ty: &TypeRef, shape: &TypeShape<'_>) -> String {
+        let codec = self.map_codec(shape);
+
+        match self.import_minors.find(ty) {
+            None => codec,
+            Some(minors) => format!(
+                "new {JSON_IMPORT_CODEC}<{}>({codec}, {})",
+                shape.to_cs_type(),
+                minors
+                    .iter()
+                    .map(u16::to_string)
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+        }
+    }
+
     pub(super) fn map_codec(&self, shape: &TypeShape<'_>) -> String {
         match shape {
             TypeShape::Bool => format!("{JSON_VALUE}.Bool"),
@@ -15,17 +33,17 @@ impl JsonCodec<'_> {
             TypeShape::String(requirements) if requirements.is_any() => {
                 format!("{JSON_VALUE}.String")
             }
-            TypeShape::String(requirements) => Self::with_length(
+            TypeShape::String(requirements) => Self::create_length_check(
                 &format!("{JSON_VALUE}.String"),
                 &self.requirements.create_string_arguments(requirements),
             ),
             TypeShape::Bytes(length) if length.is_any() => format!("{JSON_VALUE}.Bytes"),
-            TypeShape::Bytes(length) => Self::with_length(
+            TypeShape::Bytes(length) => Self::create_length_check(
                 &format!("{JSON_VALUE}.Bytes"),
                 &CsRequirementBuilder::create_length_arguments(*length),
             ),
             TypeShape::Number(kind, _) => {
-                let codec = format!("{JSON_VALUE}.{}", Self::create_number_codec(*kind));
+                let codec = format!("{JSON_VALUE}.{}", Self::map_number_codec_name(*kind));
 
                 match CsRequirementBuilder::resolve_bounds(*kind, shape) {
                     Some((min, max)) => {
@@ -44,7 +62,7 @@ impl JsonCodec<'_> {
                 if length.is_any() {
                     codec
                 } else {
-                    Self::with_length(
+                    Self::create_length_check(
                         &codec,
                         &CsRequirementBuilder::create_length_arguments(*length),
                     )
@@ -60,7 +78,7 @@ impl JsonCodec<'_> {
                 if length.is_any() {
                     codec
                 } else {
-                    Self::with_length(
+                    Self::create_length_check(
                         &codec,
                         &CsRequirementBuilder::create_length_arguments(*length),
                     )
@@ -89,14 +107,13 @@ impl JsonCodec<'_> {
         }
     }
 
-    /// The codec of record keys of `shape`: strings, checked against their requirements, or enumeration members.
     fn map_key_codec(&self, shape: &TypeShape<'_>) -> String {
         match shape {
             TypeShape::String(requirements) if requirements.is_any() => {
                 format!("{JSON_VALUE}.StringKey")
             }
             TypeShape::String(requirements) => format!(
-                "new global::Typecast.Json.Values.JsonStringKey({})",
+                "new global::Typecast.Json.Values.JsonStringKeyCodec({})",
                 self.requirements.create_string_arguments(requirements)
             ),
             TypeShape::Enumeration(name) => format!("{}.Json", name.to_enumeration_class_name()),
@@ -104,11 +121,11 @@ impl JsonCodec<'_> {
         }
     }
 
-    fn with_length(codec: &str, arguments: &str) -> String {
+    fn create_length_check(codec: &str, arguments: &str) -> String {
         format!("{JSON_VALUE}.CreateLengthCheck({codec}, {arguments})")
     }
 
-    fn create_number_codec(kind: NumberKind) -> &'static str {
+    fn map_number_codec_name(kind: NumberKind) -> &'static str {
         match kind {
             NumberKind::U8 => "U8",
             NumberKind::U16 => "U16",

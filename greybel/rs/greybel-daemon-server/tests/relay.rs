@@ -4,19 +4,19 @@ use greybel_daemon_server::protocol::client::{ChannelRole, Stdio, TaskEnd};
 
 use crate::support::builder::{self, Editor, TranspileMode, TranspileSettings};
 use crate::support::daemon::{TestDaemon, run_local};
-use crate::support::relay::relay;
+use crate::support::relay::create_relay;
 
 #[test]
 fn should_relay_a_programs_own_protocol_to_the_controlling_client() {
     run_local(async {
         let daemon = TestDaemon::start(None).await;
-        let client = daemon.client().await;
+        let client = daemon.connect_client().await;
         let task = client
-            .start(&TestDaemon::start_message(
+            .start(&TestDaemon::create_start_message(
                 "relayed-builder",
                 &[],
                 Stdio::Protocol,
-                vec![relay::<Editor>(ChannelRole::Provider)],
+                vec![create_relay::<Editor>(ChannelRole::Provider)],
                 false,
             ))
             .await
@@ -49,17 +49,17 @@ fn should_relay_a_programs_own_protocol_to_the_controlling_client() {
 fn should_end_a_task_with_its_controlling_client_unless_detached() {
     run_local(async {
         let daemon = TestDaemon::start(None).await;
-        let observer = daemon.client().await;
+        let observer = daemon.connect_client().await;
         let mut ends = Vec::new();
 
         for detached in [false, true] {
-            let client = daemon.client().await;
+            let client = daemon.connect_client().await;
             let task = client
-                .start(&TestDaemon::start_message(
+                .start(&TestDaemon::create_start_message(
                     "relayed-calculator",
                     &[],
                     Stdio::Protocol,
-                    vec![relay::<user::User>(ChannelRole::Provider)],
+                    vec![create_relay::<user::User>(ChannelRole::Provider)],
                     detached,
                 ))
                 .await
@@ -93,49 +93,52 @@ fn should_end_a_task_with_its_controlling_client_unless_detached() {
 fn should_transfer_task_control_to_another_client() {
     run_local(async {
         let daemon = TestDaemon::start(None).await;
-        let first = daemon.client().await;
-        let task = first
-            .start(&TestDaemon::start_message(
+        let first_client = daemon.connect_client().await;
+        let task = first_client
+            .start(&TestDaemon::create_start_message(
                 "relayed-calculator",
                 &[],
                 Stdio::Protocol,
-                vec![relay::<user::User>(ChannelRole::Provider)],
+                vec![create_relay::<user::User>(ChannelRole::Provider)],
                 false,
             ))
             .await
             .expect("starts the calculator");
         let first_user = Channel::<user::User, _>::new(
-            first.transport(),
+            first_client.transport(),
             ChannelOptions::without_health_checks(),
         );
         let first_sum = first_user
             .send(&user::Add { a: 1, b: 1 })
             .expect("sends the sum")
             .await;
-        let second = daemon.client().await;
-        let attached = second.attach(task.id).await.expect("attaches the task");
-        let first_closed = first_user.close_event().await;
+        let second_client = daemon.connect_client().await;
+        let attached_task = second_client
+            .attach(task.id)
+            .await
+            .expect("attaches the task");
+        let first_close_code = first_user.close_event().await;
         let second_user = Channel::<user::User, _>::new(
-            second.transport(),
+            second_client.transport(),
             ChannelOptions::without_health_checks(),
         );
         let second_sum = second_user
             .send(&user::Add { a: 2, b: 3 })
             .expect("sends the sum")
             .await;
-        let detached = first.detach(task.id).await;
+        let detach_result = first_client.detach(task.id).await;
 
         assert_eq!(
             (
                 first_sum,
-                attached.has_controller,
-                first_closed,
+                attached_task.has_controller,
+                first_close_code,
                 second_sum,
-                detached.is_err()
+                detach_result.is_err()
             ),
             (Ok(2), true, ErrorCode::ConnectionLoss, Ok(5), true)
         );
 
-        second.stop(task.id).await.expect("stops the task");
+        second_client.stop(task.id).await.expect("stops the task");
     });
 }

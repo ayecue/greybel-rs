@@ -79,7 +79,7 @@ TypeScript test names follow `it('should widen a list on push')`; C# uses names 
 
 Use a workspace test-support crate only for helpers or fixtures shared by multiple projects:
 
-- `greybel-test-support`
+- `greybel-test-support`: `ExampleFolder::instance()` builds the example programs that tests start once per build, into a folder all test processes share; `SnapshotFolder` creates such content-named folders for other files test processes share.
 - `duplex-test-support`
 - `text-mesh-test-support`
 
@@ -120,7 +120,7 @@ Run the message-hook client against the .NET proxy from `greybel/rs`:
 cargo nextest run -p greyhack-message-hook-client --features dotnet
 ```
 
-Run the VS Code extension tests from `apps/ts/greybel-vs`:
+Run the VS Code extension tests from `apps/ts/greybel-vs`, after installing Playwright's Chromium with `cargo reman run install --task browsers`:
 
 ```sh
 pnpm test:desktop

@@ -1,7 +1,3 @@
-//! Duplex definitions: a folder of `<major>.<minor>.protocol` files is one package, its version the newest file's.
-//! Workspace's folder is the package when it contains definition files itself (`duplex/core`), else each folder
-//! below it that does (`protocols/io`). Versions are declared: a new version is a new file.
-
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
@@ -11,6 +7,8 @@ use super::{Language, Package, VersionChange, VersionSource};
 use crate::edits::EditTable;
 
 const EXTENSION: &str = "protocol";
+const HISTORY_FOLDER: &str = ".history";
+const NOTES_EXTENSION: &str = "notes";
 
 pub struct Duplex;
 
@@ -24,11 +22,9 @@ impl Language for Duplex {
     }
 
     fn version_source(&self) -> VersionSource {
-        VersionSource::FileNames
+        VersionSource::History
     }
 
-    /// Folder of definition folders (`protocols`), or a folder of definition files without siblings that have
-    /// them (`duplex/core`).
     fn find_workspaces(&self, _root: &Path, files: &[PathBuf]) -> Vec<PathBuf> {
         let parent = |path: &Path| path.parent().map(Path::to_path_buf).unwrap_or_default();
         let folders = files
@@ -55,7 +51,7 @@ impl Language for Duplex {
     }
 
     fn packages(&self, root: &Path, workspace: &Path) -> Result<Vec<Package>> {
-        let folders = if Self::version_of(root, workspace)?.is_some() {
+        let folders = if Self::read_version(root, workspace)?.is_some() {
             vec![workspace.to_owned()]
         } else {
             let mut folders = Vec::new();
@@ -75,7 +71,7 @@ impl Language for Duplex {
         let mut packages = Vec::new();
 
         for folder in folders {
-            let Some(version) = Self::version_of(root, &folder)? else {
+            let Some(version) = Self::read_version(root, &folder)? else {
                 continue;
             };
 
@@ -88,7 +84,7 @@ impl Language for Duplex {
                 version: Some(version),
                 dependencies: Vec::new(),
                 references: Vec::new(),
-                unpublished: false,
+                is_unpublished: false,
                 binary: false,
                 library: true,
             });
@@ -99,7 +95,7 @@ impl Language for Duplex {
 
     fn write_version(&self, change: &VersionChange<'_>, _edits: &mut EditTable) -> Result<()> {
         bail!(
-            "{}: a definition's version is its newest file; add {}.{EXTENSION} instead",
+            "{}: a definition's version comes from its history; record {} with `duplex commit` instead",
             change.package.path.display(),
             change.version
         )
@@ -107,33 +103,43 @@ impl Language for Duplex {
 }
 
 impl Duplex {
-    /// Newest `<major>.<minor>` of the folder's definition files.
-    fn version_of(root: &Path, folder: &Path) -> Result<Option<String>> {
-        let mut newest: Option<(u64, u64)> = None;
+    fn read_version(root: &Path, folder: &Path) -> Result<Option<String>> {
+        let history = root.join(folder).join(HISTORY_FOLDER);
+        let mut newest_major: Option<u64> = None;
 
-        for entry in std::fs::read_dir(root.join(folder))? {
+        if !history.is_dir() {
+            return Ok(None);
+        }
+
+        for entry in std::fs::read_dir(&history)? {
             let name = PathBuf::from(entry?.file_name());
 
             if name
                 .extension()
-                .is_none_or(|extension| extension != EXTENSION)
+                .is_none_or(|extension| extension != NOTES_EXTENSION)
             {
                 continue;
             }
 
-            let Some((major, minor)) = name
+            if let Some(major) = name
                 .file_stem()
                 .and_then(|stem| stem.to_str())
-                .and_then(|stem| stem.split_once('.'))
-            else {
-                continue;
-            };
-
-            if let (Ok(major), Ok(minor)) = (major.parse(), minor.parse()) {
-                newest = newest.max(Some((major, minor)));
+                .and_then(|stem| stem.parse().ok())
+            {
+                newest_major = newest_major.max(Some(major));
             }
         }
 
-        Ok(newest.map(|(major, minor)| format!("{major}.{minor}")))
+        let Some(major) = newest_major else {
+            return Ok(None);
+        };
+        let notes = std::fs::read_to_string(history.join(format!("{major}.{NOTES_EXTENSION}")))?;
+
+        Ok(notes
+            .lines()
+            .rev()
+            .filter_map(|line| line.strip_prefix("# "))
+            .find_map(|heading| heading.split_whitespace().next())
+            .map(str::to_owned))
     }
 }

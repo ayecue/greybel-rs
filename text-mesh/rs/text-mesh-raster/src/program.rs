@@ -2,17 +2,13 @@ use text_mesh_webgl::SdfUniforms;
 
 use crate::texture::Texture;
 
-/// TMP_SDF.shader's vertex and pixel shader (text-mesh/shaders/sdf.vert, sdf.frag).
 pub(crate) struct SdfProgram<'a> {
     pub(crate) atlas: &'a Texture<'a>,
     pub(crate) uniforms: SdfUniforms,
     pub(crate) anisotropy: f32,
-    /// `abs(mat2(u_projection) * u_screen)`: device pixels per two frame pixels along x and y.
     pub(crate) screen_scale: [f32; 2],
 }
 
-/// Per-fragment inputs: the vertex colour (0 to 1), the atlas UV at the pixel centre and its change per device
-/// pixel along x and y.
 pub(crate) struct Fragment {
     pub(crate) color: [f32; 4],
     pub(crate) uv: [f32; 2],
@@ -20,8 +16,6 @@ pub(crate) struct Fragment {
 }
 
 impl SdfProgram<'_> {
-    /// `v_param` of a vertex with TMP scale `scale` (`uv2.y`, negative for bold): alpha clip, scale, bias and
-    /// weight.
     pub(crate) fn vertex_parameters(&self, scale: f32) -> [f32; 4] {
         let uniforms = &self.uniforms;
         let bold = if scale <= 0.0 { 1.0 } else { 0.0 };
@@ -49,7 +43,6 @@ impl SdfProgram<'_> {
         [alpha_clip, sdf_scale, bias, weight]
     }
 
-    /// The premultiplied colour of a fragment with interpolated `parameters`, `None` where the shader discards it.
     pub(crate) fn shade(&self, fragment: &Fragment, parameters: [f32; 4]) -> Option<[f32; 4]> {
         let distance = self.distance_at_centre(fragment);
 
@@ -68,7 +61,7 @@ impl SdfProgram<'_> {
             *channel *= color;
         }
 
-        let face = Self::face_and_outline(
+        let face = Self::blend_face_and_outline(
             signed_distance,
             face,
             uniforms.outline_color,
@@ -79,7 +72,7 @@ impl SdfProgram<'_> {
         Some(face.map(|channel| channel * fragment.color[3]))
     }
 
-    fn face_and_outline(
+    fn blend_face_and_outline(
         distance: f32,
         mut face: [f32; 4],
         mut outline_color: [f32; 4],
@@ -100,8 +93,6 @@ impl SdfProgram<'_> {
         })
     }
 
-    /// The atlas value at the pixel centre: one bilinear tap or, with anisotropic filtering, several along the
-    /// footprint's major axis.
     fn distance_at_centre(&self, fragment: &Fragment) -> f32 {
         let size = [self.atlas.width as f32, self.atlas.height as f32];
         let [along_x, along_y] = fragment.uv_gradients;
@@ -141,7 +132,6 @@ impl SdfProgram<'_> {
     }
 }
 
-/// TMP_Sprite.shader's fragment colour: the sheet at the pixel centre times the vertex colour.
 pub(crate) struct SpriteProgram<'a> {
     pub(crate) sheet: &'a Texture<'a>,
 }

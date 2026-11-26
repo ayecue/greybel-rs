@@ -18,21 +18,23 @@ impl Server {
     ) -> Result<lsp::InitializeResult> {
         let options = InitializationOptions::read(params.initialization_options.as_ref()).map_err(
             |error| {
-                ResponseError::invalid_params(format!("Invalid initialization options: {error}"))
+                ResponseError::create_invalid_params(format!(
+                    "Invalid initialization options: {error}"
+                ))
             },
         )?;
 
         self.dialect = options.to_dialect();
         self.workspace
-            .set_options(self.settings.document_options(self.dialect));
-        self.client = ClientSupport::of(&params.capabilities);
-        self.folders = Self::workspace_folders(&params);
+            .set_options(self.settings.create_document_options(self.dialect));
+        self.client = ClientSupport::from_capabilities(&params.capabilities);
+        self.folders = Self::find_workspace_folders(&params);
         self.access
-            .set_resolution(self.settings.resolution(&self.folders));
+            .set_resolution(self.settings.create_resolution(&self.folders));
         self.state = State::Active;
 
         Ok(lsp::InitializeResult {
-            capabilities: Self::capabilities(),
+            capabilities: Self::create_capabilities(),
             server_info: Some(lsp::ServerInfo {
                 name: Self::NAME.to_owned(),
                 version: Some(env!("CARGO_PKG_VERSION").to_owned()),
@@ -56,7 +58,7 @@ impl Server {
         self.state = State::Exit(i32::from(self.state != State::Teardown));
     }
 
-    fn workspace_folders(params: &lsp::InitializeParams) -> Vec<Uri> {
+    fn find_workspace_folders(params: &lsp::InitializeParams) -> Vec<Uri> {
         let folders = match &params.workspace_folders_initialize_params.workspace_folders {
             Some(lsp::WorkspaceFolders::WorkspaceFolderList(folders)) => {
                 folders.iter().map(|folder| folder.uri.clone()).collect()

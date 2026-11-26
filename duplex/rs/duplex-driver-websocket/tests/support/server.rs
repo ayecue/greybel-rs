@@ -29,7 +29,7 @@ pub async fn connect(
         .map(|(socket, _)| socket)
 }
 
-pub fn refusal_status<T>(result: Result<T, Error>) -> Option<StatusCode> {
+pub fn extract_refusal_status<T>(result: Result<T, Error>) -> Option<StatusCode> {
     match result {
         Err(Error::Http(response)) => Some(response.status()),
         _ => None,

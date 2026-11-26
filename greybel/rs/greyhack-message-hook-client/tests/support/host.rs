@@ -1,5 +1,3 @@
-//! Runs `greyhack-test-support proxy` with the test acting as the game.
-
 use std::borrow::Cow;
 use std::collections::HashMap;
 use std::io::Write;
@@ -12,33 +10,28 @@ use std::time::Duration;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use duplex_core::Message;
-use greybel_test_support::game::headless::{port, start_tool};
+use greybel_test_support::game::headless::{parse_port, start_tool};
 use greyhack_message_hook_client::protocol::provider::{HealthCheckRpc, MessageHook};
 use greyhack_message_hook_client::{Client, ClientOptions};
 use serde_json::{Map, Value, json};
 use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
 use typedef_core::{FieldAccess, Metadata, Tag, ValueRef};
 
-use super::{Incoming, Outgoing, options, status_rpc};
+use super::{IncomingMessage, OutgoingMessage, create_options, create_status_rpc};
 
-/// Callback mapping each received game JSON message to replies sent to every connected client.
 pub type GameHandler = Arc<dyn Fn(&Value) -> Vec<Value> + Send + Sync>;
 
-/// Running proxy. Client game messages are forwarded to the handler passed to [`Host::connected`], whose replies are
-/// broadcast to every client.
 pub struct Host {
     child: Child,
     stdin: Arc<Mutex<Option<ChildStdin>>>,
-    received: Mutex<Option<Receiver<Value>>>,
+    receiver: Mutex<Option<Receiver<Value>>>,
     pub port: u16,
 }
 
 impl Host {
-    /// Answer time a request gets: the proxy is a .NET process whose first translations of each message type are
-    /// slow on busy CI machines, where 500 ms ran out.
+    /// The .NET proxy's first translations are slow on busy CI, where 500 ms ran out.
     const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
 
-    /// Starts the proxy with its tool built in `folder` (the test's `CARGO_TARGET_TMPDIR`).
     pub fn start(folder: impl AsRef<Path>) -> Self {
         let tool = start_tool(folder.as_ref(), ["proxy"]);
         let (tx, rx) = channel();
@@ -56,21 +49,19 @@ impl Host {
 
         Self {
             stdin: Arc::new(Mutex::new(tool.stdin)),
-            port: port(&tool.ready, "port"),
+            port: parse_port(&tool.ready, "port"),
             child: tool.child,
-            received: Mutex::new(Some(rx)),
+            receiver: Mutex::new(Some(rx)),
         }
     }
 
-    /// Starts a proxy and client, routes every received game message through `handler`, and returns the proxy,
-    /// client, and received-message stream.
-    pub async fn connected(
+    pub async fn connect(
         folder: impl AsRef<Path>,
         handler: GameHandler,
     ) -> (Self, Client, UnboundedReceiver<Value>) {
         let host = Self::start(folder);
-        let received = host
-            .received
+        let receiver = host
+            .receiver
             .lock()
             .unwrap()
             .take()
@@ -79,7 +70,7 @@ impl Host {
         let (tx, rx) = unbounded_channel();
 
         std::thread::spawn(move || {
-            for message in received {
+            for message in receiver {
                 for reply in handler(&message) {
                     write(&stdin, &reply);
                 }
@@ -92,7 +83,7 @@ impl Host {
 
         let client = Client::connect(ClientOptions {
             request_timeout: Self::REQUEST_TIMEOUT,
-            ..options(host.port)
+            ..create_options(host.port)
         })
         .await
         .expect("the client connects");
@@ -126,21 +117,18 @@ impl Drop for Host {
     }
 }
 
-/// Reads the numeric game ID from `game_message_id` or `plugin_message_id` metadata tags.
-pub fn game_message_id(tags: &[Tag]) -> i128 {
+pub fn find_game_message_id(tags: &[Tag]) -> i128 {
     Tag::find(tags, "game_message_id")
         .or_else(|| Tag::find(tags, "plugin_message_id"))
         .and_then(Tag::integer)
         .expect("a message of the protocol has a game id")
 }
 
-/// Returns whether the game JSON `method` matches protocol message `T`.
 pub fn is<T: Metadata>(message: &Value) -> bool {
-    message["method"].as_i64().map(i128::from) == Some(game_message_id(T::TAGS))
+    message["method"].as_i64().map(i128::from) == Some(find_game_message_id(T::TAGS))
 }
 
-/// Maps protocol field names to their positional game JSON parameters.
-pub fn values<T: Metadata>(message: &Value) -> HashMap<&'static str, Value> {
+pub fn extract_values<T: Metadata>(message: &Value) -> HashMap<&'static str, Value> {
     T::FIELDS
         .iter()
         .enumerate()
@@ -148,11 +136,10 @@ pub fn values<T: Metadata>(message: &Value) -> HashMap<&'static str, Value> {
         .collect()
 }
 
-/// Encodes a protocol message as game JSON with its numeric method and positional parameters.
 pub fn encode<T: Metadata + FieldAccess>(message: &T) -> Value {
     let mut game = Map::new();
 
-    game.insert("method".into(), json!(game_message_id(T::TAGS)));
+    game.insert("method".into(), json!(find_game_message_id(T::TAGS)));
     game.insert(
         "params".into(),
         Value::Array(
@@ -160,7 +147,7 @@ pub fn encode<T: Metadata + FieldAccess>(message: &T) -> Value {
                 .fields()
                 .iter()
                 .map(|field| {
-                    json_of(
+                    to_json(
                         &message
                             .find_field(field.name)
                             .expect("a field of the message"),
@@ -173,7 +160,7 @@ pub fn encode<T: Metadata + FieldAccess>(message: &T) -> Value {
     Value::Object(game)
 }
 
-fn json_of(value: &ValueRef<'_>) -> Value {
+fn to_json(value: &ValueRef<'_>) -> Value {
     match value {
         ValueRef::Null => Value::Null,
         ValueRef::Bool(value) => json!(value),
@@ -182,11 +169,11 @@ fn json_of(value: &ValueRef<'_>) -> Value {
         ValueRef::Char(value) => json!(value.to_string()),
         ValueRef::Text(value) => json!(value),
         ValueRef::Bytes(value) => json!(BASE64.encode(value)),
-        ValueRef::List(items) => Value::Array(items.iter().map(json_of).collect()),
+        ValueRef::List(items) => Value::Array(items.iter().map(to_json).collect()),
         ValueRef::Record(entries) => Value::Object(
             entries
                 .iter()
-                .map(|(key, value)| ((*key).to_owned(), json_of(value)))
+                .map(|(key, value)| ((*key).to_owned(), to_json(value)))
                 .collect(),
         ),
         ValueRef::Struct(fields) => Value::Object(
@@ -201,7 +188,7 @@ fn json_of(value: &ValueRef<'_>) -> Value {
                         .find_field(field.name)
                         .expect("a field of the struct");
 
-                    (name.to_owned(), json_of(&value))
+                    (name.to_owned(), to_json(&value))
                 })
                 .collect(),
         ),
@@ -210,7 +197,7 @@ fn json_of(value: &ValueRef<'_>) -> Value {
     }
 }
 
-impl Incoming for Value {
+impl IncomingMessage for Value {
     fn is<T: Metadata>(&self) -> bool {
         is::<T>(self)
     }
@@ -220,7 +207,7 @@ impl Incoming for Value {
             return None;
         }
 
-        let value = &values::<T>(self)[name];
+        let value = &extract_values::<T>(self)[name];
         let text = value
             .as_str()
             .unwrap_or_else(|| panic!("expected the text field {name}, got {value}"));
@@ -229,8 +216,8 @@ impl Incoming for Value {
     }
 }
 
-impl Outgoing for Value {
-    fn message<M>(message: M) -> Self
+impl OutgoingMessage for Value {
+    fn create_message<M>(message: M) -> Self
     where
         M: Message<Sender = MessageHook> + Metadata + FieldAccess + 'static,
     {
@@ -238,11 +225,10 @@ impl Outgoing for Value {
     }
 }
 
-/// Returns [`status_rpc`] encoded as game JSON for health checks, or no replies for other messages.
-pub fn game_status(message: &Value) -> Vec<Value> {
+pub fn handle_game_status(message: &Value) -> Vec<Value> {
     if !is::<HealthCheckRpc>(message) {
         return Vec::new();
     }
 
-    vec![encode(&status_rpc())]
+    vec![encode(&create_status_rpc())]
 }

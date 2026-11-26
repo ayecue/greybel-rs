@@ -1,5 +1,3 @@
-//! Executes .NET patterns with `fancy-regex`, using a step limit to implement the match timeout.
-
 mod ast;
 mod class;
 mod cursor;
@@ -83,7 +81,7 @@ fn to_failure(error: &impl ToString) -> RegexError {
     RegexError::Failure(error.to_string())
 }
 
-fn match_error(error: &fancy_regex::Error) -> RegexError {
+fn to_match_error(error: &fancy_regex::Error) -> RegexError {
     match error {
         fancy_regex::Error::RuntimeError(_) => RegexError::Timeout,
         error => to_failure(error),
@@ -114,7 +112,7 @@ impl CompiledRegex {
     fn is_match(&self, input: &str) -> Result<bool, RegexError> {
         self.regex
             .is_match(input)
-            .map_err(|error| match_error(&error))
+            .map_err(|error| to_match_error(&error))
     }
 
     fn matches(&self, input: &str) -> Result<Vec<Match>, RegexError> {
@@ -124,7 +122,7 @@ impl CompiledRegex {
         self.regex
             .find_iter(input)
             .map(|regex_match| {
-                let regex_match = regex_match.map_err(|error| match_error(&error))?;
+                let regex_match = regex_match.map_err(|error| to_match_error(&error))?;
 
                 index += input[last_start..regex_match.start()]
                     .encode_utf16()
@@ -141,23 +139,23 @@ impl CompiledRegex {
 
     fn split(&self, input: &str) -> Result<Vec<String>, RegexError> {
         let mut parts = Vec::new();
-        let mut previous = 0;
+        let mut previous_end = 0;
 
         for captures in self.regex.captures_iter(input) {
-            let captures = captures.map_err(|error| match_error(&error))?;
+            let captures = captures.map_err(|error| to_match_error(&error))?;
             let full_match = captures.get(0).expect("group 0 is the match");
 
-            parts.push(input[previous..full_match.start()].to_owned());
+            parts.push(input[previous_end..full_match.start()].to_owned());
             parts.extend(
                 self.groups
                     .indices()
                     .filter_map(|index| captures.get(index))
                     .map(|group| group.as_str().to_owned()),
             );
-            previous = full_match.end();
+            previous_end = full_match.end();
         }
 
-        parts.push(input[previous..].to_owned());
+        parts.push(input[previous_end..].to_owned());
 
         Ok(parts)
     }
@@ -176,6 +174,6 @@ impl CompiledRegex {
 
         output
             .map(Cow::into_owned)
-            .map_err(|error| match_error(&error))
+            .map_err(|error| to_match_error(&error))
     }
 }

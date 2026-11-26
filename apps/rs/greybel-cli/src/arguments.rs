@@ -1,8 +1,5 @@
-//! Converts greybel-js multi-letter short options, including `-fe`, to Clap long-option names.
-
 use std::ffi::OsString;
 
-/// greybel-js multi-letter short options mapped to Clap long options.
 const LONG_NAMES: &[(&str, &str)] = &[
     ("-fe", "--file-extensions"),
     ("-ev", "--env-files"),
@@ -27,21 +24,18 @@ const LONG_NAMES: &[(&str, &str)] = &[
     ("-pg", "--program-name"),
 ];
 
-/// The command-line arguments of `greybel`.
 pub struct CommandLine {
     arguments: Vec<OsString>,
 }
 
 impl CommandLine {
-    /// The arguments the process started with.
     pub fn from_env() -> Self {
         Self {
             arguments: std::env::args_os().collect(),
         }
     }
 
-    /// The arguments with greybel-js short options converted to long names; arguments after `--` stay unchanged.
-    pub fn with_long_names(self) -> Vec<OsString> {
+    pub fn into_long_names(self) -> Vec<OsString> {
         let mut options = true;
 
         self.arguments

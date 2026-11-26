@@ -1,6 +1,6 @@
 use crate::error::Location;
 
-/// The line and column of a byte offset of a document, computed only for an error.
+/// Locations are computed only for errors.
 pub(crate) struct TextLocation<'de> {
     text: &'de str,
 }
@@ -10,14 +10,14 @@ impl<'de> TextLocation<'de> {
         Self { text }
     }
 
-    /// The location of the byte `index`, with lines and columns starting at 1 and columns counting characters.
+    /// Lines and columns are 1-based; columns count characters, not bytes.
     pub(crate) fn locate(&self, path: impl Into<String>, index: usize) -> Location {
-        let before = &self.text.as_bytes()[..index];
-        let line_start = before
+        let prefix = &self.text.as_bytes()[..index];
+        let line_start = prefix
             .iter()
             .rposition(|&byte| byte == b'\n')
-            .map_or(0, |newline| newline + 1);
-        let line = before.split(|&byte| byte == b'\n').count();
+            .map_or(0, |newline_index| newline_index + 1);
+        let line = prefix.split(|&byte| byte == b'\n').count();
         let column = self.text[line_start..index].chars().count() + 1;
 
         Location {

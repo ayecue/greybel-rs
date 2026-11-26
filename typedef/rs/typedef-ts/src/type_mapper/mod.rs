@@ -10,10 +10,8 @@ const READONLY_MAP: &str = "ReadonlyMap";
 const MAP: &str = "Map";
 const BYTES: &str = "Uint8Array";
 
-/// The TypeScript types of a schema's type references, and the TypeScript expressions of its values.
 pub struct TsTypeMapper<'t, 'a> {
     ts: &'t Ts<'a>,
-    /// The namespace the schema's types are imported as, when the generated code is in another module.
     namespace: Option<&'t str>,
 }
 
@@ -72,7 +70,6 @@ impl<'t, 'a> TsTypeMapper<'t, 'a> {
         }
     }
 
-    /// The type of the getter of `field` of `shape`: its value type, or `undefined` too when the field is optional.
     #[must_use]
     pub fn map_field_type(&self, field: &Field, shape: &TypeShape<'_>) -> TSType<'a> {
         let ty = self.map_type(shape);

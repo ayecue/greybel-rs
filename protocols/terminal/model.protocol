@@ -1,0 +1,139 @@
+use core 1.0;
+
+/// Rendering is compatible with TextMesh Pro drawing.
+protocol Terminal = "greyhack-terminal" {
+    provider View {
+        message Textures {} -> Result<TextureSet, TextureFailure>
+        message Draw {
+            flatten viewport: Viewport,
+        } -> Scene
+        /// CSS pixels; positive scrolls down.
+        message Scroll {
+            delta: f32,
+        }
+        /// Absent splits lines as the game does.
+        message SetLineLimits {
+            limits?: LineLimits,
+        }
+        /// Software drawing for pages without WebGL2.
+        message Paint {
+            flatten viewport: Viewport,
+        } -> Image
+    }
+
+    client Page {
+        message Redraw {}
+    }
+}
+
+/// Sizes are CSS pixels.
+struct Viewport {
+    width: f32,
+    height: f32,
+    pixel_ratio: f32,
+}
+
+struct TextureSet {
+    atlases: list<Atlas>,
+    sprite_sheet: Image,
+}
+
+union TextureFailure {
+    MissingAtlas {
+        font: string,
+        index: u8,
+    },
+}
+
+/// Font atlas `index` containing one distance byte per pixel in top-to-bottom rows.
+struct Atlas {
+    font: u32,
+    index: u8,
+    width: u32,
+    height: u32,
+    alpha: bytes,
+}
+
+/// RGBA image containing four bytes per pixel in top-to-bottom rows.
+struct Image {
+    width: u32,
+    height: u32,
+    rgba: bytes,
+}
+
+/// Meshes are in drawing order.
+struct Scene {
+    frame: Frame,
+    meshes: list<Mesh>,
+}
+
+struct Frame {
+    /// Device pixels (`_ScreenParams.xy`).
+    width: u32,
+    height: u32,
+    /// Column-major projection from y-down pixel coordinates into clip space.
+    projection: list<f32>(16..=16),
+    /// Per-pass `u_sample_offset` values measured in device pixels.
+    samples: list<Vector2>(1..=8),
+    /// Limit on distance-field samples along a stretched glyph (`u_anisotropy`).
+    anisotropy: u8,
+    background: Color,
+}
+
+/// Each quad has four 24-byte little-endian vertices: position (two `f32`), UV (two `f32`), scale (`f32`), color (four
+/// `u8`).
+struct Mesh {
+    material: Material,
+    vertices: bytes,
+}
+
+union Material {
+    /// Uniforms are null when unavailable.
+    Font {
+        font: u32,
+        atlas: u8,
+        uniforms: DistanceField?,
+    },
+    Sprites,
+}
+
+struct DistanceField {
+    face_color: Vector4,
+    outline_color: Vector4,
+    gradient_scale: f32,
+    sharpness: f32,
+    weight_normal: f32,
+    weight_bold: f32,
+    face_dilate: f32,
+    scale_ratio_a: f32,
+    outline_width: f32,
+    outline_softness: f32,
+    scale: Vector2,
+    vertex_offset: Vector2,
+}
+
+struct Vector2 {
+    x: f32,
+    y: f32,
+}
+
+struct Vector4 {
+    x: f32,
+    y: f32,
+    z: f32,
+    w: f32,
+}
+
+struct Color {
+    r: u8,
+    g: u8,
+    b: u8,
+    a: u8,
+}
+
+/// Limits count UTF-16 units; overlong lines split into pieces of `text_per_line` units.
+struct LineLimits {
+    /// At least 1.
+    text_per_line: u32,
+    tags_per_line?: u32,
+}

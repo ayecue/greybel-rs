@@ -66,7 +66,7 @@ const STOP_REASONS: Record<StopReason, string> = {
   [StopReason.Pause]: 'pause'
 };
 
-export function toUri(path: string): Uri {
+export function parseUri(path: string): Uri {
   return /^[a-z][\w+.-]+:/i.test(path) && !/^[a-z]:[\\/]/i.test(path) ? Uri.parse(path) : Uri.file(path);
 }
 
@@ -74,16 +74,14 @@ export class RuntimeDebugSession extends LoggingDebugSession {
   readonly #connection: RuntimeConnection;
   readonly #projects: ProjectReader;
   readonly #preview: Preview;
-  /** The preview's source of the session's program, from its launch on. */
   #previewSource: PreviewSource | undefined;
-  readonly #errors = new ErrorReporter();
+  readonly #errorReporter = new ErrorReporter();
   readonly #jobs: JobList;
-  readonly #configurationDeferrable: Promise<void>;
+  readonly #configurationDonePromise: Promise<void>;
 
-  #resolveConfigurationDeferrable!: () => void;
-  #ended = false;
+  #completeConfiguration!: () => void;
+  #isOver = false;
 
-  /** Records the session's program as a job of `jobs`. */
   constructor(runtime: Peer, projects: ProjectReader, preview: Preview, warning: HookVersionWarning, jobs: JobList) {
     super();
     this.#projects = projects;
@@ -95,8 +93,8 @@ export class RuntimeDebugSession extends LoggingDebugSession {
     this.#connection = new RuntimeConnection(runtime, new RuntimeEventReporter(this, warning), {
       show: (entries) => this.#previewSource?.show(entries)
     });
-    this.#configurationDeferrable = new Promise((resolve) => {
-      this.#resolveConfigurationDeferrable = resolve;
+    this.#configurationDonePromise = new Promise((resolve) => {
+      this.#completeConfiguration = resolve;
     });
   }
 
@@ -124,7 +122,7 @@ export class RuntimeDebugSession extends LoggingDebugSession {
     args: DebugProtocol.ConfigurationDoneArguments
   ): void {
     super.configurationDoneRequest(response, args);
-    this.#resolveConfigurationDeferrable();
+    this.#completeConfiguration();
   }
 
   protected override async launchRequest(
@@ -132,12 +130,12 @@ export class RuntimeDebugSession extends LoggingDebugSession {
     args: LaunchConfiguration
   ): Promise<void> {
     await Promise.race([
-      this.#configurationDeferrable,
+      this.#configurationDonePromise,
       new Promise((resolve) => setTimeout(resolve, CONFIGURATION_TIMEOUT))
     ]);
 
     const config = new Configuration();
-    const entry = toUri(args.program);
+    const entry = parseUri(args.program);
     let project: Project;
 
     try {
@@ -165,7 +163,9 @@ export class RuntimeDebugSession extends LoggingDebugSession {
       kind: args.noDebug ? 'run' : 'debug',
       title: `${args.noDebug ? 'Running' : 'Debugging'} ${name}`
     });
-    const stop = job.cancellation.onCancellationRequested(() => void this.#connection.runtime.send(new Terminate()));
+    const stopListener = job.cancellation.onCancellationRequested(
+      () => void this.#connection.runtime.send(new Terminate())
+    );
 
     try {
       const exit = await this.#connection.runtime.send(
@@ -183,10 +183,10 @@ export class RuntimeDebugSession extends LoggingDebugSession {
       job.finish('failure', this.#reportLaunchFailure(error, config));
     } finally {
       this.#previewSource.end();
-      stop.dispose();
+      stopListener.dispose();
     }
 
-    this.#ended = true;
+    this.#isOver = true;
     this.sendEvent(new TerminatedEvent());
   }
 
@@ -203,7 +203,7 @@ export class RuntimeDebugSession extends LoggingDebugSession {
           logMessage: breakpoint.logMessage || undefined
         })
     );
-    const uri = toUri(args.source.path ?? '').toString();
+    const uri = parseUri(args.source.path ?? '').toString();
     const sendUnverifiedBreakpoints = (): void => {
       response.body = {
         breakpoints: sourceBreakpoints.map(
@@ -213,7 +213,7 @@ export class RuntimeDebugSession extends LoggingDebugSession {
       this.sendResponse(response);
     };
 
-    if (this.#ended) {
+    if (this.#isOver) {
       sendUnverifiedBreakpoints();
 
       return;
@@ -226,19 +226,19 @@ export class RuntimeDebugSession extends LoggingDebugSession {
 
       response.body = {
         breakpoints: breakpoints.map((breakpoint) => {
-          const set: DebugProtocol.Breakpoint = new Breakpoint(
+          const clientBreakpoint: DebugProtocol.Breakpoint = new Breakpoint(
             breakpoint.verified,
             this.convertDebuggerLineToClient(breakpoint.line)
           );
 
-          if (breakpoint.message) set.message = breakpoint.message;
+          if (breakpoint.message) clientBreakpoint.message = breakpoint.message;
 
-          return set;
+          return clientBreakpoint;
         })
       };
       this.sendResponse(response);
     } catch (error) {
-      if (this.#ended) {
+      if (this.#isOver) {
         sendUnverifiedBreakpoints();
 
         return;
@@ -267,7 +267,7 @@ export class RuntimeDebugSession extends LoggingDebugSession {
           ? new StackFrame(
               frame.id,
               frame.name,
-              this.#toSource(location.uri),
+              this.#createSource(location.uri),
               this.convertDebuggerLineToClient(location.line),
               this.convertDebuggerColumnToClient(location.character)
             )
@@ -397,7 +397,7 @@ export class RuntimeDebugSession extends LoggingDebugSession {
     response: DebugProtocol.DisconnectResponse,
     _args: DebugProtocol.DisconnectArguments
   ): void {
-    this.#ended = true;
+    this.#isOver = true;
     this.#connection.close();
     this.sendResponse(response);
   }
@@ -406,7 +406,7 @@ export class RuntimeDebugSession extends LoggingDebugSession {
     const event = new OutputEvent(`${message.text}\n`, 'console') as DebugProtocol.OutputEvent;
 
     if (message.location) {
-      event.body.source = this.#toSource(message.location.uri);
+      event.body.source = this.#createSource(message.location.uri);
       event.body.line = this.convertDebuggerLineToClient(message.location.line);
     }
 
@@ -432,7 +432,6 @@ export class RuntimeDebugSession extends LoggingDebugSession {
     }
   }
 
-  /** Returns project run parameters when defaults are active; otherwise, returns space-separated user input. */
   async #getParams(config: Configuration, project: Project): Promise<readonly string[]> {
     if (config.getSettings().interpreter.useDefaultArgs) return project.manifest.run.params;
 
@@ -444,14 +443,13 @@ export class RuntimeDebugSession extends LoggingDebugSession {
   #report(exit: Exit, config: Configuration): void {
     if (!(exit instanceof Exit.Crash)) return;
 
-    const stack = exit.stack.map((location) => `  at ${this.#errors.describeLocation(location)}`).join('\n');
+    const stack = exit.stack.map((location) => `  at ${this.#errorReporter.describeLocation(location)}`).join('\n');
 
     this.#connection.page.printError(`Runtime error: ${exit.message}${stack ? `\n${stack}` : ''}`);
     if (config.getSettings().interpreter.silenceErrorPopups) return;
-    this.#errors.show(exit.message, exit.stack[0]);
+    this.#errorReporter.show(exit.message, exit.stack[0]);
   }
 
-  /** Shows why the program didn't start, and returns the text. */
   #reportLaunchFailure(error: unknown, config: Configuration): string {
     const failure = error instanceof ChannelError ? error.failure : undefined;
     let message: string;
@@ -478,12 +476,12 @@ export class RuntimeDebugSession extends LoggingDebugSession {
       return message;
     }
 
-    this.#errors.show(message, location);
+    this.#errorReporter.show(message, location);
 
     return message;
   }
 
-  #toSource(uri: string): Source {
+  #createSource(uri: string): Source {
     const location = Uri.parse(uri);
     const name = location.path.split('/').pop() ?? uri;
 
@@ -510,15 +508,15 @@ class RuntimeEventReporter extends EditorRouter {
     this.#warning = warning;
   }
 
-  override onStopNotice(message: StopNotice): void {
+  override handleStopNotice(message: StopNotice): void {
     this.#session.reportStop(message);
   }
 
-  override onLogMessage(message: LogMessage): void {
+  override handleLogMessage(message: LogMessage): void {
     this.#session.reportLog(message);
   }
 
-  override onHookVersionNotice(notice: HookVersionNotice): void {
+  override handleHookVersionNotice(notice: HookVersionNotice): void {
     this.#warning.show(notice);
   }
 }

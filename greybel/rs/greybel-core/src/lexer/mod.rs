@@ -32,7 +32,7 @@ use crate::position::LineIndex;
 
 pub type LexResult = ParseResult<AnyToken>;
 
-pub(crate) fn offset(index: usize) -> u32 {
+pub(crate) fn to_offset(index: usize) -> u32 {
     u32::try_from(index).expect("sources are smaller than 4 GiB")
 }
 

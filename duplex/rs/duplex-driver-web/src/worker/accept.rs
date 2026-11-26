@@ -10,13 +10,10 @@ use wasm_bindgen::prelude::*;
 use web_sys::{MessageEvent, MessagePort};
 
 use super::scope::WorkerScope;
-use crate::driver::{MessageTarget, PostMessage};
+use crate::driver::{MessageTarget, PostMessageDriver};
 
 const MESSAGE: &str = "message";
 
-/// Future returned by [`WorkerScope::accept`]. Resolves after a valid initialization message with a `Uint32Array`
-/// of channel IDs and `MessagePort`s. The first port is the worker transport; each remaining port relays the channel
-/// at its array index.
 pub(super) struct Accept {
     scope: MessageTarget,
     listener: Closure<dyn FnMut(MessageEvent)>,
@@ -24,7 +21,6 @@ pub(super) struct Accept {
 }
 
 impl Accept {
-    /// Listens for initialization messages on `scope` and returns the pending accept future.
     pub(super) fn listen(scope: MessageTarget) -> Self {
         let (sender, receiver) = oneshot::channel();
         let sender = RefCell::new(Some(sender));
@@ -54,7 +50,7 @@ impl Accept {
             .map(JsCast::dyn_into)
             .collect::<Result<_, _>>()
             .ok()?;
-        let (own, relay_ports) = ports.split_first()?;
+        let (own_port, relay_ports) = ports.split_first()?;
 
         if relay_ports.len() != channels.length() as usize {
             return None;
@@ -67,13 +63,13 @@ impl Accept {
             .map(|(channel, port)| {
                 (
                     channel,
-                    PostMessage::create_transport(port.clone().unchecked_into()),
+                    PostMessageDriver::create_transport(port.clone().unchecked_into()),
                 )
             })
             .collect::<Rc<[_]>>();
 
         Some(WorkerScope::new(
-            PostMessage::create_transport(own.clone().unchecked_into()),
+            PostMessageDriver::create_transport(own_port.clone().unchecked_into()),
             relays,
         ))
     }

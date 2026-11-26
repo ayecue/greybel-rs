@@ -4,7 +4,6 @@ using Typedef.Core.Validation;
 
 namespace Typecast.Json.Errors;
 
-/// <summary>A value that doesn't meet a requirement of its type.</summary>
 public sealed class JsonValidationException : Exception
 {
     public JsonValidationException(

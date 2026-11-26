@@ -11,7 +11,6 @@ const OUTCOMES: Record<JobOutcome, { readonly icon: string; readonly text: strin
   replacement: { icon: 'debug-restart', text: 'Replaced by a newer one', className: 'muted' }
 };
 
-/** `1.2 s`, `3 min 4 s`. */
 function formatDuration(milliseconds: number): string {
   if (milliseconds < 60_000) return `${(milliseconds / 1000).toFixed(1)} s`;
 
@@ -31,7 +30,7 @@ function ActiveJob({ job, channel }: { job: JobRecord; channel: ControlCenterCha
   return (
     <ListRow
       icon="loading"
-      isSpinning
+      hasSpinAnimation
       label={job.title}
       title={progress === undefined ? job.title : `${job.title}\n${progress.text}`}
       actions={
@@ -70,7 +69,6 @@ function JobHistoryEntry({ job }: { job: JobRecord }) {
   );
 }
 
-/** Running builds, imports, runs and debug sessions, then the latest ended ones. */
 export function JobsSection({
   jobs,
   channel,
@@ -91,7 +89,7 @@ export function JobsSection({
         <IconButton
           icon="clear-all"
           label="Clear the ended jobs"
-          isDisabled={pastJobs.length === 0}
+          isInactive={pastJobs.length === 0}
           onClick={() => channel.post({ type: 'clearHistory' })}
         />
       }

@@ -6,7 +6,6 @@ use greybel_documents_host_provider::protocol::Server;
 use crate::DeployObserver;
 use crate::protocol::{Builder, DeployProgress, HookVersionNotice};
 
-/// Builder and documents channels shared by request handlers and the build loop.
 pub(crate) struct BuilderState<D: Driver> {
     pub builder: Channel<Builder, D>,
     pub server: Channel<Server, D>,
@@ -26,11 +25,11 @@ impl<D: Driver> BuilderState<D> {
 }
 
 impl<D: Driver> DeployObserver for BuilderState<D> {
-    fn on_hook_version(&self, notice: &HookVersionNotice<'_>) {
+    fn handle_hook_version(&self, notice: &HookVersionNotice<'_>) {
         let _ = self.builder.send(notice);
     }
 
-    fn on_progress(&self, progress: &DeployProgress<'_>) {
+    fn handle_progress(&self, progress: &DeployProgress<'_>) {
         let _ = self.builder.send(progress);
     }
 }

@@ -4,19 +4,15 @@ use greybel_daemon_server::protocol::admin::{TaskSummary, UpdateFailure};
 
 use crate::OpenFailure;
 
-/// A daemon whose daemon protocol doesn't match the client's.
 #[derive(Debug, Clone)]
 pub struct Incompatibility {
     pub port: u16,
-    /// Version of greybel the daemon is from, as its daemon-host description says.
     pub version: Option<String>,
     pub failure: OpenFailure,
-    /// Whether the client updates an older daemon itself, so the update command isn't suggested.
     pub is_update_automatic: bool,
 }
 
 impl Incompatibility {
-    /// Whether the daemon is older than the client.
     #[must_use]
     pub fn is_daemon_older(&self) -> bool {
         self.failure
@@ -46,11 +42,9 @@ impl fmt::Display for Incompatibility {
     }
 }
 
-/// An update of an older daemon that didn't succeed.
 #[derive(Debug, Clone)]
 pub struct UpdateRefusal {
     pub port: u16,
-    /// The daemon's refusal; `None` when the connection closed during the update.
     pub failure: Option<UpdateFailure>,
 }
 
@@ -74,7 +68,7 @@ impl fmt::Display for UpdateRefusal {
             Some(UpdateFailure::Busy { tasks }) => {
                 write!(
                     formatter,
-                    "The Greybel daemon on port {port} needs an update but runs tasks: "
+                    "The Greybel daemon on port {port} requires an update but has running tasks: "
                 )?;
                 Self::write_tasks(formatter, tasks)?;
 

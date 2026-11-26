@@ -2,7 +2,6 @@ use std::path::Path;
 
 use pelite::PeFile;
 
-/// A .NET assembly file.
 pub(crate) struct Assembly<'a> {
     path: &'a Path,
 }
@@ -12,7 +11,6 @@ impl<'a> Assembly<'a> {
         Self { path }
     }
 
-    /// The `ProductVersion` of its version resource up to a `+`; empty when unreadable.
     pub(crate) fn product_version(&self) -> String {
         let Ok(bytes) = std::fs::read(self.path) else {
             return String::new();

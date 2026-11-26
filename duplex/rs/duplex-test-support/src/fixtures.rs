@@ -1,7 +1,6 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-/// Named hexadecimal binary layouts from `duplex/conformance/fixtures.json`.
 pub struct Fixtures;
 
 impl Fixtures {
@@ -9,7 +8,6 @@ impl Fixtures {
         Path::new(env!("DUPLEX")).join("conformance/fixtures.json")
     }
 
-    /// Loads every fixture by name.
     #[must_use]
     pub fn load_all() -> BTreeMap<String, String> {
         let text = std::fs::read_to_string(Self::resolve_path()).expect("the fixtures read");
@@ -17,7 +15,6 @@ impl Fixtures {
         serde_json::from_str(&text).expect("the fixtures are a JSON object of strings")
     }
 
-    /// Returns fixture `name` or panics if absent.
     #[must_use]
     pub fn get(name: &str) -> String {
         Self::load_all()
@@ -29,22 +26,24 @@ impl Fixtures {
         let text = std::fs::read_to_string(Self::resolve_path()).expect("the fixtures read");
         let key = format!("\"{name}\": \"");
         let location = text.find(&key).map(|start| {
-            let value = start + key.len();
-            let end = value + text[value..].find('"').expect("a closed string");
+            let value_start = start + key.len();
+            let end = value_start + text[value_start..].find('"').expect("a closed string");
 
-            (value, end)
+            (value_start, end)
         });
 
         if std::env::var_os("UPDATE_FIXTURES").is_some() {
             let updated_text = match location {
-                Some((value, end)) => format!("{}{actual}{}", &text[..value], &text[end..]),
+                Some((value_start, end)) => {
+                    format!("{}{actual}{}", &text[..value_start], &text[end..])
+                }
                 None => {
-                    let last = text.rfind('"').expect("a fixture") + 1;
+                    let last_quote = text.rfind('"').expect("a fixture") + 1;
 
                     format!(
                         "{},\n  \"{name}\": \"{actual}\"{}",
-                        &text[..last],
-                        &text[last..]
+                        &text[..last_quote],
+                        &text[last_quote..]
                     )
                 }
             };
@@ -54,7 +53,7 @@ impl Fixtures {
             return;
         }
 
-        let expected = location.map(|(value, end)| &text[value..end]);
+        let expected = location.map(|(value_start, end)| &text[value_start..end]);
 
         assert_eq!(Some(actual), expected, "the fixture `{name}`");
     }

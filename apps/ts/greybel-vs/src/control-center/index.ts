@@ -12,12 +12,10 @@ import { GameMonitor } from './game-monitor';
 import type { ActionCommand, ControlCenterEvent, ControlCenterRequest, ControlCenterState } from './messages';
 import { createControlCenterPage } from './page';
 
-/** The extension side of the setup the control center shows. */
 export interface SetupHost {
   receive(request: PageRequest): Promise<void>;
 }
 
-/** Grey Hack access for the control center: the setup tool and host factory, or the reason Grey Hack is unavailable. */
 export type GameAccess =
   | { readonly tool: SetupTool; readonly createSetup: (post: (event: PanelEvent) => void) => SetupHost }
   | { readonly unavailability: string };
@@ -35,13 +33,8 @@ const ACTIONS: readonly ActionCommand[] = [
   'greybel.createManifest'
 ];
 
-/**
- * The Greybel side bar view: running and past jobs, Grey Hack's installation and running game with the setup, the
- * simulated world, and buttons for the extension's commands.
- */
 export class ControlCenter extends Feature implements vscode.WebviewViewProvider {
   static readonly VIEW = 'greybel.controlCenter';
-  /** How often the running game is checked while the view is visible, also while VS Code isn't focused. */
   static readonly SESSION_INTERVAL = 5000;
 
   readonly #extensionUri: Uri;
@@ -51,8 +44,7 @@ export class ControlCenter extends Feature implements vscode.WebviewViewProvider
   readonly #monitor: GameMonitor | undefined;
   #view: vscode.WebviewView | undefined;
   #setup: SetupHost | undefined;
-  #isSetupRequested = false;
-  /** Whether the page of the view listens for messages, after it sent `ready`. */
+  #hasSetupRequest = false;
   #isPageReady = false;
   #activeCount = 0;
   #sessionTimer: ReturnType<typeof setInterval> | undefined;
@@ -117,7 +109,6 @@ export class ControlCenter extends Feature implements vscode.WebviewViewProvider
     this.#updateSessionChecks();
   }
 
-  /** Checks the running game every `SESSION_INTERVAL` while the view is visible. */
   #updateSessionChecks(): void {
     if (this.#monitor === undefined || this.#view?.visible !== true) {
       this.#stopSessionChecks();
@@ -135,9 +126,8 @@ export class ControlCenter extends Feature implements vscode.WebviewViewProvider
     this.#sessionTimer = undefined;
   }
 
-  /** Reveals the view with the setup open. */
   async openSetup(): Promise<void> {
-    this.#isSetupRequested = true;
+    this.#hasSetupRequest = true;
     await vscode.commands.executeCommand(`${ControlCenter.VIEW}.focus`);
     this.#flushSetupRequest();
   }
@@ -181,9 +171,9 @@ export class ControlCenter extends Feature implements vscode.WebviewViewProvider
   }
 
   #flushSetupRequest(): void {
-    if (!this.#isSetupRequested || !this.#isPageReady) return;
+    if (!this.#hasSetupRequest || !this.#isPageReady) return;
 
-    this.#isSetupRequested = false;
+    this.#hasSetupRequest = false;
     this.#post({ type: 'openSetup' });
   }
 

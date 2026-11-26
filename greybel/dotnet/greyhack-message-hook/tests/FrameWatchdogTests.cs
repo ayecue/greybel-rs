@@ -12,9 +12,9 @@ public class FrameWatchdogTests
         var watchdog = new FrameWatchdog(_ => now += Limit.Ticks / 4, () => now, Limit, Poll);
         var step = new TaskCompletionSource<bool>();
 
-        bool completed = await watchdog.Run(step.Task);
+        bool isStepComplete = await watchdog.Run(step.Task);
 
-        Assert.False(completed);
+        Assert.False(isStepComplete);
         Assert.Equal(
             "Grey Hack stopped responding: its main thread ran nothing for 30 seconds",
             watchdog.StallMessage

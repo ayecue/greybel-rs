@@ -33,7 +33,7 @@ Use it for behaviour you changed and for edge cases: missing or wrong arguments,
 
 Prefer breakpoints and `watch` over adding prints when a value is wrong and the cause isn't obvious.
 
-A run reports every stop and continues on its own. To decide at each stop what to look at next, step, or pause a program that hangs, use a session of kind `debug` (see Interactive sessions).
+A run reports every stop and continues automatically. To decide at each stop what to look at next, step, or pause a program that hangs, use a session of kind `debug` (see Interactive sessions).
 
 ## `world`
 

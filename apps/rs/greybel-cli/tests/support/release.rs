@@ -1,5 +1,3 @@
-//! A release feed on a local HTTP server, and copies of `greybel` to update.
-
 use std::collections::{BTreeMap, HashMap};
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpListener;
@@ -11,19 +9,16 @@ use sha2::{Digest, Sha256};
 
 use super::Project;
 
-/// Serves `latest.json` and one archive whose `greybel` program is `program`, until the test ends.
 pub struct ReleaseFeedServer {
     pub url: String,
 }
 
 impl ReleaseFeedServer {
-    /// A feed whose newest release is `version`, with an archive for this build's target. `sha256` overrides the
-    /// archive's SHA-256 in `latest.json`.
     pub fn start(version: &str, program: &str, sha256: Option<&str>) -> Self {
         let listener = TcpListener::bind("127.0.0.1:0").expect("a port");
         let url = format!("http://{}", listener.local_addr().expect("its address"));
         let target = env!("GREYBEL_TARGET");
-        let (name, archive) = Self::archive(program);
+        let (name, archive) = Self::create_archive(program);
         let archive_url = format!("{url}/{version}/{name}");
         let sha256 = sha256.map_or_else(
             || {
@@ -75,8 +70,7 @@ impl ReleaseFeedServer {
         Self { url }
     }
 
-    /// The archive file name and contents: a `.zip` on Windows, a `.tar.gz` elsewhere.
-    fn archive(program: &str) -> (String, Vec<u8>) {
+    fn create_archive(program: &str) -> (String, Vec<u8>) {
         if cfg!(windows) {
             let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
 
@@ -115,8 +109,7 @@ impl ReleaseFeedServer {
     }
 }
 
-/// A copy of `greybel` in `project`, which `update` replaces.
-pub fn greybel_copy(project: &Project) -> PathBuf {
+pub fn copy_greybel(project: &Project) -> PathBuf {
     let copy = project.path(if cfg!(windows) {
         "greybel.exe"
     } else {
@@ -128,7 +121,6 @@ pub fn greybel_copy(project: &Project) -> PathBuf {
     copy
 }
 
-/// Runs the copy at `program` with `arguments` against `feed`.
 pub fn run_update(program: &Path, arguments: &[&str], feed: &ReleaseFeedServer) -> (bool, String) {
     let output = Command::new(program)
         .args(arguments)

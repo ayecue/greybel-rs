@@ -1,6 +1,3 @@
-//! Validates cross-file consistency, releases shipped project dependencies, and requires pending change files
-//! for every project modified since the previous release.
-
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::Result;
@@ -12,9 +9,7 @@ use crate::language::{Scope, VersionSource};
 use crate::release::plan::Change;
 use crate::repository::{Repository, Via};
 
-/// Maximum changed files named before counting the remainder.
 const SAMPLE_FILES: usize = 3;
-/// Maximum unowned files named in a report.
 const SAMPLE_ORPHANS: usize = 5;
 
 #[derive(Debug, Default)]
@@ -23,34 +18,31 @@ pub struct Report {
     pub notes: Vec<String>,
 }
 
-/// Executes all repository validations once.
 pub struct Check<'a> {
     repository: &'a Repository,
     report: Report,
 }
 
 impl<'a> Check<'a> {
-    /// Report of every validation, change files counted from `base` (default: the last release).
     pub fn run(repository: &'a Repository, base: Option<&str>) -> Result<Report> {
         let mut check = Check {
             repository,
             report: Report::default(),
         };
 
-        check.problems();
-        check.shipped_packages();
-        check.versions();
-        check.apps();
-        check.dev_packages();
-        check.development_workspaces();
-        check.changelogs();
-        check.changes(base)?;
+        check.check_problems();
+        check.check_shipped_packages();
+        check.check_versions();
+        check.check_apps();
+        check.check_dev_packages();
+        check.check_development_workspaces();
+        check.check_changelogs();
+        check.check_changes(base)?;
 
         Ok(check.report)
     }
 
-    /// Repository loading diagnostics.
-    fn problems(&mut self) {
+    fn check_problems(&mut self) {
         for problem in &self.repository.problems {
             let list = if problem.error {
                 &mut self.report.errors
@@ -62,9 +54,7 @@ impl<'a> Check<'a> {
         }
     }
 
-    /// Project dependencies and `uses` must reference projects so they cannot change without a
-    /// release.
-    fn shipped_packages(&mut self) {
+    fn check_shipped_packages(&mut self) {
         for edge in &self.repository.edges {
             let (from, to) = (
                 &self.repository.nodes[edge.from],
@@ -88,8 +78,7 @@ impl<'a> Check<'a> {
         }
     }
 
-    /// Requires a version for every project, using semver where reman writes it.
-    fn versions(&mut self) {
+    fn check_versions(&mut self) {
         for (_, node) in self.repository.projects() {
             match &node.package.version {
                 None => self
@@ -109,8 +98,7 @@ impl<'a> Check<'a> {
         }
     }
 
-    /// Requires unique release tags for apps and allows only one repository-latest release.
-    fn apps(&mut self) {
+    fn check_apps(&mut self) {
         let mut tags = BTreeMap::<String, Vec<&str>>::new();
         let mut latest = Vec::new();
 
@@ -141,7 +129,7 @@ impl<'a> Check<'a> {
         }
     }
 
-    fn dev_packages(&mut self) {
+    fn check_dev_packages(&mut self) {
         let ids = self
             .repository
             .nodes
@@ -159,8 +147,7 @@ impl<'a> Check<'a> {
         }
     }
 
-    /// Development workspace has no project.
-    fn development_workspaces(&mut self) {
+    fn check_development_workspaces(&mut self) {
         for (_, node) in self.repository.projects() {
             let workspace = &self.repository.workspaces[node.workspace];
 
@@ -174,8 +161,7 @@ impl<'a> Check<'a> {
         }
     }
 
-    /// Requires the changelog written by `reman init` for every project.
-    fn changelogs(&mut self) {
+    fn check_changelogs(&mut self) {
         for (_, node) in self.repository.projects() {
             let path = node.changelog();
 
@@ -189,8 +175,7 @@ impl<'a> Check<'a> {
         }
     }
 
-    /// Pending change files are valid and name every project changed since `base`.
-    fn changes(&mut self, base: Option<&str>) -> Result<()> {
+    fn check_changes(&mut self, base: Option<&str>) -> Result<()> {
         let folder = self.repository.changes();
         let changes = folder.files().and_then(|files| {
             files
@@ -207,24 +192,23 @@ impl<'a> Check<'a> {
             }
         };
 
-        self.declared_versions(&changes, folder.record()?.as_ref());
+        self.check_declared_versions(&changes, folder.record()?.as_ref());
 
         let base = self.unreleased_base(base)?;
-        let diff = Diff::since(self.repository, base.as_deref())?;
+        let diff = Diff::from_revision(self.repository, base.as_deref())?;
 
-        self.unnamed_projects(&diff, &changes);
-        self.orphans(&diff);
+        self.check_unnamed_projects(&diff, &changes);
+        self.check_orphans(&diff);
 
         Ok(())
     }
 
-    /// `base`, or the last release when it came after `base`: the change files that release consumed named what
-    /// changed before it, as a push of a release commit together with earlier commits has.
+    /// Use the last release as the base when it follows `base`, because its change files cover earlier commits.
     fn unreleased_base(&self, base: Option<&str>) -> Result<Option<String>> {
         let Some(base) = base.filter(|base| !base.is_empty()) else {
             return Ok(None);
         };
-        let release = Diff::release_base(self.repository)?;
+        let release = Diff::find_release_base(self.repository)?;
         let git = Git::open(&self.repository.root)?;
 
         Ok(Some(if git.is_ancestor(base, &release)? {
@@ -234,9 +218,7 @@ impl<'a> Check<'a> {
         }))
     }
 
-    /// Project whose versions its file names declare is named by the level its version moved since the last
-    /// release.
-    fn declared_versions(&mut self, changes: &[Change], record: Option<&ReleaseRecord>) {
+    fn check_declared_versions(&mut self, changes: &[Change], record: Option<&ReleaseRecord>) {
         let mut levels = BTreeMap::<usize, Level>::new();
 
         for (node, level) in changes.iter().flat_map(|change| &change.levels) {
@@ -246,7 +228,7 @@ impl<'a> Check<'a> {
         }
 
         for (index, node) in self.repository.projects() {
-            if node.language.version_source() != VersionSource::FileNames {
+            if node.language.version_source() != VersionSource::History {
                 continue;
             }
 
@@ -256,7 +238,7 @@ impl<'a> Check<'a> {
             let previous = record
                 .and_then(|record| record.versions.get(&node.id))
                 .unwrap_or(current);
-            let Some(movement) = Level::between(previous, current) else {
+            let Some(movement) = Level::compare_versions(previous, current) else {
                 continue;
             };
             let id = &node.id;
@@ -281,8 +263,7 @@ impl<'a> Check<'a> {
         }
     }
 
-    /// Requires a change file for every project with release-relevant changes.
-    fn unnamed_projects(&mut self, diff: &Diff, changes: &[Change]) {
+    fn check_unnamed_projects(&mut self, diff: &Diff, changes: &[Change]) {
         let projects_in_changes = changes
             .iter()
             .flat_map(|change| change.levels.iter().map(|(node, _)| *node))
@@ -307,13 +288,13 @@ impl<'a> Check<'a> {
 
             self.report.errors.push(format!(
                 "{id} changed since {} ({}{more}) but no change file names it (`reman change {id}:<level>`, `none` if it needs no release)",
-                Git::short_id(&diff.base),
+                Git::truncate_id(&diff.base),
                 sample.join(", "),
             ));
         }
     }
 
-    fn orphans(&mut self, diff: &Diff) {
+    fn check_orphans(&mut self, diff: &Diff) {
         if diff.orphans.is_empty() {
             return;
         }

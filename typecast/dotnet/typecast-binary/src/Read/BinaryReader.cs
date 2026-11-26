@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using Typecast.Binary.Errors;
 using Typecast.Binary.Values;
 using Typecast.Binary.Write;
+using Typecast.Core.Imports;
 using Typedef.Core.Validation;
 
 namespace Typecast.Binary.Read;
@@ -28,7 +29,14 @@ public sealed class BinaryReader
         End = end;
     }
 
-    public ushort Minor { get; set; } = BinaryWriter.Newest;
+    public ushort Minor { get; set; } = BinaryWriter.NewestMinor;
+
+    public ushort EnterImportMinor(params ushort[] minors)
+    {
+        var importerMinor = Minor;
+        Minor = new ImportMinorMapping(minors).Resolve(importerMinor);
+        return importerMinor;
+    }
 
     public bool Validates { get; set; }
 
@@ -96,7 +104,7 @@ public sealed class BinaryReader
             var current = ReadByte();
             if (index == MaxVaruintBytes - 1 && current > 1)
             {
-                throw new DecodeException("a varuint past 64 bits");
+                throw new DecodeException("a varuint exceeding 64 bits");
             }
             value |= (ulong)(current & Payload) << (Shift * index);
             if ((current & Continuation) == 0)
@@ -104,7 +112,7 @@ public sealed class BinaryReader
                 return value;
             }
         }
-        throw new DecodeException("a varuint past 64 bits");
+        throw new DecodeException("a varuint exceeding 64 bits");
     }
 
     private ulong ReadVaruint(ulong max)
@@ -223,7 +231,7 @@ public sealed class BinaryReader
         var value = ReadVaruint();
         if (value > 0x10ffff || (value >= 0xd800 && value <= 0xdfff))
         {
-            throw new DecodeException("no Unicode scalar value");
+            throw new DecodeException("not a Unicode scalar value");
         }
         return (int)value;
     }

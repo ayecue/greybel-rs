@@ -15,11 +15,8 @@ use typecast_stream::{BufferPool, OutboundRecord};
 
 type Socket = WebSocketStream<TcpStream>;
 
-/// Minimum batch size for moving the outbound buffer into a WebSocket message without copying. Smaller batches are
-/// copied.
 const ZERO_COPY_MIN: usize = 16 * 1024;
 
-/// Provider WebSocket driver for one client transport. Sends each batch as one binary WebSocket message.
 pub struct WebSocketDriver {
     batches: UnboundedSender<Bytes>,
     pending_bytes: Rc<Cell<usize>>,
@@ -38,7 +35,7 @@ impl WebSocketDriver {
         transport: WeakTransport<Self>,
     ) -> Self {
         let (sink, stream) = socket.split();
-        let (batches, batch_rx) = mpsc::unbounded_channel();
+        let (batches, batch_receiver) = mpsc::unbounded_channel();
         let pending_bytes = Rc::new(Cell::new(0));
         let gate = ReadGate::default();
 
@@ -48,7 +45,7 @@ impl WebSocketDriver {
             read_task: task::spawn_local(Self::read(stream, gate.clone(), transport.clone())),
             write_task: task::spawn_local(Self::write(
                 sink,
-                batch_rx,
+                batch_receiver,
                 Rc::clone(&pending_bytes),
                 transport.clone(),
             )),
@@ -76,7 +73,7 @@ impl WebSocketDriver {
             }
         }
 
-        transport.on_disconnect();
+        transport.handle_disconnect();
     }
 
     async fn write(
@@ -90,7 +87,7 @@ impl WebSocketDriver {
                 .await
                 .is_err()
             {
-                transport.on_disconnect();
+                transport.handle_disconnect();
 
                 return;
             }
@@ -108,7 +105,7 @@ impl WebSocketDriver {
             sink.feed(Message::Binary(batch)).await?;
 
             match batches.try_recv() {
-                Ok(next) => batch = next,
+                Ok(next_batch) => batch = next_batch,
                 Err(_) => return sink.flush().await,
             }
         }
@@ -133,7 +130,7 @@ impl Driver for WebSocketDriver {
             let transport = self.transport.clone();
 
             self.scheduler
-                .defer(Box::new(move || transport.on_disconnect()));
+                .defer(Box::new(move || transport.handle_disconnect()));
 
             return;
         }
@@ -152,7 +149,7 @@ impl Driver for WebSocketDriver {
         &self.scheduler
     }
 
-    fn random(&self) -> [u8; 16] {
+    fn random_bytes(&self) -> [u8; 16] {
         duplex_tokio::generate_random_bytes()
     }
 

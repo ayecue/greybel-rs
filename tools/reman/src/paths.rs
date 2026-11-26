@@ -1,15 +1,11 @@
-//! Compares repository-root-relative paths component by component and applies globs.
-
 use std::path::{Component, Path, PathBuf};
 
 use anyhow::{Context, Result};
 use globset::{Glob, GlobSet, GlobSetBuilder};
 
 pub trait PathExt {
-    /// Path with `.` and `..` resolved without touching the file system.
     fn normalize(&self) -> PathBuf;
 
-    /// Uses `/` separators for glob matching and output.
     fn to_slash(&self) -> String;
 }
 
@@ -42,7 +38,6 @@ impl PathExt for Path {
     }
 }
 
-/// Glob matcher for `/`-separated paths.
 pub struct GlobMatcher {
     set: GlobSet,
 }

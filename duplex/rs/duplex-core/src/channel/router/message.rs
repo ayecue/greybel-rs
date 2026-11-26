@@ -14,7 +14,6 @@ use crate::protocol::{Exchange, Message, Peer};
 type Responder<M> = <<M as Message>::Exchange as Exchange>::Responder;
 type Handler<M> = dyn Fn(M, Responder<M>, NextMessage<M>);
 
-/// Remaining message handlers in the chain.
 pub struct NextMessage<M: Message> {
     handlers: HandlerContainer<Handler<M>>,
     index: usize,
@@ -25,7 +24,6 @@ impl<M: Message> NextMessage<M> {
         Self { handlers, index: 0 }
     }
 
-    /// Invokes the next handler or rejects with `UnhandledMessage` when none remain.
     pub fn call(self, message: M, responder: Responder<M>) {
         let Some(handler) = self.handlers.get(self.index).cloned() else {
             return M::Exchange::reject(responder, ErrorCode::UnhandledMessage);
@@ -46,19 +44,15 @@ pub(crate) struct MessageHandler<P: Peer, D: Driver> {
     refs: u8,
 }
 
-/// Whether the handled message has an item stream.
 #[derive(Clone, Copy)]
-pub(crate) enum Streaming {
+pub(crate) enum StreamMode {
     No,
-    /// Declared streams contain items of at most `max_size` bytes.
-    Items {
-        max_size: Option<u32>,
-    },
+    Items { max_size: Option<u32> },
 }
 
 #[derive(Clone, Copy)]
 pub(crate) struct MessageHandlerMeta {
-    pub(crate) streaming: Streaming,
+    pub(crate) stream_mode: StreamMode,
     pub(crate) has_response: bool,
 }
 
@@ -78,21 +72,21 @@ impl<P: Peer, D: Driver> MessageHandler<P, D> {
                     }
                     Err(error) => channel.handle_message_rejection(
                         id,
-                        Rejection::of(&error),
+                        Rejection::from_error(&error),
                         M::Exchange::RESPONDER_REFS,
                     ),
                 }
             }),
             chain,
             meta: MessageHandlerMeta {
-                streaming: if M::Exchange::STREAMS {
-                    Streaming::Items {
+                stream_mode: if M::Exchange::HAS_MESSAGE_STREAM {
+                    StreamMode::Items {
                         max_size: M::REQUIREMENTS.message_item_size,
                     }
                 } else {
-                    Streaming::No
+                    StreamMode::No
                 },
-                has_response: M::Exchange::STREAMS_RESPONSE,
+                has_response: M::Exchange::HAS_RESPONSE_STREAM,
             },
             refs: M::Exchange::RESPONDER_REFS,
         }

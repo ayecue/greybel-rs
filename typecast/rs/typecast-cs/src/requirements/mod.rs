@@ -1,16 +1,15 @@
 mod patterns;
 
-use patterns::PatternTableEncoding;
+use patterns::PatternTableEncoder;
 use typedef_cs::{CsCode, CsFloat, CsNumber};
 use typedef_schema::{
-    Length, NumberKind, PatternTable, RequirementTable, Schema, StringRequirementContainer,
-    TypeShape, Value,
+    Length, NumberKind, PatternTable, RequirementTable, Schema, StringRequirements, TypeShape,
+    Value,
 };
 
 const PATTERNS: &str = "Patterns";
 
-/// The arguments that pass a schema's requirements to the runtime: length and number bounds, and the `Patterns`
-/// class of string patterns, which every codec's generated code shares.
+/// The `Patterns` class is shared by every codec's generated code.
 pub struct CsRequirementBuilder<'t> {
     requirements: &'t RequirementTable<'t>,
 }
@@ -24,7 +23,6 @@ impl<'t> CsRequirementBuilder<'t> {
         self.requirements.requires(shape)
     }
 
-    /// Writes the `Patterns` class with the compiled pattern of each string pattern.
     pub fn generate_patterns(&self, code: &mut CsCode) {
         let patterns = self.requirements.patterns();
 
@@ -38,27 +36,26 @@ impl<'t> CsRequirementBuilder<'t> {
                     PatternTable::compile(source).expect("the constraints compile patterns");
 
                 code.write_line(format!(
-                    "public static readonly global::Typedef.Core.Validation.Pattern P{index} = global::Typedef.Core.Validation.Pattern.Decode(\"{}\");",
-                    PatternTableEncoding::new(&table).to_base64()
+                    "public static readonly global::Typedef.Core.Validation.Pattern Pattern{index} = global::Typedef.Core.Validation.Pattern.Decode(\"{}\");",
+                    PatternTableEncoder::new(&table).to_base64()
                 ));
             }
         });
     }
 
-    pub fn find_pattern_table(&self, source: &str) -> String {
+    pub fn format_pattern_reference(&self, source: &str) -> String {
         let index = self
             .requirements
             .find_pattern_index(source)
             .expect("the requirements list every pattern");
 
-        format!("{PATTERNS}.P{index}")
+        format!("{PATTERNS}.Pattern{index}")
     }
 
-    /// The length bounds and the pattern, or `null`, of a string.
-    pub fn create_string_arguments(&self, requirements: &StringRequirementContainer) -> String {
+    pub fn create_string_arguments(&self, requirements: &StringRequirements) -> String {
         let pattern = requirements.pattern.as_deref().map_or_else(
             || "null".to_owned(),
-            |pattern| self.find_pattern_table(pattern),
+            |pattern| self.format_pattern_reference(pattern),
         );
 
         format!(
@@ -75,8 +72,6 @@ impl<'t> CsRequirementBuilder<'t> {
         format!("{}L, {max}", length.min)
     }
 
-    /// The minimum and maximum of `shape` as arguments of the `ValidateRange` overload for `kind`, or `None` when it
-    /// has no bounds.
     pub fn resolve_bounds(kind: NumberKind, shape: &TypeShape<'_>) -> Option<(String, String)> {
         let TypeShape::Number(_, bounds) = shape else {
             return None;
@@ -104,7 +99,6 @@ impl<'t> CsRequirementBuilder<'t> {
         Some((bound(min, "Min"), bound(max, "Max")))
     }
 
-    /// The parameter type of the `ValidateRange` overload for `kind`.
     pub fn map_range_type(kind: NumberKind) -> &'static str {
         match kind {
             NumberKind::U64 | NumberKind::Fixed64 => "ulong",

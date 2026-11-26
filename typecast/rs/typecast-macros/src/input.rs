@@ -39,10 +39,7 @@ impl Parse for SchemaInput {
                 || (key == CODECS && codecs.is_some())
                 || (key == IMPORTS && imports.is_some())
             {
-                return Err(syn::Error::new(
-                    key.span(),
-                    format!("`{key}` is given twice"),
-                ));
+                return Err(syn::Error::new(key.span(), format!("duplicate `{key}`")));
             }
 
             if key == MAJOR {
@@ -59,15 +56,15 @@ impl Parse for SchemaInput {
             }
         }
 
-        let required_error = |example: &str| syn::Error::new(Span::call_site(), example);
+        let create_missing_error = |example: &str| syn::Error::new(Span::call_site(), example);
 
         Ok(Self {
             folder,
             imports: imports.unwrap_or_default(),
             major: major
-                .ok_or_else(|| required_error("the macro needs the major, such as `major = 1`"))?,
+                .ok_or_else(|| create_missing_error("missing `major`, such as `major = 1`"))?,
             codecs: codecs.ok_or_else(|| {
-                required_error("the macro needs its codecs, such as `codecs = [json]`")
+                create_missing_error("missing `codecs`, such as `codecs = [json]`")
             })?,
         })
     }
@@ -83,7 +80,12 @@ impl SchemaInput {
 
         let file_dependencies = folder.generate_file_dependencies();
         let code = if self.codecs.binary {
-            let layout = BinaryLayout::of(&version.definition, &version.additions);
+            let layout = BinaryLayout::at_revision(
+                &version.definition,
+                &version.additions,
+                version.encoding_revision,
+            )
+            .expect("the history's encoding revision is supported");
             let types = BinaryTypeMapper::new(&layout, None).with_imports(&self.imports);
             let binary = BinaryCodec::new(&types);
 
@@ -94,7 +96,7 @@ impl SchemaInput {
                 Some(&binary),
             )
         } else {
-            let requirements = RequirementTable::of(&version.definition);
+            let requirements = RequirementTable::new(&version.definition);
             let rust = RustTypeMapper::new(&version.definition, None).with_imports(&self.imports);
             let validation = RustValidation::new(&version.definition, &requirements);
 
@@ -107,7 +109,6 @@ impl SchemaInput {
         })
     }
 
-    /// The pattern tables and declarations with `binary` and, when named, the JSON codec.
     fn generate<'a>(
         &self,
         rust: &'a RustTypeMapper<'a>,

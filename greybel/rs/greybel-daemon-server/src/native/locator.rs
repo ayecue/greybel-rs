@@ -8,21 +8,16 @@ use crate::protocol::host::UpdateFailure;
 use crate::protocol::server::{
     ToolchainFailure, ToolchainInfo, ToolchainLookupFailure, ToolchainRequest,
 };
-use crate::{ProgramLocation, ToolchainInstallation, UpdateTarget};
+use crate::{ProgramLocation, ToolchainInstallMode, UpdateTarget};
 
-/// Finds the programs tasks start: in the daemon's program folder, or in an installed version of the greybel
-/// program, which it installs when none fits.
 pub(super) struct ProgramLocator {
     program_folder: PathBuf,
     toolchains: Option<ToolchainStore>,
-    /// When versions were last pruned.
     last_prune: Cell<Option<Instant>>,
 }
 
 impl ProgramLocator {
-    /// Time without a use after which a version is removed.
     pub(super) const IDLE_LIMIT: Duration = Duration::from_hours(30 * 24);
-    /// Time between two prunes; a version's use is recorded about as precisely.
     const PRUNE_INTERVAL: Duration = Duration::from_hours(1);
 
     pub(super) const fn new(program_folder: PathBuf, toolchains: Option<ToolchainStore>) -> Self {
@@ -37,30 +32,25 @@ impl ProgramLocator {
         &self.program_folder
     }
 
-    /// Locks `version` against removal by any daemon while a program of it runs; `None` without a toolchain store or
-    /// for a version it can't lock.
-    pub(super) fn lease(&self, version: &str) -> Option<ToolchainLease> {
-        self.toolchains.as_ref()?.lease(version).ok()
+    pub(super) fn acquire_lease(&self, version: &str) -> Option<ToolchainLease> {
+        self.toolchains.as_ref()?.acquire_lease(version).ok()
     }
 
     pub(super) fn toolchain_folder(&self) -> Option<&Path> {
         self.toolchains.as_ref().map(ToolchainStore::folder)
     }
 
-    /// The program `name` of `toolchain`'s version, installing it when no installed version fits and `installation`
-    /// allows it, else of
-    /// `program_folder`, else of the daemon's program folder.
     pub(super) async fn locate(
         &self,
         name: &str,
         toolchain: Option<&ToolchainRequest>,
         program_folder: Option<&str>,
-        installation: ToolchainInstallation,
+        install_mode: ToolchainInstallMode,
     ) -> Result<ProgramLocation, ToolchainLookupFailure> {
         let Some(request) = toolchain else {
             let folder = program_folder.map_or_else(|| self.program_folder.clone(), PathBuf::from);
 
-            return Self::program_path_in(&folder, name)
+            return Self::find_program_path(&folder, name)
                 .map(|path| ProgramLocation {
                     path,
                     toolchain_version: None,
@@ -79,11 +69,11 @@ impl ProgramLocator {
         let version = request.version.clone();
         let requirement = request.requirement.clone();
         let toolchain = tokio::task::spawn_blocking(move || {
-            let toolchain = match installation {
-                ToolchainInstallation::Install => {
+            let toolchain = match install_mode {
+                ToolchainInstallMode::Install => {
                     store.find_or_install(&version, requirement.as_deref())?
                 }
-                ToolchainInstallation::Lookup => store
+                ToolchainInstallMode::Lookup => store
                     .find(&version, requirement.as_deref())?
                     .ok_or(greybel_toolchain::ToolchainError::Absent { version })?,
             };
@@ -110,7 +100,7 @@ impl ProgramLocator {
             .map(Path::to_owned)
             .unwrap_or_default();
 
-        Self::program_path_in(&folder, name)
+        Self::find_program_path(&folder, name)
             .map(|path| ProgramLocation {
                 path,
                 toolchain_version: Some(toolchain.version.clone()),
@@ -121,8 +111,6 @@ impl ProgramLocator {
             })
     }
 
-    /// The version an update installs: the newest release that meets `requirement`, else `version`, else the newest
-    /// release.
     pub(super) async fn resolve_update_version(
         &self,
         version: Option<&str>,
@@ -138,16 +126,16 @@ impl ProgramLocator {
         let requirement = requirement.map(str::to_owned);
 
         tokio::task::spawn_blocking(move || {
-            let newest = store.fetch_newest_release();
+            let newest_version = store.fetch_newest_release();
 
-            match (newest, version, requirement) {
-                (Ok(newest), _, Some(requirement))
-                    if ToolchainStore::meets(&newest, &requirement)? =>
+            match (newest_version, version, requirement) {
+                (Ok(newest_version), _, Some(requirement))
+                    if ToolchainStore::meets(&newest_version, &requirement)? =>
                 {
-                    Ok(newest)
+                    Ok(newest_version)
                 }
                 (_, Some(version), _) => Ok(version),
-                (newest, None, _) => newest,
+                (newest_version, None, _) => newest_version,
             }
         })
         .await
@@ -161,7 +149,6 @@ impl ProgramLocator {
         )
     }
 
-    /// Installs `version` unless it is installed, and returns its `greybel-daemon` program.
     pub(super) async fn install_daemon(
         &self,
         version: &str,
@@ -181,7 +168,7 @@ impl ProgramLocator {
             .parent()
             .map(Path::to_owned)
             .unwrap_or_default();
-        let program = Self::program_path_in(&folder, "greybel-daemon").ok_or_else(|| {
+        let program = Self::find_program_path(&folder, "greybel-daemon").ok_or_else(|| {
             UpdateFailure::Toolchain {
                 message: format!("greybel {} has no greybel-daemon", toolchain.version),
             }
@@ -201,7 +188,6 @@ impl ProgramLocator {
             })
     }
 
-    /// The installed versions, newest first.
     pub(super) async fn list(&self) -> Vec<ToolchainInfo> {
         let Some(store) = self.toolchains.clone() else {
             return Vec::new();
@@ -222,7 +208,6 @@ impl ProgramLocator {
         .unwrap_or_default()
     }
 
-    /// Removes the installed `version`.
     pub(super) async fn remove(&self, version: &str) -> Result<ToolchainInfo, ToolchainFailure> {
         let store = self
             .toolchains
@@ -264,15 +249,13 @@ impl ProgramLocator {
         })
     }
 
-    /// Removes the versions without a use for [`Self::IDLE_LIMIT`], except the newest and those of `exceptions`, at
-    /// most once per [`Self::PRUNE_INTERVAL`].
     pub(super) async fn prune(&self, exceptions: Vec<String>) {
         let now = Instant::now();
 
         if self
             .last_prune
             .get()
-            .is_some_and(|last| now.duration_since(last) < Self::PRUNE_INTERVAL)
+            .is_some_and(|last_prune| now.duration_since(last_prune) < Self::PRUNE_INTERVAL)
         {
             return;
         }
@@ -285,9 +268,7 @@ impl ProgramLocator {
         }
     }
 
-    /// The program `name` of `folder`, with the platform's executable suffix; the greybel program is
-    /// [`ReleaseArchive::PROGRAM`].
-    fn program_path_in(folder: &Path, name: &str) -> Option<PathBuf> {
+    fn find_program_path(folder: &Path, name: &str) -> Option<PathBuf> {
         let file = if name == "greybel" {
             ReleaseArchive::PROGRAM.to_owned()
         } else {

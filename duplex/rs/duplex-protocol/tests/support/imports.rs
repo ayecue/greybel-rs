@@ -1,29 +1,32 @@
 use std::path::PathBuf;
 
-use typedef_schema::SchemaLibrary;
+use typedef_schema::{Schema, SchemaLibrary};
+use typedef_test_support::HistoryRecorder;
 
-/// A schema folder `<schema>/<version>.schema` under the target folder, removed when dropped.
+pub const POINT: &str = "struct Point { x: f64, label?: string }\nenum Axis { X, Y }";
+pub const POINT_1_1: &str = "struct Point { x: f64, label?: string, z?: f64 }\nenum Axis { X, Y }";
+pub const NOTE: &str =
+    "protocol P = \"p\" { client C { message Note { point: Point, axis: Axis } } provider D {} }";
+
 pub struct SchemaRoot {
     pub path: PathBuf,
 }
 
 impl SchemaRoot {
-    pub fn new(name: &str, schema: &str, versions: &[(&str, &str)]) -> Self {
+    pub fn new(name: &str, schema_name: &str, versions: &[(&str, &str)]) -> Self {
         let path = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(name);
-        let folder = path.join(schema);
+        let folder = path.join(schema_name);
 
         let _ = std::fs::remove_dir_all(&path);
 
-        std::fs::create_dir_all(&folder).expect("the schema folder to be created");
-        for (version, source) in versions {
-            std::fs::write(folder.join(format!("{version}.schema")), source)
-                .expect("the schema to be written");
-        }
+        let root = Self { path };
 
-        Self { path }
+        HistoryRecorder::new(&mut root.create_library()).record::<Schema>(&folder, versions);
+
+        root
     }
 
-    pub fn library(&self) -> SchemaLibrary {
+    pub fn create_library(&self) -> SchemaLibrary {
         SchemaLibrary::new([self.path.clone()])
     }
 }

@@ -22,7 +22,6 @@ impl Dispatch for Sum {
 
             responder.respond(add.a + add.b);
         } else {
-            // This generic test dispatcher handles only Add.
             unreachable!("unexpected message")
         }
     }
@@ -36,9 +35,9 @@ impl Dispatch for Sum {
     }
 }
 
-pub(crate) struct Forward;
+pub(crate) struct ForwardDispatch;
 
-impl Dispatch for Forward {
+impl Dispatch for ForwardDispatch {
     fn dispatch_message<M: duplex_core::Message + 'static>(
         self: Rc<Self>,
         message: M,

@@ -22,7 +22,7 @@ pub(crate) struct InputHandle {
     next: Option<Event>,
     later: VecDeque<Event>,
     waker: Option<Waker>,
-    ended: bool,
+    is_complete: bool,
     window: ReceiveWindow,
 }
 
@@ -32,21 +32,21 @@ impl InputHandle {
             next: None,
             later: VecDeque::new(),
             waker: None,
-            ended: false,
+            is_complete: false,
             window,
         }
     }
 
     pub(crate) fn push(&mut self, event: Event) {
-        if self.ended {
+        if self.is_complete {
             return;
         }
 
         if let Event::Item(body) = &event {
-            self.window.on_receive(body.bytes().len());
+            self.window.record_receipt(body.bytes().len());
         }
 
-        self.ended = event.ends();
+        self.is_complete = event.ends();
         if self.next.is_none() {
             self.next = Some(event);
         } else {
@@ -85,7 +85,7 @@ impl InputHandle {
 #[derive(Default)]
 pub(crate) struct OutputHandle {
     available: u32,
-    opened: bool,
+    is_open: bool,
     waker: Option<Waker>,
     error: Option<Error>,
 }
@@ -101,7 +101,7 @@ impl OutputHandle {
 
     pub(crate) fn grant(&mut self, count: u32) {
         self.available = self.available.saturating_add(count);
-        self.opened |= count > 0;
+        self.is_open |= count > 0;
         self.wake();
     }
 
@@ -139,7 +139,7 @@ impl OutputHandle {
             return Poll::Ready(Err(error.clone()));
         }
 
-        if !self.opened {
+        if !self.is_open {
             self.waker = Some(context.waker().clone());
 
             return Poll::Pending;
@@ -159,7 +159,7 @@ impl OutputHandle {
         self.available = self.available.saturating_add(count);
     }
 
-    pub(crate) fn is_pending(&self) -> bool {
+    pub(crate) fn awaits_credit(&self) -> bool {
         self.available == 0 && self.error.is_none() && self.waker.is_some()
     }
 

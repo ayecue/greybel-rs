@@ -12,19 +12,18 @@ use crate::definition::ErrorCode;
 use crate::driver::Driver;
 use crate::protocol::SecurityLevel;
 #[cfg(feature = "security")]
-use crate::security::{ReceiveOutcome, Secure, Security};
+use crate::security::{ReceiveOutcome, SecureSession, Security};
 
 #[derive(Default)]
 pub(super) struct TransportSecurity {
     #[cfg(feature = "security")]
-    secure: RefCell<Option<Secure>>,
+    secure: RefCell<Option<SecureSession>>,
     level: Cell<SecurityLevel>,
     signs_batches: Cell<bool>,
 }
 
 #[cfg(feature = "security")]
 impl<D: Driver> Transport<D> {
-    /// Creates a transport with [`Transport::new`] and applies `security`.
     pub fn with_security(driver: impl FnOnce(WeakTransport<D>) -> D, security: Security) -> Self {
         let transport = Self::new(driver);
 
@@ -34,7 +33,7 @@ impl<D: Driver> Transport<D> {
             .security
             .signs_batches
             .set(security.signs_batches());
-        match Secure::new(security) {
+        match SecureSession::new(security) {
             Ok((secure, first)) => {
                 *transport.0.security.secure.borrow_mut() = Some(secure);
                 if let Some(first) = first {
@@ -49,8 +48,9 @@ impl<D: Driver> Transport<D> {
 }
 
 impl<D: Driver> TransportState<D> {
-    pub(crate) fn matches_security(&self, level: SecurityLevel, signed: bool) -> bool {
-        self.security.level.get() >= level && (!signed || self.security.signs_batches.get())
+    pub(crate) fn matches_security(&self, level: SecurityLevel, requires_signature: bool) -> bool {
+        self.security.level.get() >= level
+            && (!requires_signature || self.security.signs_batches.get())
     }
 
     #[cfg_attr(
@@ -63,13 +63,12 @@ impl<D: Driver> TransportState<D> {
     pub(super) fn can_send(&self) -> bool {
         #[cfg(feature = "security")]
         if let Some(secure) = &*self.security.secure.borrow() {
-            return secure.is_established();
+            return secure.is_ready();
         }
 
         true
     }
 
-    /// Creates an outbound batch from `bytes[start..]` and seals it if transport security is active.
     #[cfg_attr(
         not(feature = "security"),
         expect(
@@ -109,7 +108,7 @@ impl<D: Driver> TransportState<D> {
             match payload {
                 ReceiveOutcome::Batch(batch) => return Some(batch.into()),
                 ReceiveOutcome::Reply(reply) => self.driver.send(OutboundRecord::from(reply)),
-                ReceiveOutcome::Nothing => {}
+                ReceiveOutcome::NoOutput => {}
                 ReceiveOutcome::Failure => {
                     self.end(ErrorCode::Insecure);
 

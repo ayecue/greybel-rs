@@ -1,5 +1,3 @@
-//! Implements `check` using the language server's syntax and type-analysis diagnostics.
-
 mod diagnosis;
 
 use diagnosis::{Diagnosis, Problem};
@@ -35,7 +33,7 @@ impl Server {
         &self,
         Parameters(params): Parameters<CheckRequest>,
     ) -> Result<String, CheckError> {
-        let problems = Diagnosis::new(params.source.source()?)?.problems();
+        let problems = Diagnosis::new(params.source.into_source()?)?.problems();
 
         if problems.is_empty() {
             return Ok("No problems found.".to_owned());

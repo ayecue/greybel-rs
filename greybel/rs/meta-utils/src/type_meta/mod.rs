@@ -24,7 +24,7 @@ pub enum TypeMeta {
 
 impl TypeMeta {
     #[must_use]
-    pub fn any() -> Self {
+    pub fn new_any() -> Self {
         Self::Name(BaseType::Any.as_str().to_owned())
     }
 
@@ -33,10 +33,10 @@ impl TypeMeta {
         let name = name.into();
 
         match BaseType::from_name(&name) {
-            Some(BaseType::List) => Self::List(Box::new(Self::any())),
+            Some(BaseType::List) => Self::List(Box::new(Self::new_any())),
             Some(BaseType::Map) => Self::Map {
-                key: Box::new(Self::any()),
-                value: Box::new(Self::any()),
+                key: Box::new(Self::new_any()),
+                value: Box::new(Self::new_any()),
             },
             _ => Self::Name(name),
         }

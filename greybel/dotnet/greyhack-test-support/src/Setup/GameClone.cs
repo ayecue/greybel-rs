@@ -2,13 +2,8 @@ using GreyHackTestSupport.Platform;
 
 namespace GreyHackTestSupport.Setup;
 
-/// <summary>
-/// Work-folder copy of the installed game using APFS cloning on macOS or reflinks elsewhere to share disk blocks.
-/// Plugins, configuration, and the single-player world remain independent.
-/// </summary>
 internal static class GameClone
 {
-    /// <summary>Game assembly paths inside a game folder: the macOS app bundle's, then Windows' and Linux'.</summary>
     private static readonly string[] AssemblyPaths =
     [
         Path.Combine(
@@ -22,10 +17,6 @@ internal static class GameClone
         Path.Combine("Grey Hack_Data", "Managed", "Assembly-CSharp.dll"),
     ];
 
-    /// <summary>
-    /// Creates <paramref name="clone"/> from <paramref name="source"/> if the clone does not exist, and creates it
-    /// again when its game assembly differs from the source's, after a game update.
-    /// </summary>
     public static void Ensure(string source, string clone)
     {
         if (Directory.Exists(clone))
@@ -36,11 +27,37 @@ internal static class GameClone
             }
             Directory.Delete(clone, recursive: true);
         }
+        if (OperatingSystem.IsWindows())
+        {
+            CopyFiles(source, clone);
+            return;
+        }
         string[] options = OperatingSystem.IsMacOS() ? ["-cR"] : ["-a", "--reflink=auto"];
         ExternalProcess copy = ExternalProcess.Run("cp", [.. options, source, clone]);
-        if (!copy.Succeeded)
+        if (!copy.IsSuccess)
         {
             throw new TestSupportException($"cloning {source} into {clone} failed: {copy.Output}");
+        }
+    }
+
+    private static void CopyFiles(string source, string clone)
+    {
+        Directory.CreateDirectory(clone);
+        foreach (
+            string directory in Directory.EnumerateDirectories(
+                source,
+                "*",
+                SearchOption.AllDirectories
+            )
+        )
+        {
+            Directory.CreateDirectory(Path.Combine(clone, Path.GetRelativePath(source, directory)));
+        }
+        foreach (string file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
+        {
+            string destination = Path.Combine(clone, Path.GetRelativePath(source, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+            File.Copy(file, destination, overwrite: true);
         }
     }
 

@@ -14,22 +14,8 @@ internal sealed class HeadlessGame : IDisposable
 
     public static HeadlessGame Start(GameLayout game, string log)
     {
-        var start = new ProcessStartInfo(Path.Combine(game.Folder, "run_bepinex.sh"))
-        {
-            WorkingDirectory = game.Folder,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-        };
-        foreach (
-            string argument in new[]
-            {
-                game.Executable,
-                "-batchmode",
-                "-nographics",
-                "-logFile",
-                log,
-            }
-        )
+        var start = CreateStartInfo(game);
+        foreach (string argument in new[] { "-batchmode", "-nographics", "-logFile", log })
         {
             start.ArgumentList.Add(argument);
         }
@@ -43,7 +29,27 @@ internal sealed class HeadlessGame : IDisposable
         return new HeadlessGame(process);
     }
 
-    public bool HasExited => process.HasExited;
+    /// BepInEx's doorstop loads with the game through winhttp.dll on Windows, and through run_bepinex.sh elsewhere.
+    private static ProcessStartInfo CreateStartInfo(GameLayout game)
+    {
+        var start = new ProcessStartInfo(
+            OperatingSystem.IsWindows()
+                ? game.Executable
+                : Path.Combine(game.Folder, "run_bepinex.sh")
+        )
+        {
+            WorkingDirectory = game.Folder,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        };
+        if (!OperatingSystem.IsWindows())
+        {
+            start.ArgumentList.Add(game.Executable);
+        }
+        return start;
+    }
+
+    public bool IsExitComplete => process.HasExited;
 
     public int ExitCode => process.ExitCode;
 

@@ -1,10 +1,8 @@
-//! Tests that a program's output reaches its terminal in the game's batches.
-
 use duplex_test_support::local::run_local;
 use greybel_test_support::future::block_on;
 use greybel_test_support::greyhack;
 use greybel_test_support::interpreter::{
-    constant_clock, constant_clock_options, with_captured_stdout,
+    capture_stdout, create_constant_clock, create_constant_clock_options,
 };
 use greyhack_world::{PlayerOptions, World};
 use greyhack_world_core::WorldError;
@@ -94,14 +92,14 @@ fn should_apply_more_than_one_cycle_of_route_prints_before_the_intrinsics_contin
         },
     );
 
-    let (lines, options) = with_captured_stdout(constant_clock_options());
+    let (lines, options) = capture_stdout(create_constant_clock_options());
     let user = PlayerOptions::default().user;
     let error = run_local(async {
-        let server = WorldServer::new(world, constant_clock())
+        let server = WorldServer::new(world, create_constant_clock())
             .await
             .expect("a world server");
 
-        greyhack::run_in(
+        greyhack::run_in_server(
             &server,
             "user_mail_address\nprint \"continuation\"",
             &user,

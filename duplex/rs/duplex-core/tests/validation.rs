@@ -1,6 +1,3 @@
-//! Tests definition requirements for outgoing values and incoming frames,
-//! including provider-side rejection when client validation is disabled.
-
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -10,41 +7,46 @@ use duplex_test_support::future::poll_ready_output;
 use duplex_test_support::{Memory, create_recorder};
 
 use crate::support::validation::{
-    connected, divide, dividing, invalid, keeping_sums, progress, step, unvalidated,
+    create_connected_pair, create_divide, create_divide_counter, create_progress, create_step,
+    create_unvalidated_options, create_validation_error, store_sum_exchanges,
 };
 
 #[test]
 fn should_fail_a_message_whose_field_breaks_its_requirement_before_sending_it() {
     let (user, calculator, queue) = Memory::create_connected_pair::<User>();
-    let handled = dividing(&calculator);
-    let sent = user.send(&divide(13));
+    let handler_count = create_divide_counter(&calculator);
+    let send_result = user.send(&create_divide(13));
 
     queue.deliver();
-    assert_eq!(sent.err(), Some(invalid(&[2], Requirement::Maximum)));
-    assert_eq!(*handled.borrow(), 0);
+    assert_eq!(
+        send_result.err(),
+        Some(create_validation_error(&[2], Requirement::Maximum))
+    );
+    assert_eq!(*handler_count.borrow(), 0);
 }
 
 #[test]
 fn should_reject_a_field_breaking_its_requirement_that_the_client_didnt_validate() {
-    let (user, calculator, queue) = connected(unvalidated(), ChannelOptions::default());
-    let handled = dividing(&calculator);
-    let quotient = user.send(&divide(13)).expect("the message is sent");
+    let (user, calculator, queue) =
+        create_connected_pair(create_unvalidated_options(), ChannelOptions::default());
+    let handler_count = create_divide_counter(&calculator);
+    let quotient = user.send(&create_divide(13)).expect("the message is sent");
 
     queue.deliver();
     assert_eq!(
         poll_ready_output(quotient),
-        Err(invalid(&[2], Requirement::Maximum).with_failure())
+        Err(create_validation_error(&[2], Requirement::Maximum).cast_failure())
     );
-    assert_eq!(*handled.borrow(), 0);
+    assert_eq!(*handler_count.borrow(), 0);
 }
 
 #[test]
 fn should_accept_what_meets_its_requirements() {
     let (user, calculator, queue) = Memory::create_connected_pair::<User>();
 
-    dividing(&calculator);
+    create_divide_counter(&calculator);
 
-    let quotient = user.send(&divide(12)).expect("the message is sent");
+    let quotient = user.send(&create_divide(12)).expect("the message is sent");
 
     queue.deliver();
     assert_eq!(
@@ -55,7 +57,8 @@ fn should_accept_what_meets_its_requirements() {
 
 #[test]
 fn should_reject_a_number_past_its_bounds() {
-    let (user, calculator, queue) = connected(unvalidated(), ChannelOptions::default());
+    let (user, calculator, queue) =
+        create_connected_pair(create_unvalidated_options(), ChannelOptions::default());
 
     calculator.handle(|_: Count, _responder, _next| {});
 
@@ -66,7 +69,7 @@ fn should_reject_a_number_past_its_bounds() {
     queue.deliver();
     assert_eq!(
         poll_ready_output(stream.start()),
-        Err(invalid(&[0], Requirement::Maximum))
+        Err(create_validation_error(&[0], Requirement::Maximum))
     );
 }
 
@@ -77,59 +80,67 @@ fn should_name_where_a_nested_value_breaks_its_requirement() {
     queue.deliver();
 
     let errors = [
-        calculator.send(&progress(vec![step("divide"), step("Add")])),
-        calculator.send(&progress(vec![step("")])),
-        calculator.send(&progress(vec![step(&"a".repeat(33))])),
+        calculator.send(&create_progress(vec![
+            create_step("divide"),
+            create_step("Add"),
+        ])),
+        calculator.send(&create_progress(vec![create_step("")])),
+        calculator.send(&create_progress(vec![create_step(&"a".repeat(33))])),
     ];
 
     assert_eq!(
         errors.map(Result::err),
         [
-            Some(invalid(&[2, 1, 0], Requirement::Pattern)),
-            Some(invalid(&[2, 0, 0], Requirement::MinLength)),
-            Some(invalid(&[2, 0, 0], Requirement::MaxLength)),
+            Some(create_validation_error(&[2, 1, 0], Requirement::Pattern)),
+            Some(create_validation_error(&[2, 0, 0], Requirement::MinLength)),
+            Some(create_validation_error(&[2, 0, 0], Requirement::MaxLength)),
         ]
     );
 }
 
 #[test]
 fn should_leave_what_the_provider_sends_unvalidated_by_the_client() {
-    let (user, calculator, queue) = connected(ChannelOptions::default(), unvalidated());
-    let (received, record) = create_recorder();
+    let (user, calculator, queue) =
+        create_connected_pair(ChannelOptions::default(), create_unvalidated_options());
+    let (records, record) = create_recorder();
 
-    user.on::<Progress>(move |progress, _next| record(progress.steps[0].name.to_string()));
+    user.subscribe::<Progress>(move |progress, _next| record(progress.steps[0].name.to_string()));
     calculator
-        .send(&progress(vec![step("Not Validated")]))
+        .send(&create_progress(vec![create_step("Not Validated")]))
         .expect("the message is sent");
     queue.deliver();
-    assert_eq!(*received.borrow(), ["Not Validated"]);
+    assert_eq!(*records.borrow(), ["Not Validated"]);
 }
 
 #[test]
 fn should_fail_a_message_past_its_limit_before_sending_it() {
     let (user, calculator, queue) = Memory::create_connected_pair::<User>();
-    let logged = Rc::new(RefCell::new(0));
+    let log_count = Rc::new(RefCell::new(0));
 
-    calculator.on::<Log>({
-        let logged = Rc::clone(&logged);
+    calculator.subscribe::<Log>({
+        let log_count = Rc::clone(&log_count);
 
-        move |_, _next| *logged.borrow_mut() += 1
+        move |_, _next| *log_count.borrow_mut() += 1
     });
 
     let text = "x".repeat(4 * 1024 * 1024);
-    let sent = user.send(&Log { text: text.into() });
+    let send_result = user.send(&Log { text: text.into() });
 
     queue.deliver();
-    assert_eq!(sent, Err(invalid(&[], Requirement::Limit)));
-    assert_eq!(*logged.borrow(), 0);
+    assert_eq!(
+        send_result,
+        Err(create_validation_error(&[], Requirement::Limit))
+    );
+    assert_eq!(*log_count.borrow(), 0);
 }
 
 #[test]
 fn should_drop_a_notification_past_its_limit_that_the_client_didnt_validate() {
-    let (user, calculator, queue) = connected(unvalidated(), ChannelOptions::default());
-    let (logged, record) = create_recorder();
+    let (user, calculator, queue) =
+        create_connected_pair(create_unvalidated_options(), ChannelOptions::default());
+    let (records, record) = create_recorder();
 
-    calculator.on::<Log>(move |log, _next| record(log.text.len()));
+    calculator.subscribe::<Log>(move |log, _next| record(log.text.len()));
     user.send(&Log {
         text: "x".repeat(4 * 1024 * 1024).into(),
     })
@@ -139,20 +150,21 @@ fn should_drop_a_notification_past_its_limit_that_the_client_didnt_validate() {
     })
     .expect("the message is sent");
     queue.deliver();
-    assert_eq!(*logged.borrow(), [4]);
+    assert_eq!(*records.borrow(), [4]);
 }
 
 #[test]
 fn should_reject_a_stream_item_past_its_bounds() {
-    let (user, calculator, queue) = connected(unvalidated(), ChannelOptions::default());
-    let reading: Rc<RefCell<Vec<IncomingStream<(), i64>>>> = Rc::default();
+    let (user, calculator, queue) =
+        create_connected_pair(create_unvalidated_options(), ChannelOptions::default());
+    let incoming_streams: Rc<RefCell<Vec<IncomingStream<(), i64>>>> = Rc::default();
     let responders = Rc::new(RefCell::new(Vec::new()));
 
     calculator.handle({
-        let (reading, responders) = (Rc::clone(&reading), Rc::clone(&responders));
+        let (incoming_streams, responders) = (Rc::clone(&incoming_streams), Rc::clone(&responders));
 
         move |_: Sum, (terms, responder), _next| {
-            reading.borrow_mut().push(terms);
+            incoming_streams.borrow_mut().push(terms);
             responders.borrow_mut().push(responder);
         }
     });
@@ -163,13 +175,16 @@ fn should_reject_a_stream_item_past_its_bounds() {
     poll_ready_output(terms.send(&1_000_001)).expect("the term is sent");
     queue.deliver();
 
-    let read = poll_ready_output(reading.borrow_mut()[0].next());
+    let item_result = poll_ready_output(incoming_streams.borrow_mut()[0].next());
 
     queue.deliver();
-    assert_eq!(read, Some(Err(invalid(&[], Requirement::Maximum))));
+    assert_eq!(
+        item_result,
+        Some(Err(create_validation_error(&[], Requirement::Maximum)))
+    );
     assert_eq!(
         poll_ready_output(sum),
-        Err(invalid(&[], Requirement::Maximum))
+        Err(create_validation_error(&[], Requirement::Maximum))
     );
 }
 
@@ -177,11 +192,11 @@ fn should_reject_a_stream_item_past_its_bounds() {
 fn should_reject_a_stream_past_the_most_items_it_has() {
     let window = ChannelOptions {
         stream_window: Some(2000),
-        ..unvalidated()
+        ..create_unvalidated_options()
     };
-    let (user, calculator, queue) = connected(window, window);
+    let (user, calculator, queue) = create_connected_pair(window, window);
 
-    keeping_sums(&calculator);
+    store_sum_exchanges(&calculator);
 
     let (mut terms, sum) = user.send(&Sum {}).expect("the message is sent");
 
@@ -193,7 +208,7 @@ fn should_reject_a_stream_past_the_most_items_it_has() {
     queue.deliver();
     assert_eq!(
         poll_ready_output(sum),
-        Err(invalid(&[], Requirement::MaxLength))
+        Err(create_validation_error(&[], Requirement::MaxLength))
     );
 }
 
@@ -203,9 +218,9 @@ fn should_fail_an_item_past_the_most_a_stream_has_before_sending_it() {
         stream_window: Some(2000),
         ..ChannelOptions::default()
     };
-    let (user, calculator, queue) = connected(window, window);
+    let (user, calculator, queue) = create_connected_pair(window, window);
 
-    keeping_sums(&calculator);
+    store_sum_exchanges(&calculator);
 
     let (mut terms, _sum) = user.send(&Sum {}).expect("the message is sent");
 
@@ -214,7 +229,10 @@ fn should_fail_an_item_past_the_most_a_stream_has_before_sending_it() {
         poll_ready_output(terms.send(&1)).expect("the term is sent");
     }
 
-    let past = poll_ready_output(terms.send(&1));
+    let limit_result = poll_ready_output(terms.send(&1));
 
-    assert_eq!(past, Err(invalid(&[], Requirement::MaxLength)));
+    assert_eq!(
+        limit_result,
+        Err(create_validation_error(&[], Requirement::MaxLength))
+    );
 }

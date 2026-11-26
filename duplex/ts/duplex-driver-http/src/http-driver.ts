@@ -16,13 +16,13 @@ export class HttpDriver extends Driver {
   readonly #fetch: typeof fetch;
   #transportId: string | undefined;
   #queue: Uint8Array[] = [];
-  #postScheduled = false;
+  #postScheduleState = false;
   readonly #startPost = (): void => {
-    this.#postScheduled = false;
+    this.#postScheduleState = false;
     void this.#post();
   };
 
-  #posting = false;
+  #postState = false;
   #lastBatch = 0;
   #receiver: Receiver | undefined;
   #controller: AbortController | undefined;
@@ -50,16 +50,16 @@ export class HttpDriver extends Driver {
 
   send(batch: Uint8Array): void {
     this.#queue.push(LengthEnvelope.instance.createHeader(batch.byteLength), batch);
-    if (this.#postScheduled) return;
-    this.#postScheduled = true;
+    if (this.#postScheduleState) return;
+    this.#postScheduleState = true;
     queueMicrotask(this.#startPost);
   }
 
   async #post(): Promise<void> {
     const controller = this.#controller;
 
-    if (this.#posting || controller === undefined) return;
-    this.#posting = true;
+    if (this.#postState || controller === undefined) return;
+    this.#postState = true;
     try {
       while (this.#queue.length > 0) {
         const headers: Record<string, string> = {
@@ -74,19 +74,19 @@ export class HttpDriver extends Driver {
         await this.#fetchWith(controller, this.#url, init, async (response) => {
           ServerError.ensureOk(response);
           if (this.#transportId === undefined)
-            this.#onOpen(controller, ServerError.readTransportId(response, TRANSPORT_HEADER));
+            this.#handleOpen(controller, ServerError.readTransportId(response, TRANSPORT_HEADER));
           if (response.status === NO_CONTENT) return;
-          RecordReader.read(new Uint8Array(await response.arrayBuffer()), this.#onBatch);
+          RecordReader.read(new Uint8Array(await response.arrayBuffer()), this.#handleBatch);
         });
       }
     } catch {
       this.#disconnect(controller);
     } finally {
-      this.#posting = false;
+      this.#postState = false;
     }
   }
 
-  #onOpen(controller: AbortController, transportId: string): void {
+  #handleOpen(controller: AbortController, transportId: string): void {
     if (this.#controller !== controller) return;
     this.#transportId = transportId;
     void this.#readDownstream(controller, transportId);
@@ -97,7 +97,7 @@ export class HttpDriver extends Driver {
       while (!controller.signal.aborted) {
         const { url, init } = this.#downstream.buildRequest(this.#url, transportId, this.#lastBatch);
 
-        await this.#fetchWith(controller, url, init, (response) => this.#downstream.read(response, this.#onBatch));
+        await this.#fetchWith(controller, url, init, (response) => this.#downstream.read(response, this.#handleBatch));
       }
     } catch {
       this.#disconnect(controller);
@@ -123,7 +123,7 @@ export class HttpDriver extends Driver {
     }
   }
 
-  readonly #onBatch = (sequence: number, batch: Uint8Array): void => {
+  readonly #handleBatch = (sequence: number, batch: Uint8Array): void => {
     if (sequence !== this.#lastBatch + 1) return;
     this.#lastBatch = sequence;
     this.#receiver?.receive(batch);
@@ -135,7 +135,7 @@ export class HttpDriver extends Driver {
     const receiver = this.#receiver;
 
     this.#stop(controller);
-    receiver?.onDisconnect();
+    receiver?.handleDisconnect();
   }
 
   #stop(controller: AbortController): void {

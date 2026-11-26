@@ -1,5 +1,3 @@
-//! `worlds.json`, the saved world of each seed.
-
 mod types;
 
 use typecast_core::{Codec, Decode};
@@ -7,11 +5,7 @@ use typecast_json::{Json, JsonReader};
 pub(crate) use types::{SavedWorld, WorldFormat, WorldIndex};
 
 impl WorldIndex {
-    /// The index of `text`. Fields a newer version added are skipped.
-    ///
-    /// # Errors
-    ///
-    /// Returns the path, line and column of the first value that isn't part of an index.
+    /// Fields of newer versions are skipped.
     pub(crate) fn read(text: &str) -> Result<Self, typecast_json::Error> {
         let mut reader = JsonReader::new(text.as_bytes());
         let index = Self::decode(&mut reader)?;

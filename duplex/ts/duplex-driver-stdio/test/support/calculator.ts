@@ -15,43 +15,43 @@ export type CalculatorProcess = ChildProcessByStdio<Writable, Readable, null>;
 
 export class Confirmer extends UserRouter {
   readonly notes: string[] = [];
-  #nextNote: (() => void) | undefined;
+  #resolveNote: (() => void) | undefined;
 
   constructor(readonly confirm: boolean) {
     super();
   }
 
-  override onConfirm(): boolean {
+  override handleConfirm(): boolean {
     return this.confirm;
   }
 
-  override onProgress(message: Progress): void {
+  override handleProgress(message: Progress): void {
     if (typeof message.note === 'string') this.notes.push(message.note);
-    this.#nextNote?.();
+    this.#resolveNote?.();
   }
 
-  nextNote(): Promise<void> {
+  waitForNote(): Promise<void> {
     return new Promise((resolve) => {
-      this.#nextNote = resolve;
+      this.#resolveNote = resolve;
     });
   }
 }
 
 export const calculators: CalculatorProcess[] = [];
 
-export function path(): string {
+export function resolveExamplePath(): string {
   const target = process.env.CARGO_TARGET_DIR ?? inject('target');
 
   return join(target, 'debug', 'examples', EXAMPLE);
 }
 
 export function calculate(confirm = true): { user: UserChannel; confirmer: Confirmer; calculator: CalculatorProcess } {
-  const calculator = spawn(path(), [], { stdio: ['pipe', 'pipe', 'inherit'] });
+  const calculator = spawn(resolveExamplePath(), [], { stdio: ['pipe', 'pipe', 'inherit'] });
 
   calculators.push(calculator);
 
   const confirmer = new Confirmer(confirm);
-  const user = new UserChannel(StreamDriver.fromChild(calculator), { healthCheck: false }).use(confirmer);
+  const user = new UserChannel(StreamDriver.createFromChild(calculator), { healthCheck: false }).use(confirmer);
 
   return { user, confirmer, calculator };
 }

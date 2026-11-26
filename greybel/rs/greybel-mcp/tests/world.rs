@@ -1,13 +1,11 @@
-//! Tests `world` in the simulated world.
-
 use serde_json::json;
 
-use crate::support::{Client, options, run};
+use crate::support::{Client, create_options, run};
 
 #[test]
 fn should_describe_the_world_its_networks_and_computers() {
     run(async {
-        let mut client = Client::connect(options()).await;
+        let mut client = Client::connect(create_options()).await;
 
         let (overview, _) = client.call("world", json!({ "limit": 3 })).await;
         let (network, _) = client.call("world", json!({ "ip": "1.1.1.1" })).await;

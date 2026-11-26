@@ -1,5 +1,3 @@
-//! Grey Hack TextMesh Pro assets extracted from `assets.bundle`.
-
 mod atlas;
 mod bundle;
 mod font;

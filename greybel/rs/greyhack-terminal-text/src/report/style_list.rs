@@ -5,7 +5,6 @@ use text_mesh_core::{
     Alignment, Color, FontWeight, LayoutChange, Length, LineHeight, Run, Style, TextComponent,
 };
 
-/// Describes a terminal line's runs by how they differ from the terminal's plain text.
 pub(crate) struct StyleList<'a> {
     component: TextComponent<'a>,
     plain: Style,
@@ -13,7 +12,6 @@ pub(crate) struct StyleList<'a> {
 
 impl<'a> StyleList<'a> {
     const RUN_LIMIT: usize = 12;
-    /// Maximum characters per text run.
     const TEXT_LIMIT: usize = 60;
 
     pub(crate) fn new(component: TextComponent<'a>) -> Self {
@@ -25,7 +23,6 @@ impl<'a> StyleList<'a> {
         Self { component, plain }
     }
 
-    /// `line`'s runs separated by ` | `, `None` for a line of plain text.
     pub(crate) fn describe(&self, line: &str) -> Option<String> {
         let runs = self.component.parse(line).runs;
         let is_plain = runs
@@ -39,7 +36,7 @@ impl<'a> StyleList<'a> {
         let mut text = runs
             .iter()
             .take(Self::RUN_LIMIT)
-            .map(|run| self.run(run))
+            .map(|run| self.format_run(run))
             .collect::<Vec<_>>()
             .join(" | ");
 
@@ -54,8 +51,7 @@ impl<'a> StyleList<'a> {
         Some(text)
     }
 
-    /// `#RRGGBB`, with the alpha byte appended when it isn't opaque.
-    pub(crate) fn color(Color { r, g, b, a }: Color) -> String {
+    pub(crate) fn format_color(Color { r, g, b, a }: Color) -> String {
         if a == 255 {
             format!("#{r:02X}{g:02X}{b:02X}")
         } else {
@@ -63,12 +59,11 @@ impl<'a> StyleList<'a> {
         }
     }
 
-    /// `value` rounded to two decimals, without trailing zeros.
-    pub(crate) fn number(value: f32) -> String {
+    pub(crate) fn format_number(value: f32) -> String {
         format!("{}", (value * 100.0).round() / 100.0)
     }
 
-    fn run(&self, run: &Run) -> String {
+    fn format_run(&self, run: &Run) -> String {
         match run {
             Run::Text { text, style } => {
                 let visible_text: String = text.chars().take(Self::TEXT_LIMIT).collect();
@@ -78,7 +73,10 @@ impl<'a> StyleList<'a> {
                     ""
                 };
 
-                Self::with_properties(format!("{visible_text:?}{cut}"), &self.properties(style))
+                Self::format_with_properties(
+                    format!("{visible_text:?}{cut}"),
+                    &self.properties(style),
+                )
             }
             Run::Sprite {
                 index,
@@ -88,19 +86,19 @@ impl<'a> StyleList<'a> {
                 let mut properties = self.properties(style);
 
                 if *color != Color::new(255, 255, 255, 255) {
-                    properties.insert(0, Self::color(*color));
+                    properties.insert(0, Self::format_color(*color));
                 }
 
-                Self::with_properties(format!("sprite={index}"), &properties)
+                Self::format_with_properties(format!("sprite={index}"), &properties)
             }
-            Run::Position { x } => format!("pos={}", Self::length(*x)),
-            Run::Space { width } => format!("space={}", Self::number(*width)),
-            Run::Layout(change) => Self::layout(change),
+            Run::Position { x } => format!("pos={}", Self::format_length(*x)),
+            Run::Space { width } => format!("space={}", Self::format_number(*width)),
+            Run::Layout(change) => Self::format_layout(change),
             Run::LineBreak => "br".to_owned(),
         }
     }
 
-    fn with_properties(head: String, properties: &[String]) -> String {
+    fn format_with_properties(head: String, properties: &[String]) -> String {
         if properties.is_empty() {
             head
         } else {
@@ -108,7 +106,6 @@ impl<'a> StyleList<'a> {
         }
     }
 
-    /// The properties of `style` that differ from plain text.
     #[expect(
         clippy::float_cmp,
         reason = "A style value differs from plain text's only where a tag set it, so equal values are identical"
@@ -117,7 +114,7 @@ impl<'a> StyleList<'a> {
         let plain = &self.plain;
         let mut properties = Vec::new();
         let number = |name: &str, value: f32, plain: f32| {
-            (value != plain).then(|| format!("{name}={}", Self::number(value)))
+            (value != plain).then(|| format!("{name}={}", Self::format_number(value)))
         };
         let asset = |name: &str, index: Option<u16>, names: &[std::borrow::Cow<'static, str>]| {
             index.map(|index| {
@@ -130,7 +127,7 @@ impl<'a> StyleList<'a> {
         };
 
         if style.color != plain.color {
-            properties.push(Self::color(style.color));
+            properties.push(Self::format_color(style.color));
         }
 
         if style.bold {
@@ -157,13 +154,13 @@ impl<'a> StyleList<'a> {
         ] {
             match color {
                 Some(color) if color == style.color => properties.push(name.to_owned()),
-                Some(color) => properties.push(format!("{name}={}", Self::color(color))),
+                Some(color) => properties.push(format!("{name}={}", Self::format_color(color))),
                 None => {}
             }
         }
 
         if let Some(color) = style.highlight {
-            properties.push(format!("mark={}", Self::color(color)));
+            properties.push(format!("mark={}", Self::format_color(color)));
         }
 
         properties.extend(number("size", style.size, plain.size).map(|size| size + "px"));
@@ -203,33 +200,36 @@ impl<'a> StyleList<'a> {
         properties
     }
 
-    fn length(length: Length) -> String {
+    fn format_length(length: Length) -> String {
         match length {
-            Length::Pixels(value) => format!("{}px", Self::number(value)),
-            Length::Percentage(value) => format!("{}%", Self::number(value)),
+            Length::Pixels(value) => format!("{}px", Self::format_number(value)),
+            Length::Percentage(value) => format!("{}%", Self::format_number(value)),
         }
     }
 
-    fn layout(change: &LayoutChange) -> String {
+    fn format_layout(change: &LayoutChange) -> String {
         match *change {
-            LayoutChange::Indent(length) => format!("indent={}", Self::length(length)),
+            LayoutChange::Indent(length) => format!("indent={}", Self::format_length(length)),
             LayoutChange::IndentEnd => "/indent".to_owned(),
-            LayoutChange::LineIndent(length) => format!("line-indent={}", Self::length(length)),
+            LayoutChange::LineIndent(length) => {
+                format!("line-indent={}", Self::format_length(length))
+            }
             LayoutChange::LineIndentEnd => "/line-indent".to_owned(),
             LayoutChange::Margin { left, right } => {
-                let side = |length: Option<Length>| length.map_or("-".to_owned(), Self::length);
+                let side =
+                    |length: Option<Length>| length.map_or("-".to_owned(), Self::format_length);
 
                 format!("margin={},{}", side(left), side(right))
             }
             LayoutChange::MarginEnd => "/margin".to_owned(),
             LayoutChange::LineHeight(LineHeight::Pixels(value)) => {
-                format!("line-height={}px", Self::number(value))
+                format!("line-height={}px", Self::format_number(value))
             }
             LayoutChange::LineHeight(LineHeight::Percentage { value, .. }) => {
-                format!("line-height={}%", Self::number(value))
+                format!("line-height={}%", Self::format_number(value))
             }
             LayoutChange::LineHeightEnd => "/line-height".to_owned(),
-            LayoutChange::Width(length) => format!("width={}", Self::length(length)),
+            LayoutChange::Width(length) => format!("width={}", Self::format_length(length)),
             LayoutChange::WidthEnd => "/width".to_owned(),
             LayoutChange::Align(alignment) => format!(
                 "align={}",

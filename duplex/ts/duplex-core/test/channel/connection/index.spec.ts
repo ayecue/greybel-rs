@@ -12,11 +12,11 @@ import {
   NO_CHECKS,
   restoreMocksAndTimers,
   settle,
-  settled,
+  waitForSettlement,
   zeroRandomValues
 } from '../../support/channel.js';
 import { encode } from '../../support/frames.js';
-import { Directory, signingIn } from '../../support/login.js';
+import { Directory, createLoginPair } from '../../support/login.js';
 
 beforeEach(zeroRandomValues);
 
@@ -24,21 +24,21 @@ afterEach(restoreMocksAndTimers);
 
 describe('the handshake', () => {
   it('should refuse a member no router accepts or denies as unhandled', async () => {
-    const { client } = signingIn('ada', 't0k');
+    const { client } = createLoginPair('ada', 't0k');
     const reason = await client.closeEvent;
 
     expect(reason).toBe(ErrorCode.UnhandledMessage);
     expect(client.state.kind === ConnectionStateKind.Failure ? client.state.refusal : undefined).toBeUndefined();
   });
 
-  it('should refuse a member as its handler failed when `onOpen` throws otherwise', async () => {
-    class Broken extends Directory {
-      override onConnect(): Session {
+  it('should refuse a member as its handler failed when `handleOpen` throws otherwise', async () => {
+    class BrokenDirectory extends Directory {
+      override handleConnect(): Session {
         throw new Error('broken');
       }
     }
 
-    const { client } = signingIn('ada', 't0k', new Broken());
+    const { client } = createLoginPair('ada', 't0k', new BrokenDirectory());
     const reason = await client.closeEvent;
 
     expect(reason).toBe(ErrorCode.HandlerFailure);
@@ -47,20 +47,20 @@ describe('the handshake', () => {
   it('should wait for an open settled later', async () => {
     let accept: (session: Session) => void = () => undefined;
 
-    class Later extends Directory {
-      override onConnect(): Promise<Session> {
+    class DeferredDirectory extends Directory {
+      override handleConnect(): Promise<Session> {
         return new Promise((resolve) => (accept = resolve));
       }
     }
 
-    const { client } = signingIn('ada', 't0k', new Later());
+    const { client } = createLoginPair('ada', 't0k', new DeferredDirectory());
 
-    await settled();
+    await waitForSettlement();
 
     const before = client.connection;
 
     accept(new Session({ greeting: 'later' }));
-    await settled();
+    await waitForSettlement();
     expect(before).toBeUndefined();
     expect(client.state.kind === ConnectionStateKind.Active ? (client.state.ack as Session).greeting : undefined).toBe(
       'later'

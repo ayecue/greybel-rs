@@ -14,10 +14,9 @@ export class LengthEnvelope implements Envelope {
 
   private constructor() {}
 
-  /** @throws {RangeError} for a length that isn't an integer in `0..=maxRecordBytes`. */
   createHeader(length: number): Uint8Array {
     if (!Number.isInteger(length) || length < 0 || length > this.maxRecordBytes)
-      throw new RangeError(`a record of ${length} bytes doesn't fit a length header`);
+      throw new RangeError(`a record of ${length} bytes exceeds the length header limit`);
 
     let size = 1;
 

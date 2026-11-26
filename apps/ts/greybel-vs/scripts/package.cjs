@@ -1,17 +1,13 @@
-// Packages the one universal extension for every VS Code platform and VS Code for the Web: JavaScript and the
-// WebAssembly programs, no native ones. The desktop extension runs the greybel program of the toolchain store,
-// which it downloads when the user agrees. SHARED, WEB and DESKTOP generate the vsce ignore file.
+// No native programs: the desktop extension downloads greybel into the toolchain store when the user agrees.
 const { execFileSync } = require('node:child_process');
 const { mkdirSync, readdirSync, writeFileSync } = require('node:fs');
 const { join, resolve } = require('node:path');
 
 const ROOT = resolve(__dirname, '..');
 const VSCE = require.resolve('@vscode/vsce/vsce');
-/** Where README.md's relative links point on the Marketplace and Open VSX pages. */
 const CONTENT_URL = 'https://github.com/ayecue/greybel-rs/blob/main/apps/ts/greybel-vs';
 const IMAGES_URL = 'https://github.com/ayecue/greybel-rs/raw/main/apps/ts/greybel-vs';
 
-/** Files every package carries; vsce adds package.json itself. */
 const SHARED = [
   'README.md',
   'CHANGELOG.md',
@@ -46,7 +42,6 @@ const WEB = [
   'dist/builder-web.wasm'
 ];
 const DESKTOP = ['dist/node-worker-scope.js'];
-/** Files of dist the package leaves out: the toolchain's programs of development builds. */
 const DEVELOPMENT = ['dist/bin'];
 
 const packaged = new Set([...SHARED, ...WEB, ...DESKTOP, ...DEVELOPMENT]);

@@ -6,7 +6,7 @@ export function encloseAll(...records: number[][]): number[] {
   return records.flatMap((record) => [...RecordStream.enclose(LengthEnvelope.instance, new Uint8Array(record))]);
 }
 
-export function recordsOf(stream: RecordStream, bytes: number[]): number[][] {
+export function collectRecords(stream: RecordStream, bytes: number[]): number[][] {
   const records: number[][] = [];
 
   stream.process(new Uint8Array(bytes), (record) => records.push([...record]));

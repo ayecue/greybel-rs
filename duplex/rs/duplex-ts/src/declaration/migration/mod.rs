@@ -2,7 +2,7 @@ use duplex_protocol::{MessageMigration, MessagePlan, MessageSegment, MigrationPl
 use oxc_ast::ast::{BinaryOperator, ClassElement, Statement};
 use oxc_span::SPAN;
 use typedef_schema::Direction;
-use typedef_ts::{ModifierContainer, Parameter, Ts, TsMigrationBuilder, TsTypeMapper};
+use typedef_ts::{ClassMemberModifiers, Parameter, Ts, TsMigrationBuilder, TsTypeMapper};
 
 use crate::declaration::{CHANNEL_ERROR, UNAVAILABLE_METHOD};
 
@@ -34,10 +34,9 @@ impl<'p, 't, 'a> MigrationClass<'p, 't, 'a> {
         Self { ts, plan, name }
     }
 
-    pub(crate) fn declaration(&self) -> Statement<'a> {
+    pub(crate) fn generate_declaration(&self) -> Statement<'a> {
         let ts = self.ts;
         let protocol = &self.plan.newer_protocol.protocol.name;
-        let older = self.plan.older_protocol.version.major;
         let mut elements = vec![ts.create_constructor(
             Vec::new(),
             vec![ts.create_expression_statement(ts.create_call(
@@ -63,13 +62,8 @@ impl<'p, 't, 'a> MigrationClass<'p, 't, 'a> {
                 .generate_methods(&self.plan.resolve_conversions()),
         );
 
-        let docs = ts.attach_doc(format!(
-            "Rewrites what clients of `{protocol}` {older}.x send and are sent, between {older}.x and {}.x: a method for each segment of a message both majors have, with a body when their fields, variants and members pair up by name or `renames`.",
-            older + 1
-        ));
-
         ts.create_class(
-            docs,
+            SPAN,
             &self.name,
             true,
             Some((
@@ -102,22 +96,22 @@ impl<'p, 't, 'a> MigrationClass<'p, 't, 'a> {
     fn generate_methods(&self, migration: &MessageMigration<'_, '_>) -> Vec<ClassElement<'a>> {
         let ts = self.ts;
         let message = migration.message;
-        let from_newer = message.direction.is_from_newer();
-        let name = Symbol::Migrate(migration.newer.message, MessageSegment::Message)
+        let is_from_newer = message.direction.is_from_newer();
+        let name = Symbol::MigrateMethod(migration.newer_message.message, MessageSegment::Message)
             .name()
             .to_camel();
         let from_type = ts.create_type(
-            &Self::create_message_path(from_newer, message.from),
+            &Self::create_message_path(is_from_newer, message.from),
             Vec::new(),
         );
-        let to_path = Self::create_message_path(!from_newer, message.to);
+        let to_path = Self::create_message_path(!is_from_newer, message.to);
         let conversions = self.create_conversions();
         let mut methods = vec![if message.automatic {
             let target_fields = MigrationPlan::collect_fields(message.to);
             let properties = conversions.convert_properties(
                 message.direction,
                 &MigrationPlan::collect_fields(message.from),
-                &target_fields,
+                (&MigrationPlan::to_path(message.to), &target_fields),
                 MESSAGE,
             );
             let parameter = if message.from.message.fields.is_empty() {
@@ -135,7 +129,7 @@ impl<'p, 't, 'a> MigrationClass<'p, 't, 'a> {
                     !target_fields.is_empty(),
                     properties,
                 )))],
-                ModifierContainer::NONE,
+                ClassMemberModifiers::NONE,
             )
         } else {
             ts.create_abstract_method(
@@ -147,7 +141,7 @@ impl<'p, 't, 'a> MigrationClass<'p, 't, 'a> {
 
         for (segment, rewrite) in &migration.segments {
             let rewrite = *rewrite;
-            let name = Symbol::Migrate(migration.newer.message, *segment)
+            let name = Symbol::MigrateMethod(migration.newer_message.message, *segment)
                 .name()
                 .to_camel();
             let from_type = self
@@ -169,7 +163,7 @@ impl<'p, 't, 'a> MigrationClass<'p, 't, 'a> {
                         rewrite.to,
                         &|| ts.create_id(VALUE),
                     )))],
-                    ModifierContainer::NONE,
+                    ClassMemberModifiers::NONE,
                 )
             } else {
                 ts.create_abstract_method(&name, vec![Parameter::new(VALUE, from_type)], to_type)
@@ -179,22 +173,22 @@ impl<'p, 't, 'a> MigrationClass<'p, 't, 'a> {
         methods
     }
 
-    fn create_type_reference(&self, older: bool) -> ClassElement<'a> {
+    fn create_type_reference(&self, is_older: bool) -> ClassElement<'a> {
         let ts = self.ts;
         let mut body: Vec<Statement<'a>> = self
             .plan
             .messages
             .iter()
             .map(|migration| {
-                let (from, to) = if older {
+                let (from_path, to_path) = if is_older {
                     (
-                        Self::create_message_path(true, migration.newer),
-                        Self::create_message_path(false, migration.older),
+                        Self::create_message_path(true, migration.newer_message),
+                        Self::create_message_path(false, migration.older_message),
                     )
                 } else {
                     (
-                        Self::create_message_path(false, migration.older),
-                        Self::create_message_path(true, migration.newer),
+                        Self::create_message_path(false, migration.older_message),
+                        Self::create_message_path(true, migration.newer_message),
                     )
                 };
 
@@ -202,9 +196,9 @@ impl<'p, 't, 'a> MigrationClass<'p, 't, 'a> {
                     ts.create_binary(
                         ts.create_id(TYPE),
                         BinaryOperator::StrictEquality,
-                        ts.create_path(&from),
+                        ts.create_path(&from_path),
                     ),
-                    vec![ts.create_return(Some(ts.create_path(&to)))],
+                    vec![ts.create_return(Some(ts.create_path(&to_path)))],
                     None,
                 )
             })
@@ -214,14 +208,18 @@ impl<'p, 't, 'a> MigrationClass<'p, 't, 'a> {
 
         ts.create_method(
             SPAN,
-            if older { "olderType" } else { "newerType" },
+            if is_older {
+                "getOlderType"
+            } else {
+                "getNewerType"
+            },
             vec![Parameter::new(TYPE, ts.create_type(IMESSAGE, Vec::new()))],
             ts.create_union_type(vec![
                 ts.create_type(IMESSAGE, Vec::new()),
                 ts.create_undefined_type(),
             ]),
             body,
-            ModifierContainer::OVERRIDE,
+            ClassMemberModifiers::OVERRIDE,
         )
     }
 
@@ -238,25 +236,25 @@ impl<'p, 't, 'a> MigrationClass<'p, 't, 'a> {
                     }),
                 );
 
-            for (segment, direction, from) in segments {
-                let from_newer = direction.is_from_newer();
-                let class = if from_newer {
-                    migration.newer
+            for (segment, direction, from_shape) in segments {
+                let is_from_newer = direction.is_from_newer();
+                let message_plan = if is_from_newer {
+                    migration.newer_message
                 } else {
-                    migration.older
+                    migration.older_message
                 };
-                let from_type = match from {
+                let from_type = match from_shape {
                     None => ts.create_type(
-                        &Self::create_message_path(from_newer, message.from),
+                        &Self::create_message_path(is_from_newer, message.from),
                         Vec::new(),
                     ),
-                    Some(from) => self.generate_types(from_newer).map_type(from),
+                    Some(from_shape) => self.generate_types(is_from_newer).map_type(from_shape),
                 };
-                let matches = ts.create_and(
+                let condition = ts.create_and(
                     ts.create_binary(
                         ts.create_id(TYPE),
                         BinaryOperator::StrictEquality,
-                        ts.create_path(&Self::create_message_path(from_newer, class)),
+                        ts.create_path(&Self::create_message_path(is_from_newer, message_plan)),
                     ),
                     ts.create_binary(
                         ts.create_id(SEGMENT),
@@ -266,26 +264,39 @@ impl<'p, 't, 'a> MigrationClass<'p, 't, 'a> {
                 );
 
                 body.push(ts.create_if(
-                    matches,
-                    vec![ts.create_return(Some(ts.create_method_call(
-                        ts.create_this(),
-                        &Symbol::Migrate(migration.newer.message, segment).name().to_camel(),
-                        vec![ts.create_as(ts.create_id(VALUE), from_type)],
-                    )))],
+                    condition,
+                    vec![
+                            ts.create_return(Some(
+                                ts.create_method_call(
+                                    ts.create_this(),
+                                    &Symbol::MigrateMethod(
+                                        migration.newer_message.message,
+                                        segment,
+                                    )
+                                    .name()
+                                    .to_camel(),
+                                    vec![ts.create_as(ts.create_id(VALUE), from_type)],
+                                ),
+                            )),
+                        ],
                     None,
                 ));
             }
         }
 
         for migration in &self.plan.messages {
-            for &segment in &migration.passthrough {
-                let up = (migration.message.direction == Direction::Up) != segment.is_response();
-                let class = if up { migration.older } else { migration.newer };
-                let matches = ts.create_and(
+            for &segment in &migration.passthrough_segments {
+                let is_up = (migration.message.direction == Direction::Up) != segment.is_response();
+                let message_plan = if is_up {
+                    migration.older_message
+                } else {
+                    migration.newer_message
+                };
+                let condition = ts.create_and(
                     ts.create_binary(
                         ts.create_id(TYPE),
                         BinaryOperator::StrictEquality,
-                        ts.create_path(&Self::create_message_path(!up, class)),
+                        ts.create_path(&Self::create_message_path(!is_up, message_plan)),
                     ),
                     ts.create_binary(
                         ts.create_id(SEGMENT),
@@ -295,7 +306,7 @@ impl<'p, 't, 'a> MigrationClass<'p, 't, 'a> {
                 );
 
                 body.push(ts.create_if(
-                    matches,
+                    condition,
                     vec![ts.create_return(Some(ts.create_id(VALUE)))],
                     None,
                 ));
@@ -318,7 +329,7 @@ impl<'p, 't, 'a> MigrationClass<'p, 't, 'a> {
             ],
             ts.create_unknown_type(),
             body,
-            ModifierContainer::OVERRIDE,
+            ClassMemberModifiers::OVERRIDE,
         )
     }
 

@@ -24,6 +24,7 @@ typecast-binary.workspace = true
 typedef-core.workspace = true
 typedef-schema.workspace = true
 typecast-core.workspace = true
+typecast-macros.workspace = true
 typecast-stream.workspace = true
 
 [lints]

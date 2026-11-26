@@ -34,7 +34,7 @@ pub const KEYWORDS: &[Keyword] = &[
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct KeywordToken {
     pub(super) span: Span,
-    pub(super) after_space: bool,
+    pub(super) has_whitespace_before: bool,
     pub(super) keyword: Keyword,
 }
 
@@ -55,7 +55,7 @@ impl Token for KeywordToken {
     }
 
     fn has_whitespace_before(&self) -> bool {
-        self.after_space
+        self.has_whitespace_before
     }
 
     fn value<'s>(&self, _source: &'s str) -> Cow<'s, str> {
@@ -77,9 +77,9 @@ impl<'src> Lexer<'src> {
         keyword: Keyword,
         token_start: PendingToken,
     ) -> AnyToken {
-        token_start.finish(stream, |span, after_space| KeywordToken {
+        token_start.finish(stream, |span, has_whitespace_before| KeywordToken {
             span,
-            after_space,
+            has_whitespace_before,
             keyword,
         })
     }
@@ -103,26 +103,26 @@ impl<'src> Lexer<'src> {
 
         let second = &self.source[second_start..position];
 
-        if let Some(keyword) = start.keyword_for(second) {
+        if let Some(keyword) = start.find_keyword(second) {
             stream.cursor.set(position);
 
             return Ok(Self::finish_keyword(stream, keyword, token_start));
         }
 
-        if start.alone {
+        if start.is_standalone {
             return Ok(Self::finish_keyword(stream, start.first, token_start));
         }
 
         stream.cursor.set(position);
 
-        let followers = start.endings.iter().map(|&(text, _)| text).collect();
+        let related_keywords = start.endings.iter().map(|&(text, _)| text).collect();
 
         self.raise_at(
             stream,
             token_start,
-            LexerDiagnostic::WithoutRelatedKeyword {
+            LexerDiagnostic::MissingRelatedKeyword {
                 first: start.first.as_str(),
-                followers,
+                related_keywords,
             },
         )
     }

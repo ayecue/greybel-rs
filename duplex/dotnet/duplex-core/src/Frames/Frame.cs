@@ -91,10 +91,10 @@ internal static class FrameLayout
     public static bool IsControl(FrameKind kind) =>
         kind >= FrameKind.Listen && kind <= FrameKind.Close;
 
-    public static bool IsFrozen(FrameKind kind) =>
+    public static bool IsStable(FrameKind kind) =>
         kind == FrameKind.Listen || kind == FrameKind.Open || kind == FrameKind.Refuse;
 
-    public static bool IsKnown(uint kind) => kind <= (uint)FrameKind.Fragment;
+    public static bool HasKnownKind(uint kind) => kind <= (uint)FrameKind.Fragment;
 }
 
 internal sealed class FrameReader
@@ -108,15 +108,15 @@ internal sealed class FrameReader
         this.end = end;
     }
 
-    public ushort CoreMinor { get; set; } = BinaryWriter.Newest;
+    public ushort CoreMinor { get; set; } = BinaryWriter.NewestMinor;
 
-    public ushort ProtocolMinor { get; set; } = BinaryWriter.Newest;
+    public ushort ProtocolMinor { get; set; } = BinaryWriter.NewestMinor;
 
     public int LastFrameStart { get; private set; }
 
     public int LastFrameLength { get; private set; }
 
-    public Frame? Next()
+    public Frame? ReadNext()
     {
         for (; ; )
         {
@@ -138,7 +138,7 @@ internal sealed class FrameReader
             LastFrameLength = frameEnd - start;
             var kind = (uint)(head & FrameLayout.KindMask);
             reader.End = frameEnd;
-            var frame = FrameLayout.IsKnown(kind) ? Read((FrameKind)kind, frameEnd) : null;
+            var frame = FrameLayout.HasKnownKind(kind) ? Read((FrameKind)kind, frameEnd) : null;
             if (frame != null)
             {
                 return frame;
@@ -218,8 +218,8 @@ internal sealed class FrameReader
                     Control = new Control(kind)
                     {
                         Id = open.Id,
-                        Core = VersionNumber.FromVersion(open.Core),
-                        Protocol = VersionNumber.FromVersion(open.Protocol),
+                        Core = VersionNumber.CreateFromVersion(open.Core),
+                        Protocol = VersionNumber.CreateFromVersion(open.Protocol),
                         Fingerprint = open.Fingerprint,
                         Payload = reader.TakeAll(),
                     },
@@ -238,8 +238,8 @@ internal sealed class FrameReader
                     {
                         Id = ack.Id,
                         Connection = ack.Connection,
-                        Core = VersionNumber.FromVersion(ack.Core),
-                        Protocol = VersionNumber.FromVersion(ack.Protocol),
+                        Core = VersionNumber.CreateFromVersion(ack.Core),
+                        Protocol = VersionNumber.CreateFromVersion(ack.Protocol),
                         Fingerprint = ack.Fingerprint,
                         Deprecation = ack.Deprecation,
                         Payload = reader.TakeAll(),
@@ -258,8 +258,8 @@ internal sealed class FrameReader
                     {
                         Id = refuse.Id,
                         Reason = reason,
-                        Core = VersionNumber.FromVersion(refuse.Core),
-                        Protocol = VersionNumber.FromVersion(refuse.Protocol),
+                        Core = VersionNumber.CreateFromVersion(refuse.Core),
+                        Protocol = VersionNumber.CreateFromVersion(refuse.Protocol),
                         Majors = refuse.Majors,
                         Payload = reader.TakeAll(),
                     },
@@ -288,7 +288,7 @@ internal sealed class FrameReader
             var length =
                 ((head & FrameLayout.LastFrame) == 0 ? reader.ReadLength() : reader.UnreadLength)
                 + reader.Offset;
-            if (!FrameLayout.IsKnown(kind))
+            if (!FrameLayout.HasKnownKind(kind))
             {
                 return null;
             }

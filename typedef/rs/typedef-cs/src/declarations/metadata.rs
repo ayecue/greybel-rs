@@ -6,8 +6,6 @@ use crate::syntax::text::{CsFloat, CsLiteral, CsNumber, CsText, CsType};
 const NO_TAGS: &str = "global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()";
 pub const NO_FIELDS: &str = "global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()";
 
-/// The type metadata of generated classes: `typedef-core`'s `Tag` and `FieldType` objects and the lambdas that
-/// construct a class from its field values.
 pub struct CsMetadata<'s> {
     schema: &'s Schema,
 }
@@ -18,14 +16,13 @@ impl<'s> CsMetadata<'s> {
         Self { schema }
     }
 
-    /// An `IReadOnlyList<Tag>` expression of `tags`.
     #[must_use]
     pub fn format_tags(&self, tags: &TagList) -> String {
         if tags.is_empty() {
             return NO_TAGS.to_owned();
         }
 
-        let tags: Vec<String> = tags.all().iter().map(|tag| self.format_tag(tag)).collect();
+        let tags: Vec<String> = tags.tags().iter().map(|tag| self.format_tag(tag)).collect();
 
         format!(
             "new global::Typedef.Core.Tags.Tag[] {{ {} }}",
@@ -55,14 +52,13 @@ impl<'s> CsMetadata<'s> {
             (Value::Float(value), TypeRef::Number(NumberKind::F32, _)) => {
                 format!("{}f", value.to_cs_literal())
             }
-            (Value::Member { name: member, .. }, TypeRef::Declared(name)) => {
+            (Value::Member { name: member, .. }, TypeRef::Declaration(name)) => {
                 format!("{}.{}", name.to_pascal_name(), member.to_pascal_name())
             }
             _ => value.to_cs_literal(&TypeShape::Bool),
         }
     }
 
-    /// `FieldType` objects of `properties` of class `owner`, in constructor parameter order.
     #[must_use]
     pub fn format_field_types(&self, owner: &str, properties: &[CsProperty<'_>]) -> String {
         if properties.is_empty() {
@@ -88,7 +84,6 @@ impl<'s> CsMetadata<'s> {
         )
     }
 
-    /// The `value` field type of a variant of class `owner` with one value of `shape`.
     #[must_use]
     pub fn format_value_field_types(owner: &str, shape: &TypeShape<'_>) -> String {
         format!(
@@ -105,12 +100,11 @@ impl<'s> CsMetadata<'s> {
 
     fn format_field_type(name: &str, ty: &str, tags: &str, owner: &str, property: &str) -> String {
         format!(
-            "new global::Typedef.Core.Tags.FieldType({}, typeof({ty}), {tags}, holder => (({owner})holder).{property})",
+            "new global::Typedef.Core.Tags.FieldType({}, typeof({ty}), {tags}, instance => (({owner})instance).{property})",
             name.to_string_literal()
         )
     }
 
-    /// A lambda constructing `owner` from an `object?[]` with the value of each of `properties`.
     #[must_use]
     pub fn format_create(owner: &str, properties: &[CsProperty<'_>]) -> String {
         let arguments: Vec<String> = properties
@@ -127,7 +121,7 @@ impl<'s> CsMetadata<'s> {
         format!("values => new {owner}({})", arguments.join(", "))
     }
 
-    /// The property type without the nullable annotations of reference types, which `typeof` rejects.
+    /// C# `typeof` rejects nullable reference type annotations.
     fn format_property_runtime_type(property: &CsProperty<'_>) -> String {
         let inner = property.inner();
         let ty = Self::format_runtime_type(inner);
@@ -138,9 +132,11 @@ impl<'s> CsMetadata<'s> {
         };
 
         match property.form() {
-            PropertyForm::Always => ty,
-            PropertyForm::Present | PropertyForm::Nullable => nullable,
-            PropertyForm::Both => format!("global::Typedef.Core.Values.Optional<{nullable}>"),
+            PropertyForm::Required => ty,
+            PropertyForm::Optional | PropertyForm::Nullable => nullable,
+            PropertyForm::OptionalNullable => {
+                format!("global::Typedef.Core.Values.Optional<{nullable}>")
+            }
         }
     }
 
@@ -159,7 +155,7 @@ impl<'s> CsMetadata<'s> {
                 Self::format_runtime_type(key),
                 Self::format_runtime_type(value)
             ),
-            other => other.to_cs_type(),
+            _ => shape.to_cs_type(),
         }
     }
 }

@@ -1,5 +1,3 @@
-//! In-process runtime host with in-memory documents, captured I/O, and stop and logpoint sinks.
-
 use std::borrow::Cow;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -22,18 +20,14 @@ use tokio::task::LocalSet;
 
 pub const MAIN: &str = "/main.src";
 
-/// Host serving in-memory documents, scripted input, captured output, and stop and logpoint events.
 pub struct MemoryHost {
     files: Vec<(&'static str, &'static str)>,
-    printed: PrintLog,
+    print_log: PrintLog,
     input: Vec<&'static str>,
     stops: UnboundedSender<StopNotice>,
     logs: Rc<RefCell<Vec<String>>>,
-    /// `(version, target_version)` of each reported message hook version.
     hook_versions: Rc<RefCell<Vec<(String, String)>>>,
-    /// Generates a world for each simulated launch; without, such launches are unavailable.
     pub has_worlds: bool,
-    /// World connections of the launches.
     connections: Rc<RefCell<Vec<ServerConnection>>>,
 }
 
@@ -52,7 +46,7 @@ impl Host for MemoryHost {
 
     fn io(&self) -> Io {
         Io {
-            stdout: Rc::new(CapturedStdout(Rc::clone(&self.printed))),
+            stdout: Rc::new(CapturedStdout(Rc::clone(&self.print_log))),
             stdin: Rc::new(ScriptedStdin::new(&self.input)),
         }
     }
@@ -61,7 +55,7 @@ impl Host for MemoryHost {
         Rc::new(TokioScheduler::new())
     }
 
-    fn world(&self, seed: &str) -> WorldFuture {
+    fn create_world(&self, seed: &str) -> WorldFuture {
         let (seed, clock, has_worlds) = (seed.to_owned(), self.clock(), self.has_worlds);
         let connections = Rc::clone(&self.connections);
 
@@ -98,20 +92,18 @@ impl Host for MemoryHost {
     }
 }
 
-/// Memory host plus handles to its captured output, stops, and logpoint messages.
 pub struct Setup {
     pub host: MemoryHost,
-    pub printed: PrintLog,
+    pub print_log: PrintLog,
     pub stops: UnboundedReceiver<StopNotice>,
     pub logs: Rc<RefCell<Vec<String>>>,
     pub hook_versions: Rc<RefCell<Vec<(String, String)>>>,
     pub connections: Rc<RefCell<Vec<ServerConnection>>>,
 }
 
-/// Creates a memory host serving `code` as [`MAIN`] with scripted `input`.
-pub fn setup(code: &'static str, input: Vec<&'static str>) -> Setup {
+pub fn create_setup(code: &'static str, input: Vec<&'static str>) -> Setup {
     let (sender, stops) = mpsc::unbounded_channel();
-    let printed = PrintLog::default();
+    let print_log = PrintLog::default();
     let logs = Rc::default();
     let hook_versions = Rc::<RefCell<Vec<(String, String)>>>::default();
     let connections = Rc::<RefCell<Vec<ServerConnection>>>::default();
@@ -119,7 +111,7 @@ pub fn setup(code: &'static str, input: Vec<&'static str>) -> Setup {
     Setup {
         host: MemoryHost {
             files: vec![(MAIN, code)],
-            printed: Rc::clone(&printed),
+            print_log: Rc::clone(&print_log),
             input,
             stops: sender,
             logs: Rc::clone(&logs),
@@ -127,7 +119,7 @@ pub fn setup(code: &'static str, input: Vec<&'static str>) -> Setup {
             has_worlds: true,
             connections: Rc::clone(&connections),
         },
-        printed,
+        print_log,
         stops,
         logs,
         hook_versions,
@@ -135,10 +127,9 @@ pub fn setup(code: &'static str, input: Vec<&'static str>) -> Setup {
     }
 }
 
-/// Creates a mock-world launch for [`MAIN`] with the requested debug flag and parameters.
 pub fn launch(debug: bool, params: &[&str]) -> Launch<'static> {
     Launch {
-        entry: MemoryProvider::uri(MAIN).to_string().into(),
+        entry: MemoryProvider::create_uri(MAIN).to_string().into(),
         root: None,
         extensions: Cow::Owned(vec!["src".to_owned()]),
         environment: Environment::Mock {
@@ -161,7 +152,6 @@ pub fn launch(debug: bool, params: &[&str]) -> Launch<'static> {
     }
 }
 
-/// Runs `future` on a current-thread Tokio runtime and `LocalSet`.
 pub fn run<F: Future>(future: F) -> F::Output {
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_time()

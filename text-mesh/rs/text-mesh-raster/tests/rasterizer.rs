@@ -1,6 +1,6 @@
 use text_mesh_core::Color;
 
-use crate::support::{draw, pixel, solid_quads, sprite_quads};
+use crate::support::{create_solid_quads, create_sprite_quads, draw, pixel};
 
 #[test]
 fn should_clear_to_the_background() {
@@ -15,7 +15,12 @@ fn should_clear_to_the_background() {
 #[test]
 fn should_sample_the_sheet_with_v_from_the_bottom_row_up() {
     let white = Color::new(255, 255, 255, 255);
-    let image = draw(2.0, 2.0, 1, &[sprite_quads(&[[0.0, 0.0, 2.0, 2.0]], white)]);
+    let image = draw(
+        2.0,
+        2.0,
+        1,
+        &[create_sprite_quads(&[[0.0, 0.0, 2.0, 2.0]], white)],
+    );
 
     let corners = [
         pixel(&image, 0, 0),
@@ -42,7 +47,7 @@ fn should_draw_a_shared_edge_once() {
         8.0,
         8.0,
         1,
-        &[solid_quads(&[[0.0, 0.0, 8.0, 8.0]], half_white)],
+        &[create_solid_quads(&[[0.0, 0.0, 8.0, 8.0]], half_white)],
     );
 
     let shades: std::collections::BTreeSet<[u8; 4]> =
@@ -58,7 +63,12 @@ fn should_draw_a_shared_edge_once() {
 fn should_average_the_samples_of_an_edge_pixel() {
     let white = Color::new(255, 255, 255, 255);
 
-    let image = draw(2.0, 1.0, 2, &[solid_quads(&[[0.0, 0.0, 1.5, 1.0]], white)]);
+    let image = draw(
+        2.0,
+        1.0,
+        2,
+        &[create_solid_quads(&[[0.0, 0.0, 1.5, 1.0]], white)],
+    );
 
     assert_eq!(
         (pixel(&image, 0, 0), pixel(&image, 1, 0)),

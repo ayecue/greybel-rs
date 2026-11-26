@@ -6,14 +6,14 @@ import type { SetupChannel } from './setup-channel';
 interface ChoiceCardInput {
   report: StatusReport;
   form: SetupForm;
-  isDisabled: boolean;
+  isInactive: boolean;
   onChange: (form: SetupForm) => void;
 }
 
 export function BepInExCard({
   report,
   form,
-  isDisabled,
+  isInactive,
   onChange,
   platform,
   channel
@@ -28,8 +28,8 @@ export function BepInExCard({
         <Option
           group="bepinex"
           label="Keep the installed BepInEx"
-          isSelected={form.bepinex.kind === 'retain'}
-          isDisabled={isDisabled}
+          isCurrentChoice={form.bepinex.kind === 'retain'}
+          isInactive={isInactive}
           onSelect={() => select({ kind: 'retain' })}
         />
       )}
@@ -38,8 +38,8 @@ export function BepInExCard({
           key={release.major}
           group="bepinex"
           label={`Install BepInEx ${release.major} (${release.version}, ${release.major === BepInExMajor.Stable ? 'recommended' : 'beta'})`}
-          isSelected={form.bepinex.kind === 'install' && form.bepinex.major === release.major}
-          isDisabled={isDisabled}
+          isCurrentChoice={form.bepinex.kind === 'install' && form.bepinex.major === release.major}
+          isInactive={isInactive}
           onSelect={() => select({ kind: 'install', major: release.major })}
         />
       ))}
@@ -49,13 +49,13 @@ export function BepInExCard({
       <Option
         group="bepinex"
         label="Install from a zip file"
-        isSelected={form.bepinex.kind === 'zip'}
-        isDisabled={isDisabled}
+        isCurrentChoice={form.bepinex.kind === 'zip'}
+        isInactive={isInactive}
         onSelect={() => select({ kind: 'zip', file: zip })}
       >
         <button
           class="secondary small"
-          disabled={isDisabled}
+          disabled={isInactive}
           onClick={() => channel.post({ type: 'chooseFile', target: 'bepinexZip' })}
         >
           Choose file…
@@ -66,8 +66,8 @@ export function BepInExCard({
         <Option
           group="bepinex"
           label="Remove BepInEx"
-          isSelected={form.bepinex.kind === 'remove'}
-          isDisabled={isDisabled}
+          isCurrentChoice={form.bepinex.kind === 'remove'}
+          isInactive={isInactive}
           onSelect={() => select({ kind: 'remove' })}
         />
       )}
@@ -81,7 +81,7 @@ export function BepInExCard({
 export function HookCard({
   report,
   form,
-  isDisabled,
+  isInactive,
   onChange,
   isPortInUse,
   channel
@@ -96,28 +96,28 @@ export function HookCard({
         <Option
           group="hook"
           label="Keep the installed message hook"
-          isSelected={form.hook.kind === 'retain'}
-          isDisabled={isDisabled}
+          isCurrentChoice={form.hook.kind === 'retain'}
+          isInactive={isInactive}
           onSelect={() => select({ kind: 'retain' })}
         />
       )}
       <Option
         group="hook"
         label={`Download ${report.hookRelease}`}
-        isSelected={form.hook.kind === 'release'}
-        isDisabled={isDisabled}
+        isCurrentChoice={form.hook.kind === 'release'}
+        isInactive={isInactive}
         onSelect={() => select({ kind: 'release' })}
       />
       <Option
         group="hook"
         label="Install from a file"
-        isSelected={form.hook.kind === 'file'}
-        isDisabled={isDisabled}
+        isCurrentChoice={form.hook.kind === 'file'}
+        isInactive={isInactive}
         onSelect={() => select({ kind: 'file', file })}
       >
         <button
           class="secondary small"
-          disabled={isDisabled}
+          disabled={isInactive}
           onClick={() => channel.post({ type: 'chooseFile', target: 'hookAssembly' })}
         >
           Choose file…
@@ -128,8 +128,8 @@ export function HookCard({
         <Option
           group="hook"
           label="Remove the message hook"
-          isSelected={form.hook.kind === 'remove'}
-          isDisabled={isDisabled}
+          isCurrentChoice={form.hook.kind === 'remove'}
+          isInactive={isInactive}
           onSelect={() => select({ kind: 'remove' })}
         />
       )}
@@ -140,7 +140,7 @@ export function HookCard({
           type="text"
           inputMode="numeric"
           value={form.port}
-          disabled={isDisabled}
+          disabled={isInactive}
           onInput={(event) => onChange({ ...form, port: event.currentTarget.value })}
         />
         <span class="note">The message hook listens on it; applying also sets greybel.createIngame.port.</span>
@@ -150,7 +150,7 @@ export function HookCard({
   );
 }
 
-export function SteamLibraryCard({ report, form, isDisabled, onChange }: ChoiceCardInput) {
+export function SteamLibraryCard({ report, form, isInactive, onChange }: ChoiceCardInput) {
   const file = report.status.duplicateSteamApi;
 
   if (file == null) return null;
@@ -161,7 +161,7 @@ export function SteamLibraryCard({ report, form, isDisabled, onChange }: ChoiceC
         <input
           type="checkbox"
           checked={form.removeSteamApi}
-          disabled={isDisabled}
+          disabled={isInactive}
           onChange={(event) => onChange({ ...form, removeSteamApi: event.currentTarget.checked })}
         />
         Remove the duplicate libsteam_api.dylib
@@ -171,7 +171,6 @@ export function SteamLibraryCard({ report, form, isDisabled, onChange }: ChoiceC
   );
 }
 
-/** The port of `form` to check for another program, when it is valid and not the game's port. */
 export function getPortToCheck(report: StatusReport | null, form: SetupForm | null): number | null {
   if (report === null || form === null) return null;
 

@@ -3,9 +3,8 @@ import vscode, { ConfigurationTarget, StatusBarAlignment, Uri } from 'vscode';
 import { ProjectReader } from '.';
 import { Feature } from '../feature';
 
-const BASE = 'No profile';
+const NO_PROFILE = 'No profile';
 
-/** Status bar item for the active GreyScript document's build/run profile. */
 export class ProfilePicker extends Feature {
   readonly #projects: ProjectReader;
   readonly #item = vscode.window.createStatusBarItem('greybel.profile', StatusBarAlignment.Left);
@@ -39,16 +38,16 @@ export class ProfilePicker extends Feature {
       return;
     }
 
-    this.#item.text = `$(versions) ${this.#projects.getProfile(document.uri) ?? BASE}`;
+    this.#item.text = `$(versions) ${this.#projects.getProfile(document.uri) ?? NO_PROFILE}`;
     this.#item.show();
   }
 
   async #selectProfile(uri?: Uri): Promise<void> {
-    const document = uri ?? vscode.window.activeTextEditor?.document.uri;
+    const documentUri = uri ?? vscode.window.activeTextEditor?.document.uri;
 
-    if (document === undefined) return;
+    if (documentUri === undefined) return;
 
-    const profiles = await this.#projects.getProfiles(document);
+    const profiles = await this.#projects.getProfiles(documentUri);
 
     if (profiles.length === 0) {
       void vscode.window.showInformationMessage("The project's greybel.json has no profiles.");
@@ -56,19 +55,19 @@ export class ProfilePicker extends Feature {
       return;
     }
 
-    const choice = await vscode.window.showQuickPick([BASE, ...profiles], {
-      placeHolder: this.#projects.getProfile(document) ?? BASE,
+    const choice = await vscode.window.showQuickPick([NO_PROFILE, ...profiles], {
+      placeHolder: this.#projects.getProfile(documentUri) ?? NO_PROFILE,
       title: 'Profile used by builds and runs'
     });
 
     if (choice === undefined) return;
 
-    await this.#select(document, choice === BASE ? undefined : choice);
+    await this.#select(documentUri, choice === NO_PROFILE ? undefined : choice);
   }
 
-  async #select(document: Uri, profile: string | undefined): Promise<void> {
-    const folder = vscode.workspace.getWorkspaceFolder(document);
-    const configuration = vscode.workspace.getConfiguration('greybel', document);
+  async #select(documentUri: Uri, profile: string | undefined): Promise<void> {
+    const folder = vscode.workspace.getWorkspaceFolder(documentUri);
+    const configuration = vscode.workspace.getConfiguration('greybel', documentUri);
 
     await configuration.update(
       'profile',

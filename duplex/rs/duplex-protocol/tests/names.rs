@@ -1,11 +1,11 @@
 use duplex_protocol::{Role, Symbol};
 
-use crate::support::{SHOP, definition, protocol, struct_fields};
+use crate::support::{SHOP, expect_protocol, find_struct_fields, parse_definition};
 
 #[test]
 fn should_name_a_field_in_each_casing() {
-    let definition = definition("struct S { new_line: bool }");
-    let field = &struct_fields(&definition, "S")[0];
+    let definition = parse_definition("struct S { new_line: bool }");
+    let field = &find_struct_fields(&definition, "S")[0];
 
     let name = Symbol::Field(field).name();
 
@@ -17,8 +17,8 @@ fn should_name_a_field_in_each_casing() {
 
 #[test]
 fn should_name_what_is_generated_for_a_protocol() {
-    let definition = definition(SHOP);
-    let protocol = protocol(&definition);
+    let definition = parse_definition(SHOP);
+    let protocol = expect_protocol(&definition);
     let peer = protocol.find_peer(Role::Provider);
     let order = &protocol.messages()[0];
 
@@ -36,17 +36,17 @@ fn should_name_what_is_generated_for_a_protocol() {
             "ShopPeer",
             "CounterRouter",
             "CounterChannel",
-            "onOrder",
-            "on_order"
+            "handleOrder",
+            "handle_order"
         ]
     );
 }
 
 #[test]
 fn should_case_a_declared_name_from_its_pascal_case() {
-    let declared = "ReadKey";
+    let declared_name = "ReadKey";
 
-    let name = Symbol::Declared(declared).name();
+    let name = Symbol::Declaration(declared_name).name();
 
     assert_eq!(
         [name.to_pascal(), name.to_camel(), name.to_snake()],

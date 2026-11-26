@@ -4,8 +4,6 @@ use typedef_core::MigrationError;
 
 use super::migration::{Migration, newer, older};
 
-/// The conversions the fixture's migration has no body for: a pair to the terms of a sum and back, and the channel
-/// the older major lacks.
 pub struct Upgrade;
 
 impl Migration for Upgrade {
@@ -32,7 +30,6 @@ impl Migration for Upgrade {
     }
 }
 
-/// An older world with a value in each field.
 pub fn create_world() -> older::World {
     older::World {
         seed: "test".to_owned(),

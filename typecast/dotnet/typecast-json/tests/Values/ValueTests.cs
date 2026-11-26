@@ -74,7 +74,7 @@ public class ValueTests
     [Theory]
     [InlineData("[\n  1,\n  2 3]", 3, 5, "expected `,` or `]`")]
     [InlineData("[1] 2", 1, 5, "the document continues after its value")]
-    [InlineData("\"é\u0001\"", 1, 3, "a string contains a control character; escape it")]
+    [InlineData("\"é\u0001\"", 1, 3, "a string contains an unescaped control character")]
     [InlineData("[\"😀\" 1]", 1, 6, "expected `,` or `]`")]
     public void ShouldReportTheLineAndColumnOfASyntaxError(
         string text,
@@ -101,7 +101,7 @@ public class ValueTests
             JsonValue.CreateList(JsonValue.U8).Read(JsonReader.Parse(document))
         );
 
-        Assert.Equal("values nest deeper than 256 levels", exception.Failure);
+        Assert.Equal("value nesting exceeds 256 levels", exception.Failure);
     }
 
     [Fact]

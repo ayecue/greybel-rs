@@ -50,7 +50,7 @@ class BuildDispatcher {
     }, this.#delay);
   }
 
-  hasRun(): boolean {
+  hasCompletedBuild(): boolean {
     return this.#runCount > 0;
   }
 
@@ -79,7 +79,6 @@ class BuildDispatcher {
   }
 }
 
-/** Debounces root-file builds while `greybel.transpiler.watch` is enabled. */
 export class Watcher implements vscode.Disposable {
   readonly #buildCommand: () => Promise<void>;
   readonly #isSource: (uri: vscode.Uri) => Promise<boolean>;
@@ -88,7 +87,6 @@ export class Watcher implements vscode.Disposable {
   #dispatcher: BuildDispatcher | undefined;
   #changeCount = 0;
 
-  /** Debounces `buildCommand` after changes to files accepted by `isSource`. */
   constructor(buildCommand: () => Promise<void>, isSource: (uri: vscode.Uri) => Promise<boolean>) {
     this.#buildCommand = buildCommand;
     this.#isSource = isSource;
@@ -123,7 +121,6 @@ export class Watcher implements vscode.Disposable {
     this.#fileWatcher.onDidDelete((uri) => this.#onDidChange(uri));
   }
 
-  /** Stops watching; a scheduled build is dropped. */
   #stop(): void {
     this.#fileWatcher?.dispose();
     this.#fileWatcher = undefined;

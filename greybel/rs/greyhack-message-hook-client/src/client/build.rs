@@ -29,8 +29,8 @@ impl BuildOutcome {
     #[must_use]
     pub fn output(&self) -> String {
         match self {
-            Self::Completion(m) => m.output.text(),
-            Self::Disposal(m) => m.output.text(),
+            Self::Completion(m) => m.output.decode_text(),
+            Self::Disposal(m) => m.output.decode_text(),
         }
     }
 
@@ -56,7 +56,7 @@ impl Build {
         resource_destination: &str,
         auto_compile: bool,
     ) -> Result<Self, ClientError> {
-        let build_id = client.new_id();
+        let build_id = client.generate_id();
         let request = CreateBuildRpc {
             build_id: build_id.clone().into(),
             destination: destination.to_owned().into(),
@@ -130,9 +130,7 @@ impl Build {
         .map(drop)
     }
 
-    /// Adds `files` (location and content) with up to `in_flight` requests sent before their responses arrive;
-    /// the hook handles one connection's messages in arrival order. Calls `on_response` with the count of added files
-    /// after each response.
+    /// The hook handles one connection's messages in arrival order.
     pub async fn add_resources<'a>(
         &self,
         files: impl IntoIterator<Item = (&'a str, &'a str)>,
@@ -149,7 +147,7 @@ impl Build {
 
         for (location, content) in files {
             if (request_count - response_count) as usize >= in_flight.max(1) {
-                responses.next_message(timeout).await?;
+                responses.receive_message(timeout).await?;
                 response_count += 1;
                 on_response(response_count);
             }
@@ -165,7 +163,7 @@ impl Build {
         }
 
         while response_count < request_count {
-            responses.next_message(timeout).await?;
+            responses.receive_message(timeout).await?;
             response_count += 1;
             on_response(response_count);
         }
@@ -206,8 +204,7 @@ impl Build {
         self.perform_and_track(timeout, |_| {}).await
     }
 
-    /// Performs the build, passes each message-hook progress report to `progress`, and waits up to `timeout` for
-    /// completion or disposal. Older message hooks do not report progress.
+    /// Older message hooks do not report progress.
     pub async fn perform_and_track(
         &self,
         timeout: Option<Duration>,
@@ -227,7 +224,7 @@ impl Build {
 
         let outcome = async {
             loop {
-                match subscription.next_message(None).await? {
+                match subscription.receive_message(None).await? {
                     GreybelNotification::BuildProgressRpc(m) => progress(BuildProgress::from(&m)),
                     GreybelNotification::BuildFinishedRpc(m) => {
                         return Ok(BuildOutcome::Completion(m));
@@ -248,7 +245,7 @@ impl Build {
         }
     }
 
-    pub async fn state(&self) -> Result<BuildStateClientRpc<'static>, ClientError> {
+    pub async fn request_state(&self) -> Result<BuildStateClientRpc<'static>, ClientError> {
         let request = BuildStateServerRpc {
             build_id: self.build_id.clone().into(),
         };

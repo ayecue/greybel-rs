@@ -1,23 +1,18 @@
 use text_mesh_layout::{Element, ElementKind, Layout};
 
-/// Layout problems of one terminal line: wrapping, text past the window's edges, and glyphs drawn over others.
 pub(crate) struct LayoutCheck<'a> {
     layout: &'a Layout,
-    /// Space between the window's edges and its text area.
     padding: f32,
 }
 
 impl<'a> LayoutCheck<'a> {
-    /// Overflow, in pixels, below which text counts as inside the window.
     const EDGE_TOLERANCE: f32 = 0.5;
-    /// Share of the narrower glyph two glyphs of a row may cover each other by, as kerning and italics do.
     const OVERLAP_SHARE: f32 = 0.25;
 
     pub(crate) const fn new(layout: &'a Layout, padding: f32) -> Self {
         Self { layout, padding }
     }
 
-    /// Each problem as a phrase following "Line N".
     pub(crate) fn problems(&self) -> Vec<String> {
         let mut problems = Vec::new();
         let rows = self.layout.lines.len();
@@ -62,7 +57,6 @@ impl<'a> LayoutCheck<'a> {
         problems
     }
 
-    /// Describes the first overlapping pair and total pair count, naming the overlying element first.
     fn overlap(&self, visible: &[&Element]) -> Option<String> {
         let mut pairs = 0;
         let mut first = None;
@@ -103,12 +97,12 @@ impl<'a> LayoutCheck<'a> {
 
         Some(format!(
             "draws {} over {}{others}",
-            Self::name(later),
-            Self::name(earlier)
+            Self::format_element(later),
+            Self::format_element(earlier)
         ))
     }
 
-    fn name(element: &Element) -> String {
+    fn format_element(element: &Element) -> String {
         match element.kind {
             ElementKind::Glyph { character, .. } => format!("{character:?}"),
             ElementKind::Sprite { index, .. } => format!("sprite {index}"),

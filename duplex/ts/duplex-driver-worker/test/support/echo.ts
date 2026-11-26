@@ -9,24 +9,24 @@ import * as offered from './offered-echo.worker.generated.js';
 export const NO_CHECKS: ChannelOptions = { healthCheck: false };
 
 export class Echoer extends WorkerRouter {
-  override onShout(request: Shout): string {
+  override handleShout(request: Shout): string {
     return request.text;
   }
 }
 
 export class OfferedEchoer extends offered.WorkerRouter {
-  override onShout(request: offered.Shout): string {
+  override handleShout(request: offered.Shout): string {
     return request.text;
   }
 }
 
 export class FakeWorker implements WorkerLike {
   readonly scope: MessagePort;
-  readonly posted: unknown[] = [];
+  readonly postedMessages: unknown[] = [];
   readonly #port: MessagePort;
   readonly #events = new EventTarget();
   #listeners = 0;
-  terminated = false;
+  terminationState = false;
 
   constructor() {
     const { port1, port2 } = new MessageChannel();
@@ -41,7 +41,7 @@ export class FakeWorker implements WorkerLike {
   }
 
   postMessage(message: unknown, transfer?: Transferable[]): void {
-    this.posted.push(message instanceof Uint8Array ? message.slice() : message);
+    this.postedMessages.push(message instanceof Uint8Array ? message.slice() : message);
     this.#port.postMessage(message, transfer ?? []);
   }
 
@@ -56,7 +56,7 @@ export class FakeWorker implements WorkerLike {
   }
 
   terminate(): void {
-    this.terminated = true;
+    this.terminationState = true;
     this.close();
   }
 
@@ -70,7 +70,7 @@ export class FakeWorker implements WorkerLike {
   }
 }
 
-export function fakeWorker(): FakeWorker {
+export function createFakeWorker(): FakeWorker {
   const worker = new FakeWorker();
 
   onTestFinished(() => worker.close());
@@ -78,14 +78,14 @@ export function fakeWorker(): FakeWorker {
   return worker;
 }
 
-export function handedPort(scope: MessagePort): Promise<MessagePort> {
+export function waitForPort(scope: MessagePort): Promise<MessagePort> {
   return new Promise((resolve) => {
     scope.addEventListener('message', ({ ports }) => resolve(ports[0]!), { once: true });
     scope.start();
   });
 }
 
-export function echoHost(worker: FakeWorker) {
+export function createEchoHost(worker: FakeWorker) {
   return new WorkerHost(worker, { echo: { channelClass: PageChannel, options: NO_CHECKS } });
 }
 
@@ -100,7 +100,7 @@ export const CLOSE = 10;
 
 export function parseFrames(batch: Uint8Array): { kind: number; payload: Uint8Array }[] {
   let offset = 0;
-  const varuint = () => {
+  const readVaruint = () => {
     let value = 0;
 
     for (let shift = 0; ; shift += SHIFT) {
@@ -113,19 +113,19 @@ export function parseFrames(batch: Uint8Array): { kind: number; payload: Uint8Ar
 
   offset++;
 
-  const sliceCount = varuint();
+  const sliceCount = readVaruint();
   const frames = [];
 
   for (let slice = 0; slice < sliceCount; slice++) {
-    const key = varuint();
+    const key = readVaruint();
 
     if (key % 2 === 1 || key === UNALIASED_KEY) offset += ROUTE_LENGTH;
 
-    const end = slice + 1 === sliceCount ? batch.length : varuint() + offset;
+    const end = slice + 1 === sliceCount ? batch.length : readVaruint() + offset;
 
     while (offset < end) {
       const kind = batch[offset++]!;
-      const length = (kind & LAST_FRAME) === 0 ? varuint() : end - offset;
+      const length = (kind & LAST_FRAME) === 0 ? readVaruint() : end - offset;
 
       frames.push({ kind: kind & ~LAST_FRAME, payload: batch.subarray(offset, offset + length) });
       offset += length;

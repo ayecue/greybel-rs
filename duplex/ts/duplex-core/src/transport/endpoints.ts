@@ -11,7 +11,7 @@ export interface InboundSlice {
 
 export interface Endpoint {
   receive(inbound: InboundSlice): void;
-  onDisconnect(): void;
+  handleDisconnect(): void;
   close(reason: ErrorCode): void;
 }
 
@@ -47,7 +47,7 @@ export class EndpointTable {
 
     for (;;) {
       try {
-        slice = batch.next();
+        slice = batch.readNext();
       } catch {
         return;
       }

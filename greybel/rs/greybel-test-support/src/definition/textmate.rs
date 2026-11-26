@@ -1,5 +1,4 @@
-//! Generates TextMate API-name rules from a metadata container. Only `general-functions` and `type-methods` match
-//! patterns are generated; the remainder of the grammar is handwritten.
+//! Only the `general-functions` and `type-methods` match patterns are generated.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -9,15 +8,9 @@ use duplex_test_support::generated::GeneratedFolder;
 use meta_utils::Container;
 use serde_json::Value;
 
-/// Metadata type for receiverless global functions.
 const GENERAL: &str = "general";
 
-/// Checks generated API rules in grammar `file` under `greybel/ts/<textmate>/src` against `container`, owned by
-/// crate `package`. Setting `UPDATE_TS=1` rewrites both rules.
-///
-/// # Panics
-/// Panics on grammar read errors or generated-rule mismatches.
-pub fn assert_grammar_matches_the_api(
+pub fn assert_grammar_api(
     container: &Container,
     package: &'static str,
     textmate: &str,
@@ -27,12 +20,10 @@ pub fn assert_grammar_matches_the_api(
     let grammar = fs::read_to_string(folder.join(file)).expect("the grammar reads");
 
     GeneratedFolder::create_typescript(folder, package)
-        .assert_up_to_date(file, grammar_with_api(&grammar, container));
+        .assert_up_to_date(file, inject_api_into_grammar(&grammar, container));
 }
 
-/// Updates `grammar` with sorted global-function and dot-prefixed type-method alternatives generated from
-/// `container`.
-fn grammar_with_api(grammar: &str, container: &Container) -> String {
+fn inject_api_into_grammar(grammar: &str, container: &Container) -> String {
     let mut general = BTreeSet::new();
     let mut methods = BTreeSet::new();
 
@@ -52,19 +43,26 @@ fn grammar_with_api(grammar: &str, container: &Container) -> String {
         );
     }
 
-    let grammar = replace_match(grammar, "general-functions", &alternatives(r"\b", &general));
+    let grammar = replace_match(
+        grammar,
+        "general-functions",
+        &format_alternation(r"\b", &general),
+    );
 
-    replace_match(&grammar, "type-methods", &alternatives(r"\.", &methods))
+    replace_match(
+        &grammar,
+        "type-methods",
+        &format_alternation(r"\.", &methods),
+    )
 }
 
-fn alternatives(prefix: &str, names: &BTreeSet<&str>) -> String {
+fn format_alternation(prefix: &str, names: &BTreeSet<&str>) -> String {
     format!(
         r"{prefix}({})\b",
         names.iter().copied().collect::<Vec<_>>().join("|")
     )
 }
 
-/// Replaces one serialized `repository[rule].match` string with `pattern` and preserves all other grammar text.
 fn replace_match(grammar: &str, rule: &str, pattern: &str) -> String {
     let json: Value = serde_json::from_str(grammar).expect("the grammar is JSON");
     let current = json["repository"][rule]["match"]

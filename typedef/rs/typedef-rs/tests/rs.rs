@@ -3,7 +3,7 @@ use typedef_rs::{RustDeclarationBuilder, RustMigrationBuilder, RustTypeMapper, R
 use typedef_schema::{Direction, RequirementTable, Schema, TypeMigration};
 use typedef_test_support::GeneratedFixture;
 
-use crate::support::rs::{HEADER, MIGRATION_HEADER};
+use crate::support::rs::{HEADER, create_migration_header};
 
 #[test]
 fn should_generate_the_declarations_of_the_fixture() {
@@ -14,7 +14,7 @@ fn should_generate_the_declarations_of_the_fixture() {
         "typedef-rs",
     );
     let schema = Schema::parse(&fixture.read_source()).unwrap();
-    let requirements = RequirementTable::of(&schema);
+    let requirements = RequirementTable::new(&schema);
     let types = RustTypeMapper::new(&schema, None);
     let validation = RustValidation::new(&schema, &requirements);
     let tokens = RustDeclarationBuilder::new(&types, &validation).generate_declarations();
@@ -25,18 +25,28 @@ fn should_generate_the_declarations_of_the_fixture() {
 
 #[test]
 fn should_generate_the_migration_of_the_fixture() {
+    generate_migration("migration");
+}
+
+#[test]
+fn should_generate_the_rule_conversions_of_the_fixture() {
+    generate_migration("conversion");
+}
+
+fn generate_migration(folder: &str) {
     let fixture = GeneratedFixture::new(
-        "migration/2.0",
-        "rs/typedef-core/tests/support/migration.rs",
+        folder,
+        &format!("rs/typedef-core/tests/support/{folder}.rs"),
         "UPDATE_RS",
         "typedef-rs",
     );
-    let older = Schema::parse(&GeneratedFixture::read_fixture("migration/1.0")).unwrap();
-    let newer = Schema::parse(&fixture.read_source()).unwrap();
-    let migration = TypeMigration::new(&older, &newer).unwrap();
+    let older = GeneratedFixture::read_major(folder, 1);
+    let newer = GeneratedFixture::read_major(folder, 2);
+    let rules = GeneratedFixture::read_migration(folder, 2);
+    let migration = TypeMigration::new(&older, &newer, &rules).unwrap();
     let (older_path, newer_path) = (syn::parse_quote!(older), syn::parse_quote!(newer));
     let declare = |schema: &Schema| {
-        let requirements = RequirementTable::of(schema);
+        let requirements = RequirementTable::new(schema);
         let types = RustTypeMapper::new(schema, None);
         let validation = RustValidation::new(schema, &requirements);
 
@@ -62,7 +72,8 @@ fn should_generate_the_migration_of_the_fixture() {
     .unwrap();
 
     fixture.assert_up_to_date(&format!(
-        "{MIGRATION_HEADER}{}",
+        "{}{}",
+        create_migration_header(folder),
         prettyplease::unparse(&file)
     ));
 }

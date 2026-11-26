@@ -1,0 +1,27 @@
+# 1.0
+
++ core core
++ protocol protocol
++ protocol settings protocol
++ peer provider
++ peer client
++ struct Viewport
++ struct TextureSet
++ union TextureFailure
++ struct Atlas
++ struct Image
++ struct Scene
++ struct Frame
++ struct Mesh
++ union Material
++ struct DistanceField
++ struct Vector2
++ struct Vector4
++ struct Color
++ struct LineLimits
+
+# 1.1 (open)
+
++ message provider.Paint
++ message settings provider.Paint
++ field provider.Paint.viewport

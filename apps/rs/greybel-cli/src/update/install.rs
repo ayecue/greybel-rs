@@ -5,22 +5,18 @@ use greyhack_setup::Downloader;
 
 use crate::report::Failure;
 
-/// Replaces the running `greybel` and the programs beside it, such as `greybel-daemon`, with those in a release's
-/// archive for this build's Rust target.
 pub struct SelfUpdate {
     folder: PathBuf,
 }
 
 impl SelfUpdate {
-    /// Creates a self-update whose temporary folder is removed on drop.
     pub fn new() -> Self {
         Self {
             folder: std::env::temp_dir().join(format!("greybel-update-{}", std::process::id())),
         }
     }
 
-    /// The archive of `release` for [`ReleaseFeed::TARGET`].
-    pub fn asset(release: &ReleaseManifest) -> Result<&ReleaseAsset, Failure> {
+    pub fn find_asset(release: &ReleaseManifest) -> Result<&ReleaseAsset, Failure> {
         release.asset().ok_or_else(|| {
             Failure::new(
                 "Update error",
@@ -33,8 +29,6 @@ impl SelfUpdate {
         })
     }
 
-    /// Downloads `asset`, checks its SHA-256 and replaces the running program and the programs beside it with those
-    /// in it.
     pub fn install(&self, asset: &ReleaseAsset, user_agent: &str) -> Result<(), Failure> {
         let failure = |message: String| Failure::new("Update error", message);
         let file_name = asset.file_name();
@@ -78,22 +72,18 @@ impl SelfUpdate {
     }
 }
 
-/// The programs of a release but `greybel`, copied beside the running program before any replaces its old version,
-/// so a failure restores the previous set: each old program is renamed to `.<name>.old` until the update succeeds. A
-/// running program retains its file until it ends, so its next start is the new version.
+/// All copies are staged before any replacement so a failure restores the previous set.
 struct CompanionSwap {
-    /// Each program beside `greybel`, its copy and the name its old version moves to.
     programs: Vec<CompanionProgram>,
 }
 
 struct CompanionProgram {
     target: PathBuf,
     copy: PathBuf,
-    old: PathBuf,
+    backup: PathBuf,
 }
 
 impl CompanionSwap {
-    /// Copies each program of `programs` but `greybel` beside the running program; on a failure removes the copies.
     fn stage(programs: &Path) -> std::io::Result<Self> {
         let folder = std::env::current_exe()?
             .parent()
@@ -115,7 +105,7 @@ impl CompanionSwap {
             let program = CompanionProgram {
                 target: folder.join(&*name),
                 copy: folder.join(format!(".{name}.update")),
-                old: folder.join(format!(".{name}.old")),
+                backup: folder.join(format!(".{name}.old")),
             };
 
             if let Err(error) = std::fs::copy(entry.path(), &program.copy) {
@@ -130,7 +120,6 @@ impl CompanionSwap {
         Ok(swap)
     }
 
-    /// Moves each old program aside and its copy in its place; on a failure restores the old ones.
     fn swap(&self) -> std::io::Result<()> {
         for (index, program) in self.programs.iter().enumerate() {
             let result = Self::move_aside(program)
@@ -150,31 +139,30 @@ impl CompanionSwap {
         Ok(())
     }
 
-    /// Puts the old programs back.
     fn restore(&self) {
         for program in &self.programs {
             Self::move_back(program);
         }
     }
 
-    /// Removes the old programs; on Windows a running one can't be removed, so the next update replaces it.
+    /// Windows can't remove a running program; the next update does.
     fn finish(&self) {
         for program in &self.programs {
-            let _ = std::fs::remove_file(&program.old);
+            let _ = std::fs::remove_file(&program.backup);
         }
     }
 
     fn move_aside(program: &CompanionProgram) -> std::io::Result<()> {
         if program.target.exists() {
-            std::fs::rename(&program.target, &program.old)
+            std::fs::rename(&program.target, &program.backup)
         } else {
             Ok(())
         }
     }
 
     fn move_back(program: &CompanionProgram) {
-        if program.old.exists() {
-            let _ = std::fs::rename(&program.old, &program.target);
+        if program.backup.exists() {
+            let _ = std::fs::rename(&program.backup, &program.target);
         }
     }
 

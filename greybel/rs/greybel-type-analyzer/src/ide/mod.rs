@@ -97,9 +97,9 @@ impl<'a> Context<'a> {
             .into_iter()
             .rev()
             .find_map(|node| {
-                let ends_here = self.ast.span(node).end == end && accept(node);
+                let is_at_end = self.ast.span(node).end == end && accept(node);
 
-                ends_here.then(|| Some((node, self.analysis.node_type(self.document, node)?)))?
+                is_at_end.then(|| Some((node, self.analysis.node_type(self.document, node)?)))?
             })
     }
 
@@ -152,8 +152,6 @@ impl<'a> Context<'a> {
             })
     }
 
-    /// [`Self::referenced_slots`], plus the `module.exports` member slots when the node is the variable of an
-    /// `export` statement, so the references include the member accesses of importing files.
     pub(crate) fn referenced_slots_with_exports(&self) -> Option<(NodeId, Vec<SlotId>)> {
         let (node, slots) = self.referenced_slots()?;
         let mut slots = slots.to_vec();
@@ -171,8 +169,6 @@ impl<'a> Context<'a> {
         Some((node, slots))
     }
 
-    /// Adds the slots of the `module.exports.<name>` member that an `export` statement assigns from the variable
-    /// at `variable`.
     pub(crate) fn add_export_member_slots(
         ast: &Ast,
         analysis: &Analysis,

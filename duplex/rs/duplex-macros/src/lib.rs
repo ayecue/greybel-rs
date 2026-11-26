@@ -1,7 +1,3 @@
-//! Procedural macros re-exported by `duplex-core` to generate Rust bindings from versioned protocol definition
-//! folders.
-
-#![warn(missing_docs)]
 mod generate;
 mod input;
 
@@ -12,27 +8,24 @@ use syn::parse_macro_input;
 use crate::generate::Generator;
 use crate::input::{MigrationInput, ProtocolInput, TypesInput};
 
-/// Generates client or provider bindings for one protocol major from a definition folder.
 #[proc_macro]
 pub fn include_protocol(input: TokenStream) -> TokenStream {
     let input = parse_macro_input!(input as ProtocolInput);
 
-    Generator::expand(&input.folder, input.major, |generator| {
+    Generator::expand(&input.folder, input.major, &input.imports, |generator| {
         generator.generate_protocol(input.role, input.types.as_ref())
     })
 }
 
-/// Generates Rust types and binary codecs for one definition major.
 #[proc_macro]
 pub fn include_types(input: TokenStream) -> TokenStream {
     let input = parse_macro_input!(input as TypesInput);
 
-    Generator::expand(&input.folder, input.major, |generator| {
-        Ok(generator.with_core(input.core.as_ref()).types())
+    Generator::expand(&input.folder, input.major, &input.imports, |generator| {
+        Ok(generator.with_core(input.core.as_ref()).generate_types())
     })
 }
 
-/// Generates client migration code between consecutive protocol majors.
 #[proc_macro]
 pub fn include_migration(input: TokenStream) -> TokenStream {
     let input = parse_macro_input!(input as MigrationInput);
@@ -41,10 +34,14 @@ pub fn include_migration(input: TokenStream) -> TokenStream {
         .folder
         .load::<Definition>()
         .and_then(|folder| {
-            let older = folder.find_major(input.from)?;
-            let newer = folder.find_major(input.from + 1)?;
+            let older_definition = folder.find_major(input.from_major)?;
+            let newer_definition = folder.find_major(input.from_major + 1)?;
 
-            Generator::new(&folder, newer).generate_migration(older, &input.older, &input.newer)
+            Generator::new(&folder, newer_definition, &input.imports)?.generate_migration(
+                older_definition,
+                &input.older_module,
+                &input.newer_module,
+            )
         })
         .unwrap_or_else(syn::Error::into_compile_error)
         .into()

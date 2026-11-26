@@ -1,6 +1,5 @@
 use std::fmt;
 
-/// Warning that Grey Hack's message hook version differs from this build's target version.
 pub struct HookVersionWarning {
     pub version: String,
     pub target_version: String,

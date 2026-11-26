@@ -13,7 +13,7 @@ public sealed class StreamDriver : IDriver, IDisposable
     private readonly Stream stream;
     private readonly Hub hub;
     private Thread? reader;
-    private int alive = 1;
+    private int active = 1;
 
     public StreamDriver(Hub hub, Stream stream, string name)
     {
@@ -27,7 +27,7 @@ public sealed class StreamDriver : IDriver, IDisposable
 
     public Transport Transport { get; }
 
-    public static StreamDriver FromTcpClient(Hub hub, TcpClient client)
+    public static StreamDriver CreateFromTcpClient(Hub hub, TcpClient client)
     {
         client.NoDelay = true;
         return new StreamDriver(hub, client.GetStream(), "tcp");
@@ -41,7 +41,7 @@ public sealed class StreamDriver : IDriver, IDisposable
 
     public void Send(byte[] batch)
     {
-        if (Volatile.Read(ref alive) == 0)
+        if (Volatile.Read(ref active) == 0)
         {
             return;
         }
@@ -98,7 +98,7 @@ public sealed class StreamDriver : IDriver, IDisposable
 
     private void End()
     {
-        if (Interlocked.Exchange(ref alive, 0) == 0)
+        if (Interlocked.Exchange(ref active, 0) == 0)
         {
             return;
         }
@@ -119,7 +119,7 @@ public sealed class TcpProvider : IDisposable
     private readonly Hub hub;
     private readonly Action<StreamDriver> accept;
     private Thread? acceptor;
-    private volatile bool stopping;
+    private volatile bool stopSignal;
 
     public TcpProvider(Hub hub, IPEndPoint endpoint, Action<StreamDriver> accept)
     {
@@ -139,7 +139,7 @@ public sealed class TcpProvider : IDisposable
 
     private void Accept()
     {
-        while (!stopping)
+        while (!stopSignal)
         {
             TcpClient client;
             try
@@ -154,7 +154,7 @@ public sealed class TcpProvider : IDisposable
             {
                 return;
             }
-            var driver = StreamDriver.FromTcpClient(hub, client);
+            var driver = StreamDriver.CreateFromTcpClient(hub, client);
             hub.Post(() =>
             {
                 accept(driver);
@@ -165,7 +165,7 @@ public sealed class TcpProvider : IDisposable
 
     public void Dispose()
     {
-        stopping = true;
+        stopSignal = true;
         listener.Stop();
     }
 }

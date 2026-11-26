@@ -1,5 +1,3 @@
-//! Tests the names Grey Hack's code editor colors as API functions.
-
 #[test]
 fn should_name_grey_hacks_api_without_miniscript_intrinsics() {
     for name in [

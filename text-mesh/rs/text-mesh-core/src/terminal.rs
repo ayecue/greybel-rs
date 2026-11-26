@@ -1,31 +1,22 @@
-/// How the terminal splits a long output line into lines.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum LineSplitRule {
-    /// The game's rule since 0.9.5683: a line longer than 256 UTF-16 units is cut into pieces of 180, or 900 when
-    /// mostly tags, unless its visible text is at most 256 units and its tags at most 2048.
     #[default]
     Game,
-    /// greyhack-customizable-output's rule: a line whose visible text is longer than `text_per_line` units, or
-    /// whose tags take more than `tags_per_line` units, is cut into pieces of `text_per_line` units.
     Limits(LineLimits),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LineLimits {
-    /// At least 1.
     pub text_per_line: usize,
-    /// `None` for no limit.
     pub tags_per_line: Option<usize>,
 }
 
 impl LineLimits {
-    /// greyhack-customizable-output's defaults, the limits before 0.9.5683: 256 units of text, any number of tags.
     pub const BEFORE_TAG_LIMIT: Self = Self {
         text_per_line: 256,
         tags_per_line: None,
     };
 
-    /// Raises `text_per_line` to at least 1.
     #[must_use]
     pub fn new(text_per_line: usize, tags_per_line: Option<usize>) -> Self {
         Self {
@@ -85,7 +76,7 @@ impl<'a> TerminalOutput<'a> {
             return;
         }
 
-        let visible_length = Self::without_tags(line);
+        let visible_length = Self::count_visible_units(line);
         let tag_heavy = length - visible_length > Self::TAG_HEAVY_UNITS;
 
         if visible_length <= Self::LONG_LINE && !tag_heavy {
@@ -105,7 +96,7 @@ impl<'a> TerminalOutput<'a> {
 
     fn push_limited_line(line: &str, limits: LineLimits, lines: &mut Vec<String>) {
         let units: Vec<u16> = line.encode_utf16().collect();
-        let visible_length = Self::without_tags(line);
+        let visible_length = Self::count_visible_units(line);
         let tag_length = units.len() - visible_length;
         let exceeds_text = visible_length > limits.text_per_line;
         let exceeds_tags = limits.tags_per_line.is_some_and(|limit| tag_length > limit);
@@ -123,7 +114,7 @@ impl<'a> TerminalOutput<'a> {
         );
     }
 
-    fn without_tags(line: &str) -> usize {
+    fn count_visible_units(line: &str) -> usize {
         let mut length = 0;
         let mut remainder = line;
 

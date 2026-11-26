@@ -5,7 +5,7 @@ import { ChannelError, ErrorCode } from '../../src/index.js';
 import * as client from '../calculator.client.generated.js';
 import {
   Adder,
-  connectedClient,
+  createConnectedClient,
   Logger,
   NO_CHECKS,
   restoreMocksAndTimers,
@@ -35,18 +35,18 @@ describe('PayloadCodec', () => {
 
     calculator.use(logger);
 
-    const logged = logger.next();
+    const loggedMessage = logger.waitForNext();
 
     user.send(new client.Log({ text: 'marked' }));
-    await logged;
-    expect(logger.logged).toEqual(['marked']);
+    await loggedMessage;
+    expect(logger.loggedTexts).toEqual(['marked']);
     user.close();
     calculator.close();
     ports.port1.close();
   });
 
   it('should write payloads with the codec of their channel', async () => {
-    const { driver, user } = await connectedClient(MARKER_OPTIONS);
+    const { driver, user } = await createConnectedClient(MARKER_OPTIONS);
 
     void user.send(new client.Log({ text: 'a' }));
     await settle();

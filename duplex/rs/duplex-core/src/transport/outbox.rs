@@ -4,7 +4,7 @@ use std::collections::hash_map::Entry;
 use rustc_hash::FxHashMap;
 use typecast_binary::{BinaryReader, BinaryWriter};
 
-use super::aliases::LocalAliasManager;
+use super::aliases::LocalAliasRegistry;
 use crate::channel::Bundle;
 use crate::connection_id::ConnectionId;
 use crate::definition::{ErrorCode, FrameKind, Role};
@@ -53,7 +53,7 @@ impl Outbox {
         }
     }
 
-    fn route(&self, connection: Option<ConnectionId>) -> Route {
+    fn create_route(&self, connection: Option<ConnectionId>) -> Route {
         Route {
             from: self.from,
             channel: self.channel,
@@ -95,7 +95,7 @@ impl Outbox {
 
         if let Some(fragment_start) = self.next_fragment_start {
             if let Some(run) = runs.next() {
-                planner.next_fragment(run, self.unsent_start, fragment_start);
+                planner.plan_next_fragment(run, self.unsent_start, fragment_start);
             }
 
             return;
@@ -170,14 +170,12 @@ impl Outbox {
         }
     }
 
-    /// Returns whether `slice` covers all remaining frames so the outbox buffer can be sent directly.
-    fn is_all(&self, slice: &PlannedSlice) -> bool {
+    fn covers_unsent_frames(&self, slice: &PlannedSlice) -> bool {
         slice.start == self.unsent_start
             && slice.end == self.frames.len()
             && self.next_fragment_start.is_none()
     }
 
-    /// Returns the common run bundle, or `None` if no runs exist or bundles differ.
     fn single_bundle(&self) -> Option<Bundle> {
         let bundle = self.runs.front()?.bundle;
 
@@ -336,7 +334,7 @@ impl Planner<'_> {
         end == run.end && self.share_left > 0
     }
 
-    fn next_fragment(&mut self, run: &Run, frame_start: usize, fragment_start: usize) {
+    fn plan_next_fragment(&mut self, run: &Run, frame_start: usize, fragment_start: usize) {
         let Some(frame_end) = Outbox::find_frame_end(self.frames, frame_start, run.end) else {
             return;
         };
@@ -366,8 +364,8 @@ impl Planner<'_> {
 
 pub(super) enum NextBatch {
     Ready { start: usize },
-    Failed,
-    Done,
+    Failure,
+    Complete,
 }
 
 #[derive(Default)]
@@ -395,7 +393,7 @@ pub(super) struct OutboxContainer {
     pending_bytes: usize,
     slices: Vec<PlannedSlice>,
     header: BinaryWriter,
-    pub(super) aliases: LocalAliasManager,
+    pub(super) aliases: LocalAliasRegistry,
     pub(super) capacity: usize,
 }
 
@@ -424,7 +422,7 @@ impl OutboxContainer {
         let start = outbox.frames.len();
         let mut frames = FrameEncoder::new(&mut outbox.frames, minor);
         let outcome = write(&mut frames);
-        let last = frames.last();
+        let last = frames.last_frame_start();
         let end = outbox.frames.len();
 
         if end - start > max_frame {
@@ -495,7 +493,6 @@ impl OutboxContainer {
         }
     }
 
-    /// Writes the next batch to `batch`.
     pub(super) fn take_next(
         &mut self,
         flush: &mut FlushState,
@@ -508,7 +505,7 @@ impl OutboxContainer {
         loop {
             let at = flush.next;
             let Some(&bundle) = flush.bundles.get(at) else {
-                return NextBatch::Done;
+                return NextBatch::Complete;
             };
 
             flush.next += 1;
@@ -586,7 +583,7 @@ impl OutboxContainer {
 
         match batch_offset {
             Ok(start) => NextBatch::Ready { start },
-            Err(_) => NextBatch::Failed,
+            Err(_) => NextBatch::Failure,
         }
     }
 
@@ -631,7 +628,7 @@ impl OutboxContainer {
     ) -> Result<usize, Error> {
         if let [slice] = slices
             && let SliceContent::Frames { last } = slice.content
-            && self.outboxes[slice.outbox].is_all(slice)
+            && self.outboxes[slice.outbox].covers_unsent_frames(slice)
         {
             return self.write_in_place(slice, last, writer);
         }
@@ -642,7 +639,9 @@ impl OutboxContainer {
 
         for slice in slices {
             let outbox = &self.outboxes[slice.outbox];
-            let key = self.aliases.assign_key(outbox.route(slice.connection));
+            let key = self
+                .aliases
+                .assign_key(outbox.create_route(slice.connection));
             let frames = &outbox.frames.as_slice()[slice.start..slice.end];
 
             match slice.content {
@@ -658,8 +657,6 @@ impl OutboxContainer {
         Ok(self.capacity)
     }
 
-    /// Writes the header and key into the reserved header room of the outbox buffer covered by `slice`, then replaces it
-    /// with `batch`'s buffer for future frames.
     fn write_in_place(
         &mut self,
         slice: &PlannedSlice,
@@ -667,7 +664,9 @@ impl OutboxContainer {
         writer: &mut BinaryWriter,
     ) -> Result<usize, Error> {
         let outbox = &mut self.outboxes[slice.outbox];
-        let key = self.aliases.assign_key(outbox.route(slice.connection));
+        let key = self
+            .aliases
+            .assign_key(outbox.create_route(slice.connection));
 
         self.header.clear();
         BatchWriter::with_reserved_header(&mut self.header, 0, CORE_MAJOR, 1)?.write_key(key)?;

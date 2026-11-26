@@ -1,5 +1,3 @@
-//! Tests builds, transformations, and unavailable-game failures through the builder protocol using an editor client.
-
 use std::fmt::Write;
 
 use duplex_core::Error;
@@ -17,22 +15,25 @@ fn should_transform_code_as_a_build_would() {
         indentation_spaces: Some(2),
     };
 
-    let beautified = harness.request(&Transform {
+    let beautified_code = harness.request(&Transform {
         code: code.into(),
         transpile: settings(beautify),
     });
-    let failed = harness.request(&Transform {
+    let failure_result = harness.request(&Transform {
         code: "x = 1 +".into(),
         transpile: settings(TranspileMode::Default),
     });
 
     assert_eq!(
-        beautified,
+        beautified_code,
         Ok("a = 1\nif a == 1 then print(\"one\")".to_owned())
     );
     assert!(
-        matches!(failed, Err(Error::Failure(BuildFailure::Invalid { .. }))),
-        "{failed:?}"
+        matches!(
+            failure_result,
+            Err(Error::Failure(BuildFailure::Invalid { .. }))
+        ),
+        "{failure_result:?}"
     );
 }
 
@@ -47,12 +48,12 @@ fn should_transform_code_larger_than_the_default_message_limit() {
 
     assert!(code.len() > 64 << 10);
 
-    let transformed = harness.request(&Transform {
+    let transformed_code = harness.request(&Transform {
         code: code.as_str().into(),
         transpile: settings(TranspileMode::Default),
     });
 
-    assert_eq!(transformed, Ok(code.trim_end().to_owned()));
+    assert_eq!(transformed_code, Ok(code.trim_end().to_owned()));
 }
 
 #[test]
@@ -111,13 +112,13 @@ fn should_resolve_an_import_with_the_extensions_of_the_build() {
     let files = [(MAIN, "import_code(\"/lib\")"), (library, "x = 1")];
     let mut harness = Harness::new(&files);
 
-    let resolved = harness.request(&build(&[MAIN], None, None));
-    let unresolved = harness.request(&Build {
+    let resolved_build = harness.request(&build(&[MAIN], None, None));
+    let unresolved_build = harness.request(&Build {
         extensions: vec!["src".to_owned()].into(),
         ..build(&[MAIN], None, None)
     });
 
-    let paths: Vec<String> = resolved
+    let paths: Vec<String> = resolved_build
         .expect("built")
         .files
         .into_iter()
@@ -127,10 +128,10 @@ fn should_resolve_an_import_with_the_extensions_of_the_build() {
     assert_eq!(paths, ["main.src", "lib.gs"]);
     assert!(
         matches!(
-            unresolved,
+            unresolved_build,
             Err(Error::Failure(BuildFailure::Invalid { .. }))
         ),
-        "{unresolved:?}"
+        "{unresolved_build:?}"
     );
 }
 

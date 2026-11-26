@@ -1,8 +1,8 @@
 use greybel_documents::Uri;
 use rustc_hash::FxHashSet;
 
-use crate::client_requests::{ReadFile, ReadFileRequest};
-use crate::server::state::{Expectation, Outbound};
+use crate::client_requests::{FileRead, ReadFileRequest};
+use crate::server::state::{AwaitedResponse, Outbound};
 
 #[derive(Debug, Default)]
 pub(in crate::server) struct ClientFileTable {
@@ -35,7 +35,6 @@ impl ClientFileTable {
         self.uris.remove(uri);
     }
 
-    /// Removes the files below the folder `uri` and returns them.
     pub(in crate::server) fn remove_below(&mut self, uri: &Uri) -> Vec<Uri> {
         let prefix = format!("{}/", uri.to_string().trim_end_matches('/'));
         let below: Vec<Uri> = self
@@ -61,7 +60,7 @@ impl ClientFileTable {
             uri: uri.to_string(),
         };
 
-        outbound.request::<ReadFile>(params, Expectation::Read(uri.clone()));
+        outbound.request::<FileRead>(params, AwaitedResponse::Read(uri.clone()));
     }
 
     pub(in crate::server) fn finish_read(&mut self, uri: &Uri) {

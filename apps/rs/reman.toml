@@ -1,15 +1,12 @@
 [workspace]
 language = "rust"
 
-# `cargo reman generate`: greybel-vs-assets' copy of the snippets, written from the Rust sources.
 [tasks.assets]
 suite = "generate"
 cwd = "greybel-vs-assets"
 run = "cargo nextest run -p greybel-vs-assets --no-tests=pass"
 env = { UPDATE_TS = "1" }
 
-# `cargo reman generate`: greybel-vs's dist/bin with this workspace's programs, after a daemon running from it is shut
-# down.
 [tasks.binaries]
 suite = "generate"
 run = "node ../ts/greybel-vs/scripts/build-binaries.cjs"

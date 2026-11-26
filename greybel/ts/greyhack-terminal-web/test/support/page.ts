@@ -15,11 +15,11 @@ let openedConnection: { readonly terminal: TerminalPage; readonly program: Progr
 
 let expectedDraw: Promise<unknown> | undefined;
 
-function frame(): Promise<void> {
+function awaitFrame(): Promise<void> {
   return new Promise((resolve) => requestAnimationFrame(() => resolve()));
 }
 
-function connection(): NonNullable<typeof openedConnection> {
+function getConnection(): NonNullable<typeof openedConnection> {
   if (openedConnection === undefined) throw new Error('the terminal is not open');
 
   return openedConnection;
@@ -27,7 +27,6 @@ function connection(): NonNullable<typeof openedConnection> {
 
 let lastScene: Scene | undefined;
 
-/** Whether `drawing` shows text: a scene with meshes, or an image with a pixel of another color than its first. */
 function showsText(drawing: Scene | Image): boolean {
   if ('meshes' in drawing) return drawing.meshes.length > 0;
 
@@ -40,36 +39,35 @@ function showsText(drawing: Scene | Image): boolean {
   return false;
 }
 
-async function nextDrawWithText(): Promise<Scene | Image> {
+async function waitForTextDraw(): Promise<Scene | Image> {
   for (;;) {
-    const drawing = await connection().terminal.nextDraw();
+    const drawing = await getConnection().terminal.waitForDraw();
 
     if (showsText(drawing)) return drawing;
   }
 }
 
-/** Size of the vertices of the last scene drawn. */
 export function getVertexBytes(): number {
   return lastScene?.meshes.reduce((sum, mesh) => sum + mesh.vertices.length, 0) ?? 0;
 }
 
 export function expectDraw(): void {
-  expectedDraw = connection().terminal.nextDraw();
+  expectedDraw = getConnection().terminal.waitForDraw();
 }
 
 export async function awaitDraw(): Promise<void> {
   await expectedDraw;
-  await frame();
+  await awaitFrame();
 }
 
-/** Opens the terminal, its WebAssembly the bytes `wasm` encodes in base64. */
+/** `wasm` is base64-encoded WebAssembly. */
 export async function open(wasm: string): Promise<void> {
   const { port1, port2 } = new MessageChannel();
   const bytes = Uint8Array.from(atob(wasm), (character) => character.charCodeAt(0));
 
   const page = greyhackTerminalWeb.openTerminal(document.getElementById('terminal') as HTMLCanvasElement, port1, bytes);
   const recordDraws = (): void => {
-    void page.nextDraw().then((drawing) => {
+    void page.waitForDraw().then((drawing) => {
       if ('meshes' in drawing) lastScene = drawing;
       recordDraws();
     });
@@ -79,48 +77,48 @@ export async function open(wasm: string): Promise<void> {
 
   const channel = new ProgramChannel(new MessageTargetDriver(port2));
 
-  await new Promise<void>((resolve) => channel.onAck(() => resolve()));
+  await new Promise<void>((resolve) => channel.subscribeAck(() => resolve()));
   openedConnection = { terminal: page, program: channel };
 }
 
 export async function print(text: string): Promise<void> {
-  const nextDraw = nextDrawWithText();
+  const textDraw = waitForTextDraw();
 
-  await connection().program.send(
+  await getConnection().program.send(
     new OutputBatch({ entries: [new Output.Print({ text, newLine: false, replace: false })] })
   );
-  await nextDraw;
-  await frame();
+  await textDraw;
+  await awaitFrame();
 }
 
-async function pixels(image: string): Promise<Uint8ClampedArray> {
-  const decoded = document.createElement('img');
+async function decodePixels(image: string): Promise<Uint8ClampedArray> {
+  const imageElement = document.createElement('img');
 
-  decoded.src = `data:image/png;base64,${image}`;
-  await decoded.decode();
+  imageElement.src = `data:image/png;base64,${image}`;
+  await imageElement.decode();
 
-  const context = new OffscreenCanvas(decoded.width, decoded.height).getContext('2d')!;
+  const context = new OffscreenCanvas(imageElement.width, imageElement.height).getContext('2d')!;
 
-  context.drawImage(decoded, 0, 0);
+  context.drawImage(imageElement, 0, 0);
 
-  return context.getImageData(0, 0, decoded.width, decoded.height).data;
+  return context.getImageData(0, 0, imageElement.width, imageElement.height).data;
 }
 
 export function setLineLimits(limits: LineLimits.Fields | undefined): void {
-  connection().terminal.setLineLimits(limits);
+  getConnection().terminal.setLineLimits(limits);
 }
 
 export async function compare(shot: string, capture: string): Promise<Difference> {
-  const [ours, theirs] = await Promise.all([pixels(shot), pixels(capture)]);
+  const [shotPixels, capturePixels] = await Promise.all([decodePixels(shot), decodePixels(capture)]);
   let sum = 0;
   let max = 0;
   let overLimit = 0;
 
-  for (let index = 0; index < ours.length; index += 4) {
+  for (let index = 0; index < shotPixels.length; index += 4) {
     let pixel = 0;
 
     for (let channel = 0; channel < 3; channel++) {
-      const difference = Math.abs(ours[index + channel]! - theirs[index + channel]!);
+      const difference = Math.abs(shotPixels[index + channel]! - capturePixels[index + channel]!);
 
       sum += difference;
       pixel = Math.max(pixel, difference);
@@ -131,7 +129,7 @@ export async function compare(shot: string, capture: string): Promise<Difference
     overLimit++;
   }
 
-  const count = ours.length / 4;
+  const count = shotPixels.length / 4;
 
   return { mean: sum / (count * 3), max, overLimit: overLimit / count };
 }

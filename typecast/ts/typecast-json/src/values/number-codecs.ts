@@ -5,14 +5,12 @@ import type { JsonValueCodec } from './codec.js';
 
 const INTEGER = /^-?(0|[1-9][0-9]*)$/;
 
-/** An integer of at most 32 bits, written as a number in `min..=max`. */
 export class JsonIntegerCodec implements JsonValueCodec<number> {
   constructor(
     readonly min: number,
     readonly max: number
   ) {}
 
-  /** @throws {JsonEncodeError} for a value that isn't an integer in `min..=max`. */
   write(writer: JsonWriter, value: number): void {
     if (!Number.isInteger(value) || value < this.min || value > this.max)
       throw new JsonEncodeError(JsonEncodeFailure.OutOfRange);
@@ -31,14 +29,13 @@ export class JsonIntegerCodec implements JsonValueCodec<number> {
   }
 }
 
-/** A 64-bit integer, written as a string: JSON numbers lose their precision above 2^53 in most readers. */
+/** Written as a string: JSON readers that parse doubles are exact only up to 2^53. */
 export class JsonWideIntegerCodec implements JsonValueCodec<bigint> {
   constructor(
     readonly min: bigint,
     readonly max: bigint
   ) {}
 
-  /** @throws {JsonEncodeError} for a value outside `min..=max`. */
   write(writer: JsonWriter, value: bigint): void {
     if (value < this.min || value > this.max) throw new JsonEncodeError(JsonEncodeFailure.OutOfRange);
 
@@ -58,7 +55,6 @@ export class JsonWideIntegerCodec implements JsonValueCodec<bigint> {
   }
 }
 
-/** A finite float of 32 or 64 bits. */
 export class JsonFloatCodec implements JsonValueCodec<number> {
   constructor(readonly bits: 32 | 64) {}
 

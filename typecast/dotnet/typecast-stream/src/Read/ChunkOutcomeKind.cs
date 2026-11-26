@@ -5,10 +5,9 @@ namespace Typecast.Stream.Read;
 
 public enum ChunkOutcomeKind
 {
-    /// <summary>The record has more chunks.</summary>
     Incomplete,
     Complete,
 
-    /// <summary>The record was refused or outgrew its limit; its chunks are dropped up to its last one.</summary>
+    /// <summary>The record's chunks through its final chunk are discarded.</summary>
     Refusal,
 }

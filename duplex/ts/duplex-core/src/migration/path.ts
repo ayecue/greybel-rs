@@ -12,43 +12,43 @@ export class MigrationPath {
 
   migrateUp(segment: MessageSegment, type: IMessage, value: unknown): unknown {
     let current = type;
-    let rewritten = value;
+    let rewrittenValue = value;
 
     for (const migration of this.migrations) {
-      rewritten = migration.rewrite(segment, current, rewritten);
+      rewrittenValue = migration.rewrite(segment, current, rewrittenValue);
 
-      const newer = migration.newerType(current);
+      const newer = migration.getNewerType(current);
 
       if (newer === undefined) throw ChannelError.createUnavailable();
       current = newer;
     }
 
-    return rewritten;
+    return rewrittenValue;
   }
 
   migrateDown(segment: MessageSegment, type: IMessage, value: unknown): unknown {
     let current = type;
-    let rewritten = value;
+    let rewrittenValue = value;
 
     for (let index = this.migrations.length - 1; index >= 0; index--) {
       const migration = this.migrations[index]!;
 
-      rewritten = migration.rewrite(segment, current, rewritten);
+      rewrittenValue = migration.rewrite(segment, current, rewrittenValue);
 
-      const older = migration.olderType(current);
+      const older = migration.getOlderType(current);
 
       if (older === undefined) throw ChannelError.createUnavailable();
       current = older;
     }
 
-    return rewritten;
+    return rewrittenValue;
   }
 
   getNewestType(type: IMessage): IMessage {
     let current = type;
 
     for (const migration of this.migrations) {
-      const newer = migration.newerType(current);
+      const newer = migration.getNewerType(current);
 
       if (newer === undefined) throw ChannelError.createUnavailable();
       current = newer;
@@ -61,7 +61,7 @@ export class MigrationPath {
     let current = type;
 
     for (let index = this.migrations.length - 1; index >= 0; index--) {
-      const older = this.migrations[index]!.olderType(current);
+      const older = this.migrations[index]!.getOlderType(current);
 
       if (older === undefined) throw ChannelError.createUnavailable();
       current = older;

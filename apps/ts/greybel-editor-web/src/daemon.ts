@@ -17,7 +17,6 @@ import worldWasm from 'greyhack-world-operations-web/dist/greyhack-world-operati
 
 import type { WasmLoader, WasmPart } from './wasm.js';
 
-/** The worker of each program the page's daemon starts, and the part of the page it loads for. */
 const PROGRAMS: Readonly<Record<string, { readonly part: WasmPart; readonly script: string; readonly wasm: string }>> =
   {
     'greybel-runtime': { part: 'runtime', script: runtimeScript, wasm: runtimeWasm },
@@ -25,7 +24,6 @@ const PROGRAMS: Readonly<Record<string, { readonly part: WasmPart; readonly scri
     'greyhack-world-server': { part: 'world', script: worldScript, wasm: worldWasm }
   };
 
-/** A program of the page's daemon: its name, how task lists show it, its channels and the services it uses. */
 export interface ProgramTask {
   readonly program: 'greybel-runtime' | 'greybel-builder';
   readonly kind: string;
@@ -34,14 +32,10 @@ export interface ProgramTask {
   readonly services?: readonly ServiceUse[];
 }
 
-/**
- * The page's daemon, in a worker, as VS Code for the Web runs it: it starts the runtimes, builders and world servers
- * of the page as workers and relays their channels to the connection that started them.
- */
 export class PageDaemon {
   readonly #daemon: Promise<WebDaemon>;
 
-  /** Downloads the programs' modules with the daemon's, so a task starts once its own module is compiled. */
+  /** Preloads program modules so each task starts as soon as its own module compiles. */
   constructor(wasm: WasmLoader) {
     for (const { part, wasm: url } of Object.values(PROGRAMS)) void wasm.load(part, url);
 
@@ -59,7 +53,6 @@ export class PageDaemon {
     return (await this.#daemon).connect();
   }
 
-  /** Starts `task` on a connection of its own, whose channels are the program's; closing it ends the program. */
   async start(task: ProgramTask): Promise<DaemonSession> {
     const session = await this.connect();
 

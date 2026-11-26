@@ -46,7 +46,9 @@ namespace GreyHackMessageHook
         {
             return new ContextRuntimeStateClientRpc(
                 id,
-                StringCompressor.Zip(ContextPayloads.States.Write(VariableStates.Of(states))),
+                StringCompressor.Zip(
+                    ContextPayloads.States.Write(VariableStateMapFactory.Create(states))
+                ),
                 StringCompressor.Zip(ContextPayloads.StackTrace.Write(stackTrace))
             );
         }
@@ -81,7 +83,7 @@ namespace GreyHackMessageHook
 
         public static Message CreateBuildState(
             string buildId,
-            BuildManager.BuildState state,
+            BuildRegistry.BuildState state,
             string errorMessage = "",
             string output = ""
         )
@@ -96,18 +98,18 @@ namespace GreyHackMessageHook
 
         public static Message CreateBuildProgress(
             string buildId,
-            BuildManager.BuildState state,
-            int done = 0,
+            BuildRegistry.BuildState state,
+            int completedCount = 0,
             int total = 0,
             string location = ""
         )
         {
-            return new BuildProgressRpc(buildId, (int)state, done, total, location);
+            return new BuildProgressRpc(buildId, (int)state, completedCount, total, location);
         }
 
         public static Message CreateBuildCompletion(
             string buildId,
-            BuildManager.BuildState state,
+            BuildRegistry.BuildState state,
             string errorMessage = "",
             string output = ""
         )
@@ -123,7 +125,7 @@ namespace GreyHackMessageHook
         public static Message CreateDisposedBuild(
             string buildId,
             bool disposeSuccess,
-            BuildManager.BuildState state,
+            BuildRegistry.BuildState state,
             string errorMessage = "",
             string output = ""
         )

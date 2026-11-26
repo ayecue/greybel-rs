@@ -2,22 +2,22 @@ use crate::error::ErrorCode;
 
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
 pub enum ExpectationDiagnostic {
-    #[error("got {got} where {expectation} is required")]
-    Token { got: String, expectation: String },
-    #[error("got {got} where {} is required", one_of(.expectations))]
+    #[error("got {actual} where {expectation} is required")]
+    Token { actual: String, expectation: String },
+    #[error("got {actual} where {} is required", format_one_of(.expectations))]
     OneOf {
-        got: String,
+        actual: String,
         expectations: Vec<String>,
     },
-    #[error("got {got} where number, string, or identifier is required")]
-    Expression { got: String },
-    #[error("got {got} where Identifier is required")]
-    Identifier { got: String },
-    #[error("got {got} where an identifier is required")]
-    Parameter { got: String },
+    #[error("got {actual} where number, string, or identifier is required")]
+    Expression { actual: String },
+    #[error("got {actual} where Identifier is required")]
+    Identifier { actual: String },
+    #[error("got {actual} where an identifier is required")]
+    Parameter { actual: String },
 }
 
-fn one_of(expectations: &[String]) -> String {
+fn format_one_of(expectations: &[String]) -> String {
     let mut distinct: Vec<String> = Vec::with_capacity(expectations.len());
 
     for expectation in expectations {

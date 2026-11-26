@@ -4,7 +4,7 @@ use crate::ast::{AstNode, DumpContext, NodeFieldContainer, NodeId, TextSpan};
 use crate::diagnostics::GreybelDiagnostic;
 use crate::error::ParseResult;
 use crate::lexer::{Keyword, Punct, TokenKind};
-use crate::parser::{Expect, Parser};
+use crate::parser::{Expectation, Parser};
 use crate::position::Span;
 
 #[derive(Debug, Clone, PartialEq, NodeFieldContainer)]
@@ -18,7 +18,7 @@ pub struct TypeStatement {
 pub enum TypeBody {
     Alias(Span),
     Members {
-        extends: Option<Span>,
+        base: Option<Span>,
         members: Vec<TypeMember>,
     },
 }
@@ -99,7 +99,7 @@ impl TypeStatement {
     fn parse_type_parameters(parser: &mut Parser<'_>) -> ParseResult<Vec<Span>> {
         let mut names = Vec::new();
 
-        if !parser.consume(Expect::Punct(Punct::Less))? {
+        if !parser.consume(Expectation::Punct(Punct::Less))? {
             return Ok(names);
         }
 
@@ -115,18 +115,18 @@ impl TypeStatement {
             names.push(parser.token().span());
             parser.advance()?;
 
-            if !parser.consume(Expect::Punct(Punct::Comma))? {
+            if !parser.consume(Expectation::Punct(Punct::Comma))? {
                 break;
             }
         }
 
-        parser.require(Expect::Punct(Punct::Greater), None)?;
+        parser.require(Expectation::Punct(Punct::Greater), None)?;
 
         Ok(names)
     }
 
     fn parse_members(parser: &mut Parser<'_>, start: Span) -> ParseResult<TypeBody> {
-        let extends = if Self::is_at_word(parser, EXTENDS) {
+        let base = if Self::is_at_word(parser, EXTENDS) {
             let type_start = parser.token().span().end;
 
             parser.parse_type_text(type_start)?
@@ -158,11 +158,11 @@ impl TypeStatement {
             }
         }
 
-        Ok(TypeBody::Members { extends, members })
+        Ok(TypeBody::Members { base, members })
     }
 
     fn parse_member(parser: &mut Parser<'_>) -> ParseResult<Option<TypeMember>> {
-        let readonly = Self::is_at_word(parser, READONLY) && Self::is_followed_by_name(parser);
+        let readonly = Self::is_at_word(parser, READONLY) && Self::has_following_name(parser);
 
         if readonly {
             parser.advance()?;
@@ -178,7 +178,7 @@ impl TypeStatement {
 
         parser.advance()?;
 
-        let optional = parser.consume(Expect::Punct(Punct::Conditional))?;
+        let optional = parser.consume(Expectation::Punct(Punct::Conditional))?;
         let parameters = if parser.token().is_punct(Punct::LParen) {
             Some(Self::parse_parameters(parser)?)
         } else {
@@ -235,12 +235,12 @@ impl TypeStatement {
 
             parameters.push((name, ty));
 
-            if !parser.consume(Expect::Punct(Punct::Comma))? {
+            if !parser.consume(Expectation::Punct(Punct::Comma))? {
                 break;
             }
         }
 
-        parser.require(Expect::Punct(Punct::RParen), None)?;
+        parser.require(Expectation::Punct(Punct::RParen), None)?;
 
         Ok(parameters)
     }
@@ -260,7 +260,7 @@ impl TypeStatement {
             .is_some_and(|identifier| identifier.name(parser.source()) == word)
     }
 
-    fn is_followed_by_name(parser: &Parser<'_>) -> bool {
+    fn has_following_name(parser: &Parser<'_>) -> bool {
         let span = parser.token().span();
         let after = parser.source()[span.end as usize..].trim_start_matches([' ', '\t']);
 

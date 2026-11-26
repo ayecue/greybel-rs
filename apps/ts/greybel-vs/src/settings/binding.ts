@@ -1,7 +1,7 @@
 import { ListFormat, type VsCodeSetting, VsCodeSettingTable } from 'greybel-project';
 import type { WorkspaceConfiguration } from 'vscode';
 
-/** The text of `greybel.json` and of settings, edited as JSON so that values a sync does not mirror stay as written. */
+/** Edited as raw JSON, so values a sync does not mirror are preserved. */
 export type Json = null | boolean | number | string | Json[] | JsonObject;
 export type JsonObject = { [key: string]: Json };
 
@@ -17,45 +17,42 @@ export class JsonPath {
   }
 
   read(object: JsonObject): Json | undefined {
-    let current: Json | undefined = object;
+    let currentValue: Json | undefined = object;
 
-    for (const name of this.#parts) current = JsonPath.isObject(current) ? current[name] : undefined;
+    for (const name of this.#parts) currentValue = JsonPath.isObject(currentValue) ? currentValue[name] : undefined;
 
-    return current;
+    return currentValue;
   }
 
   write(object: JsonObject, value: Json): void {
-    let current = object;
+    let currentObject = object;
 
     for (const name of this.#parts.slice(0, -1)) {
-      const next = current[name];
+      const nextValue = currentObject[name];
 
-      current = JsonPath.isObject(next) ? next : (current[name] = {});
+      currentObject = JsonPath.isObject(nextValue) ? nextValue : (currentObject[name] = {});
     }
 
-    current[this.#parts[this.#parts.length - 1]!] = value;
+    currentObject[this.#parts[this.#parts.length - 1]!] = value;
   }
 
-  /** Deletes the value and any objects left empty, returning whether a value existed. */
   delete(object: JsonObject): boolean {
     return this.#deleteParts(object, this.#parts);
   }
 
   #deleteParts(object: JsonObject, parts: readonly string[]): boolean {
     const [name, ...tail] = parts;
-    const next = object[name!];
+    const nextValue = object[name!];
 
     if (tail.length === 0) return delete object[name!];
-    if (!JsonPath.isObject(next) || !this.#deleteParts(next, tail)) return false;
-    if (Object.keys(next).length === 0) delete object[name!];
+    if (!JsonPath.isObject(nextValue) || !this.#deleteParts(nextValue, tail)) return false;
+    if (Object.keys(nextValue).length === 0) delete object[name!];
 
     return true;
   }
 }
 
-/** A path of a value in the JSON of a schema's root struct, such as `greybel.json`, and the extension setting that mirrors it. */
 export class SettingBinding {
-  /** Setting key under the `greybel` configuration section. */
   readonly key: string;
   readonly #path: JsonPath;
   readonly #format?: ListFormat;
@@ -80,8 +77,7 @@ export class SettingBinding {
     return this.#path.delete(manifest);
   }
 
-  /** Converts a `greybel.json` value to its extension-setting representation. */
-  toSetting(value: Json): Json {
+  convertToSetting(value: Json): Json {
     const items = Array.isArray(value) ? value.map(String) : [];
 
     switch (this.#format) {
@@ -96,8 +92,7 @@ export class SettingBinding {
     }
   }
 
-  /** Converts a setting value to its `greybel.json` representation; values of a record of strings become text. */
-  toManifestValue(value: Json): Json {
+  convertToManifestValue(value: Json): Json {
     const text = typeof value === 'string' ? value : '';
 
     switch (this.#format) {
@@ -123,7 +118,6 @@ export class SettingBinding {
   }
 }
 
-/** The bindings of the settings a schema's `vscode_*` tags name. */
 export class BindingTable {
   readonly #bindings: readonly SettingBinding[];
 
@@ -135,7 +129,6 @@ export class BindingTable {
     return this.#bindings;
   }
 
-  /** The JSON of the root struct with the values of `configuration`, the `greybel` section; a `null` setting is unset. */
   readJson(configuration: WorkspaceConfiguration): JsonObject {
     const json: JsonObject = {};
 
@@ -143,7 +136,7 @@ export class BindingTable {
       const value = configuration.get<Json>(binding.key);
 
       if (value === undefined || value === null) continue;
-      binding.write(json, binding.toManifestValue(value));
+      binding.write(json, binding.convertToManifestValue(value));
     }
 
     return json;

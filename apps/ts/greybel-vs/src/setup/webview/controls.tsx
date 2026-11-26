@@ -1,86 +1,79 @@
 import type { ComponentChildren } from 'preact';
 
-/** A codicon, as VS Code draws its icons. */
-export function Icon({ name, isSpinning = false }: { name: string; isSpinning?: boolean }) {
-  return <i class={`codicon codicon-${name}${isSpinning ? ' codicon-modifier-spin' : ''}`} aria-hidden="true" />;
+export function Icon({ name, hasSpinAnimation = false }: { name: string; hasSpinAnimation?: boolean }) {
+  return <i class={`codicon codicon-${name}${hasSpinAnimation ? ' codicon-modifier-spin' : ''}`} aria-hidden="true" />;
 }
 
-/** An icon button, as in VS Code's view and list toolbars; `label` is its tooltip and accessible name. */
 export function IconButton({
   icon,
   label,
-  isDisabled = false,
-  isSpinning = false,
+  isInactive = false,
+  hasSpinAnimation = false,
   onClick
 }: {
   icon: string;
   label: string;
-  isDisabled?: boolean;
-  isSpinning?: boolean;
+  isInactive?: boolean;
+  hasSpinAnimation?: boolean;
   onClick: () => void;
 }) {
   return (
-    <button class="icon-button" title={label} aria-label={label} disabled={isDisabled} onClick={onClick}>
-      <Icon name={icon} isSpinning={isSpinning} />
+    <button class="icon-button" title={label} aria-label={label} disabled={isInactive} onClick={onClick}>
+      <Icon name={icon} hasSpinAnimation={hasSpinAnimation} />
     </button>
   );
 }
 
-/**
- * A section with a header like a VS Code view pane: its title and `actions` icon buttons. With `onToggle`, the
- * header collapses and expands it.
- */
 export function Pane({
   title,
   actions,
-  isCollapsed = false,
+  hasCollapsedBody = false,
   onToggle,
   children
 }: {
   title: string;
   actions?: ComponentChildren;
-  isCollapsed?: boolean;
+  hasCollapsedBody?: boolean;
   onToggle?: () => void;
   children: ComponentChildren;
 }) {
   return (
-    <section class={isCollapsed ? 'pane collapsed' : 'pane'} aria-label={title}>
+    <section class={hasCollapsedBody ? 'pane collapsed' : 'pane'} aria-label={title}>
       <header class="pane-header">
         {onToggle === undefined ? (
           <h2 class="pane-title">{title}</h2>
         ) : (
-          <button class="pane-toggle" aria-expanded={!isCollapsed} onClick={onToggle}>
-            <Icon name={isCollapsed ? 'chevron-right' : 'chevron-down'} />
+          <button class="pane-toggle" aria-expanded={!hasCollapsedBody} onClick={onToggle}>
+            <Icon name={hasCollapsedBody ? 'chevron-right' : 'chevron-down'} />
             <h2 class="pane-title">{title}</h2>
           </button>
         )}
-        {actions === undefined || isCollapsed ? null : <div class="pane-actions">{actions}</div>}
+        {actions === undefined || hasCollapsedBody ? null : <div class="pane-actions">{actions}</div>}
       </header>
-      {isCollapsed ? null : <div class="pane-body">{children}</div>}
+      {hasCollapsedBody ? null : <div class="pane-body">{children}</div>}
     </section>
   );
 }
 
-/** Radio option; `children` follow its label in a column aligned across options. */
 export function Option({
   group,
   label,
-  isSelected,
-  isDisabled,
+  isCurrentChoice,
+  isInactive,
   onSelect,
   children
 }: {
   group: string;
   label: string;
-  isSelected: boolean;
-  isDisabled: boolean;
+  isCurrentChoice: boolean;
+  isInactive: boolean;
   onSelect: () => void;
   children?: ComponentChildren;
 }) {
   return (
     <div class="option">
       <label>
-        <input type="radio" name={group} checked={isSelected} disabled={isDisabled} onChange={onSelect} />
+        <input type="radio" name={group} checked={isCurrentChoice} disabled={isInactive} onChange={onSelect} />
         {label}
       </label>
       {children}
@@ -88,12 +81,10 @@ export function Option({
   );
 }
 
-/** A note under an option, indented to its text. */
 export function Note({ children }: { children: ComponentChildren }) {
   return <p class="note indented">{children}</p>;
 }
 
-/** A path on one line, shortened where it doesn't fit; the complete path shows on hover. */
 export function PathLabel({ path }: { path: string }) {
   return (
     <span class="path" title={path}>

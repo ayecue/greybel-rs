@@ -1,11 +1,7 @@
 import { StreamError, type Envelope } from 'typecast-core';
 
-const FIRST_CAPACITY = 4 * 1024;
+const INITIAL_CAPACITY = 4 * 1024;
 
-/**
- * Reads the records of a byte stream that an {@link Envelope} frames, from reads of any size, retaining an
- * incomplete record until its remainder is read.
- */
 export class RecordStream {
   static readonly DEFAULT_MAX_RECORD_BYTES = 64 * 1024 * 1024;
 
@@ -31,39 +27,30 @@ export class RecordStream {
     return data;
   }
 
-  /**
-   * Calls `receive` for each record of `bytes`, which contains complete framed records.
-   *
-   * @throws {StreamError} for a record that is too long, badly framed, or incomplete.
-   */
+  /** Throws `StreamError` if `bytes` contains an oversized, malformed, or incomplete record. */
   static split(
     envelope: Envelope,
     bytes: Uint8Array,
     receive: (record: Uint8Array) => void,
     maxRecordBytes = RecordStream.DEFAULT_MAX_RECORD_BYTES
   ): void {
-    let at = 0;
+    let offset = 0;
 
-    while (at < bytes.byteLength) {
-      const span = envelope.findRecord(bytes, at, bytes.byteLength, maxRecordBytes);
+    while (offset < bytes.byteLength) {
+      const span = envelope.findRecord(bytes, offset, bytes.byteLength, maxRecordBytes);
 
       if (span === undefined) throw StreamError.createIncomplete();
       receive(bytes.subarray(span.start, span.end));
-      at = span.next;
+      offset = span.next;
     }
   }
 
-  /**
-   * Calls `receive` for each complete record of `bytes`, retaining an incomplete trailing record. Records of `bytes`
-   * are passed without copying them when nothing was retained before.
-   *
-   * @throws {StreamError} for a record that is too long or badly framed, then resets the stream.
-   */
+  /** @throws {StreamError} for an oversized or malformed record, after resetting the stream. */
   process(bytes: Uint8Array, receive: (record: Uint8Array) => void): void {
     if (this.#start === this.#end) {
-      const read = this.#readRecords(bytes, 0, bytes.byteLength, receive, false);
+      const consumedLength = this.#readRecords(bytes, 0, bytes.byteLength, receive, false);
 
-      if (read < bytes.byteLength) this.#append(bytes.subarray(read));
+      if (consumedLength < bytes.byteLength) this.#append(bytes.subarray(consumedLength));
 
       return;
     }
@@ -88,29 +75,29 @@ export class RecordStream {
     receive: (record: Uint8Array) => void,
     copies: boolean
   ): number {
-    let at = start;
+    let offset = start;
 
     for (;;) {
-      const span = this.#envelope.findRecord(bytes, at, end, this.#maxRecordBytes);
+      const span = this.#envelope.findRecord(bytes, offset, end, this.#maxRecordBytes);
 
       if (span === undefined) {
-        if (end - at > this.#maxRecordBytes + this.#envelope.maxHeaderBytes)
-          throw StreamError.createRecordSize(end - at, this.#maxRecordBytes);
+        if (end - offset > this.#maxRecordBytes + this.#envelope.maxHeaderBytes)
+          throw StreamError.createRecordSize(end - offset, this.#maxRecordBytes);
 
-        return at;
+        return offset;
       }
 
       receive(copies ? bytes.slice(span.start, span.end) : bytes.subarray(span.start, span.end));
-      at = span.next;
+      offset = span.next;
     }
   }
 
   #append(bytes: Uint8Array): Uint8Array {
-    let buffer = (this.#buffer ??= new Uint8Array(FIRST_CAPACITY));
-    const unread = this.#end - this.#start;
+    let buffer = (this.#buffer ??= new Uint8Array(INITIAL_CAPACITY));
+    const unreadLength = this.#end - this.#start;
 
     if (this.#end + bytes.byteLength > buffer.byteLength) {
-      const requiredLength = unread + bytes.byteLength;
+      const requiredLength = unreadLength + bytes.byteLength;
       let capacity = buffer.byteLength;
 
       while (capacity < requiredLength) capacity *= 2;
@@ -124,7 +111,7 @@ export class RecordStream {
       }
 
       this.#start = 0;
-      this.#end = unread;
+      this.#end = unreadLength;
     }
 
     buffer.set(bytes, this.#end);

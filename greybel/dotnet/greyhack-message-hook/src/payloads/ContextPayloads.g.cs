@@ -5,15 +5,12 @@ namespace GreyHackMessageHook.Payloads;
 
 using GreyHackMessageHook.SourceMaps;
 
-/// <summary>
-/// A line the debugger stops at, in `CreateContextRpc.breakpoints` and `ContextSetBreakpointsRpc.breakpoints`.
-/// </summary>
 public sealed class Breakpoint
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "Breakpoint",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("filepath", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Breakpoint)holder).Filepath), new global::Typedef.Core.Tags.FieldType("line_num", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Breakpoint)holder).LineNum) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("filepath", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Breakpoint)instance).Filepath), new global::Typedef.Core.Tags.FieldType("line_num", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Breakpoint)instance).LineNum) },
         values => new Breakpoint((string)values[0]!, (int)values[1]!));
 
     public Breakpoint(string filepath, int lineNum)
@@ -85,15 +82,12 @@ public sealed class Breakpoint
     }
 }
 
-/// <summary>
-/// A call of `ContextRuntimeStateClientRpc.stacktrace`.
-/// </summary>
 public sealed class StackItem
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "StackItem",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((StackItem)holder).Name), new global::Typedef.Core.Tags.FieldType("filepath", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((StackItem)holder).Filepath), new global::Typedef.Core.Tags.FieldType("line_num", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((StackItem)holder).LineNum), new global::Typedef.Core.Tags.FieldType("is_external", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((StackItem)holder).IsExternal) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((StackItem)instance).Name), new global::Typedef.Core.Tags.FieldType("filepath", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((StackItem)instance).Filepath), new global::Typedef.Core.Tags.FieldType("line_num", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((StackItem)instance).LineNum), new global::Typedef.Core.Tags.FieldType("is_external", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((StackItem)instance).IsExternal) },
         values => new StackItem((string)values[0]!, (string)values[1]!, (int)values[2]!, (bool)values[3]!));
 
     public StackItem(string name = "", string filepath = "", int lineNum = 0, bool isExternal = false)
@@ -186,14 +180,14 @@ public sealed class StackItem
 }
 
 /// <summary>
-/// A stack frame of `ContextBreakpointRpc.frames`, the innermost first.
+/// Innermost frame first.
 /// </summary>
 public sealed class DebugFrame
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "DebugFrame",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DebugFrame)holder).Name), new global::Typedef.Core.Tags.FieldType("filepath", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DebugFrame)holder).Filepath), new global::Typedef.Core.Tags.FieldType("line_num", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DebugFrame)holder).LineNum), new global::Typedef.Core.Tags.FieldType("locals", typeof(global::System.Collections.Generic.IReadOnlyList<DebugEntry>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DebugFrame)holder).Locals) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DebugFrame)instance).Name), new global::Typedef.Core.Tags.FieldType("filepath", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DebugFrame)instance).Filepath), new global::Typedef.Core.Tags.FieldType("line_num", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DebugFrame)instance).LineNum), new global::Typedef.Core.Tags.FieldType("locals", typeof(global::System.Collections.Generic.IReadOnlyList<DebugEntry>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DebugFrame)instance).Locals) },
         values => new DebugFrame((string)values[0]!, (string)values[1]!, (int)values[2]!, (global::System.Collections.Generic.IReadOnlyList<DebugEntry>)values[3]!));
 
     public DebugFrame(string name = "", string filepath = "", int lineNum = 0, global::System.Collections.Generic.IReadOnlyList<DebugEntry>? locals = null)
@@ -288,16 +282,12 @@ public sealed class DebugFrame
     }
 }
 
-/// <summary>
-/// A variable, list item or map entry: a local of a frame, a global of `ContextBreakpointRpc.globals`, or a child
-/// of a value.
-/// </summary>
 public sealed class DebugEntry
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "DebugEntry",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DebugEntry)holder).Name), new global::Typedef.Core.Tags.FieldType("accessor", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DebugEntry)holder).Accessor), new global::Typedef.Core.Tags.FieldType("value", typeof(DebugValue), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DebugEntry)holder).Value) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DebugEntry)instance).Name), new global::Typedef.Core.Tags.FieldType("accessor", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DebugEntry)instance).Accessor), new global::Typedef.Core.Tags.FieldType("value", typeof(DebugValue), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DebugEntry)instance).Value) },
         values => new DebugEntry((string)values[0]!, (string?)values[1], (DebugValue)values[2]!));
 
     public DebugEntry(string name = "", string? accessor = null, DebugValue? value = null)
@@ -310,7 +300,7 @@ public sealed class DebugEntry
     public string Name { get; }
 
     /// <summary>
-    /// The GreyScript accessor of a list item or map entry, such as `[0]` or `["key"]`.
+    /// A GreyScript accessor such as `[0]` or `["key"]`.
     /// </summary>
     public string? Accessor { get; }
 
@@ -378,15 +368,12 @@ public sealed class DebugEntry
     }
 }
 
-/// <summary>
-/// A value the debugger shows, also the `value` of `ContextEvaluatedRpc`.
-/// </summary>
 public sealed class DebugValue
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "DebugValue",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("type_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DebugValue)holder).TypeName), new global::Typedef.Core.Tags.FieldType("text", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DebugValue)holder).Text), new global::Typedef.Core.Tags.FieldType("children", typeof(global::System.Collections.Generic.IReadOnlyList<DebugEntry>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DebugValue)holder).Children), new global::Typedef.Core.Tags.FieldType("truncated", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DebugValue)holder).Truncated) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("type_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DebugValue)instance).TypeName), new global::Typedef.Core.Tags.FieldType("text", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DebugValue)instance).Text), new global::Typedef.Core.Tags.FieldType("children", typeof(global::System.Collections.Generic.IReadOnlyList<DebugEntry>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DebugValue)instance).Children), new global::Typedef.Core.Tags.FieldType("truncated", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DebugValue)instance).Truncated) },
         values => new DebugValue((string)values[0]!, (string)values[1]!, (global::System.Collections.Generic.IReadOnlyList<DebugEntry>)values[2]!, (bool)values[3]!));
 
     public DebugValue(string typeName = "", string text = "", global::System.Collections.Generic.IReadOnlyList<DebugEntry>? children = null, bool truncated = false)
@@ -397,23 +384,14 @@ public sealed class DebugValue
         Truncated = truncated;
     }
 
-    /// <summary>
-    /// The type of a primitive or function, or the class of a game object.
-    /// </summary>
     public string TypeName { get; }
 
-    /// <summary>
-    /// The value's text, shortened.
-    /// </summary>
     public string Text { get; }
 
-    /// <summary>
-    /// The items of a list or the entries of a map.
-    /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<DebugEntry> Children { get; }
 
     /// <summary>
-    /// Whether the game's transmission depth left children out.
+    /// Whether the game's transmission depth omitted children.
     /// </summary>
     public bool Truncated { get; }
 

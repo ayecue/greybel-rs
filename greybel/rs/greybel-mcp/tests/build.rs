@@ -1,8 +1,6 @@
-//! Tests `build` with imported files.
-
 use serde_json::json;
 
-use crate::support::{Client, options, run};
+use crate::support::{Client, create_options, run};
 
 #[test]
 fn should_build_a_file_with_what_it_imports_as_its_greybel_json_says() {
@@ -26,10 +24,10 @@ fn should_build_a_file_with_what_it_imports_as_its_greybel_json_says() {
     let output = folder.join("out");
 
     run(async {
-        let mut client = Client::connect(options()).await;
+        let mut client = Client::connect(create_options()).await;
 
         let (code, _) = client.call("build", json!({ "path": entry })).await;
-        let (written, failed) = client
+        let (written_text, is_error) = client
             .call(
                 "build",
                 json!({ "path": entry, "output": output.display().to_string() }),
@@ -41,7 +39,7 @@ fn should_build_a_file_with_what_it_imports_as_its_greybel_json_says() {
             "{code}"
         );
         assert!(code.contains("--- lib/util.src\nx=1"), "{code}");
-        assert!(!failed, "{written}");
+        assert!(!is_error, "{written_text}");
         assert_eq!(
             std::fs::read_to_string(output.join("lib/util.src")).expect("built"),
             "x=1"
@@ -62,11 +60,11 @@ fn should_write_installers_that_compile_the_build_by_default() {
     let entry = folder.join("main.src").display().to_string();
 
     run(async {
-        let mut client = Client::connect(options()).await;
+        let mut client = Client::connect(create_options()).await;
 
-        let (code, failed) = client.call("build", json!({ "path": entry })).await;
+        let (code, is_error) = client.call("build", json!({ "path": entry })).await;
 
-        assert!(!failed, "{code}");
+        assert!(!is_error, "{code}");
         assert!(code.contains("--- installer0.src\n"), "{code}");
     });
 
@@ -93,12 +91,12 @@ fn should_build_with_the_settings_of_a_profile() {
     let entry = folder.join("main.src").display().to_string();
 
     run(async {
-        let mut client = Client::connect(options()).await;
+        let mut client = Client::connect(create_options()).await;
 
         let (code, _) = client
             .call("build", json!({ "path": entry, "profile": "home" }))
             .await;
-        let (missing, failed) = client
+        let (error, is_error) = client
             .call("build", json!({ "path": entry, "profile": "staging" }))
             .await;
 
@@ -106,10 +104,10 @@ fn should_build_with_the_settings_of_a_profile() {
             code.contains("import_code(\"/home/user/lib/util.src\")"),
             "{code}"
         );
-        assert!(failed, "{missing}");
+        assert!(is_error, "{error}");
         assert!(
-            missing.contains("the project has no profile \"staging\""),
-            "{missing}"
+            error.contains("the project has no profile \"staging\""),
+            "{error}"
         );
     });
 
@@ -134,7 +132,7 @@ fn should_warn_about_files_longer_than_the_game_saves() {
     .expect("writes");
 
     run(async {
-        let mut client = Client::connect(options()).await;
+        let mut client = Client::connect(create_options()).await;
 
         let (text, _) = client
             .call(

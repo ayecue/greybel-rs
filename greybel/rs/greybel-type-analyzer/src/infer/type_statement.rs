@@ -51,10 +51,10 @@ impl Inference<'_> {
                         self.type_aliases.insert(name, TypeAlias { parameters, ty });
                     }
                 }
-                TypeBody::Members { extends, members } => {
+                TypeBody::Members { base, members } => {
                     docs.push((
                         ast.span(node),
-                        Self::type_doc(ast, name, parameters, *extends, members),
+                        Self::type_doc(ast, name, parameters, *base, members),
                     ));
                 }
             }

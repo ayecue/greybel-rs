@@ -7,7 +7,7 @@ mod types;
 
 use std::cell::RefCell;
 
-pub use classes::{ModifierContainer, Parameter, TypeParameter};
+pub use classes::{ClassMemberModifiers, Parameter, TypeParameter};
 use comments::CommentStorage;
 pub use declarations::{EnumMember, Import, InterfaceProperty};
 use oxc_allocator::{Allocator, ArenaVec, GetAllocator};

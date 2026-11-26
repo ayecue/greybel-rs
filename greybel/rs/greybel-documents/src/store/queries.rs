@@ -16,7 +16,7 @@ impl SourceFile {
 
         self.parse(db)
             .ast()
-            .map(|ast| ImportContainer::of(ast, native_imports))
+            .map(|ast| ImportContainer::from_ast(ast, native_imports))
             .unwrap_or_default()
     }
 

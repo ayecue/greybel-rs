@@ -1,7 +1,3 @@
-//! Creates missing `reman.toml` files from reviewable guesses. Each detected workspace receives `[workspace]`;
-//! each published package receives `[project]`, using `--kind`, otherwise `app` for programs or `library`.
-//! `--dev` marks development-only packages and workspace folders. Subsequent runs create only missing files.
-
 mod matcher;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -21,19 +17,14 @@ use crate::language::{FIRST_VERSION, FileTree, LanguageRegistry};
 use crate::release::changelog::Changelog;
 use crate::repository::Repository;
 
-/// `github` of a repository whose `origin` remote isn't on GitHub.
 const UNKNOWN_GITHUB: &str = "owner/name";
 
 pub struct InitOptions {
-    /// First release record's date.
     pub date: Date,
-    /// Maps each pattern to a project kind; earliest match wins.
     pub kinds: Vec<KindPattern>,
-    /// Selects development-only packages and workspace folders.
     pub dev: Vec<String>,
 }
 
-/// `KIND=PATTERN`: assigns that kind to packages selected by ID, name, or folder glob.
 #[derive(Clone, Debug)]
 pub struct KindPattern {
     pub kind: Kind,
@@ -58,18 +49,13 @@ pub struct InitOutcome {
     pub report: String,
 }
 
-/// Initializes a repository in one `reman init` run.
 pub struct Initializer<'a> {
     root: &'a Path,
     options: &'a InitOptions,
     rules: KindTable,
-    /// Root-relative folders that already contain `reman.toml`.
     present: BTreeSet<PathBuf>,
-    /// Files to write, by folder.
     files: BTreeMap<PathBuf, File>,
-    /// Additional edits (initial versions and release record).
     edits: EditTable,
-    /// Packages without a `[project]` declaration.
     dev_packages: Vec<String>,
 }
 
@@ -109,10 +95,9 @@ impl<'a> Initializer<'a> {
         initializer.add_record(&repository)?;
         initializer.add_changelogs()?;
 
-        Ok(initializer.outcome())
+        Ok(initializer.into_outcome())
     }
 
-    /// Root's `[repository]`, `github` from the `origin` remote.
     fn add_repository(&mut self) {
         if self.present.contains(Path::new("")) {
             return;
@@ -127,7 +112,6 @@ impl<'a> Initializer<'a> {
             Some(RepositoryTable::new(github));
     }
 
-    /// `[workspace]` for each workspace a language finds among the repository's files.
     fn add_workspaces(&mut self, tree: &[PathBuf]) {
         for language in LanguageRegistry::ALL {
             for folder in language.find_workspaces(self.root, tree) {
@@ -144,8 +128,6 @@ impl<'a> Initializer<'a> {
         }
     }
 
-    /// `[project]` for each package without a file that isn't for development only (its workspace's
-    /// `development`, `--dev`, or its manifest says so), and its first version.
     fn add_projects(&mut self, repository: &Repository) {
         for node in repository
             .nodes
@@ -162,7 +144,6 @@ impl<'a> Initializer<'a> {
                 continue;
             };
 
-            // Workspace that is its own package (`duplex/core`) declares both in one file.
             self.files
                 .entry(node.path().to_path_buf())
                 .or_default()
@@ -174,7 +155,6 @@ impl<'a> Initializer<'a> {
         }
     }
 
-    /// New workspace of development packages only needs no file.
     fn drop_dev_workspaces(&mut self, repository: &Repository) {
         let with_projects = repository
             .nodes
@@ -193,7 +173,6 @@ impl<'a> Initializer<'a> {
             .retain(|folder, file| file.workspace.is_none() || with_projects.contains(folder));
     }
 
-    /// First release record: every project's version as it is.
     fn add_record(&mut self, repository: &Repository) -> Result<()> {
         let path = repository.changes().record_path();
 
@@ -222,7 +201,6 @@ impl<'a> Initializer<'a> {
         Ok(())
     }
 
-    /// Empty changelog for each project without one, those this run declares included.
     fn add_changelogs(&mut self) -> Result<()> {
         let repository = Repository::load_with(self.root, &self.edits.writes())?;
 
@@ -230,14 +208,13 @@ impl<'a> Initializer<'a> {
             let path = node.changelog();
 
             if !self.root.join(&path).exists() {
-                self.edits.write(&path, Changelog::empty(&node.name));
+                self.edits.write(&path, Changelog::create_empty(&node.name));
             }
         }
 
         Ok(())
     }
 
-    /// Files to write as `(path, text)` pairs.
     fn file_texts(&self) -> Result<Vec<(PathBuf, String)>> {
         self.files
             .iter()
@@ -245,7 +222,7 @@ impl<'a> Initializer<'a> {
             .collect()
     }
 
-    fn outcome(self) -> InitOutcome {
+    fn into_outcome(self) -> InitOutcome {
         let mut report = String::new();
 
         if !self.dev_packages.is_empty() {

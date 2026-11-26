@@ -3,11 +3,7 @@ using Typecast.Json.Errors;
 
 namespace Typecast.Json.Read;
 
-/// <summary>
-/// A position in a JSON document that moves over its tokens, failing at the first token that isn't valid JSON. The
-/// reader reads through it, so a document it decodes is valid JSON in every character; after a value error,
-/// <see cref="FindSyntaxError"/> finds a syntax error of the document, which is reported instead.
-/// </summary>
+/// <summary>Syntax errors from <see cref="FindSyntaxError"/> take precedence over value errors.</summary>
 internal sealed class JsonCursor
 {
     private const int MaxDepth = 256;
@@ -27,7 +23,6 @@ internal sealed class JsonCursor
 
     public bool IsAtEnd => Index >= Text.Length;
 
-    /// <summary>The first syntax error of <paramref name="text"/>, if it isn't one JSON value.</summary>
     public static JsonDecodeException? FindSyntaxError(string text)
     {
         var cursor = new JsonCursor(text);
@@ -46,7 +41,6 @@ internal sealed class JsonCursor
         }
     }
 
-    /// <exception cref="JsonDecodeException">The document continues after its value.</exception>
     public void VerifyEnd()
     {
         var end = Index;
@@ -62,7 +56,6 @@ internal sealed class JsonCursor
         }
     }
 
-    /// <summary>Skips the value at the cursor after checking it.</summary>
     public void SkipValue()
     {
         switch (Current)
@@ -100,15 +93,12 @@ internal sealed class JsonCursor
         }
     }
 
-    /// <summary>Whether a value starts at the cursor.</summary>
     public bool IsValueStart() =>
         !IsAtEnd && Current is '{' or '[' or '"' or 't' or 'f' or 'n' or '-' or (>= '0' and <= '9');
 
-    /// <summary>The exception of a value that doesn't start at the cursor.</summary>
     public JsonDecodeException FailValueStart() =>
         IsAtEnd ? Fail("the input ends before a value") : Fail("expected a value");
 
-    /// <exception cref="JsonDecodeException">No key starts at the cursor.</exception>
     public void BeginKey()
     {
         if (Current != '"')
@@ -117,7 +107,6 @@ internal sealed class JsonCursor
         }
     }
 
-    /// <summary>Moves over the <c>:</c> after a key and the whitespace around it.</summary>
     public void ExpectColon()
     {
         SkipWhitespace();
@@ -131,7 +120,7 @@ internal sealed class JsonCursor
         SkipWhitespace();
     }
 
-    /// <summary>Moves over the <c>,</c> or <paramref name="close"/> after an item or entry and returns whether it was <paramref name="close"/>.</summary>
+    /// <summary>Returns whether it consumed <paramref name="close"/> rather than <c>,</c>.</summary>
     public bool EndEntry(char close, string message)
     {
         SkipWhitespace();
@@ -154,12 +143,11 @@ internal sealed class JsonCursor
         return true;
     }
 
-    /// <summary>Moves into an array or object at the cursor and over the whitespace after its opening character.</summary>
     public void Enter()
     {
         if (depth == MaxDepth)
         {
-            throw Fail($"values nest deeper than {MaxDepth} levels");
+            throw Fail($"value nesting exceeds {MaxDepth} levels");
         }
 
         depth++;
@@ -167,14 +155,13 @@ internal sealed class JsonCursor
         SkipWhitespace();
     }
 
-    /// <summary>Moves over the closing character of an array or object.</summary>
     public void Exit()
     {
         Index++;
         depth--;
     }
 
-    /// <summary>Moves over the string at the cursor and returns whether it contains escapes.</summary>
+    /// <summary>Returns whether the string contains escapes.</summary>
     public bool SkipString()
     {
         var hasEscape = false;
@@ -185,7 +172,7 @@ internal sealed class JsonCursor
         {
             if (IsAtEnd)
             {
-                throw Fail("a string isn't closed");
+                throw Fail("an unterminated string");
             }
 
             var character = Text[Index];
@@ -199,7 +186,7 @@ internal sealed class JsonCursor
 
             if (character < ' ')
             {
-                throw Fail("a string contains a control character; escape it");
+                throw Fail("a string contains an unescaped control character");
             }
 
             if (character == '\\')
@@ -305,7 +292,6 @@ internal sealed class JsonCursor
         return value;
     }
 
-    /// <summary>Moves over the number at the cursor.</summary>
     public void SkipNumber()
     {
         if (Current == '-')
@@ -363,7 +349,6 @@ internal sealed class JsonCursor
         }
     }
 
-    /// <summary>Moves over <paramref name="keyword"/>: <c>true</c>, <c>false</c> or <c>null</c>.</summary>
     public void SkipKeyword(string keyword)
     {
         if (string.CompareOrdinal(Text, Index, keyword, 0, keyword.Length) != 0)
@@ -382,7 +367,7 @@ internal sealed class JsonCursor
         }
     }
 
-    /// <summary>The line and column of <paramref name="index"/>, both starting at 1; the column counts code points.</summary>
+    /// <summary>Both 1-based; the column counts code points.</summary>
     public JsonLocation Locate(string path, int index)
     {
         var line = 1;

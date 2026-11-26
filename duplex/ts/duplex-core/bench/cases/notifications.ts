@@ -4,44 +4,44 @@ import * as client from '../../test/calculator.client.generated.js';
 import { Phase, Quotient, Step } from '../../test/calculator.generated.js';
 import * as provider from '../../test/calculator.provider.generated.js';
 import type { BenchGroup } from '../case.js';
-import { connectedPair } from '../support/link.js';
+import { createConnectedPair } from '../support/link.js';
 
 const COUNT = 1000;
 
 class Countdown {
-  #left = 0;
-  #done: (() => void) | undefined;
+  #remainingCount = 0;
+  #resolve: (() => void) | undefined;
 
   expect(count: number): Promise<void> {
-    this.#left = count;
+    this.#remainingCount = count;
 
-    return new Promise((resolve) => (this.#done = resolve));
+    return new Promise((resolve) => (this.#resolve = resolve));
   }
 
   take(value: unknown): void {
     do_not_optimize(value);
-    if (--this.#left !== 0) return;
-    this.#done?.();
+    if (--this.#remainingCount !== 0) return;
+    this.#resolve?.();
   }
 }
 
 class LogCounter extends provider.CalculatorRouter {
-  constructor(private readonly counted: Countdown) {
+  constructor(private readonly countdown: Countdown) {
     super();
   }
 
-  override onLog(message: provider.Log): void {
-    this.counted.take(message);
+  override handleLog(message: provider.Log): void {
+    this.countdown.take(message);
   }
 }
 
 class ProgressCounter extends client.UserRouter {
-  constructor(private readonly counted: Countdown) {
+  constructor(private readonly countdown: Countdown) {
     super();
   }
 
-  override onProgress(message: client.Progress): void {
-    this.counted.take(message);
+  override handleProgress(message: client.Progress): void {
+    this.countdown.take(message);
   }
 }
 
@@ -61,32 +61,32 @@ export const notifications: BenchGroup = {
   cases: [
     {
       name: 'a short text',
-      async setup() {
-        const counted = new Countdown();
-        const { user } = await connectedPair(new LogCounter(counted));
+      async createIteration() {
+        const countdown = new Countdown();
+        const { user } = await createConnectedPair(new LogCounter(countdown));
         const log = new client.Log({ text: 'a line for the log' });
 
         return async () => {
-          const received = counted.expect(COUNT);
+          const countCompletion = countdown.expect(COUNT);
 
           for (let index = 0; index < COUNT; index++) user.send(log);
-          await received;
+          await countCompletion;
         };
       }
     },
     {
       name: 'nested fields',
-      async setup() {
-        const counted = new Countdown();
-        const { user, calculator } = await connectedPair();
+      async createIteration() {
+        const countdown = new Countdown();
+        const { user, calculator } = await createConnectedPair();
 
-        user.use(new ProgressCounter(counted));
+        user.use(new ProgressCounter(countdown));
 
         return async () => {
-          const received = counted.expect(COUNT);
+          const countCompletion = countdown.expect(COUNT);
 
           for (let index = 0; index < COUNT; index++) calculator.send(PROGRESS);
-          await received;
+          await countCompletion;
         };
       }
     }

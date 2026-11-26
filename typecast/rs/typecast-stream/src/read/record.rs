@@ -2,9 +2,6 @@ use std::fmt;
 use std::ops::Range;
 use std::rc::Rc;
 
-/// A record read from a stream: a range of a shared buffer.
-///
-/// Clones share the buffer without copying bytes.
 #[derive(Clone)]
 pub struct Record {
     buffer: Rc<[u8]>,
@@ -13,14 +10,10 @@ pub struct Record {
 
 impl Record {
     #[must_use]
-    ///
-    /// # Panics
-    ///
-    /// Panics when `range.start > range.end` or `range.end > buffer.len()`.
     pub fn new(buffer: Rc<[u8]>, range: Range<usize>) -> Self {
         assert!(
             range.start <= range.end && range.end <= buffer.len(),
-            "a record lies within its buffer"
+            "a record's range is within its buffer"
         );
 
         Self { buffer, range }

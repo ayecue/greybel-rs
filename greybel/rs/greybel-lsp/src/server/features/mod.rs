@@ -29,8 +29,8 @@ struct AnalyzedDocument<'a> {
 }
 
 impl<'a> AnalyzedDocument<'a> {
-    fn of(server: &'a Server, uri: &lsp::Uri) -> Result<Option<Self>> {
-        let uri = Server::requested_uri(uri)?;
+    fn resolve(server: &'a Server, uri: &lsp::Uri) -> Result<Option<Self>> {
+        let uri = Server::parse_uri(uri)?;
 
         if server.workspace.file(&uri).is_none() {
             return Ok(None);
@@ -46,19 +46,19 @@ impl<'a> AnalyzedDocument<'a> {
         }))
     }
 
-    fn at(
+    fn resolve_with_position(
         server: &'a Server,
         params: &lsp::TextDocumentPositionParams,
     ) -> Result<Option<(Self, Position)>> {
-        let document = Self::of(server, &params.text_document.uri)?;
+        let document = Self::resolve(server, &params.text_document.uri)?;
 
         Ok(document.map(|document| (document, Position::from_lsp(params.position))))
     }
 }
 
 impl Server {
-    fn requested_uri(uri: &lsp::Uri) -> Result<Uri> {
+    fn parse_uri(uri: &lsp::Uri) -> Result<Uri> {
         Uri::try_from_lsp(uri)
-            .ok_or_else(|| ResponseError::invalid_params(format!("Invalid URI: {}", uri.0)))
+            .ok_or_else(|| ResponseError::create_invalid_params(format!("Invalid URI: {}", uri.0)))
     }
 }

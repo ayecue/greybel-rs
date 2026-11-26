@@ -8,7 +8,7 @@ function print(text: string): Output {
 }
 
 function createList(): PreviewSourceList {
-  return new PreviewSourceList({ onEntries: () => {}, onChange: () => {} });
+  return new PreviewSourceList({ handleEntries: () => {}, handleChange: () => {} });
 }
 
 describe('the output preview sources', () => {
@@ -22,7 +22,7 @@ describe('the output preview sources', () => {
       list.sources.map((source) => source.label),
       ['main.src', 'main.src #2']
     );
-    assert.strictEqual(list.current, second);
+    assert.strictEqual(list.currentSource, second);
 
     first.end();
     second.end();

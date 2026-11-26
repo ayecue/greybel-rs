@@ -10,20 +10,17 @@ use super::{Daemon, Platform};
 use crate::protocol::host::{DaemonDescription, UpdateFailure, UpdateResult};
 use crate::protocol::server::Daemon as DaemonProtocol;
 
-/// The daemon-host requests that describe and replace the daemon.
 pub(super) struct UpdateService<'a, P: Platform> {
     daemon: &'a Rc<Daemon<P>>,
 }
 
 impl<'a, P: Platform> UpdateService<'a, P> {
-    /// Time an updated daemon waits for its client to close the connection the update's response went over.
-    const RESPONSE_TIME: Duration = Duration::from_secs(2);
+    const CLIENT_CLOSE_TIMEOUT: Duration = Duration::from_secs(2);
 
     pub(super) const fn new(daemon: &'a Rc<Daemon<P>>) -> Self {
         Self { daemon }
     }
 
-    /// The description a daemon-host client gets when it connects.
     pub(super) fn describe(&self) -> DaemonDescription {
         let info = self.daemon.platform.connection_policy().info();
 
@@ -35,19 +32,19 @@ impl<'a, P: Platform> UpdateService<'a, P> {
         }
     }
 
-    /// Replaces the daemon with the daemon of the version that `version` and `requirement` select, as `Update` of
-    /// the daemon-host protocol describes; with `force`, stops running tasks first, else refuses while they run.
     pub(super) async fn update(
         &self,
         version: Option<&str>,
         requirement: Option<&str>,
         force: bool,
     ) -> Result<UpdateResult, UpdateFailure> {
-        let replacement = self.daemon.platform.replacement().map_err(|unavailable| {
-            UpdateFailure::Unavailable {
-                message: unavailable.message,
-            }
-        })?;
+        let replacement =
+            self.daemon
+                .platform
+                .replacement()
+                .map_err(|error| UpdateFailure::Unavailable {
+                    message: error.message,
+                })?;
 
         self.check_idle(force)?;
 
@@ -71,7 +68,7 @@ impl<'a, P: Platform> UpdateService<'a, P> {
                 .stop(self.daemon, id, "the daemon was updated");
         }
 
-        let _ = self.daemon.tasks.all_ends().await;
+        let _ = self.daemon.tasks.create_idle_event().await;
         let pid = replacement.replace(&target).await?;
 
         Ok(UpdateResult {
@@ -81,20 +78,21 @@ impl<'a, P: Platform> UpdateService<'a, P> {
         })
     }
 
-    /// Stops the daemon once the client of connection `connection` closed it, after it got the update's response, or
-    /// after [`Self::RESPONSE_TIME`].
     pub(super) async fn stop_after_response(&self, connection: u64) {
-        let close = self.daemon.connections.host_close_event(connection);
-        let sleep = self.daemon.platform.scheduler().sleep(Self::RESPONSE_TIME);
+        let close_event = self.daemon.connections.find_host_close_event(connection);
+        let sleep = self
+            .daemon
+            .platform
+            .scheduler()
+            .sleep(Self::CLIENT_CLOSE_TIMEOUT);
 
-        if let Some(close) = close {
-            let _ = select(pin!(close), pin!(sleep)).await;
+        if let Some(close_event) = close_event {
+            let _ = select(pin!(close_event), pin!(sleep)).await;
         }
 
         self.daemon.request_shutdown();
     }
 
-    /// Refuses an update while tasks other than services run, unless `force`.
     fn check_idle(&self, force: bool) -> Result<(), UpdateFailure> {
         let tasks = self.daemon.tasks.active_programs();
 

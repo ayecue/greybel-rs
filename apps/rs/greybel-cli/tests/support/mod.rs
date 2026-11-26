@@ -1,5 +1,3 @@
-//! Runs the `greybel` binary in isolated temporary projects populated by each test.
-
 pub mod build;
 pub mod dependency_tree;
 pub mod release;
@@ -10,15 +8,12 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-/// Temporary test project deleted on drop, whose runs use a daemon of their own.
 pub struct Project {
     pub folder: PathBuf,
-    /// Port of the project's daemon, which the first run starts and which stops a few seconds after the last.
     daemon_port: String,
 }
 
 impl Project {
-    /// Creates an empty project and writes each `(relative_path, contents)` file into it.
     pub fn new(files: &[(&str, &str)]) -> Self {
         static COUNT: AtomicUsize = AtomicUsize::new(0);
 
@@ -50,8 +45,6 @@ impl Project {
         }
     }
 
-    /// Runs `greybel` with `arguments` in the project directory and writes `input` to its stdin. Programs run in
-    /// world servers of their own.
     pub fn run(&self, arguments: &[&str], input: &str) -> Run {
         let mut command = Command::new(env!("CARGO_BIN_EXE_greybel"));
 
@@ -60,8 +53,6 @@ impl Project {
         self.run_command(command, arguments, input)
     }
 
-    /// Runs `greybel` like [`Project::run`], with programs in the seed's world server of the daemon, which saves its
-    /// worlds in `worlds`.
     pub fn run_in_machine_world(&self, arguments: &[&str], worlds: &Path) -> Run {
         let mut command = Command::new(env!("CARGO_BIN_EXE_greybel"));
 
@@ -72,7 +63,6 @@ impl Project {
         self.run_command(command, arguments, "")
     }
 
-    /// Runs `greybel` like [`Project::run`], with `url` as the release feed of the command and the daemon it starts.
     pub fn run_with_release_feed(&self, arguments: &[&str], url: &str) -> Run {
         let mut command = Command::new(env!("CARGO_BIN_EXE_greybel"));
 
@@ -81,7 +71,6 @@ impl Project {
         self.run_command(command, arguments, "")
     }
 
-    /// The folder of the versions that the project's daemon installs.
     pub fn toolchain_folder(&self) -> PathBuf {
         self.folder.with_extension("toolchains")
     }
@@ -117,12 +106,10 @@ impl Project {
         Run(child.wait_with_output().expect("greybel ends"))
     }
 
-    /// The path of `path` relative to the project directory.
     pub fn path(&self, path: impl AsRef<Path>) -> PathBuf {
         self.folder.join(path)
     }
 
-    /// Reads the file at `path` relative to the project directory.
     pub fn read(&self, path: impl AsRef<Path>) -> String {
         std::fs::read_to_string(self.folder.join(path)).expect("reads the file")
     }
@@ -139,11 +126,9 @@ impl Drop for Project {
     }
 }
 
-/// The programs the daemon starts for `greybel`, built beside it.
 struct ProgramBuild;
 
 impl ProgramBuild {
-    /// Builds the packages of the programs once per test process.
     fn build() {
         static BUILD: std::sync::Once = std::sync::Once::new();
 
@@ -173,7 +158,6 @@ impl ProgramBuild {
     }
 }
 
-/// Captured exit status, stdout, and stderr from a `greybel` process.
 pub struct Run(Output);
 
 impl Run {

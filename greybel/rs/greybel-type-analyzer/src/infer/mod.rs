@@ -72,7 +72,7 @@ pub(crate) struct Inference<'a> {
     flow: FlowState,
     access_paths: AccessPathTable,
     loop_stack: Vec<LoopFrame>,
-    builds_own_file: bool,
+    is_native_import: bool,
     side_effect_stack: Vec<SideEffectFrame>,
     previous: PreviousPass,
     context: ContextState,
@@ -197,7 +197,7 @@ impl<'a> Inference<'a> {
             flow: FlowState::default(),
             access_paths: AccessPathTable::default(),
             loop_stack: Vec::new(),
-            builds_own_file: false,
+            is_native_import: false,
             side_effect_stack: Vec::new(),
             previous: PreviousPass::default(),
             context: ContextState::default(),
@@ -337,7 +337,7 @@ impl<'a> Inference<'a> {
     pub(crate) fn resolve_variable(&self, name: NameId) -> Option<SlotId> {
         self.model
             .visible_variables(self.current_scope, name)
-            .find(|&slot| !self.flow.is_unassigned(slot))
+            .find(|&slot| !self.flow.has_no_assignment(slot))
     }
 
     fn insert_singleton_maps(&mut self) {

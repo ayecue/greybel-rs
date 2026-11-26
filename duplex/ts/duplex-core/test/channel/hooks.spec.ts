@@ -15,12 +15,12 @@ describe('the hooks of a channel', () => {
 
     await settle();
 
-    let reattached: client.UserChannel | undefined;
+    let reattachedChannel: client.UserChannel | undefined;
 
-    user.onClose(() => {
-      reattached = new client.UserChannel(transport, NO_CHECKS);
+    user.subscribeClose(() => {
+      reattachedChannel = new client.UserChannel(transport, NO_CHECKS);
     });
     user.close();
-    expect(reattached).toBeInstanceOf(client.UserChannel);
+    expect(reattachedChannel).toBeInstanceOf(client.UserChannel);
   });
 });

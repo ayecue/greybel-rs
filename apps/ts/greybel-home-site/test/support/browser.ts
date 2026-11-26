@@ -8,17 +8,16 @@ import type { GitHubRelease } from '../../src/releases.js';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 
-/** Releases as GitHub lists them, newest first, with a draft and an older version. */
 export const RELEASES: readonly GitHubRelease[] = [
-  release('greybel-vs/v3.2.0-draft', true),
-  release('greybel-vs/v3.1.0', false, '<h2>Changes</h2><ul><li>A setup page</li></ul>'),
-  release('greybel/v0.2.0'),
-  release('greybel-vs/v3.0.0'),
-  release('greybel-lsp/v0.1.1'),
-  release('greyhack-message-hook/v2.0.0')
+  createRelease('greybel-vs/v3.2.0-draft', true),
+  createRelease('greybel-vs/v3.1.0', false, '<h2>Changes</h2><ul><li>A setup page</li></ul>'),
+  createRelease('greybel/v0.2.0'),
+  createRelease('greybel-vs/v3.0.0'),
+  createRelease('greybel-lsp/v0.1.1'),
+  createRelease('greyhack-message-hook/v2.0.0')
 ];
 
-function release(tag: string, draft = false, notes = ''): GitHubRelease {
+function createRelease(tag: string, draft = false, notes = ''): GitHubRelease {
   return {
     tag_name: tag,
     html_url: `https://github.com/ayecue/greybel-rs/releases/tag/${encodeURIComponent(tag)}`,
@@ -31,14 +30,12 @@ function release(tag: string, draft = false, notes = ''): GitHubRelease {
 
 let server: Promise<PreviewServer> | undefined;
 
-/** Starts the test build's preview server once for all tests. */
 function startPreviewServer(): Promise<PreviewServer> {
   server ??= preview({ root: ROOT, mode: 'test', logLevel: 'warn', preview: { port: 0, open: false } });
 
   return server;
 }
 
-/** Opens the test site with GitHub's release endpoint stubbed by `status` and `releases`. */
 export async function openSite(status = 200, releases: readonly GitHubRelease[] = RELEASES): Promise<Page> {
   const url = (await startPreviewServer()).resolvedUrls?.local[0];
 

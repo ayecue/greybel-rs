@@ -26,7 +26,7 @@ export {
   type Limits
 } from './channel/options.js';
 export { Migration } from './migration/index.js';
-export { RouteContext, Router, type Next, type Routed } from './channel/router.js';
+export { RouteContext, Router, type NextHandler, type RouteResult } from './channel/router.js';
 export { Message, MessageSegment, type ExchangeOf, type IMessage, type Reply } from './protocol/message.js';
 export { BinaryPayloadCodec, HandshakeValue, type PayloadCodec } from './protocol/payload-codec.js';
 export {

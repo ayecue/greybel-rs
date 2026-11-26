@@ -7,7 +7,7 @@ namespace GreyHackMessageHook.Tests;
 public class PatchTests
 {
     [Theory]
-    [MemberData(nameof(PatchClasses), MemberType = typeof(PatchSetup))]
+    [MemberData(nameof(GetPatchClassNames), MemberType = typeof(PatchSetup))]
     public void ShouldPatchTheGamesMethods(string patchClass)
     {
         var harmony = new Harmony("tests." + patchClass);

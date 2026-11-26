@@ -43,7 +43,7 @@ impl<W: Write> TerminalScreen<W> {
             out.push(NEW_LINE);
         }
 
-        self.cursor.set(self.cursor.get().after(text, options));
+        self.cursor.set(self.cursor.get().advance(text, options));
 
         Ok(())
     }
@@ -69,7 +69,6 @@ impl<W: Write> TerminalScreen<W> {
         out
     }
 
-    /// Erases the cursor's line and moves the cursor to its start.
     fn erase_line(out: &mut String) -> fmt::Result {
         Clear(ClearType::CurrentLine).write_ansi(out)?;
 

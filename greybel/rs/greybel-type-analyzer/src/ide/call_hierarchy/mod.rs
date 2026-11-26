@@ -22,7 +22,7 @@ impl<'w> Analyzer<'w> {
         let mut items: Vec<CallHierarchyItem> = Vec::new();
 
         for (analysis, site) in self.functions_at(uri, position) {
-            if let Some(item) = self.item(analysis, Caller::function(site))
+            if let Some(item) = self.build_item(analysis, Caller::from_site(site))
                 && !items.contains(&item)
             {
                 items.push(item);
@@ -32,7 +32,6 @@ impl<'w> Analyzer<'w> {
         items
     }
 
-    /// Callers of the function at `position`, merged over every program the file is part of.
     #[must_use]
     pub fn incoming_calls(&self, uri: &Uri, position: Position) -> Vec<CallHierarchyCall> {
         let calls = self
@@ -43,7 +42,6 @@ impl<'w> Analyzer<'w> {
         Self::merge_program_calls(calls)
     }
 
-    /// Functions the function at `position` calls, merged over every program the file is part of.
     #[must_use]
     pub fn outgoing_calls(&self, uri: &Uri, position: Position) -> Vec<CallHierarchyCall> {
         let calls = self
@@ -101,7 +99,7 @@ impl<'w> Analyzer<'w> {
             Self::add_call(&mut calls, caller, Self::range(ast, ast.span(site.node)));
         }
 
-        self.calls(analysis, calls)
+        self.build_calls(analysis, calls)
     }
 
     fn outgoing_calls_in(self, analysis: &Analysis, function: Site) -> Vec<CallHierarchyCall> {
@@ -138,17 +136,15 @@ impl<'w> Analyzer<'w> {
             if let Some(callee) = Self::callee(analysis, site) {
                 Self::add_call(
                     &mut calls,
-                    Caller::function(callee),
+                    Caller::from_site(callee),
                     Self::range(ast, ast.span(node)),
                 );
             }
         }
 
-        self.calls(analysis, calls)
+        self.build_calls(analysis, calls)
     }
 
-    /// Callers of a function stored in a map member, such as `App.utils.format = function`: its references other
-    /// than its definitions, grouped by the function they are in.
     fn member_incoming_calls(
         self,
         analysis: &Analysis,
@@ -197,10 +193,9 @@ impl<'w> Analyzer<'w> {
             Self::add_call(&mut calls, caller, location.range);
         }
 
-        self.calls(analysis, calls)
+        self.build_calls(analysis, calls)
     }
 
-    /// Calls of every program in `programs`, one call per function with the call sites of all programs.
     fn merge_program_calls(
         programs: impl Iterator<Item = Vec<CallHierarchyCall>>,
     ) -> Vec<CallHierarchyCall> {
@@ -223,7 +218,6 @@ impl<'w> Analyzer<'w> {
         calls
     }
 
-    /// The function at `position` in each program the file is part of.
     fn functions_at(self, uri: &Uri, position: Position) -> Vec<(&'w Analysis, Site)> {
         let Some((file, ast, offset)) = self.locate(uri, position) else {
             return Vec::new();
@@ -237,8 +231,6 @@ impl<'w> Analyzer<'w> {
             .collect()
     }
 
-    /// The function `offset` names in `document` of `analysis`: the function assigned to the variable there, or the
-    /// function a reference there calls.
     fn function_in(
         ast: &Ast,
         analysis: &'w Analysis,
@@ -304,7 +296,7 @@ impl<'w> Analyzer<'w> {
             })
     }
 
-    fn item(self, analysis: &Analysis, caller: Caller) -> Option<CallHierarchyItem> {
+    fn build_item(self, analysis: &Analysis, caller: Caller) -> Option<CallHierarchyItem> {
         let file = *analysis.documents().get(caller.document as usize)?;
         let db = self.workspace().db();
         let ast = file.parse(db).ast()?;
@@ -347,7 +339,7 @@ impl<'w> Analyzer<'w> {
         })
     }
 
-    fn calls(
+    fn build_calls(
         self,
         analysis: &Analysis,
         calls: Vec<(Caller, Vec<Range>)>,
@@ -356,7 +348,7 @@ impl<'w> Analyzer<'w> {
             .into_iter()
             .filter_map(|(caller, ranges)| {
                 Some(CallHierarchyCall {
-                    item: self.item(analysis, caller)?,
+                    item: self.build_item(analysis, caller)?,
                     ranges,
                 })
             })
@@ -414,7 +406,7 @@ impl<'w> Analyzer<'w> {
 }
 
 impl Caller {
-    const fn function(site: Site) -> Self {
+    const fn from_site(site: Site) -> Self {
         Self {
             document: site.document,
             function: Some(site.node),

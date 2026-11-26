@@ -1,7 +1,3 @@
-//! Provides (feature `program`; `protocol` alone has the builder protocol and [`SourceMapIndex`]) GreyScript project builds, file imports, and source transformations ([`build()`], [`import()`],
-//! [`transform()`]) with pluggable document providers. [`Builder`] serves these operations over duplex and obtains
-//! editor files through the documents protocol.
-
 #[cfg(feature = "program")]
 mod build;
 #[cfg(feature = "program")]

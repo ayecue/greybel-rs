@@ -24,20 +24,18 @@ use tokio::task::{self, JoinHandle};
 use typecast_stream::BufferPool;
 
 use crate::client::{Client, TransportId};
-use crate::downstream::Downstream;
+use crate::downstream::DownstreamMode;
 use crate::driver::HttpDriver;
 
-const SWEEP: Duration = Duration::from_secs(1);
+const SWEEP_INTERVAL: Duration = Duration::from_secs(1);
 
-/// Accepts HTTP client transports on the current Tokio `LocalSet`; [`HttpServer::accept`] returns new transports.
-pub struct HttpServer<M: Downstream> {
+pub struct HttpServer<M: DownstreamMode> {
     address: SocketAddr,
     transport_rx: UnboundedReceiver<Transport<HttpDriver<M>>>,
     tasks: [JoinHandle<()>; 2],
 }
 
-/// Shared request state with clients indexed by transport ID and reusable POST body buffers.
-pub(crate) struct Server<M: Downstream> {
+pub(crate) struct Server<M: DownstreamMode> {
     pub(crate) options: HttpOptions,
     pub(crate) cors: Cors,
     pub(crate) buffers: RefCell<BufferPool>,
@@ -46,10 +44,7 @@ pub(crate) struct Server<M: Downstream> {
     downstream: PhantomData<fn() -> M>,
 }
 
-impl<M: Downstream> HttpServer<M> {
-    /// # Errors
-    ///
-    /// Returns an error if TCP binding to `address` or querying the local address fails.
+impl<M: DownstreamMode> HttpServer<M> {
     pub async fn bind(address: impl ToSocketAddrs, options: HttpOptions) -> io::Result<Self> {
         let listener = TcpListener::bind(address).await?;
         let address = listener.local_addr()?;
@@ -72,19 +67,17 @@ impl<M: Downstream> HttpServer<M> {
         })
     }
 
-    /// Returns the server's bound socket address.
     #[must_use]
     pub fn local_addr(&self) -> SocketAddr {
         self.address
     }
 
-    /// Waits for the next client transport.
     pub async fn accept(&mut self) -> Option<Transport<HttpDriver<M>>> {
         self.transport_rx.recv().await
     }
 }
 
-impl<M: Downstream> Drop for HttpServer<M> {
+impl<M: DownstreamMode> Drop for HttpServer<M> {
     fn drop(&mut self) {
         for task in &self.tasks {
             task.abort();
@@ -92,7 +85,7 @@ impl<M: Downstream> Drop for HttpServer<M> {
     }
 }
 
-impl<M: Downstream> Server<M> {
+impl<M: DownstreamMode> Server<M> {
     async fn listen(self: Rc<Self>, listener: TcpListener) {
         let acceptor = Acceptor::new(listener);
 
@@ -110,20 +103,19 @@ impl<M: Downstream> Server<M> {
         }
     }
 
-    /// Disconnects overloaded or idle clients on a one-second interval.
     async fn sweep(self: Rc<Self>) {
-        let mut ticks = tokio::time::interval(SWEEP);
+        let mut ticks = tokio::time::interval(SWEEP_INTERVAL);
         let mut clients_to_disconnect = Vec::new();
 
         loop {
             ticks.tick().await;
 
-            let idle = self.options.idle;
+            let idle_timeout = self.options.idle_timeout;
 
             clients_to_disconnect.extend(
                 self.clients
                     .borrow_mut()
-                    .extract_if(|_, client| client.should_disconnect_after(SWEEP, idle))
+                    .extract_if(|_, client| client.should_disconnect(SWEEP_INTERVAL, idle_timeout))
                     .map(|(_, client)| client),
             );
             for client in clients_to_disconnect.drain(..) {
@@ -135,12 +127,11 @@ impl<M: Downstream> Server<M> {
     pub(crate) fn find(&self, id: TransportId) -> Option<Rc<Client>> {
         let client = Rc::clone(self.clients.borrow().get(&id)?);
 
-        client.on_request();
+        client.note_request();
 
         Some(client)
     }
 
-    /// Creates and queues a client transport for [`HttpServer::accept`], or returns an HTTP error status.
     pub(crate) fn open(&self) -> Result<(TransportId, Rc<Client>), StatusCode> {
         if self.clients.borrow().len() >= self.options.max_transports {
             return Err(StatusCode::SERVICE_UNAVAILABLE);
@@ -159,7 +150,7 @@ impl<M: Downstream> Server<M> {
 
             client.connect(
                 Box::new(move |batch| weak.receive(batch)),
-                Box::new(move || disconnect_handle.on_disconnect()),
+                Box::new(move || disconnect_handle.handle_disconnect()),
             );
 
             HttpDriver::<M>::new(Rc::clone(&client))

@@ -7,15 +7,15 @@ async fn should_install_ssh_with_its_config_and_port() {
     let world = World::new(&PlayerOptions::default()).await.unwrap();
     let player = world.handle.player();
 
-    let installed = world
+    let install_success = world
         .modules
         .services
-        .installs
+        .installer
         .install_service(player, ServiceId::Ssh, "1.2.0")
         .await
         .unwrap();
 
-    assert!(installed);
+    assert!(install_success);
     assert!(
         world
             .modules
@@ -32,7 +32,7 @@ async fn should_install_ssh_with_its_config_and_port() {
         .core
         .computers
         .processes
-        .ports(player)
+        .list_ports(player)
         .await
         .unwrap()
         .into_iter()
@@ -46,7 +46,7 @@ async fn should_install_ssh_with_its_config_and_port() {
             .core
             .files
             .lookup
-            .content(player, "/server/conf/sshd.conf", false)
+            .read_content(player, "/server/conf/sshd.conf", false)
             .await
             .unwrap()
             .unwrap()
@@ -58,7 +58,7 @@ async fn should_install_ssh_with_its_config_and_port() {
             .core
             .files
             .lookup
-            .content(player, "/server/encode.src", false)
+            .read_content(player, "/server/encode.src", false)
             .await
             .unwrap(),
         Some(ssh_encode().to_owned())
@@ -69,7 +69,7 @@ async fn should_install_ssh_with_its_config_and_port() {
             .core
             .files
             .lookup
-            .content(player, "/server/decode.bin", false)
+            .read_content(player, "/server/decode.bin", false)
             .await
             .unwrap(),
         Some(ssh_decode().to_owned())
@@ -80,7 +80,7 @@ async fn should_install_ssh_with_its_config_and_port() {
             .core
             .computers
             .processes
-            .processes(player)
+            .list_processes(player)
             .await
             .unwrap()
             .iter()
@@ -96,7 +96,7 @@ async fn should_install_the_repository_packages() {
     world
         .modules
         .services
-        .installs
+        .installer
         .install_service(player, ServiceId::Repository, "1.0.0")
         .await
         .unwrap();
@@ -107,7 +107,7 @@ async fn should_install_the_repository_packages() {
             .core
             .files
             .lookup
-            .content(player, "/server/aptfiles/helloworld", false)
+            .read_content(player, "/server/aptfiles/helloworld", false)
             .await
             .unwrap(),
         Some("print(\"hello world!\")".to_owned())
@@ -118,7 +118,7 @@ async fn should_install_the_repository_packages() {
             .core
             .files
             .lookup
-            .content(player, "/server/aptfiles/heythere", false)
+            .read_content(player, "/server/aptfiles/heythere", false)
             .await
             .unwrap(),
         Some("print(\"hey there!\")".to_owned())
@@ -134,7 +134,7 @@ async fn should_configure_smtp_with_the_routers_domain() {
         .core
         .networks
         .topology
-        .router_of(player)
+        .find_router_of(player)
         .await
         .unwrap()
         .map(|router| router.domain)
@@ -144,7 +144,7 @@ async fn should_configure_smtp_with_the_routers_domain() {
     world
         .modules
         .services
-        .installs
+        .installer
         .install_service(player, ServiceId::Smtp, "1.0.0")
         .await
         .unwrap();
@@ -155,7 +155,7 @@ async fn should_configure_smtp_with_the_routers_domain() {
             .core
             .files
             .lookup
-            .content(player, "/server/conf/smtpd.conf", false)
+            .read_content(player, "/server/conf/smtpd.conf", false)
             .await
             .unwrap(),
         Some(domain)
@@ -166,7 +166,7 @@ async fn should_configure_smtp_with_the_routers_domain() {
             .core
             .files
             .lookup
-            .file(player, "/server/conf/UserConfig.sys", false)
+            .find_file(player, "/server/conf/UserConfig.sys", false)
             .await
             .unwrap()
             .is_none()
@@ -181,7 +181,7 @@ async fn should_not_add_a_second_port_when_installing_again() {
     world
         .modules
         .services
-        .installs
+        .installer
         .install_service(player, ServiceId::Ssh, "1.0.0")
         .await
         .unwrap();
@@ -189,7 +189,7 @@ async fn should_not_add_a_second_port_when_installing_again() {
     world
         .modules
         .services
-        .installs
+        .installer
         .install_service(player, ServiceId::Ssh, "1.0.0")
         .await
         .unwrap();
@@ -200,7 +200,7 @@ async fn should_not_add_a_second_port_when_installing_again() {
             .core
             .computers
             .processes
-            .ports(player)
+            .list_ports(player)
             .await
             .unwrap()
             .iter()

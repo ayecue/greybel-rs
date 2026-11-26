@@ -14,7 +14,7 @@ macro_rules! route {
     ($request:ty => $handler:ident) => {
         Route {
             method: <$request>::METHOD,
-            handle: |server, request| server.reply::<$request>(request, Server::$handler),
+            handle: |server, request| server.respond::<$request>(request, Server::$handler),
         }
     };
 }
@@ -25,7 +25,7 @@ impl Server {
         Route {
             method: lsp::ShutdownRequest::METHOD,
             handle: |server, request| {
-                server.reply::<lsp::ShutdownRequest>(request, |server, ()| {
+                server.respond::<lsp::ShutdownRequest>(request, |server, ()| {
                     server.shutdown();
 
                     Ok(())
@@ -57,13 +57,13 @@ impl Server {
         route!(lsp::DocumentFormattingRequest => format_document),
     ];
 
-    pub(in crate::server) fn request(&mut self, request: Request) -> Option<Response> {
-        if let Some(refusal) = self.refusal(&request) {
-            return Some(Response::error(Some(request.id), refusal));
+    pub(in crate::server) fn dispatch_request(&mut self, request: Request) -> Option<Response> {
+        if let Some(refusal) = self.check_state(&request) {
+            return Some(Response::from_error(Some(request.id), refusal));
         }
 
         if request.method == ImportSearch::METHOD.as_str() {
-            return self.import_search(request);
+            return self.handle_import_search(request);
         }
 
         Some(
@@ -75,7 +75,7 @@ impl Server {
                 None => {
                     let message = format!("\"{}\" is not supported", request.method);
 
-                    Response::error(
+                    Response::from_error(
                         Some(request.id),
                         ResponseError::new(ErrorCodes::MethodNotFound, message),
                     )
@@ -84,7 +84,7 @@ impl Server {
         )
     }
 
-    fn refusal(&self, request: &Request) -> Option<ResponseError> {
+    fn check_state(&self, request: &Request) -> Option<ResponseError> {
         let initialize = request.is::<lsp::InitializeRequest>();
         let (code, message) = match self.state {
             State::Initial if !initialize => (
@@ -104,7 +104,7 @@ impl Server {
         Some(ResponseError::new(code, message))
     }
 
-    fn reply<R: LspRequest>(
+    fn respond<R: LspRequest>(
         &mut self,
         request: Request,
         handle: impl FnOnce(&mut Self, R::Params) -> Result<R::Result>,
@@ -112,16 +112,16 @@ impl Server {
         let params = match request.params::<R>() {
             Ok(params) => params,
             Err(error) => {
-                return Response::error(
+                return Response::from_error(
                     Some(request.id),
-                    ResponseError::invalid_params(error.to_string()),
+                    ResponseError::create_invalid_params(error.to_string()),
                 );
             }
         };
 
         match handle(self, params) {
-            Ok(result) => Response::ok::<R>(request.id, result),
-            Err(error) => Response::error(Some(request.id), error),
+            Ok(result) => Response::from_result::<R>(request.id, result),
+            Err(error) => Response::from_error(Some(request.id), error),
         }
     }
 }

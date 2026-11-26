@@ -22,14 +22,12 @@ tokio = "1"
 wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"
 
-# Keep local line tables, omitting other debug info and all dependency debug info.
 [profile.dev]
 debug = "line-tables-only"
 
 [profile.dev.package."*"]
 debug = false
 
-# Binaries choose their own panic behavior.
 [profile.release]
 lto = "fat"
 codegen-units = 1

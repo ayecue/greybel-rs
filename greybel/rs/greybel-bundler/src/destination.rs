@@ -13,16 +13,16 @@ impl Destination {
     pub fn new(directory: &str, rng: &mut fastrand::Rng) -> Self {
         let directory = directory.trim();
         let directory = directory.strip_suffix('/').unwrap_or(directory).to_owned();
-        let resources = format!("{directory}/{}", Self::random_name(rng));
+        let resources = format!("{directory}/{}", Self::generate_name(rng));
 
         Self {
             directory,
             resources,
-            temporary_folder_name: Self::random_name(rng),
+            temporary_folder_name: Self::generate_name(rng),
         }
     }
 
-    fn random_name(rng: &mut fastrand::Rng) -> String {
+    fn generate_name(rng: &mut fastrand::Rng) -> String {
         (0..Self::NAME_LENGTH)
             .map(|_| char::from(Self::ALPHABET[rng.usize(..Self::ALPHABET.len())]))
             .collect()

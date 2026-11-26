@@ -1,5 +1,3 @@
-//! Builder request routing and the sequential build/import service loop.
-
 mod router;
 mod state;
 mod task;
@@ -11,13 +9,12 @@ use duplex_core::{Driver, Transport};
 use futures_util::future::{join, select};
 use router::BuilderHandler;
 pub(crate) use state::BuilderState;
-use task::{GameCheck, Settle as _, Task};
+use task::{GameCheck, ResultResponder as _, Task};
 use tokio::sync::mpsc::{self, UnboundedReceiver};
 
 use crate::GameProbe;
 use crate::protocol::BuilderRouter as _;
 
-/// Serves one duplex editor and processes its builds and imports sequentially.
 pub struct Builder<D: Driver> {
     state: Rc<BuilderState<D>>,
     tasks: UnboundedReceiver<Task>,
@@ -25,7 +22,6 @@ pub struct Builder<D: Driver> {
 }
 
 impl<D: Driver> Builder<D> {
-    /// Creates a builder provider on `transport` with builder and documents channels.
     #[must_use]
     pub fn new(transport: &Transport<D>) -> Self {
         let (task_sender, tasks) = mpsc::unbounded_channel();
@@ -45,7 +41,6 @@ impl<D: Driver> Builder<D> {
         }
     }
 
-    /// Processes queued builds and imports, and beside them game checks, until the builder protocol closes.
     pub async fn serve(self) {
         let Self {
             state,

@@ -22,7 +22,10 @@ internal static class FieldValidation
         }
     }
 
-    public static ValidationException CreateViolation(List<int>? path, Requirement requirement) =>
+    public static ValidationException CreateValidationException(
+        List<int>? path,
+        Requirement requirement
+    ) =>
         new ValidationException(
             requirement,
             path?.Select(position => (uint)position).ToArray() ?? new uint[0]
@@ -32,11 +35,11 @@ internal static class FieldValidation
     {
         if (length < min)
         {
-            throw CreateViolation(path, Requirement.MinLength);
+            throw CreateValidationException(path, Requirement.MinLength);
         }
         if (length > max)
         {
-            throw CreateViolation(path, Requirement.MaxLength);
+            throw CreateValidationException(path, Requirement.MaxLength);
         }
     }
 
@@ -44,11 +47,11 @@ internal static class FieldValidation
     {
         if (value < min)
         {
-            throw CreateViolation(path, Requirement.Minimum);
+            throw CreateValidationException(path, Requirement.Minimum);
         }
         if (value > max)
         {
-            throw CreateViolation(path, Requirement.Maximum);
+            throw CreateValidationException(path, Requirement.Maximum);
         }
         return value;
     }
@@ -57,11 +60,11 @@ internal static class FieldValidation
     {
         if (value < min)
         {
-            throw CreateViolation(path, Requirement.Minimum);
+            throw CreateValidationException(path, Requirement.Minimum);
         }
         if (value > max)
         {
-            throw CreateViolation(path, Requirement.Maximum);
+            throw CreateValidationException(path, Requirement.Maximum);
         }
         return value;
     }
@@ -70,11 +73,11 @@ internal static class FieldValidation
     {
         if (!(value >= min))
         {
-            throw CreateViolation(path, Requirement.Minimum);
+            throw CreateValidationException(path, Requirement.Minimum);
         }
         if (value > max)
         {
-            throw CreateViolation(path, Requirement.Maximum);
+            throw CreateValidationException(path, Requirement.Maximum);
         }
         return value;
     }
@@ -89,7 +92,7 @@ internal static class FieldValidation
     {
         if (pattern != null && !pattern.Matches(bytes, start, end))
         {
-            throw CreateViolation(path, Requirement.Pattern);
+            throw CreateValidationException(path, Requirement.Pattern);
         }
     }
 }

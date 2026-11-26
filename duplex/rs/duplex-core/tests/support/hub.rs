@@ -5,17 +5,19 @@ use duplex_core::{Bundle, Channel, ChannelOptions};
 use duplex_test_support::conformance::calculator::{Add, Calculator, Log};
 use duplex_test_support::{Memory, create_recorder};
 
-pub fn keyed(key: u32) -> ChannelOptions {
+pub fn create_keyed_options(key: u32) -> ChannelOptions {
     ChannelOptions {
         bundle: Bundle::Key(key),
         ..ChannelOptions::default()
     }
 }
 
-pub fn counting(calculator: &Channel<Calculator, Memory>) -> Rc<RefCell<Vec<String>>> {
-    let (handled, record) = create_recorder();
+pub fn create_message_recorder(
+    calculator: &Channel<Calculator, Memory>,
+) -> Rc<RefCell<Vec<String>>> {
+    let (records, record) = create_recorder();
 
-    calculator.on::<Log>({
+    calculator.subscribe::<Log>({
         let record = record.clone();
 
         move |log, _next| record(log.text.to_string())
@@ -25,5 +27,5 @@ pub fn counting(calculator: &Channel<Calculator, Memory>) -> Rc<RefCell<Vec<Stri
         response.respond(add.a + add.b);
     });
 
-    handled
+    records
 }

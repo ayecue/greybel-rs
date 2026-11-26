@@ -1,6 +1,3 @@
-//! MCP stdio server for GreyScript and MiniScript API references, language-server diagnostics, builds and
-//! transformations, and program execution in simulated worlds or Grey Hack.
-
 mod server;
 pub mod skills;
 
@@ -16,11 +13,7 @@ pub enum ServeError {
 }
 
 impl Server {
-    /// Serves the tools on stdin/stdout until the client disconnects. Requires a Tokio `LocalSet`.
-    ///
-    /// # Errors
-    ///
-    /// Returns why the service didn't start or ended with a failure.
+    /// Requires a Tokio `LocalSet`.
     pub async fn serve_stdio(self) -> Result<(), ServeError> {
         let service = self
             .serve(rmcp::transport::stdio())

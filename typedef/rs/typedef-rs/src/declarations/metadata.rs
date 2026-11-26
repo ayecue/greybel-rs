@@ -4,7 +4,6 @@ use typedef_schema::{Field, Schema, TagList, Value};
 
 use crate::type_mapper::names::RustIdent;
 
-/// The tag tables of generated types and their `typedef-core` metadata and field access implementations.
 pub struct RustMetadata<'s> {
     schema: &'s Schema,
 }
@@ -15,10 +14,9 @@ impl<'s> RustMetadata<'s> {
         Self { schema }
     }
 
-    /// Converts `tags` to a `&'static [Tag]` expression.
     #[must_use]
     pub fn generate_tags(&self, tags: &TagList) -> TokenStream {
-        let tags = tags.all().iter().map(|tag| {
+        let tags = tags.tags().iter().map(|tag| {
             let name = &tag.name;
             let value = Self::generate_tag_value(self.schema.resolve_tag_value(tag));
 
@@ -56,23 +54,21 @@ impl<'s> RustMetadata<'s> {
         }
     }
 
-    /// Converts fields and tags in `fields` to a `&'static [FieldTagContainer]` expression.
     #[must_use]
-    pub fn generate_field_tags(&self, fields: &[&Field]) -> TokenStream {
+    pub fn generate_field_metadata(&self, fields: &[&Field]) -> TokenStream {
         let fields = fields.iter().map(|field| {
             let name = &field.name;
             let tags = self.generate_tags(&field.tags);
 
-            quote!(::typedef_core::FieldTagContainer { name: #name, tags: #tags })
+            quote!(::typedef_core::FieldMetadata { name: #name, tags: #tags })
         });
 
         quote! {{
-            const FIELDS: &[::typedef_core::FieldTagContainer] = &[#(#fields),*];
+            const FIELDS: &[::typedef_core::FieldMetadata] = &[#(#fields),*];
             FIELDS
         }}
     }
 
-    /// Generates `Metadata`, `FieldAccess`, and `AsValueRef` for a message or struct with `fields`.
     #[must_use]
     pub fn generate_structure_metadata(
         &self,
@@ -82,18 +78,18 @@ impl<'s> RustMetadata<'s> {
         fields: &[&Field],
     ) -> TokenStream {
         let tags = self.generate_tags(tags);
-        let field_tags = self.generate_field_tags(fields);
+        let field_tags = self.generate_field_metadata(fields);
         let names = fields.iter().map(|field| &field.name);
         let idents = fields.iter().map(|field| field.name.to_snake_ident());
 
         quote! {
             impl #generics ::typedef_core::Metadata for #ty {
                 const TAGS: &'static [::typedef_core::Tag] = #tags;
-                const FIELDS: &'static [::typedef_core::FieldTagContainer] = #field_tags;
+                const FIELDS: &'static [::typedef_core::FieldMetadata] = #field_tags;
             }
 
             impl #generics ::typedef_core::FieldAccess for #ty {
-                fn fields(&self) -> &'static [::typedef_core::FieldTagContainer] {
+                fn fields(&self) -> &'static [::typedef_core::FieldMetadata] {
                     <Self as ::typedef_core::Metadata>::FIELDS
                 }
 

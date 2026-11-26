@@ -4,7 +4,7 @@ use duplex_test_support::conformance::calculator;
 use duplex_test_support::local::run_local;
 use tokio_tungstenite::tungstenite::http::StatusCode;
 
-use crate::support::server::{connect, refusal_status};
+use crate::support::server::{connect, extract_refusal_status};
 
 #[test]
 fn should_refuse_pages_of_origins_it_does_not_allow_and_other_paths() {
@@ -16,14 +16,17 @@ fn should_refuse_pages_of_origins_it_does_not_allow_and_other_paths() {
         let server = WebSocketServer::bind("127.0.0.1:0", options)
             .await
             .expect("the websocket server binds to a local port");
-        let elsewhere = refusal_status(connect(server.local_addr(), "/other", None).await);
-        let other_origin =
-            refusal_status(connect(server.local_addr(), "/duplex", Some("http://evil.test")).await);
-        let allowed = connect(server.local_addr(), "/duplex", Some("http://pages.test")).await;
+        let other_path_status =
+            extract_refusal_status(connect(server.local_addr(), "/other", None).await);
+        let other_origin_status = extract_refusal_status(
+            connect(server.local_addr(), "/duplex", Some("http://evil.test")).await,
+        );
+        let allowed_connection =
+            connect(server.local_addr(), "/duplex", Some("http://pages.test")).await;
 
-        assert_eq!(elsewhere, Some(StatusCode::NOT_FOUND));
-        assert_eq!(other_origin, Some(StatusCode::FORBIDDEN));
-        assert!(allowed.is_ok());
+        assert_eq!(other_path_status, Some(StatusCode::NOT_FOUND));
+        assert_eq!(other_origin_status, Some(StatusCode::FORBIDDEN));
+        assert!(allowed_connection.is_ok());
     });
 }
 

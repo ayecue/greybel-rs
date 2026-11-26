@@ -2,8 +2,7 @@ use crate::catalog::ApiCatalog;
 use crate::protocol::{Entry, Overview};
 
 impl Overview {
-    /// The table of contents of `catalog`: member tags, documented types, and their member names.
-    pub(crate) fn of(catalog: &ApiCatalog) -> Self {
+    pub(crate) fn from_catalog(catalog: &ApiCatalog) -> Self {
         Self {
             tags: catalog
                 .container()
@@ -12,7 +11,7 @@ impl Overview {
                 .map(str::to_owned)
                 .collect(),
             contents: catalog
-                .documented_types()
+                .reference_types()
                 .iter()
                 .map(|signature| {
                     let mut members: Vec<String> =

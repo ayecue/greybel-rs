@@ -1,10 +1,9 @@
-//! Generates TypeScript builder protocol modules and the types of `schemas/greybel-build` and `schemas/source-map`. Set
-//! `UPDATE_TS=1` when running `cargo test -p greybel-builder` to regenerate them.
+//! Set `UPDATE_TS=1` to regenerate the modules.
 
 use std::path::Path;
 
 use duplex_ts::{Module, Role};
-use greybel_test_support::definition::protocols::{PROTOCOL, major, typescript};
+use greybel_test_support::definition::protocols::{PROTOCOL, create_typescript, load_major};
 use oxc_allocator::Allocator;
 use typecast_ts::{JsonCodec, TsRequirementBuilder};
 use typedef_schema::{RequirementTable, Schema, SchemaLibrary, VersionHistory};
@@ -14,9 +13,9 @@ use crate::support::ts::SCHEMA_HEADER;
 
 #[test]
 fn should_generate_the_protocol() {
-    let major = major("builder", 1);
+    let major = load_major("builder", 1);
 
-    typescript("greybel-builder").assert_up_to_date(
+    create_typescript("greybel-builder").assert_up_to_date(
         "src/protocol.generated.ts",
         Module::generate_protocol(major),
     );
@@ -24,9 +23,9 @@ fn should_generate_the_protocol() {
 
 #[test]
 fn should_generate_the_editor() {
-    let major = major("builder", 1);
+    let major = load_major("builder", 1);
 
-    typescript("greybel-builder").assert_up_to_date(
+    create_typescript("greybel-builder").assert_up_to_date(
         "src/editor.generated.ts",
         Module::generate_role(major, Role::Client).with_protocol(PROTOCOL),
     );
@@ -34,7 +33,7 @@ fn should_generate_the_editor() {
 
 #[test]
 fn should_generate_the_line_map() {
-    typescript("greybel-builder").assert_up_to_date(
+    create_typescript("greybel-builder").assert_up_to_date(
         "src/line-map.generated.ts",
         SchemaGenerator::load("source-map").generate(&[]),
     );
@@ -42,14 +41,13 @@ fn should_generate_the_line_map() {
 
 #[test]
 fn should_generate_the_source_map_index() {
-    typescript("greybel-builder").assert_up_to_date(
+    create_typescript("greybel-builder").assert_up_to_date(
         "src/source-map-index.generated.ts",
         SchemaGenerator::load("greybel-build")
             .generate(&[("source_map", "./line-map.generated.js")]),
     );
 }
 
-/// The TypeScript declarations and JSON codec of a folder of `schemas/`.
 struct SchemaGenerator {
     folder: &'static str,
     history: VersionHistory<Schema>,
@@ -65,11 +63,10 @@ impl SchemaGenerator {
         Self { folder, history }
     }
 
-    /// The module's text; `imports` names the module of each imported schema.
     fn generate(&self, imports: &[(&str, &str)]) -> String {
         let version = self.history.latest().expect("a version");
         let schema = &version.definition;
-        let requirements = RequirementTable::of(schema);
+        let requirements = RequirementTable::new(schema);
         let allocator = Allocator::default();
         let ts = Ts::new(&allocator);
         let arguments = TsRequirementBuilder::new(&ts, &requirements);
@@ -78,7 +75,7 @@ impl SchemaGenerator {
         let mut statements =
             TsImportTable::new(imports.iter().copied()).generate_imports(&ts, schema);
 
-        statements.extend(arguments.patterns());
+        statements.extend(arguments.generate_patterns());
         statements.extend(
             TsDeclarationBuilder::new(&types, schema)
                 .with_codec(&codec)

@@ -37,10 +37,10 @@ const LAUNCHED_USERS: Readonly<Record<RunUser, LaunchedUser>> = {
   [RunUser.Root]: LaunchedUser.Root
 };
 
-/** Reads a file's text; undefined when it doesn't exist. */
+/** undefined when the file doesn't exist. */
 export type FileRead = (uri: URI) => Promise<string | undefined>;
 
-/** `greybel.json` that can't be read: the file, why, and the 1-based line and column of the problem. */
+/** line and column are 1-based. */
 export class ProjectError extends Error {
   readonly uri: string;
   readonly reason: string;
@@ -57,20 +57,18 @@ export class ProjectError extends Error {
   }
 }
 
-/** Line splitting of the terminals: greyhack-terminal-web's and greyhack-terminal-text's form of `run.lineLimits`. */
+/** The terminals' form of `run.lineLimits`. */
 export interface TerminalLineLimits {
   readonly textPerLine: number;
   readonly tagsPerLine?: number;
 }
 
-/** How a project is opened. */
 export interface OpenOptions {
-  /** The folder of a project without `greybel.json`: relative paths and absolute imports resolve from it. */
+  /** Used without `greybel.json`; relative paths and absolute imports resolve from it. */
   readonly folder: URI;
   readonly read: FileRead;
-  /** Profile of `greybel.json` to apply. */
   readonly profile?: string;
-  /** Settings without `greybel.json`; the defaults when omitted. */
+  /** The defaults when omitted. */
   readonly fallback?: Manifest;
 }
 
@@ -90,16 +88,12 @@ export interface BuildOptions {
   readonly mode?: BuildMode;
 }
 
-/**
- * A project: the settings of its `greybel.json`, or of the fallback without one, its folder and the `#envar` values of
- * its builds and runs. Makes the requests of greybel-runtime and greybel-builder as greybel-project in Rust does.
- */
 export class Project {
   static readonly FILE_NAME = 'greybel.json';
 
-  /** The folder of `greybel.json`; undefined without one. */
+  /** undefined without `greybel.json`. */
   readonly root: URI | undefined;
-  /** The folder relative paths and absolute imports resolve from: `root`, or the options' folder without one. */
+  /** `root`, or the options' folder without one. */
   readonly folder: URI;
   readonly manifest: Manifest;
   readonly buildVariables: Readonly<Record<string, string>>;
@@ -119,7 +113,7 @@ export class Project {
     this.runVariables = runVariables;
   }
 
-  /** The `greybel.json` files that may contain the settings of `document`, nearest first. */
+  /** Nearest first. */
   static listLocations(document: URI): URI[] {
     const locations: URI[] = [];
     let folder = Utils.dirname(document);
@@ -134,10 +128,7 @@ export class Project {
     }
   }
 
-  /**
-   * The project of `document`: the nearest `greybel.json` above it, or the options' fallback without one, with the
-   * options' profile applied, and the `#envar` values its variable files have now. Throws a `ProjectError`.
-   */
+  /** Uses the nearest `greybel.json` above `document`, or the fallback; throws a `ProjectError`. */
   static async open(document: URI, options: OpenOptions): Promise<Project> {
     const { root, manifest } = await Project.#discover(document, options);
     const location =
@@ -179,7 +170,6 @@ export class Project {
     return { root: undefined, manifest: options.fallback ?? new Manifest({}) };
   }
 
-  /** The `#envar` values of `variables`: its files' assignments in order, then its `values`; later ones win. */
   static async #readVariables(
     folder: URI,
     variables: VariableSettings,
@@ -199,7 +189,6 @@ export class Project {
     return Object.fromEntries([...values].sort(([a], [b]) => Number(a > b) - Number(a < b)));
   }
 
-  /** `path` relative to the project's folder. */
   resolve(path: string): URI {
     return Utils.resolvePath(this.folder, path);
   }
@@ -212,7 +201,7 @@ export class Project {
     return this.resolve(this.manifest.build.output);
   }
 
-  /** The names of the syntax features the project turns off; undefined when every feature is on. */
+  /** undefined when every feature is on. */
   get disabledSyntax(): string[] | undefined {
     const names = [...this.manifest.syntax]
       .filter(([, active]) => !active)
@@ -221,7 +210,7 @@ export class Project {
     return names.length === 0 ? undefined : names;
   }
 
-  /** The terminal form of `run.lineLimits`; undefined splits long lines as the game does. */
+  /** undefined splits long lines as the game does. */
   get lineLimits(): TerminalLineLimits | undefined {
     const limits = this.manifest.run.lineLimits;
 
@@ -244,7 +233,7 @@ export class Project {
     });
   }
 
-  /** Builds `entries`; the in-game output folder and import permission depend on `options.deployPort`. */
+  /** The in-game output folder and import permission depend on `options.deployPort`. */
   createBuild(entries: readonly URI[], options: BuildOptions = {}): Build {
     const { build, extensions } = this.manifest;
     const allowImport = options.deployPort === undefined ? build.installer.allowImport : build.deploy.allowImport;

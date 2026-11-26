@@ -6,7 +6,6 @@ use typedef_schema::{Member, TypeDeclaration};
 use super::JsonCodec;
 
 impl JsonCodec<'_> {
-    /// A member is a string of its text.
     pub(super) fn generate_enumeration(
         &self,
         declaration: &TypeDeclaration,

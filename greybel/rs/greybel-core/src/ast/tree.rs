@@ -50,9 +50,9 @@ impl Ast {
             lines,
             imports: chunk_data.imports,
             includes: chunk_data.includes,
-            injects: chunk_data.injects,
+            injects: chunk_data.inject_directives,
             native_imports: chunk_data.native_imports,
-            debuggers: chunk_data.debuggers,
+            debuggers: chunk_data.debugger_statements,
             expansions: ValueExpansions::default(),
             type_syntax: TypeSyntax::default(),
         }
@@ -96,8 +96,8 @@ impl Ast {
         self.nodes.children(id)
     }
 
-    pub fn for_each_child(&self, id: NodeId, f: impl FnMut(NodeId)) {
-        self.nodes.for_each_child(id, f);
+    pub fn visit_children(&self, id: NodeId, f: impl FnMut(NodeId)) {
+        self.nodes.visit_children(id, f);
     }
 
     #[must_use]
@@ -161,8 +161,8 @@ impl Ast {
         let mut current = self.root;
 
         loop {
-            let mut child_with_end_at_offset = None;
-            let mut inside = None;
+            let mut boundary_child = None;
+            let mut containing_child = None;
 
             for child in self.nodes.children(current) {
                 let span = self.span(child);
@@ -172,14 +172,14 @@ impl Ast {
                 }
 
                 if offset < span.end {
-                    inside = Some(child);
+                    containing_child = Some(child);
                     break;
                 }
 
-                child_with_end_at_offset.get_or_insert(child);
+                boundary_child.get_or_insert(child);
             }
 
-            if let Some(child) = inside.or(child_with_end_at_offset) {
+            if let Some(child) = containing_child.or(boundary_child) {
                 path.push(child);
                 current = child;
 
@@ -297,7 +297,7 @@ impl Visitor for ExtentCollector<'_> {
             Span::empty(span.start)
         };
 
-        self.nodes.for_each_child(id, |child| {
+        self.nodes.visit_children(id, |child| {
             let child = self.extents.get(child.index()).copied().unwrap_or_default();
 
             if child.is_empty() {

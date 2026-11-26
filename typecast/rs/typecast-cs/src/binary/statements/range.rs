@@ -5,7 +5,6 @@ use super::BinaryStatementBuilder;
 use crate::requirements::CsRequirementBuilder;
 
 impl BinaryStatementBuilder<'_, '_> {
-    /// Returns an expression validating `value` against `bounds` with `side` and casting the result to the C# type for `kind`.
     pub(super) fn generate_range_check(
         side: &str,
         kind: NumberKind,

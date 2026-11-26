@@ -1,6 +1,3 @@
-//! Stores each project's last-released version in `release.toml` under the changes folder.
-//! The next release accounts for changes starting at the last commit that wrote this record.
-
 use std::path::Path;
 
 use anyhow::{Context, Result};
@@ -18,7 +15,6 @@ pub struct ReleaseRecord {
 impl ReleaseRecord {
     pub const FILE_NAME: &str = "release.toml";
 
-    /// Record at `path`, if there is one.
     pub fn read(path: &Path) -> Result<Option<Self>> {
         if !path.exists() {
             return Ok(None);
@@ -32,8 +28,8 @@ impl ReleaseRecord {
     }
 
     pub fn render(&self) -> Result<String> {
-        let header = "# Every project's version at the last release (`reman release prepare`). The last commit writing this\n\
-                      # file is where the changes the next release accounts for start.\n\n";
+        let header =
+            "# Versions at the last release; its commit is the base for the next release.\n\n";
 
         Ok(format!("{header}{}", toml::to_string(self)?))
     }

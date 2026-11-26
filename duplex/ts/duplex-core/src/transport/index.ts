@@ -40,7 +40,7 @@ export class Transport {
   };
 
   readonly #hub = Hub.current;
-  #scheduled = false;
+  #hasPendingFlush = false;
   #isFlushAfterEvent = false;
   #writeCount = 0;
   #settledWriteCount = 0;
@@ -68,7 +68,7 @@ export class Transport {
       return;
     }
 
-    if (!guard.isSecured) return;
+    if (!guard.hasSecureSession) return;
     this.#openReceiver();
 
     const firstHandshakeMessage = guard.startHandshake();
@@ -89,8 +89,8 @@ export class Transport {
     return this.#workQueue.hasWork;
   }
 
-  isAsSecureAs(level: SecurityLevel | undefined, signed = false): boolean {
-    return this.#security.isAsSecureAs(level, signed);
+  matchesSecurity(level: SecurityLevel | undefined, requiresSignature = false): boolean {
+    return this.#security.matchesSecurity(level, requiresSignature);
   }
 
   attach(channel: number, role: Role, endpoint: Endpoint): () => void {
@@ -100,7 +100,7 @@ export class Transport {
 
     return () => {
       if (!detach()) return;
-      this.#onDetach();
+      this.#handleDetach();
     };
   }
 
@@ -110,7 +110,7 @@ export class Transport {
 
   commit(): void {
     if (!this.#egress.commitFrame()) return;
-    this.#onWrite();
+    this.#handleWrite();
   }
 
   enqueue(work: Work): void {
@@ -122,7 +122,7 @@ export class Transport {
   }
 
   flush(): void {
-    this.#scheduled = false;
+    this.#hasPendingFlush = false;
     if (!this.#security.canSend) return;
     this.#egress.flush(this.#sealAndSend);
     if (this.#egress.isEmpty) return;
@@ -142,33 +142,33 @@ export class Transport {
     return new Relay(this, protocol.channelId, peer, bundle);
   }
 
-  #onDetach(): void {
+  #handleDetach(): void {
     this.flushAll();
-    if (this.#endpoints.size > 0 || this.#security.isSecured) return;
+    if (this.#endpoints.size > 0 || this.#security.hasSecureSession) return;
     this.#closeReceiver?.();
     this.#closeReceiver = undefined;
   }
 
-  #onWrite(): void {
+  #handleWrite(): void {
     this.#writeCount++;
     if (this.#egress.isFull) this.flush();
     else if (this.#hub.inEvent) {
-      if (this.#scheduled || this.#isFlushAfterEvent) return;
+      if (this.#hasPendingFlush || this.#isFlushAfterEvent) return;
       this.#isFlushAfterEvent = true;
-      this.#hub.afterEvent(this.#deferFlushTask);
+      this.#hub.scheduleAfterEvent(this.#deferFlushTask);
     } else this.#scheduleFlush();
   }
 
   #scheduleFlush(): void {
-    if (this.#scheduled) return;
-    this.#scheduled = true;
+    if (this.#hasPendingFlush) return;
+    this.#hasPendingFlush = true;
     this.#settledWriteCount = this.#writeCount;
     this.#settleRounds = 0;
     this.driver.defer(this.#flushTask);
   }
 
   #settleThenFlush(): void {
-    if (!this.#scheduled) return;
+    if (!this.#hasPendingFlush) return;
     if (this.#writeCount !== this.#settledWriteCount && this.#settleRounds < SETTLE_ROUNDS) {
       this.#settledWriteCount = this.#writeCount;
       this.#settleRounds++;
@@ -184,7 +184,7 @@ export class Transport {
     if (this.#endReason !== undefined) return;
     this.#closeReceiver ??= this.driver.open({
       receive: (batch) => this.#receive(batch),
-      onDisconnect: () => this.#end(ErrorCode.ConnectionLoss)
+      handleDisconnect: () => this.#end(ErrorCode.ConnectionLoss)
     });
   }
 
@@ -203,7 +203,7 @@ export class Transport {
   #receive(bytes: Uint8Array): void {
     const guard = this.#security;
 
-    if (!guard.isSecured) return this.#routeBatch(bytes);
+    if (!guard.hasSecureSession) return this.#routeBatch(bytes);
 
     const outcome = guard.unseal(bytes);
 
@@ -215,7 +215,7 @@ export class Transport {
         break;
       case ReceiveOutcomeKind.Failure:
         return this.#end(ErrorCode.Insecure);
-      case ReceiveOutcomeKind.Nothing:
+      case ReceiveOutcomeKind.NoOutput:
         break;
     }
 
@@ -231,7 +231,7 @@ export class Transport {
     this.#closeReceiver?.();
     this.#closeReceiver = undefined;
     for (const endpoint of this.#endpoints.toArray()) {
-      if (reason === ErrorCode.ConnectionLoss) endpoint.onDisconnect();
+      if (reason === ErrorCode.ConnectionLoss) endpoint.handleDisconnect();
       else endpoint.close(reason);
     }
   }

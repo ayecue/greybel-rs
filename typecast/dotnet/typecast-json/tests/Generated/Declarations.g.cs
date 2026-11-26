@@ -19,9 +19,6 @@ public enum Level : uint
     Error = 2,
 }
 
-/// <summary>
-/// Serializes and deserializes `Level`.
-/// </summary>
 public static class LevelCodec
 {
     public static readonly global::Typedef.Core.Tags.EnumType EnumType = new global::Typedef.Core.Tags.EnumType(
@@ -29,21 +26,15 @@ public static class LevelCodec
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
         new global::Typedef.Core.Tags.MemberType[] { new global::Typedef.Core.Tags.MemberType("Info", 0u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Warning", 1u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Error", 2u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()) });
 
-    public static readonly global::Typecast.Json.Values.JsonEnumeration<Level> Json = new global::Typecast.Json.Values.JsonEnumeration<Level>(EnumType, value => (uint)value, value => (Level)value);
+    public static readonly global::Typecast.Json.Values.JsonEnumerationCodec<Level> Json = new global::Typecast.Json.Values.JsonEnumerationCodec<Level>(EnumType, value => (uint)value, value => (Level)value);
 }
 
-/// <summary>
-/// Explicit member values.
-/// </summary>
 public enum Signal : uint
 {
     Hang = 1,
     Kill = 9,
 }
 
-/// <summary>
-/// Serializes and deserializes `Signal`.
-/// </summary>
 public static class SignalCodec
 {
     public static readonly global::Typedef.Core.Tags.EnumType EnumType = new global::Typedef.Core.Tags.EnumType(
@@ -51,12 +42,9 @@ public static class SignalCodec
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
         new global::Typedef.Core.Tags.MemberType[] { new global::Typedef.Core.Tags.MemberType("Hang", 1u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Kill", 9u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()) });
 
-    public static readonly global::Typecast.Json.Values.JsonEnumeration<Signal> Json = new global::Typecast.Json.Values.JsonEnumeration<Signal>(EnumType, value => (uint)value, value => (Signal)value);
+    public static readonly global::Typecast.Json.Values.JsonEnumerationCodec<Signal> Json = new global::Typecast.Json.Values.JsonEnumerationCodec<Signal>(EnumType, value => (uint)value, value => (Signal)value);
 }
 
-/// <summary>
-/// Syntax features, written in kebab-case.
-/// </summary>
 public enum Feature : uint
 {
     NumberLiterals = 0,
@@ -64,9 +52,6 @@ public enum Feature : uint
     StrictMode = 2,
 }
 
-/// <summary>
-/// Serializes and deserializes `Feature`.
-/// </summary>
 public static class FeatureCodec
 {
     public static readonly global::Typedef.Core.Tags.EnumType EnumType = new global::Typedef.Core.Tags.EnumType(
@@ -74,18 +59,15 @@ public static class FeatureCodec
         new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("kebab_case") },
         new global::Typedef.Core.Tags.MemberType[] { new global::Typedef.Core.Tags.MemberType("NumberLiterals", 0u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("MapShorthand", 1u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("StrictMode", 2u, new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("json_name", "Strict") }) });
 
-    public static readonly global::Typecast.Json.Values.JsonEnumeration<Feature> Json = new global::Typecast.Json.Values.JsonEnumeration<Feature>(EnumType, value => (uint)value, value => (Feature)value, texts: new global::System.Collections.Generic.Dictionary<uint, string> { [0u] = "number-literals", [1u] = "map-shorthand", [2u] = "Strict" });
+    public static readonly global::Typecast.Json.Values.JsonEnumerationCodec<Feature> Json = new global::Typecast.Json.Values.JsonEnumerationCodec<Feature>(EnumType, value => (uint)value, value => (Feature)value, texts: new global::System.Collections.Generic.Dictionary<uint, string> { [0u] = "number-literals", [1u] = "map-shorthand", [2u] = "Strict" });
 }
 
-/// <summary>
-/// Limits of terminal lines.
-/// </summary>
 public sealed class LineLimits
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "LineLimits",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("text_per_line", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LineLimits)holder).TextPerLine), new global::Typedef.Core.Tags.FieldType("tags_per_line", typeof(uint?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LineLimits)holder).TagsPerLine) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("text_per_line", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LineLimits)instance).TextPerLine), new global::Typedef.Core.Tags.FieldType("tags_per_line", typeof(uint?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LineLimits)instance).TagsPerLine) },
         values => new LineLimits((uint)values[0]!, (uint?)values[1]));
 
     public LineLimits(uint textPerLine = 256u, uint? tagsPerLine = null)
@@ -150,14 +132,14 @@ public sealed class LineLimits
 }
 
 /// <summary>
-/// Settings of a tool.
+/// Options a tool reads at startup.
 /// </summary>
 public sealed class Settings
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "Settings",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("setting", "tool.name") }, holder => ((Settings)holder).Name), new global::Typedef.Core.Tags.FieldType("max_chars", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Settings)holder).MaxChars), new global::Typedef.Core.Tags.FieldType("greeting", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Settings)holder).Greeting), new global::Typedef.Core.Tags.FieldType("level", typeof(Level?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Settings)holder).Level), new global::Typedef.Core.Tags.FieldType("signal", typeof(Signal), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Settings)holder).Signal), new global::Typedef.Core.Tags.FieldType("extensions", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Settings)holder).Extensions), new global::Typedef.Core.Tags.FieldType("levels", typeof(global::System.Collections.Generic.IReadOnlyDictionary<Level, Signal>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Settings)holder).Levels), new global::Typedef.Core.Tags.FieldType("features", typeof(global::System.Collections.Generic.IReadOnlyDictionary<Feature, bool>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Settings)holder).Features), new global::Typedef.Core.Tags.FieldType("variables", typeof(global::System.Collections.Generic.IReadOnlyDictionary<string, string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Settings)holder).Variables), new global::Typedef.Core.Tags.FieldType("aliases", typeof(global::System.Collections.Generic.IReadOnlyDictionary<string, global::System.Collections.Generic.IReadOnlyList<string>>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Settings)holder).Aliases), new global::Typedef.Core.Tags.FieldType("line_limits", typeof(LineLimits), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Settings)holder).LineLimits), new global::Typedef.Core.Tags.FieldType("ratio", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Settings)holder).Ratio) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("setting", "tool.name") }, instance => ((Settings)instance).Name), new global::Typedef.Core.Tags.FieldType("max_chars", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Settings)instance).MaxChars), new global::Typedef.Core.Tags.FieldType("greeting", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Settings)instance).Greeting), new global::Typedef.Core.Tags.FieldType("level", typeof(Level?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Settings)instance).Level), new global::Typedef.Core.Tags.FieldType("signal", typeof(Signal), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Settings)instance).Signal), new global::Typedef.Core.Tags.FieldType("extensions", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Settings)instance).Extensions), new global::Typedef.Core.Tags.FieldType("levels", typeof(global::System.Collections.Generic.IReadOnlyDictionary<Level, Signal>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Settings)instance).Levels), new global::Typedef.Core.Tags.FieldType("features", typeof(global::System.Collections.Generic.IReadOnlyDictionary<Feature, bool>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Settings)instance).Features), new global::Typedef.Core.Tags.FieldType("variables", typeof(global::System.Collections.Generic.IReadOnlyDictionary<string, string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Settings)instance).Variables), new global::Typedef.Core.Tags.FieldType("aliases", typeof(global::System.Collections.Generic.IReadOnlyDictionary<string, global::System.Collections.Generic.IReadOnlyList<string>>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Settings)instance).Aliases), new global::Typedef.Core.Tags.FieldType("line_limits", typeof(LineLimits), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Settings)instance).LineLimits), new global::Typedef.Core.Tags.FieldType("ratio", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Settings)instance).Ratio) },
         values => new Settings((string)values[0]!, (uint)values[1]!, (string)values[2]!, (Level?)values[3], (Signal)values[4]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[5]!, (global::System.Collections.Generic.IReadOnlyDictionary<Level, Signal>)values[6]!, (global::System.Collections.Generic.IReadOnlyDictionary<Feature, bool>)values[7]!, (global::System.Collections.Generic.IReadOnlyDictionary<string, string>)values[8]!, (global::System.Collections.Generic.IReadOnlyDictionary<string, global::System.Collections.Generic.IReadOnlyList<string>>?)values[9], (LineLimits?)values[10], (double)values[11]!));
 
     public Settings(string name = "tool", uint maxChars = 160000u, string greeting = "hello", Level? level = default, Signal signal = Signal.Kill, global::System.Collections.Generic.IReadOnlyList<string>? extensions = null, global::System.Collections.Generic.IReadOnlyDictionary<Level, Signal>? levels = null, global::System.Collections.Generic.IReadOnlyDictionary<Feature, bool>? features = null, global::System.Collections.Generic.IReadOnlyDictionary<string, string>? variables = null, global::System.Collections.Generic.IReadOnlyDictionary<string, global::System.Collections.Generic.IReadOnlyList<string>>? aliases = default, LineLimits? lineLimits = null, double ratio = 0.5)
@@ -212,7 +194,7 @@ public sealed class Settings
     private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyDictionary<Level, Signal>> JsonLevelsCodec = global::Typecast.Json.Values.JsonValue.CreateRecord(LevelCodec.Json, SignalCodec.Json);
     private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyDictionary<Feature, bool>> JsonFeaturesCodec = global::Typecast.Json.Values.JsonValue.CreateRecord(FeatureCodec.Json, global::Typecast.Json.Values.JsonValue.Bool);
     private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyDictionary<string, string>> JsonVariablesCodec = global::Typecast.Json.Values.JsonValue.CreateRecord(global::Typecast.Json.Values.JsonValue.StringKey, global::Typecast.Json.Values.JsonValue.String);
-    private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyDictionary<string, global::System.Collections.Generic.IReadOnlyList<string>>> JsonAliasesCodec = global::Typecast.Json.Values.JsonValue.CreateRecord(new global::Typecast.Json.Values.JsonStringKey(1L, 8L, null), global::Typecast.Json.Values.JsonValue.CreateList(global::Typecast.Json.Values.JsonValue.String));
+    private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyDictionary<string, global::System.Collections.Generic.IReadOnlyList<string>>> JsonAliasesCodec = global::Typecast.Json.Values.JsonValue.CreateRecord(new global::Typecast.Json.Values.JsonStringKeyCodec(1L, 8L, null), global::Typecast.Json.Values.JsonValue.CreateList(global::Typecast.Json.Values.JsonValue.String));
     private static readonly global::Typecast.Json.Values.IJsonCodec<LineLimits?> JsonLineLimitsCodec = global::Typecast.Json.Values.JsonValue.CreateNullableReference(new global::Typecast.Json.Values.JsonCodec<LineLimits>((output, item) => item.WriteJson(output), LineLimits.ReadJson));
     private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonRatioCodec = global::Typecast.Json.Values.JsonValue.F64;
 
@@ -370,15 +352,12 @@ public sealed class Settings
     }
 }
 
-/// <summary>
-/// A tool with its settings.
-/// </summary>
 public sealed class Tool
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "Tool",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("schema", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("json_name", "$schema") }, holder => ((Tool)holder).Schema), new global::Typedef.Core.Tags.FieldType("settings", typeof(Settings), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Tool)holder).Settings), new global::Typedef.Core.Tags.FieldType("dialect", typeof(Dialect), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Tool)holder).Dialect) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("schema", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("json_name", "$schema") }, instance => ((Tool)instance).Schema), new global::Typedef.Core.Tags.FieldType("settings", typeof(Settings), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tool)instance).Settings), new global::Typedef.Core.Tags.FieldType("dialect", typeof(Dialect), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Tool)instance).Dialect) },
         values => new Tool((string?)values[0], (Settings)values[1]!, (Dialect)values[2]!));
 
     public Tool(string? schema = null, Settings? settings = null, Dialect dialect = Dialect.GreyScript)
@@ -388,9 +367,6 @@ public sealed class Tool
         Dialect = dialect;
     }
 
-    /// <summary>
-    /// Address of a description of the format, written as `$schema`.
-    /// </summary>
     public string? Schema { get; }
 
     public Settings Settings { get; }
@@ -459,18 +435,12 @@ public sealed class Tool
     }
 }
 
-/// <summary>
-/// Script dialects, written in lowercase.
-/// </summary>
 public enum Dialect : uint
 {
     GreyScript = 0,
     MiniScript = 1,
 }
 
-/// <summary>
-/// Serializes and deserializes `Dialect`.
-/// </summary>
 public static class DialectCodec
 {
     public static readonly global::Typedef.Core.Tags.EnumType EnumType = new global::Typedef.Core.Tags.EnumType(
@@ -478,7 +448,7 @@ public static class DialectCodec
         new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("lower_case") },
         new global::Typedef.Core.Tags.MemberType[] { new global::Typedef.Core.Tags.MemberType("GreyScript", 0u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("MiniScript", 1u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()) });
 
-    public static readonly global::Typecast.Json.Values.JsonEnumeration<Dialect> Json = new global::Typecast.Json.Values.JsonEnumeration<Dialect>(EnumType, value => (uint)value, value => (Dialect)value, texts: new global::System.Collections.Generic.Dictionary<uint, string> { [0u] = "greyscript", [1u] = "miniscript" });
+    public static readonly global::Typecast.Json.Values.JsonEnumerationCodec<Dialect> Json = new global::Typecast.Json.Values.JsonEnumerationCodec<Dialect>(EnumType, value => (uint)value, value => (Dialect)value, texts: new global::System.Collections.Generic.Dictionary<uint, string> { [0u] = "greyscript", [1u] = "miniscript" });
 }
 
 public abstract class Output
@@ -486,7 +456,7 @@ public abstract class Output
     public static readonly global::Typedef.Core.Tags.UnionType UnionType = new global::Typedef.Core.Tags.UnionType(
         "Output",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.VariantType[] { new global::Typedef.Core.Tags.VariantType("Text", typeof(Text), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Text)holder).Value) }), new global::Typedef.Core.Tags.VariantType("File", typeof(File), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("path", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((File)holder).Path), new global::Typedef.Core.Tags.FieldType("append", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((File)holder).Append) }), new global::Typedef.Core.Tags.VariantType("Nothing", typeof(Nothing), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()) });
+        new global::Typedef.Core.Tags.VariantType[] { new global::Typedef.Core.Tags.VariantType("Text", typeof(Text), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Text)instance).Value) }), new global::Typedef.Core.Tags.VariantType("File", typeof(File), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("path", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((File)instance).Path), new global::Typedef.Core.Tags.FieldType("append", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((File)instance).Append) }), new global::Typedef.Core.Tags.VariantType("Nothing", typeof(Nothing), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()) });
 
     private protected Output() { }
 
@@ -645,15 +615,12 @@ public abstract class Output
     }
 }
 
-/// <summary>
-/// A change written in kebab-case.
-/// </summary>
 public abstract class Change
 {
     public static readonly global::Typedef.Core.Tags.UnionType UnionType = new global::Typedef.Core.Tags.UnionType(
         "Change",
         new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("kebab_case") },
-        new global::Typedef.Core.Tags.VariantType[] { new global::Typedef.Core.Tags.VariantType("SetName", typeof(SetName), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetName)holder).Value) }), new global::Typedef.Core.Tags.VariantType("ResetAll", typeof(ResetAll), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()) });
+        new global::Typedef.Core.Tags.VariantType[] { new global::Typedef.Core.Tags.VariantType("SetName", typeof(SetName), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetName)instance).Value) }), new global::Typedef.Core.Tags.VariantType("ResetAll", typeof(ResetAll), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()) });
 
     private protected Change() { }
 
@@ -741,15 +708,12 @@ public abstract class Change
     }
 }
 
-/// <summary>
-/// Settings of every program.
-/// </summary>
 public class Program
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "Program",
         new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("overlay") },
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Program)holder).Name), new global::Typedef.Core.Tags.FieldType("params", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Program)holder).Params) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Program)instance).Name), new global::Typedef.Core.Tags.FieldType("params", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Program)instance).Params) },
         values => new Program((string)values[0]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[1]!));
 
     public Program(string name, global::System.Collections.Generic.IReadOnlyList<string>? @params = null)
@@ -817,15 +781,12 @@ public class Program
     }
 }
 
-/// <summary>
-/// A program the game runs.
-/// </summary>
 public class GameProgram : Program
 {
     public static new readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "GameProgram",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GameProgram)holder).Name), new global::Typedef.Core.Tags.FieldType("params", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GameProgram)holder).Params), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GameProgram)holder).User) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameProgram)instance).Name), new global::Typedef.Core.Tags.FieldType("params", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameProgram)instance).Params), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameProgram)instance).User) },
         values => new GameProgram((string)values[0]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[1]!, (string)values[2]!));
 
     public GameProgram(string name, global::System.Collections.Generic.IReadOnlyList<string>? @params = null, string user = "root") : base(name, @params)
@@ -901,15 +862,12 @@ public class GameProgram : Program
     }
 }
 
-/// <summary>
-/// A program run after a delay.
-/// </summary>
 public sealed class ScheduledProgram : GameProgram
 {
     public static new readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "ScheduledProgram",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ScheduledProgram)holder).Name), new global::Typedef.Core.Tags.FieldType("params", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ScheduledProgram)holder).Params), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ScheduledProgram)holder).User), new global::Typedef.Core.Tags.FieldType("delay", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ScheduledProgram)holder).Delay) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ScheduledProgram)instance).Name), new global::Typedef.Core.Tags.FieldType("params", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ScheduledProgram)instance).Params), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ScheduledProgram)instance).User), new global::Typedef.Core.Tags.FieldType("delay", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ScheduledProgram)instance).Delay) },
         values => new ScheduledProgram((string)values[0]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[1]!, (string)values[2]!, (uint)values[3]!));
 
     public ScheduledProgram(string name, global::System.Collections.Generic.IReadOnlyList<string> @params, string user, uint delay) : base(name, @params, user)
@@ -1000,15 +958,12 @@ public sealed class ScheduledProgram : GameProgram
     }
 }
 
-/// <summary>
-/// Named changes to settings and programs.
-/// </summary>
 public sealed class Profile
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "Profile",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("extends", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Profile)holder).Extends), new global::Typedef.Core.Tags.FieldType("settings", typeof(SettingsOverlay), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("overlay") }, holder => ((Profile)holder).Settings), new global::Typedef.Core.Tags.FieldType("program", typeof(GameProgramOverlay), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("overlay") }, holder => ((Profile)holder).Program) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("extends", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Profile)instance).Extends), new global::Typedef.Core.Tags.FieldType("settings", typeof(SettingsOverlay), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("overlay") }, instance => ((Profile)instance).Settings), new global::Typedef.Core.Tags.FieldType("program", typeof(GameProgramOverlay), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("overlay") }, instance => ((Profile)instance).Program) },
         values => new Profile((string?)values[0], (SettingsOverlay?)values[1], (GameProgramOverlay?)values[2]));
 
     public Profile(string? extends, SettingsOverlay? settings, GameProgramOverlay? program)
@@ -1094,15 +1049,71 @@ public sealed class Profile
     }
 }
 
-/// <summary>
-/// Changes to `LineLimits`: each field present replaces the value of the field, or changes it for a struct.
-/// </summary>
+public sealed class Account
+{
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
+        "Account",
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("login", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Account)instance).Login) },
+        values => new Account((string)values[0]!));
+
+    public Account(string login)
+    {
+        Login = login;
+    }
+
+    public string Login { get; }
+
+    private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonLoginCodec = global::Typecast.Json.Values.JsonValue.String;
+
+    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    {
+        writer.BeginObject();
+        writer.WriteKey("login");
+        JsonLoginCodec.Write(writer, this.Login);
+        writer.EndObject();
+    }
+
+    public static Account ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    {
+        var scope = reader.BeginObject();
+        string fieldLogin = default!;
+        var hasfieldLogin = false;
+        while (reader.ReadNextKey(ref scope, out var key))
+        {
+            switch (key)
+            {
+                case "login": case "userName":
+                {
+                    fieldLogin = JsonLoginCodec.Read(reader);
+                    hasfieldLogin = true;
+                    break;
+                }
+                default:
+                {
+                    if (reader.RejectsUnknownFields)
+                    {
+                        throw reader.FailUnknownField(key, "Account");
+                    }
+                    reader.Skip();
+                    break;
+                }
+            }
+        }
+        if (!hasfieldLogin)
+        {
+            throw reader.FailMissingField(scope.Offset, "login");
+        }
+        return new Account(fieldLogin);
+    }
+}
+
 public sealed class LineLimitsOverlay
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "LineLimitsOverlay",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("text_per_line", typeof(uint?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LineLimitsOverlay)holder).TextPerLine), new global::Typedef.Core.Tags.FieldType("tags_per_line", typeof(global::Typedef.Core.Values.Optional<uint?>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LineLimitsOverlay)holder).TagsPerLine) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("text_per_line", typeof(uint?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LineLimitsOverlay)instance).TextPerLine), new global::Typedef.Core.Tags.FieldType("tags_per_line", typeof(global::Typedef.Core.Values.Optional<uint?>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LineLimitsOverlay)instance).TagsPerLine) },
         values => new LineLimitsOverlay((uint?)values[0], (global::Typedef.Core.Values.Optional<uint?>)values[1]!));
 
     public LineLimitsOverlay(uint? textPerLine = default, global::Typedef.Core.Values.Optional<uint?> tagsPerLine = default)
@@ -1115,9 +1126,6 @@ public sealed class LineLimitsOverlay
 
     public global::Typedef.Core.Values.Optional<uint?> TagsPerLine { get; }
 
-    /// <summary>
-    /// `original` with the changes of the `LineLimitsOverlay`.
-    /// </summary>
     public LineLimits Apply(LineLimits original)
     {
         return new LineLimits(
@@ -1182,15 +1190,12 @@ public sealed class LineLimitsOverlay
     }
 }
 
-/// <summary>
-/// Changes to `Settings`: each field present replaces the value of the field, or changes it for a struct.
-/// </summary>
 public sealed class SettingsOverlay
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "SettingsOverlay",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("setting", "tool.name") }, holder => ((SettingsOverlay)holder).Name), new global::Typedef.Core.Tags.FieldType("max_chars", typeof(uint?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SettingsOverlay)holder).MaxChars), new global::Typedef.Core.Tags.FieldType("greeting", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SettingsOverlay)holder).Greeting), new global::Typedef.Core.Tags.FieldType("level", typeof(Level?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SettingsOverlay)holder).Level), new global::Typedef.Core.Tags.FieldType("signal", typeof(Signal?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SettingsOverlay)holder).Signal), new global::Typedef.Core.Tags.FieldType("extensions", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SettingsOverlay)holder).Extensions), new global::Typedef.Core.Tags.FieldType("levels", typeof(global::System.Collections.Generic.IReadOnlyDictionary<Level, Signal>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SettingsOverlay)holder).Levels), new global::Typedef.Core.Tags.FieldType("features", typeof(global::System.Collections.Generic.IReadOnlyDictionary<Feature, bool>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SettingsOverlay)holder).Features), new global::Typedef.Core.Tags.FieldType("variables", typeof(global::System.Collections.Generic.IReadOnlyDictionary<string, string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SettingsOverlay)holder).Variables), new global::Typedef.Core.Tags.FieldType("aliases", typeof(global::System.Collections.Generic.IReadOnlyDictionary<string, global::System.Collections.Generic.IReadOnlyList<string>>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SettingsOverlay)holder).Aliases), new global::Typedef.Core.Tags.FieldType("line_limits", typeof(global::Typedef.Core.Values.Optional<LineLimitsOverlay>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SettingsOverlay)holder).LineLimits), new global::Typedef.Core.Tags.FieldType("ratio", typeof(double?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SettingsOverlay)holder).Ratio) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("setting", "tool.name") }, instance => ((SettingsOverlay)instance).Name), new global::Typedef.Core.Tags.FieldType("max_chars", typeof(uint?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SettingsOverlay)instance).MaxChars), new global::Typedef.Core.Tags.FieldType("greeting", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SettingsOverlay)instance).Greeting), new global::Typedef.Core.Tags.FieldType("level", typeof(Level?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SettingsOverlay)instance).Level), new global::Typedef.Core.Tags.FieldType("signal", typeof(Signal?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SettingsOverlay)instance).Signal), new global::Typedef.Core.Tags.FieldType("extensions", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SettingsOverlay)instance).Extensions), new global::Typedef.Core.Tags.FieldType("levels", typeof(global::System.Collections.Generic.IReadOnlyDictionary<Level, Signal>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SettingsOverlay)instance).Levels), new global::Typedef.Core.Tags.FieldType("features", typeof(global::System.Collections.Generic.IReadOnlyDictionary<Feature, bool>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SettingsOverlay)instance).Features), new global::Typedef.Core.Tags.FieldType("variables", typeof(global::System.Collections.Generic.IReadOnlyDictionary<string, string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SettingsOverlay)instance).Variables), new global::Typedef.Core.Tags.FieldType("aliases", typeof(global::System.Collections.Generic.IReadOnlyDictionary<string, global::System.Collections.Generic.IReadOnlyList<string>>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SettingsOverlay)instance).Aliases), new global::Typedef.Core.Tags.FieldType("line_limits", typeof(global::Typedef.Core.Values.Optional<LineLimitsOverlay>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SettingsOverlay)instance).LineLimits), new global::Typedef.Core.Tags.FieldType("ratio", typeof(double?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SettingsOverlay)instance).Ratio) },
         values => new SettingsOverlay((string?)values[0], (uint?)values[1], (string?)values[2], (Level?)values[3], (Signal?)values[4], (global::System.Collections.Generic.IReadOnlyList<string>?)values[5], (global::System.Collections.Generic.IReadOnlyDictionary<Level, Signal>?)values[6], (global::System.Collections.Generic.IReadOnlyDictionary<Feature, bool>?)values[7], (global::System.Collections.Generic.IReadOnlyDictionary<string, string>?)values[8], (global::System.Collections.Generic.IReadOnlyDictionary<string, global::System.Collections.Generic.IReadOnlyList<string>>?)values[9], (global::Typedef.Core.Values.Optional<LineLimitsOverlay?>)values[10]!, (double?)values[11]));
 
     public SettingsOverlay(string? name = default, uint? maxChars = default, string? greeting = default, Level? level = default, Signal? signal = default, global::System.Collections.Generic.IReadOnlyList<string>? extensions = default, global::System.Collections.Generic.IReadOnlyDictionary<Level, Signal>? levels = default, global::System.Collections.Generic.IReadOnlyDictionary<Feature, bool>? features = default, global::System.Collections.Generic.IReadOnlyDictionary<string, string>? variables = default, global::System.Collections.Generic.IReadOnlyDictionary<string, global::System.Collections.Generic.IReadOnlyList<string>>? aliases = default, global::Typedef.Core.Values.Optional<LineLimitsOverlay?> lineLimits = default, double? ratio = default)
@@ -1236,9 +1241,6 @@ public sealed class SettingsOverlay
 
     public double? Ratio { get; }
 
-    /// <summary>
-    /// `original` with the changes of the `SettingsOverlay`.
-    /// </summary>
     public Settings Apply(Settings original)
     {
         return new Settings(
@@ -1265,7 +1267,7 @@ public sealed class SettingsOverlay
     private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyDictionary<Level, Signal>> JsonLevelsCodec = global::Typecast.Json.Values.JsonValue.CreateRecord(LevelCodec.Json, SignalCodec.Json);
     private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyDictionary<Feature, bool>> JsonFeaturesCodec = global::Typecast.Json.Values.JsonValue.CreateRecord(FeatureCodec.Json, global::Typecast.Json.Values.JsonValue.Bool);
     private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyDictionary<string, string>> JsonVariablesCodec = global::Typecast.Json.Values.JsonValue.CreateRecord(global::Typecast.Json.Values.JsonValue.StringKey, global::Typecast.Json.Values.JsonValue.String);
-    private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyDictionary<string, global::System.Collections.Generic.IReadOnlyList<string>>> JsonAliasesCodec = global::Typecast.Json.Values.JsonValue.CreateRecord(new global::Typecast.Json.Values.JsonStringKey(1L, 8L, null), global::Typecast.Json.Values.JsonValue.CreateList(global::Typecast.Json.Values.JsonValue.String));
+    private static readonly global::Typecast.Json.Values.IJsonCodec<global::System.Collections.Generic.IReadOnlyDictionary<string, global::System.Collections.Generic.IReadOnlyList<string>>> JsonAliasesCodec = global::Typecast.Json.Values.JsonValue.CreateRecord(new global::Typecast.Json.Values.JsonStringKeyCodec(1L, 8L, null), global::Typecast.Json.Values.JsonValue.CreateList(global::Typecast.Json.Values.JsonValue.String));
     private static readonly global::Typecast.Json.Values.IJsonCodec<LineLimitsOverlay?> JsonLineLimitsCodec = global::Typecast.Json.Values.JsonValue.CreateNullableReference(new global::Typecast.Json.Values.JsonCodec<LineLimitsOverlay>((output, item) => item.WriteJson(output), LineLimitsOverlay.ReadJson));
     private static readonly global::Typecast.Json.Values.IJsonCodec<double> JsonRatioCodec = global::Typecast.Json.Values.JsonValue.F64;
 
@@ -1453,15 +1455,12 @@ public sealed class SettingsOverlay
     }
 }
 
-/// <summary>
-/// Changes to `Program`: each field present replaces the value of the field, or changes it for a struct.
-/// </summary>
 public sealed class ProgramOverlay
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "ProgramOverlay",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ProgramOverlay)holder).Name), new global::Typedef.Core.Tags.FieldType("params", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ProgramOverlay)holder).Params) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ProgramOverlay)instance).Name), new global::Typedef.Core.Tags.FieldType("params", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ProgramOverlay)instance).Params) },
         values => new ProgramOverlay((string?)values[0], (global::System.Collections.Generic.IReadOnlyList<string>?)values[1]));
 
     public ProgramOverlay(string? name = default, global::System.Collections.Generic.IReadOnlyList<string>? @params = default)
@@ -1474,9 +1473,6 @@ public sealed class ProgramOverlay
 
     public global::System.Collections.Generic.IReadOnlyList<string>? Params { get; }
 
-    /// <summary>
-    /// `original` with the changes of the `ProgramOverlay`.
-    /// </summary>
     public Program Apply(Program original)
     {
         return new Program(
@@ -1541,15 +1537,12 @@ public sealed class ProgramOverlay
     }
 }
 
-/// <summary>
-/// Changes to `GameProgram`: each field present replaces the value of the field, or changes it for a struct.
-/// </summary>
 public sealed class GameProgramOverlay
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "GameProgramOverlay",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GameProgramOverlay)holder).Name), new global::Typedef.Core.Tags.FieldType("params", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GameProgramOverlay)holder).Params), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GameProgramOverlay)holder).User) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameProgramOverlay)instance).Name), new global::Typedef.Core.Tags.FieldType("params", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameProgramOverlay)instance).Params), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameProgramOverlay)instance).User) },
         values => new GameProgramOverlay((string?)values[0], (global::System.Collections.Generic.IReadOnlyList<string>?)values[1], (string?)values[2]));
 
     public GameProgramOverlay(string? name = default, global::System.Collections.Generic.IReadOnlyList<string>? @params = default, string? user = default)
@@ -1565,9 +1558,6 @@ public sealed class GameProgramOverlay
 
     public string? User { get; }
 
-    /// <summary>
-    /// `original` with the changes of the `GameProgramOverlay`.
-    /// </summary>
     public GameProgram Apply(GameProgram original)
     {
         return new GameProgram(

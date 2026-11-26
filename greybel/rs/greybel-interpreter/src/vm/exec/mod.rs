@@ -54,10 +54,10 @@ impl Vm {
                 State::Pause => {
                     return Ok(RunResult::Breakpoint(self.frame_location(self.frame())));
                 }
-                State::Active | State::Pending { .. } | State::Yield => {}
+                State::Active | State::Await { .. } | State::Yield => {}
             }
 
-            if scheduler.should_collect() {
+            if scheduler.check_collection() {
                 self.collect_garbage();
             }
 
@@ -73,7 +73,7 @@ impl Vm {
             if self.state == State::Yield {
                 self.state = State::Active;
                 self.yield_to(scheduler).await;
-            } else if self.state == State::Active && scheduler.should_yield(op_count) {
+            } else if self.state == State::Active && scheduler.check_yield(op_count) {
                 self.yield_to(scheduler).await;
             }
         }
@@ -85,7 +85,7 @@ impl Vm {
     }
 
     pub(super) async fn await_pending_native(&mut self) -> Result<(), RuntimeError> {
-        let State::Pending { discard } = self.state else {
+        let State::Await { discard } = self.state else {
             return Ok(());
         };
 
@@ -245,21 +245,21 @@ impl Vm {
             Op::Assign => self.assign()?,
             Op::AssignLocal { key, cache } => self.assign_local(key, cache),
             Op::AssignMember(key) => self.assign_member(key)?,
-            Op::Unary { operator, discard } => self.unary(*operator, *discard),
-            Op::Slice => self.slice(),
-            Op::Binary { operator, right } => self.binary(*operator, right.as_ref()),
+            Op::Unary { operator, discard } => self.execute_unary(*operator, *discard),
+            Op::Slice => self.execute_slice(),
+            Op::Binary { operator, right } => self.execute_binary(*operator, right.as_ref()),
             Op::SlotBinary {
                 operator,
                 left,
                 right,
                 to,
-            } => self.slot_binary(*operator, left, right, *to),
+            } => self.execute_slot_binary(*operator, left, right, *to),
             Op::VariableBinary {
                 operator,
                 left,
                 right,
                 to,
-            } => self.variable_binary(*operator, left, right, to),
+            } => self.execute_variable_binary(*operator, left, right, to),
             Op::GetSlot {
                 slot,
                 key,
@@ -327,7 +327,7 @@ impl Vm {
             Op::Import { slot, code } => self.import(*slot, *code),
             Op::Export(slot) => self.export(*slot),
             Op::Breakpoint => {
-                if self.breakpoints || self.debug_stop() {
+                if self.breakpoints || self.check_debug_stop() {
                     self.state = State::Pause;
                 }
             }

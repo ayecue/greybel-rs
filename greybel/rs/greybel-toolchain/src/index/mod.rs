@@ -1,5 +1,3 @@
-//! `toolchains.json`, the store's index of installed versions.
-
 mod types;
 
 use typecast_core::{Codec, ValidatedDecode};
@@ -8,7 +6,6 @@ use typedef_core::Validation;
 pub use types::{ToolchainIndex, ToolchainRecord};
 
 impl ToolchainIndex {
-    /// The index of `text`; `None` when it isn't one. Fields a newer version added are skipped.
     #[must_use]
     pub fn read(text: &str) -> Option<Self> {
         let mut reader = JsonReader::new(text.as_bytes()).with_validation(true);

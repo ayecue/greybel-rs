@@ -18,7 +18,7 @@ import {
   PortDriver,
   restoreMocksAndTimers,
   settle,
-  settled,
+  waitForSettlement,
   zeroRandomValues
 } from '../support/channel.js';
 import { TestAliases } from '../support/frames.js';
@@ -34,13 +34,13 @@ describe('a transport', () => {
     const user = new client.UserChannel(driver, NO_CHECKS);
 
     new member.MemberChannel(driver, new Credentials({ user: 'ada', token: 't0k' }), NO_CHECKS);
-    await settled();
+    await waitForSettlement();
 
-    const posted = driver.posted.splice(0);
+    const postedBatches = driver.postedBatches.splice(0);
 
-    expect(posted).toHaveLength(1);
+    expect(postedBatches).toHaveLength(1);
 
-    const slices = new TestAliases().read(posted[0]);
+    const slices = new TestAliases().read(postedBatches[0]);
 
     expect(slices.map((slice) => slice.channel)).toEqual([client.Calculation.channelId, member.Login.channelId]);
     expect(user.connection).toBeUndefined();
@@ -49,14 +49,14 @@ describe('a transport', () => {
   it('should write a batch for each bundle', async () => {
     const driver = new MemoryDriver();
 
-    new client.UserChannel(driver, { ...NO_CHECKS, bundle: Bundle.createKeyed(7) });
+    new client.UserChannel(driver, { ...NO_CHECKS, bundle: Bundle.createWithKey(7) });
     new member.MemberChannel(driver, new Credentials({ user: 'ada', token: 't0k' }), NO_CHECKS);
-    await settled();
+    await waitForSettlement();
 
-    const posted = driver.posted.splice(0);
+    const postedBatches = driver.postedBatches.splice(0);
     const aliases = new TestAliases();
 
-    expect(posted.map((batch) => aliases.read(batch).map((slice) => slice.channel))).toEqual([
+    expect(postedBatches.map((batch) => aliases.read(batch).map((slice) => slice.channel))).toEqual([
       [client.Calculation.channelId],
       [member.Login.channelId]
     ]);
@@ -66,16 +66,16 @@ describe('a transport', () => {
     const driver = new MemoryDriver();
     const user = new client.UserChannel(driver, NO_CHECKS);
 
-    await settled();
+    await waitForSettlement();
     driver.deliver(Role.Client, NO_CONNECTION, ack());
-    driver.posted.splice(0);
+    driver.postedBatches.splice(0);
     user.send(new client.Log({ text: 'first' }));
-    user.send(new client.Log({ text: 'second' }), { bundle: Bundle.createKeyed(1) });
+    user.send(new client.Log({ text: 'second' }), { bundle: Bundle.createWithKey(1) });
     user.send(new client.Log({ text: 'third' }));
-    await settled();
+    await waitForSettlement();
 
     const aliases = new TestAliases();
-    const frames = driver.posted
+    const frames = driver.postedBatches
       .splice(0)
       .map((batch) => aliases.read(batch).reduce((count, slice) => count + slice.frames.length, 0));
 
@@ -87,7 +87,7 @@ describe('a transport', () => {
     const user = new client.UserChannel(driver, NO_CHECKS);
 
     await settle();
-    driver.posted.splice(0);
+    driver.postedBatches.splice(0);
     driver.deliver(Role.Client, NO_CONNECTION, ack());
     user.send(new client.Log({ text: 'first' }));
     await settle();
@@ -95,7 +95,7 @@ describe('a transport', () => {
     await settle();
 
     const aliases = new TestAliases();
-    const keys = driver.posted.flatMap((batch) => aliases.readKeyed(batch).map(({ key }) => key.kind));
+    const keys = driver.postedBatches.flatMap((batch) => aliases.readKeyedSlices(batch).map(({ key }) => key.kind));
 
     expect(keys).toEqual([SliceKeyKind.Announcement, SliceKeyKind.Alias]);
   });
@@ -105,20 +105,22 @@ describe('a transport', () => {
     const near = new Transport(new PortDriver(ports.port1));
     const far = new Transport(new PortDriver(ports.port2));
     const user = new client.UserChannel(near, NO_CHECKS);
-    const signedIn = new member.MemberChannel(near, new Credentials({ user: 'ada', token: 't0k' }), NO_CHECKS);
+    const memberChannel = new member.MemberChannel(near, new Credentials({ user: 'ada', token: 't0k' }), NO_CHECKS);
     const calculator = new provider.CalculatorChannel(far, NO_CHECKS).use(new Adder());
     const doorman = new service.ServiceChannel(far, NO_CHECKS).use(new Doorman());
     const [sum, name] = await Promise.all([
       user.send(new client.Add({ a: 2n, b: 3n })),
-      signedIn.send(new member.Whoami())
+      memberChannel.send(new member.Whoami())
     ]);
 
     expect(sum).toBe(5n);
     expect(name).toBe('ada');
     expect(
-      signedIn.state.kind === ConnectionStateKind.Active ? (signedIn.state.ack as Session).greeting : undefined
+      memberChannel.state.kind === ConnectionStateKind.Active
+        ? (memberChannel.state.ack as Session).greeting
+        : undefined
     ).toBe('hello, ada');
-    for (const channel of [user, signedIn, calculator, doorman]) channel.close();
+    for (const channel of [user, memberChannel, calculator, doorman]) channel.close();
     ports.port1.close();
     ports.port2.close();
   });
@@ -128,9 +130,9 @@ describe('a transport', () => {
 
     new client.UserChannel(driver, NO_CHECKS);
 
-    const second = () => new client.UserChannel(driver, NO_CHECKS);
+    const createSecondChannel = () => new client.UserChannel(driver, NO_CHECKS);
 
-    expect(second).toThrow(TypeError);
+    expect(createSecondChannel).toThrow(TypeError);
   });
 
   it('should serve from a channel spawned behind a port', async () => {
@@ -145,7 +147,7 @@ describe('a transport', () => {
     expect(sum).toBe(5n);
     user.close();
     calculator.close();
-    await settled();
+    await waitForSettlement();
     port.close();
     ports.port1.close();
     ports.port2.close();
@@ -160,10 +162,10 @@ describe('a transport', () => {
     const calculator = new provider.CalculatorChannel(new PortDriver(relay.port), NO_CHECKS).use(new Adder());
     const ends: ErrorCode[] = [];
 
-    calculator.onClose(({ reason }) => ends.push(reason));
+    calculator.subscribeClose(({ reason }) => ends.push(reason));
     await user.send(new client.Add({ a: 2n, b: 3n }));
     relay.close(ErrorCode.Panic);
-    await settled();
+    await waitForSettlement();
 
     await expect(user.closeEvent).resolves.toBe(ErrorCode.Panic);
     expect(ends).toEqual([ErrorCode.Panic]);
@@ -179,13 +181,13 @@ describe('a transport', () => {
     const farDriver = new PortDriver(ports.port2);
     const far = new Transport(farDriver);
     const relay = far.relay(client.Calculation, client.CalculationPeer.User);
-    const relayed = new client.UserChannel(new PortDriver(relay.port), NO_CHECKS);
+    const relayedChannel = new client.UserChannel(new PortDriver(relay.port), NO_CHECKS);
 
     new provider.CalculatorChannel(near, NO_CHECKS).use(new Adder());
-    await relayed.send(new client.Add({ a: 2n, b: 3n }));
+    await relayedChannel.send(new client.Add({ a: 2n, b: 3n }));
     farDriver.disconnect();
 
-    await expect(relayed.closeEvent).resolves.toBe(ErrorCode.ConnectionLoss);
+    await expect(relayedChannel.closeEvent).resolves.toBe(ErrorCode.ConnectionLoss);
     relay.port.close();
     ports.port1.close();
     ports.port2.close();
@@ -196,33 +198,33 @@ describe('credit', () => {
   it('should give each channel its share of a batch', async () => {
     const ports = new MessageChannel();
     const nearDriver = new PortDriver(ports.port1);
-    const sent: Uint8Array[] = [];
+    const sentBatches: Uint8Array[] = [];
     const send = nearDriver.send.bind(nearDriver);
 
     nearDriver.send = (batch) => {
-      sent.push(batch.slice());
+      sentBatches.push(batch.slice());
       send(batch);
     };
 
     const near = new Transport(nearDriver);
     const far = new Transport(new PortDriver(ports.port2));
     const user = new client.UserChannel(near, NO_CHECKS);
-    const signedIn = new member.MemberChannel(near, new Credentials({ user: 'ada', token: 't0k' }), NO_CHECKS);
+    const memberChannel = new member.MemberChannel(near, new Credentials({ user: 'ada', token: 't0k' }), NO_CHECKS);
 
     new provider.CalculatorChannel(far, NO_CHECKS).use(new Adder());
     new service.ServiceChannel(far, NO_CHECKS).use(new Doorman());
-    await Promise.all([signedIn.send(new member.Whoami()), user.send(new client.Add({ a: 0n, b: 0n }))]);
+    await Promise.all([memberChannel.send(new member.Whoami()), user.send(new client.Add({ a: 0n, b: 0n }))]);
 
-    const before = sent.length;
+    const before = sentBatches.length;
     const long = 'x'.repeat(30_000);
 
-    void signedIn.send(new member.Whoami());
+    void memberChannel.send(new member.Whoami());
     for (let log = 0; log < 3; log++) user.send(new client.Log({ text: long }));
-    expect(sent.length - before).toBe(1);
+    expect(sentBatches.length - before).toBe(1);
     await settle();
 
     const aliases = new TestAliases();
-    const read = sent.map((batch) => aliases.read(batch).map((slice) => [slice.channel, slice.frames.length]));
+    const read = sentBatches.map((batch) => aliases.read(batch).map((slice) => [slice.channel, slice.frames.length]));
 
     expect(read.slice(before)).toEqual([
       [
@@ -254,7 +256,7 @@ describe('the transport of a permanently closed transport', () => {
     const transport = new Transport(driver, {
       security: new Security({
         role: SecurityRole.Initiator,
-        entropy: () => {
+        fillRandomBytes: () => {
           throw new EntropyUnavailable();
         }
       })
@@ -262,33 +264,33 @@ describe('the transport of a permanently closed transport', () => {
     const user = new client.UserChannel(transport, NO_CHECKS);
 
     await expect(user.closeEvent).resolves.toBe(ErrorCode.Insecure);
-    expect(driver.posted).toEqual([]);
+    expect(driver.postedBatches).toEqual([]);
   });
 
   it('should not become the transport of a driver when its security fails to start', () => {
     const driver = new MemoryDriver();
-    const failing = new Security({
+    const failingSecurity = new Security({
       role: SecurityRole.Initiator,
-      entropy: () => {
+      fillRandomBytes: () => {
         throw new RangeError('no bytes');
       }
     });
-    const making = () => new Transport(driver, { security: failing });
+    const createTransport = () => new Transport(driver, { security: failingSecurity });
 
-    expect(making).toThrow(RangeError);
+    expect(createTransport).toThrow(RangeError);
 
     const transport = Transport.resolve(driver);
 
     expect(transport.endReason).toBeUndefined();
-    expect(transport.isAsSecureAs(undefined)).toBe(true);
+    expect(transport.matchesSecurity(undefined)).toBe(true);
   });
 
   it('should let hooks registered right after a channel see its first state', async () => {
     const user = new client.UserChannel(new MemoryDriver(), NO_CHECKS);
-    let opened = false;
+    let openState = false;
 
-    user.onOpen(() => (opened = true));
+    user.subscribeOpen(() => (openState = true));
     await settle();
-    expect(opened).toBe(true);
+    expect(openState).toBe(true);
   });
 });

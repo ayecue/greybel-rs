@@ -11,27 +11,21 @@ use typecast_json::{Json, JsonReader};
 use typedef_core::Validation;
 pub use types::{ReleaseAsset, ReleaseManifest};
 
-/// Where releases of `greybel` are published: `<url>/latest.json` describes the newest one, `<url>/<version>/` has
-/// its archives and `release.json`, which describes it the same way.
 #[derive(Debug, Clone)]
 pub struct ReleaseFeed {
     url: String,
 }
 
-/// Compares `major.minor.patch` versions; a version with a `-` suffix comes before the same version without.
 pub struct ReleaseVersion;
 
-/// Reads the `greybel` program from a release archive, a `.tar.gz` or `.zip`.
 pub struct ReleaseArchive;
 
 impl ReleaseFeed {
-    /// The Rust target this build is for, such as `aarch64-apple-darwin`, which names its archive in a release.
+    /// A Rust target triple, such as `aarch64-apple-darwin`.
     pub const TARGET: &'static str = env!("GREYBEL_TARGET");
     const URL: &'static str = "https://greybel-assets.fra1.digitaloceanspaces.com/releases/greybel";
-    /// The environment variable naming another feed, for tests and mirrors.
     pub const URL_VARIABLE: &'static str = "GREYBEL_UPDATE_URL";
 
-    /// `GREYBEL_UPDATE_URL`, else the release folder on DigitalOcean Spaces.
     #[must_use]
     pub fn new() -> Self {
         let url = std::env::var(Self::URL_VARIABLE)
@@ -39,40 +33,33 @@ impl ReleaseFeed {
             .filter(|url| !url.is_empty())
             .unwrap_or_else(|| Self::URL.to_owned());
 
-        Self::at(&url)
+        Self::from_url(&url)
     }
 
-    /// The feed at `url`.
     #[must_use]
-    pub fn at(url: &str) -> Self {
+    pub fn from_url(url: &str) -> Self {
         Self {
             url: url.trim_end_matches('/').to_owned(),
         }
     }
 
-    /// The newest release.
-    ///
-    /// # Errors
-    ///
-    /// Returns download failures and a response that isn't a release description.
-    pub fn latest(&self, downloader: &Downloader) -> SetupResult<ReleaseManifest> {
-        Self::manifest(downloader, &format!("{}/latest.json", self.url))
+    pub fn fetch_latest(&self, downloader: &Downloader) -> SetupResult<ReleaseManifest> {
+        Self::fetch_manifest(downloader, &format!("{}/latest.json", self.url))
     }
 
-    /// The release of `version`: its `release.json`, else `latest.json` when that is `version`, as for releases
-    /// published before versions had a `release.json`.
-    ///
-    /// # Errors
-    ///
-    /// Returns download failures, a response that isn't a release description, and a version the feed doesn't have.
-    pub fn release(&self, downloader: &Downloader, version: &str) -> SetupResult<ReleaseManifest> {
+    /// Releases published before versions had a `release.json` use `latest.json`.
+    pub fn fetch_release(
+        &self,
+        downloader: &Downloader,
+        version: &str,
+    ) -> SetupResult<ReleaseManifest> {
         let url = format!("{}/{version}/release.json", self.url);
 
-        match Self::manifest(downloader, &url) {
+        match Self::fetch_manifest(downloader, &url) {
             Err(SetupError::DownloadStatus {
                 status: 403 | 404, ..
             }) => {
-                let latest = self.latest(downloader)?;
+                let latest = self.fetch_latest(downloader)?;
 
                 if latest.version == version {
                     Ok(latest)
@@ -84,7 +71,7 @@ impl ReleaseFeed {
         }
     }
 
-    fn manifest(downloader: &Downloader, url: &str) -> SetupResult<ReleaseManifest> {
+    fn fetch_manifest(downloader: &Downloader, url: &str) -> SetupResult<ReleaseManifest> {
         let text = downloader.read_text(url)?;
 
         ReleaseManifest::read(&text).map_err(|error| SetupError::Download {
@@ -101,11 +88,6 @@ impl Default for ReleaseFeed {
 }
 
 impl ReleaseManifest {
-    /// The manifest of `text`, checked against the schema's requirements.
-    ///
-    /// # Errors
-    ///
-    /// Returns the path, line and column of the first value that isn't part of a release description.
     pub fn read(text: &str) -> Result<Self, typecast_json::Error> {
         let mut reader = JsonReader::new(text.as_bytes()).with_validation(true);
         let manifest = Self::decode_with_validation(&mut reader, &Validation::Any)?;
@@ -115,7 +97,6 @@ impl ReleaseManifest {
         Ok(manifest)
     }
 
-    /// The manifest as the release feed's JSON.
     #[must_use]
     pub fn to_json(&self) -> String {
         String::from_utf8(Json::to_bytes(self).expect("a release manifest encodes"))
@@ -127,7 +108,6 @@ impl ReleaseManifest {
         ReleaseVersion::compare(&self.version, version) == Ordering::Greater
     }
 
-    /// The archive for [`ReleaseFeed::TARGET`].
     #[must_use]
     pub fn asset(&self) -> Option<&ReleaseAsset> {
         self.assets.get(ReleaseFeed::TARGET)
@@ -135,7 +115,6 @@ impl ReleaseManifest {
 }
 
 impl ReleaseAsset {
-    /// The archive's file name, the end of its URL.
     #[must_use]
     pub fn file_name(&self) -> &str {
         self.url.rsplit('/').next().unwrap_or("greybel-archive")
@@ -171,14 +150,11 @@ impl ReleaseVersion {
 }
 
 impl ReleaseArchive {
-    /// File name of the program in archives, with the platform's executable suffix.
     pub const PROGRAM: &'static str = if cfg!(windows) {
         "greybel.exe"
     } else {
         "greybel"
     };
-    /// The programs of a toolchain, without the platform's executable suffix: the CLI and what the daemon starts for
-    /// it and for editors.
     pub const PROGRAMS: [&'static str; 6] = [
         "greybel",
         "greybel-daemon",
@@ -188,12 +164,6 @@ impl ReleaseArchive {
         "greybel-lsp",
     ];
 
-    /// Extracts the programs in [`Self::PROGRAMS`] from `archive` into `folder` and marks them executable.
-    /// The archive is ZIP when its extension is `zip`, otherwise tar.gz.
-    ///
-    /// # Errors
-    ///
-    /// Returns read and write failures, and an archive without [`Self::PROGRAM`].
     pub fn extract_programs(archive: &Path, folder: &Path) -> io::Result<()> {
         std::fs::create_dir_all(folder)?;
 
@@ -240,18 +210,17 @@ impl ReleaseArchive {
         if folder.join(Self::PROGRAM).is_file() {
             Ok(())
         } else {
-            Err(Self::absent_program_error())
+            Err(Self::create_absent_program_error())
         }
     }
 
-    /// Whether `name` is the file name of one of [`Self::PROGRAMS`].
     fn is_program(name: &std::ffi::OsStr) -> bool {
         Self::PROGRAMS.iter().any(|program| {
             name.to_str() == Some(&format!("{program}{}", std::env::consts::EXE_SUFFIX))
         })
     }
 
-    fn absent_program_error() -> io::Error {
+    fn create_absent_program_error() -> io::Error {
         io::Error::new(
             io::ErrorKind::NotFound,
             format!("the archive has no {}", Self::PROGRAM),

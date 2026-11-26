@@ -1,5 +1,5 @@
 using Typecast.Stream.Read;
-using static Typecast.Stream.Tests.Support.ChunkSetup;
+using static Typecast.Stream.Tests.Support.ChunkAssemblerFixture;
 
 namespace Typecast.Stream.Tests.Read;
 

@@ -1,10 +1,7 @@
 import { Paint, type Image, type PageChannel, type Viewport } from '../page.generated.js';
 import type { TerminalPainter } from './terminal.js';
 
-/**
- * Puts the image the worker draws in software on a 2D canvas, for pages without WebGL2, such as virtual machines,
- * remote desktops and blocklisted graphics drivers.
- */
+/** For pages without WebGL2, such as virtual machines, remote desktops and blocklisted graphics drivers. */
 export class CanvasPainter implements TerminalPainter {
   readonly #canvas: HTMLCanvasElement;
   readonly #context: CanvasRenderingContext2D;
@@ -14,7 +11,7 @@ export class CanvasPainter implements TerminalPainter {
     this.#context = context;
   }
 
-  /** The painter of `canvas`; `undefined` when the canvas has no 2D context. */
+  /** `undefined` when the `canvas` has no 2D context. */
   static create(canvas: HTMLCanvasElement): CanvasPainter | undefined {
     const context = canvas.getContext('2d', { alpha: false });
 

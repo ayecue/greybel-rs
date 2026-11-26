@@ -155,6 +155,6 @@ impl<Pr: Protocol> ConnectionContext<Pr> {
                     .wrapping_mul(MULTIPLIER)
             });
 
-        ConnectionId::of(hash.rotate_left(ROTATE)).unwrap_or(ConnectionId::FIRST)
+        ConnectionId::new(hash.rotate_left(ROTATE)).unwrap_or(ConnectionId::FIRST)
     }
 }

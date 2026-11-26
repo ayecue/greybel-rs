@@ -3,28 +3,26 @@ use typedef_schema::{Field, Schema};
 use crate::declarations::property::{CsProperty, PropertyForm};
 use crate::syntax::text::{CsFieldName, CsType};
 
-/// The class properties are declared in: its name, and the names of its properties that hide the type of the same name
-/// from the expressions in it, which C# allows only for a property of exactly that type.
+/// In C#, a property hides the type of the same name in its class unless the property has exactly that type.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CsOwner {
     pub name: String,
-    hiding_properties: Vec<String>,
+    shadowed_type_names: Vec<String>,
 }
 
 impl CsOwner {
-    /// The class `name` with properties for `fields`.
     #[must_use]
     pub fn new<'f>(
         schema: &Schema,
         name: String,
         fields: impl IntoIterator<Item = &'f Field>,
     ) -> Self {
-        let hiding_properties = fields
+        let shadowed_type_names = fields
             .into_iter()
             .filter_map(|field| {
                 let property = field.to_property_name(&name);
                 let shape = schema.resolve_shape(&field.ty);
-                let is_own_type = CsProperty::resolve_form(field) == PropertyForm::Always
+                let is_own_type = CsProperty::resolve_form(field) == PropertyForm::Required
                     && shape.to_cs_type() == property;
 
                 (!is_own_type).then_some(property)
@@ -33,14 +31,13 @@ impl CsOwner {
 
         Self {
             name,
-            hiding_properties,
+            shadowed_type_names,
         }
     }
 
-    /// Whether expressions in the class can't name the type `name`.
     #[must_use]
-    pub fn hides(&self, name: &str) -> bool {
-        self.hiding_properties
+    pub fn hides_type(&self, name: &str) -> bool {
+        self.shadowed_type_names
             .iter()
             .any(|property| property == name)
     }

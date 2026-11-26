@@ -8,12 +8,12 @@ using Typedef.Core.Validation;
 namespace Typecast.Json.Read;
 
 /// <summary>
-/// Reads typedef values from a JSON document in one pass over its text, checking each token it reads or skips. Errors
-/// report the path, line and column of the value that fails, or the first syntax error of a document that isn't JSON.
+/// Reads in one pass, validating each token read or skipped; a syntax error of the document takes precedence over a
+/// value error.
 /// </summary>
 public sealed class JsonReader
 {
-    public const ushort Newest = ushort.MaxValue;
+    public const ushort NewestMinor = ushort.MaxValue;
 
     private static readonly UTF8Encoding Utf8 = new(false, true);
 
@@ -42,24 +42,20 @@ public sealed class JsonReader
 
     public bool Validates { get; }
 
-    /// <summary>
-    /// Whether an object entry that isn't a field of its struct or variant, such as a misspelled one, fails instead of
-    /// being skipped as a field of a newer minor.
-    /// </summary>
+    /// <summary>Unknown object entries are otherwise skipped as fields of a newer minor.</summary>
     public bool RejectsUnknownFields { get; }
 
-    /// <summary>A reader of the document <paramref name="text"/>.</summary>
     public static JsonReader Parse(
         string text,
-        ushort minor = Newest,
+        ushort minor = NewestMinor,
         bool validates = false,
         bool rejectsUnknownFields = false
     ) => new(text, null, minor, validates, rejectsUnknownFields);
 
-    /// <summary>A reader of the document <paramref name="bytes"/>; a document that isn't UTF-8 fails the first read.</summary>
+    /// <summary>Input that is not UTF-8 fails the first read, not this call.</summary>
     public static JsonReader Parse(
         byte[] bytes,
-        ushort minor = Newest,
+        ushort minor = NewestMinor,
         bool validates = false,
         bool rejectsUnknownFields = false
     )
@@ -85,7 +81,6 @@ public sealed class JsonReader
         }
     }
 
-    /// <summary>Reads the document's value with <paramref name="read"/> and fails when the document continues after it.</summary>
     public T ReadDocument<T>(Func<JsonReader, T> read)
     {
         var value = read(this);
@@ -95,7 +90,6 @@ public sealed class JsonReader
         return value;
     }
 
-    /// <exception cref="JsonDecodeException">The document continues after the value read.</exception>
     public void VerifyEnd()
     {
         if (encodingFailure != null)
@@ -106,8 +100,6 @@ public sealed class JsonReader
         cursor.VerifyEnd();
     }
 
-    /// <summary>Moves to the start of the next value and returns its offset.</summary>
-    /// <exception cref="JsonDecodeException">The document isn't UTF-8 or has no value at the reader.</exception>
     public int BeginValue()
     {
         if (encodingFailure != null)
@@ -167,7 +159,7 @@ public sealed class JsonReader
         return ReadStringToken();
     }
 
-    /// <summary>The text of a number.</summary>
+    /// <summary>Returns the number's unconverted JSON text.</summary>
     public string ReadNumber()
     {
         BeginValue();
@@ -184,7 +176,6 @@ public sealed class JsonReader
         return cursor.Text.Substring(start, cursor.Index - start);
     }
 
-    /// <summary>Moves into the array at the reader; <see cref="ReadNextItem"/> moves to each of its items.</summary>
     public JsonArrayScope BeginArray()
     {
         BeginValue();
@@ -203,10 +194,9 @@ public sealed class JsonReader
         return new JsonArrayScope(false);
     }
 
-    /// <summary>Moves to the next item of <paramref name="scope"/> and returns whether there is one.</summary>
     public bool ReadNextItem(ref JsonArrayScope scope)
     {
-        if (scope.IsDone)
+        if (scope.IsComplete)
         {
             return false;
         }
@@ -214,7 +204,7 @@ public sealed class JsonReader
         if (scope.Count > 0 && cursor.EndEntry(']', "expected `,` or `]`"))
         {
             path.Pop();
-            scope.IsDone = true;
+            scope.IsComplete = true;
 
             return false;
         }
@@ -225,7 +215,6 @@ public sealed class JsonReader
         return true;
     }
 
-    /// <summary>Moves into the object at the reader; <see cref="ReadNextKey"/> moves to each of its entries.</summary>
     public JsonObjectScope BeginObject()
     {
         BeginValue();
@@ -243,14 +232,14 @@ public sealed class JsonReader
     }
 
     /// <summary>
-    /// Moves to the value of the next entry of <paramref name="scope"/> and returns whether there is one, with its key.
-    /// An entry that isn't read is skipped with <see cref="Skip"/>; a key that appears again replaces the earlier entry, as <c>JSON.parse</c> does.
+    /// The caller skips an unread entry with <see cref="Skip"/>; a repeated key replaces the earlier entry, as in
+    /// <c>JSON.parse</c>.
     /// </summary>
     public bool ReadNextKey(ref JsonObjectScope scope, out string key)
     {
         key = "";
 
-        if (scope.IsDone)
+        if (scope.IsComplete)
         {
             return false;
         }
@@ -261,7 +250,7 @@ public sealed class JsonReader
 
             if (cursor.EndEntry('}', "expected `,` or `}`"))
             {
-                scope.IsDone = true;
+                scope.IsComplete = true;
 
                 return false;
             }
@@ -277,7 +266,6 @@ public sealed class JsonReader
         return true;
     }
 
-    /// <summary>Skips the entries of the object at the reader.</summary>
     public void SkipObject()
     {
         var scope = BeginObject();
@@ -288,32 +276,25 @@ public sealed class JsonReader
         }
     }
 
-    /// <summary>Skips the value at the reader after checking it.</summary>
     public void Skip()
     {
         BeginValue();
         cursor.SkipValue();
     }
 
-    /// <summary>The exception of the value read last, or the first syntax error of a document that isn't JSON.</summary>
     public JsonDecodeException Fail(string failure) => FailAt(valueStart, failure);
 
-    /// <summary>The exception of the value starting at <paramref name="offset"/>, or the first syntax error of a document that isn't JSON.</summary>
     public JsonDecodeException FailAt(int offset, string failure) =>
         FindSyntaxError() ?? new JsonDecodeException(failure, Locate(offset));
 
-    /// <summary>The exception of the key of the entry being read.</summary>
     public JsonDecodeException FailKey(string failure) => FailAt(keyStart, failure);
 
-    /// <summary>The exception of the field <paramref name="key"/>, which an object starting at <paramref name="offset"/> requires.</summary>
     public JsonDecodeException FailMissingField(int offset, string key) =>
         FailAt(offset, $"the field `{key}` is missing");
 
-    /// <summary>The exception of an entry that isn't a field of <paramref name="name"/>.</summary>
     public JsonDecodeException FailUnknownField(string key, string name) =>
         FailKey($"`{key}` isn't a field of `{name}`");
 
-    /// <summary>The exception of the entry <paramref name="key"/> of a value of <paramref name="union"/>, which isn't one of its variants, at the entry's value.</summary>
     public JsonDecodeException FailUnknownVariant(string key, string union)
     {
         BeginValue();
@@ -321,14 +302,12 @@ public sealed class JsonReader
         return Fail($"`{key}` isn't a variant of `{union}`");
     }
 
-    /// <summary>The exception of a union value starting at <paramref name="offset"/> with another count of entries than one.</summary>
     public JsonDecodeException FailVariantCount(int offset) =>
         FailAt(
             offset,
             "a union value is an object with exactly one entry, named after its variant"
         );
 
-    /// <summary>The offset of the key of the entry being read.</summary>
     public int GetKeyOffset() => keyStart;
 
     public Exception CreateValidationException(int offset, Requirement requirement) =>
@@ -339,7 +318,6 @@ public sealed class JsonReader
             ValidationException.DescribeRequirement(requirement)
         );
 
-    /// <summary>The exception of a requirement the value at <paramref name="offset"/> doesn't meet, with the bound the requirement names.</summary>
     public Exception CreateValidationException(int offset, Requirement requirement, object bound) =>
         (Exception?)FindSyntaxError()
         ?? new JsonValidationException(
@@ -376,7 +354,6 @@ public sealed class JsonReader
         return Fail($"expected {target}, not {actual}");
     }
 
-    /// <summary>Reads the string at the reader, decoding its escapes.</summary>
     private string ReadStringToken()
     {
         var start = cursor.Index;
@@ -409,7 +386,7 @@ public sealed class JsonReader
         return value.ToString();
     }
 
-    /// <summary>Appends the character of the escape at <paramref name="index"/>, which the cursor checked, and returns its length.</summary>
+    /// <summary>Requires an escape already validated by the cursor.</summary>
     private static int AppendEscape(StringBuilder value, string text, int index)
     {
         switch (text[index + 1])

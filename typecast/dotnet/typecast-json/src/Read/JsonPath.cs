@@ -6,7 +6,6 @@ using Typecast.Json.Write;
 
 namespace Typecast.Json.Read;
 
-/// <summary>The path from the document's value to the value being read: the key or item index of each enclosing entry.</summary>
 internal sealed class JsonPath
 {
     private static readonly Regex PlainKey = new(@"^[\p{L}\p{N}_-]+$");
@@ -17,12 +16,10 @@ internal sealed class JsonPath
 
     public void PushIndex(int index) => segments.Add((null, index));
 
-    /// <summary>Replaces the last segment, the index of the item before.</summary>
     public void SetIndex(int index) => segments[segments.Count - 1] = (null, index);
 
     public void Pop() => segments.RemoveAt(segments.Count - 1);
 
-    /// <summary>The path as <c>programs[1].name</c>; keys other than letters, digits, <c>_</c> and <c>-</c> are written as <c>["key"]</c>.</summary>
     public override string ToString()
     {
         var text = new StringBuilder();
@@ -37,7 +34,7 @@ internal sealed class JsonPath
             }
             else if (!PlainKey.IsMatch(key))
             {
-                text.Append('[').Append(JsonWriter.FormatString(key)).Append(']');
+                text.Append('[').Append(JsonWriter.FormatStringLiteral(key)).Append(']');
             }
             else
             {

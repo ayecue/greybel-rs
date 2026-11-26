@@ -117,7 +117,7 @@ describe('the API reference', () => {
   it("should colour examples like Grey Hack's code editor", async () => {
     const reference = await ReferencePage.open();
     const example = reference.getMember('shell', 'host_computer').locator('pre.example');
-    const colorOf = (selector: string) =>
+    const getColor = (selector: string) =>
       example
         .locator(selector)
         .first()
@@ -129,11 +129,11 @@ describe('the API reference', () => {
       'print',
       'public_ip'
     ]);
-    expect(await colorOf('.token.library')).toBe('rgb(66, 200, 239)');
-    expect(await colorOf('.token.library a')).toBe('rgb(66, 200, 239)');
-    expect(await colorOf('.token.name')).toBe('rgb(255, 255, 255)');
-    expect(await colorOf('.token.string')).toBe('rgb(218, 219, 105)');
-    expect(await colorOf('.token.paren-1')).toBe('rgb(115, 164, 231)');
+    expect(await getColor('.token.library')).toBe('rgb(66, 200, 239)');
+    expect(await getColor('.token.library a')).toBe('rgb(66, 200, 239)');
+    expect(await getColor('.token.name')).toBe('rgb(255, 255, 255)');
+    expect(await getColor('.token.string')).toBe('rgb(218, 219, 105)');
+    expect(await getColor('.token.paren-1')).toBe('rgb(115, 164, 231)');
     expect(await example.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgb(4, 7, 25)');
   });
 
@@ -178,31 +178,31 @@ describe('the API reference', () => {
     const viewport = page.locator('#panel-guide .diagram');
     const svg = viewport.locator('svg');
     const zoom = page.locator('#panel-guide .diagram-tools .zoom');
-    const width = () => svg.evaluate((element) => element.getBoundingClientRect().width);
-    const percent = async () => Number((await zoom.textContent())!.replace('%', ''));
+    const getWidth = () => svg.evaluate((element) => element.getBoundingClientRect().width);
+    const getZoomPercent = async () => Number((await zoom.textContent())!.replace('%', ''));
 
     await svg.waitFor();
     await viewport.scrollIntoViewIfNeeded();
 
-    const fitted = await percent();
+    const fittedPercent = await getZoomPercent();
 
-    expect(fitted).toBeLessThan(100);
-    expect(Math.abs((await width()) - (await viewport.evaluate((element) => element.clientWidth)))).toBeLessThan(2);
+    expect(fittedPercent).toBeLessThan(100);
+    expect(Math.abs((await getWidth()) - (await viewport.evaluate((element) => element.clientWidth)))).toBeLessThan(2);
 
     await page.locator('#panel-guide .diagram-tools button[aria-label="Zoom in"]').click();
-    expect(await percent()).toBe(Math.round(fitted * 1.25));
+    expect(await getZoomPercent()).toBe(Math.round(fittedPercent * 1.25));
 
     await page.locator('#panel-guide .diagram-tools button', { hasText: /^100%$/ }).click();
     expect(await zoom.textContent()).toBe('100%');
 
-    const natural = await width();
+    const naturalWidth = await getWidth();
     const box = (await viewport.boundingBox())!;
 
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.keyboard.down('Control');
     await page.mouse.wheel(0, 300);
     await page.keyboard.up('Control');
-    await expect.poll(width).toBeLessThan(natural);
+    await expect.poll(getWidth).toBeLessThan(naturalWidth);
 
     await page.locator('#panel-guide .diagram-tools button', { hasText: /^100%$/ }).click();
     await viewport.evaluate((element) => element.scrollTo(0, 0));
@@ -347,7 +347,6 @@ describe('the API reference', () => {
     expect(await page.locator('.tab[aria-selected="true"]').textContent()).toBe('API reference');
     expect((await range.boundingBox())!.y).toBeLessThan(200);
 
-    // No description of the API links to the guide yet: the guide's sidebar, hidden with its tab, has such links.
     await page.locator('#panel-guide nav.contents a.entry', { hasText: /^Values$/ }).evaluate((link) => {
       (link as HTMLAnchorElement).click();
     });

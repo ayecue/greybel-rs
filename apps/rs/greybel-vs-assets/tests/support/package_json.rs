@@ -1,12 +1,9 @@
-//! greybel-vs's `package.json`, read and written with its key order.
-
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use serde_json::{Number, Value};
 
 use super::vscode_settings::VsCodeSettingTable;
 
-/// The parts of a mirrored setting's declaration that schemas/greybel decides, besides its default.
 const SCHEMA_PARTS: [&str; 6] = [
     "enum",
     "markdownEnumDescriptions",
@@ -40,9 +37,6 @@ impl Node {
     }
 }
 
-/// `package.json` with the schema-decided parts of the settings that mirror `greybel.json`: the default (written in
-/// the setting's list format), the values and their descriptions, the bounds, and the keys and values of a map. The
-/// type, description and scope of each setting are written by hand.
 pub struct PackageJson {
     root: Node,
 }

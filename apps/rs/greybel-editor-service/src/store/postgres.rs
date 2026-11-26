@@ -8,8 +8,6 @@ use uuid::Uuid;
 use super::{SaveReport, StoreError, WorkspaceRecord, WorkspaceStore};
 use crate::workspace::{LegacyContent, Workspace};
 
-/// Workspaces in Postgres: the `workspace` and `workspace_file` tables, and greybel-editor-be's `"Code"` table
-/// when the database has it.
 #[derive(Clone)]
 pub struct PostgresStore {
     pool: PgPool,
@@ -17,7 +15,6 @@ pub struct PostgresStore {
 }
 
 impl PostgresStore {
-    /// Connects and applies the migrations; logs the host and database, not the credentials.
     pub async fn connect(url: &str, max_connections: u32) -> Result<Self, StoreError> {
         let options: PgConnectOptions = url.parse()?;
         let host = options.get_host().to_owned();

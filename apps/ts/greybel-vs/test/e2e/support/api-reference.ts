@@ -20,7 +20,7 @@ export class ApiReferencePage {
     new PageConnection(this.panel, (driver) => {
       const channel = new EditorChannel(driver);
 
-      channel.onOpen(() => {
+      channel.subscribeOpen(() => {
         this.#opens++;
         this.#waiting?.();
       });

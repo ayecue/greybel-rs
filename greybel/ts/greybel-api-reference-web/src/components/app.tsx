@@ -28,7 +28,7 @@ export interface AppConfiguration extends Pick<ReferenceContextValue, 'copyLink'
 
   readonly tab: ReferenceTab;
 
-  /** The id of what to show first, once it is rendered. */
+  /** Shown first, once rendered. */
   readonly anchor?: string;
 
   readonly onExcludedTagsChange?: (tags: readonly string[]) => void;
@@ -52,16 +52,15 @@ export function App(props: AppConfiguration) {
   const [query, setQuery] = useState(props.query);
   const [guideQuery, setGuideQuery] = useState('');
   const [excludedTags, setExcludedTags] = useState(props.excludedTags);
-  /** The id of what a link leads to, scrolled to once its tab, search and tags show it. */
+  /** Scrolled to once its tab, search and tags show it. */
   const [pendingId, setPendingId] = useState(props.anchor);
-  /** Whether a narrow page shows its menu: the tabs and the selected tab's contents. */
   const [isMenuOpen, setMenuOpen] = useState(false);
   const result = useSearch(reader, query, excludedTags);
   const root = useRef<HTMLDivElement>(null);
   const toolbar = useRef<HTMLDivElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const currentTab = useRef(tab);
-  /** Where the page was scrolled to in each tab, restored when the tab is selected again. */
+  /** Restored when the tab is selected again. */
   const scrollPositions = useRef(new Map<ReferenceTab, number>());
   const sectionNames = useMemo(() => new Set(overview?.contents.map((entry) => entry.name)), [overview]);
   const apiSearch = useMemo(() => (overview === undefined ? undefined : new ApiSearch(overview)), [overview]);
@@ -108,7 +107,6 @@ export function App(props: AppConfiguration) {
     [sectionNames, copyLink, openExample]
   );
 
-  /** Shows the element `id` names: selects its tab, clears the search and tags hiding it, and scrolls to it. */
   function revealId(id: string): void {
     const element = root.current?.ownerDocument.getElementById(id);
 
@@ -329,12 +327,11 @@ export function App(props: AppConfiguration) {
   );
 }
 
-/** The tab `element` is in. */
 function getTab(element: HTMLElement): ReferenceTab {
   return element.closest(`#panel-${ReferenceTab.Guide}`) === null ? ReferenceTab.Api : ReferenceTab.Guide;
 }
 
-/** Whether the search or the tags hide `element`, rather than only the tab it is in. */
+/** Whether search or tags hide it, not just its tab. */
 function isFilteredOut(element: HTMLElement): boolean {
   return element.closest('[hidden]:not(.tab-panel)') !== null;
 }

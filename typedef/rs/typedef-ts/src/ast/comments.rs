@@ -23,7 +23,7 @@ impl CommentStorage {
         self.push(start, CommentKind::Line, CommentContent::None, SPAN.start);
     }
 
-    /// `line` with `*/`, which would end the block comment, written as `*\/`.
+    /// `*/` would end the block comment.
     fn escape_line(line: &str) -> String {
         line.replace("*/", "*\\/")
     }

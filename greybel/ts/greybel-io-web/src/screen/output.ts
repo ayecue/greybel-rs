@@ -1,4 +1,4 @@
-import type { Next } from 'duplex-core';
+import type { NextHandler } from 'duplex-core';
 
 import { PageRouter } from '../page.generated.js';
 import { Output, type Key, type OutputBatch, type ReadKey, type ReadLine } from '../protocol.generated.js';
@@ -15,12 +15,12 @@ export class ScreenOutput extends PageRouter {
     this.screen = screen;
   }
 
-  override onOutputBatch(message: OutputBatch): void {
+  override handleOutputBatch(message: OutputBatch): void {
     this.screen.apply(message.entries);
     this.#render(this.screen);
   }
 
-  override async onReadLine(request: ReadLine, next: Next<string>): Promise<string> {
+  override async handleReadLine(request: ReadLine, next: NextHandler<string>): Promise<string> {
     this.#showPrompt(request.prompt);
 
     const line = await next();
@@ -30,7 +30,7 @@ export class ScreenOutput extends PageRouter {
     return line;
   }
 
-  override onReadKey(request: ReadKey, next: Next<Key>): Promise<Key> {
+  override handleReadKey(request: ReadKey, next: NextHandler<Key>): Promise<Key> {
     this.#showPrompt(request.prompt);
 
     return next();

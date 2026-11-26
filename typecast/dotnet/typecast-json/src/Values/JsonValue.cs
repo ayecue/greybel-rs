@@ -11,7 +11,6 @@ using Typedef.Core.Validation;
 
 namespace Typecast.Json.Values;
 
-/// <summary>The codecs of typedef's types, and codecs that check requirements when the reader validates.</summary>
 public static partial class JsonValue
 {
     public static readonly IJsonCodec<bool> Bool = new JsonCodec<bool>(
@@ -19,7 +18,7 @@ public static partial class JsonValue
         reader => reader.ReadBool()
     );
 
-    /// <summary>A code point, written as a string of one character.</summary>
+    /// <summary>Encodes a code point as a one-character string.</summary>
     public static readonly IJsonCodec<int> Char = new JsonCodec<int>(
         (writer, value) => writer.WriteString(char.ConvertFromUtf32(value)),
         ReadChar
@@ -30,7 +29,7 @@ public static partial class JsonValue
         reader => reader.ReadString()
     );
 
-    /// <summary>Bytes, written as a base64 string.</summary>
+    /// <summary>Written as a base64 string.</summary>
     public static readonly IJsonCodec<byte[]> Bytes = new JsonCodec<byte[]>(
         (writer, value) => writer.WriteString(Convert.ToBase64String(value)),
         ReadBytes
@@ -45,7 +44,7 @@ public static partial class JsonValue
 
         if (text.Length != length)
         {
-            throw reader.Fail("expected one character, not a string of another length");
+            throw reader.Fail("expected exactly one character");
         }
 
         return char.ConvertToUtf32(text, 0);

@@ -7,7 +7,6 @@ use greybel_runtime::protocol::{LaunchFailure, SourceBreakpoint};
 
 use crate::server::program::{Outcome, Program, ProgramEvent, RuntimeEnvironment, StopReport};
 
-/// A run that stops at breakpoints and `debugger` statements, reports each stop and continues on its own.
 pub struct DebugRun {
     breakpoints: BTreeMap<Uri, Vec<SourceBreakpoint>>,
     report: StopReport,
@@ -17,7 +16,6 @@ impl DebugRun {
     pub const DEFAULT_STOPS: u32 = 20;
     pub const MAX_STOPS: u32 = 100;
 
-    /// Stops at `breakpoints` and reports the `watch` values at each of the first `max_stops` stops.
     pub fn new(
         breakpoints: BTreeMap<Uri, Vec<SourceBreakpoint>>,
         watch: Vec<String>,
@@ -34,8 +32,6 @@ impl DebugRun {
         }
     }
 
-    /// Runs `program` until it exits or `timeout` of execution passes, not counting the time stopped; returns the
-    /// report of the stops and the outcome.
     pub async fn run(
         mut self,
         program: &Program,
@@ -60,7 +56,7 @@ impl DebugRun {
             let wait_start = tokio::time::Instant::now();
 
             match program_run.next_event(wait_start + execution_budget).await {
-                ProgramEvent::Exit(exit) => break program_run.outcome(exit, false),
+                ProgramEvent::Exit(exit) => break program_run.create_outcome(exit, false),
                 ProgramEvent::Stop(notice) => {
                     execution_budget = execution_budget.saturating_sub(wait_start.elapsed());
                     self.report.add_stop(program_run.runtime(), &notice).await;
@@ -80,7 +76,7 @@ impl DebugRun {
                 ProgramEvent::Deadline => {
                     let exit = program_run.terminate().await;
 
-                    break program_run.outcome(exit, true);
+                    break program_run.create_outcome(exit, true);
                 }
             }
         };

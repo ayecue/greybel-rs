@@ -6,11 +6,11 @@ import { Echo, EchoPeer, PageChannel, Shout } from './support/echo.page.generate
 import { WorkerChannel } from './support/echo.worker.generated.js';
 import {
   CLOSE,
-  echoHost,
+  createEchoHost,
   Echoer,
-  fakeWorker,
+  createFakeWorker,
   parseFrames,
-  handedPort,
+  waitForPort,
   NO_CHECKS,
   OfferedEchoer
 } from './support/echo.js';
@@ -19,8 +19,8 @@ import * as offeredWorker from './support/offered-echo.worker.generated.js';
 
 describe('WorkerHost', () => {
   it('should connect to the worker, messages pendingReply until it listens', async () => {
-    const worker = fakeWorker();
-    const { echo } = echoHost(worker).channels;
+    const worker = createFakeWorker();
+    const { echo } = createEchoHost(worker).channels;
     const reply = echo.send(new Shout({ text: 'hi' }));
 
     new WorkerChannel((await WorkerScope.accept(worker.scope)).transport, NO_CHECKS).use(new Echoer());
@@ -29,7 +29,7 @@ describe('WorkerHost', () => {
   });
 
   it('should offer a channel the worker connects to', async () => {
-    const worker = fakeWorker();
+    const worker = createFakeWorker();
     const host = new WorkerHost(worker, {
       echo: { channelClass: offeredPage.PageChannel, options: NO_CHECKS }
     });
@@ -42,7 +42,7 @@ describe('WorkerHost', () => {
   });
 
   it('should relay a channel of another transport to the worker over a port of its own', async () => {
-    const worker = fakeWorker();
+    const worker = createFakeWorker();
     const { port1, port2 } = new MessageChannel();
     const remote = new PageChannel(new MessageTargetDriver(port1), NO_CHECKS);
     const host = new WorkerHost(
@@ -62,18 +62,18 @@ describe('WorkerHost', () => {
     await expect(remote.send(new Shout({ text: 'relayed' }))).resolves.toBe('relayed');
     await expect(host.channels.offered.send(new offeredPage.Shout({ text: 'own' }))).resolves.toBe('own');
     expect(scope.findTransport(Echo)).not.toBe(scope.transport);
-    expect(worker.posted[0]).toEqual(Uint32Array.of(Echo.channelId));
+    expect(worker.postedMessages[0]).toEqual(Uint32Array.of(Echo.channelId));
   });
 
   it('should open a channel on a port another worker opened, the other worker listening for it', async () => {
-    const server = fakeWorker();
+    const server = createFakeWorker();
     const serverHost = new WorkerHost(server, {});
     const scopes: WorkerScope[] = [];
     const stop = WorkerScope.listen(server.scope, (scope) => {
       new WorkerChannel(scope.transport, NO_CHECKS).use(new Echoer());
       scopes.push(scope);
     });
-    const client = fakeWorker();
+    const client = createFakeWorker();
 
     onTestFinished(stop);
     new WorkerHost(client, {}, { ports: [{ protocol: Echo, port: serverHost.open() }] });
@@ -84,12 +84,12 @@ describe('WorkerHost', () => {
 
     await expect(channel.send(new Shout({ text: 'over a port' }))).resolves.toBe('over a port');
     expect(scope.findPortTransport(offeredWorker.OfferedEcho)).toBeUndefined();
-    expect(client.posted[0]).toEqual(Uint32Array.of(Echo.channelId));
+    expect(client.postedMessages[0]).toEqual(Uint32Array.of(Echo.channelId));
     expect(scopes).toHaveLength(2);
   });
 
   it('should close a relayed channel for its remote when the worker fails', async () => {
-    const worker = fakeWorker();
+    const worker = createFakeWorker();
     const { port1, port2 } = new MessageChannel();
     const remote = new PageChannel(new MessageTargetDriver(port1), NO_CHECKS);
 
@@ -113,8 +113,8 @@ describe('WorkerHost', () => {
   });
 
   it('should close the channels when the worker throws', async () => {
-    const worker = fakeWorker();
-    const host = echoHost(worker);
+    const worker = createFakeWorker();
+    const host = createEchoHost(worker);
     const reply = host.channels.echo.send(new Shout({ text: 'hi' }));
 
     worker.fail('Uncaught SyntaxError');
@@ -125,8 +125,8 @@ describe('WorkerHost', () => {
   });
 
   it('should fail a request the worker does not route', async () => {
-    const worker = fakeWorker();
-    const { echo } = echoHost(worker).channels;
+    const worker = createFakeWorker();
+    const { echo } = createEchoHost(worker).channels;
 
     new WorkerChannel((await WorkerScope.accept(worker.scope)).transport, NO_CHECKS);
 
@@ -136,8 +136,8 @@ describe('WorkerHost', () => {
   });
 
   it('should close a channel the worker closed', async () => {
-    const worker = fakeWorker();
-    const { echo } = echoHost(worker).channels;
+    const worker = createFakeWorker();
+    const { echo } = createEchoHost(worker).channels;
     const workerChannel = new WorkerChannel((await WorkerScope.accept(worker.scope)).transport, NO_CHECKS);
 
     await echo.send(new Shout({ text: 'hi' })).catch(() => undefined);
@@ -146,10 +146,10 @@ describe('WorkerHost', () => {
   });
 
   it('should terminate the worker and close its channels', async () => {
-    const worker = fakeWorker();
-    const host = echoHost(worker);
+    const worker = createFakeWorker();
+    const host = createEchoHost(worker);
     const { echo } = host.channels;
-    const port = await handedPort(worker.scope);
+    const port = await waitForPort(worker.scope);
     const receivedBatches: Uint8Array[] = [];
 
     port.addEventListener('message', ({ data }) => receivedBatches.push(data as Uint8Array));
@@ -160,15 +160,15 @@ describe('WorkerHost', () => {
 
     host.close();
     host.close();
-    expect(worker.terminated).toBe(true);
+    expect(worker.terminationState).toBe(true);
     await expect(pendingReply).rejects.toEqual(ChannelError.createChannelEnd(ErrorCode.ClosedChannel));
     await vi.waitFor(() => expect(parseFrames(receivedBatches.at(-1)!).at(-1)?.kind).toBe(CLOSE));
     expect([...(parseFrames(receivedBatches.at(-1)!).at(-1)?.payload ?? [])]).toEqual([ErrorCode.ClosedChannel]);
   });
 
   it('should hand the worker a port of its own, apart from what else is posted to it', async () => {
-    const worker = fakeWorker();
-    const { echo } = echoHost(worker).channels;
+    const worker = createFakeWorker();
+    const { echo } = createEchoHost(worker).channels;
 
     new WorkerChannel((await WorkerScope.accept(worker.scope)).transport, NO_CHECKS).use(new Echoer());
     worker.postMessage(Uint8Array.of(0xff, 0xff, 0xff));
@@ -176,11 +176,11 @@ describe('WorkerHost', () => {
     const reply = echo.send(new Shout({ text: 'hi' }));
 
     await expect(reply).resolves.toBe('hi');
-    expect(worker.posted[0]).toEqual(new Uint32Array());
+    expect(worker.postedMessages[0]).toEqual(new Uint32Array());
   });
 
   it('should type its channels by their declaration', () => {
-    const host = echoHost(fakeWorker());
+    const host = createEchoHost(createFakeWorker());
 
     onTestFinished(() => host.close());
 
@@ -191,7 +191,7 @@ describe('WorkerHost', () => {
   });
 
   it('should reject routers that do not fit their channel', () => {
-    const worker = fakeWorker();
+    const worker = createFakeWorker();
     const declare = () =>
       new WorkerHost(worker, {
         // @ts-expect-error: the worker's router doesn't route the page's channel.

@@ -1,16 +1,12 @@
-/// The scripting guide of the API reference (`greybel/ts/greybel-api-reference-web/guide`), its chapters in
-/// `guide.json`'s order.
 pub struct GuideBook {
     pub chapters: &'static [Chapter],
 }
 
-/// A chapter: its file name without `.md` as the id, its title and Markdown.
 pub struct Chapter {
     pub id: &'static str,
     pub markdown: &'static str,
 }
 
-/// A part of a chapter under one heading.
 pub struct Section<'a> {
     pub chapter: &'a Chapter,
     pub heading: &'a str,
@@ -59,8 +55,7 @@ impl GuideBook {
         }
     }
 
-    /// The chapter with `id` or title `name`, ignoring case.
-    pub fn chapter(&self, name: &str) -> Option<&Chapter> {
+    pub fn find_chapter(&self, name: &str) -> Option<&Chapter> {
         self.chapters.iter().find(|chapter| {
             chapter.id.eq_ignore_ascii_case(name) || chapter.title().eq_ignore_ascii_case(name)
         })
@@ -76,7 +71,6 @@ impl Chapter {
         Self { id, markdown }
     }
 
-    /// The text of the first heading, or the id.
     pub fn title(&self) -> &str {
         self.sections()
             .into_iter()
@@ -84,8 +78,6 @@ impl Chapter {
             .map_or(self.id, |section| section.heading)
     }
 
-    /// The chapter split at its headings outside code blocks, heading text without `#`; text before the first
-    /// heading has the chapter's id as its heading.
     pub fn sections(&self) -> Vec<Section<'_>> {
         let mut sections = Vec::new();
         let mut is_code = false;

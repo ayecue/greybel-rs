@@ -45,7 +45,7 @@ pub fn parse_loop_jump(parser: &mut Parser<'_>, keyword: Keyword) -> ParseResult
     if loop_node.is_none() {
         let span = parser.prev().span();
 
-        let diagnostic = if is_break && parser.grammar().break_outside_loop_is_unmatched_block {
+        let diagnostic = if is_break && parser.grammar().reports_break_as_unmatched_block {
             KeywordDiagnostic::UnmatchedBreak
         } else {
             KeywordDiagnostic::JumpOutsideLoop(keyword)

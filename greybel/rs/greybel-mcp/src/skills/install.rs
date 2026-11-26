@@ -18,24 +18,19 @@ pub enum SkillInstallError {
     },
 }
 
-/// Writes the bundled skills into a skills folder, such as `.agents/skills`, one folder per skill.
 #[derive(Debug, Clone)]
 pub struct SkillInstallation {
-    /// The skills folder.
     pub folder: PathBuf,
-    /// Replaces skill folders of the same names that Greybel didn't write.
     pub force: bool,
 }
 
 impl SkillInstallation {
-    /// The `.agents/skills` folder of `base`: a project folder for that project, the home folder for every project.
     #[must_use]
-    pub fn skills_folder(base: &Path) -> PathBuf {
+    pub fn resolve_skills_folder(base: &Path) -> PathBuf {
         base.join(".agents").join("skills")
     }
 
-    /// Writes every bundled skill and returns their folders. A skill folder Greybel wrote before is replaced; any
-    /// other folder of the same name only with [`Self::force`]. Checks every folder before writing any.
+    /// Checks every folder before writing any; a folder Greybel didn't write is replaced only with [`Self::force`].
     pub fn install(&self) -> Result<Vec<PathBuf>, SkillInstallError> {
         for skill in SkillLibrary::SKILLS {
             let folder = self.folder.join(skill.name);
@@ -53,30 +48,29 @@ impl SkillInstallation {
 
     fn write(&self, skill: &BundledSkill) -> Result<PathBuf, SkillInstallError> {
         let folder = self.folder.join(skill.name);
-        let failure = |path: &Path| {
+        let create_write_error = |path: &Path| {
             let path = path.to_owned();
 
             move |source| SkillInstallError::Write { path, source }
         };
 
         if folder.exists() {
-            std::fs::remove_dir_all(&folder).map_err(failure(&folder))?;
+            std::fs::remove_dir_all(&folder).map_err(create_write_error(&folder))?;
         }
 
         for file in skill.files {
             let path = folder.join(file.path);
 
             if let Some(parent) = path.parent() {
-                std::fs::create_dir_all(parent).map_err(failure(parent))?;
+                std::fs::create_dir_all(parent).map_err(create_write_error(parent))?;
             }
 
-            std::fs::write(&path, file.text).map_err(failure(&path))?;
+            std::fs::write(&path, file.text).map_err(create_write_error(&path))?;
         }
 
         Ok(folder)
     }
 
-    /// Whether `folder`'s `SKILL.md` marks it as written by Greybel.
     fn is_generated(folder: &Path) -> bool {
         std::fs::read_to_string(folder.join(BundledSkill::MANIFEST))
             .is_ok_and(|text| SkillFrontmatter::parse(&text).is_generated())

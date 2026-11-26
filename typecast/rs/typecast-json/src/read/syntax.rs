@@ -3,9 +3,6 @@ use crate::read::location::TextLocation;
 
 const MAX_DEPTH: usize = 256;
 
-/// A position in a JSON document that moves over its tokens, failing at the first token that isn't valid JSON. The
-/// reader reads through it, so a document it decodes is valid JSON in every byte; after a value error,
-/// [`JsonCursor::find_syntax_error`] finds a syntax error of the document, which is reported instead.
 pub(crate) struct JsonCursor<'de> {
     pub(crate) text: &'de str,
     pub(crate) index: usize,
@@ -13,7 +10,6 @@ pub(crate) struct JsonCursor<'de> {
 }
 
 impl<'de> JsonCursor<'de> {
-    /// A cursor at the start of `bytes`.
     pub(crate) fn new(bytes: &'de [u8]) -> Result<Self, Error> {
         let text = std::str::from_utf8(bytes).map_err(|_| Error::Decode {
             failure: DecodeFailure::InvalidUtf8,
@@ -31,7 +27,6 @@ impl<'de> JsonCursor<'de> {
         })
     }
 
-    /// The first syntax error of the document `text`, if it isn't one JSON value.
     pub(crate) fn find_syntax_error(text: &'de str) -> Option<Error> {
         let mut cursor = Self {
             text,
@@ -44,9 +39,6 @@ impl<'de> JsonCursor<'de> {
         cursor.skip_value().and_then(|()| cursor.verify_end()).err()
     }
 
-    /// # Errors
-    ///
-    /// Returns an error when the document continues after its value.
     pub(crate) fn verify_end(&self) -> Result<(), Error> {
         let remainder = self.text[self.index..].trim_start_matches([' ', '\t', '\r', '\n']);
 
@@ -60,7 +52,6 @@ impl<'de> JsonCursor<'de> {
         Ok(())
     }
 
-    /// Skips the value at the cursor after checking it.
     pub(crate) fn skip_value(&mut self) -> Result<(), Error> {
         match self.peek() {
             Some(b'{') => self.skip_object(),
@@ -74,7 +65,6 @@ impl<'de> JsonCursor<'de> {
         }
     }
 
-    /// The error of a value that doesn't start at the cursor.
     pub(crate) fn fail_value_start(&self) -> Error {
         match self.peek() {
             Some(_) => self.fail("expected a value"),
@@ -121,7 +111,6 @@ impl<'de> JsonCursor<'de> {
         }
     }
 
-    /// Fails unless a key starts at the cursor.
     pub(crate) fn begin_key(&self) -> Result<(), Error> {
         if self.peek() == Some(b'"') {
             Ok(())
@@ -130,7 +119,6 @@ impl<'de> JsonCursor<'de> {
         }
     }
 
-    /// Moves over the `:` after a key and the whitespace around it.
     pub(crate) fn expect_colon(&mut self) -> Result<(), Error> {
         self.skip_whitespace();
 
@@ -144,8 +132,11 @@ impl<'de> JsonCursor<'de> {
         Ok(())
     }
 
-    /// Moves over the `,` or `close` after an item or entry and returns whether it was `close`.
-    pub(crate) fn end_entry(&mut self, close: u8, message: &'static str) -> Result<bool, Error> {
+    pub(crate) fn end_entry(
+        &mut self,
+        closing_delimiter: u8,
+        message: &'static str,
+    ) -> Result<bool, Error> {
         self.skip_whitespace();
 
         match self.peek() {
@@ -155,8 +146,8 @@ impl<'de> JsonCursor<'de> {
 
                 Ok(false)
             }
-            Some(byte) if byte == close => {
-                self.exit(close, message)?;
+            Some(byte) if byte == closing_delimiter => {
+                self.exit(closing_delimiter, message)?;
 
                 Ok(true)
             }
@@ -164,7 +155,6 @@ impl<'de> JsonCursor<'de> {
         }
     }
 
-    /// Moves into an array or object.
     pub(crate) fn enter(&mut self) -> Result<(), Error> {
         if self.depth == MAX_DEPTH {
             return Err(Error::Decode {
@@ -178,9 +168,12 @@ impl<'de> JsonCursor<'de> {
         Ok(())
     }
 
-    /// Moves over `close`, the end of an array or object.
-    pub(crate) fn exit(&mut self, close: u8, message: &'static str) -> Result<(), Error> {
-        if self.peek() != Some(close) {
+    pub(crate) fn exit(
+        &mut self,
+        closing_delimiter: u8,
+        message: &'static str,
+    ) -> Result<(), Error> {
+        if self.peek() != Some(closing_delimiter) {
             return Err(self.fail(message));
         }
 
@@ -190,7 +183,6 @@ impl<'de> JsonCursor<'de> {
         Ok(())
     }
 
-    /// Moves over the string at the cursor and returns whether it contains escapes.
     pub(crate) fn skip_string(&mut self) -> Result<bool, Error> {
         let bytes = self.text.as_bytes();
         let mut has_escape = false;
@@ -212,18 +204,16 @@ impl<'de> JsonCursor<'de> {
                     self.skip_escape()?;
                 }
                 Some(0..0x20) => {
-                    return Err(self.fail("a string contains a control character; escape it"));
+                    return Err(self.fail("a string contains an unescaped control character"));
                 }
                 Some(_) => unreachable!(
                     "a run of plain string bytes ends at a quote, backslash or control character"
                 ),
-                None => return Err(self.fail("a string isn't closed")),
+                None => return Err(self.fail("an unterminated string")),
             }
         }
     }
 
-    /// The index of the first byte from `start` that ends a run of plain string bytes: a quote, a backslash or a
-    /// control character. Checks eight bytes at a time.
     fn find_string_stop(bytes: &[u8], start: usize) -> usize {
         const ONES: u64 = u64::from_ne_bytes([0x01; 8]);
         const HIGH_BITS: u64 = u64::from_ne_bytes([0x80; 8]);
@@ -235,11 +225,11 @@ impl<'de> JsonCursor<'de> {
 
         while let Some(chunk) = bytes.get(index..index + 8) {
             let word = u64::from_ne_bytes(chunk.try_into().expect("the chunk has eight bytes"));
-            let quote = (word ^ QUOTES).wrapping_sub(ONES) & !(word ^ QUOTES);
-            let backslash = (word ^ BACKSLASHES).wrapping_sub(ONES) & !(word ^ BACKSLASHES);
-            let control = word.wrapping_sub(SPACES) & !word;
+            let quote_mask = (word ^ QUOTES).wrapping_sub(ONES) & !(word ^ QUOTES);
+            let backslash_mask = (word ^ BACKSLASHES).wrapping_sub(ONES) & !(word ^ BACKSLASHES);
+            let control_mask = word.wrapping_sub(SPACES) & !word;
 
-            if (quote | backslash | control) & HIGH_BITS != 0 {
+            if (quote_mask | backslash_mask | control_mask) & HIGH_BITS != 0 {
                 break;
             }
 
@@ -274,13 +264,13 @@ impl<'de> JsonCursor<'de> {
     }
 
     fn skip_unicode_escape(&mut self) -> Result<(), Error> {
-        let high = self.parse_hex()?;
+        let high_surrogate = self.parse_hex()?;
 
-        if (0xdc00..0xe000).contains(&high) {
+        if (0xdc00..0xe000).contains(&high_surrogate) {
             return Err(self.fail("an unpaired surrogate"));
         }
 
-        if !(0xd800..0xdc00).contains(&high) {
+        if !(0xd800..0xdc00).contains(&high_surrogate) {
             return Ok(());
         }
 
@@ -290,9 +280,9 @@ impl<'de> JsonCursor<'de> {
 
         self.index += 2;
 
-        let low = self.parse_hex()?;
+        let low_surrogate = self.parse_hex()?;
 
-        if !(0xdc00..0xe000).contains(&low) {
+        if !(0xdc00..0xe000).contains(&low_surrogate) {
             return Err(self.fail("an unpaired surrogate"));
         }
 
@@ -311,7 +301,6 @@ impl<'de> JsonCursor<'de> {
         Ok(u32::from_str_radix(digits, 16).expect("the digits are hex"))
     }
 
-    /// Moves over the number at the cursor.
     pub(crate) fn skip_number(&mut self) -> Result<(), Error> {
         if self.peek() == Some(b'-') {
             self.index += 1;
@@ -357,7 +346,6 @@ impl<'de> JsonCursor<'de> {
         }
     }
 
-    /// Moves over `keyword`, `true`, `false` or `null`.
     pub(crate) fn skip_keyword(&mut self, keyword: &'static str) -> Result<(), Error> {
         if !self.text[self.index..].starts_with(keyword) {
             return Err(self.fail("expected a value"));

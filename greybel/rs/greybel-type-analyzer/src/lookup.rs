@@ -172,7 +172,7 @@ impl<'a> Lookup<'a> {
     fn api_member_type(&mut self, type_name: &'static str, name: &str) -> Option<TypeId> {
         match self.types.cached_api_member(type_name, name) {
             CachedApiMember::Present(ty) => return Some(ty),
-            CachedApiMember::Missing => return None,
+            CachedApiMember::Absent => return None,
             CachedApiMember::Unknown => {}
         }
 

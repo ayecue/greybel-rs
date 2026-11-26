@@ -1,5 +1,3 @@
-//! Test helpers for duplex cores and drivers.
-
 pub mod binary;
 pub mod conformance;
 pub mod fixtures;

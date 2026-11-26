@@ -50,7 +50,7 @@ namespace TextMeshReference.Editor
             foreach (
                 var spec in setup
                     .fonts.Concat(setup.bundled)
-                    .Where(spec => spec.IsGiven && builtAssets.ContainsKey(spec.name))
+                    .Where(spec => spec.HasAtlases && builtAssets.ContainsKey(spec.name))
             )
             {
                 Compare(spec, builtAssets[spec.name], report);
@@ -76,13 +76,13 @@ namespace TextMeshReference.Editor
             var assetPath = $"{AssetFolder}/{spec.name}.asset";
             AssetDatabase.DeleteAsset(assetPath);
             var unicodes = spec.GetUnicodes();
-            var asset = spec.IsGiven
+            var asset = spec.HasAtlases
                 ? BakeToFit(spec, font, unicodes)
                 : BakeSpread(spec, font, unicodes);
             asset.name = spec.name;
             asset.atlasPopulationMode = AtlasPopulationMode.Static;
 
-            if (spec.IsGiven)
+            if (spec.HasAtlases)
             {
                 asset.normalStyle = spec.properties.normalStyle;
                 asset.normalSpacingOffset = spec.properties.normalSpacingOffset;
@@ -364,18 +364,22 @@ namespace TextMeshReference.Editor
         {
             var face = asset.faceInfo;
             var differences = new List<string>();
-            var largest = new Dictionary<string, float>();
-            void Check(string what, float givenValue, float bakedValue)
+            var largestDifferences = new Dictionary<string, float>();
+            void Check(string metricName, float givenValue, float bakedValue)
             {
                 var difference = Mathf.Abs(givenValue - bakedValue);
                 if (difference <= Tolerance)
                 {
                     return;
                 }
-                differences.Add($"{what}: given {givenValue}, baked {bakedValue}");
-                var kind = what.StartsWith("U+") ? what.Substring(what.IndexOf(' ') + 1) : what;
-                largest[kind] = Mathf.Max(
-                    largest.TryGetValue(kind, out var previousLargest) ? previousLargest : 0f,
+                differences.Add($"{metricName}: given {givenValue}, baked {bakedValue}");
+                var kind = metricName.StartsWith("U+")
+                    ? metricName.Substring(metricName.IndexOf(' ') + 1)
+                    : metricName;
+                largestDifferences[kind] = Mathf.Max(
+                    largestDifferences.TryGetValue(kind, out var previousLargest)
+                        ? previousLargest
+                        : 0f,
                     difference
                 );
             }
@@ -413,7 +417,7 @@ namespace TextMeshReference.Editor
             {
                 report.AppendLine("  missing: " + string.Join(" ", missingCharacters));
             }
-            foreach (var pair in largest.OrderByDescending(pair => pair.Value))
+            foreach (var pair in largestDifferences.OrderByDescending(pair => pair.Value))
             {
                 report.AppendLine($"  {pair.Key}: up to {pair.Value:0.###} px");
             }

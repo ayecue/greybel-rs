@@ -4,7 +4,6 @@ use super::AdditionTable;
 use crate::error::DefinitionError;
 use crate::model::{Field, Member, Payload, Schema, Span, TypeKind, TypeRef, Variant};
 
-/// How a minor version may change a type compared with the previous minor.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ComparisonMode {
     /// Fields, variants and members may be appended.
@@ -13,9 +12,7 @@ pub enum ComparisonMode {
     Exact,
 }
 
-/// Compares the types of a minor version with those of the previous minor, and records the minor that introduced each
-/// field, variant and member. A minor may only append optional or defaulted fields, variants, members and types, and
-/// may not rename types, fields, variants or members, which the JSON codec writes by name.
+/// A minor may only append optional or defaulted items and may not rename them, since the JSON codec writes names.
 pub struct TypeComparison<'a> {
     older: &'a Schema,
     old_additions: &'a AdditionTable,
@@ -47,7 +44,6 @@ impl<'a> TypeComparison<'a> {
         }
     }
 
-    /// Sets the description of the types compared with [`ComparisonMode::Exact`] in addition errors.
     #[must_use]
     pub fn with_exact_description(mut self, description: &'static str) -> Self {
         self.exact_description = description;
@@ -65,8 +61,20 @@ impl<'a> TypeComparison<'a> {
         self.additions
     }
 
-    /// Rejects an import of another major of a schema than the previous minor imports, or of an older minor.
-    pub fn compare_imports(&self) -> Result<(), DefinitionError> {
+    /// Imports must stay on the previous minor's major and may not move to an older minor.
+    pub fn compare_imports(&mut self) -> Result<(), DefinitionError> {
+        let older_origins = self.older.resolve_origins();
+
+        for (name, version) in self.newer.resolve_origins() {
+            self.additions.set_import_minor(
+                name,
+                self.old_additions.find_import_minors(name),
+                older_origins.get(name).map(|version| version.minor),
+                self.minor,
+                version.minor,
+            );
+        }
+
         for import in self.newer.imports() {
             let Some(old) = self
                 .older
@@ -92,8 +100,6 @@ impl<'a> TypeComparison<'a> {
         Ok(())
     }
 
-    /// Compares each unpaired newer type with the older type of its name. With `removal_check`, an older type missing
-    /// from the newer version is an error.
     pub fn compare_by_name(&mut self, removal_check: bool) -> Result<(), DefinitionError> {
         let (older, newer) = (self.older, self.newer);
         let matched_old_indices: HashSet<usize> = self.pairs.values().copied().collect();
@@ -115,14 +121,14 @@ impl<'a> TypeComparison<'a> {
         }
 
         if removal_check
-            && let Some(old_extra) = older
+            && let Some(removed_type) = older
                 .types()
                 .iter()
                 .find(|old| newer.find_declaration(&old.name).is_none())
         {
             return Err(DefinitionError::new(
                 Span::default(),
-                format!("removes the type `{}`", old_extra.name),
+                format!("removes the type `{}`", removed_type.name),
             ));
         }
 
@@ -135,7 +141,7 @@ impl<'a> TypeComparison<'a> {
         new: &TypeRef,
         mode: ComparisonMode,
         span: Span,
-        what: &str,
+        subject: &str,
     ) -> Result<(), DefinitionError> {
         match (old, new) {
             (TypeRef::Bool, TypeRef::Bool)
@@ -145,7 +151,7 @@ impl<'a> TypeComparison<'a> {
             (TypeRef::Number(old, _), TypeRef::Number(new, _)) if old == new => Ok(()),
             (TypeRef::List(old, _), TypeRef::List(new, _))
             | (TypeRef::Nullable(old), TypeRef::Nullable(new)) => {
-                self.compare_types(old, new, mode, span, what)
+                self.compare_types(old, new, mode, span, subject)
             }
             (
                 TypeRef::Record {
@@ -159,19 +165,19 @@ impl<'a> TypeComparison<'a> {
                     ..
                 },
             ) => {
-                self.compare_types(old_key, new_key, mode, span, what)?;
+                self.compare_types(old_key, new_key, mode, span, subject)?;
 
-                self.compare_types(old, new, mode, span, what)
+                self.compare_types(old, new, mode, span, subject)
             }
-            (TypeRef::Declared(old), TypeRef::Declared(new)) => {
-                match (self.find_old_index(old), self.new_index(new)) {
+            (TypeRef::Declaration(old), TypeRef::Declaration(new)) => {
+                match (self.find_old_index(old), self.find_new_index(new)) {
                     (Some(old), Some(new)) => self.compare_type(old, new, mode),
-                    _ => Err(DefinitionError::new(span, format!("changes {what}"))),
+                    _ => Err(DefinitionError::new(span, format!("changes {subject}"))),
                 }
             }
             _ => Err(DefinitionError::new(
                 span,
-                format!("changes the type of {what}"),
+                format!("changes the type of {subject}"),
             )),
         }
     }
@@ -208,12 +214,6 @@ impl<'a> TypeComparison<'a> {
             ));
         }
 
-        Self::verify_same_renames(
-            old.renames.as_deref(),
-            new.renames.as_deref(),
-            &new.name,
-            new.span(),
-        )?;
         self.pairs.insert(new_index, old_index);
         if !self.compared_types.insert((new_index, mode)) {
             return Ok(());
@@ -233,8 +233,8 @@ impl<'a> TypeComparison<'a> {
                 match (old_parent, new_parent) {
                     (None, None) => {}
                     (Some(old_parent), Some(new_parent)) => self.compare_types(
-                        &TypeRef::Declared(old_parent.clone()),
-                        &TypeRef::Declared(new_parent.clone()),
+                        &TypeRef::Declaration(old_parent.clone()),
+                        &TypeRef::Declaration(new_parent.clone()),
                         mode,
                         new.span(),
                         &format!("the struct `{}` extends", new.name),
@@ -265,22 +265,6 @@ impl<'a> TypeComparison<'a> {
         }
     }
 
-    fn verify_same_renames(
-        old: Option<&str>,
-        new: Option<&str>,
-        name: &str,
-        span: Span,
-    ) -> Result<(), DefinitionError> {
-        if old == new {
-            return Ok(());
-        }
-
-        Err(DefinitionError::new(
-            span,
-            format!("changes the previous major's item that `{name}` renames"),
-        ))
-    }
-
     pub fn compare_fields(
         &mut self,
         old: &[Field],
@@ -288,10 +272,10 @@ impl<'a> TypeComparison<'a> {
         mode: ComparisonMode,
         span: Span,
     ) -> Result<(), DefinitionError> {
-        if let Some(old_extra) = old.get(new.len()) {
+        if let Some(removed_field) = old.get(new.len()) {
             return Err(DefinitionError::new(
                 span,
-                format!("removes the field `{}`", old_extra.name),
+                format!("removes the field `{}`", removed_field.name),
             ));
         }
 
@@ -305,13 +289,6 @@ impl<'a> TypeComparison<'a> {
                     ),
                 ));
             }
-
-            Self::verify_same_renames(
-                old_field.renames.as_deref(),
-                new_field.renames.as_deref(),
-                &new_field.name,
-                new_field.span(),
-            )?;
 
             if old_field.optional != new_field.optional {
                 return Err(DefinitionError::new(
@@ -327,9 +304,15 @@ impl<'a> TypeComparison<'a> {
                 ));
             }
 
-            let what = format!("`{}`", new_field.name);
+            let subject = format!("`{}`", new_field.name);
 
-            self.compare_types(&old_field.ty, &new_field.ty, mode, new_field.span(), &what)?;
+            self.compare_types(
+                &old_field.ty,
+                &new_field.ty,
+                mode,
+                new_field.span(),
+                &subject,
+            )?;
             if self.older.resolve_default(old_field) != self.newer.resolve_default(new_field) {
                 return Err(DefinitionError::new(
                     new_field.span(),
@@ -337,27 +320,31 @@ impl<'a> TypeComparison<'a> {
                 ));
             }
 
-            let since = self.old_additions.resolve_field_minor(old_field);
+            let addition_minor = self.old_additions.resolve_field_minor(old_field);
 
-            self.additions.set_field(new_field.id, since);
+            self.additions.set_field(new_field.id, addition_minor);
         }
 
-        for new_extra in new.iter().skip(old.len()) {
+        for added_field in new.iter().skip(old.len()) {
             if mode == ComparisonMode::Exact {
-                return Err(self.reject_addition(new_extra.span(), &new_extra.name));
+                return Err(self.reject_addition(added_field.span(), &added_field.name));
             }
 
-            if !(new_extra.optional || new_extra.default.is_some()) || new_extra.flatten {
+            if !(added_field.optional
+                || added_field.default.is_some()
+                || added_field.fill.is_some())
+                || added_field.flatten
+            {
                 return Err(DefinitionError::new(
-                    new_extra.span(),
+                    added_field.span(),
                     format!(
-                        "adds the field `{}` without making it optional or giving it a default; a minor version may only add fields that older peers can omit",
-                        new_extra.name
+                        "adds the field `{}` without making it optional, giving it a default or filling it; a minor version may only add fields that older peers can omit",
+                        added_field.name
                     ),
                 ));
             }
 
-            self.additions.set_field(new_extra.id, self.minor);
+            self.additions.set_field(added_field.id, self.minor);
         }
 
         Ok(())
@@ -370,10 +357,10 @@ impl<'a> TypeComparison<'a> {
         mode: ComparisonMode,
         span: Span,
     ) -> Result<(), DefinitionError> {
-        if let Some(old_extra) = old.get(new.len()) {
+        if let Some(removed_variant) = old.get(new.len()) {
             return Err(DefinitionError::new(
                 span,
-                format!("removes the variant `{}`", old_extra.name),
+                format!("removes the variant `{}`", removed_variant.name),
             ));
         }
 
@@ -390,19 +377,12 @@ impl<'a> TypeComparison<'a> {
                 ));
             }
 
-            Self::verify_same_renames(
-                old_variant.renames.as_deref(),
-                new_variant.renames.as_deref(),
-                &new_variant.name,
-                span,
-            )?;
-
             match (&old_variant.payload, &new_variant.payload) {
                 (Payload::Unit, Payload::Unit) => {}
                 (Payload::Value(old_value), Payload::Value(new_value)) => {
-                    let what = format!("`{}`", new_variant.name);
+                    let subject = format!("`{}`", new_variant.name);
 
-                    self.compare_types(old_value, new_value, mode, span, &what)?;
+                    self.compare_types(old_value, new_value, mode, span, &subject)?;
                 }
                 (Payload::Fields(old_fields), Payload::Fields(new_fields)) => {
                     self.compare_fields(old_fields, new_fields, mode, span)?;
@@ -410,22 +390,22 @@ impl<'a> TypeComparison<'a> {
                 _ => {
                     return Err(DefinitionError::new(
                         span,
-                        format!("changes what `{}` carries", new_variant.name),
+                        format!("changes the payload of `{}`", new_variant.name),
                     ));
                 }
             }
 
-            let since = self.old_additions.resolve_variant_minor(old_variant);
+            let addition_minor = self.old_additions.resolve_variant_minor(old_variant);
 
-            self.additions.set_variant(new_variant.id, since);
+            self.additions.set_variant(new_variant.id, addition_minor);
         }
 
-        for new_extra in new.iter().skip(old.len()) {
+        for added_variant in new.iter().skip(old.len()) {
             if mode == ComparisonMode::Exact {
-                return Err(self.reject_addition(new_extra.span(), &new_extra.name));
+                return Err(self.reject_addition(added_variant.span(), &added_variant.name));
             }
 
-            self.additions.set_variant(new_extra.id, self.minor);
+            self.additions.set_variant(added_variant.id, self.minor);
         }
 
         Ok(())
@@ -438,10 +418,10 @@ impl<'a> TypeComparison<'a> {
         mode: ComparisonMode,
         span: Span,
     ) -> Result<(), DefinitionError> {
-        if let Some(old_extra) = old.get(new.len()) {
+        if let Some(removed_member) = old.get(new.len()) {
             return Err(DefinitionError::new(
                 span,
-                format!("removes the member `{}`", old_extra.name),
+                format!("removes the member `{}`", removed_member.name),
             ));
         }
 
@@ -456,13 +436,6 @@ impl<'a> TypeComparison<'a> {
                 ));
             }
 
-            Self::verify_same_renames(
-                old_member.renames.as_deref(),
-                new_member.renames.as_deref(),
-                &new_member.name,
-                new_member.span(),
-            )?;
-
             if old_member.value.unwrap_or(index) != new_member.value.unwrap_or(index) {
                 return Err(DefinitionError::new(
                     new_member.span(),
@@ -470,17 +443,17 @@ impl<'a> TypeComparison<'a> {
                 ));
             }
 
-            let since = self.old_additions.resolve_member_minor(old_member);
+            let addition_minor = self.old_additions.resolve_member_minor(old_member);
 
-            self.additions.set_member(new_member.id, since);
+            self.additions.set_member(new_member.id, addition_minor);
         }
 
-        for new_extra in new.iter().skip(old.len()) {
+        for added_member in new.iter().skip(old.len()) {
             if mode == ComparisonMode::Exact {
-                return Err(self.reject_addition(new_extra.span(), &new_extra.name));
+                return Err(self.reject_addition(added_member.span(), &added_member.name));
             }
 
-            self.additions.set_member(new_extra.id, self.minor);
+            self.additions.set_member(added_member.id, self.minor);
         }
 
         Ok(())
@@ -497,7 +470,7 @@ impl<'a> TypeComparison<'a> {
             .position(|declaration| declaration.name == name)
     }
 
-    fn new_index(&self, name: &str) -> Option<usize> {
+    fn find_new_index(&self, name: &str) -> Option<usize> {
         self.newer
             .types()
             .iter()

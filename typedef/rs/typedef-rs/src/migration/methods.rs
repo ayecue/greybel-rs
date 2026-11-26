@@ -1,12 +1,11 @@
 use proc_macro2::TokenStream;
 use quote::quote;
-use typedef_schema::{Payload, TypeConversion, TypeKind, TypeMigration, Variant};
+use typedef_schema::{ConversionKind, Payload, TypeConversion, TypeKind, Variant};
 
 use super::RustMigrationBuilder;
 use crate::type_mapper::names::RustIdent;
 
 impl RustMigrationBuilder<'_> {
-    /// The trait methods of `conversions`, with the body of each automatic one.
     #[must_use]
     pub fn generate_methods(&self, conversions: &[TypeConversion<'_>]) -> Vec<TokenStream> {
         conversions
@@ -25,34 +24,38 @@ impl RustMigrationBuilder<'_> {
             .resolve_target_types(direction)
             .map_declared_type(&conversion.to.name);
         let error = Self::generate_error_type();
-        let (from_major, to_major) = if direction.is_from_newer() {
-            ("newer", "older")
-        } else {
-            ("older", "newer")
-        };
-        let docs = format!(
-            " Converts `{}` of the {from_major} major to `{}` of the {to_major} major.",
-            conversion.from.name, conversion.to.name,
-        );
 
-        if !conversion.automatic {
-            return quote! {
-                #[doc = #docs]
-                fn #method(&self, value: #from_type) -> ::std::result::Result<#to_type, #error>;
-            };
+        match conversion.kind {
+            ConversionKind::Automatic => {}
+            ConversionKind::Manual => {
+                return quote! {
+                    fn #method(&self, value: #from_type) -> ::std::result::Result<#to_type, #error>;
+                };
+            }
+            ConversionKind::Unavailable => {
+                let description = format!(
+                    "`{}` doesn't convert {}",
+                    conversion.from.name,
+                    direction.prefix()
+                );
+
+                return quote! {
+                    fn #method(&self, _value: #from_type) -> ::std::result::Result<#to_type, #error> {
+                        ::std::result::Result::Err(#error::new(#description))
+                    }
+                };
+            }
         }
 
         let (parameter, body) = self.generate_body(conversion);
 
         quote! {
-            #[doc = #docs]
             fn #method(&self, #parameter: #from_type) -> ::std::result::Result<#to_type, #error> {
                 #body
             }
         }
     }
 
-    /// The parameter name and body of an automatic conversion.
     fn generate_body(&self, conversion: &TypeConversion<'_>) -> (TokenStream, TokenStream) {
         let direction = conversion.direction;
         let migration = self.migration();
@@ -73,7 +76,10 @@ impl RustMigrationBuilder<'_> {
                 let fields = self.convert_fields(
                     direction,
                     &from_fields,
-                    &target.resolve_struct_fields(conversion.to),
+                    (
+                        &conversion.to.name,
+                        &target.resolve_struct_fields(conversion.to),
+                    ),
                     &|field| quote!(value.#field),
                     false,
                 );
@@ -90,7 +96,8 @@ impl RustMigrationBuilder<'_> {
             }
             (TypeKind::Union(from_variants), TypeKind::Union(to_variants)) => {
                 let cases = from_variants.iter().map(|variant| {
-                    let pair = TypeMigration::find_pair(direction, variant, to_variants)
+                    let pair = migration
+                        .find_item_pair(direction, &conversion.from.name, variant, to_variants)
                         .expect("an automatic conversion pairs every variant");
 
                     self.generate_variant_case(conversion, variant, pair)
@@ -103,7 +110,8 @@ impl RustMigrationBuilder<'_> {
             }
             (TypeKind::Enumeration(from_members), TypeKind::Enumeration(to_members)) => {
                 let cases = from_members.iter().map(|member| {
-                    let pair = TypeMigration::find_pair(direction, member, to_members)
+                    let pair = migration
+                        .find_item_pair(direction, &conversion.from.name, member, to_members)
                         .expect("an automatic conversion pairs every member");
                     let (from_member, to_member) =
                         (member.name.to_pascal_ident(), pair.name.to_pascal_ident());
@@ -155,16 +163,15 @@ impl RustMigrationBuilder<'_> {
             (Payload::Fields(from_fields), Payload::Fields(to_fields)) => {
                 let from_fields: Vec<_> = from_fields.iter().collect();
                 let to_fields: Vec<_> = to_fields.iter().collect();
-                let alignment = TypeMigration::pair_fields(direction, &from_fields, &to_fields);
-                let remainder = (!alignment.source_only.is_empty()).then(|| quote!(..));
-                let bindings = alignment
-                    .pairs
-                    .into_iter()
-                    .map(|(field, _)| field.name.to_snake_ident());
+                let to_path = format!("{}.{}", conversion.to.name, to.name);
+                let read_fields =
+                    self.collect_read_fields(direction, &from_fields, (&to_path, &to_fields));
+                let remainder = (read_fields.len() < from_fields.len()).then(|| quote!(..));
+                let bindings = read_fields.iter().map(|field| field.name.to_snake_ident());
                 let fields = self.convert_fields(
                     direction,
                     &from_fields,
-                    &to_fields,
+                    (&to_path, &to_fields),
                     &|field| quote!(#field),
                     false,
                 );

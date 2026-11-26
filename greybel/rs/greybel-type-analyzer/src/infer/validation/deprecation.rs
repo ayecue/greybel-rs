@@ -29,7 +29,7 @@ impl Inference<'_> {
         for (site, message) in uses {
             self.report_in(
                 site.document,
-                DiagnosticKind::Deprecated,
+                DiagnosticKind::DeprecatedUse,
                 site.node,
                 message,
             );

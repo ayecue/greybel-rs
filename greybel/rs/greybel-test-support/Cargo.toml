@@ -11,35 +11,21 @@ publish = false
 doctest = false
 
 [features]
-# Interpreter harnesses, the reference test API, and `#[native]` examples.
 interpreter = ["io", "dep:scheduler", "dep:greybel-core", "dep:greybel-documents", "dep:greybel-documents-fs-provider", "dep:greybel-documents-memory-provider", "dep:greybel-interpreter", "dep:indexmap"]
-# Program execution through the Grey Hack host.
 greyhack = ["interpreter", "world", "dep:greyscript-intrinsics", "dep:greyhack-world-operations", "dep:duplex-core", "duplex-test-support/tokio"]
-# A world generated in process for runtimes under test (`LocalWorld`).
 runtime-world = ["world", "dep:duplex-core", "dep:futures-util", "dep:greybel-interpreter", "dep:greybel-runtime", "dep:greyscript-intrinsics", "dep:greyhack-world-operations", "dep:scheduler"]
-# The daemon and its programs, built from the workspace's examples (`TestPrograms`).
-programs = ["dep:greybel-daemon-client", "dep:greybel-daemon-server", "dep:serde_json"]
-# Test-world generation, persistence, and inspection.
+examples = ["dep:serde_json"]
+programs = ["examples", "dep:greybel-daemon-client", "dep:greybel-daemon-server"]
 world = ["dep:greyhack-world", "dep:greyhack-world-core", "dep:greyhack-world-economy", "dep:greyhack-world-effects", "dep:greyhack-world-libraries", "dep:greyhack-world-traces"]
-# Headless Grey Hack launched by greybel/dotnet/greyhack-test-support.
 game = ["dep:greyhack-message-hook-client", "dep:serde_json", "dep:tokio", "tokio/time"]
-# Mock message-hook plugin on a local port.
 message-hook = ["dep:greyhack-message-hook-client", "dep:typecast-binary", "greyhack-message-hook-client/provider", "dep:duplex-core", "dep:duplex-driver-stdio", "dep:tokio", "duplex-test-support/tokio", "tokio/net", "tokio/sync", "tokio/macros"]
-# In-memory documents protocol editor.
 file-editor = ["dep:duplex-core", "dep:greybel-documents-host-provider"]
-# JSON language-client parameter builders.
 lsp = ["dep:serde_json"]
-# In-memory io protocol terminal.
 terminal = ["io", "dep:duplex-core", "dep:greybel-io-web"]
-# Recorded and scripted standard I/O plus output fixtures.
 io = ["dep:greybel-io"]
-# Metadata snapshots and consistency checks.
 meta = ["dep:meta-utils", "dep:serde_json"]
-# TextMate grammar generation from API metadata.
 textmate = ["dep:meta-utils", "dep:serde_json"]
-# Recording resource providers and graph outlines.
 documents = ["dep:greybel-documents"]
-# Parser node-depth fixtures.
 node-depth = ["dep:greybel-core"]
 
 [dependencies]

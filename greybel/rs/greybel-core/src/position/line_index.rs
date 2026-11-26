@@ -64,7 +64,7 @@ impl Measure {
     fn bytes(self) -> u32 {
         match self {
             Measure::Tab => 1,
-            Measure::NonAscii(c) => offset(c.len_utf8()),
+            Measure::NonAscii(c) => to_offset(c.len_utf8()),
         }
     }
 
@@ -88,7 +88,7 @@ pub struct LineIndex {
     measures: Vec<(u32, Measure)>,
 }
 
-fn offset(index: usize) -> u32 {
+fn to_offset(index: usize) -> u32 {
     u32::try_from(index).expect("sources are smaller than 4 GiB")
 }
 
@@ -117,25 +117,25 @@ impl LineIndex {
                     .next()
                     .expect("index is a char boundary");
 
-                measures.push((offset(index), Measure::NonAscii(c)));
+                measures.push((to_offset(index), Measure::NonAscii(c)));
                 index += c.len_utf8();
             } else if is_end_of_line(byte) {
-                line_ends.push(offset(index));
+                line_ends.push(to_offset(index));
 
                 let next = bytes.get(index + 1).copied().unwrap_or(0);
 
                 index += if is_windows_newline(byte, next) { 2 } else { 1 };
-                line_starts.push(offset(index));
+                line_starts.push(to_offset(index));
             } else {
                 if byte == TAB {
-                    measures.push((offset(index), Measure::Tab));
+                    measures.push((to_offset(index), Measure::Tab));
                 }
 
                 index += 1;
             }
         }
 
-        line_ends.push(offset(source.len()));
+        line_ends.push(to_offset(source.len()));
 
         Self {
             line_starts,
@@ -172,7 +172,7 @@ impl LineIndex {
 
     #[must_use]
     pub fn line_count(&self) -> u32 {
-        offset(self.line_starts.len())
+        to_offset(self.line_starts.len())
     }
 
     #[must_use]

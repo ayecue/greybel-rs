@@ -1,6 +1,3 @@
-//! Setup operations shared by greyhack-setup, `greybel setup` and the VS Code extension: locate the game, install
-//! pinned BepInEx 5 or 6 archives, install the message hook from GitHub or a file, and configure the hook's port.
-
 mod assembly;
 pub mod bepinex;
 #[cfg(feature = "cli")]

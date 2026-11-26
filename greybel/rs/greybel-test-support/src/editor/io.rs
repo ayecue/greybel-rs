@@ -1,14 +1,10 @@
-//! Test stdin/stdout and protocol `Output` constructors.
-
 use std::cell::RefCell;
 use std::rc::Rc;
 
 use greybel_io::{Echo, InputFuture, Key, Output, PrintOptions, Stdin, Stdout};
 
-/// Shared print lines in output order.
 pub type PrintLog = Rc<RefCell<Vec<String>>>;
 
-/// [`Stdout`] that appends prints to [`PrintLog`] and clears the log on `clear`.
 pub struct CapturedStdout(pub PrintLog);
 
 impl Stdout for CapturedStdout {
@@ -21,19 +17,16 @@ impl Stdout for CapturedStdout {
     }
 }
 
-/// [`Stdout`] that records `(replace)`-prefixed prints and `(clear)` entries for progress-output snapshots.
 #[derive(Default)]
 pub struct MarkedStdout(PrintLog);
 
 impl MarkedStdout {
-    /// Joins recorded lines using newlines.
     #[must_use]
     pub fn text(&self) -> String {
         self.0.borrow().join("\n")
     }
 
-    /// Reconstructs newline-joined terminal contents from recorded prints. Replacing prints discard earlier lines,
-    /// matching Grey Hack's `TerminalListAdapter.AddText`; clears empty the terminal.
+    /// Replacing prints discard earlier lines, matching Grey Hack's `TerminalListAdapter.AddText`.
     #[must_use]
     pub fn terminal_text(&self) -> String {
         let log = self.0.borrow();
@@ -65,8 +58,6 @@ impl Stdout for MarkedStdout {
     }
 }
 
-/// [`Stdin`] backed by preloaded lines. Line reads return `prompt + line` with `*` appended when masked; key
-/// reads return Enter.
 pub struct ScriptedStdin(RefCell<Vec<String>>);
 
 impl ScriptedStdin {
@@ -96,13 +87,10 @@ impl Stdin for ScriptedStdin {
     }
 }
 
-/// Combined [`Stdout`]/[`Stdin`] that logs ordered `print`, `clear`, `flush`, `flush if due`, and `read` calls.
-/// Reads return an empty line or Enter.
 #[derive(Clone, Default)]
 pub struct Recorder(Rc<RefCell<Vec<String>>>);
 
 impl Recorder {
-    /// Returns calls in recording order.
     #[must_use]
     pub fn calls(&self) -> Vec<String> {
         self.0.borrow().clone()
@@ -145,7 +133,6 @@ impl Stdin for Recorder {
     }
 }
 
-/// Creates `Output::Print` for `text` with explicit newline and replacement options.
 #[must_use]
 pub fn print(text: &str, new_line: bool, replace: bool) -> Output {
     Output::Print {
@@ -154,9 +141,8 @@ pub fn print(text: &str, new_line: bool, replace: bool) -> Output {
     }
 }
 
-/// Creates `Output::Print` for `text` using default options.
 #[must_use]
-pub fn line(text: &str) -> Output {
+pub fn create_line(text: &str) -> Output {
     Output::Print {
         text: text.to_owned(),
         options: PrintOptions::default(),

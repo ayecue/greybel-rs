@@ -1,5 +1,3 @@
-//! The API's bodies and the project document with their JSON codec, generated from `schemas/editor-service`.
-
 #[allow(
     clippy::all,
     clippy::pedantic,

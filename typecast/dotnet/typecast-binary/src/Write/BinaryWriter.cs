@@ -3,13 +3,14 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using Typecast.Binary.Values;
+using Typecast.Core.Imports;
 using Typedef.Core.Validation;
 
 namespace Typecast.Binary.Write;
 
 public sealed class BinaryWriter
 {
-    public const ushort Newest = ushort.MaxValue;
+    public const ushort NewestMinor = ushort.MaxValue;
 
     private const int GrowthFactor = 2;
     private const byte Continuation = 0x80;
@@ -27,7 +28,14 @@ public sealed class BinaryWriter
         buffer = new byte[Math.Max(capacity, 16)];
     }
 
-    public ushort Minor { get; set; } = Newest;
+    public ushort Minor { get; set; } = NewestMinor;
+
+    public ushort EnterImportMinor(params ushort[] minors)
+    {
+        var importerMinor = Minor;
+        Minor = new ImportMinorMapping(minors).Resolve(importerMinor);
+        return importerMinor;
+    }
 
     public bool Validates { get; private set; }
 
@@ -176,7 +184,7 @@ public sealed class BinaryWriter
         {
             throw new ArgumentOutOfRangeException(
                 nameof(value),
-                $"{value} is no Unicode scalar value"
+                $"{value} is not a Unicode scalar value"
             );
         }
         WriteVaruint((ulong)value);

@@ -40,25 +40,23 @@ suite = "generate"
 run = "bindings {packages}"
 "#;
 
-/// A workspace `rs` where `app` uses `core`, beside `other`; `app` has a task of its own.
-pub fn workspace() -> Fixture {
+pub fn create_workspace() -> Fixture {
     let fixture = Fixture::new();
 
     fixture
-        .file("reman.toml", &format!("{}{ROOT_TASKS}", super::ROOT_FILE))
-        .cargo_workspace("rs")
-        .crate_("rs", "core", &[], Some("library"))
-        .crate_("rs", "other", &[], Some("library"))
-        .crate_("rs", "app", &["core"], None)
-        .file("rs/app/reman.toml", "[project]\nkind = \"app\"\n\n[tasks.browser]\nsuite = \"unit\"\nrun = \"browser tests\"\n")
-        .released()
+        .write_file("reman.toml", &format!("{}{ROOT_TASKS}", super::ROOT_FILE))
+        .write_cargo_workspace("rs")
+        .write_crate("rs", "core", &[], Some("library"))
+        .write_crate("rs", "other", &[], Some("library"))
+        .write_crate("rs", "app", &["core"], None)
+        .write_file("rs/app/reman.toml", "[project]\nkind = \"app\"\n\n[tasks.browser]\nsuite = \"unit\"\nrun = \"browser tests\"\n")
+        .write_release_record()
         .commit();
 
     fixture
 }
 
-/// A step running `command` at the root.
-pub fn step(label: &str, command: &str) -> Step {
+pub fn create_step(label: &str, command: &str) -> Step {
     Step {
         label: label.to_owned(),
         command: command.to_owned(),
@@ -67,18 +65,17 @@ pub fn step(label: &str, command: &str) -> Step {
     }
 }
 
-/// The commands a selection runs, `cwd: command`.
-pub fn commands(
+pub fn select_commands(
     repository: &Repository,
     mode: Mode,
     suites: &[&str],
     changes: Option<&[&str]>,
 ) -> Vec<String> {
     let changes = changes.map(|names| {
-        let changed = names.iter().map(|name| repository.resolve(name).unwrap());
+        let changed_nodes = names.iter().map(|name| repository.resolve(name).unwrap());
 
-        repository.with_dependents(
-            changed,
+        repository.collect_dependent_closure(
+            changed_nodes,
             &[reman::language::Scope::Normal, reman::language::Scope::Dev],
         )
     });

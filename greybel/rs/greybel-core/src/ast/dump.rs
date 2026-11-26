@@ -35,7 +35,7 @@ impl DumpContext<'_> {
     }
 
     #[must_use]
-    pub fn optional(&self, id: Option<NodeId>) -> String {
+    pub fn optional_child(&self, id: Option<NodeId>) -> String {
         id.map_or_else(|| NULL.to_owned(), |id| self.child(id))
     }
 

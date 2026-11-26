@@ -6,22 +6,22 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use duplex_test_support::create_recorder;
-use support::{LIMIT, SWEEP, WAITED, poll_after, poll_within};
+use support::{LIMIT, SWEEP_PERIOD, WAIT_DURATION, poll_after, poll_within};
 
 use super::Client;
 
 #[test]
 fn should_hand_what_the_client_posts_to_its_transport_until_it_disconnects() {
     let client = Client::new(LIMIT);
-    let (received, record) = create_recorder();
-    let disconnected = Rc::new(RefCell::new(false));
+    let (records, record) = create_recorder();
+    let disconnect_flag = Rc::new(RefCell::new(false));
 
     client.connect(
         Box::new(move |batch| record(batch.as_slice().to_vec())),
         Box::new({
-            let disconnected = Rc::clone(&disconnected);
+            let disconnect_flag = Rc::clone(&disconnect_flag);
 
-            move || *disconnected.borrow_mut() = true
+            move || *disconnect_flag.borrow_mut() = true
         }),
     );
 
@@ -29,26 +29,27 @@ fn should_hand_what_the_client_posts_to_its_transport_until_it_disconnects() {
     client.disconnect();
     client.receive([8][..].into());
 
-    assert_eq!(*received.borrow(), [vec![7]]);
-    assert!(*disconnected.borrow());
+    assert_eq!(*records.borrow(), [vec![7]]);
+    assert!(*disconnect_flag.borrow());
 }
 
 #[test]
 fn should_disconnect_only_once_idle_without_requests_or_open_streams() {
     let client = Client::new(LIMIT);
-    let streaming = client.begin_stream();
-    let while_streaming = (0..3).any(|_| client.should_disconnect_after(SWEEP, SWEEP));
+    let stream_guard = client.begin_stream();
+    let disconnect_during_stream =
+        (0..3).any(|_| client.should_disconnect(SWEEP_PERIOD, SWEEP_PERIOD));
 
-    drop(streaming);
+    drop(stream_guard);
 
-    let after_its_last_request = client.should_disconnect_after(SWEEP, SWEEP);
-    let idle_for_one = client.should_disconnect_after(SWEEP, SWEEP);
-    let idle_past_it = client.should_disconnect_after(SWEEP, SWEEP);
+    let disconnect_after_last_request = client.should_disconnect(SWEEP_PERIOD, SWEEP_PERIOD);
+    let disconnect_after_one_idle_period = client.should_disconnect(SWEEP_PERIOD, SWEEP_PERIOD);
+    let disconnect_after_idle_timeout = client.should_disconnect(SWEEP_PERIOD, SWEEP_PERIOD);
 
-    assert!(!while_streaming);
-    assert!(!after_its_last_request);
-    assert!(!idle_for_one);
-    assert!(idle_past_it);
+    assert!(!disconnect_during_stream);
+    assert!(!disconnect_after_last_request);
+    assert!(!disconnect_after_one_idle_period);
+    assert!(disconnect_after_idle_timeout);
 }
 
 #[test]
@@ -59,7 +60,7 @@ fn should_disconnect_once_its_client_is_too_far_behind() {
 
     client.send(&[4, 5]);
 
-    assert!(client.should_disconnect_after(SWEEP, Duration::MAX));
+    assert!(client.should_disconnect(SWEEP_PERIOD, Duration::MAX));
 }
 
 #[test]
@@ -68,44 +69,44 @@ fn should_leave_out_of_the_long_poll_what_a_post_delivered() {
 
     client.send(&[1]);
 
-    let delivered = client.deliver_after(0);
-    let polling = poll_after(&client, 0);
+    let delivered_bytes = client.deliver_records(0);
+    let polled_sequence = poll_after(&client, 0);
 
     client.acknowledge(0);
 
-    let after_a_stale_poll = poll_after(&client, 0);
+    let sequence_after_stale_poll = poll_after(&client, 0);
 
-    client.note_only(0);
+    client.rewind_last_batch(0);
 
-    let after_a_lost_response = poll_after(&client, 0);
+    let sequence_after_lost_response = poll_after(&client, 0);
 
-    assert_eq!(delivered.as_deref(), Some(&[2, 1, 1][..]));
-    assert_eq!(polling, 1);
-    assert_eq!(after_a_stale_poll, 1);
-    assert_eq!(after_a_lost_response, 0);
+    assert_eq!(delivered_bytes.as_deref(), Some(&[2, 1, 1][..]));
+    assert_eq!(polled_sequence, 1);
+    assert_eq!(sequence_after_stale_poll, 1);
+    assert_eq!(sequence_after_lost_response, 0);
 }
 
 #[test]
 fn should_not_respond_to_a_long_poll_while_a_post_is_handled() {
     let client = Client::new(LIMIT);
-    let posting = client.begin_post();
+    let post_guard = client.begin_post();
 
     client.send(&[1]);
 
-    let started = std::time::Instant::now();
+    let start_time = std::time::Instant::now();
 
-    poll_within(&client, 0, WAITED);
+    poll_within(&client, 0, WAIT_DURATION);
 
-    let while_posting = started.elapsed();
+    let elapsed_during_post = start_time.elapsed();
 
-    drop(posting);
+    drop(post_guard);
 
-    let started = std::time::Instant::now();
+    let start_time = std::time::Instant::now();
 
     poll_within(&client, 0, Duration::from_secs(10));
 
-    let after_posting = started.elapsed();
+    let elapsed_after_post = start_time.elapsed();
 
-    assert!(while_posting >= WAITED);
-    assert!(after_posting < WAITED);
+    assert!(elapsed_during_post >= WAIT_DURATION);
+    assert!(elapsed_after_post < WAIT_DURATION);
 }

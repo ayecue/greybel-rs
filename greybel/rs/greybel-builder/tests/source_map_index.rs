@@ -5,14 +5,14 @@ use greybel_source_map::{LineMap, Location, SourceMap};
 
 #[test]
 fn should_write_each_mapping_as_first_last_source_and_line() {
-    let map = SourceMap::of_lines([
+    let map = SourceMap::from_lines([
         Some(Location::new("file:///p/a.src", 3)),
         Some(Location::new("file:///p/a.src", 4)),
         None,
     ]);
     let index = SourceMapIndex {
         ingame_directory: "/root/build".to_owned(),
-        files: BTreeMap::from([("a.src".to_owned(), LineMap::of(&map))]),
+        files: BTreeMap::from([("a.src".to_owned(), LineMap::from_source_map(&map))]),
     };
 
     assert_eq!(

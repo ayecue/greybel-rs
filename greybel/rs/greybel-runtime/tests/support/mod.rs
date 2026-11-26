@@ -1,5 +1,3 @@
-//! Shared editor/runtime harnesses and fixtures for integration tests.
-
 #![allow(dead_code)]
 
 pub mod editor;
@@ -29,38 +27,30 @@ use greybel_test_support::editor::terminal::TerminalRecorder;
 use greybel_test_support::game::headless::RUN_TIME;
 use greybel_test_support::world::local::LocalWorldFactory;
 
-/// Duplex response future returned when the editor sends message `M`.
-type Pending<M> = <<M as Message>::Exchange as Exchange>::Handle;
+type ResponseHandle<M> = <<M as Message>::Exchange as Exchange>::Handle;
 
-/// Response output type produced by message `M`.
-type Response<M> = <Pending<M> as Future>::Output;
+type Response<M> = <ResponseHandle<M> as Future>::Output;
 
 pub const MAIN: &str = "file:///project/main.src";
 pub const LIBRARY: &str = "file:///project/lib.src";
 
-/// Recorded logpoint message and its optional source line.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Log {
     pub text: String,
     pub line: Option<u32>,
 }
 
-/// Recorded stop reason and its optional source line.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Stop {
     pub reason: StopReason,
     pub line: Option<u32>,
 }
 
-/// Memory-connected editor and runtime with editor-hosted documents and input, plus captured terminal output,
-/// stops, and logpoints.
 pub struct Harness {
     queue: MemoryQueue,
     pub editor: Channel<Editor, Memory>,
     pub stops: Rc<RefCell<Vec<Stop>>>,
-    /// Captured logpoint messages.
     pub logs: Rc<RefCell<Vec<Log>>>,
-    /// Captured program terminal.
     pub terminal: Rc<TerminalRecorder>,
     serve: Pin<Box<dyn Future<Output = ()>>>,
     _page: Channel<Page, Memory>,
@@ -90,7 +80,7 @@ impl Harness {
         let stops = Rc::default();
         let logs = Rc::default();
 
-        Stops {
+        StopRecorder {
             stops: Rc::clone(&stops),
             logs: Rc::clone(&logs),
         }
@@ -116,7 +106,6 @@ impl Harness {
         harness
     }
 
-    /// Polls the runtime and delivers memory batches until two consecutive rounds make no progress, up to 64 rounds.
     fn settle(&mut self) {
         for _ in 0..64 {
             self.poll_serve();
@@ -129,7 +118,6 @@ impl Harness {
         }
     }
 
-    /// Drives `future` while delivering memory batches and polling the runtime until it is ready.
     pub fn wait<F: Future>(&mut self, future: F) -> F::Output {
         let serve = &mut self.serve;
 
@@ -138,8 +126,11 @@ impl Harness {
         })
     }
 
-    /// Like [`Harness::wait`], advancing the transport clock by `step` on every polling round.
-    pub fn wait_advancing<F: Future>(&mut self, future: F, step: std::time::Duration) -> F::Output {
+    pub fn wait_with_advance<F: Future>(
+        &mut self,
+        future: F,
+        step: std::time::Duration,
+    ) -> F::Output {
         let serve = &mut self.serve;
         let queue = &self.queue;
 
@@ -150,12 +141,10 @@ impl Harness {
         })
     }
 
-    /// Advances the transport's manual clock by `by`.
     pub fn advance(&self, by: std::time::Duration) {
         self.queue.advance(by);
     }
 
-    /// Drives `future` with real-I/O polling, sleeping 5 ms between rounds until ready. Panics after `limit`.
     pub async fn wait_on_io<F: Future>(
         &mut self,
         future: F,
@@ -177,35 +166,31 @@ impl Harness {
         panic!("nothing happened within {limit:?}");
     }
 
-    /// Sends an editor request and drives the harness until its response arrives.
     pub fn request<M>(&mut self, message: &M) -> Response<M>
     where
         M: Message<Sender = Editor> + duplex_core::OutboundMessage<typecast_binary::Binary>,
-        Pending<M>: Future,
+        ResponseHandle<M>: Future,
     {
-        let pending = self.editor.send(message).expect("sent");
+        let response_future = self.editor.send(message).expect("sent");
 
-        self.wait(pending)
+        self.wait(response_future)
     }
 
-    /// Sends a request and waits for its response using real-I/O polling, up to [`RUN_TIME`].
     pub async fn request_on_io<M>(&mut self, message: &M) -> Response<M>
     where
         M: Message<Sender = Editor> + duplex_core::OutboundMessage<typecast_binary::Binary>,
-        Pending<M>: Future,
+        ResponseHandle<M>: Future,
     {
-        let pending = self.editor.send(message).expect("sent");
+        let response_future = self.editor.send(message).expect("sent");
 
-        self.wait_on_io(pending, RUN_TIME).await
+        self.wait_on_io(response_future, RUN_TIME).await
     }
 
-    /// Sends a debugger step notification with `mode`.
     pub fn step(&self, mode: StepMode) {
         self.editor.send(&Step { mode }).expect("sent");
     }
 
-    /// Returns variables from the globals scope of `frame`.
-    pub fn globals(&mut self, frame: u32) -> Vec<Variable> {
+    pub fn request_globals(&mut self, frame: u32) -> Vec<Variable> {
         let scopes = self.request(&Scopes { frame }).expect("scopes");
 
         self.request(&Variables {
@@ -214,22 +199,19 @@ impl Harness {
         .expect("globals")
     }
 
-    /// Uses real-I/O polling until the editor has recorded `count` stops.
     pub async fn stops_on_io(&mut self, count: usize, limit: std::time::Duration) {
-        let stopped = self.stopped(count);
+        let stop_wait = self.create_stop_wait(count);
 
-        self.wait_on_io(stopped, limit).await;
+        self.wait_on_io(stop_wait, limit).await;
     }
 
-    /// Drives the memory transport until the editor has recorded `count` stops.
     pub fn wait_for_stops(&mut self, count: usize) {
-        let stopped = self.stopped(count);
+        let stop_wait = self.create_stop_wait(count);
 
-        self.wait(stopped);
+        self.wait(stop_wait);
     }
 
-    /// Returns a future that resolves once the editor has recorded `count` stops.
-    fn stopped(&self, count: usize) -> impl Future<Output = ()> + use<> {
+    fn create_stop_wait(&self, count: usize) -> impl Future<Output = ()> + use<> {
         let stops = Rc::clone(&self.stops);
 
         std::future::poll_fn(move |_| {
@@ -241,7 +223,6 @@ impl Harness {
         })
     }
 
-    /// Polls the runtime and delivers memory batches for `rounds` iterations.
     pub fn run_for(&mut self, rounds: usize) {
         for _ in 0..rounds {
             self.poll_serve();
@@ -258,7 +239,7 @@ impl Harness {
         debug: bool,
         stop_on_entry: bool,
     ) -> impl Future<Output = Result<Exit, duplex_core::Error<LaunchFailure>>> + use<> {
-        self.launch_with(debug, stop_on_entry, &[])
+        self.launch_with_variables(debug, stop_on_entry, &[])
     }
 
     pub fn launch_in_game(
@@ -270,7 +251,7 @@ impl Harness {
             .send(&Launch {
                 entry: MAIN.into(),
                 root: None,
-                extensions: extensions(),
+                extensions: create_extensions(),
                 environment: editor::Environment::Game { port },
                 debug,
                 stop_on_entry: false,
@@ -284,7 +265,7 @@ impl Harness {
             .expect("the launch is sent")
     }
 
-    pub fn launch_with(
+    pub fn launch_with_variables(
         &mut self,
         debug: bool,
         stop_on_entry: bool,
@@ -297,7 +278,7 @@ impl Harness {
 
         self.send_launch(&Launch {
             variables,
-            ..mock_launch(debug, stop_on_entry)
+            ..create_mock_launch(debug, stop_on_entry)
         })
     }
 
@@ -312,27 +293,25 @@ impl Harness {
         self.stops.borrow().last().cloned().expect("a stop")
     }
 
-    /// Returns recorded stop lines in notification order.
     pub fn stop_lines(&self) -> Vec<Option<u32>> {
         self.stops.borrow().iter().map(|stop| stop.line).collect()
     }
 }
 
-/// Finds the variable named `name`, panicking with the available variables if absent.
-pub fn named<'v>(variables: &'v [Variable], name: &str) -> &'v Variable {
+pub fn find_variable<'v>(variables: &'v [Variable], name: &str) -> &'v Variable {
     variables
         .iter()
         .find(|variable| variable.name == name)
         .unwrap_or_else(|| panic!("no {name} in {variables:?}"))
 }
 
-struct Stops {
+struct StopRecorder {
     stops: Rc<RefCell<Vec<Stop>>>,
     logs: Rc<RefCell<Vec<Log>>>,
 }
 
-impl EditorRouter for Stops {
-    fn on_stop_notice(
+impl EditorRouter for StopRecorder {
+    fn handle_stop_notice(
         &self,
         message: editor::StopNoticeRef<'_>,
         _next: duplex_core::NextNotification<StopNotice>,
@@ -343,7 +322,7 @@ impl EditorRouter for Stops {
         });
     }
 
-    fn on_log_message(
+    fn handle_log_message(
         &self,
         message: editor::LogMessageRef<'_>,
         _next: duplex_core::NextNotification<editor::LogMessage<'static>>,
@@ -355,12 +334,11 @@ impl EditorRouter for Stops {
     }
 }
 
-/// Creates the default mock-world launch for `main.src` with seed `test` and the requested debug options.
-pub fn mock_launch(debug: bool, stop_on_entry: bool) -> Launch<'static> {
+pub fn create_mock_launch(debug: bool, stop_on_entry: bool) -> Launch<'static> {
     Launch {
         entry: MAIN.into(),
         root: None,
-        extensions: extensions(),
+        extensions: create_extensions(),
         environment: editor::Environment::Mock {
             seed: "test".into(),
             memory_limit: 1024,
@@ -377,7 +355,6 @@ pub fn mock_launch(debug: bool, stop_on_entry: bool) -> Launch<'static> {
     }
 }
 
-/// Returns the editor's default import extensions: `src`, `gs`, and `ms`.
-pub fn extensions() -> std::borrow::Cow<'static, [String]> {
+pub fn create_extensions() -> std::borrow::Cow<'static, [String]> {
     ["src", "gs", "ms"].map(str::to_owned).to_vec().into()
 }

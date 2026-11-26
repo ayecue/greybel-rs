@@ -2,12 +2,12 @@ use typedef_schema::PatternTable;
 
 const BASE64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
-/// A compiled pattern table in the byte layout typedef-core's C# `Pattern.Decode` reads, as base64 text.
-pub(super) struct PatternTableEncoding<'t> {
+/// Base64 of the layout typedef-core's C# `Pattern.Decode` reads.
+pub(super) struct PatternTableEncoder<'t> {
     table: &'t PatternTable,
 }
 
-impl<'t> PatternTableEncoding<'t> {
+impl<'t> PatternTableEncoder<'t> {
     pub(super) fn new(table: &'t PatternTable) -> Self {
         Self { table }
     }

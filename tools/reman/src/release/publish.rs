@@ -1,5 +1,3 @@
-//! Publishes missing version tags and GitHub releases at HEAD for released apps through the GitHub API.
-
 use anyhow::{Context, Result, bail};
 use serde::Serialize;
 
@@ -10,7 +8,6 @@ use crate::git::Git;
 use crate::paths::PathExt;
 use crate::repository::Repository;
 
-/// A released app at HEAD, for build pipelines.
 #[derive(Debug, Serialize)]
 pub struct Publication {
     pub id: String,
@@ -19,26 +16,20 @@ pub struct Publication {
     pub tag: String,
     pub path: String,
     pub language: String,
-    /// The app whose release is the repository's latest.
     pub latest: bool,
-    /// False when the tag already named HEAD, so a run repeated at the same commit lists the same apps.
     pub is_new: bool,
 }
 
 pub struct PublishOptions {
-    /// Print planned releases without creating them.
     pub dry_run: bool,
     pub draft: bool,
-    /// Read tags only from the local repository, not GitHub.
     pub offline: bool,
 }
 
-/// Publishes all released repository apps at HEAD.
 pub struct Publisher<'a> {
     repository: &'a Repository,
     options: &'a PublishOptions,
     git: Git,
-    /// Skips remote lookups when `--offline` is set.
     github: Option<GitHub>,
     record: ReleaseRecord,
 }
@@ -67,7 +58,6 @@ impl<'a> Publisher<'a> {
         })
     }
 
-    /// Creates missing version tags and releases for released apps, writing each result to `log`.
     pub fn publish(&self, log: &mut dyn std::io::Write) -> Result<Vec<Publication>> {
         if !self.git.status()?.is_empty() {
             if !self.options.dry_run {
@@ -100,7 +90,6 @@ impl<'a> Publisher<'a> {
         Ok(publications)
     }
 
-    /// Releases app `index` at `commit` if its version is untagged; lists it unreleased when its tag names `commit`.
     fn publish_app(
         &self,
         index: usize,
@@ -175,7 +164,7 @@ impl<'a> Publisher<'a> {
             } else {
                 "creating: "
             },
-            Git::short_id(commit),
+            Git::truncate_id(commit),
             self.repository.settings.github,
             if release.draft { " (draft)" } else { "" },
             if release.latest { " (latest)" } else { "" },
@@ -191,7 +180,6 @@ impl<'a> Publisher<'a> {
         Ok(Some(publication))
     }
 
-    /// Checks `tag` on GitHub unless offline; local tags are checked before.
     fn has_tag(&self, tag: &str) -> Result<bool> {
         self.github
             .as_ref()

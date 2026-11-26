@@ -6,8 +6,6 @@ use greybel_project::VariableFile;
 
 use crate::report::Failure;
 
-/// Values `#envar` reads, from `NAME=value` files and assignments on the command line, as greybel-js reads them,
-/// after those of the project's `greybel.json`.
 #[derive(Debug, Clone, Default, Args)]
 pub struct VariableOptions {
     /// Read files with one `NAME=value` assignment per line; lines starting with `#` are comments.
@@ -19,12 +17,10 @@ pub struct VariableOptions {
 }
 
 impl VariableOptions {
-    /// Adds the files' values in their order, then the assignments, to `values`, a project's; a later value of a
-    /// name replaces an earlier one.
     pub fn apply(&self, values: &mut BTreeMap<String, String>) -> Result<(), Failure> {
         for file in &self.files {
             let content = std::fs::read_to_string(file).map_err(|error| {
-                Failure::input(format!(
+                Failure::from_input(format!(
                     "Can't read the environment variables in {}: {error}",
                     file.display()
                 ))

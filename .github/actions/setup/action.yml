@@ -58,7 +58,6 @@ runs:
 
     - uses: Swatinem/rust-cache@v2
       with:
-        # Every Cargo workspace builds into the root target/ (.cargo/config.toml).
         workspaces: |
           apps/rs -> ../../target
           greybel/rs -> ../../target
@@ -83,8 +82,7 @@ runs:
       with:
         tool: wasm-bindgen@${{ steps.wasm-bindgen.outputs.version }}
 
-    # A native wasm-opt of the binaryen version wasm-host uses (common/ts/pnpm-lock.yaml), which its builds take from
-    # WASM_OPT: about ten times faster than the package's JavaScript one.
+    # Native wasm-opt matches wasm-host's binaryen version and is about ten times faster than the JavaScript package.
     - name: wasm-opt
       if: inputs.wasm == 'true' && runner.os == 'Linux'
       shell: bash

@@ -1,5 +1,3 @@
-//! Project build and standalone source-transformation operations.
-
 use greybel_bundler::{BuildError, BuildOptions, Installer, OutputFile};
 use greybel_documents::{AsyncResourceProvider, PathResolution, Uri};
 use greybel_transpiler::{TranspileError, TranspileOptions};
@@ -8,8 +6,6 @@ use crate::deploy::GameDeployment;
 use crate::protocol::{Build, BuildFailure, BuildResult, BuiltFile, SourceLocation, Transform};
 use crate::{DeployObserver, SourceMapIndex};
 
-/// A build of `message`'s entries; a deployment reports its progress and a message hook of another version to
-/// `observer`.
 pub struct BuildRun<'a> {
     message: &'a Build<'a>,
     observer: &'a dyn DeployObserver,
@@ -20,7 +16,6 @@ impl<'a> BuildRun<'a> {
         Self { message, observer }
     }
 
-    /// Builds the entries with files from the provider `files` returns.
     pub async fn run<P: AsyncResourceProvider>(
         &self,
         files: impl FnOnce(PathResolution) -> P,
@@ -51,7 +46,7 @@ impl<'a> BuildRun<'a> {
             Err(error) => {
                 let location = match &error {
                     BuildError::Transpile(TranspileError::Load(error)) => {
-                        SourceLocation::of_syntax_error(error, &provider).await
+                        SourceLocation::from_syntax_error(error, &provider).await
                     }
                     _ => None,
                 };
@@ -65,7 +60,7 @@ impl<'a> BuildRun<'a> {
         let installer = match message.installer_length {
             Some(max_chars) => Installer::new(&output, max_chars as usize)
                 .scripts()
-                .map_err(|error| BuildFailure::invalid(error.to_string()))?
+                .map_err(|error| BuildFailure::create_invalid(error.to_string()))?
                 .into_iter()
                 .map(|script| BuiltFile {
                     path: script.name,
@@ -84,8 +79,8 @@ impl<'a> BuildRun<'a> {
             .await?;
         }
 
-        let source_map_index = SourceMapIndex::of(&output).output_file();
-        let oversized_files = output
+        let source_map_index = SourceMapIndex::from_build_output(&output).output_file();
+        let size_violations = output
             .files
             .iter()
             .filter_map(OutputFile::size_violation)
@@ -103,33 +98,30 @@ impl<'a> BuildRun<'a> {
                 .collect(),
             installer,
             source_map_index: Some(source_map_index),
-            oversized_files: Some(oversized_files),
+            oversized_files: Some(size_violations),
         })
     }
 }
 
 impl Build<'_> {
-    /// The entries' document URIs.
     pub(crate) fn entry_uris(&self) -> Result<Vec<Uri>, BuildFailure> {
         self.entries
             .iter()
-            .map(|entry| Uri::parse(entry).map_err(BuildFailure::invalid_uri))
+            .map(|entry| Uri::parse(entry).map_err(BuildFailure::from_uri_error))
             .collect()
     }
 
-    /// The document URI of the project's root folder, when the request names one.
     pub(crate) fn root_uri(&self) -> Result<Option<Uri>, BuildFailure> {
         self.root
             .as_deref()
-            .map(|root| Uri::parse(root).map_err(BuildFailure::invalid_uri))
+            .map(|root| Uri::parse(root).map_err(BuildFailure::from_uri_error))
             .transpose()
     }
 }
 
 impl Transform<'_> {
-    /// Transforms the code alone, without a project.
     pub fn run(&self) -> Result<String, BuildFailure> {
         greybel_bundler::transform(&self.code, &TranspileOptions::from(&self.transpile))
-            .map_err(|error| BuildFailure::invalid(error.to_string()))
+            .map_err(|error| BuildFailure::create_invalid(error.to_string()))
     }
 }

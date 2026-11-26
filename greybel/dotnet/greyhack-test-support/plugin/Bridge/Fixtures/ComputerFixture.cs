@@ -8,10 +8,8 @@ using ServiceConfig;
 
 namespace GreyHackTestSupport.Plugin.Bridge.Fixtures;
 
-/// <summary>Creates files and deterministic boundary states on the player's computer or a LAN computer.</summary>
 internal sealed class ComputerFixture(Player player)
 {
-    /// <summary>Creates a text file owned by the first user of the player's computer.</summary>
     public Reply WriteFile(WriteFileRpc request)
     {
         string parent = request.Path.Substring(0, request.Path.LastIndexOf('/'));
@@ -32,7 +30,6 @@ internal sealed class ComputerFixture(Player player)
         return new Reply.FileWritten(new FileWrittenReply(request.Path));
     }
 
-    /// <summary>Builds a requested state with the game's own account, filesystem, and hardware methods.</summary>
     public Reply Configure(ConfigureComputerRpc request)
     {
         Computer computer =
@@ -40,7 +37,7 @@ internal sealed class ComputerFixture(Player player)
         switch (request.Fixture)
         {
             case "permissions":
-                PermissionTree(computer);
+                CreatePermissionTree(computer);
                 break;
             case "users":
                 while (computer.GetNumUsers() < 16)
@@ -98,10 +95,10 @@ internal sealed class ComputerFixture(Player player)
                 computer.Reboot(false);
                 break;
             case "closed_public_service":
-                MainForward(computer).isClosed = true;
+                FindMainForward(computer).isClosed = true;
                 break;
             case "missing_machine":
-                MainForward(computer).lanIP = "192.0.2.1";
+                FindMainForward(computer).lanIP = "192.0.2.1";
                 break;
             case "missing_ssh_service":
                 while (computer.RemoveServicio(ServicioID.ssh)) { }
@@ -248,7 +245,7 @@ internal sealed class ComputerFixture(Player player)
                 Database.Singleton.SyncHardwareDB(computer.GetID(), computer.GetHardware());
                 break;
             case "invalid_smtp_target":
-                MainForward(computer).internalPort++;
+                FindMainForward(computer).internalPort++;
                 break;
             case "missing_smtp_service":
                 while (computer.RemoveServicio(ServicioID.smtp)) { }
@@ -424,7 +421,6 @@ internal sealed class ComputerFixture(Player player)
         return new Reply.Applied();
     }
 
-    /// <summary>Installs a wired card through the game's hardware inventory when the generated computer lacks one.</summary>
     private static void EnsureEthernet(Computer computer)
     {
         Hardware hardware = computer.GetHardware();
@@ -438,8 +434,7 @@ internal sealed class ComputerFixture(Player player)
         }
     }
 
-    /// <summary>Creates an unprivileged account and readable, denied, protected, and mixed-permission trees.</summary>
-    private static void PermissionTree(Computer computer)
+    private static void CreatePermissionTree(Computer computer)
     {
         const string user = "limited";
         const string root = "/home/limited/matrix";
@@ -467,7 +462,6 @@ internal sealed class ComputerFixture(Player player)
         AddFile(fs, root + "/replace/mixed", "child.txt", "secret", "root", "-r--------");
     }
 
-    /// <summary>Fills a folder past the create-file limit; copy's lower boundary is covered too.</summary>
     private static void FillFolder(Computer computer, int count)
     {
         string owner = computer.GetUsers().First().nombreUsuario;
@@ -481,7 +475,6 @@ internal sealed class ComputerFixture(Player player)
         }
     }
 
-    /// <summary>Fills the filesystem beyond 3125 entries without generating a large string or disk payload.</summary>
     private static void FillFilesystem(Computer computer)
     {
         string owner = computer.GetUsers().First().nombreUsuario;
@@ -496,7 +489,7 @@ internal sealed class ComputerFixture(Player player)
         }
     }
 
-    private static Puerto MainForward(Computer computer)
+    private static Puerto FindMainForward(Computer computer)
     {
         return computer
             .GetMainRouter()
@@ -541,12 +534,12 @@ internal sealed class ComputerFixture(Player player)
         string content,
         string owner,
         string permissions,
-        bool isProtected = false
+        bool hasProtection = false
     )
     {
         FileSystem.Archivo file = new FileSystem.Archivo(name, content, owner, false, true);
         file.SetPermisos(permissions);
-        file.SetProtected(isProtected);
+        file.SetProtected(hasProtection);
         fs.ForceAddFile(file, parent);
     }
 }

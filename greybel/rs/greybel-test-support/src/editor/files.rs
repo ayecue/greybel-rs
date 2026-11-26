@@ -1,5 +1,3 @@
-//! In-memory editor for the documents protocol.
-
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
@@ -7,7 +5,6 @@ use std::rc::Rc;
 use duplex_core::{Channel, Driver};
 use greybel_documents_host_provider::protocol::{Editor, FindFiles, ReadFile};
 
-/// Serves URI-addressed files and logs every `ReadFile` URI.
 pub struct FileEditor {
     files: BTreeMap<String, String>,
     reads: RefCell<Vec<String>>,

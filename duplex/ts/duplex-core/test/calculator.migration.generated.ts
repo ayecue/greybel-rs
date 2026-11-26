@@ -2,7 +2,6 @@
 import { ChannelError, MessageSegment, Migration, type IMessage } from "../src/index.js";
 import * as older from "./calculator.generated.js";
 import * as newer from "./calculator.v2.generated.js";
-/** Rewrites what clients of `Calculation` 1.x send and are sent, between 1.x and 2.x: a method for each segment of a message both majors have, with a body when their fields, variants and members pair up by name or `renames`. */
 export abstract class CalculationMigration1 extends Migration<typeof older.Calculation, typeof newer.Calculation> {
   constructor() {
     super(older.Calculation, newer.Calculation);
@@ -67,7 +66,7 @@ export abstract class CalculationMigration1 extends Migration<typeof older.Calcu
       eta: message.eta
     });
   }
-  override olderType(type: IMessage): IMessage | undefined {
+  override getOlderType(type: IMessage): IMessage | undefined {
     if (type === newer.Log) {
       return older.Log;
     }
@@ -94,7 +93,7 @@ export abstract class CalculationMigration1 extends Migration<typeof older.Calcu
     }
     return undefined;
   }
-  override newerType(type: IMessage): IMessage | undefined {
+  override getNewerType(type: IMessage): IMessage | undefined {
     if (type === older.Log) {
       return newer.Log;
     }

@@ -1,0 +1,387 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Linq;
+using BepInEx;
+using GreyHackMessageHook.Greybel;
+using GreyHackMessageHook.Payloads;
+using GreyHackMessageHook.Protocol;
+#if BEPINEX6
+using BepInEx.Unity.Mono;
+#endif
+
+namespace GreyHackMessageHook
+{
+    public static class ContextRegistry
+    {
+        public const string RootUser = "root";
+        private const string RootHome = "/root";
+        private const string UserHome = "/home/";
+
+        public class ContextProcess
+        {
+            private static readonly System.TimeSpan Compilation = System.TimeSpan.FromSeconds(10);
+
+            private readonly ConcurrentQueue<Action> requests = new ConcurrentQueue<Action>();
+
+            /// <summary>The program VM may only be touched by the program thread during execution.</summary>
+            public void Post(Action request)
+            {
+                requests.Enqueue(request);
+            }
+
+            public void RunRequests()
+            {
+                while (requests.TryDequeue(out Action request))
+                {
+                    try
+                    {
+                        request();
+                    }
+                    catch (Exception error)
+                    {
+                        Logger.LogError("Debugger request failed: " + error);
+                    }
+                }
+            }
+
+            public int Pid = -1;
+            public FilePath FilePath;
+            public string BasePath;
+
+            public string Source;
+
+            public SourceMap SourceMap;
+
+            /// <summary>
+            /// In strict GreyScript the game treats <c>debugger</c> as an identifier, not a breakpoint.
+            /// </summary>
+            public bool StrictMode;
+            public List<string> Params;
+            public string ProgramName;
+            public Computer Computer;
+            public string ContextId;
+            public bool DebugMode;
+            public List<Breakpoint> Breakpoints;
+            public GreyInterpreter.HelperConfigInterpreter HelperConfigInterpreter;
+            public AppController AppController;
+
+            public ContextTerminal Terminal;
+            public HelperScript HelperScript;
+            public PlayerServer Player;
+            public string ActiveUser;
+
+            /// <summary>The game terminal prints only the error (<c>Interpreter.ReportError</c>).</summary>
+            public bool PrintsCallStack;
+
+            /// <summary>The safe-mode terminal's <c>launch</c> doesn't need the file's execute permission.</summary>
+            public bool SafeTerminal;
+
+            public ContextProcess(
+                string contextId,
+                bool debugMode,
+                PlayerServer player,
+                string basePath,
+                string filePath,
+                string programName,
+                string source,
+                SourceMap sourceMap,
+                bool strictMode,
+                List<string> parameters,
+                Computer computer,
+                List<Breakpoint> breakpoints,
+                string activeUser = RootUser,
+                bool printsCallStack = true,
+                bool safeTerminal = false
+            )
+            {
+                this.PrintsCallStack = printsCallStack;
+                this.SafeTerminal = safeTerminal;
+                this.SourceMap = sourceMap;
+                this.StrictMode = strictMode;
+                this.Params = parameters;
+                this.ContextId = contextId;
+                this.DebugMode = debugMode;
+                this.Player = player;
+                this.FilePath = new FilePath(filePath);
+                this.BasePath = basePath;
+                this.ProgramName = programName;
+                this.Breakpoints = breakpoints;
+                this.Source = source;
+                this.Computer = computer;
+                this.ActiveUser = activeUser;
+            }
+
+            public void Start()
+            {
+                if (Pid != -1)
+                {
+                    return;
+                }
+
+                string home = Home;
+                Pid = Computer.AddProcess(
+                    ProgramName,
+                    ActiveUser,
+                    0,
+                    isScript: true,
+                    isTerminal: false,
+                    Computer.GetID(),
+                    -1,
+                    true
+                );
+                HelperConfigInterpreter = new GreyInterpreter.HelperConfigInterpreter(
+                    Pid,
+                    ActiveUser,
+                    home,
+                    $"{home}/{ProgramName}",
+                    $"{home}/{ProgramName}",
+                    Computer.GetPublicIP(),
+                    0,
+                    null,
+                    false,
+                    SafeTerminal,
+                    Pid
+                );
+                Terminal = new ContextTerminal(Pid, home, ActiveUser);
+                AppController = new AppController(
+                    this,
+                    Player,
+                    FilePath,
+                    Source,
+                    Pid,
+                    Computer,
+                    HelperConfigInterpreter
+                );
+                HelperScript = new HelperScript(Pid);
+                HelperScript.SetAppLauncher(AppController);
+
+                Player.greyScriptHelper.helperScript.TryAdd(Pid, HelperScript);
+            }
+
+            private string Home => ActiveUser == RootUser ? RootHome : $"{UserHome}{ActiveUser}";
+
+            public string BinaryPath => $"{Home}/{ProgramName}";
+
+            private bool hasWrittenBinary;
+
+            public void WriteBinary(GreyInterpreter interpreter)
+            {
+                FileSystem.Fichero current = Computer
+                    .GetFileSystem()
+                    .GetFichero(BinaryPath, includeSymLinks: false);
+
+                if (current != null)
+                {
+                    if (
+                        !(current is FileSystem.Archivo file)
+                        || !file.IsBinario()
+                        || !file.IsTypeFile(FileSystem.Fichero.TypeFile.Script)
+                    )
+                    {
+                        Logger.LogError(
+                            "WriteBinary - "
+                                + BinaryPath
+                                + " isn't a binary: the program can't launch itself"
+                        );
+                        return;
+                    }
+
+                    RemoveBinary();
+                }
+
+                string error = PlayerUtils.CrearArchivoSyncClients(
+                    Home,
+                    ProgramName,
+                    Source,
+                    ProgramName,
+                    "",
+                    ActiveUser,
+                    isBinario: true,
+                    isLibrary: false,
+                    isScript: true,
+                    isLog: false,
+                    Computer,
+                    interpreter
+                );
+
+                if (!string.IsNullOrEmpty(error))
+                {
+                    Logger.LogError("WriteBinary - " + error);
+                    return;
+                }
+
+                hasWrittenBinary = true;
+                ProgramBinaryTable.Register(Source, new ProgramBinary(SourceMap, StrictMode));
+            }
+
+            /// <summary>
+            /// Avoids the script-deletion log, and reads the computer again: saving the copy the program began with
+            /// would undo the program's changes.
+            /// </summary>
+            private void RemoveBinary()
+            {
+                FileSystem.Fichero initial = Computer
+                    .GetFileSystem()
+                    .GetFichero(BinaryPath, includeSymLinks: false);
+                FileSystem.Carpeta initialParent = initial?.GetParent();
+                if (initialParent != null)
+                {
+                    Computer.GetFileSystem().RemoveFichero(initial, initialParent.GetRuta());
+                }
+
+                Computer current = ServerMap.Singleton.GetRemoteComputer(Computer.GetID());
+                if (current == null)
+                {
+                    return;
+                }
+
+                FileSystem.Fichero binary = current
+                    .GetFileSystem()
+                    .GetFichero(BinaryPath, includeSymLinks: false);
+                FileSystem.Carpeta parent = binary?.GetParent();
+
+                if (
+                    parent != null
+                    && current.GetFileSystem().RemoveFichero(binary, parent.GetRuta())
+                )
+                {
+                    Database.Singleton.SyncFileSystemDB(current, onlyFileSystem: true);
+                }
+            }
+
+            public void Finish(bool isFailure)
+            {
+                if (Pid == -1)
+                {
+                    return;
+                }
+
+                // Announce the end only after teardown, so the client never acts on a program still being disposed.
+                string contextId = ContextId;
+                PlayerServer player = Player;
+                DisposeContext(contextId);
+                PlayerServerEx.SendData(new FinishedContextRpc(contextId, isFailure), player);
+            }
+
+            public void Dispose()
+            {
+                if (Pid == -1)
+                {
+                    return;
+                }
+
+                ContextTerminal terminal = Terminal;
+
+                ThreadingHelper.Instance.StartSyncInvoke(() => terminal.Cancel());
+
+                Greybel.Interpreter interpreter = AppController.AppInstance.WaitForCompilation(
+                    Compilation
+                );
+                if (interpreter != null)
+                {
+                    // Computer.SyncProcesos saves the complete computer; the copy the program began with would undo its
+                    // later changes.
+                    Computer current =
+                        ServerMap.Singleton.GetRemoteComputer(Computer.GetID()) ?? Computer;
+                    current.CloseProgram(Pid, interpreter, true);
+                }
+                AppController.KillScript(isTerminal: true);
+                HelperScript.FinishMining();
+                Player.greyScriptHelper.helperScript.TryRemove(Pid, out var _);
+                if (interpreter != null)
+                {
+                    RuntimeMetadataRegistry.Dispose(interpreter);
+                }
+                if (hasWrittenBinary)
+                {
+                    ProgramBinaryTable.Unregister(Source);
+                    RemoveBinary();
+                    hasWrittenBinary = false;
+                }
+                Pid = -1;
+            }
+        }
+
+        private static readonly ConcurrentDictionary<string, ContextProcess> contextRegistry =
+            new ConcurrentDictionary<string, ContextProcess>();
+
+        public static string CreateContext(
+            string id,
+            bool debugMode,
+            PlayerServer player,
+            string basePath,
+            string filePath,
+            string programName,
+            string source,
+            SourceMap sourceMap,
+            bool strictMode,
+            List<string> parameters,
+            Computer computer,
+            List<Breakpoint> breakpoints,
+            string activeUser = RootUser,
+            bool printsCallStack = true,
+            bool safeTerminal = false
+        )
+        {
+            ContextProcess process = new ContextProcess(
+                id,
+                debugMode,
+                player,
+                basePath,
+                filePath,
+                programName,
+                source,
+                sourceMap,
+                strictMode,
+                parameters,
+                computer,
+                breakpoints,
+                activeUser,
+                printsCallStack,
+                safeTerminal
+            );
+
+            // AppInstance.Start may precede the process.Start return, so register its terminal first.
+            if (!contextRegistry.TryAdd(id, process))
+            {
+                throw new InvalidOperationException($"Context already exists: {id}");
+            }
+
+            process.Start();
+
+            return id;
+        }
+
+        public static ContextProcess GetContext(string id)
+        {
+            ContextProcess process = null;
+            contextRegistry.TryGetValue(id, out process);
+            return process;
+        }
+
+        public static ContextProcess GetContextByPid(int pid)
+        {
+            ContextProcess process = contextRegistry.Values.FirstOrDefault(process =>
+                process.Pid == pid
+            );
+
+            return process;
+        }
+
+        public static bool DisposeContext(string id)
+        {
+            ContextProcess process = null;
+            contextRegistry.TryGetValue(id, out process);
+
+            if (process == null)
+            {
+                return false;
+            }
+
+            process.Dispose();
+
+            return contextRegistry.TryRemove(id, out _);
+        }
+    }
+}

@@ -11,12 +11,14 @@ use vscode_uri::Uri;
 
 pub trait ResourceProvider {
     fn resolve(&self, target: &str) -> Uri;
-    fn relative_to(&self, source: &Uri, target: &str) -> Uri;
+    fn resolve_relative(&self, source: &Uri, target: &str) -> Uri;
     fn read(&self, uri: &Uri) -> io::Result<Option<String>>;
 }
 
 pub trait AsyncResourceProvider {
     fn resolve(&self, target: &str) -> impl Future<Output = io::Result<Uri>>;
-    fn relative_to(&self, source: &Uri, target: &str) -> impl Future<Output = io::Result<Uri>>;
+    fn resolve_relative(&self, source: &Uri, target: &str)
+    -> impl Future<Output = io::Result<Uri>>;
+
     fn read(&self, uri: &Uri) -> impl Future<Output = io::Result<Option<String>>>;
 }

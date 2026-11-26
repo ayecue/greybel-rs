@@ -8,7 +8,6 @@ use crate::driver::Driver;
 use crate::error::Error;
 use crate::frame::{FrameEncoder, Route};
 
-/// Initial outbound buffer capacity for one full batch and the reserved driver header.
 const BATCH_CAPACITY: usize = 72 * 1024;
 
 impl<D: Driver> TransportState<D> {
@@ -42,7 +41,7 @@ impl<D: Driver> TransportState<D> {
     }
 
     pub(crate) fn flush(&self) {
-        self.scheduled.set(false);
+        self.has_pending_flush.set(false);
         if !self.can_send() {
             return;
         }
@@ -60,8 +59,8 @@ impl<D: Driver> TransportState<D> {
                         self.driver.send(outbound_batch);
                     }
                 }
-                NextBatch::Failed => self.batches.release(batch.into_bytes()),
-                NextBatch::Done => {
+                NextBatch::Failure => self.batches.release(batch.into_bytes()),
+                NextBatch::Complete => {
                     self.batches.release(batch.into_bytes());
                     break;
                 }
@@ -82,11 +81,11 @@ impl<D: Driver> TransportState<D> {
     }
 
     fn defer_flush(&self) {
-        if self.scheduled.replace(true) {
+        if self.has_pending_flush.replace(true) {
             return;
         }
 
-        let this = self.weak();
+        let this = self.downgrade();
 
         self.driver.scheduler().defer(Box::new(move || {
             if let Some(state) = this.upgrade() {

@@ -1,12 +1,10 @@
-//! Implements `source_position`: translates a line of a built file, such as one the game names in an error, back to
-//! the source file and line it came from, with the build's `.greybel-source-maps.json`.
-
 use std::path::{Path, PathBuf};
 
 use greybel_builder::SourceMapIndex;
 use greybel_documents::Uri;
 use greybel_documents_fs_provider::FsProvider;
 use greybel_project::Project;
+use path_slash::PathExt as _;
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::{tool, tool_router};
 use schemars::JsonSchema;
@@ -50,7 +48,6 @@ pub struct SourcePositionRequest {
     pub output: Option<String>,
 }
 
-/// A build's source map index and the output folder it is in.
 struct OutputFolder {
     folder: PathBuf,
     index: SourceMapIndex,
@@ -66,7 +63,7 @@ impl Server {
         Parameters(params): Parameters<SourcePositionRequest>,
     ) -> Result<String, SourcePositionError> {
         let output = OutputFolder::find(&params.file, params.output.as_deref())?;
-        let file = output.file_path(&params.file)?;
+        let file = output.resolve_file_path(&params.file)?;
 
         let source_map = output.index.find_source_map(&file);
         let Some(location) = source_map.as_ref().and_then(|map| map.locate(params.line)) else {
@@ -103,7 +100,6 @@ impl Server {
 }
 
 impl OutputFolder {
-    /// The output folder of `output`, else of a local `file` or above it, else of the current project's build.
     fn find(file: &str, output: Option<&str>) -> Result<Self, SourcePositionError> {
         let candidates: Vec<PathBuf> = match output {
             Some(output) => vec![PathBuf::from(output)],
@@ -114,7 +110,7 @@ impl OutputFolder {
                     .map(|folder| folder.ancestors().map(Path::to_owned).collect())
                     .unwrap_or_default();
 
-                candidates.extend(Self::project_output());
+                candidates.extend(Self::find_project_output());
 
                 candidates
             }
@@ -136,9 +132,8 @@ impl OutputFolder {
         })
     }
 
-    /// The `build.output` folder of the project of the current folder.
-    fn project_output() -> Option<PathBuf> {
-        let current = FsProvider::current_folder()
+    fn find_project_output() -> Option<PathBuf> {
+        let current = FsProvider::read_current_folder()
             .join_path(&[Project::FILE_NAME])
             .ok()?;
         let project = RequestProject::open(&current, None).ok()?;
@@ -148,14 +143,13 @@ impl OutputFolder {
         Some(PathBuf::from(project.output()?.fs_path()))
     }
 
-    /// The path in the index of `file`: an in-game path, a path in the output folder, or a local path below it.
-    fn file_path(&self, file: &str) -> Result<String, SourcePositionError> {
-        let canonical =
+    fn resolve_file_path(&self, file: &str) -> Result<String, SourcePositionError> {
+        let canonicalize_path =
             |path: &Path| std::fs::canonicalize(path).unwrap_or_else(|_| path.to_owned());
-        let relative = canonical(Path::new(file))
-            .strip_prefix(canonical(&self.folder))
+        let relative = canonicalize_path(Path::new(file))
+            .strip_prefix(canonicalize_path(&self.folder))
             .ok()
-            .map(|path| path.to_string_lossy().replace('\\', "/"));
+            .map(|path| path.to_slash_lossy().into_owned());
         let path = relative.as_deref().unwrap_or(file);
 
         self.index

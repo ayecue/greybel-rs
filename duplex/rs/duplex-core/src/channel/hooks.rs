@@ -12,7 +12,6 @@ use crate::protocol::Protocol;
 type Listener<S> = dyn Fn(&S);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-/// Hook identifier accepted by `Channel::remove_hook`.
 pub struct HookId {
     hook: Hook,
     handle: HookKey,
@@ -27,7 +26,7 @@ enum Hook {
     Health,
 }
 
-pub(crate) struct HookManager<Pr: Protocol> {
+pub(crate) struct HookRegistry<Pr: Protocol> {
     open: HookTable<Listener<ConnectionInit>>,
     ack: HookTable<Listener<ConnectionActive<Pr>>>,
     failure: HookTable<Listener<ConnectionFailure<Pr>>>,
@@ -35,7 +34,7 @@ pub(crate) struct HookManager<Pr: Protocol> {
     health: HookTable<dyn Fn(Health)>,
 }
 
-impl<Pr: Protocol> Default for HookManager<Pr> {
+impl<Pr: Protocol> Default for HookRegistry<Pr> {
     fn default() -> Self {
         Self {
             open: HookTable::default(),
@@ -47,24 +46,27 @@ impl<Pr: Protocol> Default for HookManager<Pr> {
     }
 }
 
-impl<Pr: Protocol> HookManager<Pr> {
-    pub(crate) fn on_open(&self, listener: Rc<Listener<ConnectionInit>>) -> HookId {
+impl<Pr: Protocol> HookRegistry<Pr> {
+    pub(crate) fn subscribe_open(&self, listener: Rc<Listener<ConnectionInit>>) -> HookId {
         Self::create_id(Hook::Open, self.open.add(listener))
     }
 
-    pub(crate) fn on_ack(&self, listener: Rc<Listener<ConnectionActive<Pr>>>) -> HookId {
+    pub(crate) fn subscribe_ack(&self, listener: Rc<Listener<ConnectionActive<Pr>>>) -> HookId {
         Self::create_id(Hook::Ack, self.ack.add(listener))
     }
 
-    pub(crate) fn on_failure(&self, listener: Rc<Listener<ConnectionFailure<Pr>>>) -> HookId {
+    pub(crate) fn subscribe_failure(
+        &self,
+        listener: Rc<Listener<ConnectionFailure<Pr>>>,
+    ) -> HookId {
         Self::create_id(Hook::Failure, self.failure.add(listener))
     }
 
-    pub(crate) fn on_close(&self, listener: Rc<Listener<ConnectionEnd>>) -> HookId {
+    pub(crate) fn subscribe_close(&self, listener: Rc<Listener<ConnectionEnd>>) -> HookId {
         Self::create_id(Hook::Close, self.close.add(listener))
     }
 
-    pub(crate) fn on_health(&self, listener: Rc<dyn Fn(Health)>) -> HookId {
+    pub(crate) fn subscribe_health(&self, listener: Rc<dyn Fn(Health)>) -> HookId {
         Self::create_id(Hook::Health, self.health.add(listener))
     }
 

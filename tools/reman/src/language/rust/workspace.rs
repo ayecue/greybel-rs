@@ -1,5 +1,3 @@
-//! Cargo workspace: its members, the version and dependencies they inherit, and the packages they are.
-
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
@@ -12,13 +10,11 @@ use crate::language::{FileTree, Package};
 use crate::paths::{GlobMatcher, PathExt};
 
 pub struct CargoWorkspace {
-    /// Root-relative package folder.
     folder: PathBuf,
     table: Table,
 }
 
 impl CargoWorkspace {
-    /// Workspace of `folder` (relative to `root`).
     pub fn read(root: &Path, folder: &Path) -> Result<Self> {
         let manifest = CargoManifest::read(root, folder)?;
         let Some(table) = manifest.workspace() else {
@@ -35,7 +31,6 @@ impl CargoWorkspace {
         })
     }
 
-    /// Workspace members representing packages.
     pub fn packages(&self, root: &Path) -> Result<Vec<Package>> {
         let version = self
             .table
@@ -63,7 +58,7 @@ impl CargoWorkspace {
                 version: manifest.version(version),
                 dependencies: manifest.dependencies(&self.folder, &dependencies),
                 references: environment.sources_of(root, &member)?,
-                unpublished: manifest.is_unpublished(),
+                is_unpublished: manifest.is_unpublished(),
                 binary: manifest.has_binary(root),
                 library: manifest.has_library(root),
                 path: member,
@@ -73,7 +68,6 @@ impl CargoWorkspace {
         Ok(packages)
     }
 
-    /// Member folders `members` matches and `exclude` doesn't, relative to the root.
     fn members(&self, root: &Path) -> Result<Vec<PathBuf>> {
         let patterns = self.strings("members");
         let exclusions = self.strings("exclude");

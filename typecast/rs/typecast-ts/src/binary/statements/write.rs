@@ -28,8 +28,8 @@ impl<'a> BinaryStatementBuilder<'_, 'a> {
 
             match block.since {
                 0 => statements.extend(block_statements),
-                since => statements.push(self.ts.create_if(
-                    self.create_writer_minor_check(since),
+                minor => statements.push(self.ts.create_if(
+                    self.create_writer_minor_check(minor),
                     block_statements,
                     None,
                 )),
@@ -47,7 +47,7 @@ impl<'a> BinaryStatementBuilder<'_, 'a> {
             let flags = block
                 .fields
                 .iter()
-                .flat_map(|field| self.flag_terms(field, source, byte))
+                .flat_map(|field| self.create_flag_terms(field, source, byte))
                 .reduce(|left, right| ts.create_binary(left, BinaryOperator::BitwiseOR, right))
                 .unwrap_or_else(|| ts.create_number_literal(0));
 
@@ -63,18 +63,23 @@ impl<'a> BinaryStatementBuilder<'_, 'a> {
         statements
     }
 
-    fn flag_terms(&self, field: &FieldPlan<'_>, source: &str, byte: usize) -> Vec<Expression<'a>> {
+    fn create_flag_terms(
+        &self,
+        field: &FieldPlan<'_>,
+        source: &str,
+        byte: usize,
+    ) -> Vec<Expression<'a>> {
         let ts = self.ts;
         let value = Self::create_access(field, source);
         let optional = field.presence.present.is_some();
-        let presence = |operator| {
+        let create_presence_check = |operator| {
             ts.create_binary(
                 ts.create_path(&value),
                 operator,
                 ts.create_undefined_literal(),
             )
         };
-        let non_null = || {
+        let create_non_null_check = || {
             if optional {
                 ts.create_binary(
                     ts.create_path(&value),
@@ -89,7 +94,7 @@ impl<'a> BinaryStatementBuilder<'_, 'a> {
                 )
             }
         };
-        let flag = || {
+        let create_flag_expression = || {
             if field.presence.is_required() {
                 ts.create_path(&value)
             } else {
@@ -104,16 +109,19 @@ impl<'a> BinaryStatementBuilder<'_, 'a> {
             field
                 .presence
                 .present
-                .map(|bit| (bit, presence(BinaryOperator::StrictInequality))),
-            field.presence.non_null.map(|bit| (bit, non_null())),
-            Self::flag(field).map(|bit| (bit, flag())),
+                .map(|bit| (bit, create_presence_check(BinaryOperator::StrictInequality))),
+            field
+                .presence
+                .non_null
+                .map(|bit| (bit, create_non_null_check())),
+            Self::find_flag(field).map(|bit| (bit, create_flag_expression())),
         ];
 
         bits.into_iter()
             .flatten()
             .filter(|(bit, _)| bit.byte == byte)
             .map(|(bit, condition)| {
-                ts.wrap_in_parens(ts.create_conditional(
+                ts.wrap_in_parentheses(ts.create_conditional(
                     condition,
                     ts.create_number_literal(bit.mask),
                     ts.create_number_literal(0),
@@ -148,19 +156,20 @@ impl<'a> BinaryStatementBuilder<'_, 'a> {
             (None, Some(_)) => Some((BinaryOperator::StrictInequality, ts.create_null_literal())),
             (Some(_), Some(_)) => Some((BinaryOperator::Inequality, ts.create_null_literal())),
         };
-        let write = self.write_value(ty, &value);
-        let write = match condition {
-            None => write,
-            Some((operator, absent)) => {
+        let write_statements =
+            self.wrap_at_import_minor(Side::Writer, &field.field.ty, self.write_value(ty, &value));
+        let write_statements = match condition {
+            None => write_statements,
+            Some((operator, absent_literal)) => {
                 vec![ts.create_if(
-                    ts.create_binary(ts.create_path(&value), operator, absent),
-                    write,
+                    ts.create_binary(ts.create_path(&value), operator, absent_literal),
+                    write_statements,
                     None,
                 )]
             }
         };
 
-        self.wrap_in_field(Side::Writer, field.position, &field.ty, write)
+        self.wrap_in_field(Side::Writer, field.position, &field.ty, write_statements)
     }
 
     fn create_access(field: &FieldPlan<'_>, source: &str) -> String {
@@ -228,7 +237,7 @@ impl<'a> BinaryStatementBuilder<'_, 'a> {
                 };
 
                 vec![ts.create_expression_statement(self.create_writer_call(
-                    &format!("write{}", Name::of_snake(kind.keyword()).to_pascal()),
+                    &format!("write{}", Name::from_snake(kind.keyword()).to_pascal()),
                     vec![value],
                 ))]
             }
@@ -248,11 +257,11 @@ impl<'a> BinaryStatementBuilder<'_, 'a> {
             }
             TypeShape::Nullable(inner) => {
                 let local = self.create_local(VALUE);
-                let mut present = vec![ts.create_expression_statement(
+                let mut present_statements = vec![ts.create_expression_statement(
                     self.create_writer_call("writeByte", vec![ts.create_number_literal(PRESENT)]),
                 )];
 
-                present.extend(self.write_value(inner, &local));
+                present_statements.extend(self.write_value(inner, &local));
 
                 vec![
                     ts.create_const(&local, None, ts.create_path(value)),
@@ -266,7 +275,7 @@ impl<'a> BinaryStatementBuilder<'_, 'a> {
                             "writeByte",
                             vec![ts.create_number_literal(ABSENT)],
                         ))],
-                        Some(present),
+                        Some(present_statements),
                     ),
                 ]
             }

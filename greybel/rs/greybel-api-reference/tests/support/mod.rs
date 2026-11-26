@@ -1,5 +1,3 @@
-//! Shared helpers for `greybel-api-reference` integration tests.
-
 #![allow(dead_code)]
 
 pub mod guide;
@@ -17,7 +15,6 @@ use duplex_test_support::{Memory, MemoryQueue};
 use greybel_api_reference::Documentation;
 use reader::{Block, Overview, Reader, Reference, Render, Search, SearchResult, Section};
 
-/// In-memory reader and documentation pair with the server's future.
 pub struct Harness {
     queue: MemoryQueue,
     pub reader: Channel<Reader, Memory>,
@@ -43,7 +40,6 @@ impl Harness {
         }
     }
 
-    /// Drives `future` while delivering memory batches and polling the documentation server until it is ready.
     pub fn wait<F: Future>(&mut self, future: F) -> F::Output {
         let serve = &mut self.serve;
 
@@ -52,8 +48,7 @@ impl Harness {
         })
     }
 
-    /// Requests the reference and returns the streamed overview and sections.
-    pub fn reference(&mut self) -> (Overview, Vec<Section>) {
+    pub fn fetch_reference(&mut self) -> (Overview, Vec<Section>) {
         let mut stream = self
             .reader
             .send(&Reference {})
@@ -71,9 +66,8 @@ impl Harness {
         })
     }
 
-    /// Searches the API for `query`, excluding members with any of `excluded_tags`.
     pub fn search(&mut self, query: &str, excluded_tags: &[&str]) -> SearchResult {
-        let pending = self
+        let pending_response = self
             .reader
             .send(&Search {
                 query: query.to_owned().into(),
@@ -85,18 +79,17 @@ impl Harness {
             })
             .expect("the search is sent");
 
-        self.wait(pending).expect("the search is answered")
+        self.wait(pending_response).expect("the search is answered")
     }
 
-    /// Renders the page's `markdown`.
     pub fn render(&mut self, markdown: &str) -> Vec<Block> {
-        let pending = self
+        let pending_response = self
             .reader
             .send(&Render {
                 markdown: markdown.to_owned().into(),
             })
             .expect("the render is sent");
 
-        self.wait(pending).expect("the render is answered")
+        self.wait(pending_response).expect("the render is answered")
     }
 }

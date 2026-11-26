@@ -1,16 +1,10 @@
 const MEBIBYTE: usize = 1024 * 1024;
 
-/// `WebSocketServer` options.
 #[derive(Debug, Clone)]
 pub struct WebSocketOptions {
-    /// Client connection URL path.
     pub path: String,
-    /// Allowed `Origin` value. `*` accepts any origin; `None` requires origin authority to match `Host`. Requests without
-    /// `Origin` are always accepted.
     pub allow_origin: Option<String>,
-    /// Maximum incoming batch bytes. Larger messages close the transport.
     pub max_batch: usize,
-    /// Maximum queued unwritten outbound bytes. Exceeding the limit disconnects the client.
     pub max_pending_bytes: usize,
 }
 
@@ -26,7 +20,7 @@ impl Default for WebSocketOptions {
 }
 
 impl WebSocketOptions {
-    pub(crate) fn allows(&self, origin: Option<&str>, host: Option<&str>) -> bool {
+    pub(crate) fn allows_origin(&self, origin: Option<&str>, host: Option<&str>) -> bool {
         let Some(origin) = origin else {
             return true;
         };

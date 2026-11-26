@@ -1,5 +1,3 @@
-//! In-memory MCP client for server tests.
-
 pub mod code;
 pub mod project;
 pub mod session;
@@ -18,10 +16,8 @@ use tokio::io::{
 };
 use tokio::task::LocalSet;
 
-/// Server options with game integration disabled; the test daemon supplies runtimes and world servers that persist
-/// under the test folder.
-pub fn options() -> ServerOptions {
-    let programs = TestProgramFolder::get();
+pub fn create_options() -> ServerOptions {
+    let programs = TestProgramFolder::instance();
     let launcher = programs.launcher();
     let worlds = programs
         .folder()
@@ -48,25 +44,19 @@ pub fn options() -> ServerOptions {
     }
 }
 
-/// Line-delimited JSON-RPC client for an in-memory MCP server.
 pub struct Client {
     writer: WriteHalf<DuplexStream>,
     lines: Lines<BufReader<ReadHalf<DuplexStream>>>,
     next_id: u64,
-    /// Results for the server's elicitation requests, in order; a client with none declares no elicitation support.
     elicitation_results: VecDeque<Value>,
-    /// The messages of the server's elicitation requests.
     pub elicitation_messages: Vec<String>,
 }
 
 impl Client {
-    /// Starts a server with `options`, connects an in-memory transport, and performs the initialize handshake.
     pub async fn connect(options: ServerOptions) -> Self {
         Self::connect_with_elicitation(options, Vec::new()).await
     }
 
-    /// Connects like [`Self::connect`] with elicitation support and returns `results` to the server's elicitation
-    /// requests in order.
     pub async fn connect_with_elicitation(options: ServerOptions, results: Vec<Value>) -> Self {
         let (client, server) = tokio::io::duplex(1 << 20);
 
@@ -119,7 +109,6 @@ impl Client {
             .expect("the server reads");
     }
 
-    /// Sends `method` with `params` and waits for its matching result.
     pub async fn request(&mut self, method: &str, params: Value) -> Value {
         let id = self.next_id;
 
@@ -157,7 +146,7 @@ impl Client {
         }
     }
 
-    pub async fn call_result(&mut self, name: &str, arguments: Value) -> Value {
+    pub async fn call_for_result(&mut self, name: &str, arguments: Value) -> Value {
         self.request(
             "tools/call",
             json!({ "name": name, "arguments": arguments }),
@@ -165,15 +154,12 @@ impl Client {
         .await
     }
 
-    /// Calls tool `name` with `arguments` and returns its first text content and `isError` flag.
     pub async fn call(&mut self, name: &str, arguments: Value) -> (String, bool) {
-        let result = self.call_result(name, arguments).await;
+        let result = self.call_for_result(name, arguments).await;
 
-        Self::text_of(&result)
+        Self::extract_text(&result)
     }
 
-    /// Calls tool `name` like [`Self::call`] with the progress token `token`, so the server may send progress
-    /// notifications.
     pub async fn call_with_progress(
         &mut self,
         name: &str,
@@ -187,10 +173,10 @@ impl Client {
             )
             .await;
 
-        Self::text_of(&result)
+        Self::extract_text(&result)
     }
 
-    fn text_of(result: &Value) -> (String, bool) {
+    fn extract_text(result: &Value) -> (String, bool) {
         let text = result["content"][0]["text"]
             .as_str()
             .unwrap_or_default()
@@ -199,16 +185,14 @@ impl Client {
         (text, result["isError"] == true)
     }
 
-    /// Returns the tools of `tools/list`.
-    pub async fn tools(&mut self) -> Vec<Value> {
+    pub async fn list_tools(&mut self) -> Vec<Value> {
         let result = self.request("tools/list", json!({})).await;
 
         result["tools"].as_array().expect("tools").clone()
     }
 
-    /// Returns tool names from `tools/list`.
-    pub async fn tool_names(&mut self) -> Vec<String> {
-        self.tools()
+    pub async fn list_tool_names(&mut self) -> Vec<String> {
+        self.list_tools()
             .await
             .iter()
             .map(|tool| tool["name"].as_str().expect("a name").to_owned())
@@ -216,7 +200,6 @@ impl Client {
     }
 }
 
-/// Runs `future` on a current-thread Tokio runtime and `LocalSet`.
 pub fn run<F: Future>(future: F) -> F::Output {
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()

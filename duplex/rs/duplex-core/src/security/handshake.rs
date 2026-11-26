@@ -47,15 +47,15 @@ impl Handshake {
         Self {
             state: SymmetricState::new(prologue),
             role,
-            static_key: KeyPair::of(static_key),
-            ephemeral: KeyPair::of(ephemeral),
+            static_key: KeyPair::from_secret(static_key),
+            ephemeral: KeyPair::from_secret(ephemeral),
             remote_ephemeral: None,
             message_count: 0,
         }
     }
 
     pub(super) fn start(&mut self) -> Vec<u8> {
-        let ephemeral = self.ephemeral.public();
+        let ephemeral = self.ephemeral.public_key();
 
         self.state.mix_hash(&ephemeral);
 
@@ -93,14 +93,14 @@ impl Handshake {
             .ok_or(HandshakeRefusal::Invalid)?;
         self.remote_ephemeral = Some(remote_ephemeral);
 
-        let ephemeral = self.ephemeral.public();
+        let ephemeral = self.ephemeral.public_key();
 
         self.state.mix_hash(&ephemeral);
         self.state.mix_key(&self.ephemeral.agree(&remote_ephemeral));
 
         let mut reply = ephemeral.to_vec();
 
-        reply.extend(self.state.encrypt_and_hash(&self.static_key.public()));
+        reply.extend(self.state.encrypt_and_hash(&self.static_key.public_key()));
         self.state
             .mix_key(&self.static_key.agree(&remote_ephemeral));
 
@@ -127,7 +127,7 @@ impl Handshake {
         self.state.mix_key(&self.ephemeral.agree(&remote_static));
 
         let remote = self.validate_identity_payload(security, &remainder[ENCRYPTED_KEY_LEN..])?;
-        let mut reply = self.state.encrypt_and_hash(&self.static_key.public());
+        let mut reply = self.state.encrypt_and_hash(&self.static_key.public_key());
 
         self.state
             .mix_key(&self.static_key.agree(&remote_ephemeral));
@@ -217,13 +217,13 @@ impl Handshake {
 
             Some(key)
         };
-        let trusted = match (&security.verify, &remote) {
+        let is_authentic = match (&security.verify, &remote) {
             (None, _) => true,
             (Some(_), None) => false,
             (Some(verify), Some(key)) => verify(key.as_bytes()),
         };
 
-        if !trusted || (security.sign_batches && remote.is_none()) {
+        if !is_authentic || (security.sign_batches && remote.is_none()) {
             return Err(HandshakeRefusal::UnknownIdentity);
         }
 
@@ -242,7 +242,7 @@ impl Handshake {
         };
         let mut identity_payload = vec![flags | IDENTITY_FLAG];
 
-        identity_payload.extend(identity.public());
+        identity_payload.extend(identity.public_key());
         identity_payload.extend(identity.sign(&Self::create_signature_input(&hash)));
         debug_assert_eq!(identity_payload.len(), 1 + KEY_LEN + SIGNATURE_LEN);
 
@@ -266,7 +266,7 @@ impl Handshake {
 }
 
 impl Identity {
-    fn public(&self) -> [u8; KEY_LEN] {
+    fn public_key(&self) -> [u8; KEY_LEN] {
         self.0.verifying_key().to_bytes()
     }
 
@@ -274,7 +274,7 @@ impl Identity {
         self.0.sign(message).to_bytes()
     }
 
-    pub(super) fn of(secret: [u8; KEY_LEN]) -> Self {
+    pub(super) fn from_secret(secret: [u8; KEY_LEN]) -> Self {
         Self(SigningKey::from_bytes(&secret))
     }
 

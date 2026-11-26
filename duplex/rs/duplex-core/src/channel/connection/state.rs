@@ -9,15 +9,10 @@ use crate::frame::Control;
 use crate::migration::Session;
 use crate::protocol::Protocol;
 
-/// Channel connection state.
 pub enum ConnectionState<Pr: Protocol> {
-    /// A client is opening or a provider is listening.
     Init(ConnectionInit),
-    /// The connection is active.
     Active(ConnectionActive<Pr>),
-    /// The connection failed or was refused before activation.
     Failure(ConnectionFailure<Pr>),
-    /// The connection has closed.
     End(ConnectionEnd),
 }
 
@@ -35,7 +30,7 @@ impl<Pr: Protocol> Clone for ConnectionState<Pr> {
 pub(crate) trait ConnectionHandler<Pr: Protocol>: Sized + Into<ConnectionState<Pr>> {
     fn current_session(&self) -> Result<Option<(ConnectionId, &Session)>, Error>;
 
-    fn on_control(
+    fn handle_control(
         self,
         _control: Control,
         _connection: Option<ConnectionId>,
@@ -44,11 +39,11 @@ pub(crate) trait ConnectionHandler<Pr: Protocol>: Sized + Into<ConnectionState<P
         self.into()
     }
 
-    fn on_check(self, _context: &mut ConnectionContext<Pr>) -> ConnectionState<Pr> {
+    fn handle_check(self, _context: &mut ConnectionContext<Pr>) -> ConnectionState<Pr> {
         self.into()
     }
 
-    fn on_open_result(
+    fn handle_open_result(
         self,
         _id: u32,
         _outcome: OpenOutcome<Pr>,
@@ -85,7 +80,6 @@ macro_rules! each_state {
 
 impl<Pr: Protocol> ConnectionState<Pr> {
     #[must_use]
-    /// Returns the failure or close reason, or `None` while the connection has not ended.
     pub fn reason(&self) -> Option<ErrorCode> {
         each_state!(self, |state| ConnectionHandler::<Pr>::reason(state))
     }
@@ -96,20 +90,21 @@ impl<Pr: Protocol> ConnectionState<Pr> {
         ))
     }
 
-    pub(crate) fn on_control(
+    pub(crate) fn handle_control(
         self,
         control: Control,
         connection: Option<ConnectionId>,
         context: &mut ConnectionContext<Pr>,
     ) -> Self {
-        each_state!(self, |state| state.on_control(control, connection, context))
+        each_state!(self, |state| state
+            .handle_control(control, connection, context))
     }
 
-    pub(crate) fn on_check(self, context: &mut ConnectionContext<Pr>) -> Self {
-        each_state!(self, |state| state.on_check(context))
+    pub(crate) fn handle_check(self, context: &mut ConnectionContext<Pr>) -> Self {
+        each_state!(self, |state| state.handle_check(context))
     }
 
-    pub(crate) fn on_open_result(
+    pub(crate) fn handle_open_result(
         self,
         id: u32,
         outcome: OpenOutcome<Pr>,
@@ -117,7 +112,7 @@ impl<Pr: Protocol> ConnectionState<Pr> {
         context: &mut ConnectionContext<Pr>,
     ) -> Self {
         each_state!(self, |state| state
-            .on_open_result(id, outcome, random, context))
+            .handle_open_result(id, outcome, random, context))
     }
 
     pub(crate) fn close(

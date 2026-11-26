@@ -1,6 +1,3 @@
-//! Serves the terminal renderer over stdin/stdout, for the TypeScript `greyhack-terminal-text` package's tests: the
-//! renderer `greybel-runtime-stdio` serves beside its runtime.
-
 use duplex_driver_stdio::StreamDriver;
 use greyhack_terminal_text::Renderer;
 use tokio::task::LocalSet;

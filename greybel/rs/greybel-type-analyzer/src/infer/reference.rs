@@ -275,9 +275,13 @@ impl<'a> Inference<'a> {
             NodeKind::Literal(literal) => match &literal.value {
                 LiteralValue::String(text) => Some(LiteralKey::String(ast.read(*text))),
                 LiteralValue::Number(number) => {
-                    let number = if literal.negated { -number } else { *number };
+                    let number = if literal.has_negation {
+                        -number
+                    } else {
+                        *number
+                    };
 
-                    Some(LiteralKey::Number(KeyRef::number(number)))
+                    Some(LiteralKey::Number(KeyRef::from_number(number)))
                 }
                 _ => None,
             },

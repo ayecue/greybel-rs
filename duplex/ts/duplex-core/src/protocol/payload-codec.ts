@@ -8,10 +8,7 @@ export enum HandshakeValue {
   Refusal = 2
 }
 
-/**
- * How a channel writes and reads its payloads: messages, stream items, responses, failures and the handshake's values.
- * Frames are duplex's binary layout whatever the codec; a codec writes into a frame and reads the body of one.
- */
+/** Frames use duplex's binary layout with any codec. */
 export interface PayloadCodec {
   encodeMessage(message: AnyMessage, frames: BinaryWriter): void;
   decodeMessage(type: IMessage, body: BinaryReader): AnyMessage;
@@ -41,7 +38,6 @@ interface BinaryMessageType {
   readFailure?(reader: BinaryReader): unknown;
 }
 
-/** The binary payloads of the members duplex-ts generates: `write`/`read` of messages and their segment functions. */
 export class BinaryPayloadCodec implements PayloadCodec {
   static readonly INSTANCE = new BinaryPayloadCodec();
 

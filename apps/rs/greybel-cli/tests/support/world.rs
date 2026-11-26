@@ -1,5 +1,3 @@
-//! Test game server on TCP, allowing separate `greybel` processes to share one generated world.
-
 use std::rc::Rc;
 use std::sync::mpsc;
 use std::thread;
@@ -11,8 +9,6 @@ use scheduler::TokioScheduler;
 use tokio::net::TcpListener;
 use tokio::task::LocalSet;
 
-/// Starts a dedicated thread serving a world generated from seed `test` and returns its TCP address. The server runs
-/// for the remainder of the test process.
 pub fn serve() -> String {
     let (sender, address) = mpsc::channel();
 

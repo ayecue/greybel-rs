@@ -3,8 +3,10 @@ mod values;
 
 use oxc_ast::ast::{ClassElement, Expression, Statement};
 use oxc_span::SPAN;
-use typedef_schema::{AdditionTable, Member, Payload, Schema, TypeDeclaration, TypeKind, Variant};
-use typedef_ts::{BODY_KEY, ModifierContainer, Parameter, Ts, TsCodec, VALUE_PROPERTY};
+use typedef_schema::{
+    AdditionTable, ImportMinorTable, Member, Payload, Schema, TypeDeclaration, TypeKind, Variant,
+};
+use typedef_ts::{BODY_KEY, ClassMemberModifiers, Parameter, Ts, TsCodec, VALUE_PROPERTY};
 
 use crate::requirements::TsRequirementBuilder;
 
@@ -24,14 +26,12 @@ const WRITER: &str = "writer";
 const READER: &str = "reader";
 const PAYLOAD: &str = "payload";
 
-/// The JSON codec of declared types, for typecast-json: `writeJson` and static `readJson` members of classes with the
-/// `jsonFields` of structs, the `jsonAdditions` of enumerations with members added after the first minor, and the
-/// `jsonTexts` of enumerations tagged `@kebab_case` or `@lower_case`.
 pub struct JsonCodec<'t, 'a> {
     ts: &'t Ts<'a>,
     schema: &'t Schema,
     additions: &'t AdditionTable,
     requirements: &'t TsRequirementBuilder<'t, 'a>,
+    import_minors: ImportMinorTable<'t>,
 }
 
 impl<'t, 'a> JsonCodec<'t, 'a> {
@@ -46,10 +46,11 @@ impl<'t, 'a> JsonCodec<'t, 'a> {
             schema,
             additions,
             requirements,
+            import_minors: ImportMinorTable::new(schema, additions),
         }
     }
 
-    fn writer_parameter(&self) -> Parameter<'a> {
+    fn create_writer_parameter(&self) -> Parameter<'a> {
         Parameter::new(WRITER, self.ts.create_type(JSON_WRITER_TYPE, Vec::new()))
     }
 
@@ -62,20 +63,24 @@ impl<'t, 'a> JsonCodec<'t, 'a> {
             .create_index(self.ts.create_this(), self.ts.create_id(BODY_KEY))
     }
 
-    fn write_json(&self, body: Expression<'a>, modifiers: ModifierContainer) -> ClassElement<'a> {
+    fn write_json(
+        &self,
+        body: Expression<'a>,
+        modifiers: ClassMemberModifiers,
+    ) -> ClassElement<'a> {
         let ts = self.ts;
 
         ts.create_method(
             SPAN,
             WRITE_JSON,
-            vec![self.writer_parameter()],
+            vec![self.create_writer_parameter()],
             ts.create_void_type(),
             vec![ts.create_expression_statement(body)],
             modifiers,
         )
     }
 
-    fn read_method(
+    fn create_read_method(
         &self,
         name: &str,
         parameter: &'static str,
@@ -90,11 +95,10 @@ impl<'t, 'a> JsonCodec<'t, 'a> {
             vec![self.create_reader_parameter(parameter)],
             ts.create_type(class, Vec::new()),
             body,
-            ModifierContainer::STATIC,
+            ClassMemberModifiers::STATIC,
         )
     }
 
-    /// `static readonly jsonStruct`: the `JsonStruct` of the class `class`, named `name` in errors.
     fn generate_json_struct(&self, class: &str, name: &str) -> ClassElement<'a> {
         let ts = self.ts;
 
@@ -106,27 +110,24 @@ impl<'t, 'a> JsonCodec<'t, 'a> {
                 ts.create_id(JSON_STRUCT),
                 vec![ts.create_this(), ts.create_string_literal(name)],
             )),
-            ModifierContainer::STATIC_READONLY,
+            ClassMemberModifiers::STATIC_READONLY,
         )
     }
 
-    /// `class.jsonStruct`.
     fn create_struct_member(&self, class: &str) -> Expression<'a> {
         self.ts
             .create_member(self.ts.create_path(class), JSON_STRUCT_PROPERTY)
     }
 
-    /// `union.jsonUnion`.
     fn create_union_member(&self, union: &str) -> Expression<'a> {
         self.ts
             .create_member(self.ts.create_path(union), JSON_UNION_PROPERTY)
     }
 
-    /// The `since` argument of a union write, for a variant added after the first minor.
-    fn create_since_argument(&self, variant: &Variant) -> Option<Expression<'a>> {
+    fn create_added_minor_argument(&self, variant: &Variant) -> Option<Expression<'a>> {
         match self.additions.resolve_variant_minor(variant) {
             0 => None,
-            since => Some(self.ts.create_number_literal(since)),
+            minor => Some(self.ts.create_number_literal(minor)),
         }
     }
 
@@ -139,7 +140,7 @@ impl<'t, 'a> JsonCodec<'t, 'a> {
     ) -> Vec<ClassElement<'a>> {
         let ts = self.ts;
         let name = ts.create_string_literal(text);
-        let since = self.create_since_argument(variant);
+        let added_minor_argument = self.create_added_minor_argument(variant);
 
         match &variant.payload {
             Payload::Unit => vec![
@@ -149,12 +150,12 @@ impl<'t, 'a> JsonCodec<'t, 'a> {
                         "writeUnit",
                         [ts.create_id(WRITER), name]
                             .into_iter()
-                            .chain(since)
+                            .chain(added_minor_argument)
                             .collect(),
                     ),
-                    ModifierContainer::OVERRIDE,
+                    ClassMemberModifiers::OVERRIDE,
                 ),
-                self.read_method(
+                self.create_read_method(
                     READ_JSON_VARIANT,
                     PAYLOAD,
                     class,
@@ -180,14 +181,14 @@ impl<'t, 'a> JsonCodec<'t, 'a> {
                         ts.create_method_call(
                             self.create_union_member(union),
                             "writeValue",
-                            [ts.create_id(WRITER), name, self.map_codec(&shape), value]
+                            [ts.create_id(WRITER), name, self.map_field_codec(ty), value]
                                 .into_iter()
-                                .chain(since)
+                                .chain(added_minor_argument)
                                 .collect(),
                         ),
-                        ModifierContainer::OVERRIDE,
+                        ClassMemberModifiers::OVERRIDE,
                     ),
-                    self.read_method(
+                    self.create_read_method(
                         READ_JSON_VARIANT,
                         PAYLOAD,
                         class,
@@ -222,12 +223,12 @@ impl<'t, 'a> JsonCodec<'t, 'a> {
                                 self.body(),
                             ]
                             .into_iter()
-                            .chain(since)
+                            .chain(added_minor_argument)
                             .collect(),
                         ),
-                        ModifierContainer::OVERRIDE,
+                        ClassMemberModifiers::OVERRIDE,
                     ),
-                    self.read_method(
+                    self.create_read_method(
                         READ_JSON_VARIANT,
                         PAYLOAD,
                         class,
@@ -258,9 +259,9 @@ impl<'a> TsCodec<'a> for JsonCodec<'_, 'a> {
                     "write",
                     vec![ts.create_id(WRITER), self.body()],
                 ),
-                ModifierContainer::NONE,
+                ClassMemberModifiers::NONE,
             ),
-            self.read_method(
+            self.create_read_method(
                 READ_JSON,
                 READER,
                 name,
@@ -316,14 +317,14 @@ impl<'a> TsCodec<'a> for JsonCodec<'_, 'a> {
                         ts.create_thunk(ts.create_text_keyed_object(readers)),
                     ],
                 )),
-                ModifierContainer::STATIC_READONLY,
+                ClassMemberModifiers::STATIC_READONLY,
             ),
             ts.create_abstract_method(
                 WRITE_JSON,
-                vec![self.writer_parameter()],
+                vec![self.create_writer_parameter()],
                 ts.create_void_type(),
             ),
-            self.read_method(
+            self.create_read_method(
                 READ_JSON,
                 READER,
                 name,
@@ -358,9 +359,9 @@ impl<'a> TsCodec<'a> for JsonCodec<'_, 'a> {
             .filter_map(
                 |(value, member)| match self.additions.resolve_member_minor(member) {
                     0 => None,
-                    since => Some(ts.create_array_literal(vec![
+                    minor => Some(ts.create_array_literal(vec![
                         ts.create_number_literal(value),
-                        ts.create_number_literal(since),
+                        ts.create_number_literal(minor),
                     ])),
                 },
             )
@@ -382,7 +383,7 @@ impl<'a> TsCodec<'a> for JsonCodec<'_, 'a> {
             ));
         }
 
-        if declaration.has_item_case() {
+        if declaration.has_custom_item_text() {
             let texts = Member::resolve_values(members)
                 .map(|(value, member)| {
                     ts.create_array_literal(vec![

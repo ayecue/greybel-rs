@@ -1,9 +1,10 @@
 use oxc_ast::ast::{
     BindingIdentifier, BindingPattern, ClassBody, ClassElement, ClassHeritage, ClassType,
-    Declaration, Expression, FunctionType, ImportDeclarationSpecifier, ImportOrExportKind,
-    ModuleExportName, PropertyKey, Statement, StringLiteral, TSEnumBody, TSEnumMember,
-    TSEnumMemberName, TSInterfaceBody, TSInterfaceHeritage, TSNamespaceDeclarationBody,
-    TSNamespaceDeclarationKind, TSSignature, TSType, VariableDeclarationKind, VariableDeclarator,
+    Declaration, ExportSpecifier, Expression, FunctionType, ImportDeclarationSpecifier,
+    ImportOrExportKind, ModuleExportName, PropertyKey, Statement, StringLiteral, TSEnumBody,
+    TSEnumMember, TSEnumMemberName, TSInterfaceBody, TSInterfaceHeritage,
+    TSNamespaceDeclarationBody, TSNamespaceDeclarationKind, TSSignature, TSType,
+    VariableDeclarationKind, VariableDeclarator,
 };
 use oxc_span::{SPAN, Span};
 
@@ -27,14 +28,14 @@ pub struct Import {
 }
 
 impl Import {
-    pub fn value(name: impl Into<String>) -> Self {
+    pub fn new_value(name: impl Into<String>) -> Self {
         Self {
             name: name.into(),
             type_only: false,
         }
     }
 
-    pub fn type_only(name: impl Into<String>) -> Self {
+    pub fn new_type_only(name: impl Into<String>) -> Self {
         Self {
             name: name.into(),
             type_only: true,
@@ -51,8 +52,7 @@ impl<'a> Ts<'a> {
         Statement::new_export_declaration(span, declaration, self)
     }
 
-    /// Creates an import from `source`. Uses `import type` when every binding is type-only, so no runtime import is
-    /// emitted.
+    /// Type-only bindings use `import type`, which emits no runtime import.
     pub fn create_import(&self, names: Vec<Import>, source: &str) -> Statement<'a> {
         let type_only = !names.is_empty() && names.iter().all(|import| import.type_only);
         let specifiers = names.into_iter().map(|import| {
@@ -106,6 +106,42 @@ impl<'a> Ts<'a> {
         Statement::new_export_all_declaration(
             SPAN,
             None,
+            StringLiteral::new(SPAN, self.allocate_text(source), None, self),
+            None,
+            ImportOrExportKind::Value,
+            self,
+        )
+    }
+
+    pub fn create_export_from(&self, names: &[String], source: &str) -> Statement<'a> {
+        let specifiers = names.iter().map(|name| {
+            ExportSpecifier::new(
+                SPAN,
+                ModuleExportName::new_identifier_name(SPAN, self.allocate_text(name), self),
+                ModuleExportName::new_identifier_name(SPAN, self.allocate_text(name), self),
+                ImportOrExportKind::Value,
+                self,
+            )
+        });
+
+        Statement::new_export_from_declaration(
+            SPAN,
+            self.allocate_vec(specifiers),
+            StringLiteral::new(SPAN, self.allocate_text(source), None, self),
+            ImportOrExportKind::Value,
+            None,
+            self,
+        )
+    }
+
+    pub fn create_namespace_export(&self, namespace: &str, source: &str) -> Statement<'a> {
+        Statement::new_export_all_declaration(
+            SPAN,
+            Some(ModuleExportName::new_identifier_name(
+                SPAN,
+                self.allocate_text(namespace),
+                self,
+            )),
             StringLiteral::new(SPAN, self.allocate_text(source), None, self),
             None,
             ImportOrExportKind::Value,
@@ -193,7 +229,6 @@ impl<'a> Ts<'a> {
         self.create_interface_extension(name, None, properties)
     }
 
-    /// `interface name extends base { … }`.
     pub fn create_interface_extension(
         &self,
         name: &str,
@@ -230,7 +265,7 @@ impl<'a> Ts<'a> {
         &self,
         name: &str,
         parameters: Vec<Parameter<'a>>,
-        returns: TSType<'a>,
+        return_type: TSType<'a>,
         body: Vec<Statement<'a>>,
     ) -> Statement<'a> {
         let function = self.create_function(
@@ -238,7 +273,7 @@ impl<'a> Ts<'a> {
             Some(name),
             Vec::new(),
             parameters,
-            Some(returns),
+            Some(return_type),
             Some(body),
         );
 

@@ -1,15 +1,13 @@
-//! Tests naming the program of a tool by `project` and `entry`.
-
 use serde_json::json;
 
-use crate::support::code::project_with;
+use crate::support::code::create_project_from_files;
 use crate::support::project::MANIFEST;
-use crate::support::{Client, options, run};
+use crate::support::{Client, create_options, run};
 
 #[test]
 fn should_run_the_chosen_entry_of_a_project() {
     run(async {
-        let folder = project_with(
+        let folder = create_project_from_files(
             "entries",
             &[
                 ("greybel.json", MANIFEST),
@@ -18,36 +16,36 @@ fn should_run_the_chosen_entry_of_a_project() {
             ],
         );
         let project = folder.display().to_string();
-        let mut client = Client::connect(options()).await;
+        let mut client = Client::connect(create_options()).await;
 
-        let (by_name, _) = client
+        let (by_name_output, _) = client
             .call("run", json!({ "project": project, "entry": "client.src" }))
             .await;
-        let (as_listed, _) = client
+        let (as_listed_output, _) = client
             .call(
                 "run",
                 json!({ "project": project, "entry": "src/server.src" }),
             )
             .await;
-        let (choice, choice_failed) = client.call("run", json!({ "project": project })).await;
-        let (unknown, unknown_failed) = client
+        let (choice, is_choice_error) = client.call("run", json!({ "project": project })).await;
+        let (unknown_entry_error, is_unknown_entry_error) = client
             .call("run", json!({ "project": project, "entry": "admin.src" }))
             .await;
-        let (entry_without_project, entry_without_project_failed) = client
+        let (missing_project_error, is_missing_project_error) = client
             .call("run", json!({ "code": "print 1", "entry": "client.src" }))
             .await;
         let manifest = folder.join("greybel.json").display().to_string();
 
         assert_eq!(
             (
-                by_name.as_str(),
-                as_listed.as_str(),
+                by_name_output.as_str(),
+                as_listed_output.as_str(),
                 choice,
-                choice_failed,
-                unknown,
-                unknown_failed,
-                entry_without_project.as_str(),
-                entry_without_project_failed
+                is_choice_error,
+                unknown_entry_error,
+                is_unknown_entry_error,
+                missing_project_error.as_str(),
+                is_missing_project_error
             ),
             (
                 "The program completed.\n\nTerminal:\nclient\n",
@@ -70,7 +68,7 @@ fn should_run_the_chosen_entry_of_a_project() {
 #[test]
 fn should_build_every_entry_of_a_project() {
     run(async {
-        let folder = project_with(
+        let folder = create_project_from_files(
             "build",
             &[
                 ("greybel.json", MANIFEST),
@@ -78,23 +76,24 @@ fn should_build_every_entry_of_a_project() {
                 ("src/client.src", "print(\"client\")"),
             ],
         );
-        let mut client = Client::connect(options()).await;
+        let mut client = Client::connect(create_options()).await;
 
-        let (built, failed) = client
+        let (built_text, is_error) = client
             .call(
                 "build",
                 json!({ "project": folder.display().to_string(), "installer": false }),
             )
             .await;
-        let (refused, refused_failed) = client.call("build", json!({ "code": "print 1" })).await;
+        let (refusal_error, is_refusal_error) =
+            client.call("build", json!({ "code": "print 1" })).await;
 
-        assert!(!failed, "{built}");
+        assert!(!is_error, "{built_text}");
         assert!(
-            built.contains("server.src") && built.contains("client.src"),
-            "{built}"
+            built_text.contains("server.src") && built_text.contains("client.src"),
+            "{built_text}"
         );
         assert_eq!(
-            (refused.as_str(), refused_failed),
+            (refusal_error.as_str(), is_refusal_error),
             (
                 "This tool takes a file: give `path` or `project` instead of `code`.",
                 true

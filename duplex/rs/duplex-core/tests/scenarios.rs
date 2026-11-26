@@ -1,10 +1,10 @@
-use crate::support::scenarios::requirements::required;
+use crate::support::scenarios::read_scenario_files;
+use crate::support::scenarios::requirements::collect_requirements;
 use crate::support::scenarios::runner::Scenario;
-use crate::support::scenarios::scenario_files;
 
 #[test]
 fn should_pass_every_shared_scenario() {
-    let scenarios = scenario_files();
+    let scenarios = read_scenario_files();
 
     let failures: Vec<String> = scenarios
         .iter()
@@ -20,12 +20,12 @@ fn should_pass_every_shared_scenario() {
 
 #[test]
 fn should_require_what_every_scenario_uses() {
-    let scenarios = scenario_files();
+    let scenarios = read_scenario_files();
 
     let mismatches: Vec<String> = scenarios
         .iter()
         .filter_map(|(name, scenario)| {
-            let declared: Vec<&str> = scenario["requires"]
+            let declared_requirements: Vec<&str> = scenario["requires"]
                 .as_array()
                 .map(|requirements| {
                     requirements
@@ -34,9 +34,11 @@ fn should_require_what_every_scenario_uses() {
                         .collect()
                 })
                 .unwrap_or_default();
-            let used = required(scenario);
+            let used_requirements = collect_requirements(scenario);
 
-            (declared != used).then(|| format!("{name}: requires {declared:?}, uses {used:?}"))
+            (declared_requirements != used_requirements).then(|| {
+                format!("{name}: requires {declared_requirements:?}, uses {used_requirements:?}")
+            })
         })
         .collect();
 

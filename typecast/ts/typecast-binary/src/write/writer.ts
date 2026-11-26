@@ -1,12 +1,13 @@
 import { FieldValidation } from '../values/validation.js';
 import type { Pattern } from 'typedef-core';
+import { ImportMinorMapping } from 'typecast-core';
 import {
   ASCII_LIMIT,
-  BIG_ONE,
-  BIG_PAYLOAD,
-  BIG_RANGE,
-  BIG_SHIFT,
-  BIG_WORD_BITS,
+  BIGINT_ONE,
+  BIGINT_PAYLOAD,
+  BIGINT_RANGE,
+  BIGINT_SHIFT,
+  BIGINT_WORD_BITS,
   BMP_END,
   BYTE_BITS,
   BYTE_RANGE,
@@ -23,13 +24,13 @@ import {
   I32_MIN,
   I64_MAX,
   I64_MIN,
-  ZIGZAG_SAFE,
+  ZIGZAG_SAFE_LIMIT,
   I8_MAX,
   I8_MIN,
   LITTLE_ENDIAN,
   LONE_SURROGATE,
   MAX_CODE_POINT,
-  MAX_SAFE,
+  MAX_SAFE_BIGINT,
   MAX_U32_BYTES,
   MAX_U64_BYTES,
   MAX_UTF8_BYTES_PER_UNIT,
@@ -61,9 +62,9 @@ const utf8Write = NodeBuffer?.prototype.utf8Write as
 const shortStringLimit = utf8Write === undefined ? SHORT_STRING_WRITE_LIMIT : SHORT_STRING_WRITE_LIMIT_UTF8;
 
 export class BinaryWriter {
-  static readonly NEWEST = NEWEST_MINOR;
+  static readonly NEWEST_MINOR = NEWEST_MINOR;
 
-  minor = BinaryWriter.NEWEST;
+  minor = BinaryWriter.NEWEST_MINOR;
   validates = false;
   private path: number[] | undefined;
   private buffer: Uint8Array;
@@ -72,6 +73,14 @@ export class BinaryWriter {
 
   constructor(capacity = WRITER_CAPACITY) {
     this.buffer = new Uint8Array(capacity);
+  }
+
+  enterImportMinor(minors: readonly number[]): number {
+    const importerMinor = this.minor;
+
+    this.minor = new ImportMinorMapping(minors).resolve(importerMinor);
+
+    return importerMinor;
   }
 
   get size(): number {
@@ -161,11 +170,11 @@ export class BinaryWriter {
     this.writeString(value);
     if (!this.validates) return;
 
-    let payload = start;
+    let payloadStart = start;
 
-    while ((this.buffer[payload++]! & CONTINUATION) !== 0);
-    FieldValidation.validateLength(this.path, this.offset - payload, min, max);
-    FieldValidation.validatePattern(this.path, pattern, this.buffer, payload, this.offset);
+    while ((this.buffer[payloadStart++]! & CONTINUATION) !== 0);
+    FieldValidation.validateLength(this.path, this.offset - payloadStart, min, max);
+    FieldValidation.validatePattern(this.path, pattern, this.buffer, payloadStart, this.offset);
   }
 
   writeValidatedBytes(value: Uint8Array, min: number, max: number): void {
@@ -218,15 +227,15 @@ export class BinaryWriter {
   writeVaruint64(value: bigint): void {
     BinaryWriter.requireBigInteger(value, 0n, U64_MAX);
 
-    if (value <= MAX_SAFE) this.writeRawVaruint(Number(value));
-    else this.writeBigVaruint(value);
+    if (value <= MAX_SAFE_BIGINT) this.writeRawVaruint(Number(value));
+    else this.writeBigIntVaruint(value);
   }
 
-  private writeBigVaruint(value: bigint): void {
+  private writeBigIntVaruint(value: bigint): void {
     this.ensureCapacity(MAX_U64_BYTES);
-    while (value >= BIG_RANGE) {
-      this.buffer[this.offset++] = Number(value & BIG_PAYLOAD) | CONTINUATION;
-      value >>= BIG_SHIFT;
+    while (value >= BIGINT_RANGE) {
+      this.buffer[this.offset++] = Number(value & BIGINT_PAYLOAD) | CONTINUATION;
+      value >>= BIGINT_SHIFT;
     }
 
     this.buffer[this.offset++] = Number(value);
@@ -241,14 +250,14 @@ export class BinaryWriter {
     if (LONE_SURROGATE.test(value)) throw new TypeError(ERR_LONE_SURROGATE);
     this.ensureCapacity(MAX_U32_BYTES + value.length * MAX_UTF8_BYTES_PER_UNIT);
 
-    const payload = this.offset + MAX_U32_BYTES;
+    const payloadStart = this.offset + MAX_U32_BYTES;
     const byteLength =
       utf8Write === undefined
-        ? encoder.encodeInto(value, this.buffer.subarray(payload)).written
-        : utf8Write.call(this.buffer, value, payload, this.buffer.length - payload);
+        ? encoder.encodeInto(value, this.buffer.subarray(payloadStart)).written
+        : utf8Write.call(this.buffer, value, payloadStart, this.buffer.length - payloadStart);
 
     this.writeRawVaruint(byteLength);
-    this.buffer.copyWithin(this.offset, payload, payload + byteLength);
+    this.buffer.copyWithin(this.offset, payloadStart, payloadStart + byteLength);
     this.offset += byteLength;
   }
 
@@ -325,14 +334,14 @@ export class BinaryWriter {
   writeI64(value: bigint): void {
     const number = typeof value === 'bigint' ? Number(value) : NaN;
 
-    if (number <= ZIGZAG_SAFE && number >= -ZIGZAG_SAFE) {
+    if (number <= ZIGZAG_SAFE_LIMIT && number >= -ZIGZAG_SAFE_LIMIT) {
       this.writeRawVaruint(number < 0 ? -number * 2 - 1 : number * 2);
 
       return;
     }
 
     BinaryWriter.requireBigInteger(value, I64_MIN, I64_MAX);
-    this.writeVaruint64(value < 0n ? (-value << ZIGZAG_SHIFT) - BIG_ONE : value << ZIGZAG_SHIFT);
+    this.writeVaruint64(value < 0n ? (-value << ZIGZAG_SHIFT) - BIGINT_ONE : value << ZIGZAG_SHIFT);
   }
 
   writeF32(value: number): void {
@@ -354,7 +363,7 @@ export class BinaryWriter {
   writeFixed64(value: bigint): void {
     BinaryWriter.requireBigInteger(value, 0n, U64_MAX);
     this.writeU32Le(Number(value & U32_MASK));
-    this.writeU32Le(Number(value >> BIG_WORD_BITS));
+    this.writeU32Le(Number(value >> BIGINT_WORD_BITS));
   }
 
   private writeU32Le(value: number): void {
@@ -363,8 +372,8 @@ export class BinaryWriter {
     const buffer = this.buffer;
     let offset = this.offset;
 
-    for (let byte = 0; byte < U32_BYTES; byte++) {
-      buffer[offset++] = (value >>> (byte * BYTE_BITS)) & U8_MAX;
+    for (let index = 0; index < U32_BYTES; index++) {
+      buffer[offset++] = (value >>> (index * BYTE_BITS)) & U8_MAX;
     }
 
     this.offset = offset;
@@ -394,8 +403,8 @@ export class BinaryWriter {
 
     let remainder = length;
 
-    for (let at = offset; at < offset + size - 1; at++) {
-      buffer[at] = (remainder & PAYLOAD) | CONTINUATION;
+    for (let index = offset; index < offset + size - 1; index++) {
+      buffer[index] = (remainder & PAYLOAD) | CONTINUATION;
       remainder >>>= SHIFT;
     }
 

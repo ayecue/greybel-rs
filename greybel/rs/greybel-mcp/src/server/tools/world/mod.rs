@@ -1,9 +1,6 @@
-//! Implements `world`: describes the simulated world, its networks and computers, by running a GreyScript program
-//! that reads them through the game's API and Greybel's `get_greybel_util`.
-
 use std::collections::BTreeMap;
 
-use greybel_project::Place;
+use greybel_project::LaunchTarget;
 use greybel_runtime::protocol::{Exit, LaunchFailure};
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::{tool, tool_router};
@@ -70,7 +67,7 @@ impl Server {
             .limit
             .unwrap_or(WorldRequest::DEFAULT_LIMIT)
             .clamp(1, WorldRequest::MAX_LIMIT);
-        let source = SourceDocument::Code(WorldRequest::INSPECTOR.to_owned()).documents();
+        let source = SourceDocument::Code(WorldRequest::INSPECTOR.to_owned()).into_documents();
         let mut project = RequestProject::open(&source.0, None)?;
 
         project.set_run(
@@ -86,7 +83,7 @@ impl Server {
         let program = Program::new(
             &project,
             source,
-            Place::Simulation,
+            LaunchTarget::Simulation,
             BTreeMap::default(),
             Vec::new(),
             false,
@@ -95,7 +92,7 @@ impl Server {
         let outcome = program.run(&self.runtime, timeout).await;
 
         let summary = outcome
-            .summary(timeout)
+            .format_summary(timeout)
             .map_err(|failure| WorldError::Launch {
                 failure: failure.clone(),
             })?;

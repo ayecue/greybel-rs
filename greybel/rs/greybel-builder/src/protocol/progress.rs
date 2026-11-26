@@ -2,8 +2,6 @@ use std::fmt;
 
 use super::{DeployProgress, DeployStage};
 
-/// Describes the stage and, for a stage with files, how many are done, as in
-/// `Creating files in Grey Hack: 120 of 250 (/root/app/lib.src)`.
 impl fmt::Display for DeployProgress<'_> {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str(match self.stage {

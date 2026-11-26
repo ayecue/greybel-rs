@@ -66,7 +66,7 @@ impl<'o> Transpiler<'o> {
         let options = self.options;
         let multiline_string =
             emit_multiline_string_function(emitter, std::iter::once(ast), options)?;
-        let constants = ConstantTable::of([ast]);
+        let constants = ConstantTable::from_asts([ast]);
         let mut state = EmitState::new(ast, options).with_constants(&constants);
 
         emitter.emit(&mut state, ast.root(), EmitFlags::default())?;

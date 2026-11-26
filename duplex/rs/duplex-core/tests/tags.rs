@@ -2,17 +2,17 @@ use duplex_test_support::conformance::sensor::{
     Calibrate, Kind, Position, Probe, Reading, Sensor, Shape, Silence, StationNotification, Unit,
 };
 use duplex_test_support::{Memory, create_recorder};
-use typedef_core::{AsValueRef, FieldAccess, FieldTagContainer, Metadata, Tag, TagValue, ValueRef};
+use typedef_core::{AsValueRef, FieldAccess, FieldMetadata, Metadata, Tag, TagValue, ValueRef};
 
-use crate::support::tags::{reading, text};
+use crate::support::tags::{create_reading, create_text_tag};
 
 #[test]
 fn should_keep_the_tags_of_the_protocol_and_its_messages() {
-    assert_eq!(Sensor::TAGS, [text("origin", "lab")]);
+    assert_eq!(Sensor::TAGS, [create_text_tag("origin", "lab")]);
     assert_eq!(
         <Reading<'_> as Metadata>::TAGS,
         [
-            text("origin", "probe"),
+            create_text_tag("origin", "probe"),
             Tag {
                 name: "number",
                 value: TagValue::Integer(34)
@@ -31,7 +31,7 @@ fn should_keep_the_tags_of_the_protocol_and_its_messages() {
 
 #[test]
 fn should_keep_the_tags_of_a_message_s_fields_in_their_order() {
-    let fields: Vec<(&str, Vec<Tag>)> = reading()
+    let fields: Vec<(&str, Vec<Tag>)> = create_reading()
         .fields()
         .iter()
         .map(|field| (field.name, field.tags.to_vec()))
@@ -43,8 +43,8 @@ fn should_keep_the_tags_of_a_message_s_fields_in_their_order() {
             (
                 "value",
                 vec![
-                    text("alias", "value"),
-                    text("alias", "measurement"),
+                    create_text_tag("alias", "value"),
+                    create_text_tag("alias", "measurement"),
                     Tag {
                         name: "weight",
                         value: TagValue::Float(0.5)
@@ -78,7 +78,7 @@ fn should_keep_the_tags_of_a_message_s_fields_in_their_order() {
         ]
     );
     assert_eq!(
-        FieldTagContainer::find_by_tag(reading().fields(), "recipient").map(|field| field.name),
+        FieldMetadata::find_by_tag(create_reading().fields(), "recipient").map(|field| field.name),
         Some("station")
     );
 }
@@ -106,7 +106,7 @@ fn should_keep_the_tags_of_types_variants_and_members() {
     assert_eq!(
         tags,
         [
-            text("alias", "celsius"),
+            create_text_tag("alias", "celsius"),
             Tag {
                 name: "marker",
                 value: TagValue::Char('C')
@@ -118,7 +118,10 @@ fn should_keep_the_tags_of_types_variants_and_members() {
         panic!("a variant reads as a variant");
     };
 
-    assert_eq!((name, tags), ("Point", &[text("alias", "dot")][..]));
+    assert_eq!(
+        (name, tags),
+        ("Point", &[create_text_tag("alias", "dot")][..])
+    );
 }
 
 #[test]
@@ -127,24 +130,27 @@ fn should_keep_the_tags_of_types_variants_and_members() {
     reason = "a float reads back exactly as it was written"
 )]
 fn should_read_a_message_s_fields_by_name() {
-    let reading = reading();
+    let reading_value = create_reading();
 
     assert_eq!(
-        reading
+        reading_value
             .find_field("station")
             .and_then(|value| value.integer()),
         Some(3)
     );
-    assert!(matches!(reading.find_field("note"), Some(ValueRef::Null)));
-    assert!(reading.find_field("missing").is_none());
+    assert!(matches!(
+        reading_value.find_field("note"),
+        Some(ValueRef::Null)
+    ));
+    assert!(reading_value.find_field("missing").is_none());
 
-    let Some(ValueRef::List(labels)) = reading.find_field("labels") else {
+    let Some(ValueRef::List(labels)) = reading_value.find_field("labels") else {
         panic!("a list reads as a list");
     };
 
     assert_eq!(labels[0].text(), Some("north"));
 
-    let Some(ValueRef::Struct(position)) = reading.find_field("position") else {
+    let Some(ValueRef::Struct(position)) = reading_value.find_field("position") else {
         panic!("a struct reads as a struct");
     };
 
@@ -155,7 +161,7 @@ fn should_read_a_message_s_fields_by_name() {
         fields,
         values,
         ..
-    }) = reading.find_field("shape")
+    }) = reading_value.find_field("shape")
     else {
         panic!("a union reads as a variant");
     };
@@ -168,7 +174,9 @@ fn should_read_a_message_s_fields_by_name() {
     );
     assert_eq!(values[1].integer(), Some(5));
     assert_eq!(
-        reading.find_field("unit").and_then(|value| value.integer()),
+        reading_value
+            .find_field("unit")
+            .and_then(|value| value.integer()),
         Some(7)
     );
 }
@@ -176,26 +184,26 @@ fn should_read_a_message_s_fields_by_name() {
 #[test]
 fn should_receive_every_notification_a_peer_handles_as_one_type() {
     let (probe, station, queue) = Memory::create_connected_pair::<Probe>();
-    let (received, record) = create_recorder();
+    let (records, record) = create_recorder();
 
     StationNotification::attach(&station, record);
-    probe.send(&reading()).expect("the reading is sent");
+    probe.send(&create_reading()).expect("the reading is sent");
     probe.send(&Silence {}).expect("the silence is sent");
     queue.deliver();
 
-    let received = received.borrow();
+    let records = records.borrow();
 
     assert_eq!(
-        *received,
+        *records,
         [
-            StationNotification::Reading(reading()),
+            StationNotification::Reading(create_reading()),
             StationNotification::Silence(Silence {})
         ]
     );
-    assert_eq!(received[0].name(), "Reading");
-    assert_eq!(received[0].tags(), <Reading<'_> as Metadata>::TAGS);
+    assert_eq!(records[0].name(), "Reading");
+    assert_eq!(records[0].tags(), <Reading<'_> as Metadata>::TAGS);
     assert_eq!(
-        received[0]
+        records[0]
             .find_field("value")
             .map(|value| format!("{value:?}")),
         Some("Float(1.5)".to_owned())

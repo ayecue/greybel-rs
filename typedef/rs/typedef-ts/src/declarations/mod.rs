@@ -13,17 +13,12 @@ use crate::codec::TsCodec;
 use crate::declarations::metadata::TsMetadata;
 use crate::type_mapper::TsTypeMapper;
 
-/// The computed key of the property a generated class stores its fields in.
 pub const BODY_KEY: &str = "BODY";
-/// The property of a variant with one value.
 pub const VALUE_PROPERTY: &str = "value";
 const BODY_PARAMETER: &str = "body";
 const FIELDS_INTERFACE: &str = "Fields";
 const INIT_INTERFACE: &str = "Init";
 
-/// The TypeScript declarations of a schema's types and constants: a class for each struct, an abstract class with a
-/// class for each variant for each union, and an enum with a namespace for each enumeration, with the members each
-/// codec adds to them.
 pub struct TsDeclarationBuilder<'r, 't, 'a> {
     types: &'r TsTypeMapper<'t, 'a>,
     schema: &'t Schema,
@@ -49,7 +44,6 @@ impl<'r, 't, 'a> TsDeclarationBuilder<'r, 't, 'a> {
         self
     }
 
-    /// The schema's constants, then its types, without those it imports.
     #[must_use]
     pub fn generate_declarations(&self) -> Vec<Statement<'a>> {
         let schema = self.schema;

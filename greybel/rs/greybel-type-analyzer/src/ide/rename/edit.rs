@@ -17,7 +17,7 @@ pub struct WorkspaceEdit {
 }
 
 impl WorkspaceEdit {
-    pub(crate) fn of_file(uri: &Uri, edits: Vec<TextEdit>) -> Self {
+    pub(crate) fn from_file(uri: &Uri, edits: Vec<TextEdit>) -> Self {
         let mut edit = Self::default();
 
         edit.changes.insert(uri.clone(), edits);

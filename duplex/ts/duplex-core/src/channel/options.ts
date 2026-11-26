@@ -19,8 +19,8 @@ export interface ChannelOptions {
 
   maxMessage?: number;
 
-  unvalidated?: boolean;
-  /** The codec of the payloads, binary by default; both peers must use the same one. */
+  skipValidation?: boolean;
+  /** Both peers must use the same codec. */
   codec?: PayloadCodec;
 }
 
@@ -43,7 +43,7 @@ export type Bundle = 'common' | { readonly key: number };
 export const Bundle = {
   COMMON: 'common' as Bundle,
 
-  createKeyed(key: number): Bundle {
+  createWithKey(key: number): Bundle {
     return { key };
   },
 
@@ -63,7 +63,7 @@ export class ChannelSettings {
   readonly limits: Limits;
   readonly timeout: number | undefined;
   readonly maxMessage: number;
-  readonly validating: boolean;
+  readonly validates: boolean;
   readonly codec: PayloadCodec;
 
   constructor(options: ChannelOptions, flavour: TransportFlavour | undefined, window: number) {
@@ -75,7 +75,7 @@ export class ChannelSettings {
     this.limits = { ...DEFAULT_LIMITS, ...options.limits };
     this.timeout = flavour?.timeout;
     this.maxMessage = options.maxMessage ?? flavour?.maxMessage ?? DEFAULT_MAX_MESSAGE;
-    this.validating = options.unvalidated !== true;
+    this.validates = options.skipValidation !== true;
     this.codec = options.codec ?? BinaryPayloadCodec.INSTANCE;
   }
 }

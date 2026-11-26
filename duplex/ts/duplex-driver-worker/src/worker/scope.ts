@@ -14,43 +14,44 @@ export class WorkerScope {
 
   static accept(scope: MessageTarget): Promise<WorkerScope> {
     return new Promise((resolve) => {
-      const onPorts: MessageListener = (event) => {
+      const handlePorts: MessageListener = (event) => {
         const workerScope = WorkerScope.#readScope(event);
 
         if (workerScope === undefined) return;
-        scope.removeEventListener('message', onPorts);
+        scope.removeEventListener('message', handlePorts);
         resolve(workerScope);
       };
 
-      scope.addEventListener('message', onPorts);
+      scope.addEventListener('message', handlePorts);
       scope.start?.();
     });
   }
 
-  static listen(scope: MessageTarget, onScope: (scope: WorkerScope) => void): () => void {
-    const onPorts: MessageListener = (event) => {
+  static listen(scope: MessageTarget, handleScope: (scope: WorkerScope) => void): () => void {
+    const handlePorts: MessageListener = (event) => {
       const workerScope = WorkerScope.#readScope(event);
 
       if (workerScope === undefined) return;
-      onScope(workerScope);
+      handleScope(workerScope);
     };
 
-    scope.addEventListener('message', onPorts);
+    scope.addEventListener('message', handlePorts);
     scope.start?.();
 
-    return () => scope.removeEventListener('message', onPorts);
+    return () => scope.removeEventListener('message', handlePorts);
   }
 
   static #readScope({ data, ports = [] }: MessageEventLike): WorkerScope | undefined {
-    const [own, ...relayPorts] = ports;
+    const [localPort, ...relayPorts] = ports;
 
-    if (!(data instanceof Uint32Array) || own === undefined || relayPorts.length !== data.length) return undefined;
+    if (!(data instanceof Uint32Array) || localPort === undefined || relayPorts.length !== data.length)
+      return undefined;
 
     const relays = new Map(
       relayPorts.map((port, index) => [data[index]!, new Transport(new MessageTargetDriver(port))] as const)
     );
 
-    return new WorkerScope(new Transport(new MessageTargetDriver(own)), relays);
+    return new WorkerScope(new Transport(new MessageTargetDriver(localPort)), relays);
   }
 
   findPortTransport(protocol: Protocol): Transport | undefined {

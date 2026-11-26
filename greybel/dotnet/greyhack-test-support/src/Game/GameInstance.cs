@@ -5,11 +5,6 @@ using GreyHackTestSupport.Setup;
 
 namespace GreyHackTestSupport.Game;
 
-/// <summary>
-/// Represents the installed game running headless in the work-folder clone with the message hook and test support
-/// plugin. Initialization completes after the player desktop boots and both listeners accept connections. Disposal,
-/// SIGTERM, and SIGINT kill the game and release the work folder.
-/// </summary>
 internal sealed class GameInstance : IDisposable
 {
     private static readonly TimeSpan SteamStartTimeout = TimeSpan.FromSeconds(60);
@@ -29,7 +24,6 @@ internal sealed class GameInstance : IDisposable
 
     public GameConnection Connection { get; private set; } = new(0, 0, "");
 
-    /// <summary>Prepares and starts the game in the work folder; throws if startup exceeds the time limit.</summary>
     public static GameInstance Start(GameOptions options)
     {
         var game = new GameInstance(options.WorkFolder);
@@ -45,8 +39,7 @@ internal sealed class GameInstance : IDisposable
         }
     }
 
-    /// <summary>Waits for end of standard input and throws if the game exits first.</summary>
-    public int RunUntilInputEnds()
+    public int RunForStandardInput()
     {
         var input = new Thread(() => Console.In.ReadToEnd()) { IsBackground = true };
         input.Start();
@@ -58,15 +51,11 @@ internal sealed class GameInstance : IDisposable
         return 0;
     }
 
-    /// <summary>
-    /// Hosts the work folder's shared game session until the game exits, a stop is requested, or no use occurs for
-    /// <paramref name="idleTimeout"/>.
-    /// </summary>
     public int RunAsSession(TimeSpan idleTimeout)
     {
         var session = new SessionFile(folder);
         session.Write(SessionRecord.Create(Environment.ProcessId, Connection));
-        while (!Headless.HasExited && !session.IsStopRequested && !session.IsIdle(idleTimeout))
+        while (!Headless.IsExitComplete && !session.HasStopRequest && !session.IsIdle(idleTimeout))
         {
             Thread.Sleep(SessionPollInterval);
         }
@@ -111,12 +100,12 @@ internal sealed class GameInstance : IDisposable
         {
             signals.Add(PosixSignalRegistration.Create(signal, _ => headless.Dispose()));
         }
-        WaitUntilReady(options.Timeout);
+        WaitForStartup(options.Timeout);
         timer.Finish("desktop-ready");
         timer.FinishTotal();
     }
 
-    private void WaitUntilReady(TimeSpan timeout)
+    private void WaitForStartup(TimeSpan timeout)
     {
         var deadline = DateTime.UtcNow + timeout;
         while (DateTime.UtcNow < deadline)
@@ -140,7 +129,7 @@ internal sealed class GameInstance : IDisposable
 
     private void ThrowOnExit(string when)
     {
-        if (Headless.HasExited)
+        if (Headless.IsExitComplete)
         {
             throw GameLog.CreateFailure(
                 $"the game exited with {Headless.ExitCode} {when}",

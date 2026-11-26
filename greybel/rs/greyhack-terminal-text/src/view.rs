@@ -3,7 +3,6 @@ use text_mesh_core::LineSplitRule;
 use text_mesh_layout::{Layout, LayoutGeometry, TerminalLayout, TextLayout};
 use text_mesh_webgl::{Mesh, MeshBuilder, SpriteSheet};
 
-/// A laid-out terminal line with its vertical item offset.
 #[derive(Debug, Clone)]
 pub struct ViewLine {
     text: String,
@@ -12,23 +11,19 @@ pub struct ViewLine {
     top: f32,
 }
 
-/// Scrollable Grey Hack output using `PrototypeTMP`-style item layout. It follows the end until scrolled upward
-/// and retains unchanged line layouts as output grows.
 #[derive(Debug, Clone)]
 pub struct TerminalView {
     width: f32,
     height: f32,
     scroll: f32,
-    following: bool,
+    is_following: bool,
     lines: Vec<ViewLine>,
     sprites: SpriteSheet,
     split_rule: LineSplitRule,
 }
 
 impl TerminalView {
-    /// Grey Hack's terminal anisotropic filtering, in atlas taps.
     pub const ANISOTROPY: u8 = 16;
-    /// Grey Hack's terminal multisampling, in samples per pixel.
     pub const SAMPLE_COUNT: u8 = 2;
 
     #[must_use]
@@ -37,7 +32,7 @@ impl TerminalView {
             width,
             height,
             scroll: 0.0,
-            following: true,
+            is_following: true,
             lines: Vec::new(),
             sprites: SpriteSheet::from_asset(&TERMINAL_TEXT.font_set.sprites).unwrap_or_default(),
             split_rule: LineSplitRule::Game,
@@ -54,7 +49,6 @@ impl TerminalView {
         self.height
     }
 
-    /// Viewport's vertical offset from the start of the output.
     #[must_use]
     pub const fn scroll(&self) -> f32 {
         self.scroll
@@ -62,10 +56,9 @@ impl TerminalView {
 
     #[must_use]
     pub const fn is_following(&self) -> bool {
-        self.following
+        self.is_following
     }
 
-    /// The laid-out lines, the output's long lines split.
     #[must_use]
     pub fn lines(&self) -> &[ViewLine] {
         &self.lines
@@ -76,7 +69,6 @@ impl TerminalView {
         self.lines.len()
     }
 
-    /// Returns the laid-out output height plus frame padding.
     #[must_use]
     pub fn content_height(&self) -> f32 {
         let padding = TERMINAL_TEXT.frame.padding;
@@ -86,13 +78,12 @@ impl TerminalView {
         })
     }
 
-    /// Splits long lines by `split_rule` from the next [`Self::set_text`] on.
     pub fn set_split_rule(&mut self, split_rule: LineSplitRule) {
         self.split_rule = split_rule;
     }
 
     pub fn set_text(&mut self, text: &str) {
-        let terminal = Self::terminal().with_split_rule(self.split_rule);
+        let terminal = Self::create_terminal().with_split_rule(self.split_rule);
         let frame = terminal.frame();
         let mut previous = std::mem::take(&mut self.lines).into_iter();
         let mut top = frame.padding;
@@ -119,7 +110,6 @@ impl TerminalView {
         self.clamp_scroll();
     }
 
-    /// Sets the viewport size and relayouts all lines when its width changes.
     #[expect(
         clippy::float_cmp,
         reason = "An exact width comparison avoids relayout only when the viewport value is unchanged"
@@ -138,16 +128,13 @@ impl TerminalView {
         self.clamp_scroll();
     }
 
-    /// Scrolls by `delta` pixels within the output bounds. Positive values move down; following is enabled at the end.
     pub fn scroll_by(&mut self, delta: f32) {
         let end = self.scroll_end();
 
         self.scroll = (self.scroll + delta).clamp(0.0, end);
-        self.following = self.scroll >= end;
+        self.is_following = self.scroll >= end;
     }
 
-    /// Builds meshes for visible lines and a one-viewport-height margin for overflowing glyphs, relative to the
-    /// current view.
     #[must_use]
     pub fn meshes(&self) -> Vec<Mesh> {
         let builder = MeshBuilder::new(&TERMINAL_TEXT.font_set, &self.sprites, TERMINAL_THEME.text);
@@ -167,14 +154,14 @@ impl TerminalView {
             .collect()
     }
 
-    fn terminal() -> TerminalLayout<'static> {
+    fn create_terminal() -> TerminalLayout<'static> {
         TerminalLayout::new(
             TextLayout::new(
                 &TERMINAL_TEXT.font_set,
                 &TEXT_ASSETS,
                 &TERMINAL_TEXT.settings,
             ),
-            TERMINAL_THEME.component(&TEXT_ASSETS),
+            TERMINAL_THEME.create_component(&TEXT_ASSETS),
             TERMINAL_TEXT.frame,
         )
     }
@@ -186,12 +173,12 @@ impl TerminalView {
     fn clamp_scroll(&mut self) {
         let end = self.scroll_end();
 
-        self.scroll = if self.following {
+        self.scroll = if self.is_following {
             end
         } else {
             self.scroll.clamp(0.0, end)
         };
-        self.following = self.scroll >= end;
+        self.is_following = self.scroll >= end;
     }
 }
 
@@ -206,7 +193,6 @@ impl ViewLine {
         &self.layout
     }
 
-    /// Distance from the top of the output to the line.
     #[must_use]
     pub const fn top(&self) -> f32 {
         self.top

@@ -1,5 +1,3 @@
-//! Tests matching files of workspace folders against include and exclude globs.
-
 use greybel_documents::{FilePattern, Uri};
 
 #[test]

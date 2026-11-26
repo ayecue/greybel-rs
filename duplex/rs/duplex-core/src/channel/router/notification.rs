@@ -10,7 +10,6 @@ use crate::protocol::NotificationMessage;
 
 type Handler<N> = dyn for<'a> Fn(<N as NotificationMessage>::Ref<'a>, NextNotification<N>);
 
-/// Remaining notification handlers in the chain.
 pub struct NextNotification<N: NotificationMessage> {
     handlers: HandlerContainer<Handler<N>>,
     index: usize,
@@ -21,7 +20,6 @@ impl<N: NotificationMessage> NextNotification<N> {
         Self { handlers, index: 0 }
     }
 
-    /// Invokes the next handler.
     pub fn call(self, notification: N::Ref<'_>) {
         let Some(handler) = self.handlers.get(self.index).cloned() else {
             return;

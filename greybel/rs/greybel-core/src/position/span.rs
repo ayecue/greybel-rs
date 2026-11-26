@@ -23,7 +23,7 @@ impl Span {
     }
 
     #[must_use]
-    pub const fn to(&self, end: &Span) -> Span {
+    pub const fn extend_to(&self, end: &Span) -> Span {
         Span::new(self.start, end.end)
     }
 

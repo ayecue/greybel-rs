@@ -3,7 +3,7 @@ use greybel_symbols::contextual_keywords::{
 };
 
 use super::state::PendingBlock;
-use super::{Expect, Parser, groups};
+use super::{Expectation, Parser, groups};
 use crate::ast::{NodeId, NodeKind, NodeList, ScopeData};
 use crate::diagnostics::{
     BlockDiagnostic, ExpectationDiagnostic, GreybelDiagnostic, KeywordDiagnostic,
@@ -37,7 +37,7 @@ impl Parser<'_> {
 
         self.stream.root = Some(chunk);
 
-        let body = self.stream.nodes.list_buffer();
+        let body = self.stream.nodes.take_list_buffer();
 
         self.stream.blocks.push(PendingChunk { node: chunk, body });
         self.enter_scope(chunk);
@@ -84,7 +84,7 @@ impl Parser<'_> {
                 None => self.raise_unexpected_keyword()?,
             }
 
-            if std::mem::take(&mut self.stream.line_continues) {
+            if std::mem::take(&mut self.stream.has_line_continuation) {
                 return Ok(());
             }
 
@@ -200,7 +200,7 @@ impl Parser<'_> {
             .allows(SyntaxFeatures::DESTRUCTURING_ASSIGNMENTS)
             && after.starts_with(['[', '{']);
 
-        if !self.is_followed_by_name(keyword) && !destructures {
+        if !self.has_following_name(keyword) && !destructures {
             return Ok(None);
         }
 
@@ -229,7 +229,7 @@ impl Parser<'_> {
         }
 
         if !self.token().is_punct(Punct::Assign) {
-            self.require(Expect::Punct(Punct::Assign), None)?;
+            self.require(Expectation::Punct(Punct::Assign), None)?;
 
             return Ok(Some(identifier));
         }
@@ -261,7 +261,7 @@ impl Parser<'_> {
         token
             .as_identifier()
             .is_some_and(|identifier| identifier.name(self.source()) == word)
-            && self.is_followed_by_name(token.span())
+            && self.has_following_name(token.span())
     }
 
     fn is_at_word_statement(&self, word: &str) -> bool {
@@ -285,7 +285,7 @@ impl Parser<'_> {
         condition.len() < after.len() && !assigns && !continues
     }
 
-    fn is_followed_by_name(&self, span: Span) -> bool {
+    fn has_following_name(&self, span: Span) -> bool {
         let after = &self.source().as_bytes()[span.end as usize..];
         let spaces = after
             .iter()
@@ -343,7 +343,7 @@ impl Parser<'_> {
 
             let node = self.stream.nodes.get_mut(item);
 
-            node.span = keyword.to(&node.span);
+            node.span = keyword.extend_to(&node.span);
 
             return Ok(());
         }
@@ -361,7 +361,7 @@ impl Parser<'_> {
         let node = self.stream.nodes.get_mut(item);
 
         if !is_named_assignment {
-            let span = keyword.to(&node.span);
+            let span = keyword.extend_to(&node.span);
 
             return self.raise_at(
                 GreybelDiagnostic::DeclarationWithoutAssignment {
@@ -371,7 +371,7 @@ impl Parser<'_> {
             );
         }
 
-        node.span = keyword.to(&node.span);
+        node.span = keyword.extend_to(&node.span);
 
         if let NodeKind::Assignment(assignment) = &mut node.kind {
             assignment.declaration = Some(declaration);
@@ -389,8 +389,8 @@ impl Parser<'_> {
         }
 
         let diagnostic = ExpectationDiagnostic::Token {
-            got: self.token().describe(self.source()),
-            expectation: Expect::Eol.describe(),
+            actual: self.token().describe(self.source()),
+            expectation: Expectation::Eol.describe(),
         };
         let span = self.token().span();
 
@@ -432,9 +432,9 @@ impl Parser<'_> {
     ) -> ParseResult<()> {
         let start = block.start(&self.stream.nodes);
         let name = block.name();
-        let awaits_end = block.awaits_end(&self.stream.nodes)
-            || (self.grammar().checks_open_blocks_per_function && name == Keyword::If.as_str());
-        let inside = self.stream.blocks.top_inner().map(|parent| {
+        let requires_end_keyword = block.requires_end_keyword(&self.stream.nodes)
+            || (self.grammar().per_function_open_block_check && name == Keyword::If.as_str());
+        let enclosing_block = self.stream.blocks.top_inner().map(|parent| {
             let parent_start = parent.start(&self.stream.nodes);
 
             (parent.name(), self.line(parent_start))
@@ -442,8 +442,8 @@ impl Parser<'_> {
         let error = ParseError::from_parser(
             BlockDiagnostic::MissingEnd {
                 block: name,
-                awaits_end,
-                inside,
+                requires_end_keyword,
+                enclosing_block,
             },
             Span::empty(start),
         );
@@ -460,7 +460,7 @@ impl Parser<'_> {
 
     pub(crate) fn raise_unexpected_keyword(&mut self) -> ParseResult<()> {
         let diagnostic =
-            KeywordDiagnostic::Unexpected(self.token().value(self.source()).into_owned());
+            KeywordDiagnostic::UnexpectedKeyword(self.token().value(self.source()).into_owned());
         let span = self.token().span();
 
         self.raise_at(diagnostic, span)

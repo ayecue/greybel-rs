@@ -515,7 +515,6 @@ textarea {
   cursor: pointer;
 }
 
-/* Screen-reader text for the terminal canvas. */
 .terminal-text {
   position: absolute;
   width: 1px;

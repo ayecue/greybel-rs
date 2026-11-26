@@ -1,5 +1,3 @@
-//! The MCP server: its options and the routers of its tools.
-
 mod program;
 mod request;
 mod tools;
@@ -11,7 +9,7 @@ use greybel_builder::protocol::BuildFailure;
 use greybel_builder_client::{BuilderClient, DeployReport};
 use greybel_documents::{PathResolution, Uri};
 use greybel_documents_fs_provider::FsProvider;
-use greybel_project::Place;
+use greybel_project::LaunchTarget;
 pub use program::RuntimeEnvironment;
 use request::RequestError;
 use rmcp::handler::server::router::tool::ToolRouter;
@@ -42,20 +40,15 @@ greyscript-reviewer (reviewing), greyscript-qa (testing and debugging), greyscri
 builds), greyhack-assistant (answering questions about the player's game by running code in it, and game setup) and greyhack-qa (testing in the game), each at \
 `skill://<name>/SKILL.md`.";
 
-/// Configuration for Grey Hack message-hook access and the simulated world of runs.
 #[derive(Debug, Clone)]
 pub struct ServerOptions {
-    /// Enables game execution and file-import tools through the message hook.
     pub allow_game: bool,
-    /// Game message-hook port.
     pub port: u16,
-    /// Where runs start their runtime and in which world.
     pub runtime: RuntimeEnvironment,
-    /// Newest release of the serving program, for `update_check`; without it, the tool is not offered.
+    /// Without it, `update_check` is not offered.
     pub release_check: Option<Arc<dyn ReleaseCheck>>,
 }
 
-/// MCP tool server for one client configuration.
 #[derive(Clone)]
 pub struct Server {
     options: ServerOptions,
@@ -65,7 +58,6 @@ pub struct Server {
 }
 
 impl Server {
-    /// Creates a server with all tools; game tools are included only when allowed by `options`.
     #[must_use]
     pub fn new(options: ServerOptions) -> Self {
         let mut tool_router = Self::api_router()
@@ -97,8 +89,6 @@ impl Server {
         }
     }
 
-    /// Has the daemon start a builder that reads the files of the project in `root` and reports deployments to
-    /// `report`.
     async fn start_builder(
         &self,
         root: Uri,
@@ -114,17 +104,16 @@ impl Server {
             })
     }
 
-    /// Where a program runs: in the game for `in_game`, which needs game access, else in the simulated world.
-    fn place(&self, in_game: bool) -> Result<Place, RequestError> {
+    fn resolve_place(&self, in_game: bool) -> Result<LaunchTarget, RequestError> {
         if !in_game {
-            return Ok(Place::Simulation);
+            return Ok(LaunchTarget::Simulation);
         }
 
         if !self.options.allow_game {
             return Err(RequestError::GameAccess);
         }
 
-        Ok(Place::Game {
+        Ok(LaunchTarget::Game {
             port: self.options.port,
         })
     }
@@ -149,7 +138,9 @@ impl ServerHandler for Server {
         _request: Option<PaginatedRequestParams>,
         _context: RequestContext<RoleServer>,
     ) -> Result<ListSkillsResult, ErrorData> {
-        Ok(ListSkillsResult::with_all_items(SkillLibrary::mcp_skills()))
+        Ok(ListSkillsResult::with_all_items(
+            SkillLibrary::create_mcp_skills(),
+        ))
     }
 
     async fn get_skill(
@@ -157,7 +148,7 @@ impl ServerHandler for Server {
         request: GetSkillRequestParams,
         _context: RequestContext<RoleServer>,
     ) -> Result<GetSkillResult, ErrorData> {
-        SkillLibrary::mcp_skills()
+        SkillLibrary::create_mcp_skills()
             .into_iter()
             .find(|skill| skill.uri == request.uri)
             .map(GetSkillResult::new)
@@ -172,7 +163,7 @@ impl ServerHandler for Server {
         _context: RequestContext<RoleServer>,
     ) -> Result<ListResourcesResult, ErrorData> {
         Ok(ListResourcesResult::with_all_items(
-            SkillLibrary::manifest_resources(),
+            SkillLibrary::create_manifest_resources(),
         ))
     }
 

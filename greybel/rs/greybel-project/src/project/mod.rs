@@ -7,28 +7,21 @@ use std::collections::BTreeMap;
 
 use greybel_documents::Uri;
 #[cfg(feature = "runtime")]
-pub use runtime::Place;
+pub use runtime::LaunchTarget;
 
 use crate::manifest::{Manifest, ProfileError, VariableSettings};
 
-/// A project: the settings of its `greybel.json`, or the defaults without one, its folder, and the `#envar` values of
-/// its builds and runs.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Project {
-    /// The folder of `greybel.json`; none without one.
     pub root: Option<Uri>,
-    /// The folder relative paths resolve from: `root`, or the options' folder without one.
     pub folder: Uri,
     pub manifest: Manifest,
     pub build_variables: BTreeMap<String, String>,
     pub run_variables: BTreeMap<String, String>,
 }
 
-/// How a project is opened: `read` returns a file's text, or none when it doesn't exist.
 pub struct OpenOptions<'a, R> {
-    /// The folder relative paths resolve from without `greybel.json`.
     pub folder: &'a Uri,
-    /// Profile of `greybel.json` to apply.
     pub profile: Option<&'a str>,
     pub read: R,
 }
@@ -53,7 +46,7 @@ impl Project {
     pub const FILE_NAME: &str = "greybel.json";
 
     #[must_use]
-    pub fn locations(uri: &Uri) -> Vec<Uri> {
+    pub fn find_manifest_locations(uri: &Uri) -> Vec<Uri> {
         let mut locations = Vec::new();
         let mut folder = uri.dirname().ok();
 
@@ -68,12 +61,6 @@ impl Project {
         locations
     }
 
-    /// The project of `document`: the nearest `greybel.json` above it, or the defaults without one, with the
-    /// options' profile applied, and the `#envar` values its variable files have now.
-    ///
-    /// # Errors
-    ///
-    /// Returns why the `greybel.json` or the profile can't be read.
     pub fn open<R: FnMut(&Uri) -> Option<String>>(
         document: &Uri,
         mut options: OpenOptions<'_, R>,
@@ -114,7 +101,7 @@ impl Project {
         document: &Uri,
         read: &mut impl FnMut(&Uri) -> Option<String>,
     ) -> Result<(Option<Uri>, Manifest), ProjectError> {
-        for location in Self::locations(document) {
+        for location in Self::find_manifest_locations(document) {
             let Some(text) = read(&location) else {
                 continue;
             };
@@ -136,7 +123,6 @@ impl Project {
         Ok((None, Manifest::default()))
     }
 
-    /// The `#envar` values of `variables`: its files' assignments in order, then its values; later ones win.
     fn read_variables(
         &self,
         variables: &VariableSettings,
@@ -161,13 +147,11 @@ impl Project {
             )
     }
 
-    /// `path` relative to the project's folder.
     #[must_use]
     pub fn resolve(&self, path: &str) -> Option<Uri> {
         self.folder.resolve_path(&[path]).ok()
     }
 
-    /// The folder builds write to.
     #[must_use]
     pub fn output(&self) -> Option<Uri> {
         self.resolve(&self.manifest.build.output)

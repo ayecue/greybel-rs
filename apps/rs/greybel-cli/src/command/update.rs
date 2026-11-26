@@ -12,7 +12,7 @@ pub struct UpdateCommand {
 
 impl UpdateCommand {
     pub fn run(self) -> Result<(), Failure> {
-        let latest = UpdateCheck::latest()?;
+        let latest = UpdateCheck::fetch_latest_release()?;
 
         if !latest.is_newer_than(UpdateCheck::VERSION) {
             println!("greybel {} is the newest version.", UpdateCheck::VERSION);
@@ -30,7 +30,7 @@ impl UpdateCommand {
             return Ok(());
         }
 
-        let asset = SelfUpdate::asset(&latest)?;
+        let asset = SelfUpdate::find_asset(&latest)?;
 
         println!("Downloading greybel {} from {}", latest.version, asset.url);
         SelfUpdate::new().install(asset, UpdateCheck::USER_AGENT)?;

@@ -27,11 +27,8 @@ export class TerminalPage extends PageRouter {
   #printQueue: Promise<void> = Promise.resolve();
   #isOver = false;
   #lineLimits: LineLimits | undefined;
-  #isReading = false;
-  /**
-   * Key presses typed while no read is pending, from the program's first `poll_input` on. The terminal reports no
-   * key-ups, so each typed key counts as a press; a key that stays down repeats through the keyboard's auto-repeat.
-   */
+  #hasPendingRead = false;
+  /** VS Code terminals report no key-ups: each typed key counts as a press, and auto-repeat resends a key while it is down. */
   #keyPoll: KeyPoll | undefined;
   #keyListener: Disposable | undefined;
 
@@ -44,46 +41,46 @@ export class TerminalPage extends PageRouter {
     this.terminal.focus();
   }
 
-  override onOutputBatch(message: OutputBatch): void {
+  override handleOutputBatch(message: OutputBatch): void {
     this.#preview.show(message.entries);
     this.#show(message.entries);
   }
 
-  override async onReadLine(message: ReadLine): Promise<string> {
+  override async handleReadLine(message: ReadLine): Promise<string> {
     await this.#showPrompt(message.prompt);
 
-    this.#isReading = true;
+    this.#hasPendingRead = true;
 
     const line = await this.terminal.waitForInput(this.#endEvent.event, message.prompt, message.echo);
 
-    this.#isReading = false;
+    this.#hasPendingRead = false;
 
     if (this.#isOver) throw ChannelError.fail(ReadFailure.Cancellation);
 
     return line;
   }
 
-  override async onReadKey(message: ReadKey): Promise<Key> {
+  override async handleReadKey(message: ReadKey): Promise<Key> {
     await this.#showPrompt(message.prompt);
 
-    this.#isReading = true;
+    this.#hasPendingRead = true;
 
     const input = await this.terminal.waitForKeyPress(this.#endEvent.event);
 
-    this.#isReading = false;
+    this.#hasPendingRead = false;
 
     if (this.#isOver || input === '') throw ChannelError.fail(ReadFailure.Cancellation);
 
     return toKey(input);
   }
 
-  override onPollKey(): KeyPollResult {
+  override handlePollKey(): KeyPollResult {
     if (this.#keyPoll === undefined) {
       const keyPoll = new KeyPoll();
 
       this.#keyPoll = keyPoll;
       this.#keyListener = this.terminal.onInput((input) => {
-        if (this.#isReading) return;
+        if (this.#hasPendingRead) return;
         for (const key of toKeys(input)) keyPoll.press(key);
       });
       this.terminal.focus();

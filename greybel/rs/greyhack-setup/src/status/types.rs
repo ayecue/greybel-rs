@@ -1,5 +1,3 @@
-//! The setup's status and `setup --json` lines with their JSON codec, generated from `schemas/greyhack-setup`.
-
 #[allow(
     clippy::all,
     clippy::pedantic,

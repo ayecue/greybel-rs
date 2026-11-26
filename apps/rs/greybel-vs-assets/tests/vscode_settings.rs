@@ -1,8 +1,4 @@
-//! The greybel-vs settings the `vscode_*` tags of `schemas/greybel`, `schemas/language-server` and
-//! `schemas/greybel-vs` name: what the schemas decide of their declarations in `package.json`, the TypeScript types of
-//! the extension's own settings, and their defaults that are protocol constants.
-
-use greybel_test_support::definition::protocols::{app_typescript, major};
+use greybel_test_support::definition::protocols::{create_app_typescript, load_major};
 use oxc_allocator::Allocator;
 use typecast_ts::{JsonCodec, TsRequirementBuilder};
 use typedef_schema::{Literal, RequirementTable, Schema, SchemaLibrary, Value};
@@ -11,11 +7,11 @@ use typedef_ts::{Ts, TsDeclarationBuilder, TsImportTable, TsTypeMapper};
 use crate::support::package_json::PackageJson;
 use crate::support::ts::EXTENSION_SETTINGS_HEADER;
 use crate::support::vscode_settings::VsCodeSettingTable;
-use crate::support::{assert_up_to_date, greybel_vs};
+use crate::support::{assert_up_to_date, resolve_greybel_vs_folder};
 
 #[test]
 fn should_declare_the_settings_the_schemas_name_as_the_schemas_do() {
-    let path = greybel_vs().join("package.json");
+    let path = resolve_greybel_vs_folder().join("package.json");
     let mut package =
         PackageJson::parse(&std::fs::read_to_string(&path).expect("package.json is read"));
 
@@ -34,7 +30,7 @@ fn should_generate_the_types_of_the_extension_settings() {
         .expect("schemas/greybel-vs loads");
     let version = history.latest().expect("a version");
     let schema = &version.definition;
-    let requirements = RequirementTable::of(schema);
+    let requirements = RequirementTable::new(schema);
     let allocator = Allocator::default();
     let ts = Ts::new(&allocator);
     let arguments = TsRequirementBuilder::new(&ts, &requirements);
@@ -43,13 +39,13 @@ fn should_generate_the_types_of_the_extension_settings() {
     let mut statements =
         TsImportTable::new([("greybel", "greybel-project")]).generate_imports(&ts, schema);
 
-    statements.extend(arguments.patterns());
+    statements.extend(arguments.generate_patterns());
     statements.extend(
         TsDeclarationBuilder::new(&types, schema)
             .with_codec(&codec)
             .generate_declarations(),
     );
-    app_typescript("greybel-vs", "greybel-vs-assets").assert_up_to_date(
+    create_app_typescript("greybel-vs", "greybel-vs-assets").assert_up_to_date(
         "src/settings/extension-settings.generated.ts",
         format!("{EXTENSION_SETTINGS_HEADER}{}", ts.print(statements)),
     );
@@ -59,7 +55,7 @@ fn should_generate_the_types_of_the_extension_settings() {
 fn should_default_the_ports_and_the_idle_timeout_to_the_protocol_constants() {
     let settings = VsCodeSettingTable::load("greybel-vs", "ExtensionSettings");
     let constant = |protocol: &str, name: &str| {
-        let version = major(protocol, 1);
+        let version = load_major(protocol, 1);
         let constant = version
             .latest()
             .definition

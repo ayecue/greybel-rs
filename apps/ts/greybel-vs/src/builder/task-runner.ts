@@ -29,16 +29,15 @@ class BuilderEditor extends EditorRouter {
     this.#control = control;
   }
 
-  override onHookVersionNotice(notice: HookVersionNotice): void {
+  override handleHookVersionNotice(notice: HookVersionNotice): void {
     this.#warning.show(notice);
   }
 
-  override onDeployProgress(progress: DeployProgress): void {
-    this.#control?.report(JobProgress.ofDeploy(progress));
+  override handleDeployProgress(progress: DeployProgress): void {
+    this.#control?.report(JobProgress.createFromDeploy(progress));
   }
 }
 
-/** Runs each build, import and transformation in a builder of its own. */
 export class BuilderTaskRunner {
   readonly #launcher: Launcher;
   readonly #warning: HookVersionWarning;
@@ -48,20 +47,16 @@ export class BuilderTaskRunner {
     this.#warning = warning;
   }
 
-  /**
-   * Builds; a deployment shows its progress in `control`, and cancelling stops the builder, which makes the message
-   * hook dispose its build.
-   */
+  /** Cancelling stops the builder, which makes the message hook dispose its build. */
   build(message: Build, control?: JobControl): Promise<BuildResult> {
     return this.#run((builder) => builder.send(message), control);
   }
 
-  /** Imports, showing the progress in `control`; cancelling stops the builder, and the message hook its build. */
+  /** Cancelling stops the builder, which makes the message hook dispose its build. */
   import(message: Import, control?: JobControl): Promise<number> {
     return this.#run((builder) => builder.send(message), control);
   }
 
-  /** Requests the state of the running game from the message hook on `port`. */
   checkGame(port: number): Promise<GameSession> {
     return this.#run((builder) => builder.send(new CheckGame({ port })));
   }
@@ -70,21 +65,21 @@ export class BuilderTaskRunner {
     return this.#run((builder) => builder.send(message));
   }
 
-  async #run<T>(task: (builder: EditorChannel) => Promise<T>, control?: JobControl): Promise<T> {
+  async #run<T>(runTask: (builder: EditorChannel) => Promise<T>, control?: JobControl): Promise<T> {
     const peer = await this.#launcher.launch();
     const builder = new EditorChannel(peer.transport).use(new BuilderEditor(this.#warning, control));
     const cancellation = control?.cancellation;
-    const stop = cancellation?.onCancellationRequested(() => peer.stop());
+    const stopListener = cancellation?.onCancellationRequested(() => peer.stop());
 
     new DocumentsChannel(peer.transport).use(new WorkspaceDocumentProvider());
     try {
-      return await task(builder);
+      return await runTask(builder);
     } catch (error) {
       if (cancellation?.isCancellationRequested) throw new CancellationError();
 
       throw error;
     } finally {
-      stop?.dispose();
+      stopListener?.dispose();
       builder.close();
       peer.stop();
     }

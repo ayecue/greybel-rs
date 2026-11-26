@@ -1,33 +1,24 @@
 use std::fmt::{self, Display, Formatter};
 
-/// Requirement of a declared type that a value violated.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Requirement {
-    /// Fewer bytes, items or entries than required.
     MinLength,
-    /// More bytes, items or entries than allowed.
     MaxLength,
-    /// Below the minimum, or not a number.
+    /// Also reported for NaN.
     Minimum,
-    /// Above the maximum.
     Maximum,
-    /// Doesn't match the pattern.
     Pattern,
 }
 
-/// A value that violates a requirement of its declared type, and where it is.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error("{requirement} at {path:?}")]
 pub struct ValidationError {
-    /// Value location: each field index within its container, list item index or record entry index, from outermost to
-    /// innermost. Empty for the validated value itself.
+    /// Field, list item or record entry indices, outermost first; empty for the validated value itself.
     pub path: Vec<u32>,
-    /// The violated requirement.
     pub requirement: Requirement,
 }
 
 impl ValidationError {
-    /// The error of the validated value itself.
     #[must_use]
     pub fn new(requirement: Requirement) -> Self {
         Self {
@@ -36,7 +27,6 @@ impl ValidationError {
         }
     }
 
-    /// The error of the value at `position` of its container: a field index, list item index or record entry index.
     #[must_use]
     pub fn prepend_position(mut self, position: usize) -> Self {
         self.path
@@ -47,7 +37,6 @@ impl ValidationError {
 }
 
 impl Requirement {
-    /// The requirement with the minimum or maximum `bound` it names, such as "below the minimum of 1000".
     #[must_use]
     pub fn describe_bound(self, bound: impl Display) -> String {
         match self {

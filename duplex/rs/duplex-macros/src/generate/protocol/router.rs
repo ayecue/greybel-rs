@@ -9,9 +9,9 @@ use crate::generate::names::SymbolIdent;
 impl<'a> ProtocolBuilder<'a> {
     pub(super) fn generate_router(&self) -> TokenStream2 {
         let core = self.core;
-        let local = self.plan.local();
-        let peer = local.name.to_pascal_ident();
-        let router = Symbol::Router(local).to_pascal_ident();
+        let local_peer = self.plan.local_peer();
+        let peer = local_peer.name.to_pascal_ident();
+        let router = Symbol::Router(local_peer).to_pascal_ident();
         let inbound_messages: Vec<&MessagePlan<'_>> =
             self.plan.collect_inbound_messages().collect();
         let methods = inbound_messages.iter().map(|message| {
@@ -58,7 +58,7 @@ impl<'a> ProtocolBuilder<'a> {
                 quote! {
                     {
                         let router = ::std::rc::Rc::clone(&router);
-                        channel.on::<#body>(move |message, next| router.#method(message, next));
+                        channel.subscribe::<#body>(move |message, next| router.#method(message, next));
                     }
                 }
             }
@@ -79,7 +79,7 @@ impl<'a> ProtocolBuilder<'a> {
                 quote! {
                     {
                         let dispatch = ::std::rc::Rc::clone(&dispatch);
-                        channel.on::<#body>(move |message, next| {
+                        channel.subscribe::<#body>(move |message, next| {
                             ::std::rc::Rc::clone(&dispatch).dispatch_notification::<#body>(message, next);
                         });
                     }
@@ -107,51 +107,45 @@ impl<'a> ProtocolBuilder<'a> {
                 }
             })
             .collect();
-        let handles_open =
+        let has_connect_handler =
             self.plan.role == Role::Provider && self.plan.protocol().handshake.is_declared();
-        let (open_method, open_route) = if handles_open {
+        let (open_method, open_route) = if has_connect_handler {
             (
                 Some(quote! {
-                    fn on_connect(
+                    fn handle_connect(
                         &self,
-                        open: <#protocol as #core::Protocol>::Open,
-                        pending: #core::PendingConnection<#protocol>,
+                        open_payload: <#protocol as #core::Protocol>::Open,
+                        connection: #core::PendingConnection<#protocol>,
                     );
                 }),
                 Some(quote! {
                     {
                         let router = ::std::rc::Rc::clone(&router);
-                        channel.on_connect(move |open, pending| router.on_connect(open, pending));
+                        channel.handle_connect(move |open_payload, connection| router.handle_connect(open_payload, connection));
                     }
                 }),
             )
         } else {
             (None, None)
         };
-        let unused = inbound_messages.is_empty() && !handles_open;
-        let channel = if unused {
+        let is_unused = inbound_messages.is_empty() && !has_connect_handler;
+        let channel = if is_unused {
             quote!(_channel)
         } else {
             quote!(channel)
         };
-        let router_binding = if unused {
+        let router_binding = if is_unused {
             quote!(_router)
         } else {
             quote!(router)
         };
-        let (dispatch_channel, dispatch_binding) = if unused {
+        let (dispatch_channel, dispatch_binding) = if is_unused {
             (quote!(_channel), quote!(_dispatch))
         } else {
             (quote!(channel), quote!(dispatch))
         };
-        let docs = format!(
-            " Routes the messages the {} `{}` handles: override a message's method to handle it; `next` passes it on.",
-            self.plan.role.keyword(),
-            local.name
-        );
 
         quote! {
-            #[doc = #docs]
             pub trait #router: 'static {
                 #open_method
                 #(#methods)*
@@ -170,7 +164,6 @@ impl<'a> ProtocolBuilder<'a> {
                 }
             }
 
-            /// Installs one generic dispatcher for every inbound message of this protocol role.
             pub fn attach_dispatch<D: #core::Driver, T: #core::Dispatch, C: ::typecast_core::Codec>(
                 #dispatch_channel: &#core::Channel<#peer, D, C>,
                 #dispatch_binding: ::std::rc::Rc<T>,
@@ -183,10 +176,9 @@ impl<'a> ProtocolBuilder<'a> {
         }
     }
 
-    /// Generates an enum of local-peer notifications and a method subscribing a shared delivery callback.
     pub(super) fn generate_notifications(&self) -> Option<TokenStream2> {
         let core = self.core;
-        let local = self.plan.local();
+        let local_peer = self.plan.local_peer();
         let notifications: Vec<&MessagePlan<'_>> = self
             .plan
             .collect_inbound_messages()
@@ -197,8 +189,8 @@ impl<'a> ProtocolBuilder<'a> {
             return None;
         }
 
-        let peer = local.name.to_pascal_ident();
-        let ident = Symbol::Notification(local).to_pascal_ident();
+        let peer = local_peer.name.to_pascal_ident();
+        let ident = Symbol::Notification(local_peer).to_pascal_ident();
         let variants: Vec<_> = notifications
             .iter()
             .map(|message| message.message.name.to_pascal_ident())
@@ -234,25 +226,18 @@ impl<'a> ProtocolBuilder<'a> {
                     quote! {
                         {
                             let deliver = ::std::clone::Clone::clone(&deliver);
-                            channel.on::<#body>(move |message, _| deliver(Self::#variant(#message_value)));
+                            channel.subscribe::<#body>(move |message, _| deliver(Self::#variant(#message_value)));
                         }
                     }
                 });
-        let docs = format!(
-            " The notifications the {} `{}` handles, as one type.",
-            self.plan.role.keyword(),
-            local.name
-        );
 
         Some(quote! {
-            #[doc = #docs]
             #[derive(::std::fmt::Debug, ::std::clone::Clone, ::std::cmp::PartialEq)]
             pub enum #ident {
                 #(#members,)*
             }
 
             impl #ident {
-                /// Passes every notification received by `channel` to `deliver`.
                 pub fn attach<D: #core::Driver, C: ::typecast_core::Codec>(
                     channel: &#core::Channel<#peer, D, C>,
                     deliver: impl ::std::ops::Fn(Self) + ::std::clone::Clone + 'static,
@@ -263,7 +248,6 @@ impl<'a> ProtocolBuilder<'a> {
                     #(#attachments)*
                 }
 
-                /// Declared message name.
                 #[must_use]
                 pub fn name(&self) -> &'static str {
                     match self {
@@ -271,7 +255,6 @@ impl<'a> ProtocolBuilder<'a> {
                     }
                 }
 
-                /// Message tags.
                 #[must_use]
                 pub fn tags(&self) -> &'static [::typedef_core::Tag] {
                     match self {
@@ -281,7 +264,7 @@ impl<'a> ProtocolBuilder<'a> {
             }
 
             impl ::typedef_core::FieldAccess for #ident {
-                fn fields(&self) -> &'static [::typedef_core::FieldTagContainer] {
+                fn fields(&self) -> &'static [::typedef_core::FieldMetadata] {
                     match self {
                         #(Self::#variants(message) => ::typedef_core::FieldAccess::fields(message),)*
                     }

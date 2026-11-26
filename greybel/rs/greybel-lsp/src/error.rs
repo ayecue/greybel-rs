@@ -24,12 +24,12 @@ impl ResponseError {
     }
 
     #[must_use]
-    pub fn invalid_params(message: impl Into<String>) -> Self {
+    pub fn create_invalid_params(message: impl Into<String>) -> Self {
         Self::new(ErrorCodes::InvalidParams, message)
     }
 
     #[must_use]
-    pub fn request_failure(message: impl Into<String>) -> Self {
+    pub fn create_request_failure(message: impl Into<String>) -> Self {
         Self::new(
             ErrorCodes::Custom(LspErrorCodes::RequestFailed.into()),
             message,

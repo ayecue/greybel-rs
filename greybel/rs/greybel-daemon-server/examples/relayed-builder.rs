@@ -1,5 +1,3 @@
-//! Serves one builder session over stdin/stdout, as the daemon tests' supervised program.
-
 use duplex_driver_stdio::StreamDriver;
 use greybel_builder::Builder;
 use tokio::task::LocalSet;

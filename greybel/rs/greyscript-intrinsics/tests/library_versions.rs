@@ -1,10 +1,7 @@
-//! Library versions released while the world runs (`VersionsControl`), what scripts see of them, and the failures of
-//! `aptclient.check_upgrade` (`AptClientIntrinsics.check_upgrade`).
-
 use greybel_test_support::future::block_on;
 
-use crate::support::exploit_shop::shop_world;
-use crate::support::library_versions::plain_world;
+use crate::support::exploit_shop::create_shop_world;
+use crate::support::library_versions::create_plain_world;
 use crate::support::scripts::run_on_host;
 
 #[test]
@@ -16,7 +13,7 @@ print apt.check_upgrade("")
 print apt.check_upgrade(home_dir + "/blockchain.so")
 print apt.check_upgrade(home_dir + "/missing.so")"#;
 
-    let (output, error, _) = run_on_host(code, plain_world(), true);
+    let (output, error, _) = run_on_host(code, create_plain_world(), true);
 
     assert_eq!(error, None);
     assert_eq!(
@@ -31,10 +28,10 @@ print apt.check_upgrade(home_dir + "/missing.so")"#;
 
 #[test]
 fn should_return_the_missing_network_before_the_missing_cache() {
-    let world = plain_world();
+    let world = create_plain_world();
     let player = world.handle.player();
     let mut card =
-        block_on(world.modules.core.networks.net_cards.net_cards(player)).unwrap()[0].clone();
+        block_on(world.modules.core.networks.net_cards.list_net_cards(player)).unwrap()[0].clone();
     let world = world;
 
     card.active = false;
@@ -69,7 +66,7 @@ print apt.install("libssh.so", home_dir)
 print mx.load(home_dir + "/libssh.so").version
 print apt.check_upgrade(home_dir + "/libssh.so")"#;
 
-    let world = plain_world();
+    let world = create_plain_world();
     let latest = block_on(
         world
             .modules
@@ -90,13 +87,13 @@ print apt.check_upgrade(home_dir + "/libssh.so")"#;
     .expect("the player's SSH library")
     .version;
     let first_upgrade = usize::from(greyhack_behaviour::compare_versions(&local, &latest).is_lt());
-    let released = greyhack_behaviour::next_version(&latest);
+    let released_version = greyhack_behaviour::increment_version(&latest);
     let (output, error, _) = run_on_host(code, world, true);
 
     assert_eq!(error, None);
     assert_eq!(
         output,
-        format!("\n{first_upgrade}\n{released}\n1\n1\n{released}\n0")
+        format!("\n{first_upgrade}\n{released_version}\n1\n1\n{released_version}\n0")
     );
 }
 
@@ -114,10 +111,9 @@ for offer in admin.exploit_shop("libssh.so", "9.8.8")
   print offer.description.indexOf("libssh.so >= v9.8.8") != null
 end for"#;
 
-    let (output, error, _) = run_on_host(code, shop_world(), true);
+    let (output, error, _) = run_on_host(code, create_shop_world(), true);
 
     assert_eq!(error, None);
-    // The password exploit stays as it was: `VersionsControl.UpdateExploitDesc` never finds its overflow call.
     assert_eq!(output, "1\n1\n9.8.8\n1\n0\n1\n1");
 }
 
@@ -128,7 +124,7 @@ print admin.release_library_version("libnothing.so")
 print admin.release_library_version("libssh")
 print admin.release_library_version(1)"#;
 
-    let (output, error, _) = run_on_host(code, plain_world(), true);
+    let (output, error, _) = run_on_host(code, create_plain_world(), true);
 
     assert_eq!(error, None);
     assert_eq!(
@@ -147,7 +143,7 @@ print admin.report_exploit("libnothing.so", "0xAB", "buffer")
 print admin.report_exploit("libssh.so", "0xFF", "buffer")
 print admin.report_exploit("libssh.so", "0xAB", "nothing")"#;
 
-    let (output, error, _) = run_on_host(code, shop_world(), true);
+    let (output, error, _) = run_on_host(code, create_shop_world(), true);
 
     assert_eq!(error, None);
     assert_eq!(
@@ -171,7 +167,7 @@ print admin.exploit_shop("libssh.so", "9.8.8")
 admin.tick(1)
 print admin.exploit_shop("libssh.so", "9.8.8").len > 0"#;
 
-    let (output, error, _) = run_on_host(code, shop_world(), true);
+    let (output, error, _) = run_on_host(code, create_shop_world(), true);
 
     assert_eq!(error, None);
     assert_eq!(output, "1\nNo results found\n1");

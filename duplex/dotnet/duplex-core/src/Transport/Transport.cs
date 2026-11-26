@@ -37,7 +37,7 @@ internal interface IEndpoint
 {
     void Receive(InboundSlice slice);
 
-    void OnDisconnect();
+    void HandleDisconnect();
 
     void Close(ErrorCode reason);
 }
@@ -69,7 +69,7 @@ public sealed class Transport
         {
             return;
         }
-        var reader = BatchReader.FromBytes(batch);
+        var reader = BatchReader.CreateFromBytes(batch);
         if (reader != null)
         {
             RouteBatch(batch, reader);
@@ -87,7 +87,7 @@ public sealed class Transport
             Slice? slice;
             try
             {
-                slice = reader.Next();
+                slice = reader.ReadNext();
             }
             catch (DecodeException)
             {
@@ -142,7 +142,7 @@ public sealed class Transport
         {
             if (reason == ErrorCode.ConnectionLoss)
             {
-                endpoint.OnDisconnect();
+                endpoint.HandleDisconnect();
             }
             else
             {
@@ -184,7 +184,7 @@ public sealed class Transport
         {
             Flush();
         }
-        Hub.OnWrite(this);
+        Hub.HandleWrite(this);
     }
 
     internal void Enqueue(Action task) => work.Enqueue(task);

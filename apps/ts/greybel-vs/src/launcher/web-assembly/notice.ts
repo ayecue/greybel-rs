@@ -1,13 +1,10 @@
 import vscode, { Memento } from 'vscode';
 
-/** Shows one notification per distinct native-launch failure reason. */
 export class WebAssemblyNotice {
-  /** globalState key of the reason last shown. */
   static readonly #KEY = 'webAssemblyNotice';
 
   readonly #state: Memento;
 
-  /** `state` is the extension's global state. */
   constructor(state: Memento) {
     this.#state = state;
   }

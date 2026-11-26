@@ -1,5 +1,4 @@
-//! Sets `GREYBEL_TOOLCHAIN_VERSION` to the version of greybel-cli, which names the toolchain this daemon ships in:
-//! releases of the toolchain are greybel's, and the daemon reports and updates by that version.
+//! The daemon reports and updates by the toolchain's version, which is greybel-cli's.
 
 fn main() {
     let manifest = concat!(env!("CARGO_MANIFEST_DIR"), "/../greybel-cli/Cargo.toml");

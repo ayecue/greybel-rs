@@ -1,6 +1,3 @@
-//! `package.json`: its name, version and the dependencies inside the repository; and its version, written in
-//! place.
-
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -20,7 +17,6 @@ const DEPENDENCY_FIELDS: [(&str, Scope); 4] = [
 ];
 
 pub struct PackageJson {
-    /// Root-relative package folder.
     folder: PathBuf,
     json: Value,
 }
@@ -28,7 +24,6 @@ pub struct PackageJson {
 impl PackageJson {
     pub const FILE_NAME: &str = "package.json";
 
-    /// Manifest of `folder` (relative to `root`).
     pub fn read(root: &Path, folder: &Path) -> Result<Self> {
         let path = root.join(folder).join(Self::FILE_NAME);
         let text = std::fs::read_to_string(&path)
@@ -42,9 +37,7 @@ impl PackageJson {
         })
     }
 
-    /// Package it declares, if it has a name; `overrides` (the workspace's, at `workspace`) link packages of
-    /// other workspaces.
-    pub fn package(
+    pub fn into_package(
         self,
         workspace: &Path,
         overrides: &BTreeMap<String, String>,
@@ -60,16 +53,14 @@ impl PackageJson {
                 .map(str::to_owned),
             dependencies: self.dependencies(workspace, overrides),
             references: Vec::new(),
-            unpublished: self.json.get("private").and_then(Value::as_bool) == Some(true),
+            is_unpublished: self.json.get("private").and_then(Value::as_bool) == Some(true),
             binary: self.json.get("bin").is_some(),
             library: true,
             path: self.folder,
         })
     }
 
-    /// Updates the top-level `"version"` in manifest `text` from `previous` to `version` through its syntax tree,
-    /// preserving all other source text.
-    pub fn with_version(text: &str, previous: &str, version: &str) -> Result<String> {
+    pub fn replace_version(text: &str, previous: &str, version: &str) -> Result<String> {
         let root = CstRootNode::parse(text, &ParseOptions::default())
             .map_err(|error| anyhow!("{error}"))?;
         let property = root.object_value().and_then(|object| object.get("version"));
@@ -89,7 +80,6 @@ impl PackageJson {
         }
     }
 
-    /// Reads `workspace:` dependencies by name, `link:` and `file:` dependencies by path, and dependencies linked by `overrides`.
     fn dependencies(
         &self,
         workspace: &Path,
@@ -108,13 +98,13 @@ impl PackageJson {
                 let specifier = specifier.as_str().unwrap_or_default();
                 let target = if let Some(link) = overrides
                     .get(name)
-                    .and_then(|value| Self::local_path(value))
+                    .and_then(|value| Self::extract_local_path(value))
                 {
                     Some(Target::Path(workspace.join(link).normalize()))
                 } else if specifier.starts_with("workspace:") {
                     Some(Target::Name(name.clone()))
                 } else {
-                    Self::local_path(specifier)
+                    Self::extract_local_path(specifier)
                         .map(|link| Target::Path(self.folder.join(link).normalize()))
                 };
 
@@ -127,8 +117,7 @@ impl PackageJson {
         dependencies
     }
 
-    /// Folder a `link:` or `file:` specifier names.
-    fn local_path(specifier: &str) -> Option<&str> {
+    fn extract_local_path(specifier: &str) -> Option<&str> {
         specifier
             .strip_prefix("link:")
             .or_else(|| specifier.strip_prefix("file:"))

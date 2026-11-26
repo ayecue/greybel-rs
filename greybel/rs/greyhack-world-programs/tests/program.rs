@@ -15,7 +15,10 @@ fn should_put_launched_programs_on_their_launchers_tree() {
         tree.program(child).and_then(|program| program.parent),
         Some(id(0))
     );
-    assert_eq!(tree.current().map(|program| program.id), Some(grandchild));
+    assert_eq!(
+        tree.current_program().map(|program| program.id),
+        Some(grandchild)
+    );
 }
 
 #[test]
@@ -25,8 +28,11 @@ fn should_share_safe_terminal_state_with_launched_programs() {
 
     tree.set_safe_terminal();
 
-    assert!(tree.safe_terminal());
-    assert_eq!(tree.active(child).map(|program| program.depth), Some(1));
+    assert!(tree.is_safe_terminal());
+    assert_eq!(
+        tree.active_program(child).map(|program| program.depth),
+        Some(1)
+    );
 }
 
 #[test]
@@ -47,7 +53,7 @@ fn should_turn_a_popped_program_and_its_children_into_tombstones() {
         tree.program(grandchild).map(|program| program.stage),
         Some(Stage::Termination)
     );
-    assert!(tree.active(id(0)).is_none());
+    assert!(tree.active_program(id(0)).is_none());
     assert!(tree.pop(id(0)).is_none());
 }
 
@@ -101,11 +107,11 @@ fn should_find_the_innermost_terminal_and_its_command_process() {
     let inner = terminal(&mut tree, 3, 2, 3, 2);
     let inner_command = push(&mut tree, 4, 3, 3);
 
-    assert_eq!(tree.terminal_of(id(0)), None);
-    assert_eq!(tree.terminal_of(command), Some(outer));
-    assert_eq!(tree.terminal_of(inner), Some(inner));
-    assert_eq!(tree.terminal_of(inner_command), Some(inner));
-    assert_eq!(tree.launcher_of(inner), Some(command));
+    assert_eq!(tree.enclosing_terminal(id(0)), None);
+    assert_eq!(tree.enclosing_terminal(command), Some(outer));
+    assert_eq!(tree.enclosing_terminal(inner), Some(inner));
+    assert_eq!(tree.enclosing_terminal(inner_command), Some(inner));
+    assert_eq!(tree.terminal_launcher(inner), Some(command));
     assert_eq!(tree.command_process(command), Some((2, 2)));
     assert_eq!(tree.command_process(inner_command), Some((3, 4)));
 }

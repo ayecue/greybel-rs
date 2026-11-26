@@ -10,7 +10,6 @@ const ALLOWED_METHODS: &str = "GET, POST, OPTIONS";
 const ALLOWED_HEADERS: &str = "duplex-transport, duplex-received, content-type";
 const EXPOSED_HEADERS: &str = "duplex-transport";
 
-/// CORS response headers precomputed from server options.
 pub(crate) struct Cors {
     origin: Option<HeaderValue>,
     max_age: Option<HeaderValue>,
@@ -24,8 +23,6 @@ impl Cors {
         }
     }
 
-    /// Adds the configured origin and preflight method, header, and max-age directives.
-    /// Exposes the transport header when present in a response.
     pub(crate) fn apply(&self, response: &mut Response<ResponseBody>, preflight: bool) {
         let Some(origin) = &self.origin else {
             return;

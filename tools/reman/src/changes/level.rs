@@ -2,7 +2,6 @@ use anyhow::{Result, anyhow};
 use serde::{Deserialize, Serialize};
 use strum::{Display, EnumString, VariantNames};
 
-/// Project version increment; `None` declares no release.
 #[derive(
     Clone,
     Copy,
@@ -40,9 +39,7 @@ impl Level {
         }
     }
 
-    /// Version increment from `previous` to `current`, both dotted numbers (`1.2`, `1.2.3`): `Major` for a different first
-    /// differs, `Minor` when the second does, else `Patch`.
-    pub fn between(previous: &str, current: &str) -> Option<Level> {
+    pub fn compare_versions(previous: &str, current: &str) -> Option<Level> {
         let parse = |text: &str| {
             text.split('.')
                 .map(str::parse::<u64>)
@@ -60,7 +57,6 @@ impl Level {
         })
     }
 
-    /// Applies this level to `version` using semver arithmetic, including 0.x versions.
     pub fn bump(self, version: &semver::Version) -> semver::Version {
         match self {
             Level::None => version.clone(),

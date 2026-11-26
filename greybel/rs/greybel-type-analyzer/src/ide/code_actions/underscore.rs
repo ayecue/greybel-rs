@@ -6,7 +6,7 @@ use crate::ide::Context;
 pub(super) struct UnderscoreRename;
 
 impl QuickFix for UnderscoreRename {
-    fn applies(&self, kind: DiagnosticKind) -> bool {
+    fn is_applicable(&self, kind: DiagnosticKind) -> bool {
         matches!(
             kind,
             DiagnosticKind::UnusedLocal | DiagnosticKind::UnusedParameter
@@ -42,7 +42,7 @@ impl UnderscoreRename {
             title: format!("Rename to \"{new_name}\""),
             diagnostic: diagnostic.clone(),
             edit,
-            is_preferred: false,
+            is_preferred_action: false,
         })
     }
 }

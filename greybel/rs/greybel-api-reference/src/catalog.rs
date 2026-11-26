@@ -1,19 +1,17 @@
 use greybel_core::Dialect;
 use meta_utils::{BaseType, Container, DEFAULT_LANGUAGE, Signature};
 
-/// Grey Hack's API metadata and its documented types.
 pub(crate) struct ApiCatalog {
     container: &'static Container,
-    documented_types: Vec<&'static Signature>,
+    reference_types: Vec<&'static Signature>,
 }
 
 impl ApiCatalog {
-    /// Dialect of examples and code blocks.
     pub(crate) const DIALECT: Dialect = Dialect::GreyScript;
 
     pub(crate) fn new() -> Self {
         let container = greyscript_meta::container();
-        let mut documented_types: Vec<&Signature> = container
+        let mut reference_types: Vec<&Signature> = container
             .signatures()
             .filter(|signature| {
                 signature.type_name() != BaseType::Any.as_str()
@@ -26,11 +24,11 @@ impl ApiCatalog {
             })
             .collect();
 
-        documented_types.sort_by_key(|signature| signature.type_name().to_lowercase());
+        reference_types.sort_by_key(|signature| signature.type_name().to_lowercase());
 
         Self {
             container,
-            documented_types,
+            reference_types,
         }
     }
 
@@ -38,9 +36,7 @@ impl ApiCatalog {
         self.container
     }
 
-    /// Types sorted by lowercase name, without `any`, hidden types, and types with neither members nor a
-    /// description.
-    pub(crate) fn documented_types(&self) -> &[&'static Signature] {
-        &self.documented_types
+    pub(crate) fn reference_types(&self) -> &[&'static Signature] {
+        &self.reference_types
     }
 }

@@ -12,7 +12,6 @@ autotests = false
 doctest = false
 
 [features]
-# PNG images of the terminal, drawn in software.
 image = ["dep:text-mesh-raster"]
 
 [dependencies]

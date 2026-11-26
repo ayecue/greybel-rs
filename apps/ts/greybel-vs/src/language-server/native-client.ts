@@ -15,10 +15,6 @@ export class LanguageServer implements LanguageServerHost, Disposable {
   #client: LanguageClient | undefined;
   #configurationWatcher: Disposable | undefined;
 
-  /**
-   * Runs `greybel lsp` of a [`GreybelProgram`] as the window's child, or the WebAssembly build of the extension at
-   * `extensionUri` in workers of a [`WorkerFactory`].
-   */
   constructor(extensionUri: Uri, server: GreybelProgram | WorkerFactory) {
     this.#extensionUri = extensionUri;
     this.#server = server;
@@ -29,12 +25,11 @@ export class LanguageServer implements LanguageServerHost, Disposable {
     void this.#client?.stop();
   }
 
-  /** Starts the language server and resolves with its client when ready. */
   async start(): Promise<LanguageClient> {
     const server = this.#server;
     const serverOptions: ServerOptions =
       server instanceof GreybelProgram
-        ? { command: server.programPath('greybel-lsp'), args: [], transport: TransportKind.stdio }
+        ? { command: server.getProgramPath('greybel-lsp'), args: [], transport: TransportKind.stdio }
         : () =>
             Promise.resolve(
               LanguageServerWorker.connect(new WorkerLauncher(this.#extensionUri, 'lsp-web', server).start())

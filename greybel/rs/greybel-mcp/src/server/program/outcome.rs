@@ -5,24 +5,17 @@ use greybel_runtime::protocol::{Exit, LaunchFailure};
 
 use crate::server::request::{HookVersionWarning, Location};
 
-/// Program exit outcome and captured terminal state.
 pub struct Outcome {
-    /// Terminal plain text at program exit.
     pub screen: String,
-    /// Terminal lines at program exit as printed, with their rich-text tags.
     pub rich_lines: Vec<String>,
-    /// UTF-16 units of output Grey Hack's output limit discarded.
     pub excess_units: usize,
     pub exit: Result<Exit, LaunchFailure>,
-    /// Indicates termination caused by timeout.
     pub is_timeout: bool,
-    /// Warning when Grey Hack's message hook version differs from this build's target version.
     pub hook_version_warning: Option<HookVersionWarning>,
 }
 
 impl Outcome {
-    /// The outcome of a launch that `failure` prevented.
-    pub const fn of_launch_failure(failure: LaunchFailure) -> Self {
+    pub const fn from_launch_failure(failure: LaunchFailure) -> Self {
         Self {
             screen: String::new(),
             rich_lines: Vec::new(),
@@ -33,9 +26,7 @@ impl Outcome {
         }
     }
 
-    /// How the program ended, such as `The program completed.`, followed by the crash's stack and the hook version
-    /// warning; the launch failure when it didn't start.
-    pub fn summary(&self, timeout: Duration) -> Result<String, &LaunchFailure> {
+    pub fn format_summary(&self, timeout: Duration) -> Result<String, &LaunchFailure> {
         let mut text = match &self.exit {
             Ok(Exit::Completion) => "The program completed.".to_owned(),
             Ok(Exit::Termination) if self.is_timeout => format!(

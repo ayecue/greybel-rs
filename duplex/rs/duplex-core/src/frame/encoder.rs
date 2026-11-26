@@ -18,7 +18,7 @@ pub(crate) struct MessageKey {
 }
 
 impl MessageKey {
-    pub(crate) fn of(key: u32) -> Self {
+    pub(crate) fn from_u32(key: u32) -> Self {
         Self {
             type_id: key >> KEY_SHIFT,
             has_id: key & HAS_ID == HAS_ID,
@@ -33,7 +33,7 @@ impl MessageKey {
 pub(crate) struct FrameEncoder<'w> {
     writer: &'w mut BinaryWriter,
     minor: u16,
-    last: Option<usize>,
+    last_frame_start: Option<usize>,
     limit: usize,
 }
 
@@ -42,7 +42,7 @@ impl<'w> FrameEncoder<'w> {
         Self {
             writer,
             minor,
-            last: None,
+            last_frame_start: None,
             limit: usize::MAX,
         }
     }
@@ -62,8 +62,8 @@ impl<'w> FrameEncoder<'w> {
         Ok(())
     }
 
-    pub(crate) fn last(&self) -> Option<usize> {
-        self.last
+    pub(crate) fn last_frame_start(&self) -> Option<usize> {
+        self.last_frame_start
     }
 
     pub(crate) fn write_raw(&mut self, kind: u8, payload: &[u8]) -> Result<(), Error> {
@@ -72,7 +72,7 @@ impl<'w> FrameEncoder<'w> {
         self.writer.write_byte(kind);
         self.writer.write_length(payload.len())?;
         self.writer.write_raw(payload);
-        self.last = Some(start);
+        self.last_frame_start = Some(start);
 
         Ok(())
     }
@@ -187,7 +187,7 @@ impl<'w> FrameEncoder<'w> {
         if outcome.is_err() {
             self.writer.truncate(start);
         } else {
-            self.last = Some(start);
+            self.last_frame_start = Some(start);
         }
 
         outcome

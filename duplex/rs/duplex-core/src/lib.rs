@@ -1,7 +1,3 @@
-//! Typed two-peer protocol channels that batch messages into binary transport frames.
-//! `include_protocol!` generates a protocol from a `.protocol` definition.
-
-#![warn(missing_docs)]
 mod channel;
 mod codec;
 mod connection_id;
@@ -22,9 +18,9 @@ mod transport;
 pub use channel::{
     Bundle, Channel, ChannelOptions, CloseFuture, ConnectionActive, ConnectionEnd,
     ConnectionFailure, ConnectionInit, ConnectionState, DEFAULT_MAX_MESSAGE, DEFAULT_STREAM_WINDOW,
-    Health, HealthCheck, HealthChecks, HookId, IncomingStream, ItemWriter, Limits, NextMessage,
-    NextNotification, PendingConnection, PendingResponse, Responder, ResponseStream, SendOptions,
-    StreamResponder, StreamWriter, TransportFlavour, VersionConflict, VersionRefusal,
+    Health, HealthCheck, HealthCheckSetting, HookId, IncomingStream, ItemWriter, Limits,
+    NextMessage, NextNotification, PendingConnection, PendingResponse, Responder, ResponseStream,
+    SendOptions, StreamResponder, StreamWriter, TransportFlavour, VersionConflict, VersionRefusal,
     VersionSubject,
 };
 pub use codec::{InboundMessage, InboundNotification, OutboundMessage, ProtocolCodec};

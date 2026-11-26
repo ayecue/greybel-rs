@@ -37,6 +37,6 @@ internal static class TcpSetup
 
     internal sealed class Logger(BlockingCollection<string> logTexts) : CalculatorRouter
     {
-        public override void OnLog(Log message) => logTexts.Add(message.Text);
+        public override void HandleLog(Log message) => logTexts.Add(message.Text);
     }
 }

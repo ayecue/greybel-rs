@@ -3,13 +3,6 @@ const dotenv = require('dotenv');
 
 const { GREYBEL_DOCUMENTATION_URL = '' } = dotenv.config().parsed ?? {};
 
-/**
- * The webviews' page scripts, each one classic script the webview loads: the output preview's
- * (src/preview/webview.ts, with greyhack-terminal-web's built bundle, whose WebAssembly `pnpm run move` copies to
- * dist/preview.wasm) and the API
- * reference's (src/api-reference/webview.ts, with greybel-api-reference-web's, its WebAssembly in
- * dist/api-reference.wasm, and the documentation website its links copy).
- */
 esbuild
   .build({
     entryPoints: {
@@ -34,7 +27,6 @@ esbuild
 
 const { version: PREACT_VERSION } = require('preact/package.json');
 
-/** Resolves Preact imports to jsDelivr ES modules at the installed version. */
 const preactFromJsDelivr = {
   name: 'preact-from-jsdelivr',
   setup(build) {

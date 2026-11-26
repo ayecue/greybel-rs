@@ -7,7 +7,7 @@ use typedef_core::{Bytes, Fixed32, Fixed64, Validatable, Validation};
 
 use crate::{Error, Json, JsonKey, JsonReader};
 
-macro_rules! validated {
+macro_rules! impl_decode_with_validation {
     ($($ty:ty),*) => {
         $(
             impl ValidatedDecode<Json> for $ty {
@@ -26,11 +26,11 @@ macro_rules! validated {
     };
 }
 
-validated!(
+impl_decode_with_validation!(
     u8, u16, u32, u64, i8, i16, i32, i64, Fixed32, Fixed64, f32, f64, String, Bytes
 );
 
-macro_rules! unvalidated {
+macro_rules! impl_decode_without_validation {
     ($($ty:ty),*) => {
         $(
             impl ValidatedDecode<Json> for $ty {
@@ -42,7 +42,7 @@ macro_rules! unvalidated {
     };
 }
 
-unvalidated!(bool, char, (), Infallible);
+impl_decode_without_validation!(bool, char, (), Infallible);
 
 impl<T: ValidatedDecode<Json>> ValidatedDecode<Json> for Option<T> {
     fn decode_with_validation(

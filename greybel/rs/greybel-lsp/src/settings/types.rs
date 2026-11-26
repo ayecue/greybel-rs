@@ -1,6 +1,3 @@
-//! The settings and initialization options of the server and their JSON codec, generated from
-//! `schemas/language-server`; the source settings are greybel-project's.
-
 #[allow(
     clippy::all,
     clippy::pedantic,

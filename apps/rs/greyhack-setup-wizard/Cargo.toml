@@ -14,7 +14,6 @@ path = "src/main.rs"
 
 [features]
 default = ["window"]
-# Opens a window without arguments. Without it, the program is only the command line, as in the VS Code extension.
 window = ["dep:eframe", "dep:rfd"]
 
 [dependencies]

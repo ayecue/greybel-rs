@@ -4,7 +4,6 @@ use greybel_type_analyzer::WorkspaceEdit;
 
 use super::{CodeError, CodeProject};
 
-/// Applies a rename's edits to the files on disk.
 pub struct EditWriter<'p> {
     project: &'p CodeProject,
 }
@@ -17,7 +16,7 @@ impl<'p> EditWriter<'p> {
     pub fn write(&self, edit: &WorkspaceEdit) -> Result<(), CodeError> {
         for (uri, edits) in &edit.changes {
             let display = FsProvider::display_path(uri);
-            let (Some(path), Some(mut text)) = (FsProvider::path(uri), self.project.text(uri))
+            let (Some(path), Some(mut text)) = (FsProvider::path(uri), self.project.read_text(uri))
             else {
                 return Err(CodeError::UnknownFile(display));
             };

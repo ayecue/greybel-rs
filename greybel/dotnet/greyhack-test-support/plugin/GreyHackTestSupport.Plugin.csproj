@@ -5,10 +5,8 @@
     <LangVersion>latest</LangVersion>
     <RootNamespace>GreyHackTestSupport.Plugin</RootNamespace>
     <AssemblyName>GreyHackTestSupport</AssemblyName>
-    <!-- PluginInfo.PLUGIN_VERSION, from the version (../../Directory.Build.targets). -->
     <PluginInfoNamespace>GreyHackTestSupport.Plugin</PluginInfoNamespace>
   </PropertyGroup>
-  <!-- One build per BepInEx major, as the message hook: Debug-BepInEx5 (or Debug), Debug-BepInEx6 (defines BEPINEX6). -->
   <PropertyGroup>
     <Configurations>Debug;Debug-BepInEx5;Debug-BepInEx6</Configurations>
   </PropertyGroup>

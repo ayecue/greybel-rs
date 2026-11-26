@@ -9,26 +9,20 @@ use crate::frame::Rejection;
 use crate::keys::EntryId;
 use crate::protocol::MessageSegment;
 
-/// Supplies stream items for writing when credit is available.
 pub(crate) trait ItemSource {
-    /// Writes the next item using `write`, or returns `None` when exhausted.
     fn write_next(
         &mut self,
         write: &mut dyn FnMut(&dyn Payload) -> Result<(), Error>,
     ) -> Option<Result<(), Error>>;
 }
 
-/// Channel operations required by sender- and handler-side exchanges.
 pub(crate) trait ChannelIo {
     fn release(&self, id: EntryId);
     fn release_input(&self, id: EntryId);
     fn release_output(&self, id: EntryId);
-    /// Polls a sent message response. Consuming the outcome releases its message reference.
     fn poll_outcome(&self, id: EntryId, context: &mut Context<'_>) -> Poll<Event>;
     fn cancel_message(&self, id: EntryId);
-    /// Polls the next incoming stream event. Consuming an item updates credit and requests more when needed.
     fn poll_event(&self, id: EntryId, context: &mut Context<'_>) -> Poll<Event>;
-    /// Writes the next outgoing message-stream item after credit becomes available.
     fn poll_stream_item(
         &self,
         id: EntryId,
@@ -36,7 +30,6 @@ pub(crate) trait ChannelIo {
         context: &mut Context<'_>,
     ) -> Poll<Result<(), Error>>;
 
-    /// Writes the next response-stream item for received message `id` after credit becomes available.
     fn poll_response_item(
         &self,
         id: EntryId,
@@ -62,21 +55,17 @@ pub(crate) trait ChannelIo {
         value: &dyn Payload,
     ) -> Result<(), Error>;
 
-    /// Writes the final response segment and releases the responder message reference.
     fn settle(&self, id: EntryId, segment: MessageSegment, value: &dyn Payload);
-    /// Rejects the message and releases the responder message reference.
     fn reject(&self, id: EntryId, rejection: Rejection);
-    fn is_finished(&self, id: EntryId) -> bool;
+    fn is_complete(&self, id: EntryId) -> bool;
 }
 
-/// Controls whether dropping a message reference releases its input or output stream.
 pub(crate) enum Release {
     Message,
     Input,
     Output,
 }
 
-/// Binds a message table entry to its channel and holds a counted message reference.
 pub(crate) struct MessageRef {
     channel: Weak<dyn ChannelIo>,
     pub(crate) id: EntryId,
@@ -84,7 +73,7 @@ pub(crate) struct MessageRef {
 }
 
 impl MessageRef {
-    /// Creates a message reference whose count was incremented during exchange creation.
+    /// Requires an already-incremented message reference count.
     pub(crate) fn new(channel: Weak<dyn ChannelIo>, id: EntryId, releases: Release) -> Self {
         Self {
             channel,
@@ -93,7 +82,6 @@ impl MessageRef {
         }
     }
 
-    /// Disables drop release after the channel releases this reference.
     pub(crate) fn release(&mut self) {
         self.releases = None;
     }
@@ -109,13 +97,13 @@ impl MessageRef {
         }
     }
 
-    pub(crate) fn with(&self, act: impl FnOnce(&dyn ChannelIo, EntryId)) {
+    pub(crate) fn run(&self, act: impl FnOnce(&dyn ChannelIo, EntryId)) {
         if let Some(channel) = self.channel.upgrade() {
             act(&*channel, self.id);
         }
     }
 
-    pub(crate) fn try_with<T>(
+    pub(crate) fn try_run<T>(
         &self,
         act: impl FnOnce(&dyn ChannelIo, EntryId) -> Result<T, Error>,
     ) -> Result<T, Error> {
@@ -143,7 +131,7 @@ impl Drop for MessageRef {
             return;
         };
 
-        self.with(|channel, id| match releases {
+        self.run(|channel, id| match releases {
             Release::Message => channel.release(id),
             Release::Input => channel.release_input(id),
             Release::Output => channel.release_output(id),
@@ -151,13 +139,11 @@ impl Drop for MessageRef {
     }
 }
 
-/// Channel and entry ID of a locally sent message.
 pub struct OutgoingExchange {
     pub(crate) channel: Weak<dyn ChannelIo>,
     pub(crate) message: EntryId,
 }
 
-/// Channel and entry ID of a locally received message.
 pub struct IncomingExchange {
     pub(crate) channel: Weak<dyn ChannelIo>,
     pub(crate) message: EntryId,

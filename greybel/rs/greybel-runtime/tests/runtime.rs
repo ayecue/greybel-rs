@@ -1,5 +1,3 @@
-//! Tests running and debugging through the editor-facing runtime protocol.
-
 use std::cell::Cell;
 use std::fmt::Write;
 use std::rc::Rc;
@@ -14,10 +12,11 @@ use crate::support::editor::{
     Variables,
 };
 use crate::support::runtime::{
-    LOOP, Launched, PROGRAM, breakpoint, conditional, log, set_breakpoints, set_source_breakpoints,
-    stop, values_at_stops,
+    LOOP, LaunchFuture, PROGRAM, collect_values_at_stops, create_breakpoint,
+    create_conditional_breakpoint, create_log, create_stop, set_breakpoints,
+    set_source_breakpoints,
 };
-use crate::support::{Harness, LIBRARY, MAIN, mock_launch, named};
+use crate::support::{Harness, LIBRARY, MAIN, create_mock_launch, find_variable};
 
 #[test]
 fn should_run_a_program_to_its_end() {
@@ -27,7 +26,6 @@ fn should_run_a_program_to_its_end() {
     let exit = harness.wait(launch);
 
     assert_eq!(exit, Ok(Exit::Completion));
-    // The program's prints reach the terminal in one batch, as the game sends them.
     assert_eq!(*harness.terminal.print_log.borrow(), ["2\n3"]);
 }
 
@@ -118,10 +116,9 @@ fn should_stop_at_a_breakpoint_and_continue() {
 
     let exit = harness.wait(launch.as_mut());
 
-    assert_eq!(harness.last_stop(), stop(StopReason::Breakpoint, 7));
+    assert_eq!(harness.last_stop(), create_stop(StopReason::Breakpoint, 7));
     assert!(printed_at_stop.is_empty());
     assert_eq!(exit, Ok(Exit::Completion));
-    // The program's prints reach the terminal in one batch, as the game sends them.
     assert_eq!(*harness.terminal.print_log.borrow(), ["2\n3"]);
 }
 
@@ -145,7 +142,7 @@ fn should_stop_on_entry() {
 
     harness.wait_for_stops(1);
 
-    assert_eq!(harness.last_stop(), stop(StopReason::Entry, 1));
+    assert_eq!(harness.last_stop(), create_stop(StopReason::Entry, 1));
 }
 
 #[test]
@@ -168,10 +165,10 @@ fn should_step_over_into_and_out_of_calls() {
     assert_eq!(
         *harness.stops.borrow(),
         [
-            stop(StopReason::Breakpoint, 5),
-            stop(StopReason::Step, 6),
-            stop(StopReason::Step, 2),
-            stop(StopReason::Step, 7),
+            create_stop(StopReason::Breakpoint, 5),
+            create_stop(StopReason::Step, 6),
+            create_stop(StopReason::Step, 2),
+            create_stop(StopReason::Step, 7),
         ]
     );
 }
@@ -198,7 +195,7 @@ fn should_show_the_stack_and_its_variables() {
         })
         .expect("locals");
 
-    let named: Vec<(&str, Option<u32>)> = frames
+    let frame_locations: Vec<(&str, Option<u32>)> = frames
         .iter()
         .map(|frame| {
             (
@@ -209,7 +206,7 @@ fn should_show_the_stack_and_its_variables() {
         .collect();
 
     assert_eq!(
-        named,
+        frame_locations,
         [("function main.src:2", Some(3)), ("main.src", Some(6))]
     );
 
@@ -244,8 +241,8 @@ fn should_expand_lists_and_maps() {
 
     harness.wait_for_stops(1);
 
-    let globals = harness.globals(0);
-    let data = named(&globals, "data");
+    let globals = harness.request_globals(0);
+    let data = find_variable(&globals, "data");
 
     let entries = harness
         .request(&Variables {
@@ -254,7 +251,7 @@ fn should_expand_lists_and_maps() {
         .expect("entries");
     let items = harness
         .request(&Variables {
-            reference: named(&entries, "items").reference,
+            reference: find_variable(&entries, "items").reference,
         })
         .expect("items");
 
@@ -289,10 +286,10 @@ fn should_evaluate_expressions_and_statements_where_it_stopped() {
     let value = harness.request(&Evaluate {
         code: "y + 40".into(),
     });
-    let assigned = harness.request(&Evaluate {
+    let assignment_result = harness.request(&Evaluate {
         code: "y = 10".into(),
     });
-    let failed = harness.request(&Evaluate { code: "1 +".into() });
+    let failure_result = harness.request(&Evaluate { code: "1 +".into() });
 
     harness.editor.send(&Continue {}).expect("sent");
 
@@ -308,13 +305,13 @@ fn should_evaluate_expressions_and_statements_where_it_stopped() {
         ),
         ("42", "number", 0)
     );
-    assert_eq!(assigned, Ok(None));
+    assert_eq!(assignment_result, Ok(None));
     assert!(
         matches!(
-            failed,
+            failure_result,
             Err(Error::Failure(EvaluationFailure::CodeError { .. }))
         ),
-        "{failed:?}"
+        "{failure_result:?}"
     );
     assert_eq!(exit, Ok(Exit::Completion));
     assert_eq!(*harness.terminal.print_log.borrow(), ["10\n11"]);
@@ -359,7 +356,7 @@ fn should_pause_a_program_paused_before_it_started() {
     harness.editor.send(&Pause {}).expect("sent");
     harness.wait_for_stops(1);
 
-    assert_eq!(harness.last_stop(), stop(StopReason::Pause, 1));
+    assert_eq!(harness.last_stop(), create_stop(StopReason::Pause, 1));
 }
 
 #[test]
@@ -379,18 +376,18 @@ fn should_ignore_a_pause_while_no_program_runs() {
 #[test]
 fn should_wait_on_its_host_when_a_running_program_yields() {
     let yields = Rc::new(Cell::new(0));
-    let counted = Rc::clone(&yields);
+    let yield_counter = Rc::clone(&yields);
     let yielder: Yielder = Rc::new(move || {
-        counted.set(counted.get() + 1);
+        yield_counter.set(yield_counter.get() + 1);
 
-        let mut waited = false;
+        let mut has_waited = false;
 
         Box::pin(std::future::poll_fn(move |context| {
-            if waited {
+            if has_waited {
                 return Poll::Ready(());
             }
 
-            waited = true;
+            has_waited = true;
             context.waker().wake_by_ref();
 
             Poll::Pending
@@ -472,25 +469,25 @@ fn should_resolve_an_import_with_the_extensions_of_the_launch() {
         (MAIN, "import_code(\"/lib\")\nprint(x)"),
         (library, "x = 1"),
     ];
-    let mut resolving = Harness::new(&files);
-    let mut not_resolving = Harness::new(&files);
+    let mut resolving_harness = Harness::new(&files);
+    let mut non_resolving_harness = Harness::new(&files);
 
-    let resolved = resolving.send_launch(&mock_launch(false, false));
-    let resolved = resolving.wait(resolved);
-    let unresolved = not_resolving.send_launch(&Launch {
+    let resolved_exit = resolving_harness.send_launch(&create_mock_launch(false, false));
+    let resolved_exit = resolving_harness.wait(resolved_exit);
+    let unresolved_exit = non_resolving_harness.send_launch(&Launch {
         extensions: vec!["src".to_owned()].into(),
-        ..mock_launch(false, false)
+        ..create_mock_launch(false, false)
     });
-    let unresolved = not_resolving.wait(unresolved);
+    let unresolved_exit = non_resolving_harness.wait(unresolved_exit);
 
-    assert_eq!(resolved, Ok(Exit::Completion));
-    assert_eq!(*resolving.terminal.print_log.borrow(), ["1"]);
+    assert_eq!(resolved_exit, Ok(Exit::Completion));
+    assert_eq!(*resolving_harness.terminal.print_log.borrow(), ["1"]);
     assert!(
         matches!(
-            unresolved,
+            unresolved_exit,
             Err(Error::Failure(LaunchFailure::Invalid { .. }))
         ),
-        "{unresolved:?}"
+        "{unresolved_exit:?}"
     );
 }
 
@@ -500,18 +497,21 @@ fn should_parse_in_strict_mode_when_the_launch_asks_for_it() {
     let mut tolerant = Harness::new(&files);
     let mut strict = Harness::new(&files);
 
-    let tolerated = tolerant.send_launch(&mock_launch(false, false));
-    let tolerated = tolerant.wait(tolerated);
-    let rejected = strict.send_launch(&Launch {
+    let tolerated_exit = tolerant.send_launch(&create_mock_launch(false, false));
+    let tolerated_exit = tolerant.wait(tolerated_exit);
+    let rejected_exit = strict.send_launch(&Launch {
         strict_mode: true,
-        ..mock_launch(false, false)
+        ..create_mock_launch(false, false)
     });
-    let rejected = strict.wait(rejected);
+    let rejected_exit = strict.wait(rejected_exit);
 
-    assert_eq!(tolerated, Ok(Exit::Completion));
+    assert_eq!(tolerated_exit, Ok(Exit::Completion));
     assert!(
-        matches!(rejected, Err(Error::Failure(LaunchFailure::Invalid { .. }))),
-        "{rejected:?}"
+        matches!(
+            rejected_exit,
+            Err(Error::Failure(LaunchFailure::Invalid { .. }))
+        ),
+        "{rejected_exit:?}"
     );
 }
 
@@ -526,7 +526,7 @@ fn should_generate_the_mock_world_from_the_launchs_seed() {
                 memory_limit: 1024,
                 user: None,
             },
-            ..mock_launch(false, false)
+            ..create_mock_launch(false, false)
         });
 
         assert_eq!(harness.wait(launch), Ok(Exit::Completion));
@@ -542,7 +542,7 @@ fn should_generate_the_mock_world_from_the_launchs_seed() {
 fn should_read_environment_variables_the_editor_gives() {
     let mut harness = Harness::new(&[(MAIN, "print(#envar NAME)")]);
 
-    let launch = harness.launch_with(false, false, &[("NAME", "neo")]);
+    let launch = harness.launch_with_variables(false, false, &[("NAME", "neo")]);
     let exit = harness.wait(launch);
 
     assert_eq!(exit, Ok(Exit::Completion));
@@ -584,12 +584,17 @@ fn should_stop_only_where_a_breakpoints_condition_is_true() {
     set_source_breakpoints(
         &mut harness,
         MAIN,
-        vec![conditional(3, Some("i % 2 == 0"), None, None)],
+        vec![create_conditional_breakpoint(
+            3,
+            Some("i % 2 == 0"),
+            None,
+            None,
+        )],
     );
 
-    let mut launch: Launched = Box::pin(harness.launch(true, false));
+    let mut launch: LaunchFuture = Box::pin(harness.launch(true, false));
 
-    let values = values_at_stops(&mut harness, &mut launch, "i");
+    let values = collect_values_at_stops(&mut harness, &mut launch, "i");
 
     assert_eq!(values, ["2", "4"]);
     assert_eq!(*harness.terminal.print_log.borrow(), ["15"]);
@@ -602,12 +607,12 @@ fn should_stop_by_a_breakpoints_hit_count() {
     set_source_breakpoints(
         &mut harness,
         MAIN,
-        vec![conditional(3, None, Some(">= 4"), None)],
+        vec![create_conditional_breakpoint(3, None, Some(">= 4"), None)],
     );
 
-    let mut launch: Launched = Box::pin(harness.launch(true, false));
+    let mut launch: LaunchFuture = Box::pin(harness.launch(true, false));
 
-    let values = values_at_stops(&mut harness, &mut launch, "i");
+    let values = collect_values_at_stops(&mut harness, &mut launch, "i");
 
     assert_eq!(values, ["4", "5"]);
 }
@@ -619,7 +624,7 @@ fn should_refuse_a_hit_count_that_is_no_number() {
     let set = set_source_breakpoints(
         &mut harness,
         MAIN,
-        vec![conditional(3, None, Some("often"), None)],
+        vec![create_conditional_breakpoint(3, None, Some("often"), None)],
     );
 
     assert!(!set[0].verified);
@@ -639,7 +644,7 @@ fn should_log_a_logpoints_message_without_stopping() {
     set_source_breakpoints(
         &mut harness,
         MAIN,
-        vec![conditional(
+        vec![create_conditional_breakpoint(
             3,
             Some("i > 3"),
             None,
@@ -654,7 +659,10 @@ fn should_log_a_logpoints_message_without_stopping() {
     assert!(harness.stops.borrow().is_empty());
     assert_eq!(
         *harness.logs.borrow(),
-        [log("i is 4, total 6", 3), log("i is 5, total 10", 3)]
+        [
+            create_log("i is 4, total 6", 3),
+            create_log("i is 5, total 10", 3)
+        ]
     );
 }
 
@@ -665,7 +673,10 @@ fn should_finish_a_step_over_a_call_with_a_breakpoint_that_passes() {
     set_source_breakpoints(
         &mut harness,
         MAIN,
-        vec![breakpoint(6), conditional(2, Some("x > 100"), None, None)],
+        vec![
+            create_breakpoint(6),
+            create_conditional_breakpoint(2, Some("x > 100"), None, None),
+        ],
     );
 
     let _launch = Box::pin(harness.launch(true, false));
@@ -677,7 +688,10 @@ fn should_finish_a_step_over_a_call_with_a_breakpoint_that_passes() {
 
     assert_eq!(
         *harness.stops.borrow(),
-        [stop(StopReason::Breakpoint, 6), stop(StopReason::Step, 7)]
+        [
+            create_stop(StopReason::Breakpoint, 6),
+            create_stop(StopReason::Step, 7)
+        ]
     );
 }
 
@@ -700,7 +714,7 @@ fn should_set_a_variable_and_a_maps_entry() {
             reference: scopes[1].reference,
         })
         .expect("globals");
-    let data = named(&globals, "data");
+    let data = find_variable(&globals, "data");
 
     let x = harness
         .request(&SetVariable {
@@ -802,15 +816,13 @@ fn should_name_the_files_of_a_program_that_launches_itself() {
 
     assert_eq!(exit, Ok(Exit::Completion));
 
-    // The program's own binary runs its code; a copy runs the built code, which its source map names.
     let crashes = [
         ("inc", 5, "/project/inc.src line 2"),
         ("mod", 6, "/project/mod.src line 3"),
         ("lib", 7, "/project/lib.src line 3"),
         ("main", 8, "/project/main.src line 17"),
     ];
-    // One batch for each path: the copy sends the batch before it, as the game's `copy` does.
-    let expected: Vec<String> = ["/home/test/myprogram", "/home/test/copy"]
+    let expected_output: Vec<String> = ["/home/test/myprogram", "/home/test/copy"]
         .iter()
         .map(|path| {
             crashes
@@ -828,5 +840,5 @@ fn should_name_the_files_of_a_program_that_launches_itself() {
         })
         .collect();
 
-    assert_eq!(*harness.terminal.print_log.borrow(), expected);
+    assert_eq!(*harness.terminal.print_log.borrow(), expected_output);
 }

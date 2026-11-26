@@ -11,10 +11,6 @@ using GreyHackTestSupport.Plugin.Bridge.State;
 
 namespace GreyHackTestSupport.Plugin.Bridge;
 
-/// <summary>
-/// Exposes a test-only protocol on <c>port</c> for fixture setup, state queries, and script execution. Every request
-/// runs on the game main thread.
-/// </summary>
 internal sealed class TestSupportBridge : IDisposable
 {
     private readonly TestSupportProxy proxy = new TestSupportProxy();
@@ -52,7 +48,7 @@ internal sealed class TestSupportBridge : IDisposable
         exploitShop = new ExploitShopFixture(main, player);
         MissionFixture missions = new MissionFixture(clock);
 
-        Proxy.RegisterMessageListener(OnGameMessage);
+        Proxy.RegisterMessageListener(HandleGameMessage);
         proxy.Start(
             new IPEndPoint(IPAddress.Loopback, port),
             connection => new PluginRouter(
@@ -83,12 +79,11 @@ internal sealed class TestSupportBridge : IDisposable
 
     public void Dispose()
     {
-        Proxy.UnregisterMessageListener(OnGameMessage);
+        Proxy.UnregisterMessageListener(HandleGameMessage);
         proxy.Dispose();
     }
 
-    /// <summary>Handles game messages from any thread, including script threads, on the main thread.</summary>
-    private void OnGameMessage(Duplex.Message message)
+    private void HandleGameMessage(Duplex.Message message)
     {
         main.Post(() =>
         {

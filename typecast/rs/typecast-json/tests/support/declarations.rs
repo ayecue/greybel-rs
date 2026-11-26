@@ -164,7 +164,6 @@ impl ::typecast_core::ValidatedDecode<::typecast_json::Json> for Level {
         ::typecast_core::Decode::<::typecast_json::Json>::decode(reader)
     }
 }
-/// Explicit member values.
 #[derive(
     ::std::fmt::Debug,
     ::std::clone::Clone,
@@ -310,7 +309,6 @@ impl ::typecast_core::ValidatedDecode<::typecast_json::Json> for Signal {
         ::typecast_core::Decode::<::typecast_json::Json>::decode(reader)
     }
 }
-/// Syntax features, written in kebab-case.
 #[derive(
     ::std::fmt::Debug,
     ::std::clone::Clone,
@@ -482,7 +480,6 @@ impl ::typecast_core::ValidatedDecode<::typecast_json::Json> for Feature {
         ::typecast_core::Decode::<::typecast_json::Json>::decode(reader)
     }
 }
-/// Limits of terminal lines.
 #[derive(
     ::std::fmt::Debug,
     ::std::clone::Clone,
@@ -524,16 +521,16 @@ impl ::typedef_core::Metadata for LineLimits {
         const TAGS: &[::typedef_core::Tag] = &[];
         TAGS
     };
-    const FIELDS: &'static [::typedef_core::FieldTagContainer] = {
-        const FIELDS: &[::typedef_core::FieldTagContainer] = &[
-            ::typedef_core::FieldTagContainer {
+    const FIELDS: &'static [::typedef_core::FieldMetadata] = {
+        const FIELDS: &[::typedef_core::FieldMetadata] = &[
+            ::typedef_core::FieldMetadata {
                 name: "text_per_line",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "tags_per_line",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
@@ -545,7 +542,7 @@ impl ::typedef_core::Metadata for LineLimits {
     };
 }
 impl ::typedef_core::FieldAccess for LineLimits {
-    fn fields(&self) -> &'static [::typedef_core::FieldTagContainer] {
+    fn fields(&self) -> &'static [::typedef_core::FieldMetadata] {
         <Self as ::typedef_core::Metadata>::FIELDS
     }
     fn find_field(
@@ -690,7 +687,7 @@ impl ::typecast_core::ValidatedDecode<::typecast_json::Json> for LineLimits {
         ::typecast_core::Decode::<::typecast_json::Json>::decode(reader)
     }
 }
-/// Settings of a tool.
+/// Options a tool reads at startup.
 #[derive(::std::fmt::Debug, ::std::clone::Clone, ::std::cmp::PartialEq)]
 pub struct Settings {
     /// Name shown to users.
@@ -796,9 +793,9 @@ impl ::typedef_core::Metadata for Settings {
         const TAGS: &[::typedef_core::Tag] = &[];
         TAGS
     };
-    const FIELDS: &'static [::typedef_core::FieldTagContainer] = {
-        const FIELDS: &[::typedef_core::FieldTagContainer] = &[
-            ::typedef_core::FieldTagContainer {
+    const FIELDS: &'static [::typedef_core::FieldMetadata] = {
+        const FIELDS: &[::typedef_core::FieldMetadata] = &[
+            ::typedef_core::FieldMetadata {
                 name: "name",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[
@@ -810,77 +807,77 @@ impl ::typedef_core::Metadata for Settings {
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "max_chars",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "greeting",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "level",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "signal",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "extensions",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "levels",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "features",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "variables",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "aliases",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "line_limits",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "ratio",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
@@ -892,7 +889,7 @@ impl ::typedef_core::Metadata for Settings {
     };
 }
 impl ::typedef_core::FieldAccess for Settings {
-    fn fields(&self) -> &'static [::typedef_core::FieldTagContainer] {
+    fn fields(&self) -> &'static [::typedef_core::FieldMetadata] {
         <Self as ::typedef_core::Metadata>::FIELDS
     }
     fn find_field(
@@ -1217,10 +1214,8 @@ impl ::typecast_core::ValidatedDecode<::typecast_json::Json> for Settings {
         ::typecast_core::Decode::<::typecast_json::Json>::decode(reader)
     }
 }
-/// A tool with its settings.
 #[derive(::std::fmt::Debug, ::std::clone::Clone, ::std::cmp::PartialEq)]
 pub struct Tool {
-    /// Address of a description of the format, written as `$schema`.
     pub schema: ::std::option::Option<::std::string::String>,
     pub settings: Settings,
     pub dialect: Dialect,
@@ -1252,9 +1247,9 @@ impl ::typedef_core::Metadata for Tool {
         const TAGS: &[::typedef_core::Tag] = &[];
         TAGS
     };
-    const FIELDS: &'static [::typedef_core::FieldTagContainer] = {
-        const FIELDS: &[::typedef_core::FieldTagContainer] = &[
-            ::typedef_core::FieldTagContainer {
+    const FIELDS: &'static [::typedef_core::FieldMetadata] = {
+        const FIELDS: &[::typedef_core::FieldMetadata] = &[
+            ::typedef_core::FieldMetadata {
                 name: "schema",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[
@@ -1266,14 +1261,14 @@ impl ::typedef_core::Metadata for Tool {
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "settings",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "dialect",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
@@ -1285,7 +1280,7 @@ impl ::typedef_core::Metadata for Tool {
     };
 }
 impl ::typedef_core::FieldAccess for Tool {
-    fn fields(&self) -> &'static [::typedef_core::FieldTagContainer] {
+    fn fields(&self) -> &'static [::typedef_core::FieldMetadata] {
         <Self as ::typedef_core::Metadata>::FIELDS
     }
     fn find_field(
@@ -1433,7 +1428,6 @@ impl ::typecast_core::ValidatedDecode<::typecast_json::Json> for Tool {
         ::typecast_core::Decode::<::typecast_json::Json>::decode(reader)
     }
 }
-/// Script dialects, written in lowercase.
 #[derive(
     ::std::fmt::Debug,
     ::std::clone::Clone,
@@ -1637,15 +1631,15 @@ impl ::typedef_core::AsValueRef for Output {
                         TAGS
                     },
                     fields: {
-                        const FIELDS: &[::typedef_core::FieldTagContainer] = &[
-                            ::typedef_core::FieldTagContainer {
+                        const FIELDS: &[::typedef_core::FieldMetadata] = &[
+                            ::typedef_core::FieldMetadata {
                                 name: "path",
                                 tags: {
                                     const TAGS: &[::typedef_core::Tag] = &[];
                                     TAGS
                                 },
                             },
-                            ::typedef_core::FieldTagContainer {
+                            ::typedef_core::FieldMetadata {
                                 name: "append",
                                 tags: {
                                     const TAGS: &[::typedef_core::Tag] = &[];
@@ -1846,7 +1840,6 @@ impl ::typecast_core::ValidatedDecode<::typecast_json::Json> for Output {
         ::typecast_core::Decode::<::typecast_json::Json>::decode(reader)
     }
 }
-/// A change written in kebab-case.
 #[derive(
     ::std::fmt::Debug,
     ::std::clone::Clone,
@@ -2006,7 +1999,6 @@ impl ::typecast_core::ValidatedDecode<::typecast_json::Json> for Change {
         ::typecast_core::Decode::<::typecast_json::Json>::decode(reader)
     }
 }
-/// Settings of every program.
 #[derive(
     ::std::fmt::Debug,
     ::std::clone::Clone,
@@ -2036,16 +2028,16 @@ impl ::typedef_core::Metadata for Program {
         ];
         TAGS
     };
-    const FIELDS: &'static [::typedef_core::FieldTagContainer] = {
-        const FIELDS: &[::typedef_core::FieldTagContainer] = &[
-            ::typedef_core::FieldTagContainer {
+    const FIELDS: &'static [::typedef_core::FieldMetadata] = {
+        const FIELDS: &[::typedef_core::FieldMetadata] = &[
+            ::typedef_core::FieldMetadata {
                 name: "name",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "params",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
@@ -2057,7 +2049,7 @@ impl ::typedef_core::Metadata for Program {
     };
 }
 impl ::typedef_core::FieldAccess for Program {
-    fn fields(&self) -> &'static [::typedef_core::FieldTagContainer] {
+    fn fields(&self) -> &'static [::typedef_core::FieldMetadata] {
         <Self as ::typedef_core::Metadata>::FIELDS
     }
     fn find_field(
@@ -2201,7 +2193,6 @@ impl ::typecast_core::ValidatedDecode<::typecast_json::Json> for Program {
         ::typecast_core::Decode::<::typecast_json::Json>::decode(reader)
     }
 }
-/// A program the game runs.
 #[derive(
     ::std::fmt::Debug,
     ::std::clone::Clone,
@@ -2227,23 +2218,23 @@ impl ::typedef_core::Metadata for GameProgram {
         const TAGS: &[::typedef_core::Tag] = &[];
         TAGS
     };
-    const FIELDS: &'static [::typedef_core::FieldTagContainer] = {
-        const FIELDS: &[::typedef_core::FieldTagContainer] = &[
-            ::typedef_core::FieldTagContainer {
+    const FIELDS: &'static [::typedef_core::FieldMetadata] = {
+        const FIELDS: &[::typedef_core::FieldMetadata] = &[
+            ::typedef_core::FieldMetadata {
                 name: "name",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "params",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "user",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
@@ -2255,7 +2246,7 @@ impl ::typedef_core::Metadata for GameProgram {
     };
 }
 impl ::typedef_core::FieldAccess for GameProgram {
-    fn fields(&self) -> &'static [::typedef_core::FieldTagContainer] {
+    fn fields(&self) -> &'static [::typedef_core::FieldMetadata] {
         <Self as ::typedef_core::Metadata>::FIELDS
     }
     fn find_field(
@@ -2411,7 +2402,6 @@ impl ::typecast_core::ValidatedDecode<::typecast_json::Json> for GameProgram {
         ::typecast_core::Decode::<::typecast_json::Json>::decode(reader)
     }
 }
-/// A program run after a delay.
 #[derive(
     ::std::fmt::Debug,
     ::std::clone::Clone,
@@ -2438,30 +2428,30 @@ impl ::typedef_core::Metadata for ScheduledProgram {
         const TAGS: &[::typedef_core::Tag] = &[];
         TAGS
     };
-    const FIELDS: &'static [::typedef_core::FieldTagContainer] = {
-        const FIELDS: &[::typedef_core::FieldTagContainer] = &[
-            ::typedef_core::FieldTagContainer {
+    const FIELDS: &'static [::typedef_core::FieldMetadata] = {
+        const FIELDS: &[::typedef_core::FieldMetadata] = &[
+            ::typedef_core::FieldMetadata {
                 name: "name",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "params",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "user",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "delay",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
@@ -2473,7 +2463,7 @@ impl ::typedef_core::Metadata for ScheduledProgram {
     };
 }
 impl ::typedef_core::FieldAccess for ScheduledProgram {
-    fn fields(&self) -> &'static [::typedef_core::FieldTagContainer] {
+    fn fields(&self) -> &'static [::typedef_core::FieldMetadata] {
         <Self as ::typedef_core::Metadata>::FIELDS
     }
     fn find_field(
@@ -2652,7 +2642,6 @@ impl ::typecast_core::ValidatedDecode<::typecast_json::Json> for ScheduledProgra
         ::typecast_core::Decode::<::typecast_json::Json>::decode(reader)
     }
 }
-/// Named changes to settings and programs.
 #[derive(::std::fmt::Debug, ::std::clone::Clone, ::std::cmp::PartialEq)]
 pub struct Profile {
     pub extends: ::std::option::Option<::std::string::String>,
@@ -2677,16 +2666,16 @@ impl ::typedef_core::Metadata for Profile {
         const TAGS: &[::typedef_core::Tag] = &[];
         TAGS
     };
-    const FIELDS: &'static [::typedef_core::FieldTagContainer] = {
-        const FIELDS: &[::typedef_core::FieldTagContainer] = &[
-            ::typedef_core::FieldTagContainer {
+    const FIELDS: &'static [::typedef_core::FieldMetadata] = {
+        const FIELDS: &[::typedef_core::FieldMetadata] = &[
+            ::typedef_core::FieldMetadata {
                 name: "extends",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "settings",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[
@@ -2698,7 +2687,7 @@ impl ::typedef_core::Metadata for Profile {
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "program",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[
@@ -2715,7 +2704,7 @@ impl ::typedef_core::Metadata for Profile {
     };
 }
 impl ::typedef_core::FieldAccess for Profile {
-    fn fields(&self) -> &'static [::typedef_core::FieldTagContainer] {
+    fn fields(&self) -> &'static [::typedef_core::FieldMetadata] {
         <Self as ::typedef_core::Metadata>::FIELDS
     }
     fn find_field(
@@ -2883,7 +2872,173 @@ impl ::typecast_core::ValidatedDecode<::typecast_json::Json> for Profile {
         ::typecast_core::Decode::<::typecast_json::Json>::decode(reader)
     }
 }
-/// Changes to `LineLimits`: each field present replaces the value of the field, or changes it for a struct.
+#[derive(
+    ::std::fmt::Debug,
+    ::std::clone::Clone,
+    ::std::cmp::PartialEq,
+    ::std::cmp::Eq,
+    ::std::hash::Hash
+)]
+pub struct Account {
+    pub login: ::std::string::String,
+}
+impl ::typedef_core::Validatable for Account {
+    fn validate(
+        &self,
+        _: &::typedef_core::Validation,
+    ) -> ::std::result::Result<(), ::typedef_core::ValidationError> {
+        ::std::result::Result::Ok(())
+    }
+}
+impl ::typedef_core::Metadata for Account {
+    const TAGS: &'static [::typedef_core::Tag] = {
+        const TAGS: &[::typedef_core::Tag] = &[];
+        TAGS
+    };
+    const FIELDS: &'static [::typedef_core::FieldMetadata] = {
+        const FIELDS: &[::typedef_core::FieldMetadata] = &[
+            ::typedef_core::FieldMetadata {
+                name: "login",
+                tags: {
+                    const TAGS: &[::typedef_core::Tag] = &[];
+                    TAGS
+                },
+            },
+        ];
+        FIELDS
+    };
+}
+impl ::typedef_core::FieldAccess for Account {
+    fn fields(&self) -> &'static [::typedef_core::FieldMetadata] {
+        <Self as ::typedef_core::Metadata>::FIELDS
+    }
+    fn find_field(
+        &self,
+        name: &str,
+    ) -> ::std::option::Option<::typedef_core::ValueRef<'_>> {
+        match name {
+            "login" => {
+                ::std::option::Option::Some(
+                    ::typedef_core::AsValueRef::as_value_ref(&self.login),
+                )
+            }
+            _ => ::std::option::Option::None,
+        }
+    }
+}
+impl ::typedef_core::AsValueRef for Account {
+    fn as_value_ref(&self) -> ::typedef_core::ValueRef<'_> {
+        ::typedef_core::ValueRef::Struct(self)
+    }
+}
+#[doc(hidden)]
+#[derive(::std::default::Default)]
+pub struct AccountJsonFieldTable {
+    login: ::std::option::Option<::std::string::String>,
+}
+impl AccountJsonFieldTable {
+    fn decode_field(
+        &mut self,
+        key: &str,
+        reader: &mut ::typecast_json::JsonReader<'_>,
+    ) -> ::std::result::Result<bool, ::typecast_json::Error> {
+        match key {
+            "login" | "userName" => {
+                reader.read_field(&mut self.login, &::typedef_core::Validation::Any)?;
+            }
+            _ => {
+                return ::std::result::Result::Ok(false);
+            }
+        }
+        ::std::result::Result::Ok(true)
+    }
+}
+impl ::typecast_json::JsonStruct for Account {
+    type FieldTable = AccountJsonFieldTable;
+    fn encode_fields(
+        &self,
+        writer: &mut ::typecast_json::JsonWriter,
+    ) -> ::std::result::Result<(), ::typecast_json::Error> {
+        writer.write_key("login");
+        ::typecast_core::Encode::<::typecast_json::Json>::encode(&self.login, writer)?;
+        ::std::result::Result::Ok(())
+    }
+    fn decode_field(
+        fields: &mut AccountJsonFieldTable,
+        key: &str,
+        reader: &mut ::typecast_json::JsonReader<'_>,
+    ) -> ::std::result::Result<bool, ::typecast_json::Error> {
+        fields.decode_field(key, reader)
+    }
+    fn finish_fields(
+        fields: AccountJsonFieldTable,
+        reader: &::typecast_json::JsonReader<'_>,
+        object: ::typecast_json::JsonOffset,
+    ) -> ::std::result::Result<Self, ::typecast_json::Error> {
+        ::std::result::Result::Ok(Self {
+            login: match fields.login {
+                ::std::option::Option::Some(value) => value,
+                ::std::option::Option::None => {
+                    return ::std::result::Result::Err(
+                        reader
+                            .fail_at(
+                                object,
+                                ::typecast_json::DecodeFailure::MissingField("login"),
+                            ),
+                    );
+                }
+            },
+        })
+    }
+}
+impl ::typecast_core::Encode<::typecast_json::Json> for Account {
+    fn encode(
+        &self,
+        writer: &mut ::typecast_json::JsonWriter,
+    ) -> ::std::result::Result<(), ::typecast_json::Error> {
+        writer.begin_object();
+        ::typecast_json::JsonStruct::encode_fields(self, writer)?;
+        writer.end_object();
+        ::std::result::Result::Ok(())
+    }
+}
+impl ::typecast_core::Decode<::typecast_json::Json> for Account {
+    fn decode(
+        reader: &mut ::typecast_json::JsonReader<'_>,
+    ) -> ::std::result::Result<Self, ::typecast_json::Error> {
+        let object = reader.begin_value()?;
+        let mut fields = AccountJsonFieldTable::default();
+        reader
+            .read_object(|reader, key| {
+                if <Self as ::typecast_json::JsonStruct>::decode_field(
+                    &mut fields,
+                    key,
+                    reader,
+                )? {
+                    return ::std::result::Result::Ok(true);
+                }
+                if reader.rejects_unknown_fields() {
+                    return ::std::result::Result::Err(
+                        reader
+                            .fail_key(::typecast_json::DecodeFailure::UnknownField {
+                                field: ::std::borrow::ToOwned::to_owned(key),
+                                name: "Account",
+                            }),
+                    );
+                }
+                ::std::result::Result::Ok(false)
+            })?;
+        <Self as ::typecast_json::JsonStruct>::finish_fields(fields, reader, object)
+    }
+}
+impl ::typecast_core::ValidatedDecode<::typecast_json::Json> for Account {
+    fn decode_with_validation(
+        reader: &mut ::typecast_json::JsonReader<'_>,
+        _: &::typedef_core::Validation,
+    ) -> ::std::result::Result<Self, ::typecast_json::Error> {
+        ::typecast_core::Decode::<::typecast_json::Json>::decode(reader)
+    }
+}
 #[derive(
     ::std::fmt::Debug,
     ::std::clone::Clone,
@@ -2918,16 +3073,16 @@ impl ::typedef_core::Metadata for LineLimitsOverlay {
         const TAGS: &[::typedef_core::Tag] = &[];
         TAGS
     };
-    const FIELDS: &'static [::typedef_core::FieldTagContainer] = {
-        const FIELDS: &[::typedef_core::FieldTagContainer] = &[
-            ::typedef_core::FieldTagContainer {
+    const FIELDS: &'static [::typedef_core::FieldMetadata] = {
+        const FIELDS: &[::typedef_core::FieldMetadata] = &[
+            ::typedef_core::FieldMetadata {
                 name: "text_per_line",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "tags_per_line",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
@@ -2939,7 +3094,7 @@ impl ::typedef_core::Metadata for LineLimitsOverlay {
     };
 }
 impl ::typedef_core::FieldAccess for LineLimitsOverlay {
-    fn fields(&self) -> &'static [::typedef_core::FieldTagContainer] {
+    fn fields(&self) -> &'static [::typedef_core::FieldMetadata] {
         <Self as ::typedef_core::Metadata>::FIELDS
     }
     fn find_field(
@@ -2967,7 +3122,6 @@ impl ::typedef_core::AsValueRef for LineLimitsOverlay {
     }
 }
 impl LineLimitsOverlay {
-    /// `original` with the changes of the overlay.
     #[must_use]
     pub fn apply(&self, original: &LineLimits) -> LineLimits {
         LineLimits {
@@ -3092,7 +3246,6 @@ impl ::typecast_core::ValidatedDecode<::typecast_json::Json> for LineLimitsOverl
         ::typecast_core::Decode::<::typecast_json::Json>::decode(reader)
     }
 }
-/// Changes to `Settings`: each field present replaces the value of the field, or changes it for a struct.
 #[derive(::std::fmt::Debug, ::std::clone::Clone, ::std::cmp::PartialEq)]
 #[derive(::std::default::Default)]
 pub struct SettingsOverlay {
@@ -3174,9 +3327,9 @@ impl ::typedef_core::Metadata for SettingsOverlay {
         const TAGS: &[::typedef_core::Tag] = &[];
         TAGS
     };
-    const FIELDS: &'static [::typedef_core::FieldTagContainer] = {
-        const FIELDS: &[::typedef_core::FieldTagContainer] = &[
-            ::typedef_core::FieldTagContainer {
+    const FIELDS: &'static [::typedef_core::FieldMetadata] = {
+        const FIELDS: &[::typedef_core::FieldMetadata] = &[
+            ::typedef_core::FieldMetadata {
                 name: "name",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[
@@ -3188,77 +3341,77 @@ impl ::typedef_core::Metadata for SettingsOverlay {
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "max_chars",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "greeting",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "level",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "signal",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "extensions",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "levels",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "features",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "variables",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "aliases",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "line_limits",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "ratio",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
@@ -3270,7 +3423,7 @@ impl ::typedef_core::Metadata for SettingsOverlay {
     };
 }
 impl ::typedef_core::FieldAccess for SettingsOverlay {
-    fn fields(&self) -> &'static [::typedef_core::FieldTagContainer] {
+    fn fields(&self) -> &'static [::typedef_core::FieldMetadata] {
         <Self as ::typedef_core::Metadata>::FIELDS
     }
     fn find_field(
@@ -3348,7 +3501,6 @@ impl ::typedef_core::AsValueRef for SettingsOverlay {
     }
 }
 impl SettingsOverlay {
-    /// `original` with the changes of the overlay.
     #[must_use]
     pub fn apply(&self, original: &Settings) -> Settings {
         Settings {
@@ -3642,7 +3794,6 @@ impl ::typecast_core::ValidatedDecode<::typecast_json::Json> for SettingsOverlay
         ::typecast_core::Decode::<::typecast_json::Json>::decode(reader)
     }
 }
-/// Changes to `Program`: each field present replaces the value of the field, or changes it for a struct.
 #[derive(
     ::std::fmt::Debug,
     ::std::clone::Clone,
@@ -3668,16 +3819,16 @@ impl ::typedef_core::Metadata for ProgramOverlay {
         const TAGS: &[::typedef_core::Tag] = &[];
         TAGS
     };
-    const FIELDS: &'static [::typedef_core::FieldTagContainer] = {
-        const FIELDS: &[::typedef_core::FieldTagContainer] = &[
-            ::typedef_core::FieldTagContainer {
+    const FIELDS: &'static [::typedef_core::FieldMetadata] = {
+        const FIELDS: &[::typedef_core::FieldMetadata] = &[
+            ::typedef_core::FieldMetadata {
                 name: "name",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "params",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
@@ -3689,7 +3840,7 @@ impl ::typedef_core::Metadata for ProgramOverlay {
     };
 }
 impl ::typedef_core::FieldAccess for ProgramOverlay {
-    fn fields(&self) -> &'static [::typedef_core::FieldTagContainer] {
+    fn fields(&self) -> &'static [::typedef_core::FieldMetadata] {
         <Self as ::typedef_core::Metadata>::FIELDS
     }
     fn find_field(
@@ -3717,7 +3868,6 @@ impl ::typedef_core::AsValueRef for ProgramOverlay {
     }
 }
 impl ProgramOverlay {
-    /// `original` with the changes of the overlay.
     #[must_use]
     pub fn apply(&self, original: &Program) -> Program {
         Program {
@@ -3836,7 +3986,6 @@ impl ::typecast_core::ValidatedDecode<::typecast_json::Json> for ProgramOverlay 
         ::typecast_core::Decode::<::typecast_json::Json>::decode(reader)
     }
 }
-/// Changes to `GameProgram`: each field present replaces the value of the field, or changes it for a struct.
 #[derive(
     ::std::fmt::Debug,
     ::std::clone::Clone,
@@ -3863,23 +4012,23 @@ impl ::typedef_core::Metadata for GameProgramOverlay {
         const TAGS: &[::typedef_core::Tag] = &[];
         TAGS
     };
-    const FIELDS: &'static [::typedef_core::FieldTagContainer] = {
-        const FIELDS: &[::typedef_core::FieldTagContainer] = &[
-            ::typedef_core::FieldTagContainer {
+    const FIELDS: &'static [::typedef_core::FieldMetadata] = {
+        const FIELDS: &[::typedef_core::FieldMetadata] = &[
+            ::typedef_core::FieldMetadata {
                 name: "name",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "params",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "user",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
@@ -3891,7 +4040,7 @@ impl ::typedef_core::Metadata for GameProgramOverlay {
     };
 }
 impl ::typedef_core::FieldAccess for GameProgramOverlay {
-    fn fields(&self) -> &'static [::typedef_core::FieldTagContainer] {
+    fn fields(&self) -> &'static [::typedef_core::FieldMetadata] {
         <Self as ::typedef_core::Metadata>::FIELDS
     }
     fn find_field(
@@ -3924,7 +4073,6 @@ impl ::typedef_core::AsValueRef for GameProgramOverlay {
     }
 }
 impl GameProgramOverlay {
-    /// `original` with the changes of the overlay.
     #[must_use]
     pub fn apply(&self, original: &GameProgram) -> GameProgram {
         GameProgram {

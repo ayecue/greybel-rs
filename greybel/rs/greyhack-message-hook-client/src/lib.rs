@@ -1,8 +1,3 @@
-//! Asynchronous client for Grey Hack's message-hook plugin.
-//!
-//! [`protocol`] contains game messages and plugin duplex bindings. [`Client`] (feature `client`, the default) sends
-//! messages, matches responses, and manages notification subscriptions.
-//!
 //! ```no_run
 //! # async fn run() -> Result<(), greyhack_message_hook_client::ClientError> {
 //! use greyhack_message_hook_client::{Client, ClientOptions};

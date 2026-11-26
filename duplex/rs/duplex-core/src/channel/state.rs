@@ -9,7 +9,7 @@ use typecast_stream::ChunkAssembler;
 use super::close::CloseFuture;
 use super::connection::{Connection, ConnectionState, Health, VersionTable};
 use super::exchange::ChannelIo;
-use super::hooks::HookManager;
+use super::hooks::HookRegistry;
 use super::message::MessageTable;
 use super::router::{ConnectDispatch, HandlerTable};
 use super::{Bundle, ChannelOptions, ChannelSettings};
@@ -35,31 +35,30 @@ pub(crate) struct ChannelState<P: Peer, D: Driver> {
     pub(super) messages: RefCell<MessageTable>,
     pub(super) handlers: HandlerTable<P, D>,
     pub(super) handshake: HandshakeCodec<P::Protocol>,
-    pub(super) hooks: HookManager<P::Protocol>,
+    pub(super) hooks: HookRegistry<P::Protocol>,
     pub(super) close_emitters: RefCell<Vec<oneshot::Sender<ErrorCode>>>,
     pub(super) fragments: RefCell<ChunkAssembler>,
     pub(super) deadline: RefCell<Option<(Duration, TimerOf<D>)>>,
-    active: Cell<Option<Active>>,
+    active: Cell<Option<ActiveSession>>,
 }
 
-/// Routing cache for the current connection and negotiated session.
 #[derive(Clone, Copy)]
-struct Active {
+struct ActiveSession {
     connection: ConnectionId,
     core: Version,
     protocol: Version,
     migrates: bool,
 }
 
-pub(crate) struct FrameTo {
+pub(crate) struct FrameOptions {
     pub(crate) connection: ConnectionId,
     pub(crate) bundle: Bundle,
     pub(crate) minor: u16,
-    pub(crate) starts: bool,
+    pub(crate) is_exchange_start: bool,
 }
 
 impl<P: Peer, D: Driver> ChannelState<P, D> {
-    pub(crate) const NEWEST: u16 = <P::Protocol as Protocol>::VERSION.minor;
+    pub(crate) const NEWEST_MINOR: u16 = <P::Protocol as Protocol>::VERSION.minor;
     pub(crate) const VALIDATES_INPUT: bool = matches!(P::ROLE, Role::Provider);
     const VERSIONS: VersionTable = VersionTable {
         version: <P::Protocol as Protocol>::VERSION,
@@ -72,7 +71,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         open_payload: Vec<u8>,
         handshake: HandshakeCodec<P::Protocol>,
     ) -> Rc<Self> {
-        let settings = ChannelSettings::of(
+        let settings = ChannelSettings::new(
             &options,
             <P::Protocol as Protocol>::FLAVOURS,
             transport.driver().transport_name(),
@@ -83,7 +82,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
             transport.attach(<P::Protocol as Protocol>::CHANNEL_ID, P::ROLE, |endpoint| {
                 let connection = match P::ROLE {
                     Role::Client => {
-                        let [.., a, b, c, d] = transport.driver().random();
+                        let [.., a, b, c, d] = transport.driver().random_bytes();
                         let id = u32::from_le_bytes([a, b, c, d]);
 
                         Connection::create_client(
@@ -101,14 +100,14 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
 
                 Rc::new_cyclic(|this| Self {
                     this: Weak::clone(this),
-                    transport: transport.weak(),
+                    transport: transport.downgrade(),
                     endpoint,
                     health_checks: RefCell::new(None),
                     settings,
                     connection: RefCell::new(connection),
                     messages: RefCell::default(),
                     handlers: HandlerTable::default(),
-                    hooks: HookManager::default(),
+                    hooks: HookRegistry::default(),
                     close_emitters: RefCell::default(),
                     fragments: RefCell::default(),
                     deadline: RefCell::new(None),
@@ -155,7 +154,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
 
         if let Some(health_check) = self.settings.health_check {
             let this = Weak::clone(&self.this);
-            let timer = transport.driver().scheduler().interval(
+            let timer = transport.driver().scheduler().schedule_interval(
                 health_check.interval,
                 Box::new(move || {
                     if let Some(channel) = this.upgrade() {
@@ -188,13 +187,12 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         self.active.get().map(|active| active.connection)
     }
 
-    /// Updates the routing cache after a connection state transition.
     pub(super) fn refresh_active(&self) {
         let state = self.connection.borrow();
         let active = state
-            .current()
+            .current_id()
             .zip(state.session())
-            .map(|(connection, session)| Active {
+            .map(|(connection, session)| ActiveSession {
                 connection,
                 core: session.core,
                 protocol: session.protocol,
@@ -204,7 +202,6 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         self.active.set(active);
     }
 
-    /// Returns current connection and session, or `Ok(None)` without an active session.
     pub(crate) fn active_target(&self) -> Result<Option<(ConnectionId, Session)>, Error> {
         match self.active.get() {
             Some(active) if !active.migrates => Ok(Some((active.connection, active.session()))),
@@ -231,8 +228,8 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         self.connection.borrow_mut().migrate(migration);
     }
 
-    pub(crate) fn on_connect(&self, handler: ConnectDispatch<P::Protocol>) {
-        self.handlers.on_connect(handler);
+    pub(crate) fn handle_connect(&self, handler: ConnectDispatch<P::Protocol>) {
+        self.handlers.handle_connect(handler);
     }
 
     pub(crate) fn close_event(&self) -> CloseFuture {
@@ -262,25 +259,27 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         self.apply(effects);
     }
 
-    pub(crate) fn on_activity(&self) {
-        let effects = self.connection.borrow_mut().on_activity();
+    pub(crate) fn record_activity(&self) {
+        let effects = self.connection.borrow_mut().record_activity();
 
         if !effects.is_empty() {
             self.apply(effects);
         }
     }
 
-    pub(crate) fn on_control(&self, control: Control, connection: Option<ConnectionId>) {
-        let effects = self.connection.borrow_mut().on_control(control, connection);
+    pub(crate) fn handle_control(&self, control: Control, connection: Option<ConnectionId>) {
+        let effects = self
+            .connection
+            .borrow_mut()
+            .handle_control(control, connection);
 
         self.apply(effects);
     }
 
-    pub(crate) fn now(&self) -> Option<Duration> {
+    pub(crate) fn current_time(&self) -> Option<Duration> {
         Some(self.transport.upgrade()?.driver().scheduler().now())
     }
 
-    /// Returns requirements for inbound message type ID `type_id`.
     pub(crate) fn find_inbound_requirements(type_id: u32) -> &'static MessageRequirementTable {
         <P::Remote as Peer>::SEND_REQUIREMENTS
             .get(type_id as usize)
@@ -288,7 +287,6 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
             .unwrap_or(&MessageRequirementTable::NONE)
     }
 
-    /// Returns requirements for outbound message type ID `type_id`.
     pub(crate) fn find_outbound_requirements(type_id: u32) -> &'static MessageRequirementTable {
         P::SEND_REQUIREMENTS
             .get(type_id as usize)
@@ -297,7 +295,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
     }
 
     pub(crate) fn limit_of(&self, requirements: &MessageRequirementTable) -> usize {
-        if self.settings.validating && P::ROLE == Role::Client {
+        if self.settings.validates && P::ROLE == Role::Client {
             requirements.limit as usize
         } else {
             usize::MAX
@@ -311,11 +309,11 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         value: &dyn Payload,
         item_count: u32,
     ) -> Result<(), Error> {
-        if !self.settings.validating {
+        if !self.settings.validates {
             return Ok(());
         }
 
-        value.validate(requirements.of(segment))?;
+        value.validate(requirements.validation(segment))?;
 
         match segment {
             MessageSegment::MessageItem | MessageSegment::ResponseItem => requirements
@@ -332,7 +330,6 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         .map_err(Error::from)
     }
 
-    /// Appends a frame to the transport outbox in write order.
     pub(crate) fn write_frame(
         &self,
         bundle: Bundle,
@@ -346,7 +343,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
             .ok_or(Error::ChannelEnd(ErrorCode::ConnectionLoss))?;
 
         transport.write(
-            Self::route_of(connection),
+            Self::create_route(connection),
             bundle,
             minor,
             self.settings.max_message,
@@ -354,17 +351,20 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         )
     }
 
-    /// Writes the next frame for message `id` to the transport outbox.
-    /// Writing the first frame moves the message to response-pending state.
     pub(crate) fn write_message_frame(
         &self,
         id: EntryId,
-        to: &FrameTo,
+        frame_options: &FrameOptions,
         write: impl FnOnce(&mut FrameEncoder<'_>) -> Result<(), Error>,
     ) -> Result<(), Error> {
-        self.write_frame(to.bundle, Some(to.connection), to.minor, write)?;
-        if to.starts {
-            self.on_dispatch(id);
+        self.write_frame(
+            frame_options.bundle,
+            Some(frame_options.connection),
+            frame_options.minor,
+            write,
+        )?;
+        if frame_options.is_exchange_start {
+            self.handle_dispatch(id);
         }
 
         Ok(())
@@ -376,7 +376,6 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
             .is_some_and(|transport| transport.has_queued_work())
     }
 
-    /// Returns whether `connection` is current and has an active session.
     pub(crate) fn is_current(&self, connection: ConnectionId) -> bool {
         self.active
             .get()
@@ -396,7 +395,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         self.connection.borrow().session().cloned()
     }
 
-    pub(crate) fn route_of(connection: Option<ConnectionId>) -> Route {
+    pub(crate) fn create_route(connection: Option<ConnectionId>) -> Route {
         Route {
             from: P::ROLE,
             channel: <P::Protocol as Protocol>::CHANNEL_ID,
@@ -405,7 +404,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
     }
 }
 
-impl Active {
+impl ActiveSession {
     fn session(self) -> Session {
         Session {
             core: self.core,
@@ -424,11 +423,11 @@ impl<P: Peer, D: Driver> Endpoint for ChannelState<P, D> {
         match work {
             Work::Message(id) => self.handle_message(id),
             Work::Notification(id) => self.handle_notification(id),
-            Work::Settle(id) => self.handle_settle(id),
+            Work::Settlement(id) => self.handle_settle(id),
         }
     }
 
-    fn on_disconnect(&self) {
+    fn handle_disconnect(&self) {
         let effects = self
             .connection
             .borrow_mut()

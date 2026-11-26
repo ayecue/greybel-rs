@@ -20,17 +20,14 @@ use typecast_stream::Record;
 
 type Receive = Box<dyn Fn(Record)>;
 
-/// Server state for one client transport: batch backlog, pending requests, and liveness.
 pub(crate) struct Client {
     backlog: RefCell<Backlog>,
     batch_signal: Notify,
-    /// Highest sequence returned by POST. Long polls skip it unless the client reports a gap.
     last_response_batch: Cell<u64>,
     post_count: Cell<usize>,
     streams: Cell<usize>,
-    /// Set on request arrival and cleared by liveness sweeps.
-    active: Cell<bool>,
-    idle_for: Cell<Duration>,
+    is_active: Cell<bool>,
+    idle_duration: Cell<Duration>,
     receive: RefCell<Option<Receive>>,
     disconnect: RefCell<Option<Box<dyn Fn()>>>,
     pub(crate) read_gate: ReadGate,
@@ -44,8 +41,8 @@ impl Client {
             last_response_batch: Cell::new(0),
             post_count: Cell::new(0),
             streams: Cell::new(0),
-            active: Cell::new(true),
-            idle_for: Cell::new(Duration::ZERO),
+            is_active: Cell::new(true),
+            idle_duration: Cell::new(Duration::ZERO),
             receive: RefCell::default(),
             disconnect: RefCell::default(),
             read_gate: ReadGate::default(),
@@ -86,18 +83,16 @@ impl Client {
         self.backlog.borrow_mut().acknowledge(sequence);
     }
 
-    /// Lowers the stored POST response sequence when the client reports an older `last_batch`, so lost batches can be
-    /// retransmitted.
-    pub(crate) fn note_only(&self, last_batch: u64) {
+    /// Allows lost batches to be retransmitted.
+    pub(crate) fn rewind_last_batch(&self, last_batch: u64) {
         if last_batch < self.last_response_batch.get() {
             self.last_response_batch.set(last_batch);
         }
     }
 
-    /// Returns POST response records after `last_batch` and advances the sequence skipped by later long polls.
-    pub(crate) fn deliver_after(&self, last_batch: u64) -> Option<Bytes> {
+    pub(crate) fn deliver_records(&self, last_batch: u64) -> Option<Bytes> {
         let backlog = self.backlog.borrow();
-        let (records, last) = backlog.collect_records_after(last_batch)?;
+        let (records, last) = backlog.collect_records(last_batch)?;
 
         self.last_response_batch
             .set(self.last_response_batch.get().max(last));
@@ -105,17 +100,17 @@ impl Client {
         Some(Bytes::copy_from_slice(records))
     }
 
-    /// Waits up to `timeout` for a post-`last_batch` sequence available to a long poll. Withholds new batches during
-    /// POST handling. Returns the long poll's starting sequence.
-    pub(crate) async fn poll_after(&self, last_batch: u64, timeout: Duration) -> u64 {
+    pub(crate) async fn poll_records(&self, last_batch: u64, timeout: Duration) -> u64 {
         let deadline = Instant::now() + timeout;
 
         loop {
             let batch_wait = self.batch_signal.notified();
-            let after = last_batch.max(self.last_response_batch.get());
+            let sequence_cursor = last_batch.max(self.last_response_batch.get());
 
-            if self.post_count.get() == 0 && self.backlog.borrow().has_after(after) {
-                return after;
+            if self.post_count.get() == 0
+                && self.backlog.borrow().has_pending_records(sequence_cursor)
+            {
+                return sequence_cursor;
             }
 
             if time::timeout_at(deadline, batch_wait).await.is_err() {
@@ -124,11 +119,10 @@ impl Client {
         }
     }
 
-    /// Waits for a backlog batch after `last_batch` or the next heartbeat tick.
-    pub(crate) async fn open_stream_after(&self, last_batch: u64, heartbeat: &mut time::Interval) {
+    pub(crate) async fn open_record_stream(&self, last_batch: u64, heartbeat: &mut time::Interval) {
         let mut batch_wait = pin!(self.batch_signal.notified());
 
-        if self.backlog.borrow().has_after(last_batch) {
+        if self.backlog.borrow().has_pending_records(last_batch) {
             return;
         }
 
@@ -144,7 +138,7 @@ impl Client {
         .await;
     }
 
-    pub(crate) fn heartbeat(period: Duration) -> time::Interval {
+    pub(crate) fn create_heartbeat(period: Duration) -> time::Interval {
         let mut ticks = time::interval_at(Instant::now() + period, period);
 
         ticks.set_missed_tick_behavior(MissedTickBehavior::Delay);
@@ -164,20 +158,18 @@ impl Client {
         StreamGuard(self)
     }
 
-    pub(crate) fn on_request(&self) {
-        self.active.set(true);
+    pub(crate) fn note_request(&self) {
+        self.is_active.set(true);
     }
 
-    /// Advances liveness by `period` and returns whether the client is overloaded or exceeded `idle` without requests
-    /// or an open stream.
-    pub(crate) fn should_disconnect_after(&self, period: Duration, idle: Duration) -> bool {
-        if self.active.replace(false) || self.streams.get() > 0 {
-            self.idle_for.set(Duration::ZERO);
+    pub(crate) fn should_disconnect(&self, period: Duration, idle_timeout: Duration) -> bool {
+        if self.is_active.replace(false) || self.streams.get() > 0 {
+            self.idle_duration.set(Duration::ZERO);
         } else {
-            self.idle_for.set(self.idle_for.get() + period);
+            self.idle_duration.set(self.idle_duration.get() + period);
         }
 
-        self.backlog.borrow().is_overloaded() || self.idle_for.get() > idle
+        self.backlog.borrow().is_overloaded() || self.idle_duration.get() > idle_timeout
     }
 }
 
@@ -199,7 +191,7 @@ impl Drop for StreamGuard<'_> {
         let client = self.0;
 
         client.streams.set(client.streams.get() - 1);
-        client.on_request();
+        client.note_request();
     }
 }
 

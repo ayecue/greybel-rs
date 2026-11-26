@@ -1,0 +1,25 @@
+# 1.0 (open)
+
++ import typedef
++ enum ListFormat
++ struct Manifest
++ tag value Manifest
++ struct SourceSettings
++ struct Profile
++ struct BuildSettings
++ enum BuildMode
++ enum MultilineStringStyle
++ struct InstallerSettings
++ struct DeploySettings
++ struct VariableSettings
++ struct RunSettings
++ enum RunUser
++ struct LineLimits
++ struct Format
++ enum Indentation
++ enum DiagnosticLevel
++ tag value DiagnosticLevel
++ enum DiagnosticCode
++ tag value DiagnosticCode
++ enum SyntaxFeature
++ tag value SyntaxFeature

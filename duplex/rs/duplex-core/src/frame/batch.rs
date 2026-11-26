@@ -45,7 +45,7 @@ impl<'a> BatchReader<'a> {
         })
     }
 
-    pub(crate) fn is_of_this_core(&self) -> bool {
+    pub(crate) fn is_current_core(&self) -> bool {
         self.core == CORE_MAJOR
     }
 
@@ -101,7 +101,6 @@ impl<'b> BatchWriter<'b> {
         Self::with_reserved_header(batch, 0, core, slices)
     }
 
-    /// Starts a batch after `reserved_header` driver-framing bytes.
     pub(crate) fn with_reserved_header(
         batch: &'b mut BinaryWriter,
         reserved_header: usize,
@@ -118,12 +117,10 @@ impl<'b> BatchWriter<'b> {
         })
     }
 
-    /// Writes a single-slice batch key; the caller then writes frames.
     pub(crate) fn write_key(self, key: SliceKey) -> Result<(), Error> {
         key.write(self.batch)
     }
 
-    /// Returns the byte width of the length header at the start of `bytes`.
     pub(crate) fn measure_length_header(bytes: &[u8]) -> Result<usize, Error> {
         let mut length = BinaryReader::new(bytes);
 

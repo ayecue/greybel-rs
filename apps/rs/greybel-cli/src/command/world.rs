@@ -1,5 +1,3 @@
-//! Locates and resets the simulated worlds that the daemon of this machine runs for the runtimes of this machine.
-
 use clap::{Args, Subcommand};
 
 use super::CommandRuntime;
@@ -38,7 +36,7 @@ impl WorldCommand {
             WorldAction::Locate { seed, world } => {
                 let worlds = world.world_service()?;
                 let endpoint = runtime
-                    .block_on(worlds.endpoint(&seed))
+                    .block_on(worlds.resolve_endpoint(&seed))
                     .map_err(|failure| Failure::new("World error", failure.to_string()))?;
 
                 println!("{endpoint}");

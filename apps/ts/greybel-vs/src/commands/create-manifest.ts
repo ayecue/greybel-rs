@@ -6,10 +6,6 @@ import type { ProjectReader } from '../project';
 const FILE_NAME = 'greybel.json';
 const REPLACE = 'Replace';
 
-/**
- * Creates and opens greybel.json in a workspace or explorer folder. The entry is the active GreyScript file or one
- * detected by the language server.
- */
 export class CreateManifestCommand extends Feature {
   readonly #projects: ProjectReader;
 
@@ -35,7 +31,7 @@ export class CreateManifestCommand extends Feature {
     const files = (await vscode.workspace.fs.readDirectory(folder))
       .filter(([, type]) => type === FileType.File)
       .map(([name]) => name);
-    const manifest = await this.#projects.getNewManifest(files, this.#activeEntry(folder));
+    const manifest = await this.#projects.getNewManifest(files, this.#findActiveEntry(folder));
 
     await vscode.workspace.fs.writeFile(file, new TextEncoder().encode(manifest.text));
     await vscode.window.showTextDocument(file);
@@ -61,8 +57,7 @@ export class CreateManifestCommand extends Feature {
       : await vscode.window.showWorkspaceFolderPick({ placeHolder: `The folder of the new ${FILE_NAME}` });
   }
 
-  /** Returns the active GreyScript file's path relative to `folder`, or undefined when it isn't in `folder`. */
-  #activeEntry(folder: Uri): string[] | undefined {
+  #findActiveEntry(folder: Uri): string[] | undefined {
     const document = vscode.window.activeTextEditor?.document;
     const prefix = `${folder.path.replace(/\/$/, '')}/`;
 

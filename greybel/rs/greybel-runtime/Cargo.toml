@@ -41,9 +41,7 @@ tokio = { workspace = true, optional = true, features = ["net", "time", "process
 
 [features]
 default = ["program"]
-# The runtime protocol's types and channels only, for the editors that control a runtime.
 protocol = []
-# The runtime that serves the protocol.
 program = [
     "protocol",
     "dep:scheduler",
@@ -64,10 +62,8 @@ program = [
     "dep:clap",
     "dep:greybel-daemon-client",
 ]
-# Runs programs in Grey Hack, through its message hook plugin: native only.
 game = ["program", "dep:greyhack-message-hook-client", "tokio/time"]
-# Tests against Grey Hack itself, run headless by greybel/dotnet/greyhack-test-support: they need the game installed
-# (GREY_HACK_PATH), the .NET SDK and Steam logged in. A feature of its own, as other crates of the workspace turn on `game`.
+# Requires GREY_HACK_PATH, the .NET SDK, and a logged-in Steam session.
 game-tests = ["game"]
 
 [dev-dependencies]
@@ -83,7 +79,6 @@ tokio = { workspace = true, features = ["rt", "time", "macros"] }
 name = "main"
 path = "tests/main.rs"
 
-# Built and spawned by the TypeScript `greybel-runtime` package's tests.
 [[example]]
 name = "stdio-runtime"
 path = "examples/stdio-runtime.rs"

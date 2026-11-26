@@ -6,7 +6,6 @@ import { JsonReader } from 'typecast-json';
 import type { GreybelProgram } from '../launcher/greybel-program';
 import { SetupEvent, type StatusReport } from './setup.generated';
 
-/** Runs `greybel setup` with `--json`. */
 export class SetupTool {
   readonly #program: GreybelProgram;
 
@@ -14,16 +13,15 @@ export class SetupTool {
     this.#program = program;
   }
 
-  /** The status of the game in `folder`, or of the one greyhack-setup finds. */
-  status(folder?: string): Promise<StatusReport> {
+  readStatus(folder?: string): Promise<StatusReport> {
     return this.run(['status'], folder, () => {});
   }
 
-  /**
-   * Runs `args` for the game in `folder` without confirmation requests, reporting each step to `progress`; resolves
-   * with the status afterwards.
-   */
-  run(args: readonly string[], folder: string | undefined, progress: (message: string) => void): Promise<StatusReport> {
+  run(
+    args: readonly string[],
+    folder: string | undefined,
+    reportProgress: (message: string) => void
+  ): Promise<StatusReport> {
     const child = spawn(
       this.#program.path,
       ['setup', ...args, '--json', '--yes', ...(folder === undefined ? [] : ['--game', folder])],
@@ -43,7 +41,7 @@ export class SetupTool {
 
       const event = SetupEvent.readJson(JsonReader.parse(line));
 
-      if (event instanceof SetupEvent.Progress) progress(event.message);
+      if (event instanceof SetupEvent.Progress) reportProgress(event.message);
       else if (event instanceof SetupEvent.Error) failure = event.message;
       else if (event instanceof SetupEvent.Status || event instanceof SetupEvent.Done) report = event.value;
     });

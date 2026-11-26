@@ -15,9 +15,6 @@ use crate::declarations::property::{CsProperty, PropertyForm};
 use crate::syntax::code::CsCode;
 use crate::syntax::text::{CsLiteral, CsText, CsType};
 
-/// The C# declarations of a schema's types and constants: a sealed class for each struct, an abstract class with a
-/// sealed class for each variant for each union, and an enum with a static class of its metadata for each
-/// enumeration, with the members each codec adds to them.
 pub struct CsDeclarationBuilder<'r, 's> {
     schema: &'s Schema,
     metadata: CsMetadata<'s>,
@@ -41,7 +38,6 @@ impl<'r, 's> CsDeclarationBuilder<'r, 's> {
         self
     }
 
-    /// The `Constants` class of the schema's constants, when it declares any.
     pub fn write_constants(&self, code: &mut CsCode) {
         let constants: Vec<_> = self
             .schema
@@ -85,7 +81,6 @@ impl<'r, 's> CsDeclarationBuilder<'r, 's> {
         });
     }
 
-    /// Each of the types the schema declares, without those it imports, preceded by an empty line.
     pub fn write_types(&self, code: &mut CsCode) {
         for declaration in self
             .schema
@@ -106,7 +101,6 @@ impl<'r, 's> CsDeclarationBuilder<'r, 's> {
         }
     }
 
-    /// The properties of `fields` of class `owner`, with flattened fields replaced by theirs.
     #[must_use]
     pub fn create_properties(&self, owner: &str, fields: &'s [Field]) -> Vec<CsProperty<'s>> {
         let fields = self.schema.flatten_fields(fields);
@@ -118,8 +112,6 @@ impl<'r, 's> CsDeclarationBuilder<'r, 's> {
             .collect()
     }
 
-    /// The properties of struct `declaration`: those of the structs it extends, each declared by its own class, then
-    /// its own.
     #[must_use]
     pub fn create_struct_properties(
         &self,
@@ -153,21 +145,18 @@ impl<'r, 's> CsDeclarationBuilder<'r, 's> {
         &self.metadata
     }
 
-    /// The constructor of class `owner`, which takes `properties` with the trailing omittable ones optional, and a
-    /// getter for each. The first `inherited` properties belong to the base class, whose constructor the constructor
-    /// passes them to.
     pub fn write_properties(
         code: &mut CsCode,
         owner: &str,
         properties: &[CsProperty<'_>],
-        inherited: usize,
+        base_property_count: usize,
     ) {
-        let trailing_omittable = properties
+        let trailing_omittable_count = properties
             .iter()
             .rev()
             .take_while(|property| property.is_omittable())
             .count();
-        let omittable_start = properties.len() - trailing_omittable;
+        let omittable_start = properties.len() - trailing_omittable_count;
         let parameters: Vec<String> = properties
             .iter()
             .enumerate()
@@ -184,11 +173,11 @@ impl<'r, 's> CsDeclarationBuilder<'r, 's> {
                 }
             })
             .collect();
-        let (inherited_properties, own_properties) = properties.split_at(inherited);
+        let (base_properties, own_properties) = properties.split_at(base_property_count);
         let mut head = format!("public {owner}({})", parameters.join(", "));
 
-        if inherited > 0 {
-            let arguments: Vec<&str> = inherited_properties
+        if base_property_count > 0 {
+            let arguments: Vec<&str> = base_properties
                 .iter()
                 .map(|property| property.parameter.as_str())
                 .collect();
@@ -216,11 +205,10 @@ impl<'r, 's> CsDeclarationBuilder<'r, 's> {
         }
     }
 
-    /// The type of an omittable constructor parameter: the property's, nullable or an `Optional` when its default is
-    /// a list or record, which C# can't have as a parameter default.
+    /// C# parameter defaults must be compile-time constants.
     fn format_parameter_type(property: &CsProperty<'_>) -> String {
-        match (property.has_collection_default(), property.form()) {
-            (true, PropertyForm::Always) => format!("{}?", property.format_type()),
+        match (property.has_non_constant_default(), property.form()) {
+            (true, PropertyForm::Required) => format!("{}?", property.format_type()),
             (true, _) => format!(
                 "global::Typedef.Core.Values.Optional<{}>",
                 property.format_type()
@@ -229,38 +217,36 @@ impl<'r, 's> CsDeclarationBuilder<'r, 's> {
         }
     }
 
-    /// The compile-time constant a constructor parameter defaults to.
     fn format_parameter_default(property: &CsProperty<'_>) -> String {
         match &property.default {
-            Some(_) if property.has_collection_default() => match property.form() {
-                PropertyForm::Always => "null".to_owned(),
+            Some(_) if property.has_non_constant_default() => match property.form() {
+                PropertyForm::Required => "null".to_owned(),
                 _ => "default".to_owned(),
             },
-            Some(value) if property.form() != PropertyForm::Both => property.format_value(value),
+            Some(value) if property.form() != PropertyForm::OptionalNullable => {
+                property.format_value(value)
+            }
             _ => "default".to_owned(),
         }
     }
 
-    /// The value the constructor assigns to the property: its parameter, or the default when a parameter with a list
-    /// or record default is omitted.
     fn format_assigned_value(property: &CsProperty<'_>) -> String {
         let parameter = &property.parameter;
         let Some(default) = property
             .default
             .as_ref()
-            .filter(|_| property.has_collection_default())
+            .filter(|_| property.has_non_constant_default())
         else {
             return parameter.clone();
         };
         let default = property.format_value(default);
 
         match property.form() {
-            PropertyForm::Always => format!("{parameter} ?? {default}"),
+            PropertyForm::Required => format!("{parameter} ?? {default}"),
             _ => format!("{parameter}.HasValue ? {parameter}.Value : {default}"),
         }
     }
 
-    /// `head`, one indented line per argument, and `);` after the last.
     pub fn write_arguments(code: &mut CsCode, head: &str, arguments: Vec<String>) {
         if arguments.is_empty() {
             code.write_line(format!("{head});"));

@@ -1,11 +1,8 @@
-//! A fake Grey Hack folder and a fixed release source for the setup and update tools.
-
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use greybel_mcp::{ReleaseCheck, ReleaseStatus};
 
-/// A macOS Grey Hack folder in a temporary folder, removed when dropped.
 pub struct FakeGame {
     folder: PathBuf,
 }
@@ -44,19 +41,18 @@ impl Drop for FakeGame {
     }
 }
 
-/// Reports `newest` as the newest release of version `current`.
 #[derive(Debug)]
 pub struct StaticRelease {
-    pub current: &'static str,
-    pub newest: &'static str,
+    pub current_version: &'static str,
+    pub newest_version: &'static str,
 }
 
 impl ReleaseCheck for StaticRelease {
     fn check(&self) -> Result<ReleaseStatus, String> {
         Ok(ReleaseStatus {
-            current: self.current.to_owned(),
-            newest: self.newest.to_owned(),
-            has_update: self.current != self.newest,
+            current_version: self.current_version.to_owned(),
+            newest_version: self.newest_version.to_owned(),
+            has_update: self.current_version != self.newest_version,
         })
     }
 }

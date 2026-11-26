@@ -38,12 +38,12 @@ fn should_reject_unknown_repeated_or_missing_codecs() {
         errors,
         [
             Some("expected `binary` or `json`".to_owned()),
-            Some("`json` is named twice".to_owned()),
+            Some("duplicate codec `json`".to_owned()),
             Some(
-                "name a codec, as `[json]`; typedef-macros declares the types without one"
+                "expected at least one codec, such as `[json]`; typedef-macros declares types without codecs"
                     .to_owned()
             ),
-            Some("the macro needs its codecs, such as `codecs = [json]`".to_owned()),
+            Some("missing `codecs`, such as `codecs = [json]`".to_owned()),
         ]
     );
 }

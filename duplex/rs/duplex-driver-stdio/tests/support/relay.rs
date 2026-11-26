@@ -3,13 +3,10 @@ use duplex_driver_stdio::StreamDriver;
 use duplex_test_support::conformance::calculator;
 use tokio::task::JoinHandle;
 
-/// Calculator channel ID used by protocol-independent relays.
 pub const CALCULATOR_CHANNEL_ID: u32 =
     <<calculator::Calculator as Peer>::Protocol as Protocol>::CHANNEL_ID;
 
-/// Relays the calculator channel between the user side of `client` and the provider side of `provider` without its
-/// protocol: one relay on each transport, their ports joined. Ends when either side closes.
-pub fn relay(
+pub fn spawn_relay(
     client: &Transport<StreamDriver>,
     provider: &Transport<StreamDriver>,
 ) -> JoinHandle<()> {
@@ -41,7 +38,6 @@ pub fn relay(
     })
 }
 
-/// Forwards the batches of each port to the other until either closes.
 async fn join_ports(first: Port, second: Port) {
     let (first_sender, mut first_receiver) = first.split();
     let (second_sender, mut second_receiver) = second.split();

@@ -25,9 +25,7 @@ export class JsonStringCodec implements JsonValueCodec<string> {
   }
 }
 
-/** A code point, written as a string of one character. */
 export class JsonCharCodec implements JsonValueCodec<string> {
-  /** @throws {JsonEncodeError} for a string of another length than one character. */
   write(writer: JsonWriter, value: string): void {
     if ([...value].length !== 1) throw new JsonEncodeError(JsonEncodeFailure.OutOfRange);
 
@@ -37,13 +35,13 @@ export class JsonCharCodec implements JsonValueCodec<string> {
   read(reader: JsonReader): string {
     const value = reader.readString();
 
-    if ([...value].length !== 1) throw reader.fail('expected one character, not a string of another length');
+    if ([...value].length !== 1) throw reader.fail('expected exactly one character');
 
     return value;
   }
 }
 
-/** Bytes, written as a base64 string. */
+/** Written as a base64 string. */
 export class JsonBytesCodec implements JsonValueCodec<Uint8Array> {
   write(writer: JsonWriter, value: Uint8Array): void {
     let text = '';

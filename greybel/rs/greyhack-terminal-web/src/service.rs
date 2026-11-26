@@ -12,14 +12,12 @@ use crate::protocol::terminal::{
 };
 use crate::terminal::Terminal;
 
-/// Displays program io output on the page and sends `Redraw` after each output batch. Program input is unsupported.
 pub struct TerminalService<D: Driver> {
     terminal: RefCell<Terminal>,
     view: Channel<View, D>,
 }
 
 impl<D: Driver> TerminalService<D> {
-    /// Registers terminal-protocol handlers on `view` and io output handlers on `page`.
     pub fn serve(view: &Channel<View, D>, page: &Channel<io::Page, D>) {
         let service = Rc::new(Self {
             terminal: RefCell::new(Terminal::new()),
@@ -31,35 +29,38 @@ impl<D: Driver> TerminalService<D> {
     }
 }
 
-/// Processes page texture, draw, and scroll requests.
 struct ViewHandler<D: Driver>(Rc<TerminalService<D>>);
 
 impl<D: Driver> ViewRouter for ViewHandler<D> {
-    fn on_textures(
+    fn handle_textures(
         &self,
         _message: Textures,
         responder: Responder<TextureSet, TextureFailure>,
         _next: NextMessage<Textures>,
     ) {
-        match Terminal::textures() {
+        match Terminal::load_textures() {
             Ok(textures) => responder.respond(textures),
             Err(failure) => responder.fail(failure),
         }
     }
 
-    fn on_draw(&self, message: Draw, responder: Responder<Scene>, _next: NextMessage<Draw>) {
+    fn handle_draw(&self, message: Draw, responder: Responder<Scene>, _next: NextMessage<Draw>) {
         responder.respond(self.0.terminal.borrow_mut().draw(&message.viewport));
     }
 
-    fn on_paint(&self, message: Paint, responder: Responder<Image>, _next: NextMessage<Paint>) {
+    fn handle_paint(&self, message: Paint, responder: Responder<Image>, _next: NextMessage<Paint>) {
         responder.respond(self.0.terminal.borrow_mut().paint(&message.viewport));
     }
 
-    fn on_scroll(&self, message: Scroll, _next: NextNotification<Scroll>) {
+    fn handle_scroll(&self, message: Scroll, _next: NextNotification<Scroll>) {
         self.0.terminal.borrow_mut().scroll_by(message.delta);
     }
 
-    fn on_set_line_limits(&self, message: SetLineLimits, _next: NextNotification<SetLineLimits>) {
+    fn handle_set_line_limits(
+        &self,
+        message: SetLineLimits,
+        _next: NextNotification<SetLineLimits>,
+    ) {
         let split_rule = message
             .limits
             .map_or(LineSplitRule::Game, |limits| limits.split_rule());
@@ -70,11 +71,14 @@ impl<D: Driver> ViewRouter for ViewHandler<D> {
     }
 }
 
-/// Processes program output batches and triggers page redraws.
 struct PageHandler<D: Driver>(Rc<TerminalService<D>>);
 
 impl<D: Driver> PageRouter for PageHandler<D> {
-    fn on_output_batch(&self, message: OutputBatchRef<'_>, _next: NextNotification<OutputBatch>) {
+    fn handle_output_batch(
+        &self,
+        message: OutputBatchRef<'_>,
+        _next: NextNotification<OutputBatch>,
+    ) {
         let output: Vec<_> = message
             .entries
             .into_iter()

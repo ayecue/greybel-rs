@@ -7,21 +7,17 @@ use serde::Deserialize;
 use crate::server::program::{InputKind, InputReply, InputRequest};
 use crate::server::request::KeyInput;
 
-/// Prompts the user of the MCP client for a program's input through elicitation, when the client supports it.
 pub struct UserPrompt {
     peer: Peer<RoleServer>,
 }
 
-/// What the user types for a program.
 #[derive(Debug, Deserialize, JsonSchema)]
 struct TerminalInput {
-    /// The text to type, or for a key press a character or key name such as `Enter` or `UpArrow`.
     input: String,
 }
 
 rmcp::elicit_safe!(TerminalInput);
 
-/// Why the user's input is unavailable.
 #[derive(Debug, thiserror::Error)]
 pub enum UserPromptFailure {
     #[error(
@@ -35,7 +31,6 @@ pub enum UserPromptFailure {
 }
 
 impl UserPromptFailure {
-    /// Whether elicitation is unavailable for subsequent input requests.
     pub const fn is_unsupported(&self) -> bool {
         matches!(self, Self::NoElicitation)
     }
@@ -73,15 +68,14 @@ impl UserPrompt {
 
         Ok(match request.kind {
             InputKind::Line(_) => InputReply::Line(text),
-            InputKind::Key => InputReply::Key(Self::key(&text)),
+            InputKind::Key => InputReply::Key(Self::parse_key(&text)),
         })
     }
 
-    /// Parses `text` as a key name, its first character, or Enter when empty.
-    fn key(text: &str) -> Key {
+    fn parse_key(text: &str) -> Key {
         let text = text.trim();
 
-        KeyInput::key_of(text)
+        KeyInput::parse_key(text)
             .or_else(|| text.chars().next().map(Key::Char))
             .unwrap_or(Key::Enter)
     }

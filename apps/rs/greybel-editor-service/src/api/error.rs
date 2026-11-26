@@ -7,7 +7,6 @@ use super::JsonResponse;
 use crate::store::StoreError;
 use crate::workspace::{ErrorResponse, WorkspaceError};
 
-/// An error response: its status and `{"message": ...}`.
 #[derive(Debug, thiserror::Error)]
 pub enum ApiError {
     #[error("{0}")]

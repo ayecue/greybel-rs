@@ -1,6 +1,5 @@
 export type TagValue = boolean | number | bigint | string;
 
-/** A generator tag of a declaration, field or member: `@name` or `@name(value)`. */
 export class Tag {
   constructor(
     readonly name: string,

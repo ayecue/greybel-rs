@@ -1,5 +1,3 @@
-//! Serves a world as `greyhack-world-server` does, for tests that run the world servers of a daemon.
-
 use std::process::ExitCode;
 
 use clap::Parser;

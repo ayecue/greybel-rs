@@ -1,13 +1,20 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { DaemonAccess, DaemonConnection, DaemonFailure, DaemonHost, List, Service } from '../src/index.js';
-import { BUILD_TIMEOUT, SERVICE, buildExamples, createDaemonCommand, freeAccess, shutdown } from './support/daemon.js';
+import {
+  BUILD_TIMEOUT,
+  SERVICE,
+  buildExamples,
+  createDaemonCommand,
+  createFreePortAccess,
+  shutdown
+} from './support/daemon.js';
 
 beforeAll(buildExamples, BUILD_TIMEOUT);
 
 describe('the connection to the daemon', () => {
   it('should start the daemon when none runs and share a service', async () => {
-    const access = await freeAccess();
+    const access = await createFreePortAccess();
     const first = await DaemonConnection.openOrStart(access, createDaemonCommand());
     const second = await DaemonConnection.open(access);
 
@@ -29,7 +36,7 @@ describe('the connection to the daemon', () => {
   });
 
   it('should report a daemon that refuses the token', async () => {
-    const access = await freeAccess();
+    const access = await createFreePortAccess();
     const connection = await DaemonConnection.openOrStart(access, createDaemonCommand());
     const failure = await DaemonConnection.open(new DaemonAccess(access.port, `${access.tokenFile}.other`)).catch(
       (error: unknown) => error
@@ -43,7 +50,7 @@ describe('the connection to the daemon', () => {
   });
 
   it('should describe the daemon over the daemon host and update it to its own version without a replacement', async () => {
-    const access = await freeAccess();
+    const access = await createFreePortAccess();
     const connection = await DaemonConnection.openOrStart(access, createDaemonCommand());
     const host = await DaemonHost.open(access);
 
@@ -63,7 +70,7 @@ describe('the connection to the daemon', () => {
   });
 
   it('should report that no daemon runs', async () => {
-    const failure = await DaemonConnection.open(await freeAccess()).catch((error: unknown) => error);
+    const failure = await DaemonConnection.open(await createFreePortAccess()).catch((error: unknown) => error);
 
     expect(failure).toBeInstanceOf(DaemonFailure);
     expect((failure as DaemonFailure).isAbsent).toBe(true);

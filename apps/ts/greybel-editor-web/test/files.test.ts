@@ -5,11 +5,10 @@ import type { Page } from 'playwright';
 import { describe, expect, it } from 'vitest';
 
 import { EditorPage } from './support/editor-page.js';
-import { UTIL } from './support/project.js';
+import { GREET_SCRIPT } from './support/project.js';
 
 const MANIFEST = JSON.stringify({ entries: ['main.src'], build: { mode: 'Default' } });
 
-/** Clicks `selector` and returns the files of the ZIP file the page downloads. */
 async function downloadZip(page: Page, selector: string): Promise<Record<string, string>> {
   const [download] = await Promise.all([page.waitForEvent('download'), page.locator(selector).click()]);
   const files = unzipSync(await readFile(await download.path()));
@@ -17,7 +16,6 @@ async function downloadZip(page: Page, selector: string): Promise<Record<string,
   return Object.fromEntries(Object.entries(files).map(([path, bytes]) => [path, strFromU8(bytes)]));
 }
 
-/** Makes `showDirectoryPicker` return the folder `project` of the page's origin private file system. */
 async function useOriginFolder(page: Page): Promise<void> {
   await page.addInitScript(() => {
     Object.assign(window, {
@@ -27,7 +25,6 @@ async function useOriginFolder(page: Page): Promise<void> {
   });
 }
 
-/** Writes `files` into the folder `project` of the page's origin private file system. */
 function writeOriginFiles(page: Page, files: Readonly<Record<string, string>>): Promise<void> {
   return page.evaluate(async (entries) => {
     const project = await (await navigator.storage.getDirectory()).getDirectoryHandle('project', { create: true });
@@ -38,10 +35,10 @@ function writeOriginFiles(page: Page, files: Readonly<Record<string, string>>): 
 
       for (const segment of segments.slice(0, -1)) folder = await folder.getDirectoryHandle(segment, { create: true });
 
-      const writable = await (await folder.getFileHandle(segments.at(-1)!, { create: true })).createWritable();
+      const writableStream = await (await folder.getFileHandle(segments.at(-1)!, { create: true })).createWritable();
 
-      await writable.write(code);
-      await writable.close();
+      await writableStream.write(code);
+      await writableStream.close();
     }
   }, files);
 }
@@ -62,7 +59,7 @@ describe('project files', () => {
     const editor = await EditorPage.open(
       EditorPage.encodeProject('main.src', {
         'main.src': 'import_code("/lib/util.src")\nprint(greet("Ada"))',
-        'lib/util.src': UTIL,
+        'lib/util.src': GREET_SCRIPT,
         'greybel.json': MANIFEST
       })
     );
@@ -98,12 +95,12 @@ describe('project files', () => {
 
   it('should download the project as a ZIP file', async () => {
     const editor = await EditorPage.open(
-      EditorPage.encodeProject('main.src', { 'main.src': 'print(1)', 'lib/util.src': UTIL })
+      EditorPage.encodeProject('main.src', { 'main.src': 'print(1)', 'lib/util.src': GREET_SCRIPT })
     );
 
     expect(await downloadZip(editor.page, 'button.download-project')).toEqual({
       'main.src': 'print(1)',
-      'lib/util.src': UTIL
+      'lib/util.src': GREET_SCRIPT
     });
   });
 
@@ -113,7 +110,7 @@ describe('project files', () => {
 
     await writeOriginFiles(page, {
       'main.src': 'import_code("/lib/util.src")',
-      'lib/util.src': UTIL,
+      'lib/util.src': GREET_SCRIPT,
       'greybel.json': MANIFEST,
       'readme.md': '# skipped',
       'node_modules/skipped.src': 'print(1)',

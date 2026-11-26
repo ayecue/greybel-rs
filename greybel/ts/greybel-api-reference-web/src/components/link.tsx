@@ -14,7 +14,6 @@ export function LinkTo({
   link: Link;
   className?: string;
   title?: string;
-  /** Called when the link is followed on the page, after it scrolls there. */
   onFollow?: () => void;
   children: ComponentChildren;
 }) {

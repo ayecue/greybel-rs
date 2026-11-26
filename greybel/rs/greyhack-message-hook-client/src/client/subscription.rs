@@ -31,11 +31,11 @@ impl Subscription {
         Self { rx, hub, id }
     }
 
-    pub async fn next(&mut self) -> Option<GreybelNotification> {
+    pub async fn receive(&mut self) -> Option<GreybelNotification> {
         self.rx.recv().await
     }
 
-    pub async fn next_message(
+    pub async fn receive_message(
         &mut self,
         timeout: Option<Duration>,
     ) -> Result<GreybelNotification, ClientError> {

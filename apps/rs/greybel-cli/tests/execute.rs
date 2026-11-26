@@ -1,5 +1,3 @@
-//! Tests `greybel execute` in simulated worlds with terminal debugging.
-
 use crate::support::{Project, world};
 
 #[test]
@@ -113,7 +111,6 @@ fn should_debug_at_debugger_statements_and_breakpoints() {
     assert!(stdout.ends_with("5\nend\n"), "{run:?}");
 }
 
-/// Verifies that programs in separate `greybel` processes share state through the connected game server.
 #[test]
 fn should_run_programs_of_separate_processes_in_the_world_of_a_game_server() {
     let address = world::serve();
@@ -136,7 +133,6 @@ fn should_run_programs_of_separate_processes_in_the_world_of_a_game_server() {
     assert_eq!(read.stdout(), "from the writer\n");
 }
 
-/// Verifies that programs in separate `greybel` processes share the world server the first one starts.
 #[test]
 fn should_run_programs_of_separate_processes_as_daemon_tasks_in_the_shared_world() {
     let port = std::net::TcpListener::bind(("127.0.0.1", 0))
@@ -175,7 +171,7 @@ fn should_run_programs_of_separate_processes_as_daemon_tasks_in_the_shared_world
     assert!(worlds.join("worlds.json").exists(), "the world is saved");
 
     let tasks = project.run_in_machine_world(&["ps", "--all", "--port", &port], &worlds);
-    let stopped = project.run_in_machine_world(&["daemon", "stop", "--port", &port], &worlds);
+    let stop_result = project.run_in_machine_world(&["daemon", "stop", "--port", &port], &worlds);
 
     assert_eq!(
         tasks.stdout().matches("greybel run").count(),
@@ -186,7 +182,7 @@ fn should_run_programs_of_separate_processes_as_daemon_tasks_in_the_shared_world
         tasks.stdout().contains("World of seed \"test\""),
         "{tasks:?}"
     );
-    assert!(stopped.success(), "{stopped:?}");
+    assert!(stop_result.success(), "{stop_result:?}");
 }
 
 #[test]

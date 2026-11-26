@@ -2,9 +2,6 @@ use typedef_schema::{Name, Schema};
 
 use crate::syntax::code::CsCode;
 
-/// The namespaces declaring the types of imported schemas, by schema name: `greybel` → `Greybel.Project`. A generated
-/// file references the types of each imported schema there instead of declaring them again, through a `using`
-/// directive, or a `using L = …;` directive for a schema imported under an alias (`l.Limits` as `L.Limits`).
 #[derive(Default)]
 pub struct CsNamespaceTable {
     namespaces: Vec<(String, String)>,
@@ -23,12 +20,7 @@ impl CsNamespaceTable {
         }
     }
 
-    /// The `using` directives of the namespaces of the schemas `schema` imports.
-    ///
-    /// # Panics
-    ///
-    /// Panics when a schema `schema` imports has no namespace.
-    pub fn write_usings(&self, code: &mut CsCode, schema: &Schema) {
+    pub fn write_using_directives(&self, code: &mut CsCode, schema: &Schema) {
         let import_items =
             schema
                 .types()
@@ -45,7 +37,7 @@ impl CsNamespaceTable {
             let Some((_, namespace)) = self
                 .namespaces
                 .iter()
-                .find(|(other, _)| *other == origin.schema)
+                .find(|(schema_name, _)| *schema_name == origin.schema)
             else {
                 panic!(
                     "the schema imports `{}`; pass the namespace declaring its types to CsNamespaceTable",
@@ -54,7 +46,10 @@ impl CsNamespaceTable {
             };
             let directive = match name.split_once('.') {
                 Some((alias, _)) => {
-                    format!("using {} = {namespace};", Name::of_snake(alias).to_pascal())
+                    format!(
+                        "using {} = {namespace};",
+                        Name::from_snake(alias).to_pascal()
+                    )
                 }
                 None => format!("using {namespace};"),
             };

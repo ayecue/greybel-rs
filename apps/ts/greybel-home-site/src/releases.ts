@@ -1,17 +1,16 @@
 export const REPOSITORY = 'ayecue/greybel-rs';
 
-/** GitHub API release with HTML release notes. */
 export interface GitHubRelease {
   readonly tag_name: string;
   readonly html_url: string;
   readonly published_at: string | null;
   readonly draft: boolean;
   readonly prerelease: boolean;
-  /** The release notes as HTML, rendered and sanitized by GitHub. */
+  /** Rendered and sanitized by GitHub. */
   readonly body_html?: string;
 }
 
-/** Product with releases tagged `<tagPrefix>/v<version>`. */
+/** Releases are tagged `<tagPrefix>/v<version>`. */
 export interface Product {
   readonly tagPrefix: string;
   readonly title: string;
@@ -19,7 +18,6 @@ export interface Product {
   readonly links: readonly { readonly label: string; readonly url: string }[];
 }
 
-/** The newest release of a product. */
 export interface ProductRelease {
   readonly product: Product;
   readonly version: string;
@@ -66,7 +64,6 @@ export const PRODUCTS: readonly Product[] = [
   }
 ];
 
-/** Loads and caches GitHub releases for one browser session. */
 export class ReleaseFeed {
   static readonly #CACHE_KEY = 'greybel-home-site:releases';
   static readonly #CACHE_TIME = 10 * 60 * 1000;
@@ -102,7 +99,7 @@ export class ReleaseFeed {
     });
   }
 
-  /** The releases of the repository, newest first. */
+  /** GitHub lists releases newest first. */
   async #download(): Promise<GitHubRelease[]> {
     const response = await this.#fetch(`https://api.github.com/repos/${REPOSITORY}/releases?per_page=50`, {
       headers: { Accept: 'application/vnd.github.html+json' }

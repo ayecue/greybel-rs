@@ -11,18 +11,21 @@ use super::message_field_type_mapper::MessageFieldTypeMapper;
 impl<'a> ProtocolBuilder<'a> {
     pub(super) fn generate_exchange(&self, plan: &MessagePlan<'_>) -> (TokenStream2, TokenStream2) {
         let core = self.core;
-        let value = |shape: Option<&TypeShape<'_>>| {
-            shape.map_or_else(|| quote!(()), |shape| self.types.rust().map_type(shape))
+        let map_value_type = |shape: Option<&TypeShape<'_>>| {
+            shape.map_or_else(
+                || quote!(()),
+                |shape| self.type_mapper.rust().map_type(shape),
+            )
         };
         let failure = plan.failure().map_or_else(
             || quote!(::std::convert::Infallible),
-            |failure| self.types.rust().map_type(failure),
+            |failure| self.type_mapper.rust().map_type(failure),
         );
         let (exchange, responder) = match &plan.response {
             None => (quote!(#core::NoResponse), quote!(())),
             Some(response) => match &response.body {
                 ResponseBodyPlan::Value(response) => {
-                    let response = self.types.rust().map_type(response);
+                    let response = self.type_mapper.rust().map_type(response);
 
                     (
                         quote!(#core::ValueResponse<#response, #failure>),
@@ -33,9 +36,9 @@ impl<'a> ProtocolBuilder<'a> {
                     start, end, item, ..
                 }) => {
                     let (start, end, item) = (
-                        value(start.as_ref()),
-                        value(end.as_ref()),
-                        self.types.rust().map_type(item),
+                        map_value_type(start.as_ref()),
+                        map_value_type(end.as_ref()),
+                        self.type_mapper.rust().map_type(item),
                     );
 
                     (
@@ -48,7 +51,10 @@ impl<'a> ProtocolBuilder<'a> {
         let Some(StreamPlan { end, item, .. }) = &plan.stream else {
             return (exchange, responder);
         };
-        let (end, item) = (value(end.as_ref()), self.types.rust().map_type(item));
+        let (end, item) = (
+            map_value_type(end.as_ref()),
+            self.type_mapper.rust().map_type(item),
+        );
 
         (
             quote!(#core::StreamExchange<#end, #item, #exchange>),
@@ -59,18 +65,19 @@ impl<'a> ProtocolBuilder<'a> {
     pub(super) fn generate_message(&self, plan: &'a MessagePlan<'a>) -> TokenStream2 {
         let core = self.core;
         let message = plan.message;
-        let field_types = MessageFieldTypeMapper::new(self.types, &plan.body);
-        let body = RustDeclarationBuilder::new(self.types.rust(), self.types.validation())
-            .generate_structure(
-                &StructItem {
-                    docs: &message.docs,
-                    tags: &message.tags,
-                    name: &message.name,
-                    fields: message.fields.iter().collect(),
-                },
-                &field_types,
-            );
-        let body_codec = BinaryCodec::new(self.types).generate_structure(
+        let field_types = MessageFieldTypeMapper::new(self.type_mapper, &plan.body);
+        let body =
+            RustDeclarationBuilder::new(self.type_mapper.rust(), self.type_mapper.validation())
+                .generate_structure(
+                    &StructItem {
+                        docs: &message.docs,
+                        tags: &message.tags,
+                        name: &message.name,
+                        fields: message.fields.iter().collect(),
+                    },
+                    &field_types,
+                );
+        let body_codec = BinaryCodec::new(self.type_mapper).generate_structure(
             &Self::generate_body(plan, &quote!('a)),
             field_types.lifetime.as_ref(),
             &plan.body,
@@ -78,7 +85,7 @@ impl<'a> ProtocolBuilder<'a> {
         );
         let ty = Self::generate_body(plan, &quote!('_));
         let id = plan.id;
-        let since = plan.since;
+        let added_minor = plan.added_minor;
         let sender = plan.sender.name.to_pascal_ident();
         let (exchange, _) = self.generate_exchange(plan);
         let timeout = message.timeout.map(|timeout| {
@@ -101,7 +108,7 @@ impl<'a> ProtocolBuilder<'a> {
 
             impl #core::Message for #ty {
                 const ID: u32 = #id;
-                const SINCE: u16 = #since;
+                const SINCE: u16 = #added_minor;
                 #timeout
                 #requirements
                 type Sender = #sender;
@@ -114,13 +121,10 @@ impl<'a> ProtocolBuilder<'a> {
         plan.response.is_none() && plan.stream.is_none()
     }
 
-    /// Returns whether notification handlers take `plan` as borrowed `Ref` rather than an owned message.
-    /// Strings, bytes, and records borrow; lists of plain values do not.
     pub(super) fn has_reference(&self, plan: &MessagePlan<'_>) -> bool {
-        !self.types.is_plain_body(&plan.body)
+        !self.type_mapper.is_plain_body(&plan.body)
     }
 
-    /// Returns the notification handler argument type for `plan`, applying `lifetime` to borrowed data.
     pub(super) fn generate_notification_ref(
         &self,
         plan: &MessagePlan<'_>,
@@ -142,9 +146,9 @@ impl<'a> ProtocolBuilder<'a> {
 
         let core = self.core;
         let owned_ty = Self::generate_body(plan, &quote!('static));
-        let builder = BinaryCodec::new(self.types);
+        let builder = BinaryCodec::new(self.type_mapper);
         let reference = if self.has_reference(plan) {
-            let form = if BinaryTypeMapper::borrows(&plan.body) {
+            let form = if BinaryTypeMapper::has_borrowed_fields(&plan.body) {
                 Form::Reference
             } else {
                 Form::Value
@@ -152,7 +156,7 @@ impl<'a> ProtocolBuilder<'a> {
 
             builder.generate_reference(&plan.message.name, &plan.body, &owned_ty, form)
         } else {
-            BinaryCodec::borrow_decode(&owned_ty)
+            BinaryCodec::generate_borrow_decode(&owned_ty)
         };
         let ty = Self::generate_body(plan, &quote!('_));
         let notification = self.generate_notification_ref(plan, &quote!('a));
@@ -169,12 +173,12 @@ impl<'a> ProtocolBuilder<'a> {
     fn generate_requirements(&self, plan: &MessagePlan<'_>) -> Option<TokenStream2> {
         let core = self.core;
         let any = quote!(::typedef_core::Validation::Any);
-        let validation = |shape: Option<&TypeShape<'_>>| {
+        let generate_validation = |shape: Option<&TypeShape<'_>>| {
             shape
-                .filter(|shape| self.types.validation().requires(shape))
-                .map(|shape| self.types.validation().generate_validation(shape))
+                .filter(|shape| self.type_mapper.validation().requires(shape))
+                .map(|shape| self.type_mapper.validation().generate_validation(shape))
         };
-        let items = |stream: Option<&StreamPlan<'_>>| {
+        let generate_items_validation = |stream: Option<&StreamPlan<'_>>| {
             stream
                 .filter(|stream| !stream.items.is_any())
                 .map(|stream| RustValidation::generate_items_validation(stream.items, &any))
@@ -189,31 +193,37 @@ impl<'a> ProtocolBuilder<'a> {
             ResponseBodyPlan::Value(value) => Some(value),
         });
         let validations = [
-            ("message_items", items(plan.stream.as_ref())),
-            ("response_items", items(response_stream)),
+            (
+                "message_items",
+                generate_items_validation(plan.stream.as_ref()),
+            ),
+            ("response_items", generate_items_validation(response_stream)),
             (
                 "message_item",
-                validation(plan.stream.as_ref().map(|stream| &stream.item)),
+                generate_validation(plan.stream.as_ref().map(|stream| &stream.item)),
             ),
             (
                 "message_end",
-                validation(plan.stream.as_ref().and_then(|stream| stream.end.as_ref())),
+                generate_validation(plan.stream.as_ref().and_then(|stream| stream.end.as_ref())),
             ),
             (
                 "response_start",
-                validation(response_stream.and_then(|stream| stream.start.as_ref())),
+                generate_validation(response_stream.and_then(|stream| stream.start.as_ref())),
             ),
             (
                 "response_item",
-                validation(response_stream.map(|stream| &stream.item)),
+                generate_validation(response_stream.map(|stream| &stream.item)),
             ),
-            ("response_end", validation(response_end)),
-            ("failure", validation(plan.failure())),
+            ("response_end", generate_validation(response_end)),
+            ("failure", generate_validation(plan.failure())),
         ];
         let limit = plan.limit;
-        let size = |stream: Option<&StreamPlan<'_>>| stream.and_then(|stream| stream.item_size);
-        let (message_item_size, response_item_size) =
-            (size(plan.stream.as_ref()), size(response_stream));
+        let read_item_size =
+            |stream: Option<&StreamPlan<'_>>| stream.and_then(|stream| stream.item_size);
+        let (message_item_size, response_item_size) = (
+            read_item_size(plan.stream.as_ref()),
+            read_item_size(response_stream),
+        );
 
         if limit == Protocol::DEFAULT_LIMIT
             && message_item_size.is_none()
@@ -225,12 +235,12 @@ impl<'a> ProtocolBuilder<'a> {
             return None;
         }
 
-        let size = |size: Option<u32>| match size {
+        let map_size = |size: Option<u32>| match size {
             Some(size) => quote!(Some(#size)),
             None => quote!(None),
         };
         let (message_item_size, response_item_size) =
-            (size(message_item_size), size(response_item_size));
+            (map_size(message_item_size), map_size(response_item_size));
         let validations = validations.into_iter().map(|(name, validation)| {
             let name = quote::format_ident!("{}", name);
             let validation = validation.unwrap_or_else(|| any.clone());
@@ -251,7 +261,7 @@ impl<'a> ProtocolBuilder<'a> {
     pub(super) fn generate_body(plan: &MessagePlan<'_>, lifetime: &TokenStream2) -> TokenStream2 {
         let ident = plan.message.name.to_pascal_ident();
 
-        if BinaryTypeMapper::borrows(&plan.body) {
+        if BinaryTypeMapper::has_borrowed_fields(&plan.body) {
             quote!(#ident<#lifetime>)
         } else {
             quote!(#ident)

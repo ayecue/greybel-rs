@@ -1,7 +1,3 @@
-//! How a channel encodes and decodes its payloads with the codec it was created with. Payloads are messages, responses,
-//! stream items, failures and the protocol's open, acknowledgement and refusal values; the frames around them are
-//! duplex's own binary layout whatever the codec.
-
 use typecast_binary::BinaryWriter;
 use typecast_core::{
     BorrowDecode, Codec, CodecError, CodecFailure, Decode, Encode, NEWEST_MINOR, ValidatedDecode,
@@ -16,10 +12,7 @@ use crate::protocol::{Exchange, ExchangeCodec, Message, NotificationMessage, Pro
 
 type HandleOf<M> = <<M as Message>::Exchange as Exchange>::Handle;
 
-/// The duplex side of a codec: writing a payload into a frame, reading one from a frame body, and rewriting a body
-/// as an older minor.
 pub(crate) trait PayloadCodec: Codec {
-    /// Appends `value` to `frames`, writing the values of the minor of `frames`.
     fn encode_into<T: Encode<Self> + ?Sized>(
         value: &T,
         frames: &mut BinaryWriter,
@@ -51,7 +44,6 @@ pub(crate) trait PayloadCodec: Codec {
         Ok(value)
     }
 
-    /// Reads `body` as a `T` of the newest minor and appends it to `frames` as the minor of `frames`.
     fn transcode<T: Decode<Self> + Encode<Self>>(
         body: &[u8],
         frames: &mut BinaryWriter,
@@ -67,7 +59,6 @@ pub(crate) trait PayloadCodec: Codec {
 
 impl<C: Codec> PayloadCodec for C {}
 
-/// The encoding and decoding of payloads of `T` with the codec of a channel.
 pub(crate) struct ValueCodec<T> {
     validate: fn(&T, &Validation) -> Result<(), ValidationError>,
     encode_into: fn(&T, &mut BinaryWriter) -> Result<(), Error>,
@@ -84,7 +75,7 @@ impl<T> Clone for ValueCodec<T> {
 impl<T> Copy for ValueCodec<T> {}
 
 impl<T> ValueCodec<T> {
-    pub(crate) fn of<C: Codec>() -> Self
+    pub(crate) fn new<C: Codec>() -> Self
     where
         T: ValidatedDecode<C> + ValidatedEncode<C>,
     {
@@ -111,7 +102,6 @@ impl<T> ValueCodec<T> {
     }
 }
 
-/// The codecs of the start, end, item and failure values of a response stream.
 pub(crate) struct StreamCodec<S, E, I, F> {
     pub(crate) start: ValueCodec<S>,
     pub(crate) end: ValueCodec<E>,
@@ -128,7 +118,7 @@ impl<S, E, I, F> Clone for StreamCodec<S, E, I, F> {
 impl<S, E, I, F> Copy for StreamCodec<S, E, I, F> {}
 
 impl<S, E, I, F> StreamCodec<S, E, I, F> {
-    pub(crate) fn of<C: Codec>() -> Self
+    pub(crate) fn new<C: Codec>() -> Self
     where
         S: ValidatedDecode<C> + ValidatedEncode<C>,
         E: ValidatedDecode<C> + ValidatedEncode<C>,
@@ -136,24 +126,20 @@ impl<S, E, I, F> StreamCodec<S, E, I, F> {
         F: ValidatedDecode<C> + ValidatedEncode<C>,
     {
         Self {
-            start: ValueCodec::of::<C>(),
-            end: ValueCodec::of::<C>(),
-            item: ValueCodec::of::<C>(),
-            failure: ValueCodec::of::<C>(),
+            start: ValueCodec::new::<C>(),
+            end: ValueCodec::new::<C>(),
+            item: ValueCodec::new::<C>(),
+            failure: ValueCodec::new::<C>(),
         }
     }
 }
 
-/// A payload to write, whatever the codec writing it.
 pub(crate) trait Payload {
-    /// # Errors
-    ///
-    /// Returns the first requirement of `validation` the payload violates.
     fn validate(&self, validation: &Validation) -> Result<(), ValidationError>;
 
     fn encode_into(&self, frames: &mut BinaryWriter) -> Result<(), Error>;
 
-    /// The payload as the newest minor.
+    /// Encodes at the newest minor.
     fn encode_to_bytes(&self) -> Result<Vec<u8>, Error>;
 }
 
@@ -176,7 +162,6 @@ impl<T> Payload for CodecPayload<'_, T> {
     }
 }
 
-/// A message to write with the codec `C` of its channel.
 pub(crate) struct MessagePayload<'a, M, C> {
     message: &'a M,
     codec: std::marker::PhantomData<fn() -> C>,
@@ -205,7 +190,6 @@ impl<C: Codec, M: OutboundMessage<C>> Payload for MessagePayload<'_, M, C> {
     }
 }
 
-/// Bytes of a payload encoded already, such as a migrated one.
 pub(crate) struct RawPayload<'a>(pub(crate) &'a [u8]);
 
 impl Payload for RawPayload<'_> {
@@ -224,24 +208,13 @@ impl Payload for RawPayload<'_> {
     }
 }
 
-/// A message a channel of codec `C` sends.
 #[doc(hidden)]
 pub trait OutboundMessage<C: Codec>: Message {
-    /// Appends the message to `frames`, writing the values of the minor of `frames`.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error when the message can't be encoded.
+    /// Encodes at the minor of `frames`.
     fn encode_into(&self, frames: &mut BinaryWriter) -> Result<(), Error>;
 
-    /// # Errors
-    ///
-    /// Returns an error when the message can't be encoded.
     fn encode_body(&self) -> Result<Vec<u8>, Error>;
 
-    /// # Errors
-    ///
-    /// Returns an error when `body` isn't a message, or the minor of `frames` can't represent it.
     fn transcode(body: &[u8], frames: &mut BinaryWriter) -> Result<(), Error>;
 
     fn create_handle(exchange: Option<OutgoingExchange>) -> HandleOf<Self>;
@@ -269,12 +242,8 @@ where
     }
 }
 
-/// A message with a response a channel of codec `C` receives.
 #[doc(hidden)]
 pub trait InboundMessage<C: Codec>: Message + Sized {
-    /// # Errors
-    ///
-    /// Returns an error for a body that isn't the message, or a message that doesn't meet `validation`.
     fn decode_body(
         body: &[u8],
         minor: u16,
@@ -304,12 +273,8 @@ where
     }
 }
 
-/// A notification a channel of codec `C` receives, decoded borrowing its frame.
 #[doc(hidden)]
 pub trait InboundNotification<C: Codec>: NotificationMessage {
-    /// # Errors
-    ///
-    /// Returns an error for a body that isn't the notification, or one that doesn't meet `validation`.
     fn decode_ref<'a>(
         body: &'a [u8],
         minor: u16,
@@ -342,39 +307,18 @@ where
     }
 }
 
-/// The open, acknowledgement and refusal values of a protocol in codec `C`.
 #[doc(hidden)]
 pub trait ProtocolCodec<C: Codec>: Protocol {
-    /// # Errors
-    ///
-    /// Returns an error for bytes that aren't an open value.
     fn decode_open(bytes: &[u8]) -> Result<Self::Open, Error>;
 
-    /// # Errors
-    ///
-    /// Returns an error when `ack` can't be encoded.
     fn encode_ack(ack: &Self::Ack) -> Result<Vec<u8>, Error>;
 
-    /// # Errors
-    ///
-    /// Returns an error for bytes that aren't an acknowledgement.
     fn decode_ack(bytes: &[u8]) -> Result<Self::Ack, Error>;
 
-    /// The acknowledgement of a protocol without a handshake, the unit value.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error when the protocol's acknowledgement isn't the unit value.
     fn create_unit_ack() -> Result<Self::Ack, Error>;
 
-    /// # Errors
-    ///
-    /// Returns an error when `refusal` can't be encoded.
     fn encode_refusal(refusal: &Self::Refusal) -> Result<Vec<u8>, Error>;
 
-    /// # Errors
-    ///
-    /// Returns an error for bytes that aren't a refusal.
     fn decode_refusal(bytes: &[u8]) -> Result<Self::Refusal, Error>;
 }
 
@@ -411,7 +355,6 @@ where
     }
 }
 
-/// The functions of [`ProtocolCodec`] for a channel's codec, which the channel calls during connection setup.
 pub(crate) struct HandshakeCodec<Pr: Protocol> {
     pub(crate) decode_open: fn(&[u8]) -> Result<Pr::Open, Error>,
     pub(crate) encode_ack: fn(&Pr::Ack) -> Result<Vec<u8>, Error>,
@@ -430,7 +373,7 @@ impl<Pr: Protocol> Clone for HandshakeCodec<Pr> {
 impl<Pr: Protocol> Copy for HandshakeCodec<Pr> {}
 
 impl<Pr: Protocol> HandshakeCodec<Pr> {
-    pub(crate) fn of<C: Codec>() -> Self
+    pub(crate) fn new<C: Codec>() -> Self
     where
         Pr: ProtocolCodec<C>,
     {

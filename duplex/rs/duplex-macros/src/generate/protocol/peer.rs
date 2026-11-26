@@ -13,7 +13,10 @@ impl<'a> ProtocolBuilder<'a> {
         let docs = peer.docs.to_doc_attributes();
         let ident = peer.name.to_pascal_ident();
         let protocol_ident = protocol.name.to_pascal_ident();
-        let remote = protocol.find_peer(role.remote()).name.to_pascal_ident();
+        let remote_ident = protocol
+            .find_peer(role.remote_role())
+            .name
+            .to_pascal_ident();
         let (role, open_type) = match role {
             Role::Client => (
                 quote!(#core::Role::Client),
@@ -21,7 +24,7 @@ impl<'a> ProtocolBuilder<'a> {
             ),
             Role::Provider => (quote!(#core::Role::Provider), quote!(())),
         };
-        let (sends, timeouts) = self.sends(peer.role);
+        let (sends, timeouts) = self.generate_send_tables(peer.role);
 
         quote! {
             #docs
@@ -30,7 +33,7 @@ impl<'a> ProtocolBuilder<'a> {
 
             impl #core::Peer for #ident {
                 type Protocol = #protocol_ident;
-                type Remote = #remote;
+                type Remote = #remote_ident;
                 const ROLE: #core::Role = #role;
                 type OpenPayload = #open_type;
                 const SEND_REQUIREMENTS: &'static [&'static #core::MessageRequirementTable] = &[#(#sends),*];
@@ -39,8 +42,7 @@ impl<'a> ProtocolBuilder<'a> {
         }
     }
 
-    /// Returns requirement and timeout expressions for `role` messages, indexed by message type ID.
-    fn sends(&self, role: Role) -> (Vec<TokenStream2>, Vec<TokenStream2>) {
+    fn generate_send_tables(&self, role: Role) -> (Vec<TokenStream2>, Vec<TokenStream2>) {
         let core = self.core;
         let outbound_messages: Vec<_> = self
             .plan

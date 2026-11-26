@@ -110,7 +110,7 @@ namespace GreyHackMessageHook.Greybel
         public List<DebugFrame> GetFrames(TAC.Context context)
         {
             var frames = new List<DebugFrame>();
-            TAC.Context[] contexts = ContextHelper.GetStack(context).ToArray();
+            TAC.Context[] contexts = TacContextAccessor.GetStack(context).ToArray();
             for (int index = 0; index < contexts.Length; index++)
             {
                 TAC.Context frame = contexts[index];
@@ -122,7 +122,7 @@ namespace GreyHackMessageHook.Greybel
                         : frame.GetSourceLoc();
                 if (location == null)
                     continue;
-                bool isFile = index == contexts.Length - 1 || ContextHelper.IsFork(frame);
+                bool isFile = index == contexts.Length - 1 || TacContextAccessor.IsFork(frame);
                 SourceLoc start = frame.code.Count > 0 ? frame.code[0].location : null;
                 frames.Add(
                     new DebugFrame(
@@ -131,7 +131,7 @@ namespace GreyHackMessageHook.Greybel
                             : "function " + GetFileName(start.context) + ":" + start.lineNum,
                         location.context,
                         location.lineNum,
-                        DebugValueTree.ToEntries(frame.variables)
+                        DebugValueTree.CreateEntries(frame.variables)
                     )
                 );
             }
@@ -166,8 +166,8 @@ namespace GreyHackMessageHook.Greybel
                     return ex.Message;
                 }
             }
-            TAC.Context evaluation = ContextHelper.ForkWithNewCode(context, lines);
-            ContextHelper.GetStack(context).Push(evaluation);
+            TAC.Context evaluation = TacContextAccessor.ForkWithNewCode(context, lines);
+            TacContextAccessor.GetStack(context).Push(evaluation);
             context.lineNum--;
             pendingEvaluation = new Evaluation { context = context, expression = expression };
             return null;
@@ -197,7 +197,7 @@ namespace GreyHackMessageHook.Greybel
             {
                 variables.map.Remove(key);
                 value = GreyHackMessageHook.Game.StringCompressor.Zip(
-                    ContextPayloads.Value.Write(DebugValueTree.ToNode(result))
+                    ContextPayloads.Value.Write(DebugValueTree.CreateNode(result))
                 );
                 hasValue = true;
             }
@@ -215,7 +215,7 @@ namespace GreyHackMessageHook.Greybel
                 return false;
             }
             pendingEvaluation = null;
-            Stack<TAC.Context> machines = ContextHelper.GetStack(evaluation.context);
+            Stack<TAC.Context> machines = TacContextAccessor.GetStack(evaluation.context);
             while (machines.Count > 0 && machines.Peek() != evaluation.context)
             {
                 machines.Pop();
@@ -249,10 +249,8 @@ namespace GreyHackMessageHook.Greybel
             AddVM(interpreter.vm);
         }
 
-        /// <summary>Program entry-point file.</summary>
         public readonly string FilePath;
 
-        /// <summary>True when <paramref name="path"/> is the program entry point or a file named by its source map.</summary>
         public bool IsProgramFile(string path)
         {
             if (path == FilePath)
@@ -260,7 +258,7 @@ namespace GreyHackMessageHook.Greybel
                 return true;
             }
 
-            SourceMap sourceMap = ContextManager.GetContext(ContextId)?.SourceMap;
+            SourceMap sourceMap = ContextRegistry.GetContext(ContextId)?.SourceMap;
 
             return sourceMap != null && sourceMap.Sources.Contains(path);
         }
@@ -307,39 +305,39 @@ namespace GreyHackMessageHook.Greybel
         }
     }
 
-    public static class RuntimeMetadataManager
+    public static class RuntimeMetadataRegistry
     {
-        public static Dictionary<Miniscript.Interpreter, RuntimeMetadata> Registry =
+        public static Dictionary<Miniscript.Interpreter, RuntimeMetadata> Entries =
             new Dictionary<Miniscript.Interpreter, RuntimeMetadata>();
 
         public static void Register(Miniscript.Interpreter interpreter, RuntimeMetadata metadata)
         {
-            if (Registry.ContainsKey(interpreter))
+            if (Entries.ContainsKey(interpreter))
             {
                 return;
             }
 
-            Registry[interpreter] = metadata;
+            Entries[interpreter] = metadata;
         }
 
         public static RuntimeMetadata GetMetadata(Miniscript.Interpreter interpreter)
         {
             RuntimeMetadata result = null;
-            Registry.TryGetValue(interpreter, out result);
+            Entries.TryGetValue(interpreter, out result);
             return result;
         }
 
         public static RuntimeMetadata GetMetadata(TAC.Machine vm)
         {
             RuntimeMetadata result = null;
-            Registry.TryGetValue((Miniscript.Interpreter)vm.interpreter.Target, out result);
+            Entries.TryGetValue((Miniscript.Interpreter)vm.interpreter.Target, out result);
             return result;
         }
 
         public static RuntimeMetadata GetMetadata(TAC.Context context)
         {
             RuntimeMetadata result = null;
-            Registry.TryGetValue((Miniscript.Interpreter)context.vm.interpreter.Target, out result);
+            Entries.TryGetValue((Miniscript.Interpreter)context.vm.interpreter.Target, out result);
             return result;
         }
 
@@ -358,11 +356,11 @@ namespace GreyHackMessageHook.Greybel
 
         public static bool Dispose(Miniscript.Interpreter interpreter)
         {
-            if (!Registry.ContainsKey(interpreter))
+            if (!Entries.ContainsKey(interpreter))
             {
                 return false;
             }
-            Registry.Remove(interpreter);
+            Entries.Remove(interpreter);
             return true;
         }
     }
@@ -382,16 +380,14 @@ namespace GreyHackMessageHook.Greybel
             string source =
                 RelevantGameMemberTable.InterpreterSource.GetValue(__instance) as string;
             Interpreter greybelInstance = __instance as Interpreter;
-            bool program = greybelInstance != null && !greybelInstance.ProgramCompiled;
-            ContextManager.ContextProcess process = program
-                ? ContextManager.GetContext(greybelInstance.ContextId)
+            bool program = greybelInstance != null && !greybelInstance.HasCompiledProgram;
+            ContextRegistry.ContextProcess process = program
+                ? ContextRegistry.GetContext(greybelInstance.ContextId)
                 : null;
             ProgramBinary binary = program
                 ? new ProgramBinary(process?.SourceMap, process?.StrictMode ?? false)
                 : ProgramBinaryTable.Find(source);
 
-            // Compile non-Greybel code with game behavior. Greybel code includes the current program, programs it
-            // launches, and copies of its binary.
             if (greybelInstance == null && binary == null)
             {
                 return true;
@@ -411,12 +407,11 @@ namespace GreyHackMessageHook.Greybel
             if (currentParser.isExternal)
             {
                 currentParser.FilePath = greybelInstance.ProgramFilePath;
-                greybelInstance.ProgramCompiled = true;
+                greybelInstance.HasCompiledProgram = true;
             }
             try
             {
-                // Attribute current-program lines to their source file. Attribute launched-program lines to the
-                // game-generated lines that replaced imports, matching game behavior.
+                // As in the game, launched-program lines are attributed to the generated lines that replaced imports.
                 if (currentParser.isExternal)
                 {
                     currentParser.Parse(source, replMode: false);
@@ -431,7 +426,7 @@ namespace GreyHackMessageHook.Greybel
 
                 if (__instance is Interpreter greybelInterpreterInstance)
                 {
-                    RuntimeMetadata metadata = RuntimeMetadataManager.GetMetadata(__instance);
+                    RuntimeMetadata metadata = RuntimeMetadataRegistry.GetMetadata(__instance);
 
                     if (metadata != null)
                     {
@@ -441,8 +436,8 @@ namespace GreyHackMessageHook.Greybel
 
                         if (!currentParser.isExternal)
                         {
-                            ContextManager.ContextProcess contextProcess =
-                                ContextManager.GetContext(metadata.ContextId);
+                            ContextRegistry.ContextProcess contextProcess =
+                                ContextRegistry.GetContext(metadata.ContextId);
                             PlayerServerEx.SendData(
                                 ResponseFactory.CreateContextOpenInternalFile(
                                     metadata.ContextId,
@@ -463,7 +458,7 @@ namespace GreyHackMessageHook.Greybel
                         metadata.tempNumOffset = currentParser.GetCurrentTempNum();
 
                         Logger.Log("Compile - Register new greybel related metadata");
-                        RuntimeMetadataManager.Register(__instance, metadata);
+                        RuntimeMetadataRegistry.Register(__instance, metadata);
                     }
                 }
             }
@@ -520,17 +515,13 @@ namespace GreyHackMessageHook.Greybel
         public string ContextId;
         public bool DebugMode;
 
-        /// <summary>In-game path of the program entry file.</summary>
         public readonly string ProgramFilePath;
 
-        /// <summary>True while compiling the original program; subsequent compilation belongs to launched code.</summary>
-        public bool ProgramCompiled;
+        public bool HasCompiledProgram;
 
-        /// <summary>Program <c>params</c>, copied to global <c>params</c> after compilation.</summary>
         public List<string> Params;
         public List<SourceLoc> lastStackTrace;
 
-        /// <summary>True when <see cref="ReportError"/> appends the call stack to the error.</summary>
         public bool PrintsCallStack;
 
         public Interpreter(
@@ -623,8 +614,8 @@ namespace GreyHackMessageHook.Greybel
 
         private bool FailEvaluation(MiniscriptException error)
         {
-            RuntimeMetadata metadata = RuntimeMetadataManager.GetMetadata(this);
-            ContextManager.ContextProcess process = ContextManager.GetContext(ContextId);
+            RuntimeMetadata metadata = RuntimeMetadataRegistry.GetMetadata(this);
+            ContextRegistry.ContextProcess process = ContextRegistry.GetContext(ContextId);
             return metadata != null
                 && process != null
                 && metadata.FailEvaluation(error.Description(), process.Player);

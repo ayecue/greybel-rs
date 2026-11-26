@@ -5,17 +5,16 @@ use typedef_schema::TypeShape;
 use super::{BinaryTypeMapper, Form};
 
 impl BinaryTypeMapper<'_> {
-    /// Reads a value of `shape`, validating it against its requirements and reporting a failure at field `position`.
     pub fn generate_validated_read(
         &self,
         shape: &TypeShape<'_>,
         position: Option<usize>,
         form: Form,
     ) -> TokenStream2 {
-        let borrows = form == Form::Ref;
+        let is_borrowed_form = form == Form::Ref;
 
         if !self.validation.requires(shape) {
-            return if borrows {
+            return if is_borrowed_form {
                 quote!(::typecast_core::BorrowDecode::<
                     '_,
                     ::typecast_binary::Binary,
@@ -28,7 +27,7 @@ impl BinaryTypeMapper<'_> {
         let validation = self.validation.generate_validation(shape);
         let field_position = position
             .map(|position| quote!(.map_err(|error| error.prepend_field_position(#position))));
-        let read = if borrows {
+        let read = if is_borrowed_form {
             quote!(::typecast_core::BorrowDecode::<'_, ::typecast_binary::Binary>::decode_ref_with_validation(
                 reader,
                 &VALIDATION

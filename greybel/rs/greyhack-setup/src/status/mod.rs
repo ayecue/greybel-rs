@@ -34,12 +34,13 @@ impl GameStatus {
             (None, _) => Readiness::NoBepInEx,
             (Some(_), None) => Readiness::NoHook,
             (Some(installation), Some(hook))
-                if hook != MessageHook::assembly_name(installation.major) =>
+                if hook != MessageHook::resolve_assembly_name(installation.major) =>
             {
                 Readiness::InvalidHook {
                     hook: hook.clone(),
                     major: installation.major,
-                    assembly_name: MessageHook::assembly_name(installation.major).to_owned(),
+                    assembly_name: MessageHook::resolve_assembly_name(installation.major)
+                        .to_owned(),
                 }
             }
             (Some(_), Some(_)) => match &hook_version {
@@ -68,7 +69,6 @@ impl GameStatus {
         }
     }
 
-    /// The status with the BepInEx releases for `platform` and the message hook release this build installs.
     #[must_use]
     pub fn create_report(&self, platform: Platform) -> StatusReport {
         StatusReport {
@@ -77,7 +77,7 @@ impl GameStatus {
             bepinex_releases: BepInExMajor::ALL
                 .into_iter()
                 .map(|major| {
-                    let release = BepInExRelease::of(major, platform);
+                    let release = BepInExRelease::select(major, platform);
 
                     BepInExReleaseLink {
                         major,
@@ -91,7 +91,6 @@ impl GameStatus {
         }
     }
 
-    /// One sentence on whether the setup is done.
     #[must_use]
     pub fn readiness_text(&self) -> String {
         match &self.readiness {
@@ -124,7 +123,6 @@ impl GameStatus {
 }
 
 impl SetupEvent {
-    /// The event as one line of compact JSON.
     #[must_use]
     pub fn to_line(&self) -> String {
         String::from_utf8(Json::to_bytes(self).expect("a setup event encodes"))

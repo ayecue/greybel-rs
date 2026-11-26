@@ -18,7 +18,7 @@ pub struct CompletionItem {
     pub documentation: Option<Documentation>,
     pub text_edit: Option<TextEdit>,
     pub snippet: Option<String>,
-    pub deprecated: bool,
+    pub has_deprecation: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

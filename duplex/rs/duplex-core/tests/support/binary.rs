@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 use std::fmt::Debug;
 
-use duplex_test_support::binary::{bytes, bytes_at, decode};
+use duplex_test_support::binary::{decode, encode_bytes, encode_bytes_at_minor};
 use duplex_test_support::conformance::calculator::{Phase, Progress, Quotient, Step};
 use duplex_test_support::conformance::layouts::{
     CharacterLayout, DefaultLayout, EntryLayout, Example, Flags, Keyword, KeywordLayout,
@@ -11,7 +11,7 @@ use typecast_binary::Binary;
 use typecast_core::{Decode, Encode};
 use typedef_core::{Bytes, Fixed32, Fixed64};
 
-use crate::support::log;
+use crate::support::create_log;
 
 pub const BATCH: &str = "notificationBatch";
 
@@ -23,12 +23,12 @@ pub const OPEN_BATCH: &str = "openBatch";
 
 pub const MALFORMED_TEXT_BODY: &str = "malformedTextBody";
 
-pub fn round_trip<T: Encode<Binary> + Decode<Binary> + PartialEq + Debug>(value: &T) {
-    assert_eq!(decode::<T>(&bytes(value)).as_ref(), Ok(value));
+pub fn verify_round_trip<T: Encode<Binary> + Decode<Binary> + PartialEq + Debug>(value: &T) {
+    assert_eq!(decode::<T>(&encode_bytes(value)).as_ref(), Ok(value));
 }
 
 #[expect(clippy::option_option, reason = "the note is optional and nullable")]
-pub fn progress(note: Option<Option<&str>>) -> Progress<'static> {
+pub fn create_progress(note: Option<Option<&str>>) -> Progress<'static> {
     Progress {
         phase: Phase::Active,
         done_share: Some(0.75),
@@ -59,14 +59,17 @@ pub fn progress(note: Option<Option<&str>>) -> Progress<'static> {
     }
 }
 
-pub fn layout_values() -> Vec<(&'static str, Vec<u8>)> {
+pub fn create_layout_values() -> Vec<(&'static str, Vec<u8>)> {
     vec![
-        ("defaults", bytes(&DefaultLayout::default())),
-        ("defaultsOfMinor0", bytes_at(&DefaultLayout::default(), 0)),
-        ("example", bytes(&example())),
+        ("defaults", encode_bytes(&DefaultLayout::default())),
+        (
+            "defaultsOfMinor0",
+            encode_bytes_at_minor(&DefaultLayout::default(), 0),
+        ),
+        ("example", encode_bytes(&create_example())),
         (
             "numbers",
-            bytes(&NumberLayout {
+            encode_bytes(&NumberLayout {
                 u8: 255,
                 u16: 65_535,
                 u32: 4_000_000_000,
@@ -79,26 +82,26 @@ pub fn layout_values() -> Vec<(&'static str, Vec<u8>)> {
                 f64: 0.1,
             }),
         ),
-        ("flags", bytes(&flags())),
-        ("otherFlags", bytes(&other_flags())),
+        ("flags", encode_bytes(&create_flags())),
+        ("otherFlags", encode_bytes(&create_other_flags())),
         (
             "characters",
-            bytes(&CharacterLayout {
+            encode_bytes(&CharacterLayout {
                 letter: 'é',
                 letters: vec![Some('a'), None, Some('😀')],
             }),
         ),
-        ("printed", bytes(&printed())),
-        ("point", bytes(&shapes()[0])),
-        ("circle", bytes(&shapes()[1])),
-        ("rectangle", bytes(&shapes()[2])),
-        ("keywords", bytes(&keywords())),
-        ("raw", bytes(&raw())),
-        ("signals", bytes(&signals())),
-        ("entries", bytes(&entries())),
+        ("printed", encode_bytes(&create_print_layout())),
+        ("point", encode_bytes(&create_shapes()[0])),
+        ("circle", encode_bytes(&create_shapes()[1])),
+        ("rectangle", encode_bytes(&create_shapes()[2])),
+        ("keywords", encode_bytes(&create_keywords())),
+        ("raw", encode_bytes(&create_raw())),
+        ("signals", encode_bytes(&create_signals())),
+        ("entries", encode_bytes(&create_entries())),
         (
             "label",
-            bytes(&LabelLayout {
+            encode_bytes(&LabelLayout {
                 text: "test".to_owned(),
                 count: 300,
                 flag: true,
@@ -108,7 +111,7 @@ pub fn layout_values() -> Vec<(&'static str, Vec<u8>)> {
     ]
 }
 
-pub fn example() -> Example {
+pub fn create_example() -> Example {
     Example {
         text: "test".to_owned(),
         count: 300,
@@ -116,7 +119,7 @@ pub fn example() -> Example {
     }
 }
 
-pub fn flags() -> Flags {
+pub fn create_flags() -> Flags {
     Flags {
         first: true,
         maybe: Some(true),
@@ -129,8 +132,7 @@ pub fn flags() -> Flags {
     }
 }
 
-/// Returns [`flags`] with every flag toggled to its opposite state.
-pub fn other_flags() -> Flags {
+pub fn create_other_flags() -> Flags {
     Flags {
         first: false,
         maybe: None,
@@ -143,7 +145,7 @@ pub fn other_flags() -> Flags {
     }
 }
 
-pub fn printed() -> PrintLayout {
+pub fn create_print_layout() -> PrintLayout {
     PrintLayout {
         text: "a".to_owned(),
         options: Options {
@@ -153,8 +155,7 @@ pub fn printed() -> PrintLayout {
     }
 }
 
-/// Returns one `Shape` for each variant, in declaration order.
-pub fn shapes() -> [Shape; 3] {
+pub fn create_shapes() -> [Shape; 3] {
     [
         Shape::Point,
         Shape::Circle(0.5),
@@ -166,14 +167,14 @@ pub fn shapes() -> [Shape; 3] {
     ]
 }
 
-pub fn keywords() -> KeywordLayout {
+pub fn create_keywords() -> KeywordLayout {
     KeywordLayout {
         r#type: Keyword::Match,
         r#match: vec![Keyword::Type],
     }
 }
 
-pub fn raw() -> Raw {
+pub fn create_raw() -> Raw {
     Raw {
         hash: Fixed32(0xdead_beef),
         seed: Fixed64((1 << 40) + 5),
@@ -182,14 +183,14 @@ pub fn raw() -> Raw {
     }
 }
 
-pub fn signals() -> SignalLayout {
+pub fn create_signals() -> SignalLayout {
     SignalLayout {
         first: Signal::Kill,
         all: vec![Signal::Hang, Signal::Kill],
     }
 }
 
-pub fn entries() -> EntryLayout {
+pub fn create_entries() -> EntryLayout {
     EntryLayout {
         names: BTreeMap::from([
             (Signal::Hang, "hang".to_owned()),
@@ -199,11 +200,17 @@ pub fn entries() -> EntryLayout {
     }
 }
 
-pub fn body_values() -> Vec<(&'static str, Vec<u8>)> {
+pub fn create_body_values() -> Vec<(&'static str, Vec<u8>)> {
     vec![
-        ("logBody", bytes(&log("adding"))),
-        ("progressBody", bytes(&progress(Some(Some("almost"))))),
-        ("progressAbsentBody", bytes(&progress(None))),
-        ("progressNullBody", bytes(&progress(Some(None)))),
+        ("logBody", encode_bytes(&create_log("adding"))),
+        (
+            "progressBody",
+            encode_bytes(&create_progress(Some(Some("almost")))),
+        ),
+        ("progressAbsentBody", encode_bytes(&create_progress(None))),
+        (
+            "progressNullBody",
+            encode_bytes(&create_progress(Some(None))),
+        ),
     ]
 }

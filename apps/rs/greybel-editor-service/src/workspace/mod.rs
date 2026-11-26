@@ -10,7 +10,6 @@ pub use types::{
     CodeRequest, CodeResponse, ErrorResponse, ProjectDocument, SavedWorkspace, Workspace,
 };
 
-/// Why a workspace is rejected, beyond what `schemas/editor-service` declares.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum WorkspaceError {
     #[error(
@@ -23,12 +22,9 @@ pub enum WorkspaceError {
 }
 
 impl Workspace {
-    /// The file of a project saved as plain code.
     pub const DEFAULT_ENTRY: &str = "main.src";
     pub const MAX_CHARACTERS: usize = 1_200_000;
 
-    /// Checks the rules the schema doesn't declare: the entry is one of the files, and they have at most
-    /// [`Self::MAX_CHARACTERS`] together. A workspace decoded with validation meets the schema's requirements.
     pub fn verify_files(&self) -> Result<(), WorkspaceError> {
         if !self.files.contains_key(&self.entry) {
             return Err(WorkspaceError::MissingEntry(self.entry.clone()));
@@ -41,7 +37,6 @@ impl Workspace {
         Ok(())
     }
 
-    /// The characters of all files.
     pub fn count_characters(&self) -> usize {
         self.files
             .values()
@@ -49,7 +44,6 @@ impl Workspace {
             .sum()
     }
 
-    /// SHA-256 of the entry and the files in path order, each length-prefixed.
     pub fn content_hash(&self) -> Vec<u8> {
         let mut hasher = Sha256::new();
 
@@ -69,20 +63,13 @@ impl Workspace {
     }
 }
 
-/// The `content` text of the legacy `/code` API: plain code for a single `main.src`, otherwise the web editor's
-/// project document `{"greybel": "project", "version": 1, "entry", "files"}`.
+/// Legacy `/code` content is plain code for one `main.src`, otherwise a version-1 project document.
 pub struct LegacyContent;
 
 impl LegacyContent {
     const MARKER: &str = "project";
     const VERSION: u32 = 1;
 
-    /// The workspace of the `content` a client sends: a project document's, checked against the schema's
-    /// requirements, else a single `main.src` with the text.
-    ///
-    /// # Errors
-    ///
-    /// Returns the path, line and column of the first value of a project document that violates a requirement.
     pub fn decode(text: &str) -> Result<Workspace, typecast_json::Error> {
         if Self::is_document(text) {
             return Self::read_document(text, true).map(Self::to_workspace);
@@ -91,10 +78,9 @@ impl LegacyContent {
         Ok(Self::to_single_file(text))
     }
 
-    /// The workspace of the `content` of a row of greybel-editor-be, which didn't check its project documents.
     pub fn read_legacy(text: &str) -> Workspace {
         match Self::read_document(text, false) {
-            Ok(document) if Self::is_marked(&document) => Self::to_workspace(document),
+            Ok(document) if Self::has_project_marker(&document) => Self::to_workspace(document),
             _ => Self::to_single_file(text),
         }
     }
@@ -117,12 +103,11 @@ impl LegacyContent {
         String::from_utf8(Json::to_bytes(&document).unwrap_or_default()).unwrap_or_default()
     }
 
-    /// Whether `text` is a project document, valid or not.
     fn is_document(text: &str) -> bool {
-        Self::read_document(text, false).is_ok_and(|document| Self::is_marked(&document))
+        Self::read_document(text, false).is_ok_and(|document| Self::has_project_marker(&document))
     }
 
-    fn is_marked(document: &ProjectDocument) -> bool {
+    fn has_project_marker(document: &ProjectDocument) -> bool {
         document.greybel == Self::MARKER && document.version == Self::VERSION
     }
 

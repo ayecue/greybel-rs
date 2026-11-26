@@ -10,18 +10,16 @@ use crate::driver::Driver;
 use crate::protocol::Peer;
 
 impl<P: Peer, D: Driver> ChannelState<P, D> {
-    /// Resets received message `message` deadline from its configured timeout.
     pub(super) fn refresh_deadline_of(&self, message: &mut Message) {
         let Some(timeout) = self.find_timeout(message.type_id) else {
             return;
         };
 
-        if let Some(now) = self.now() {
+        if let Some(now) = self.current_time() {
             message.set_deadline(now + timeout);
         }
     }
 
-    /// Returns the declared message timeout or the channel default.
     pub(super) fn find_timeout(&self, type_id: u32) -> Option<Duration> {
         <P::Remote as Peer>::TIMEOUTS
             .get(type_id as usize)
@@ -45,11 +43,11 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         };
         let driver = transport.driver();
         let this = Weak::clone(&self.this);
-        let timer = driver.scheduler().after(
+        let timer = driver.scheduler().schedule_timeout(
             at.saturating_sub(driver.scheduler().now()),
             Box::new(move || {
                 if let Some(channel) = this.upgrade() {
-                    channel.on_deadline();
+                    channel.handle_deadline();
                 }
             }),
         );
@@ -57,10 +55,10 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         self.deadline.replace(Some((at, timer)));
     }
 
-    fn on_deadline(&self) {
+    fn handle_deadline(&self) {
         self.deadline.take();
 
-        let Some(now) = self.now() else {
+        let Some(now) = self.current_time() else {
             return;
         };
         let due = self.messages.borrow().collect_due(now);
@@ -75,7 +73,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
                     .streams
                     .as_ref()
                     .and_then(|streams| streams.output.as_ref())
-                    .is_some_and(OutputHandle::is_pending);
+                    .is_some_and(OutputHandle::awaits_credit);
 
                 if waits && let Some(timeout) = self.find_timeout(message.type_id) {
                     message.set_deadline(now + timeout);

@@ -14,21 +14,17 @@ use super::{ClientError, ClientOptions};
 use crate::protocol::GreybelNotification;
 use crate::protocol::greyhack::Greybel;
 
-/// Send operation run on the connection thread with the client's protocol channel.
-pub(crate) type Outbound =
+pub(crate) type SendOperation =
     Box<dyn FnOnce(&Channel<Greybel, StreamDriver>) -> Result<(), duplex_core::Error> + Send>;
 
-type Delivery = (Outbound, oneshot::Sender<Result<(), ClientError>>);
+type Delivery = (SendOperation, oneshot::Sender<Result<(), ClientError>>);
 
-/// Owns the plugin duplex channel's dedicated thread and Tokio `LocalSet`. Runs outbound closures on that thread
-/// and routes incoming notifications to the client hub.
 #[derive(Debug)]
 pub(crate) struct Connection {
     requests: mpsc::UnboundedSender<Delivery>,
 }
 
 impl Connection {
-    /// Spawns the channel thread, retries TCP as configured by `options`, and awaits protocol `Ack`.
     pub(crate) async fn connect(
         options: &ClientOptions,
         hub: Arc<Hub>,
@@ -65,8 +61,7 @@ impl Connection {
         Ok(Self { requests })
     }
 
-    /// Enqueues an outbound closure on the channel thread and awaits the send result.
-    pub(crate) async fn send(&self, outbound: Outbound) -> Result<(), ClientError> {
+    pub(crate) async fn send(&self, outbound: SendOperation) -> Result<(), ClientError> {
         let (reply, outcome) = oneshot::channel();
 
         self.requests
@@ -123,7 +118,7 @@ async fn run(
 
     let ready = Rc::new(RefCell::new(Some(ready)));
 
-    channel.on_ack({
+    channel.subscribe_ack({
         let ready = Rc::clone(&ready);
 
         move |_| {
@@ -132,7 +127,7 @@ async fn run(
             }
         }
     });
-    channel.on_failure({
+    channel.subscribe_failure({
         let ready = Rc::clone(&ready);
 
         move |failure| {

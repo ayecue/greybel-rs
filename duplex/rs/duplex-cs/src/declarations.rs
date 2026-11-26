@@ -1,12 +1,9 @@
-//! C# declaration generator for protocol types, messages, and provider APIs.
-
 use duplex_protocol::{
     HealthCheckSetting, MessagePlan, Plan, ProtocolPlan, Role, SecurityLevel, Status, Symbol,
 };
 use typecast_cs::{BinaryStatementBuilder, READER_PARAMETER, WRITER_PARAMETER};
 use typedef_cs::{CsCode, CsDeclarationBuilder, CsMetadata, CsText};
 
-/// The C# declarations of a protocol: its message classes, its definition, and the provider's router and channel.
 pub(crate) struct DeclarationBuilder<'p, 'd> {
     codec: &'p BinaryStatementBuilder<'p, 'd>,
     types: CsDeclarationBuilder<'p, 'd>,
@@ -41,11 +38,11 @@ impl<'p, 'd> DeclarationBuilder<'p, 'd> {
                 vec![
                     message.message.name.to_string_literal(),
                     format!("id: {}", message.id),
-                    format!("since: {}", message.since),
+                    format!("since: {}", message.added_minor),
                     format!("sender: global::Duplex.Role.{}", to_role_name(message.sender.role)),
                     format!("limit: {}", message.limit),
-                    format!("responds: {}", message.has_response()),
-                    format!("streams: {}", message.stream.is_some() || message.response_stream().is_some()),
+                    format!("hasResponse: {}", message.has_response()),
+                    format!("hasStream: {}", message.stream.is_some() || message.response_stream().is_some()),
                     "read: reader => Read(reader)".to_owned(),
                     format!("tags: {}", metadata.format_tags(&message.message.tags)),
                     format!("fields: {}", metadata.format_field_types(&name, &properties)),
@@ -103,7 +100,7 @@ impl<'p, 'd> DeclarationBuilder<'p, 'd> {
 
             arguments.push(format!("versions: new[] {{ {} }}", versions.join(", ")));
 
-            let inbound = |role: Role| {
+            let format_inbound_messages = |role: Role| {
                 let messages: Vec<String> = protocol
                     .collect_inbound_messages(role)
                     .map(|message| format!("{}.MessageType", message.message.name.to_pascal_name()))
@@ -118,8 +115,8 @@ impl<'p, 'd> DeclarationBuilder<'p, 'd> {
 
             arguments.push(format!(
                 "messages: new[] {{ {}, {} }}",
-                inbound(Role::Client),
-                inbound(Role::Provider)
+                format_inbound_messages(Role::Client),
+                format_inbound_messages(Role::Provider)
             ));
 
             let security = definition.security.as_ref().map_or_else(
@@ -147,7 +144,7 @@ impl<'p, 'd> DeclarationBuilder<'p, 'd> {
                     };
 
                     format!(
-                        "new global::Duplex.Flavour({}, healthCheck: {health_check}, maxMessage: {}, turnsOffHealthCheck: {})",
+                        "new global::Duplex.Flavour({}, healthCheck: {health_check}, maxMessage: {}, withoutHealthCheck: {})",
                         flavour.transport.to_string_literal(),
                         format_optional(flavour.max_message),
                         flavour.health_check == Some(HealthCheckSetting::Off)
@@ -172,14 +169,13 @@ impl<'p, 'd> DeclarationBuilder<'p, 'd> {
         });
     }
 
-    /// Writes provider notification router and channel code with a `Send` method per outgoing notification.
     pub(crate) fn generate_provider(code: &mut CsCode, protocol: &ProtocolPlan<'_>) {
         let definition = protocol.protocol;
         let protocol_name = definition.name.to_pascal_name();
         let peer = definition.find_peer(Role::Provider);
         let router = Symbol::Router(peer).to_pascal();
         let channel = Symbol::Channel(peer).to_pascal();
-        let notifications = |role: Role| {
+        let collect_notifications = |role: Role| {
             protocol.messages.iter().filter(move |message| {
                 message.message.receiver == role
                     && !message.has_response()
@@ -188,14 +184,10 @@ impl<'p, 'd> DeclarationBuilder<'p, 'd> {
         };
 
         code.write_line("");
-        code.write_docs(&[format!(
-            "Routes notifications received by provider `{}`. Override a message method to handle it.",
-            peer.name
-        )]);
         code.write_block(
             format!("public abstract class {router} : global::Duplex.Router"),
             |code| {
-                for message in notifications(Role::Provider) {
+                for message in collect_notifications(Role::Provider) {
                     let name = message.message.name.to_pascal_name();
 
                     code.write_line(format!(
@@ -208,12 +200,16 @@ impl<'p, 'd> DeclarationBuilder<'p, 'd> {
                 code.write_block(
                     "public override void Notify(global::Duplex.Message message)",
                     |code| {
+                        if collect_notifications(Role::Provider).next().is_none() {
+                            return;
+                        }
+
                         code.write_block("switch (message)", |code| {
-                            for message in notifications(Role::Provider) {
+                            for message in collect_notifications(Role::Provider) {
                                 let name = message.message.name.to_pascal_name();
 
                                 code.write_line(format!(
-                                    "case {name} received: {}(received); return;",
+                                    "case {name} notification: {}(notification); return;",
                                     Symbol::Handler(message.message).to_pascal()
                                 ));
                             }
@@ -223,15 +219,11 @@ impl<'p, 'd> DeclarationBuilder<'p, 'd> {
             },
         );
         code.write_line("");
-        code.write_docs(&[format!(
-            "The provider `{}` for `{}` listens for its client over a transport.",
-            peer.name, definition.name
-        )]);
         code.write_block(format!("public sealed class {channel} : global::Duplex.ProviderChannel"), |code| {
             code.write_line(format!(
                 "public {channel}(global::Duplex.Transport transport, {router} router, global::Duplex.ChannelOptions? options = null) : base(transport, {protocol_name}.Definition, router, options) {{ }}"
             ));
-            for message in notifications(Role::Client) {
+            for message in collect_notifications(Role::Client) {
                 code.write_line("");
                 code.write_line(format!(
                     "public void Send({} message) => base.Send(message);",

@@ -1,9 +1,7 @@
 use greybel_interpreter::Native;
 
-/// Declares each object class, `classID`, and method table; `classes!` derives the remaining metadata.
 macro_rules! classes {
     ($($class:ident => $id:literal, $methods:expr;)*) => {
-        /// Object types with their type maps and assigned `classID` values.
         #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
         pub(crate) enum Kind {
             $($class,)*
@@ -19,7 +17,6 @@ macro_rules! classes {
                 }
             }
 
-            /// Type-map methods registered by `GreyInterpreter`, keyed by name.
             pub(crate) fn methods(self) -> &'static [(&'static str, &'static Native)] {
                 match self {
                     $(Self::$class => $methods,)*

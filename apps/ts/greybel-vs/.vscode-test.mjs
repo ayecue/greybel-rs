@@ -6,9 +6,8 @@ import { join, resolve } from 'path';
 const EXTENSION = resolve(import.meta.dirname);
 
 /**
- * Creates an extension copy with non-executable dist/bin placeholders to force the WebAssembly fallback. Copies
- * dist/ and the desktop tests because VS Code resolves extension identity and test stubs by real path; symlinks the
- * other files.
+ * Non-executable dist/bin placeholders force the WebAssembly fallback; dist/ and the desktop tests are copied because
+ * VS Code resolves them by real path.
  */
 function createExtensionWithoutNativePrograms() {
   // Inside this folder, where the test runner finds the copied tests, and webviews load the copy's resources.
@@ -17,9 +16,11 @@ function createExtensionWithoutNativePrograms() {
   rmSync(copy, { recursive: true, force: true });
   mkdirSync(copy, { recursive: true });
 
-  for (const entry of readdirSync(EXTENSION)) {
-    if (entry !== 'dist' && entry !== 'out' && entry !== '.vscode-test')
-      symlinkSync(join(EXTENSION, entry), join(copy, entry));
+  // Windows creates junctions without privileges, but no file symlinks.
+  for (const entry of readdirSync(EXTENSION, { withFileTypes: true })) {
+    if (entry.name === 'dist' || entry.name === 'out' || entry.name === '.vscode-test') continue;
+    if (entry.isDirectory()) symlinkSync(join(EXTENSION, entry.name), join(copy, entry.name), 'junction');
+    else cpSync(join(EXTENSION, entry.name), join(copy, entry.name));
   }
 
   cpSync(join(EXTENSION, 'out', 'test', 'desktop'), join(copy, 'out', 'test', 'desktop'), { recursive: true });
@@ -39,8 +40,8 @@ function createExtensionWithoutNativePrograms() {
 const shared = {
   files: 'out/test/desktop/**/*.test.js',
   workspaceFolder: 'test/e2e/fixture',
-  // Software WebGL2 (SwiftShader) for the terminal webview, as on CI's GPU-less runners, where Chromium blocklists
-  // WebGL2 otherwise. `=true` keeps VS Code from reading the workspace folder after it as the switch's value.
+  // SwiftShader provides WebGL2 on GPU-less CI runners; `=true` stops VS Code from reading the workspace folder as
+  // the switch's value.
   launchArgs: ['--disable-extensions', '--disable-gpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader=true'],
   mocha: { ui: 'bdd', timeout: 60_000 }
 };
@@ -52,7 +53,7 @@ export default defineConfig([
     // Isolate test world saves and the test daemon's token from the developer's.
     env: {
       GREYBEL_WORLDS: mkdtempSync(join(tmpdir(), 'greybel-worlds-')),
-      // A fixed folder, so a later run can use the test daemon an earlier run left until its idle timeout.
+      // A fixed folder, so a later run can reuse an earlier run's test daemon until its idle timeout.
       GREYBEL_DAEMON_FOLDER: join(tmpdir(), 'greybel-vs-test-daemon')
     }
   },

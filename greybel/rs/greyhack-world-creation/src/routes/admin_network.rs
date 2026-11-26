@@ -1,5 +1,3 @@
-//! Computer creation through a single-network `get_greybel_util()` object.
-
 use greyhack_behaviour::ROOT_USER;
 use greyhack_world_core::{Access, ComputerId};
 use greyhack_world_programs::protocol::{
@@ -40,7 +38,6 @@ pub(crate) fn register<
     );
 }
 
-/// Creates a computer on the network at `public_ip`.
 async fn add_computer(
     world: &impl greyhack_world_router::WorldContext<Computer = greyhack_world_core::ComputerId>,
     public_ip: &str,
@@ -50,7 +47,7 @@ async fn add_computer(
         .module::<greyhack_world_core::CoreModule>()
         .networks
         .routers
-        .router_at(public_ip)
+        .find_router_at(public_ip)
         .await?
         .map(|router| router.id)
     else {

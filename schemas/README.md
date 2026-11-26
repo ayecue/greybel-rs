@@ -1,7 +1,8 @@
 # Schemas
 
 typedef schemas that the Rust and TypeScript code is generated from, like [`protocols/`](../protocols/) for protocols.
-Each folder holds the versions of one schema (`<major>.<minor>.schema`). Edit the schema, then run
+Each folder holds one schema: the hand-written `model.schema` and the `.history` that records its versions. Edit the
+model, record it with `typedef commit schemas/<name>` (see [Versions](../protocols/README.md#versions)), then run
 `cargo reman generate --since HEAD`.
 
 | Schema | Generated |

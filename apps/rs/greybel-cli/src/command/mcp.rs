@@ -21,7 +21,6 @@ pub struct McpCommand {
 }
 
 impl McpCommand {
-    /// Serves Greybel tools over MCP on stdin/stdout until the client disconnects.
     pub fn run(self, runtime: &CommandRuntime) -> Result<(), Failure> {
         let options = ServerOptions {
             allow_game: self.allow_game,

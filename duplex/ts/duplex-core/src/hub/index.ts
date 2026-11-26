@@ -7,7 +7,7 @@ export interface Schedulable {
   processTurn(limit: number): number;
   readonly hasMore: boolean;
   defer(task: () => void): void;
-  nextTurn(task: () => void): void;
+  scheduleNextTurn(task: () => void): void;
   getTime(): number;
 }
 
@@ -17,14 +17,14 @@ export class Hub {
   readonly #pendingTransports = new Fifo<Schedulable>();
   #afterEventEmitter = new Emitter<() => void>();
   readonly #cycleTask = (): void => {
-    this.#scheduled = false;
+    this.#hasPendingCycle = false;
     this.#runCycle();
   };
 
   #queuedCount = 0;
   #eventDepth = 0;
-  #running = false;
-  #scheduled = false;
+  #isActive = false;
+  #hasPendingCycle = false;
 
   private constructor() {}
 
@@ -32,9 +32,9 @@ export class Hub {
     return this.#queuedCount;
   }
 
-  onEnqueue(transport: Schedulable, joins: boolean): void {
+  handleEnqueue(transport: Schedulable, joinsQueue: boolean): void {
     this.#queuedCount++;
-    if (joins) this.#pendingTransports.push(transport);
+    if (joinsQueue) this.#pendingTransports.push(transport);
     if (this.#eventDepth !== 0) return;
     this.#schedule(transport.defer.bind(transport));
   }
@@ -44,7 +44,7 @@ export class Hub {
   }
 
   processAfterBatch(transport: Schedulable): void {
-    if (this.#running || this.#queuedCount === 0) return;
+    if (this.#isActive || this.#queuedCount === 0) return;
     if (this.#queuedCount <= CYCLE_ITEM_LIMIT) this.#runCycle();
     else this.#schedule(transport.defer.bind(transport));
   }
@@ -53,7 +53,7 @@ export class Hub {
     return this.#eventDepth > 0;
   }
 
-  afterEvent(task: () => void): void {
+  scheduleAfterEvent(task: () => void): void {
     this.#afterEventEmitter.emitter.add(task);
   }
 
@@ -70,19 +70,19 @@ export class Hub {
 
     const front = this.#pendingTransports.peek();
 
-    if (this.#running || this.#queuedCount <= 0 || front === undefined) return;
+    if (this.#isActive || this.#queuedCount <= 0 || front === undefined) return;
     this.#schedule(front.defer.bind(front));
   }
 
   #schedule(defer: (task: () => void) => void): void {
-    if (this.#scheduled) return;
-    this.#scheduled = true;
+    if (this.#hasPendingCycle) return;
+    this.#hasPendingCycle = true;
     defer(this.#cycleTask);
   }
 
   #runCycle(): void {
-    if (this.#running) return;
-    this.#running = true;
+    if (this.#isActive) return;
+    this.#isActive = true;
     this.beginEvent();
 
     const transports = this.#pendingTransports;
@@ -111,13 +111,13 @@ export class Hub {
           break;
       }
     } finally {
-      this.#running = false;
+      this.#isActive = false;
 
       const front = transports.peek() ?? lastTransport;
 
-      if (this.#queuedCount > 0 && front !== undefined && !this.#scheduled) {
-        this.#scheduled = true;
-        front.nextTurn(this.#cycleTask);
+      if (this.#queuedCount > 0 && front !== undefined && !this.#hasPendingCycle) {
+        this.#hasPendingCycle = true;
+        front.scheduleNextTurn(this.#cycleTask);
       }
 
       this.endEvent();

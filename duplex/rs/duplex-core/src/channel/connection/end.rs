@@ -5,7 +5,6 @@ use crate::error::Error;
 use crate::migration::Session;
 use crate::protocol::Protocol;
 
-/// Failure state for a connection that did not become active.
 pub struct ConnectionFailure<Pr: Protocol> {
     pub(crate) reason: ErrorCode,
     pub(crate) refusal: Option<Pr::Refusal>,
@@ -24,19 +23,16 @@ impl<Pr: Protocol> Clone for ConnectionFailure<Pr> {
 
 impl<Pr: Protocol> ConnectionFailure<Pr> {
     #[must_use]
-    /// Returns why the connection failed.
     pub fn reason(&self) -> ErrorCode {
         self.reason
     }
 
     #[must_use]
-    /// Returns the provider refusal payload, if supplied.
     pub fn refusal(&self) -> Option<&Pr::Refusal> {
         self.refusal.as_ref()
     }
 
     #[must_use]
-    /// Returns the provider's and the client's versions when the provider refused the client's version.
     pub fn version_refusal(&self) -> Option<&VersionRefusal> {
         self.version_refusal.as_ref()
     }
@@ -63,14 +59,12 @@ impl<Pr: Protocol> ConnectionHandler<Pr> for ConnectionFailure<Pr> {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-/// State for a closed connection.
 pub struct ConnectionEnd {
     pub(crate) reason: ErrorCode,
 }
 
 impl ConnectionEnd {
     #[must_use]
-    /// Returns why the connection closed.
     pub fn reason(&self) -> ErrorCode {
         self.reason
     }

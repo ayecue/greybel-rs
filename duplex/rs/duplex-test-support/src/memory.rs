@@ -19,7 +19,7 @@ use super::scheduler::ManualScheduler;
 
 pub struct Memory {
     queue: MemoryQueue,
-    to: usize,
+    remote_index: usize,
 }
 
 #[derive(Clone, Default)]
@@ -31,12 +31,12 @@ struct Queue {
     aliases: RefCell<[AliasTable; 2]>,
     scheduler: ManualScheduler,
     peers: RefCell<[Option<AttachedPeer>; 2]>,
-    sealed: std::cell::Cell<bool>,
-    paused: std::cell::Cell<[bool; 2]>,
+    is_sealed: std::cell::Cell<bool>,
+    pause_flags: std::cell::Cell<[bool; 2]>,
 }
 
 struct PostedBatch {
-    to: usize,
+    destination_index: usize,
     batch: Rc<[u8]>,
     slices: Vec<Slice>,
 }
@@ -47,16 +47,16 @@ struct AttachedPeer {
 }
 
 impl Memory {
-    pub fn pair<P>() -> (Channel<P, Self>, Channel<P::Remote, Self>, MemoryQueue)
+    pub fn create_pair<P>() -> (Channel<P, Self>, Channel<P::Remote, Self>, MemoryQueue)
     where
         P: Peer<OpenPayload = ()>,
         P::Remote: Peer<OpenPayload = ()>,
         P::Protocol: ProtocolCodec<Binary>,
     {
-        Self::pair_with_options::<P>(ChannelOptions::default())
+        Self::create_pair_with_options::<P>(ChannelOptions::default())
     }
 
-    pub fn pair_with_options<P>(
+    pub fn create_pair_with_options<P>(
         options: ChannelOptions,
     ) -> (Channel<P, Self>, Channel<P::Remote, Self>, MemoryQueue)
     where
@@ -65,16 +65,15 @@ impl Memory {
         P::Protocol: ProtocolCodec<Binary>,
     {
         let queue = MemoryQueue::default();
-        let first = Channel::new(&queue.create_transport(0, P::ROLE), options);
-        let second = Channel::new(
+        let first_channel = Channel::new(&queue.create_transport(0, P::ROLE), options);
+        let second_channel = Channel::new(
             &queue.create_transport(1, <P::Remote as Peer>::ROLE),
             options,
         );
 
-        (first, second, queue)
+        (first_channel, second_channel, queue)
     }
 
-    /// Creates default channels with [`Memory::pair`] and delivers initial handshake batches.
     pub fn create_connected_pair<P>() -> (Channel<P, Self>, Channel<P::Remote, Self>, MemoryQueue)
     where
         P: Peer<OpenPayload = ()>,
@@ -84,7 +83,6 @@ impl Memory {
         Self::create_connected_pair_with_options::<P>(ChannelOptions::default())
     }
 
-    /// Creates channels with [`Memory::pair_with_options`] and delivers initial handshake batches.
     pub fn create_connected_pair_with_options<P>(
         options: ChannelOptions,
     ) -> (Channel<P, Self>, Channel<P::Remote, Self>, MemoryQueue)
@@ -93,11 +91,11 @@ impl Memory {
         P::Remote: Peer<OpenPayload = ()>,
         P::Protocol: ProtocolCodec<Binary>,
     {
-        let (first, second, queue) = Self::pair_with_options::<P>(options);
+        let (first_channel, second_channel, queue) = Self::create_pair_with_options::<P>(options);
 
         queue.deliver();
 
-        (first, second, queue)
+        (first_channel, second_channel, queue)
     }
 
     #[must_use]
@@ -117,7 +115,7 @@ impl Memory {
     ) -> (Transport<Self>, Transport<Self>, MemoryQueue) {
         let queue = MemoryQueue::default();
 
-        queue.0.sealed.set(true);
+        queue.0.is_sealed.set(true);
 
         let provider = queue.create_secure_transport(1, Role::Provider, provider);
         let client = queue.create_secure_transport(0, Role::Client, client);
@@ -125,7 +123,6 @@ impl Memory {
         (client, provider, queue)
     }
 
-    /// Creates client `C` and provider `S` channels with separate options and a shared memory queue.
     pub fn create_pair_between<C, S>(
         client: ChannelOptions,
         provider: ChannelOptions,
@@ -159,7 +156,7 @@ impl Memory {
             options,
             open_payload,
         )
-        .expect("writes what the client opens with");
+        .expect("the open payload encodes");
         let provider = Channel::new(&queue.create_transport(1, Role::Provider), options);
 
         (client, provider, queue)
@@ -177,8 +174,6 @@ impl MemoryQueue {
         steps
     }
 
-    /// Polls `future` to completion and delivers queued batches after each pending poll. Panics if the future is pending
-    /// with no queued batches.
     pub fn drive<F: Future>(&self, future: F) -> F::Output {
         let mut future = pin!(future);
 
@@ -191,9 +186,7 @@ impl MemoryQueue {
         }
     }
 
-    /// Polls `future` to completion, calling `between` and delivering batches after each pending poll. Panics after
-    /// 100,000 incomplete rounds.
-    pub fn drive_with<F: Future>(&self, future: F, mut between: impl FnMut()) -> F::Output {
+    pub fn drive_with<F: Future>(&self, future: F, mut round_callback: impl FnMut()) -> F::Output {
         const ROUNDS: usize = 100_000;
         let mut future = pin!(future);
 
@@ -202,7 +195,7 @@ impl MemoryQueue {
                 return output;
             }
 
-            between();
+            round_callback();
             self.deliver();
         }
 
@@ -218,14 +211,18 @@ impl MemoryQueue {
     }
 
     pub fn seal(&self) {
-        self.0.sealed.set(true);
+        self.0.is_sealed.set(true);
     }
 
     fn step_bytes(&self) -> Option<Rc<[u8]>> {
         self.run_tasks();
 
-        let PostedBatch { to, batch, .. } = self.0.batches.borrow_mut().pop_front()?;
-        let transport = self.0.peers.borrow()[to]
+        let PostedBatch {
+            destination_index: destination,
+            batch,
+            ..
+        } = self.0.batches.borrow_mut().pop_front()?;
+        let transport = self.0.peers.borrow()[destination]
             .as_ref()
             .map(|peer| peer.transport.clone());
 
@@ -240,21 +237,20 @@ impl MemoryQueue {
         while self.run_task() {}
     }
 
-    /// Runs the oldest deferred task if available and returns whether one ran.
     pub fn run_task(&self) -> bool {
         self.0.scheduler.run_task()
     }
 
     pub fn post(&self, role: Role, batch: Vec<u8>) {
-        let to = self
+        let destination = self
             .0
             .peers
             .borrow()
             .iter()
             .position(|peer| peer.as_ref().is_some_and(|peer| peer.role == role));
 
-        if let Some(to) = to {
-            self.push(to, batch.into());
+        if let Some(destination) = destination {
+            self.push(destination, batch.into());
         }
     }
 
@@ -288,11 +284,10 @@ impl MemoryQueue {
         self.take_batches()
     }
 
-    pub fn advance(&self, by: Duration) {
-        self.0.scheduler.advance(by);
+    pub fn advance(&self, duration: Duration) {
+        self.0.scheduler.advance(duration);
     }
 
-    /// Returns whether the `role` transport has paused driver reads.
     #[must_use]
     pub fn is_paused(&self, role: Role) -> bool {
         self.0
@@ -300,14 +295,14 @@ impl MemoryQueue {
             .borrow()
             .iter()
             .position(|peer| peer.as_ref().is_some_and(|peer| peer.role == role))
-            .is_some_and(|index| self.0.paused.get()[index])
+            .is_some_and(|index| self.0.pause_flags.get()[index])
     }
 
-    fn set_paused(&self, index: usize, paused: bool) {
-        let mut all = self.0.paused.get();
+    fn set_paused(&self, index: usize, is_paused: bool) {
+        let mut flags = self.0.pause_flags.get();
 
-        all[index] = paused;
-        self.0.paused.set(all);
+        flags[index] = is_paused;
+        self.0.pause_flags.set(flags);
     }
 
     #[must_use]
@@ -327,7 +322,7 @@ impl MemoryQueue {
     fn create_transport(&self, index: usize, role: Role) -> Transport<Memory> {
         let transport = Transport::new(|_| Memory {
             queue: self.clone(),
-            to: 1 - index,
+            remote_index: 1 - index,
         });
 
         self.0.peers.borrow_mut()[index] = Some(AttachedPeer {
@@ -348,7 +343,7 @@ impl MemoryQueue {
         let transport = Transport::with_security(
             |_| Memory {
                 queue: self.clone(),
-                to: 1 - index,
+                remote_index: 1 - index,
             },
             security,
         );
@@ -361,17 +356,18 @@ impl MemoryQueue {
         transport
     }
 
-    fn push(&self, to: usize, batch: Rc<[u8]>) {
-        let slices = if self.0.sealed.get() {
+    fn push(&self, destination: usize, batch: Rc<[u8]>) {
+        let slices = if self.0.is_sealed.get() {
             Vec::new()
         } else {
-            self.0.aliases.borrow_mut()[to].read(&batch)
+            self.0.aliases.borrow_mut()[destination].read(&batch)
         };
 
-        self.0
-            .batches
-            .borrow_mut()
-            .push_back(PostedBatch { to, batch, slices });
+        self.0.batches.borrow_mut().push_back(PostedBatch {
+            destination_index: destination,
+            batch,
+            slices,
+        });
     }
 }
 
@@ -385,22 +381,23 @@ impl Driver for Memory {
     }
 
     fn send(&self, batch: OutboundRecord) {
-        self.queue.push(self.to, Rc::from(batch.as_slice()));
+        self.queue
+            .push(self.remote_index, Rc::from(batch.as_slice()));
     }
 
     fn scheduler(&self) -> &ManualScheduler {
         &self.queue.0.scheduler
     }
 
-    fn random(&self) -> [u8; 16] {
+    fn random_bytes(&self) -> [u8; 16] {
         [0; 16]
     }
 
     fn pause(&self) {
-        self.queue.set_paused(1 - self.to, true);
+        self.queue.set_paused(1 - self.remote_index, true);
     }
 
     fn resume(&self) {
-        self.queue.set_paused(1 - self.to, false);
+        self.queue.set_paused(1 - self.remote_index, false);
     }
 }

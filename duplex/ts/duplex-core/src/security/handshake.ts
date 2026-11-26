@@ -23,7 +23,7 @@ export interface SecurityOptions {
   readonly identity?: Uint8Array;
   readonly verify?: (publicKey: Uint8Array) => boolean;
   readonly signBatches?: boolean;
-  readonly entropy?: (bytes: Uint8Array<ArrayBuffer>) => void;
+  readonly fillRandomBytes?: (bytes: Uint8Array<ArrayBuffer>) => void;
 }
 
 export interface HandshakeOutcome {
@@ -182,9 +182,9 @@ export class Handshake {
     }
 
     const { verify } = this.#options;
-    const trusted = verify === undefined || (remote !== undefined && verify(remote));
+    const isAuthentic = verify === undefined || (remote !== undefined && verify(remote));
 
-    if (!trusted || (signsBatches && remote === undefined)) throw new Refusal('an untrusted identity');
+    if (!isAuthentic || (signsBatches && remote === undefined)) throw new Refusal('an untrusted identity');
 
     return remote;
   }

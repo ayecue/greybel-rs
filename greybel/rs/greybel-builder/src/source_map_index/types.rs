@@ -1,5 +1,3 @@
-//! The source-map index of an output folder with its JSON codec, generated from `schemas/greybel-build`.
-
 #[allow(
     clippy::all,
     clippy::pedantic,

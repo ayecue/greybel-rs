@@ -22,7 +22,6 @@ class MemoryState implements Memento {
   }
 }
 
-/** A task that ends when its job is cancelled, after `stopTime` ms, as a builder that has to stop does. */
 function untilCancelled(stopTime = 0) {
   let resolveStart = () => {};
 

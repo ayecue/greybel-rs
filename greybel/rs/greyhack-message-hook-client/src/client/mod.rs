@@ -23,14 +23,14 @@ use tokio::sync::Mutex;
 use crate::protocol::GreybelNotification;
 use crate::protocol::greyhack::{Greybel, HealthCheckRpc, StatusRpc};
 
-struct Inner {
+struct ClientState {
     hub: Arc<Hub>,
     connection: Mutex<Option<Connection>>,
     request_timeout: Duration,
     ids: IdGenerator,
 }
 
-impl Drop for Inner {
+impl Drop for ClientState {
     fn drop(&mut self) {
         self.hub.close();
     }
@@ -38,7 +38,7 @@ impl Drop for Inner {
 
 #[derive(Clone)]
 pub struct Client {
-    inner: Arc<Inner>,
+    inner: Arc<ClientState>,
 }
 
 impl std::fmt::Debug for Client {
@@ -55,7 +55,7 @@ impl Client {
         let connection = Connection::connect(&options, Arc::clone(&hub)).await?;
 
         Ok(Self {
-            inner: Arc::new(Inner {
+            inner: Arc::new(ClientState {
                 hub,
                 connection: Mutex::new(Some(connection)),
                 request_timeout: options.request_timeout,
@@ -81,7 +81,6 @@ impl Client {
         self.inner.hub.subscribe(Box::new(filter))
     }
 
-    /// Sends a message for plugin handling through the client connection.
     pub async fn send<M>(&self, message: &M) -> Result<(), ClientError>
     where
         M: duplex_core::Message<Sender = Greybel>
@@ -103,8 +102,6 @@ impl Client {
             .await
     }
 
-    /// Subscribes before sending `message`, then awaits the first matching notification until `timeout` or the
-    /// client's default request timeout.
     pub async fn request<M>(
         &self,
         message: &M,
@@ -123,7 +120,7 @@ impl Client {
         self.send(message).await?;
 
         subscription
-            .next_message(Some(timeout.unwrap_or(self.inner.request_timeout)))
+            .receive_message(Some(timeout.unwrap_or(self.inner.request_timeout)))
             .await
     }
 
@@ -166,7 +163,7 @@ impl Client {
         self.inner.hub.close();
     }
 
-    fn new_id(&self) -> String {
+    fn generate_id(&self) -> String {
         self.inner.ids.generate()
     }
 }

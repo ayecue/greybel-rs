@@ -1,6 +1,3 @@
-//! The `setup` command line of greyhack-setup and `greybel setup`. `--json` writes one JSON object per line instead
-//! of text: `progress` events while a step runs, then a `status` or `done` event, or an `error` event.
-
 use std::io::{BufRead, IsTerminal, Write};
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -92,15 +89,13 @@ pub enum HookCommand {
 }
 
 impl SetupCli {
-    /// Runs the command, writing to stdout; errors are written as a line too.
-    #[must_use]
     pub fn run(self) -> ExitCode {
         let output = Output { json: self.json };
 
         match self.execute(&output) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
-                output.error(&error.to_string());
+                output.write_error(&error.to_string());
 
                 ExitCode::FAILURE
             }
@@ -108,19 +103,19 @@ impl SetupCli {
     }
 
     fn execute(&self, output: &Output) -> SetupResult<()> {
-        let platform = Platform::current()?;
+        let platform = Platform::detect()?;
         let game = GameLocator::new(platform).require(self.game.as_deref())?;
         let downloader = Downloader::new(
             self.cache
                 .clone()
-                .unwrap_or_else(|| Downloader::default_cache_folder(platform)),
+                .unwrap_or_else(|| Downloader::resolve_default_cache_folder(platform)),
         );
         let setup = Setup::new(game, platform, &downloader);
-        let mut progress = |message: String| output.progress(&message);
+        let mut progress = |message: String| output.write_progress(&message);
 
         match &self.command {
             SetupCommand::Status => {
-                output.status(&setup.status(), platform);
+                output.write_status(&setup.status(), platform);
 
                 return Ok(());
             }
@@ -195,7 +190,6 @@ impl SetupCli {
         Ok(())
     }
 
-    /// Requests confirmation before a download unless `--yes` is given; without a terminal, nothing is downloaded.
     fn consent(&self, output: &Output, question: &str, refusal_text: &str) -> SetupResult<()> {
         if self.yes {
             return Ok(());
@@ -222,13 +216,12 @@ impl SetupCli {
     }
 }
 
-/// Writes the command's results as text or JSON lines.
 struct Output {
     json: bool,
 }
 
 impl Output {
-    fn progress(&self, message: &str) {
+    fn write_progress(&self, message: &str) {
         let event = SetupEvent::Progress {
             message: message.to_owned(),
         };
@@ -236,7 +229,7 @@ impl Output {
         self.write(&event, message);
     }
 
-    fn error(&self, message: &str) {
+    fn write_error(&self, message: &str) {
         if self.json {
             let event = SetupEvent::Error {
                 message: message.to_owned(),
@@ -248,10 +241,10 @@ impl Output {
         }
     }
 
-    fn status(&self, status: &GameStatus, platform: Platform) {
+    fn write_status(&self, status: &GameStatus, platform: Platform) {
         self.write(
             &SetupEvent::Status(status.create_report(platform)),
-            &Self::status_text(status),
+            &Self::format_status(status),
         );
     }
 
@@ -270,8 +263,8 @@ impl Output {
         }
     }
 
-    fn status_text(status: &GameStatus) -> String {
-        let absent = || "not installed".to_owned();
+    fn format_status(status: &GameStatus) -> String {
+        let format_absence = || "not installed".to_owned();
         let mut lines = vec![
             format!("Game:    {}", status.folder),
             format!(
@@ -279,9 +272,12 @@ impl Output {
                 status
                     .bepinex
                     .as_ref()
-                    .map_or_else(absent, |installation| installation.description())
+                    .map_or_else(format_absence, |installation| installation.description())
             ),
-            format!("Hook:    {}", status.hook.clone().unwrap_or_else(absent)),
+            format!(
+                "Hook:    {}",
+                status.hook.clone().unwrap_or_else(format_absence)
+            ),
             format!(
                 "Port:    {}",
                 status.port.map_or_else(

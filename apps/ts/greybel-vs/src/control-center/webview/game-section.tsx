@@ -55,12 +55,12 @@ function ActiveSessionRow({ session, port }: { session: GameSession; port: numbe
 }
 
 function InstallRows({ game }: { game: GameState }) {
-  const install = useMemo(
+  const installReport = useMemo(
     () => (game.installText === null ? null : StatusReportText.read(game.installText)),
     [game.installText]
   );
 
-  if (install === null) {
+  if (installReport === null) {
     return (
       <ListRow
         icon={game.installFailure === null ? 'search' : 'error'}
@@ -71,7 +71,7 @@ function InstallRows({ game }: { game: GameState }) {
     );
   }
 
-  const { status } = install;
+  const { status } = installReport;
   const isReady = status.readiness instanceof Readiness.Ready;
 
   return (
@@ -81,8 +81,8 @@ function InstallRows({ game }: { game: GameState }) {
         iconClass={isReady ? 'success' : 'warning'}
         label={isReady ? 'Installed' : 'Setup incomplete'}
         description={status.folder}
-        title={`${install.readinessText}\n${status.folder}`}
-        details={isReady ? null : <div class="row-detail">{install.readinessText}</div>}
+        title={`${installReport.readinessText}\n${status.folder}`}
+        details={isReady ? null : <div class="row-detail">{installReport.readinessText}</div>}
       />
       <ListRow
         icon="package"
@@ -102,7 +102,6 @@ function InstallRows({ game }: { game: GameState }) {
   );
 }
 
-/** Grey Hack installation, current game session and setup controls. */
 export function GameSection({
   game,
   unavailability,
@@ -132,8 +131,8 @@ export function GameSection({
         <IconButton
           icon="refresh"
           label="Refresh"
-          isDisabled={game.isCheckActive}
-          isSpinning={game.isCheckActive}
+          isInactive={game.isCheckActive}
+          hasSpinAnimation={game.isCheckActive}
           onClick={() => channel.post({ type: 'refresh' })}
         />
       }

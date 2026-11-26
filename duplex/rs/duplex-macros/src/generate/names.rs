@@ -2,7 +2,6 @@ use duplex_protocol::Symbol;
 use syn::Ident;
 use typedef_rs::RustIdent;
 
-/// A name a protocol generates, such as a router, handler or `Ref` type, as a Rust identifier.
 pub trait SymbolIdent {
     fn to_pascal_ident(self) -> Ident;
 

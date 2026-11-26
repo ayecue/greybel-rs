@@ -13,7 +13,6 @@ use tokio::task::{self, JoinHandle};
 use typecast_binary::LengthEnvelope;
 use typecast_stream::{OutboundRecord, RecordStream};
 
-/// Tokio byte-stream driver with a varuint length header before each batch.
 pub struct StreamDriver {
     name: &'static str,
     batches: UnboundedSender<OutboundRecord>,
@@ -22,11 +21,10 @@ pub struct StreamDriver {
     scheduler: TokioScheduler,
     gate: ReadGate,
     #[cfg(unix)]
-    restored_flags: Option<SavedFlags>,
+    saved_flags: Option<SavedFlags>,
 }
 
 impl StreamDriver {
-    /// Creates a `stream` transport over `reader` and `writer` using the current Tokio `LocalSet`.
     #[must_use]
     pub fn create_transport(
         reader: impl AsyncRead + Unpin + 'static,
@@ -35,7 +33,6 @@ impl StreamDriver {
         Self::create_named_transport("stream", reader, writer)
     }
 
-    /// Calls [`StreamDriver::create_transport`] with `name` for protocol flavor selection.
     #[must_use]
     pub fn create_named_transport(
         name: &'static str,
@@ -45,9 +42,6 @@ impl StreamDriver {
         Transport::new(|transport| Self::new(name, reader, writer, transport))
     }
 
-    /// Creates a `stdio` transport on standard input and output.
-    ///
-    /// On Unix, registers pipe and socket descriptors with Tokio's reactor and restores their original flags on drop.
     #[must_use]
     pub fn from_stdio() -> Transport<Self> {
         Transport::new(|transport| {
@@ -56,7 +50,7 @@ impl StreamDriver {
                 let stdio = Stdio::open();
                 let mut driver = Self::new("stdio", stdio.reader, stdio.writer, transport);
 
-                driver.restored_flags = stdio.restored_flags;
+                driver.saved_flags = stdio.saved_flags;
 
                 driver
             }
@@ -66,11 +60,6 @@ impl StreamDriver {
         })
     }
 
-    /// Creates a `tcp` transport with `TCP_NODELAY` enabled.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if `TCP_NODELAY` cannot be enabled.
     pub fn from_tcp(stream: TcpStream) -> std::io::Result<Transport<Self>> {
         stream.set_nodelay(true)?;
 
@@ -79,7 +68,6 @@ impl StreamDriver {
         Ok(Self::create_named_transport("tcp", reader, writer))
     }
 
-    /// Calls [`StreamDriver::create_transport`] with transport `security`.
     #[cfg(feature = "security")]
     #[must_use]
     pub fn create_secure_transport(
@@ -110,7 +98,7 @@ impl StreamDriver {
             scheduler: TokioScheduler::new(),
             gate,
             #[cfg(unix)]
-            restored_flags: None,
+            saved_flags: None,
         }
     }
 
@@ -124,7 +112,7 @@ impl StreamDriver {
         loop {
             gate.wait().await;
 
-            let data = match reader.read(stream.take_remains()).await {
+            let data = match reader.read(stream.prepare_read_target()).await {
                 Ok(0) | Err(_) => break,
                 Ok(data) => data,
             };
@@ -134,7 +122,7 @@ impl StreamDriver {
             }
         }
 
-        transport.on_disconnect();
+        transport.handle_disconnect();
     }
 
     async fn write(
@@ -147,7 +135,7 @@ impl StreamDriver {
                 .await
                 .is_err()
             {
-                transport.on_disconnect();
+                transport.handle_disconnect();
 
                 return;
             }
@@ -190,7 +178,7 @@ impl Driver for StreamDriver {
         &self.scheduler
     }
 
-    fn random(&self) -> [u8; 16] {
+    fn random_bytes(&self) -> [u8; 16] {
         duplex_tokio::generate_random_bytes()
     }
 

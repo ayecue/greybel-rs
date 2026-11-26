@@ -3,7 +3,6 @@ use greybel_project::{
     BuildMode, Indentation as Indentations, Manifest, MultilineStringStyle as MultilineStringStyles,
 };
 
-/// Build transpilation mode: minified, beautified, unchanged, or obfuscated.
 #[derive(Debug, Clone, Args)]
 pub struct Transpilation {
     /// Minifies code.
@@ -39,7 +38,6 @@ pub struct Transpilation {
     pub multiline_strings: Option<MultilineStringStyle>,
 }
 
-/// How builds write strings with line breaks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
 pub enum MultilineStringStyle {
     Replace,
@@ -47,7 +45,6 @@ pub enum MultilineStringStyle {
     Join,
 }
 
-/// Indentation styles available for beautified output.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
 pub enum Indentation {
     Tab,

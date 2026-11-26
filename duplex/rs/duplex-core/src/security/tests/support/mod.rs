@@ -10,7 +10,7 @@ pub const NO_IDENTITY: [u8; 1] = [0];
 
 pub const BUFFER: usize = 1024;
 
-pub fn snow(role: SecurityRole) -> snow::HandshakeState {
+pub fn create_snow_handshake(role: SecurityRole) -> snow::HandshakeState {
     let name = std::str::from_utf8(PROTOCOL_NAME).expect("the Noise protocol name is ASCII");
     let builder = snow::Builder::new(name.parse().expect("the Noise protocol name parses"))
         .local_private_key(&[9; 32])

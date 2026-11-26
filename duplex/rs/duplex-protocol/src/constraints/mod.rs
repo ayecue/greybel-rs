@@ -9,22 +9,21 @@ use typedef_schema::{DefinitionError, NameCase, NameTable, SchemaCheck};
 
 use crate::model::Definition;
 
-/// Checks a definition: its schema, then its protocol, whose names share the namespace of the types.
 pub(crate) struct ConstraintTable<'a> {
     definition: &'a Definition,
     schema: SchemaCheck<'a>,
 }
 
 impl<'a> ConstraintTable<'a> {
-    pub(crate) fn of(definition: &'a Definition) -> Self {
+    pub(crate) fn new(definition: &'a Definition) -> Self {
         Self {
             definition,
-            schema: SchemaCheck::of(&definition.schema),
+            schema: SchemaCheck::new(&definition.schema),
         }
     }
 
     pub(crate) fn verify(&self) -> Result<(), DefinitionError> {
-        let mut names = NameTable::with_reserved(Self::RESERVED_NAMES);
+        let mut names = NameTable::with_reserved_names(Self::RESERVED_NAMES);
 
         self.schema.verify_with(&mut names)?;
         self.verify_protocol_names(&mut names)?;

@@ -2,7 +2,7 @@ use std::task::{Context, Poll, ready};
 
 use super::exchange::{IncomingExchange, ItemSource};
 use super::message::RESPONSE_STREAM;
-use super::state::{ChannelState, FrameTo};
+use super::state::{ChannelState, FrameOptions};
 use crate::codec::Payload;
 use crate::connection_id::ConnectionId;
 use crate::definition::ErrorCode;
@@ -24,8 +24,7 @@ struct ResponseTarget {
 }
 
 impl<P: Peer, D: Driver> ChannelState<P, D> {
-    /// Creates a handler-side exchange for received message `id`.
-    /// Requires pre-counted message references; `reads` sets initial input-stream credit.
+    /// Requires pre-counted message references.
     pub(crate) fn start_exchange(&self, id: EntryId, reads: bool) -> IncomingExchange {
         if reads {
             self.start_input(id);
@@ -37,8 +36,6 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         }
     }
 
-    /// Resolves response destination and session for message `id`.
-    /// Optionally refreshes the deadline, then waits for one stream-credit item.
     fn find_response_target(
         &self,
         id: EntryId,
@@ -80,12 +77,12 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         Poll::Ready(Ok((target, session)))
     }
 
-    fn create_frame_target(&self, target: &ResponseTarget, session: &Session) -> FrameTo {
-        FrameTo {
+    fn create_frame_options(&self, target: &ResponseTarget, session: &Session) -> FrameOptions {
+        FrameOptions {
             connection: target.connection,
             bundle: self.settings.bundle,
             minor: session.minor(),
-            starts: false,
+            is_exchange_start: false,
         }
     }
 
@@ -98,8 +95,6 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         self.write_response_and_release(id, segment, value, false)
     }
 
-    /// Writes response `segment` for message `id`.
-    /// Releases one message reference after the operation when `release` is true, including on error.
     pub(crate) fn write_response_and_release(
         &self,
         id: EntryId,
@@ -113,7 +108,6 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         }
     }
 
-    /// Writes the next response item for message `id` when credit is available.
     pub(crate) fn write_response_item(
         &self,
         id: EntryId,
@@ -155,11 +149,11 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
             value,
         };
         let limit = self.limit_of(target.requirements);
-        let to = self.create_frame_target(&target, &session);
+        let frame_options = self.create_frame_options(&target, &session);
         let result = self
             .validate_segment(target.requirements, segment, value, target.item_count)
             .and_then(|()| {
-                self.write_message_frame(id, &to, |frames| {
+                self.write_message_frame(id, &frame_options, |frames| {
                     frames.set_limit(limit);
 
                     session.write_segment(frames, &write)
@@ -178,7 +172,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
                 }
             }
             Ok(()) => {}
-            Err(error) => self.reject_inbound(id, Rejection::of(error)),
+            Err(error) => self.reject_inbound(id, Rejection::from_error(error)),
         }
 
         if release {
@@ -200,7 +194,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         let mut credit = self.take_all_credit(id)?;
         let segment = MessageSegment::ResponseItem;
         let limit = self.limit_of(target.requirements);
-        let to = self.create_frame_target(&target, &session);
+        let frame_options = self.create_frame_options(&target, &session);
         let mut item_count = target.item_count;
         let mut result = Ok(());
 
@@ -215,7 +209,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
                     value,
                 };
 
-                self.write_message_frame(id, &to, |frames| {
+                self.write_message_frame(id, &frame_options, |frames| {
                     frames.set_limit(limit);
 
                     session.write_segment(frames, &write)
@@ -250,7 +244,7 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         }
 
         if let Err(error) = &result {
-            self.reject_inbound(id, Rejection::of(error));
+            self.reject_inbound(id, Rejection::from_error(error));
         }
 
         result
@@ -275,13 +269,13 @@ impl<P: Peer, D: Driver> ChannelState<P, D> {
         if let Some((connection, exchange_id)) = target
             && let Some(session) = self.find_session(connection)
         {
-            let to = FrameTo {
+            let frame_options = FrameOptions {
                 connection,
                 bundle: self.settings.bundle,
                 minor: session.minor(),
-                starts: false,
+                is_exchange_start: false,
             };
-            let _ = self.write_message_frame(id, &to, |frames| {
+            let _ = self.write_message_frame(id, &frame_options, |frames| {
                 frames.write_rejection(exchange_id, &rejection)
             });
         }

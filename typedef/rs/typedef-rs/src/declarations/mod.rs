@@ -16,8 +16,6 @@ use crate::declarations::validation::RustValidation;
 use crate::type_mapper::names::{RustDocumentation, RustIdent};
 use crate::type_mapper::{DeriveSet, RustTypeMapper};
 
-/// The Rust declarations of a schema's types and constants: each type with its derives, `Default`, validation and
-/// tag metadata, followed by what each codec adds to it.
 pub struct RustDeclarationBuilder<'r, 's> {
     types: &'r RustTypeMapper<'s>,
     validation: &'r RustValidation<'s>,
@@ -36,7 +34,6 @@ impl<'r, 's> RustDeclarationBuilder<'r, 's> {
         }
     }
 
-    /// Adds `codec`'s items to each declared type.
     #[must_use]
     pub fn with_codec(mut self, codec: &'r dyn RustCodec) -> Self {
         self.codecs.push(codec);
@@ -44,7 +41,6 @@ impl<'r, 's> RustDeclarationBuilder<'r, 's> {
         self
     }
 
-    /// The schema's constants, then its types, without those it imports.
     #[must_use]
     pub fn generate_declarations(&self) -> TokenStream {
         let schema = self.types.schema();
@@ -65,7 +61,6 @@ impl<'r, 's> RustDeclarationBuilder<'r, 's> {
         }
     }
 
-    /// `declaration` and the items each codec adds to it.
     #[must_use]
     pub fn generate_declaration(&self, declaration: &'s TypeDeclaration) -> TokenStream {
         let item = match &declaration.kind {
@@ -116,7 +111,6 @@ impl<'r, 's> RustDeclarationBuilder<'r, 's> {
         }
     }
 
-    /// The pattern `Self::Variant { field: field_field, … }` of `fields`.
     #[must_use]
     pub fn generate_bindings<'f>(fields: impl IntoIterator<Item = &'f Field>) -> TokenStream {
         let fields = fields.into_iter().map(|field| {

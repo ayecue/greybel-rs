@@ -12,7 +12,7 @@ impl Server {
         &mut self,
         params: lsp::CodeActionParams,
     ) -> Result<Option<Vec<lsp::CodeActionResponse>>> {
-        let Some(document) = AnalyzedDocument::of(self, &params.text_document.uri)? else {
+        let Some(document) = AnalyzedDocument::resolve(self, &params.text_document.uri)? else {
             return Ok(None);
         };
 
@@ -30,7 +30,7 @@ impl Server {
         &mut self,
         params: lsp::DocumentFormattingParams,
     ) -> Result<Option<Vec<lsp::TextEdit>>> {
-        let uri = Self::requested_uri(&params.text_document.uri)?;
+        let uri = Self::parse_uri(&params.text_document.uri)?;
 
         if !self.settings.features.formatting {
             return Ok(None);

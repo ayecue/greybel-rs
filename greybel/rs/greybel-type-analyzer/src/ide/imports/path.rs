@@ -11,7 +11,7 @@ pub(crate) struct ImportTarget<'a> {
 }
 
 impl<'a> ImportTarget<'a> {
-    pub(crate) fn at(source: &'a str, offset: usize, dialect: Dialect) -> Option<Self> {
+    pub(crate) fn parse(source: &'a str, offset: usize, dialect: Dialect) -> Option<Self> {
         if dialect == Dialect::MiniScript {
             return None;
         }
@@ -68,14 +68,14 @@ impl<'a> ImportTarget<'a> {
 pub(crate) struct RelativePath;
 
 impl RelativePath {
-    pub(crate) fn between(from_path: &Uri, to_path: &Uri) -> Option<String> {
+    pub(crate) fn resolve(from_path: &Uri, to_path: &Uri) -> Option<String> {
         let same_root =
             from_path.scheme() == to_path.scheme() && from_path.authority() == to_path.authority();
 
-        same_root.then(|| Self::between_paths(from_path.path(), to_path.path()))
+        same_root.then(|| Self::resolve_paths(from_path.path(), to_path.path()))
     }
 
-    fn between_paths(from_path: &str, to_path: &str) -> String {
+    fn resolve_paths(from_path: &str, to_path: &str) -> String {
         let directory: Vec<&str> = Self::segments(from_path);
         let directory = &directory[..directory.len().saturating_sub(1)];
         let destination_segments = Self::segments(to_path);

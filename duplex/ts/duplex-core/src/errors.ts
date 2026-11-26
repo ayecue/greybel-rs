@@ -79,8 +79,7 @@ export class ChannelError<F = unknown> extends Error {
     return new ChannelError<never>(ChannelErrorKind.Invalid, ErrorCode.Invalid, undefined, violation);
   }
 
-  /** The `ChannelError` of a value's validation or encoding error; any other error unchanged. */
-  static from(error: unknown): unknown {
+  static convertError(error: unknown): unknown {
     if (error instanceof ValidationError)
       return ChannelError.createInvalid(
         new Violation({ path: [...error.path], requirement: REQUIREMENTS[error.requirement] })

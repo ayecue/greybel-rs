@@ -3,7 +3,7 @@ import { ErrorCode } from '../definition.generated.js';
 import { ChannelError } from '../errors.js';
 import type { AckOf, Inbound, OpenOf, PeerOf, Protocol } from '../protocol/index.js';
 import type { Reply } from '../protocol/message.js';
-import type { RouteContext, Routed, Router } from './router.js';
+import type { RouteContext, RouteResult, Router } from './router.js';
 
 export class RouterChain<P extends Protocol, L extends PeerOf<P>> {
   #routers: readonly Router<P, L>[] = [];
@@ -12,7 +12,7 @@ export class RouterChain<P extends Protocol, L extends PeerOf<P>> {
     this.#routers = [...this.#routers, ...routers];
   }
 
-  route<M extends Inbound<P, L>>(typeId: number, message: M, context: RouteContext): Routed<M> {
+  route<M extends Inbound<P, L>>(typeId: number, message: M, context: RouteContext): RouteResult<M> {
     return this.#route(this.#routers, 0, typeId, message, context);
   }
 
@@ -39,7 +39,7 @@ export class RouterChain<P extends Protocol, L extends PeerOf<P>> {
     typeId: number,
     message: M,
     context: RouteContext
-  ): Routed<M> {
+  ): RouteResult<M> {
     const router = routers[index];
 
     if (router === undefined) throw ChannelError.reject(ErrorCode.UnhandledMessage);
@@ -58,7 +58,7 @@ export class RouterChain<P extends Protocol, L extends PeerOf<P>> {
     typeId: number,
     message: M,
     context: RouteContext
-  ): Routed<M> {
+  ): RouteResult<M> {
     const router = routers[index];
 
     // Notifications have no replies, so an unrouted notification is discarded without a response.

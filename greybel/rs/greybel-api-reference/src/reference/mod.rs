@@ -11,8 +11,6 @@ use crate::code_highlighter::CodeHighlighter;
 use crate::markdown::{LinkTable, MarkdownReader};
 use crate::protocol::{Block, Overview, Render, Search, SearchResult, Section};
 
-/// The GreyScript API reference: its table of contents, type sections, search, and Markdown rendering with resolved
-/// links and highlighted code. [`Documentation`](crate::Documentation) serves the same results to duplex readers.
 pub struct ApiReference {
     catalog: ApiCatalog,
     links: LinkTable,
@@ -34,21 +32,19 @@ impl ApiReference {
         let catalog = ApiCatalog::new();
 
         Self {
-            links: LinkTable::of(catalog.container()),
+            links: LinkTable::from_container(catalog.container()),
             highlighter: CodeHighlighter::new(&catalog),
-            overview: Overview::of(&catalog),
+            overview: Overview::from_catalog(&catalog),
             sections: OnceLock::new(),
             catalog,
         }
     }
 
-    /// Tags, types, and member names.
     #[must_use]
     pub const fn overview(&self) -> &Overview {
         &self.overview
     }
 
-    /// One section per documented type, sorted by lowercase name; built on first use.
     #[must_use]
     pub fn sections(&self) -> &[Section] {
         self.sections.get_or_init(|| {
@@ -56,13 +52,11 @@ impl ApiReference {
         })
     }
 
-    /// Types and members whose names contain the query, ignoring case.
     #[must_use]
     pub fn search(&self, search: &Search<'_>) -> SearchResult {
-        SearchResult::of(&self.catalog, search)
+        SearchResult::find(&self.catalog, search)
     }
 
-    /// The blocks of `render`'s Markdown.
     #[must_use]
     pub fn render(&self, render: &Render<'_>) -> Vec<Block> {
         MarkdownReader::new(&self.links, &self.highlighter).read(&render.markdown)

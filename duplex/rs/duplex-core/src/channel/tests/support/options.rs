@@ -5,7 +5,7 @@ use super::*;
 pub const FLAVOURS: &[TransportFlavour] = &[
     TransportFlavour {
         transport_name: "stdio",
-        health_check: Some(HealthChecks::On(HealthCheck {
+        health_check: Some(HealthCheckSetting::On(HealthCheck {
             interval: Duration::from_secs(1),
             ..HealthCheck::DEFAULT
         })),
@@ -15,7 +15,7 @@ pub const FLAVOURS: &[TransportFlavour] = &[
     },
     TransportFlavour {
         transport_name: "port",
-        health_check: Some(HealthChecks::Off),
+        health_check: Some(HealthCheckSetting::Off),
         stream_window: None,
         timeout: None,
         max_message: None,

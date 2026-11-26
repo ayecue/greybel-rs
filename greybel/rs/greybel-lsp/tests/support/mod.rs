@@ -1,5 +1,3 @@
-//! Shared client and fixture helpers for `greybel-lsp` integration tests.
-
 #![allow(dead_code)]
 
 pub mod highlight;
@@ -10,40 +8,32 @@ use std::collections::{BTreeMap, HashMap, VecDeque};
 use greybel_documents::{FilePattern, Uri};
 use greybel_lsp::types::{self as lsp, Notification as _, Request as _};
 use greybel_lsp::{
-    FileSearch, Message, Notification, ReadFile, Request, RequestId, Response, Server,
+    FileRead, FileSearch, Message, Notification, Request, RequestId, Response, Server,
 };
-use greybel_test_support::editor::lsp::{did_open_params, initialize_params};
+use greybel_test_support::editor::lsp::{create_did_open_params, initialize_params};
 use serde_json::{Value, json};
 
 pub const ROOT: &str = "file:///My%20Project%23%C3%A9";
 
-pub fn uri(path: &str) -> String {
+pub fn create_uri(path: &str) -> String {
     format!("{ROOT}/{path}")
 }
 
 pub struct Client {
     pub server: Server,
-    /// The workspace folder's URI, [`ROOT`] unless the server reads a folder of the disk.
     pub root: String,
     pub files: BTreeMap<String, String>,
     pub settings: Value,
-    /// The `initializationOptions` of `initialize`.
     pub options: Value,
-    /// Whether `initialize` reports `textDocument.definition.linkSupport`.
     pub definition_links: bool,
-    /// Whether `initialize` reports `workspace.didChangeWatchedFiles.dynamicRegistration`.
     pub watcher_registration: bool,
-    /// The method and parameters of each `client/registerCapability` and `client/unregisterCapability` request.
     pub registrations: Vec<(String, Value)>,
-    /// The `include` glob of each file search.
     pub file_searches: Vec<String>,
-    pub responds_to_reads: bool,
-    /// Read-file requests queued while [`Client::responds_to_reads`] is false.
+    pub automatic_read_responses: bool,
     pub pending_requests: Vec<Request>,
     pub requests: Vec<String>,
     pub diagnostics: HashMap<String, Vec<lsp::Diagnostic>>,
-    pub published: Vec<String>,
-    /// The text of each `window/showMessage` notification.
+    pub published_uris: Vec<String>,
     pub messages: Vec<String>,
     responses: HashMap<RequestId, Response>,
     next_id: i64,
@@ -56,7 +46,7 @@ impl Client {
             root: ROOT.to_owned(),
             files: files
                 .iter()
-                .map(|(path, text)| (uri(path), (*text).to_owned()))
+                .map(|(path, text)| (create_uri(path), (*text).to_owned()))
                 .collect(),
             settings: json!({}),
             options: json!({}),
@@ -65,18 +55,17 @@ impl Client {
             watcher_registration: false,
             registrations: Vec::new(),
             file_searches: Vec::new(),
-            responds_to_reads: true,
+            automatic_read_responses: true,
             pending_requests: Vec::new(),
             requests: Vec::new(),
             diagnostics: HashMap::new(),
-            published: Vec::new(),
+            published_uris: Vec::new(),
             responses: HashMap::new(),
             next_id: 0,
         }
     }
 
-    /// Creates an initialized client of a server that reads the files of `folder` from the disk itself.
-    pub fn local(folder: &std::path::Path) -> Self {
+    pub fn with_local_folder(folder: &std::path::Path) -> Self {
         let mut client = Self::new(&[]);
 
         client.server = Server::with_local_files();
@@ -86,7 +75,7 @@ impl Client {
         client
     }
 
-    pub fn started(files: &[(&str, &str)]) -> Self {
+    pub fn start(files: &[(&str, &str)]) -> Self {
         let mut client = Self::new(files);
 
         client.initialize();
@@ -94,7 +83,6 @@ impl Client {
         client
     }
 
-    /// Creates an initialized client serving `files` with `settings`.
     pub fn with_settings(files: &[(&str, &str)], settings: Value) -> Self {
         let mut client = Self::new(files);
 
@@ -104,8 +92,7 @@ impl Client {
         client
     }
 
-    /// Creates an initialized client serving `files` with the server's default dialect set to `dialect`.
-    pub fn in_dialect(files: &[(&str, &str)], dialect: &str) -> Self {
+    pub fn with_dialect(files: &[(&str, &str)], dialect: &str) -> Self {
         let mut client = Self::new(files);
 
         client.options = json!({ "dialect": dialect });
@@ -120,7 +107,6 @@ impl Client {
         serde_json::from_value(result).expect("an initialize result")
     }
 
-    /// Sends `initialize` with the client's options and, on success, sends the `initialized` notification.
     pub fn try_initialize(&mut self) -> Result<Value, greybel_lsp::ResponseError> {
         let mut params = initialize_params(
             &self.root,
@@ -182,7 +168,7 @@ impl Client {
                     let params: lsp::PublishDiagnosticsParams =
                         serde_json::from_value(notification.params).expect("diagnostics");
 
-                    self.published.push(params.uri.0.clone());
+                    self.published_uris.push(params.uri.0.clone());
                     self.diagnostics.insert(params.uri.0, params.diagnostics);
                 } else if notification.method == lsp::ShowMessageNotification::METHOD.as_str() {
                     let params: lsp::ShowMessageParams =
@@ -205,8 +191,8 @@ impl Client {
                         .push((request.method.clone(), request.params.clone()));
                 }
 
-                if method == ReadFile::METHOD.as_str() {
-                    if !self.responds_to_reads {
+                if method == FileRead::METHOD.as_str() {
+                    if !self.automatic_read_responses {
                         self.pending_requests.push(request);
 
                         return None;
@@ -237,7 +223,6 @@ impl Client {
         }
     }
 
-    /// The files whose path from the root matches `include` and not `exclude`.
     fn find(&self, include: &str, exclude: Option<&str>) -> Vec<&String> {
         let pattern = FilePattern::new(include, exclude).expect("an include glob");
         let root = [Uri::parse(ROOT).expect("the root URI")];
@@ -247,14 +232,14 @@ impl Client {
             .filter(|key| {
                 let uri = Uri::parse(key).expect("a file URI");
 
-                FilePattern::relative_to(&root, &uri)
+                FilePattern::find_relative_path(&root, &uri)
                     .is_some_and(|relative| pattern.includes_file(relative))
             })
             .collect()
     }
 
     fn read(&self, request: &Request) -> Message {
-        let params = request.params::<ReadFile>().expect("read-file parameters");
+        let params = request.params::<FileRead>().expect("read-file parameters");
 
         Message::Response(Response {
             id: Some(request.id.clone()),
@@ -301,27 +286,27 @@ impl Client {
     pub fn open_as(&mut self, path: &str, text: &str, language: &str) {
         self.notify_value(
             lsp::DidOpenTextDocumentNotification::METHOD.as_str(),
-            did_open_params(&uri(path), language, text),
+            create_did_open_params(&create_uri(path), language, text),
         );
     }
 
     pub fn change(&mut self, path: &str, version: i32, changes: &Value) {
         self.notify_value(
             lsp::DidChangeTextDocumentNotification::METHOD.as_str(),
-            json!({ "textDocument": { "uri": uri(path), "version": version }, "contentChanges": changes }),
+            json!({ "textDocument": { "uri": create_uri(path), "version": version }, "contentChanges": changes }),
         );
     }
 
     pub fn close(&mut self, path: &str) {
         self.notify_value(
             lsp::DidCloseTextDocumentNotification::METHOD.as_str(),
-            json!({ "textDocument": { "uri": uri(path) } }),
+            json!({ "textDocument": { "uri": create_uri(path) } }),
         );
     }
 
-    pub fn codes(&self, path: &str) -> Vec<String> {
+    pub fn collect_codes(&self, path: &str) -> Vec<String> {
         self.diagnostics
-            .get(&uri(path))
+            .get(&create_uri(path))
             .map(|diagnostics| {
                 diagnostics
                     .iter()
@@ -334,14 +319,14 @@ impl Client {
             .unwrap_or_default()
     }
 
-    pub fn position(path: &str, line: u32, character: u32) -> Value {
-        json!({ "textDocument": { "uri": uri(path) }, "position": { "line": line, "character": character } })
+    pub fn create_position_params(path: &str, line: u32, character: u32) -> Value {
+        json!({ "textDocument": { "uri": create_uri(path) }, "position": { "line": line, "character": character } })
     }
 
-    /// Requests and returns the flat document-symbol list for `path`.
     pub fn document_symbols(&mut self, path: &str) -> Vec<lsp::DocumentSymbol> {
-        let symbols = self
-            .request::<lsp::DocumentSymbolRequest>(json!({ "textDocument": { "uri": uri(path) } }));
+        let symbols = self.request::<lsp::DocumentSymbolRequest>(
+            json!({ "textDocument": { "uri": create_uri(path) } }),
+        );
         let Some(lsp::DocumentSymbolResponse::DocumentSymbolList(symbols)) = symbols else {
             panic!("symbols");
         };
@@ -349,7 +334,6 @@ impl Client {
         symbols
     }
 
-    /// Returns the completion item named `label` at `line` and `character` of `path`.
     pub fn completion(
         &mut self,
         path: &str,
@@ -357,7 +341,8 @@ impl Client {
         character: u32,
         label: &str,
     ) -> lsp::CompletionItem {
-        let items = self.request::<lsp::CompletionRequest>(Self::position(path, line, character));
+        let items = self
+            .request::<lsp::CompletionRequest>(Self::create_position_params(path, line, character));
         let Some(lsp::CompletionResponse::CompletionItemList(items)) = items else {
             panic!("items");
         };
@@ -369,13 +354,11 @@ impl Client {
     }
 }
 
-/// Creates an LSP `Position` at `line` and `character`.
-pub fn lsp_position(line: u32, character: u32) -> lsp::Position {
+pub fn create_lsp_position(line: u32, character: u32) -> lsp::Position {
     lsp::Position { line, character }
 }
 
-/// Creates a single zero-length content change inserting `text` at `line` and `character`.
-pub fn insertion(line: u32, character: u32, text: &str) -> Value {
+pub fn create_insertion(line: u32, character: u32, text: &str) -> Value {
     json!([{
         "range": {
             "start": { "line": line, "character": character },
@@ -398,24 +381,22 @@ message = greet(\"you\")
 print message
 ";
 
-pub fn project() -> Client {
-    Client::started(&[("lib/greet.src", LIBRARY), ("main.src", MAIN)])
+pub fn create_project() -> Client {
+    Client::start(&[("lib/greet.src", LIBRARY), ("main.src", MAIN)])
 }
 
-/// Creates an uninitialized client and records its refused hover request.
-pub fn client_refused_before_initialize() -> Client {
+pub fn create_client_before_initialize() -> Client {
     let mut client = Client::new(&[]);
     let _ = client.request_value(
         lsp::HoverRequest::METHOD.as_str(),
-        Client::position("main.src", 0, 0),
+        Client::create_position_params("main.src", 0, 0),
     );
 
     client
 }
 
-/// Initializes the client from [`client_refused_before_initialize`], then requests an unknown method.
-pub fn client_asked_an_unknown_method() -> Client {
-    let mut client = client_refused_before_initialize();
+pub fn create_client_after_unknown_method() -> Client {
+    let mut client = create_client_before_initialize();
 
     client.initialize();
 
@@ -424,9 +405,8 @@ pub fn client_asked_an_unknown_method() -> Client {
     client
 }
 
-/// Shuts down the client from [`client_asked_an_unknown_method`].
-pub fn client_shut_down() -> Client {
-    let mut client = client_asked_an_unknown_method();
+pub fn create_client_after_shutdown() -> Client {
+    let mut client = create_client_after_unknown_method();
 
     client
         .request_value(lsp::ShutdownRequest::METHOD.as_str(), Value::Null)
@@ -435,92 +415,82 @@ pub fn client_shut_down() -> Client {
     client
 }
 
-/// Opens `main.src` in [`project`] with `print missing`.
-pub fn project_with_a_missing_reference() -> Client {
-    let mut client = project();
+pub fn create_project_with_missing_reference() -> Client {
+    let mut client = create_project();
 
     client.open("main.src", "print missing\n");
 
     client
 }
 
-/// Edits the project from [`project_with_a_missing_reference`] to define `missing`.
-pub fn project_with_the_reference_defined() -> Client {
-    let mut client = project_with_a_missing_reference();
+pub fn create_project_with_defined_reference() -> Client {
+    let mut client = create_project_with_missing_reference();
 
-    client.change("main.src", 2, &insertion(0, 0, "missing = 1\n"));
-
-    client
-}
-
-/// Makes a whitespace edit in [`project_with_the_reference_defined`] without changing its diagnostics.
-pub fn project_edited_without_new_diagnostics() -> Client {
-    let mut client = project_with_the_reference_defined();
-
-    client.change("main.src", 3, &insertion(1, 13, " "));
+    client.change("main.src", 2, &create_insertion(0, 0, "missing = 1\n"));
 
     client
 }
 
-/// Opens `main.src` in [`project`] with an emoji in its source.
-pub fn project_with_an_emoji() -> Client {
-    let mut client = project();
+pub fn create_project_without_new_diagnostics() -> Client {
+    let mut client = create_project_with_defined_reference();
+
+    client.change("main.src", 3, &create_insertion(1, 13, " "));
+
+    client
+}
+
+pub fn create_project_with_emoji() -> Client {
+    let mut client = create_project();
 
     client.open("main.src", "s = \"😀\"\nprint s\n");
 
     client
 }
 
-/// Inserts `!` immediately after the emoji in [`project_with_an_emoji`].
-pub fn change_after_the_emoji(client: &mut Client) {
-    client.change("main.src", 2, &insertion(0, 7, "!"));
+pub fn change_after_emoji(client: &mut Client) {
+    client.change("main.src", 2, &create_insertion(0, 7, "!"));
 }
 
-/// Creates an initialized client serving the library with read-file responses disabled.
-pub fn client_deferring_reads() -> Client {
+pub fn create_client_with_deferred_reads() -> Client {
     let mut client = Client::new(&[("lib/greet.src", LIBRARY)]);
 
-    client.responds_to_reads = false;
+    client.automatic_read_responses = false;
     client.initialize();
 
     client
 }
 
-/// Edits `main.src` while read-file responses are deferred in [`client_deferring_reads`], then enables responses.
-pub fn client_edited_while_reading() -> Client {
-    let mut client = client_deferring_reads();
+pub fn create_client_with_edit_during_read() -> Client {
+    let mut client = create_client_with_deferred_reads();
 
     client.open("main.src", MAIN);
 
-    let edited = format!("{MAIN}print greet(1)\n");
+    let edited_text = format!("{MAIN}print greet(1)\n");
 
-    client.change("main.src", 2, &json!([{ "text": edited }]));
-    client.responds_to_reads = true;
+    client.change("main.src", 2, &json!([{ "text": edited_text }]));
+    client.automatic_read_responses = true;
 
     client
 }
 
-/// Creates an initialized client without library files and opens `main.src`.
-pub fn client_missing_the_library() -> Client {
-    let mut client = Client::started(&[]);
+pub fn create_client_without_library() -> Client {
+    let mut client = Client::start(&[]);
 
     client.open("main.src", MAIN);
 
     client
 }
 
-/// Opens `main.src` in [`project`] with an include and an incomplete `g` identifier.
-pub fn project_completing_greet() -> Client {
-    let mut client = project();
+pub fn create_project_with_greet_completion() -> Client {
+    let mut client = create_project();
 
     client.open("main.src", "#include \"lib/greet.src\"\ng\n");
 
     client
 }
 
-/// Creates a project containing the library, `main.src`, and `tool.src`, with the library open for renaming.
-pub fn project_renaming_greet() -> Client {
-    let mut client = Client::started(&[
+pub fn create_project_with_greet_rename() -> Client {
+    let mut client = Client::start(&[
         ("lib/greet.src", LIBRARY),
         ("main.src", MAIN),
         (
@@ -534,18 +504,15 @@ pub fn project_renaming_greet() -> Client {
     client
 }
 
-/// Builds rename parameters for changing `greet` in the library to `new_name`.
 pub fn rename_greet(new_name: &str) -> Value {
     json!({
-        "textDocument": { "uri": uri("lib/greet.src") },
+        "textDocument": { "uri": create_uri("lib/greet.src") },
         "position": { "line": 3, "character": 1 },
         "newName": new_name
     })
 }
 
-/// Opens `main.src` in [`project`].
-/// The [`project`] with `main.src` open, from a client that supports definition links.
-pub fn project_with_definition_links() -> Client {
+pub fn create_project_with_definition_links() -> Client {
     let mut client = Client::new(&[("lib/greet.src", LIBRARY), ("main.src", MAIN)]);
 
     client.definition_links = true;
@@ -555,16 +522,15 @@ pub fn project_with_definition_links() -> Client {
     client
 }
 
-pub fn project_with_main_open() -> Client {
-    let mut client = project();
+pub fn create_project_with_open_main() -> Client {
+    let mut client = create_project();
 
     client.open("main.src", MAIN);
 
     client
 }
 
-/// Creates an initialized client with hover documentation and diagnostics disabled.
-pub fn client_with_features_off() -> Client {
+pub fn create_client_with_disabled_features() -> Client {
     Client::with_settings(
         &[],
         json!({
@@ -574,11 +540,10 @@ pub fn client_with_features_off() -> Client {
     )
 }
 
-/// The position and label of each inlay hint in `main.src`.
 pub fn inlay_hints(client: &mut Client) -> Vec<(lsp::Position, String)> {
     let hints = client
         .request::<lsp::InlayHintRequest>(json!({
-            "textDocument": { "uri": uri("main.src") },
+            "textDocument": { "uri": create_uri("main.src") },
             "range": { "start": { "line": 0, "character": 0 }, "end": { "line": 99, "character": 0 } }
         }))
         .expect("inlay hints");

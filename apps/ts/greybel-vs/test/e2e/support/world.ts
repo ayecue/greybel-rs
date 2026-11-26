@@ -7,7 +7,6 @@ export const WRITE = 'world/write.src';
 
 const READ = 'world/read.src';
 
-/** Runs `path` to its end in a debug session of its own. */
 export async function run(path: string): Promise<void> {
   const recorder = new DebugRecorder();
 
@@ -19,7 +18,6 @@ export async function run(path: string): Promise<void> {
   }
 }
 
-/** The value of `content` where the reader stops, before printing it. */
 export async function readContent(): Promise<string> {
   const program = fixture(READ);
   const recorder = new DebugRecorder();

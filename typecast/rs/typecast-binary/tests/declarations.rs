@@ -2,28 +2,28 @@ use typecast_binary::BinaryReader;
 use typecast_core::BorrowDecode;
 
 use crate::support::declarations::{Output, OutputRef, ScheduledProgram, Settings, SettingsRef};
-use crate::support::values::{bytes, decode, settings};
+use crate::support::values::{create_settings, decode, encode};
 
 #[test]
 fn should_read_a_struct_back_as_it_was_written() {
-    let values = [Settings::default(), settings()];
+    let values = [Settings::default(), create_settings()];
 
-    let read = values
+    let decoded_settings = values
         .clone()
-        .map(|settings| decode::<Settings>(&bytes(&settings)).expect("the settings to decode"));
+        .map(|settings| decode::<Settings>(&encode(&settings)).expect("the settings to decode"));
 
-    assert_eq!(read, values);
+    assert_eq!(decoded_settings, values);
 }
 
 #[test]
 fn should_read_the_borrowed_form_of_a_struct_as_its_owned_form() {
-    let data = bytes(&settings());
+    let data = encode(&create_settings());
 
-    let read = SettingsRef::decode_ref(&mut BinaryReader::new(&data))
+    let decoded_settings = SettingsRef::decode_ref(&mut BinaryReader::new(&data))
         .expect("the borrowed settings to decode")
         .into_owned();
 
-    assert_eq!(read, settings());
+    assert_eq!(decoded_settings, create_settings());
 }
 
 #[test]
@@ -35,7 +35,7 @@ fn should_write_the_fields_a_struct_extends_before_its_own() {
         delay: 300,
     };
 
-    let data = bytes(&program);
+    let data = encode(&program);
 
     assert_eq!(
         data,
@@ -55,13 +55,13 @@ fn should_read_each_variant_of_a_union_back() {
         Output::Nothing,
     ];
 
-    let read = outputs.clone().map(|output| {
-        let bytes = bytes(&output);
+    let decoded_outputs = outputs.clone().map(|output| {
+        let bytes = encode(&output);
 
         OutputRef::decode_ref(&mut BinaryReader::new(&bytes))
             .expect("the output to decode")
             .into_owned()
     });
 
-    assert_eq!(read, outputs);
+    assert_eq!(decoded_outputs, outputs);
 }

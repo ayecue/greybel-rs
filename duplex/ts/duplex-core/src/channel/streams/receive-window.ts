@@ -5,7 +5,7 @@ export class ReceiveWindow {
   readonly #itemSize: number | undefined;
   #largestItemSize = 0;
   #window: number;
-  #creditLeft = INITIAL_CREDIT;
+  #remainingCredit = INITIAL_CREDIT;
 
   constructor(maxWindow: number, itemSize: number | undefined) {
     this.#maxWindow = Math.max(maxWindow, 1);
@@ -13,7 +13,7 @@ export class ReceiveWindow {
     this.#window = this.#getWindow(itemSize ?? ASSUMED_ITEM_SIZE);
   }
 
-  onReceive(bytes: number): void {
+  recordReceipt(bytes: number): void {
     if (this.#itemSize !== undefined || bytes <= this.#largestItemSize) return;
     this.#largestItemSize = bytes;
   }
@@ -23,19 +23,19 @@ export class ReceiveWindow {
   }
 
   ackItem(): number {
-    if (this.#creditLeft > 0) this.#creditLeft--;
+    if (this.#remainingCredit > 0) this.#remainingCredit--;
     if (this.#itemSize === undefined && this.#largestItemSize > 0)
       this.#window = this.#getWindow(this.#largestItemSize);
-    if (this.#creditLeft > Math.floor(this.#window / 2)) return 0;
+    if (this.#remainingCredit > Math.floor(this.#window / 2)) return 0;
 
     return this.#grant();
   }
 
   #grant(): number {
-    const count = this.#window - this.#creditLeft;
+    const count = this.#window - this.#remainingCredit;
 
     if (count <= 0) return 0;
-    this.#creditLeft = this.#window;
+    this.#remainingCredit = this.#window;
 
     return count;
   }

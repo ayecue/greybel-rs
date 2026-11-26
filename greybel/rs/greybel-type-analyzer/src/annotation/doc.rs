@@ -83,7 +83,7 @@ pub struct FunctionDoc {
 
 enum TagType {
     Present(TypeExpr),
-    Missing,
+    Absent,
     Invalid,
 }
 
@@ -231,9 +231,9 @@ impl Reader {
 
     fn read_param(&mut self, index: usize, line: &str, remainder: &str) -> Option<Section> {
         let (ty, remainder) = TypeExpr::parse_braced_prefix(remainder);
-        let ty = match self.type_or_invalid(index, Tag::Param, ty) {
+        let ty = match self.resolve_tag_type(index, Tag::Param, ty) {
             TagType::Present(ty) => Some(ty),
-            TagType::Missing => None,
+            TagType::Absent => None,
             TagType::Invalid => return None,
         };
         let (name, text) = remainder
@@ -272,9 +272,9 @@ impl Reader {
 
     fn read_returns(&mut self, index: usize, remainder: &str) -> Option<Section> {
         let (ty, text) = TypeExpr::parse_braced_prefix(remainder);
-        let ty = match self.type_or_invalid(index, Tag::Returns, ty) {
+        let ty = match self.resolve_tag_type(index, Tag::Returns, ty) {
             TagType::Present(ty) => Some(ty),
-            TagType::Missing => None,
+            TagType::Absent => None,
             TagType::Invalid => return None,
         };
 
@@ -599,7 +599,7 @@ impl Reader {
         }
     }
 
-    fn type_or_invalid(
+    fn resolve_tag_type(
         &mut self,
         index: usize,
         tag: Tag,
@@ -607,7 +607,7 @@ impl Reader {
     ) -> TagType {
         match ty {
             Ok(Some(ty)) => TagType::Present(ty),
-            Ok(None) => TagType::Missing,
+            Ok(None) => TagType::Absent,
             Err(()) => {
                 self.report_invalid::<()>(index, &Self::tag_message(tag, "has an invalid type"));
 

@@ -2,14 +2,13 @@ use std::io::Write as _;
 
 use crate::error::{EncodeFailure, Error};
 
-/// Writes compact JSON: no whitespace, and newlines only escaped.
+/// Compact JSON, without whitespace.
 #[derive(Debug, Default)]
 pub struct JsonWriter {
     bytes: Vec<u8>,
     minor: u16,
-    /// For each open array or object, whether its next element needs a comma before it.
-    commas: Vec<bool>,
-    /// Whether a key was written and its value is next.
+    /// Per open array or object, whether a comma precedes its next element.
+    comma_flags: Vec<bool>,
     has_key: bool,
 }
 
@@ -18,12 +17,11 @@ impl JsonWriter {
         Self::from_vec(Vec::new())
     }
 
-    /// A writer appending to `bytes`, writing the newest minor.
     pub fn from_vec(bytes: Vec<u8>) -> Self {
         Self {
             bytes,
             minor: typecast_core::NEWEST_MINOR,
-            commas: Vec::new(),
+            comma_flags: Vec::new(),
             has_key: false,
         }
     }
@@ -36,6 +34,20 @@ impl JsonWriter {
         self.minor = minor;
     }
 
+    /// Restores the writer's minor after `write`.
+    pub fn write_at_minor<T>(
+        &mut self,
+        minor: u16,
+        write: impl FnOnce(&mut Self) -> Result<T, Error>,
+    ) -> Result<T, Error> {
+        let previous_minor = std::mem::replace(&mut self.minor, minor);
+        let result = write(self);
+
+        self.minor = previous_minor;
+
+        result
+    }
+
     pub fn as_slice(&self) -> &[u8] {
         &self.bytes
     }
@@ -46,33 +58,32 @@ impl JsonWriter {
 
     pub fn clear(&mut self) {
         self.bytes.clear();
-        self.commas.clear();
+        self.comma_flags.clear();
         self.has_key = false;
     }
 
     pub fn begin_object(&mut self) {
         self.begin_value();
         self.bytes.push(b'{');
-        self.commas.push(false);
+        self.comma_flags.push(false);
     }
 
     pub fn end_object(&mut self) {
-        self.commas.pop();
+        self.comma_flags.pop();
         self.bytes.push(b'}');
     }
 
     pub fn begin_array(&mut self) {
         self.begin_value();
         self.bytes.push(b'[');
-        self.commas.push(false);
+        self.comma_flags.push(false);
     }
 
     pub fn end_array(&mut self) {
-        self.commas.pop();
+        self.comma_flags.pop();
         self.bytes.push(b']');
     }
 
-    /// Writes the key of the next entry of the open object.
     pub fn write_key(&mut self, key: &str) {
         self.begin_value();
         self.write_string_literal(key);
@@ -108,9 +119,6 @@ impl JsonWriter {
             .extend_from_slice(itoa::Buffer::new().format(value).as_bytes());
     }
 
-    /// # Errors
-    ///
-    /// Returns an error for NaN or an infinity.
     pub fn write_f64(&mut self, value: f64) -> Result<(), Error> {
         if !value.is_finite() {
             return Err(Error::Encode(EncodeFailure::NonFinite));
@@ -138,7 +146,7 @@ impl JsonWriter {
             return;
         }
 
-        if let Some(comma) = self.commas.last_mut() {
+        if let Some(comma) = self.comma_flags.last_mut() {
             if *comma {
                 self.bytes.push(b',');
             }
@@ -156,7 +164,7 @@ impl JsonWriter {
         let mut start = 0;
 
         for (index, &byte) in bytes.iter().enumerate() {
-            if !NEEDS_ESCAPE[usize::from(byte)] {
+            if !ESCAPE_TABLE[usize::from(byte)] {
                 continue;
             }
 
@@ -188,8 +196,7 @@ impl JsonWriter {
     }
 }
 
-/// Whether a byte of a string is escaped: quotes, backslashes and control characters.
-const NEEDS_ESCAPE: [bool; 256] = {
+const ESCAPE_TABLE: [bool; 256] = {
     let mut table = [false; 256];
     let mut byte = 0;
 

@@ -11,10 +11,9 @@ use tokio::net::unix::pipe;
 pub(crate) struct Stdio {
     pub(crate) reader: Box<dyn AsyncRead + Unpin>,
     pub(crate) writer: Box<dyn AsyncWrite + Unpin>,
-    pub(crate) restored_flags: Option<SavedFlags>,
+    pub(crate) saved_flags: Option<SavedFlags>,
 }
 
-/// Original standard input and output descriptor flags, restored on drop.
 pub(crate) struct SavedFlags(Vec<(OwnedFd, OFlags)>);
 
 enum Kind {
@@ -25,8 +24,8 @@ enum Kind {
 
 impl Stdio {
     pub(crate) fn open() -> Self {
-        let mut restored_flags = SavedFlags(Vec::new());
-        let reader = match Self::on_reactor(io::stdin().as_fd(), &mut restored_flags) {
+        let mut saved_flags = SavedFlags(Vec::new());
+        let reader = match Self::take_reactor_fd(io::stdin().as_fd(), &mut saved_flags) {
             Some((fd, Kind::Pipe)) => pipe::Receiver::from_owned_fd(fd)
                 .map(|reader| Box::new(reader) as Box<dyn AsyncRead + Unpin>)
                 .ok(),
@@ -36,7 +35,7 @@ impl Stdio {
             _ => None,
         }
         .unwrap_or_else(|| Box::new(tokio::io::stdin()));
-        let writer = match Self::on_reactor(io::stdout().as_fd(), &mut restored_flags) {
+        let writer = match Self::take_reactor_fd(io::stdout().as_fd(), &mut saved_flags) {
             Some((fd, Kind::Pipe)) => pipe::Sender::from_owned_fd(fd)
                 .map(|writer| Box::new(writer) as Box<dyn AsyncWrite + Unpin>)
                 .ok(),
@@ -50,13 +49,14 @@ impl Stdio {
         Self {
             reader,
             writer,
-            restored_flags: (!restored_flags.0.is_empty()).then_some(restored_flags),
+            saved_flags: (!saved_flags.0.is_empty()).then_some(saved_flags),
         }
     }
 
-    /// Clones pipe or socket `fd` for reactor I/O and saves its original flags for restoration. Returns `None` for other
-    /// file types or errors.
-    fn on_reactor(fd: BorrowedFd<'_>, restored_flags: &mut SavedFlags) -> Option<(OwnedFd, Kind)> {
+    fn take_reactor_fd(
+        fd: BorrowedFd<'_>,
+        saved_flags: &mut SavedFlags,
+    ) -> Option<(OwnedFd, Kind)> {
         let file = File::from(fd.try_clone_to_owned().ok()?);
         let file_type = file.metadata().ok()?.file_type();
         let kind = if file_type.is_fifo() {
@@ -73,9 +73,7 @@ impl Stdio {
 
         let flags = fcntl_getfl(&file).ok()?;
 
-        restored_flags
-            .0
-            .push((fd.try_clone_to_owned().ok()?, flags));
+        saved_flags.0.push((fd.try_clone_to_owned().ok()?, flags));
 
         Some((OwnedFd::from(file), kind))
     }

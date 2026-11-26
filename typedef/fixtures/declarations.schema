@@ -1,5 +1,4 @@
-// Declarations every typedef generator writes, checked in each language's tests against the code it generated before
-// and compiled with that language's typedef-core.
+// Each language's tests compare generated declarations with the previous output and compile them with typedef-core.
 
 use typedef 1.0;
 
@@ -10,13 +9,11 @@ enum Level {
     Error,
 }
 
-/// Explicit member values.
 enum Signal {
     Hang = 1,
     Kill = 9,
 }
 
-/// Syntax features, written in kebab-case.
 @kebab_case
 enum Feature {
     NumberLiterals,
@@ -30,13 +27,12 @@ const GREETING: string = "hello";
 
 tag setting: string on field;
 
-/// Limits of terminal lines.
 struct LineLimits {
     text_per_line: u32(1..) = 256,
     tags_per_line: u32? = null,
 }
 
-/// Settings of a tool.
+/// Options a tool reads at startup.
 struct Settings {
     /// Name shown to users.
     @setting("tool.name")
@@ -54,16 +50,13 @@ struct Settings {
     ratio: f64 = 0.5,
 }
 
-/// A tool with its settings.
 struct Tool {
-    /// Address of a description of the format, written as `$schema`.
     @json_name("$schema")
     schema: string? = null,
     settings: Settings = {},
     dialect: Dialect = GreyScript,
 }
 
-/// Script dialects, written in lowercase.
 @lower_case
 enum Dialect {
     GreyScript,
@@ -76,33 +69,32 @@ union Output {
     Nothing,
 }
 
-/// A change written in kebab-case.
 @kebab_case
 union Change {
     SetName(string),
     ResetAll,
 }
 
-/// Settings of every program.
 @overlay
 struct Program {
     name: string,
     params: list<string> = [],
 }
 
-/// A program the game runs.
 struct GameProgram extends Program {
     user: string = "root",
 }
 
-/// A program run after a delay.
 struct ScheduledProgram extends GameProgram {
     delay: u32,
 }
 
-/// Named changes to settings and programs.
 struct Profile {
     extends: string? = null,
     @overlay settings: Settings?,
     @overlay program: GameProgram?,
+}
+
+struct Account {
+    login: string,
 }

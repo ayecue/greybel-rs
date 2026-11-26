@@ -1,8 +1,5 @@
 #![deny(clippy::await_holding_refcell_ref)]
 
-//! World-protocol bindings and the transport-independent state used to route operations between a runtime
-//! and its world.
-
 mod context;
 mod cycles;
 mod operation;

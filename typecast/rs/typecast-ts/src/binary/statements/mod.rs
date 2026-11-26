@@ -5,8 +5,9 @@ mod write;
 use std::cell::Cell;
 
 use oxc_ast::ast::{BinaryOperator, Expression, Statement};
-pub use read::ReadField;
+pub use read::FieldBinding;
 use typecast_binary_layout::{BinaryLayout, Bit, FieldPlan, FieldValue};
+use typedef_schema::{ImportMinorTable, TypeRef};
 use typedef_ts::{Ts, TsTypeMapper};
 pub use validations::Side;
 
@@ -15,19 +16,21 @@ use crate::requirements::TsRequirementBuilder;
 const WRITER: &str = "writer";
 const READER: &str = "reader";
 const MINOR: &str = "minor";
+const ENTER_IMPORT_MINOR: &str = "enterImportMinor";
+const IMPORTER_MINOR: &str = "importerMinor";
 pub const ENCODE_ERROR: &str = "EncodeError";
 pub const ENCODE_FAILURE: &str = "EncodeFailure";
 const UNAVAILABLE_FAILURE: &str = "EncodeFailure.Unavailable";
 const PRESENT: u8 = 1;
 const ABSENT: u8 = 0;
 
-/// Builds the statements that write and read values with typecast-binary's `BinaryWriter` and `BinaryReader`.
 pub struct BinaryStatementBuilder<'t, 'a> {
     ts: &'t Ts<'a>,
     layout: &'t BinaryLayout<'t>,
     types: TsTypeMapper<'t, 'a>,
     requirements: TsRequirementBuilder<'t, 'a>,
-    locals: Cell<usize>,
+    import_minors: ImportMinorTable<'t>,
+    local_count: Cell<usize>,
 }
 
 impl<'t, 'a> BinaryStatementBuilder<'t, 'a> {
@@ -37,7 +40,8 @@ impl<'t, 'a> BinaryStatementBuilder<'t, 'a> {
             layout,
             types: TsTypeMapper::new(ts),
             requirements: TsRequirementBuilder::new(ts, layout.requirements()),
-            locals: Cell::new(0),
+            import_minors: ImportMinorTable::new(layout.schema(), layout.additions()),
+            local_count: Cell::new(0),
         }
     }
 
@@ -58,13 +62,13 @@ impl<'t, 'a> BinaryStatementBuilder<'t, 'a> {
     }
 
     pub fn reset_locals(&self) {
-        self.locals.set(0);
+        self.local_count.set(0);
     }
 
     fn create_local(&self, base: &str) -> String {
-        let index = self.locals.get();
+        let index = self.local_count.get();
 
-        self.locals.set(index + 1);
+        self.local_count.set(index + 1);
 
         format!("{base}{index}")
     }
@@ -79,7 +83,7 @@ impl<'t, 'a> BinaryStatementBuilder<'t, 'a> {
             .create_method_call(self.ts.create_id(READER), method, arguments)
     }
 
-    fn is_set(&self, flags: &[String], bit: Bit) -> Expression<'a> {
+    fn create_flag_check(&self, flags: &[String], bit: Bit) -> Expression<'a> {
         let ts = self.ts;
         let bit_value = ts.create_binary(
             ts.create_id(&flags[bit.byte]),
@@ -88,41 +92,41 @@ impl<'t, 'a> BinaryStatementBuilder<'t, 'a> {
         );
 
         ts.create_binary(
-            ts.wrap_in_parens(bit_value),
+            ts.wrap_in_parentheses(bit_value),
             BinaryOperator::StrictInequality,
             ts.create_number_literal(0),
         )
     }
 
-    fn create_writer_minor_check(&self, since: u16) -> Expression<'a> {
+    fn create_writer_minor_check(&self, minor: u16) -> Expression<'a> {
         let ts = self.ts;
 
         ts.create_binary(
             ts.create_member(ts.create_id(WRITER), MINOR),
             BinaryOperator::GreaterEqualThan,
-            ts.create_number_literal(since),
+            ts.create_number_literal(minor),
         )
     }
 
-    fn create_reader_minor_check(&self, since: u16) -> Expression<'a> {
+    fn create_reader_minor_check(&self, minor: u16) -> Expression<'a> {
         let ts = self.ts;
 
         ts.create_binary(
             ts.create_member(ts.create_id(READER), MINOR),
             BinaryOperator::GreaterEqualThan,
-            ts.create_number_literal(since),
+            ts.create_number_literal(minor),
         )
     }
 
-    pub fn create_version_guard(&self, since: u16) -> Option<Statement<'a>> {
+    pub fn create_version_guard(&self, minor: u16) -> Option<Statement<'a>> {
         let ts = self.ts;
 
-        (since > 0).then(|| {
+        (minor > 0).then(|| {
             ts.create_if(
                 ts.create_binary(
                     ts.create_member(ts.create_id(WRITER), MINOR),
                     BinaryOperator::LessThan,
-                    ts.create_number_literal(since),
+                    ts.create_number_literal(minor),
                 ),
                 vec![ts.create_throw(ts.create_new(
                     ts.create_id(ENCODE_ERROR),
@@ -133,7 +137,40 @@ impl<'t, 'a> BinaryStatementBuilder<'t, 'a> {
         })
     }
 
-    fn flag(field: &FieldPlan<'_>) -> Option<Bit> {
+    pub fn wrap_at_import_minor(
+        &self,
+        side: Side,
+        ty: &TypeRef,
+        statements: Vec<Statement<'a>>,
+    ) -> Vec<Statement<'a>> {
+        let Some(minors) = self.import_minors.find(ty) else {
+            return statements;
+        };
+        let ts = self.ts;
+        let target = side.object();
+        let importer_minor = self.create_local(IMPORTER_MINOR);
+        let minor_list = ts.create_array_literal(
+            minors
+                .iter()
+                .map(|minor| ts.create_number_literal(*minor))
+                .collect(),
+        );
+        let mut import_statements = vec![ts.create_const(
+            &importer_minor,
+            None,
+            ts.create_method_call(ts.create_id(target), ENTER_IMPORT_MINOR, vec![minor_list]),
+        )];
+
+        import_statements.extend(statements);
+        import_statements.push(ts.create_expression_statement(ts.create_assignment(
+            ts.create_member(ts.create_id(target), MINOR),
+            ts.create_id(&importer_minor),
+        )));
+
+        import_statements
+    }
+
+    fn find_flag(field: &FieldPlan<'_>) -> Option<Bit> {
         match field.value {
             FieldValue::Flag(bit) => Some(bit),
             _ => None,

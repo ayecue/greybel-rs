@@ -1,6 +1,3 @@
-//! Executes and debugs GreyScript programs (feature `program`; `protocol` alone has only the runtime protocol). [`Runtime`] runs one launch at a time with [`Host`] resources and
-//! [`Controller`] commands. [`EditorHost`] connects editors through duplex runtime, io, and documents protocols.
-
 #[cfg(feature = "program")]
 mod breakpoints;
 #[cfg(feature = "program")]

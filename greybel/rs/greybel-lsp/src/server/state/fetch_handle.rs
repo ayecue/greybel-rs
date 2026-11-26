@@ -10,17 +10,16 @@ pub(in crate::server) struct PendingFetch {
 
 #[derive(Default)]
 pub(in crate::server) struct FetchHandle {
-    pub active: Vec<PendingFetch>,
-    /// `custom/imported-files` requests responded to once their document's fetch completes.
+    pub active_fetches: Vec<PendingFetch>,
     pub import_search_queries: Vec<(RequestId, Uri)>,
 }
 
 impl FetchHandle {
-    pub(in crate::server) fn is_loading(&self, uri: &Uri) -> bool {
-        self.active.iter().any(|fetch| fetch.entry == *uri)
+    pub(in crate::server) fn has_active_fetch(&self, uri: &Uri) -> bool {
+        self.active_fetches.iter().any(|fetch| fetch.entry == *uri)
     }
 
     pub(in crate::server) fn cancel(&mut self, uri: &Uri) {
-        self.active.retain(|fetch| fetch.entry != *uri);
+        self.active_fetches.retain(|fetch| fetch.entry != *uri);
     }
 }

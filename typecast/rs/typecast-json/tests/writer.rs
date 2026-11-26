@@ -1,7 +1,7 @@
 use typecast_core::{Codec, Encode};
 use typecast_json::{EncodeFailure, Error, Json, JsonWriter};
 
-use crate::support::values::text;
+use crate::support::values::encode;
 
 #[test]
 fn should_refuse_numbers_json_cannot_represent() {
@@ -15,9 +15,9 @@ fn should_refuse_numbers_json_cannot_represent() {
 
 #[test]
 fn should_write_floats_as_their_shortest_text() {
-    assert_eq!(text(&0.1_f32), "0.1");
-    assert_eq!(text(&-2.5_f64), "-2.5");
-    assert_eq!(text(&3.0_f64), "3");
+    assert_eq!(encode(&0.1_f32), "0.1");
+    assert_eq!(encode(&-2.5_f64), "-2.5");
+    assert_eq!(encode(&3.0_f64), "3");
 }
 
 #[test]

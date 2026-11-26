@@ -4,7 +4,6 @@ use typedef_schema::{Field, Name, NumberKind, TypeShape, Value};
 
 use crate::declarations::owner::CsOwner;
 
-/// C# keywords escaped with `@` in parameter and local names.
 const KEYWORDS: [&str; 77] = [
     "abstract",
     "as",
@@ -85,7 +84,6 @@ const KEYWORDS: [&str; 77] = [
     "while",
 ];
 
-/// Reserved member names for generated properties.
 const RESERVED_MEMBERS: [&str; 12] = [
     "Write",
     "Read",
@@ -101,21 +99,15 @@ const RESERVED_MEMBERS: [&str; 12] = [
     "GetType",
 ];
 
-/// The suffix of a property named like its class or a reserved member.
 const PROPERTY_SUFFIX: &str = "Field";
 
 const ENUMERATION_CLASS_SUFFIX: &str = "Codec";
 
-/// A declared name as C# names and literals.
 pub trait CsText {
-    /// A protocol, peer, message, type, variant or member name in `PascalCase`, with the alias of an imported name, such
-    /// as `L.Limits` of `l.Limits`.
     fn to_pascal_name(&self) -> String;
 
-    /// The static class an enumeration's metadata and codec functions are declared in.
     fn to_enumeration_class_name(&self) -> String;
 
-    /// The name prefixed with `@` when it is a C# keyword.
     fn escape_keyword(&self) -> String;
 
     fn to_string_literal(&self) -> String;
@@ -126,10 +118,10 @@ impl CsText for str {
         match self.split_once('.') {
             Some((alias, name)) => format!(
                 "{}.{}",
-                Name::of_snake(alias).to_pascal(),
-                Name::of_pascal(name).to_pascal()
+                Name::from_snake(alias).to_pascal(),
+                Name::from_pascal(name).to_pascal()
             ),
-            None => Name::of_pascal(self).to_pascal(),
+            None => Name::from_pascal(self).to_pascal(),
         }
     }
 
@@ -168,18 +160,15 @@ impl CsText for str {
     }
 }
 
-/// A field as the C# names of its property and constructor parameter.
 pub trait CsFieldName {
-    /// The property of the field in class `owner`, suffixed when it would be named like `owner` or a reserved member.
     fn to_property_name(&self, owner: &str) -> String;
 
-    /// The camelCase constructor parameter and local.
     fn to_parameter_name(&self) -> String;
 }
 
 impl CsFieldName for Field {
     fn to_property_name(&self, owner: &str) -> String {
-        let name = Name::of_snake(&self.name).to_pascal();
+        let name = Name::from_snake(&self.name).to_pascal();
 
         if name == owner || RESERVED_MEMBERS.contains(&name.as_str()) {
             name + PROPERTY_SUFFIX
@@ -189,15 +178,13 @@ impl CsFieldName for Field {
     }
 
     fn to_parameter_name(&self) -> String {
-        Name::of_snake(&self.name).to_camel().escape_keyword()
+        Name::from_snake(&self.name).to_camel().escape_keyword()
     }
 }
 
-/// A number type as C# types and literals.
 pub trait CsNumber {
     fn to_cs_type(self) -> &'static str;
 
-    /// The suffix of `DuplexWriter` and `DuplexReader` methods, such as `U8` in `WriteU8` and `ReadU8`.
     fn to_method_suffix(self) -> String;
 
     fn format_integer(self, value: i128) -> String;
@@ -242,11 +229,10 @@ impl CsNumber for NumberKind {
     }
 }
 
-/// A type reference as its C# type.
 pub trait CsType {
     fn to_cs_type(&self) -> String;
 
-    /// Whether the C# type is a value type, which `?` makes a `Nullable<T>`.
+    /// C# `?` makes a value type `Nullable<T>`.
     fn is_value_type(&self) -> bool;
 }
 
@@ -282,11 +268,9 @@ impl CsType for TypeShape<'_> {
     }
 }
 
-/// A value as a C# expression.
 pub trait CsLiteral {
     fn to_cs_literal(&self, shape: &TypeShape<'_>) -> String;
 
-    /// The value as an expression in the class `owner`, which names an enumeration a property hides by a cast.
     fn to_cs_literal_in(&self, shape: &TypeShape<'_>, owner: &CsOwner) -> String;
 }
 
@@ -312,7 +296,7 @@ impl CsValueFormat for Value {
             (Value::Char(value), _) => u32::from(*value).to_string(),
             (Value::Text(text), _) => text.to_string_literal(),
             (Value::Member { value, .. }, TypeShape::Enumeration(name))
-                if owner.is_some_and(|owner| owner.hides(&name.to_pascal_name())) =>
+                if owner.is_some_and(|owner| owner.hides_type(&name.to_pascal_name())) =>
             {
                 format!("({}){value}u", name.to_pascal_name())
             }
@@ -370,7 +354,6 @@ impl CsValueFormat for Value {
     }
 }
 
-/// A float as a C# literal: with a decimal point, or `double.PositiveInfinity` and `double.NegativeInfinity`.
 pub trait CsFloat {
     fn to_cs_literal(self) -> String;
 }

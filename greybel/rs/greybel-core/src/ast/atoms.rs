@@ -80,18 +80,19 @@ impl AtomTable {
         let &atom = self.by_hash.get(&hash)?;
         let text = text.as_bytes();
 
-        if Self::same(self.bytes_at(atom.0 as usize), text) {
+        if Self::is_same(self.bytes_at(atom.0 as usize), text) {
             return Some(atom);
         }
 
-        let index = (0..self.ends.len()).find(|&index| Self::same(self.bytes_at(index), text))?;
+        let index =
+            (0..self.ends.len()).find(|&index| Self::is_same(self.bytes_at(index), text))?;
 
         Some(Atom(
             u32::try_from(index).expect("value fits the target integer type"),
         ))
     }
 
-    fn same(atom_bytes: &[u8], text: &[u8]) -> bool {
+    fn is_same(atom_bytes: &[u8], text: &[u8]) -> bool {
         atom_bytes.len() == text.len() && atom_bytes.iter().zip(text).all(|(a, b)| a == b)
     }
 

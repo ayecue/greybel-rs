@@ -1,7 +1,3 @@
-//! Records of byte streams, for any typecast codec: reading the records a [`typecast_core::Envelope`] frames from
-//! reads of any size, the shared buffers they are read into, outbound records with room for their envelope header, and
-//! joining the chunks of a record split for transmission.
-
 mod read;
 mod write;
 

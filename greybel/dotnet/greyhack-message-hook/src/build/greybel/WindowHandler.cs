@@ -38,21 +38,21 @@ namespace GreyHackMessageHook
     {
         private const int DefaultWaitMs = 1000;
         private const int RequestTimeoutMs = 10000;
-        public static event NewWindowEventHandler NewWindow;
+        public static event NewWindowEventHandler NotifyNewWindow;
 
         public static void EmitNewWindow(Ventana window)
         {
-            NewWindow?.Invoke(window);
+            NotifyNewWindow?.Invoke(window);
         }
 
         public static void AddNewWindowListener(NewWindowEventHandler handler)
         {
-            NewWindow += handler;
+            NotifyNewWindow += handler;
         }
 
         public static void RemoveNewWindowListener(NewWindowEventHandler handler)
         {
-            NewWindow -= handler;
+            NotifyNewWindow -= handler;
         }
 
         private static bool IsDeliveredTo(Message message, int pid)
@@ -98,20 +98,20 @@ namespace GreyHackMessageHook
             return tcs.Task;
         }
 
-        public event WindowCloseEventHandler CloseEvent;
-        public event WindowInputReadyEventHandler InputReady;
+        public event WindowCloseEventHandler NotifyClose;
+        public event WindowInputReadyEventHandler NotifyInputReady;
 
         private PlayerClient client;
         private Ventana window;
         private bool inputReady = false;
         private string outputBuffer = "";
-        private bool disposed = false;
-        private bool closed = false;
+        private bool isDisposeComplete = false;
+        private bool isCloseComplete = false;
 
         public static Task<WindowHandler> OpenWindow(
             PlayerClient client,
             string command,
-            string user = ContextManager.RootUser
+            string user = ContextRegistry.RootUser
         )
         {
             TaskCompletionSource<WindowHandler> tcs = new TaskCompletionSource<WindowHandler>();
@@ -202,7 +202,7 @@ namespace GreyHackMessageHook
                 {
                     Logger.Log("InputSentClientRpc received, marking input as ready");
                     inputReady = true;
-                    InputReady?.Invoke(this);
+                    NotifyInputReady?.Invoke(this);
                     break;
                 }
                 case PrintSentClientRpc printMessage:
@@ -214,10 +214,10 @@ namespace GreyHackMessageHook
                 case CloseProgramClientRpc _:
                 {
                     Logger.Log("CloseProgramClientRpc received, marking as disposed");
-                    closed = true;
-                    CloseEvent?.Invoke(this);
+                    isCloseComplete = true;
+                    NotifyClose?.Invoke(this);
 
-                    if (!disposed)
+                    if (!isDisposeComplete)
                     {
                         Dispose();
                     }
@@ -229,11 +229,11 @@ namespace GreyHackMessageHook
 
         public Task<FileSystem.Carpeta> GetFolder(string path)
         {
-            if (disposed)
+            if (isDisposeComplete)
                 return Task.FromException<FileSystem.Carpeta>(
                     new System.Exception("WindowHandler is disposed")
                 );
-            if (closed)
+            if (isCloseComplete)
                 return Task.FromException<FileSystem.Carpeta>(
                     new System.Exception("WindowHandler is closed")
                 );
@@ -297,9 +297,9 @@ namespace GreyHackMessageHook
             string destinationFileName
         )
         {
-            if (disposed)
+            if (isDisposeComplete)
                 return Task.FromException<bool>(new System.Exception("WindowHandler is disposed"));
-            if (closed)
+            if (isCloseComplete)
                 return Task.FromException<bool>(new System.Exception("WindowHandler is closed"));
 
             TaskCompletionSource<bool> tcs = new TaskCompletionSource<bool>();
@@ -380,9 +380,9 @@ namespace GreyHackMessageHook
 
         public Task<bool> CreateFolder(string parent, string name)
         {
-            if (disposed)
+            if (isDisposeComplete)
                 return Task.FromException<bool>(new System.Exception("WindowHandler is disposed"));
-            if (closed)
+            if (isCloseComplete)
                 return Task.FromException<bool>(new System.Exception("WindowHandler is closed"));
 
             TaskCompletionSource<bool> tcs = new TaskCompletionSource<bool>();
@@ -439,9 +439,9 @@ namespace GreyHackMessageHook
 
         public Task<bool> AddResource(string content, string path)
         {
-            if (disposed)
+            if (isDisposeComplete)
                 return Task.FromException<bool>(new System.Exception("WindowHandler is disposed"));
-            if (closed)
+            if (isCloseComplete)
                 return Task.FromException<bool>(new System.Exception("WindowHandler is closed"));
 
             TaskCompletionSource<bool> tcs = new TaskCompletionSource<bool>();
@@ -495,19 +495,17 @@ namespace GreyHackMessageHook
         }
 
         /// <summary>
-        /// Sends all <paramref name="files"/> to CodeEditor before awaiting responses, then invokes
-        /// <paramref name="onSave"/> with each file index. Responses arrive in request order
-        /// (<see cref="PlayerServerEx.ReceiveData"/> in single player), so response n belongs to file n; each wait has
-        /// the request timeout.
+        /// Responses arrive in request order (<see cref="PlayerServerEx.ReceiveData"/> in single player), so response n
+        /// belongs to file n.
         /// </summary>
         public async Task AddResources(
             IReadOnlyList<KeyValuePair<string, string>> files,
-            System.Action<int> onSave
+            System.Action<int> notifySave
         )
         {
-            if (disposed)
+            if (isDisposeComplete)
                 throw new System.Exception("WindowHandler is disposed");
-            if (closed)
+            if (isCloseComplete)
                 throw new System.Exception("WindowHandler is closed");
 
             var responses = new SemaphoreSlim(0);
@@ -566,7 +564,7 @@ namespace GreyHackMessageHook
                         );
                     }
 
-                    onSave(index);
+                    notifySave(index);
                 }
             }
             finally
@@ -579,15 +577,15 @@ namespace GreyHackMessageHook
             string scriptContent,
             string fileName,
             string path = "/",
-            string user = ContextManager.RootUser,
+            string user = ContextRegistry.RootUser,
             bool isImportable = false
         )
         {
-            if (disposed)
+            if (isDisposeComplete)
                 return Task.FromException<string>(
                     new System.Exception("WindowHandler is disposed")
                 );
-            if (closed)
+            if (isCloseComplete)
                 return Task.FromException<string>(new System.Exception("WindowHandler is closed"));
 
             TaskCompletionSource<string> tcs = new TaskCompletionSource<string>();
@@ -644,9 +642,9 @@ namespace GreyHackMessageHook
 
         public Task<bool> IsTerminalReady()
         {
-            if (disposed)
+            if (isDisposeComplete)
                 return Task.FromException<bool>(new System.Exception("WindowHandler is disposed"));
-            if (closed)
+            if (isCloseComplete)
                 return Task.FromException<bool>(new System.Exception("WindowHandler is closed"));
 
             TaskCompletionSource<bool> tcs = new TaskCompletionSource<bool>();
@@ -668,30 +666,30 @@ namespace GreyHackMessageHook
             WindowInputReadyEventHandler inputReadyHandler = null;
             closeHandler = (WindowHandler handler) =>
             {
-                CloseEvent -= closeHandler;
-                InputReady -= inputReadyHandler;
+                NotifyClose -= closeHandler;
+                NotifyInputReady -= inputReadyHandler;
                 tcs.SetException(
                     new System.Exception("Window was closed before terminal became ready")
                 );
             };
             inputReadyHandler = (WindowHandler handler) =>
             {
-                InputReady -= inputReadyHandler;
-                CloseEvent -= closeHandler;
+                NotifyInputReady -= inputReadyHandler;
+                NotifyClose -= closeHandler;
                 tcs.SetResult(true);
             };
 
-            CloseEvent += closeHandler;
-            InputReady += inputReadyHandler;
+            NotifyClose += closeHandler;
+            NotifyInputReady += inputReadyHandler;
 
             return tcs.Task;
         }
 
         public Task<bool> IsTerminalReadyWithTimeout(int timeoutMs = DefaultWaitMs)
         {
-            if (disposed)
+            if (isDisposeComplete)
                 return Task.FromException<bool>(new System.Exception("WindowHandler is disposed"));
-            if (closed)
+            if (isCloseComplete)
                 return Task.FromException<bool>(new System.Exception("WindowHandler is closed"));
 
             TaskCompletionSource<bool> tcs = new TaskCompletionSource<bool>();
@@ -717,8 +715,8 @@ namespace GreyHackMessageHook
             closeHandler = (WindowHandler handler) =>
             {
                 cts.Cancel();
-                CloseEvent -= closeHandler;
-                InputReady -= inputReadyHandler;
+                NotifyClose -= closeHandler;
+                NotifyInputReady -= inputReadyHandler;
                 tcs.SetException(
                     new System.Exception("Window was closed before terminal became ready")
                 );
@@ -726,13 +724,13 @@ namespace GreyHackMessageHook
             inputReadyHandler = (WindowHandler handler) =>
             {
                 cts.Cancel();
-                InputReady -= inputReadyHandler;
-                CloseEvent -= closeHandler;
+                NotifyInputReady -= inputReadyHandler;
+                NotifyClose -= closeHandler;
                 tcs.SetResult(true);
             };
 
-            CloseEvent += closeHandler;
-            InputReady += inputReadyHandler;
+            NotifyClose += closeHandler;
+            NotifyInputReady += inputReadyHandler;
 
             Task.Delay(timeoutMs, cts.Token)
                 .ContinueWith(
@@ -740,8 +738,8 @@ namespace GreyHackMessageHook
                     {
                         if (!t.IsCanceled && !tcs.Task.IsCompleted)
                         {
-                            CloseEvent -= closeHandler;
-                            InputReady -= inputReadyHandler;
+                            NotifyClose -= closeHandler;
+                            NotifyInputReady -= inputReadyHandler;
                             tcs.SetException(
                                 new System.TimeoutException(
                                     $"Timeout waiting for terminal to be ready after {timeoutMs}ms"
@@ -757,11 +755,11 @@ namespace GreyHackMessageHook
 
         public Task<ScriptExecutionResult> RunScriptInTerminal(string command)
         {
-            if (disposed)
+            if (isDisposeComplete)
                 return Task.FromException<ScriptExecutionResult>(
                     new System.Exception("WindowHandler is disposed")
                 );
-            if (closed)
+            if (isCloseComplete)
                 return Task.FromException<ScriptExecutionResult>(
                     new System.Exception("WindowHandler is closed")
                 );
@@ -835,12 +833,14 @@ namespace GreyHackMessageHook
 
         public async Task<ScriptExecutionResult> RunTemporaryScriptInTerminal(string scriptContent)
         {
-            if (disposed)
+            if (isDisposeComplete)
                 throw new System.Exception("WindowHandler is disposed");
-            if (closed)
+            if (isCloseComplete)
                 throw new System.Exception("WindowHandler is closed");
 
-            string fileName = BuildHelper.GenerateRandomString(BuildHelper.TemporaryFileNameLength);
+            string fileName = TemporaryFileNameGenerator.GenerateRandomString(
+                TemporaryFileNameGenerator.TemporaryFileNameLength
+            );
             string path = PosixPath.Join("/", fileName);
 
             Logger.Log($"Creating temporary script at {path}");
@@ -861,9 +861,9 @@ namespace GreyHackMessageHook
 
         public Task<bool> Close()
         {
-            if (disposed)
+            if (isDisposeComplete)
                 return Task.FromException<bool>(new System.Exception("WindowHandler is disposed"));
-            if (closed)
+            if (isCloseComplete)
                 return Task.FromResult(true);
 
             TaskCompletionSource<bool> tcs = new TaskCompletionSource<bool>();
@@ -886,9 +886,9 @@ namespace GreyHackMessageHook
 
         public async Task Dispose()
         {
-            if (disposed)
+            if (isDisposeComplete)
                 return;
-            disposed = true;
+            isDisposeComplete = true;
             await Close();
             Proxy.UnregisterMessageListener(ReceiveMessage);
         }

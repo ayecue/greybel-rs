@@ -37,7 +37,7 @@ The game names lines of the built files, such as `error at line 1234` of `/root/
 { "file": "/root/main.src", "line": 1234, "output": "build" }
 ```
 
-`output` defaults to the folder of a local `file`, else the project's `build.output`. `import_into_game` leaves `.greybel-source-maps.json` out. Positions from `run` and sessions already name source lines, also in the game; only the game reports no column, so in-game locations end in `:1`.
+`output` defaults to the folder of a local `file`, else the project's `build.output`. `import_into_game` excludes `.greybel-source-maps.json`. Positions from `run` and sessions already name source lines, also in the game; only the game reports no column, so in-game locations end in `:1`.
 
 ## `transform`
 

@@ -6,7 +6,7 @@ pub fn open(protocol: Version) -> Vec<u8> {
     Slice {
         core: frames::CORE,
         channel: <Legacy as Protocol>::CHANNEL_ID,
-        from: 0,
+        sender: 0,
         connection: 0,
         frames: vec![Frame::Open {
             id: 9,
@@ -19,12 +19,11 @@ pub fn open(protocol: Version) -> Vec<u8> {
     .encode()
 }
 
-/// A provider's refusal of the client's open request `id` for `reason`, at protocol `protocol` accepting `majors`.
 pub fn refuse(id: u32, reason: ErrorCode, protocol: Version, majors: Vec<u16>) -> Vec<u8> {
     Slice {
         core: frames::CORE,
         channel: <Legacy as Protocol>::CHANNEL_ID,
-        from: 1,
+        sender: 1,
         connection: 0,
         frames: vec![Frame::Refuse {
             id,

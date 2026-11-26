@@ -37,12 +37,7 @@ export class TerminalPage {
     this.#requestDraw();
   };
 
-  /**
-   * Draws with WebGL2 like the game, or with the image the worker draws in software when the canvas has no WebGL2
-   * context.
-   *
-   * @throws {RenderError} The canvas has neither a WebGL2 nor a 2D context.
-   */
+  /** @throws {RenderError} The canvas has neither a WebGL2 nor a 2D context. */
   constructor(canvas: HTMLCanvasElement, worker: WorkerLike, program: Transport) {
     this.#canvas = canvas;
     this.#host = new WorkerHost(
@@ -65,15 +60,14 @@ export class TerminalPage {
     this.#requestDraw();
   }
 
-  /** Splits long output lines by `limits`, as greyhack-customizable-output does; `undefined` splits them as the game does. */
+  /** `undefined` splits them as the game does. */
   setLineLimits(limits: LineLimits.Fields | undefined): void {
     void this.#host.channels.view.send(
       new SetLineLimits({ limits: limits === undefined ? undefined : new LineLimits(limits) })
     );
   }
 
-  /** The next scene drawn with WebGL2, or the next image drawn in software. */
-  nextDraw(): Promise<Scene | Image> {
+  waitForDraw(): Promise<Scene | Image> {
     return new Promise((resolve) => this.#drawListeners.push(resolve));
   }
 
@@ -137,7 +131,7 @@ class RedrawRouter extends PageRouter {
     this.#redraw = redraw;
   }
 
-  override onRedraw(_message: Redraw): void {
+  override handleRedraw(_message: Redraw): void {
     this.#redraw();
   }
 }

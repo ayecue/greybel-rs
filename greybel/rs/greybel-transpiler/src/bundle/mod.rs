@@ -40,7 +40,7 @@ impl Transpiler<'_> {
 
     pub fn transpile_graph(&self, graph: &ModuleGraph) -> Result<Vec<Output>> {
         let options = self.options();
-        let Some(main) = graph.entry() else {
+        let Some(entry_module) = graph.entry() else {
             return Ok(Vec::new());
         };
 
@@ -52,17 +52,20 @@ impl Transpiler<'_> {
         }
 
         match &options.mode {
-            BuildMode::Default => Bundler::new(DefaultEmitter, graph, options)?.outputs(main),
+            BuildMode::Default => {
+                Bundler::new(DefaultEmitter, graph, options)?.build_outputs(entry_module)
+            }
             BuildMode::Uglify(uglify) => {
-                let minification = Minification::analyze(&graph.dependency_order(main), options);
+                let minification =
+                    Minification::analyze(&graph.dependency_order(entry_module), options);
                 let emitter = UglifyEmitter::new(*uglify, minification);
 
-                Bundler::new(emitter, graph, options)?.outputs(main)
+                Bundler::new(emitter, graph, options)?.build_outputs(entry_module)
             }
             BuildMode::Beautify(beautify) => {
                 let emitter = BeautifyEmitter::new(*beautify);
 
-                Bundler::new(emitter, graph, options)?.outputs(main)
+                Bundler::new(emitter, graph, options)?.build_outputs(entry_module)
             }
         }
     }

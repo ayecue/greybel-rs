@@ -1,5 +1,3 @@
-//! Pnpm workspace: `pnpm-workspace.yaml`'s package globs and `overrides`, and the packages they match.
-
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -11,11 +9,9 @@ use crate::language::{FileTree, Package};
 use crate::paths::{GlobMatcher, PathExt};
 
 pub struct PnpmWorkspace {
-    /// Root-relative package folder.
     folder: PathBuf,
     inclusions: GlobMatcher,
     exclusions: GlobMatcher,
-    /// External packages linked with specifiers such as `link:../../common/ts/<package>`.
     overrides: BTreeMap<String, String>,
 }
 
@@ -30,7 +26,6 @@ struct WorkspaceFile {
 impl PnpmWorkspace {
     pub const FILE_NAME: &str = "pnpm-workspace.yaml";
 
-    /// Workspace of `folder` (relative to `root`).
     pub fn read(root: &Path, folder: &Path) -> Result<Self> {
         let path = root.join(folder).join(Self::FILE_NAME);
         let text = std::fs::read_to_string(&path)
@@ -50,7 +45,6 @@ impl PnpmWorkspace {
         })
     }
 
-    /// Packages of the folders its globs match.
     pub fn packages(&self, root: &Path) -> Result<Vec<Package>> {
         let manifests = FileTree::new(root).files(&self.folder, |path| {
             path.file_name()
@@ -63,7 +57,7 @@ impl PnpmWorkspace {
 
             if self.contains(&folder)
                 && let Some(package) =
-                    PackageJson::read(root, &folder)?.package(&self.folder, &self.overrides)
+                    PackageJson::read(root, &folder)?.into_package(&self.folder, &self.overrides)
             {
                 packages.push(package);
             }
@@ -72,7 +66,6 @@ impl PnpmWorkspace {
         Ok(packages)
     }
 
-    /// Checks whether workspace package globs match root-relative `folder`.
     fn contains(&self, folder: &Path) -> bool {
         let inside = folder
             .strip_prefix(&self.folder)

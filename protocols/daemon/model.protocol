@@ -1,0 +1,311 @@
+use core 1.0;
+
+/// A client opens with the daemon's token file; a web-worker daemon ignores the token.
+protocol Daemon = "greybel-daemon" {
+    open DaemonCredentials;
+    ack DaemonInfo;
+    refuse AccessRefusal;
+
+    limit 1MiB;
+
+    provider Server {
+        /// One controlled task per connection; it ends when the connection closes unless detached.
+        message Start {
+            flatten task: TaskDescription,
+            /// Started or reused before the program; each service's arguments are appended to the program's.
+            services: list<ServiceUse>(..=4),
+            relays: list<RelayChannel>(..=8),
+        } -> Result<TaskInfo, StartFailure>
+        /// A detached `task` shared by every request for `key` while it runs; ready once the program reports `Ready`.
+        message Service {
+            key: string(1..=256),
+            flatten task: TaskDescription,
+        } -> Result<ServiceInfo, StartFailure>
+        /// Ends the connections of tasks connected to it; the next request starts it again.
+        message StopService {
+            key: string(1..=256),
+        } -> Result<TaskInfo, ServiceStopFailure>
+        /// The `relays` end with the connection.
+        message ConnectService {
+            key: string(1..=256),
+            relays: list<RelayChannel>(1..=4),
+        } -> Result<ServiceInfo, ServiceConnectionFailure>
+        /// The previous controller's relays close, so the program sees its connections end and new ones open.
+        message Attach {
+            task: u64,
+        } -> Result<TaskInfo, AttachFailure>
+        /// The task keeps running detached; its relays close.
+        message Detach {
+            task: u64,
+        } -> Result<TaskInfo, TaskFailure>
+        /// Also terminates the processes the program started.
+        message Stop {
+            task: u64,
+        } -> Result<TaskInfo, TaskFailure>
+        /// Running tasks first, then ended ones newest first.
+        message List {} -> list<TaskOverview>
+        message Describe {
+            task: u64,
+        } -> Result<TaskInfo, TaskLookupFailure>
+        message Watch {}
+        /// Listed only while this connection is open.
+        message OpenWorkspace {
+            flatten workspace: Workspace,
+        }
+        message Workspaces {} -> list<Workspace>
+        /// Newest first.
+        message Toolchains {} -> list<ToolchainInfo>
+        /// Installs the version when no installed one fits.
+        message ProgramPath {
+            toolchain: ToolchainRequest,
+            program: string(1..=64, match "[A-Za-z0-9][A-Za-z0-9._-]*"),
+        } -> Result<ToolchainInfo, ToolchainLookupFailure>
+        /// Like `ProgramPath` but fails with `Toolchain` when no installed version fits.
+        message FindToolchain {
+            toolchain: ToolchainRequest,
+            program: string(1..=64, match "[A-Za-z0-9][A-Za-z0-9._-]*"),
+        } -> Result<ToolchainInfo, ToolchainLookupFailure>
+        /// Refuses versions a running task uses or the daemon's own.
+        message RemoveToolchain {
+            version: string(1..=64),
+        } -> Result<ToolchainInfo, ToolchainFailure>
+    }
+
+    client Client {
+        message TaskChange {
+            task: TaskOverview,
+        }
+    }
+}
+
+const DEFAULT_PORT: u16 = 41741;
+const DEFAULT_IDLE_TIMEOUT_SECONDS: u32 = 600;
+
+struct DaemonCredentials {
+    token: string(..=128),
+}
+
+enum AccessRefusal {
+    InvalidToken,
+}
+
+struct ServiceInfo {
+    task: u64,
+    /// Absent when the service accepts connections the daemon passes it.
+    endpoint?: string,
+}
+
+struct DaemonInfo {
+    version: string,
+    pid: u32,
+    program_folder: string,
+    /// Absent when the daemon installs none.
+    toolchain_folder?: string,
+}
+
+struct TaskDescription {
+    /// Without the platform's executable suffix.
+    program: string(1..=64, match "[A-Za-z0-9][A-Za-z0-9._-]*"),
+    toolchain?: ToolchainRequest,
+    program_folder?: string(..=4KiB),
+    arguments: list<string(..=4KiB)>(..=64),
+    /// The daemon's folder when absent.
+    folder?: string(..=4KiB),
+    kind: string(1..=32),
+    title: string(..=256),
+    group?: string(..=128),
+    stdio: Stdio,
+    detached: bool,
+}
+
+enum Stdio {
+    /// Duplex channels: the task protocol, and the channels the daemon relays to the controlling connection.
+    Protocol,
+    /// Text: standard output becomes the task's output and standard error its log.
+    Text,
+}
+
+struct ToolchainRequest {
+    version: string(1..=64),
+    /// The newest installed `version` meeting it is used instead of version.
+    requirement?: string(..=64),
+}
+
+struct ToolchainInfo {
+    version: string,
+    program_path: string,
+    /// Seconds since the Unix epoch.
+    last_use: u64,
+}
+
+struct ServiceUse {
+    key: string(1..=256),
+    task: TaskDescription,
+    /// A web-worker daemon passes the program a connection to the service for it.
+    channel: u32,
+    /// Appended with the service's endpoint; none for a service without an endpoint.
+    endpoint_argument?: string,
+    scope: ServiceScope,
+}
+
+enum ServiceScope {
+    Shared,
+    /// Started for the task alone and stopped when it ends; the key only names it.
+    Task,
+}
+
+/// Relayed to the controlling connection without decoding.
+struct RelayChannel {
+    /// The FNV-1a hash of the protocol's name.
+    channel: u32,
+    program_role: ChannelRole,
+}
+
+enum ChannelRole {
+    Client,
+    Provider,
+}
+
+struct TaskInfo {
+    id: u64,
+    flatten description: TaskDescription,
+    /// Milliseconds since the Unix epoch.
+    start_time: u64,
+    /// Milliseconds since the Unix epoch; absent while running.
+    end_time?: u64,
+    end?: TaskEnd,
+    pid?: u32,
+    toolchain_version?: string,
+    service?: string,
+    has_controller: bool,
+    progress?: TaskProgress,
+    state?: string,
+    output?: string,
+    /// Oldest first.
+    log: list<string>,
+}
+
+struct TaskOverview {
+    id: u64,
+    program: string,
+    kind: string,
+    title: string,
+    group?: string,
+    detached: bool,
+    start_time: u64,
+    end_time?: u64,
+    end?: TaskEnd,
+    pid?: u32,
+    toolchain_version?: string,
+    service?: string,
+    has_controller: bool,
+    progress?: TaskProgress,
+    state?: string,
+}
+
+struct TaskProgress {
+    text: string,
+    current?: u64,
+    total?: u64,
+}
+
+union TaskEnd {
+    Exit {
+        code: i32?,
+    },
+    Termination {
+        reason: string,
+    },
+    /// Ended with an error instead of an exit code, such as a failed web worker.
+    Failure {
+        message: string,
+    },
+}
+
+union StartFailure {
+    UnknownProgram {
+        program: string,
+        program_folder: string,
+    },
+    MissingFolder {
+        folder: string,
+    },
+    RelayInUse {
+        task: u64,
+    },
+    /// A relay channel is the daemon protocol's or the task protocol's own, or listed twice.
+    ReservedChannel,
+    /// Relays need a program whose standard input and output carry protocol channels.
+    TextRelay,
+    Spawn {
+        message: string,
+    },
+    Toolchain {
+        message: string,
+    },
+    /// The service's program ended or took too long before it reported `Ready`.
+    Service {
+        message: string,
+    },
+}
+
+union ToolchainFailure {
+    Absent {
+        version: string,
+    },
+    InUse {
+        version: string,
+    },
+    Unavailable {
+        message: string,
+    },
+}
+
+union ToolchainLookupFailure {
+    UnknownProgram {
+        program: string,
+        program_folder: string,
+    },
+    Toolchain {
+        message: string,
+    },
+}
+
+union TaskLookupFailure {
+    UnknownTask,
+}
+
+union ServiceConnectionFailure {
+    UnknownService,
+    Connection {
+        message: string,
+    },
+    /// A relay channel is the daemon protocol's or the task protocol's own, or listed twice.
+    ReservedChannel,
+}
+
+union ServiceStopFailure {
+    UnknownService,
+}
+
+union AttachFailure {
+    UnknownTask,
+    Inactive,
+    /// The task relays no channel.
+    NoRelay,
+    RelayInUse {
+        task: u64,
+    },
+}
+
+union TaskFailure {
+    UnknownTask,
+    Inactive,
+    NoControl,
+}
+
+struct Workspace {
+    folder: string(..=4KiB),
+    name: string(..=256),
+    client: string(..=64),
+}

@@ -11,7 +11,7 @@ class EditorRecorder extends EditorRouter {
     this.#record = record;
   }
 
-  override onOpenDocument(message: OpenDocument): void {
+  override handleOpenDocument(message: OpenDocument): void {
     this.#record(message);
   }
 }
@@ -22,7 +22,7 @@ class ReferenceClient {
   #onOpen: (() => void) | undefined;
   #reference: ApiReference | undefined;
 
-  /** Opens the reference, its WebAssembly the bytes `wasm` encodes in base64. */
+  /** `wasm` is base64-encoded WebAssembly. */
   async open(wasm: string, repositoryUrl?: string): Promise<void> {
     const { port1, port2 } = new MessageChannel();
 

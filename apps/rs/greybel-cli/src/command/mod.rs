@@ -1,5 +1,3 @@
-//! greybel-js-compatible CLI subcommands.
-
 mod build;
 mod daemon;
 mod execute;
@@ -64,7 +62,6 @@ enum Command {
 }
 
 impl Cli {
-    /// Runs the selected command on `runtime` and reports failures; without a command, prints help.
     pub fn run(self, runtime: &CommandRuntime) -> ExitCode {
         let Some(command) = self.command else {
             return match Self::command().print_help() {
@@ -93,8 +90,6 @@ impl Cli {
 }
 
 impl Command {
-    /// Whether the command reminds of a newer greybel: not `mcp`, whose output a model reads, nor `update`, `world`
-    /// and `daemon`.
     fn reminds_of_updates(&self) -> bool {
         !matches!(
             self,
@@ -102,8 +97,6 @@ impl Command {
         )
     }
 
-    /// Runs the command, with `runtime` for the futures it awaits; a failure is reported on stderr, except by `setup`,
-    /// which reports its own.
     fn run(self, runtime: &CommandRuntime) -> ExitCode {
         let result = match self {
             Self::Init(command) => command.run(),

@@ -15,7 +15,7 @@ pub use inject::{Inject, InjectExpressionRule, InjectStatementRule};
 pub use line::{Line, LineRule};
 
 use crate::ast::TextSpan;
-use crate::parser::Expect;
+use crate::parser::Expectation;
 use crate::position::Span;
 use crate::{NodeId, ParseResult, Parser};
 
@@ -45,7 +45,7 @@ fn emit_directive(parser: &mut Parser<'_>, item: NodeId) -> ParseResult<()> {
     let depth = parser.stream.blocks().depth();
 
     parser.emit_statement(depth, item, true);
-    parser.consume(Expect::Eol)?;
+    parser.consume(Expectation::Eol)?;
 
     Ok(())
 }

@@ -1,6 +1,3 @@
-//! pnpm workspace support for package globs and `link:` overrides in `pnpm-workspace.yaml`, `package.json`
-//! versions and dependencies, and `pnpm-lock.yaml`.
-
 mod lock;
 mod manifest;
 mod workspace;
@@ -50,7 +47,7 @@ impl Language for Typescript {
         let text = edits
             .read(&manifest)?
             .with_context(|| format!("{} is missing", manifest.display()))?;
-        let text = PackageJson::with_version(&text, change.previous, change.version)
+        let text = PackageJson::replace_version(&text, change.previous, change.version)
             .with_context(|| manifest.display().to_string())?;
 
         edits.write(&manifest, text);
@@ -63,6 +60,6 @@ impl Language for Typescript {
     }
 
     fn lock_changes(&self, lock: &Path, before: &str, after: &str) -> Result<Vec<LockChange>> {
-        Ok(PnpmLock::parse(before)?.changes_to(&PnpmLock::parse(after)?, lock))
+        Ok(PnpmLock::parse(before)?.find_changes(&PnpmLock::parse(after)?, lock))
     }
 }

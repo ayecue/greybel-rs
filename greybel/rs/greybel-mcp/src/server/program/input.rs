@@ -9,22 +9,16 @@ use tokio::time::Instant;
 
 use super::KeyPress;
 
-/// What a program reads: preset lines and timed keys, and, for an interactive program, input requested once those
-/// run out.
 pub struct ProgramInput {
     lines: RefCell<VecDeque<String>>,
     keys: RefCell<VecDeque<KeyPress>>,
-    /// When the program started; key press times count from it.
     start: Cell<Instant>,
     requests: Option<mpsc::UnboundedSender<InputRequest>>,
 }
 
-/// What a waiting `user_input` call reads.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum InputKind {
-    /// A line, shown as typed, masked or hidden.
     Line(Echo),
-    /// One key press: `user_input` with its any-key argument.
     Key,
 }
 
@@ -34,7 +28,6 @@ pub enum InputReply {
     Key(Key),
 }
 
-/// A program waiting for input that no preset line or key supplies.
 #[derive(Debug)]
 pub struct InputRequest {
     pub prompt: String,
@@ -47,14 +40,14 @@ impl InputRequest {
         let _ = self.reply.send(Ok(reply));
     }
 
-    /// Ends the read as cancelled input does in the game.
     pub fn cancel(self) {
-        let _ = self.reply.send(Err(ProgramInput::exhaustion()));
+        let _ = self
+            .reply
+            .send(Err(ProgramInput::create_exhaustion_error()));
     }
 }
 
 impl ProgramInput {
-    /// Input of `lines` and `keys`; with `requests`, a read past them waits for the response to a request sent there.
     pub fn new(
         lines: Vec<String>,
         keys: Vec<KeyPress>,
@@ -68,7 +61,6 @@ impl ProgramInput {
         }
     }
 
-    /// Marks the program's start, from which key press times count.
     pub fn start_now(&self) {
         self.start.set(Instant::now());
     }
@@ -81,10 +73,9 @@ impl ProgramInput {
         self.lines.borrow_mut().extend(lines);
     }
 
-    /// Presses `key` now, for `poll_input` and any-key reads.
     pub fn press(&self, key: Key) {
         self.keys.borrow_mut().push_back(KeyPress {
-            at: self.start.get().elapsed(),
+            time: self.start.get().elapsed(),
             duration: Duration::ZERO,
             key,
         });
@@ -98,19 +89,17 @@ impl ProgramInput {
         self.keys.borrow_mut().pop_front()
     }
 
-    /// The keys pressed by now, oldest first, removed from the queue.
     pub fn drain_due_keys(&self, elapsed: Duration) -> Vec<KeyPress> {
         let mut keys = self.keys.borrow_mut();
         let mut presses = Vec::new();
 
-        while keys.front().is_some_and(|press| press.at <= elapsed) {
+        while keys.front().is_some_and(|press| press.time <= elapsed) {
             presses.extend(keys.pop_front());
         }
 
         presses
     }
 
-    /// Requests input of `kind` after `prompt` from the session; `None` for a program without one.
     pub fn request(
         &self,
         prompt: &str,
@@ -131,7 +120,7 @@ impl ProgramInput {
     }
 
     /// The error of a read past the input, which the program's input intrinsic turns into an empty line.
-    pub fn exhaustion() -> io::Error {
+    pub fn create_exhaustion_error() -> io::Error {
         io::Error::new(
             io::ErrorKind::UnexpectedEof,
             "The program reads more input than it was given.",

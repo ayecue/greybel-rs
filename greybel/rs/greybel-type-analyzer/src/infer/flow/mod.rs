@@ -78,7 +78,7 @@ impl FactList {
 pub(crate) struct FlowState {
     facts: FactList,
     members: MemberFactList,
-    unassigned_by_default: bool,
+    has_no_assignment_default: bool,
     reachable: bool,
 }
 
@@ -87,7 +87,7 @@ impl Default for FlowState {
         Self {
             facts: FactList::default(),
             members: MemberFactList::default(),
-            unassigned_by_default: false,
+            has_no_assignment_default: false,
             reachable: true,
         }
     }
@@ -96,7 +96,7 @@ impl Default for FlowState {
 impl FlowState {
     pub(crate) fn program_start() -> Self {
         Self {
-            unassigned_by_default: true,
+            has_no_assignment_default: true,
             ..Self::default()
         }
     }
@@ -109,7 +109,7 @@ impl FlowState {
     }
 
     fn default_fact(&self) -> Fact {
-        if self.unassigned_by_default {
+        if self.has_no_assignment_default {
             Fact::NO_ASSIGNMENT
         } else {
             Fact::DECLARED_TYPE
@@ -130,7 +130,7 @@ impl FlowState {
         (fact != Fact::DECLARED_TYPE).then_some(fact)
     }
 
-    pub(crate) fn is_unassigned(&self, slot: SlotId) -> bool {
+    pub(crate) fn has_no_assignment(&self, slot: SlotId) -> bool {
         self.fact(slot)
             .is_some_and(|fact| fact.assignment == Some(TypeId::NEVER))
     }
@@ -146,7 +146,7 @@ impl FlowState {
     pub(crate) fn clear(&mut self, slot: SlotId) {
         self.members.clear_base(slot);
 
-        if self.unassigned_by_default {
+        if self.has_no_assignment_default {
             self.facts.insert(slot, Fact::DECLARED_TYPE);
         } else {
             self.facts.remove(slot);
@@ -156,13 +156,13 @@ impl FlowState {
     pub(crate) fn clear_all(&mut self) {
         self.facts.0.clear();
         self.members.clear();
-        self.unassigned_by_default = false;
+        self.has_no_assignment_default = false;
     }
 
     pub(crate) fn clear_all_except(&mut self, retain: impl Fn(SlotId) -> bool) {
         self.facts.0.retain(|&(slot, _)| retain(slot));
         self.members.clear();
-        self.unassigned_by_default = false;
+        self.has_no_assignment_default = false;
     }
 
     pub(crate) fn assign(&mut self, slot: SlotId, ty: TypeId) {
@@ -185,8 +185,8 @@ pub(crate) struct OuterBody {
 }
 
 pub(crate) struct LoopFrame {
-    pub breaks: Vec<FlowState>,
-    pub continues: Vec<FlowState>,
+    pub break_states: Vec<FlowState>,
+    pub continue_states: Vec<FlowState>,
 }
 
 impl Inference<'_> {
@@ -204,8 +204,8 @@ impl Inference<'_> {
 
     pub(crate) fn enter_loop(&mut self) {
         self.loop_stack.push(LoopFrame {
-            breaks: Vec::new(),
-            continues: Vec::new(),
+            break_states: Vec::new(),
+            continue_states: Vec::new(),
         });
     }
 
@@ -218,9 +218,9 @@ impl Inference<'_> {
 
         if let Some(frame) = self.loop_stack.last_mut() {
             if is_break {
-                frame.breaks.push(state);
+                frame.break_states.push(state);
             } else {
-                frame.continues.push(state);
+                frame.continue_states.push(state);
             }
         }
     }
@@ -232,9 +232,9 @@ impl Inference<'_> {
         }
     }
 
-    pub(crate) fn unassign_variables(&mut self, scope: ScopeId, bound: &[SlotId]) {
+    pub(crate) fn unassign_variables(&mut self, scope: ScopeId, bound_slots: &[SlotId]) {
         for (_, slot) in self.model.variables(scope) {
-            if !bound.contains(&slot) {
+            if !bound_slots.contains(&slot) {
                 self.flow.facts.insert(slot, Fact::NO_ASSIGNMENT);
             }
         }
@@ -291,8 +291,9 @@ impl Inference<'_> {
             return left;
         }
 
-        let unassigned_by_default = left.unassigned_by_default && right.unassigned_by_default;
-        let default_fact = if unassigned_by_default {
+        let has_no_assignment_default =
+            left.has_no_assignment_default && right.has_no_assignment_default;
+        let default_fact = if has_no_assignment_default {
             Fact::NO_ASSIGNMENT
         } else {
             Fact::DECLARED_TYPE
@@ -344,7 +345,7 @@ impl Inference<'_> {
         FlowState {
             facts,
             members,
-            unassigned_by_default,
+            has_no_assignment_default,
             reachable: true,
         }
     }

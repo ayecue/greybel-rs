@@ -3,9 +3,9 @@ import { WorkQueue } from '../../src/transport/work-queue.js';
 
 export class CycleDriver extends Driver {
   readonly transport = 'memory';
-  readonly deferred: (() => void)[] = [];
+  readonly deferredTasks: (() => void)[] = [];
   readonly later: (() => void)[] = [];
-  paused = false;
+  pauseState = false;
 
   open(_receiver: Receiver): () => void {
     return () => undefined;
@@ -14,10 +14,10 @@ export class CycleDriver extends Driver {
   send(): void {}
 
   override defer(task: () => void): void {
-    this.deferred.push(task);
+    this.deferredTasks.push(task);
   }
 
-  override nextTurn(task: () => void): void {
+  override scheduleNextTurn(task: () => void): void {
     this.later.push(task);
   }
 
@@ -26,23 +26,23 @@ export class CycleDriver extends Driver {
   }
 
   override pause(): void {
-    this.paused = true;
+    this.pauseState = true;
   }
 
   override resume(): void {
-    this.paused = false;
+    this.pauseState = false;
   }
 
   runCycle(): void {
-    (this.deferred.shift() ?? this.later.shift())?.();
+    (this.deferredTasks.shift() ?? this.later.shift())?.();
   }
 }
 
-export function enqueue(processing: WorkQueue, handled: number[], count: number): void {
-  for (let index = 0; index < count; index++) processing.enqueue({ proceed: () => handled.push(index) });
+export function enqueue(workQueue: WorkQueue, handledItems: number[], count: number): void {
+  for (let index = 0; index < count; index++) workQueue.enqueue({ proceed: () => handledItems.push(index) });
 }
 
 export function runAll(...drivers: CycleDriver[]): void {
-  while (drivers.some((driver) => driver.deferred.length + driver.later.length > 0))
+  while (drivers.some((driver) => driver.deferredTasks.length + driver.later.length > 0))
     for (const driver of drivers) driver.runCycle();
 }

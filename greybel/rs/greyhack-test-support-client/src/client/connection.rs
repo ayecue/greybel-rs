@@ -31,7 +31,6 @@ use crate::protocol::test_support::{
 };
 use crate::{TestClientError, TestClientOptions};
 
-/// Pending requests indexed by the ID repeated in their replies.
 type ReplyTable = Rc<RefCell<HashMap<u32, oneshot::Sender<Result<Reply, TestClientError>>>>>;
 
 #[derive(Clone)]
@@ -42,8 +41,8 @@ pub(super) struct Connection {
 
 impl Connection {
     pub async fn connect(options: TestClientOptions) -> Result<Self, TestClientError> {
-        let (ready, acknowledgement) = oneshot::channel();
-        let (requests, deliveries) = mpsc::unbounded_channel();
+        let (ready_sender, acknowledgement) = oneshot::channel();
+        let (requests, request_receiver) = mpsc::unbounded_channel();
         let timeout = options.request_timeout;
 
         thread::Builder::new()
@@ -54,16 +53,19 @@ impl Connection {
                     .enable_all()
                     .build();
                 let Ok(runtime) = runtime else {
-                    let _ = ready.send(Err(TestClientError::Disconnect));
+                    let _ = ready_sender.send(Err(TestClientError::Disconnection));
 
                     return;
                 };
 
-                LocalSet::new().block_on(&runtime, Self::run(options, deliveries, ready, replies));
+                LocalSet::new().block_on(
+                    &runtime,
+                    Self::run(options, request_receiver, ready_sender, replies),
+                );
             })?;
         acknowledgement
             .await
-            .map_err(|_| TestClientError::Disconnect)??;
+            .map_err(|_| TestClientError::Disconnection)??;
 
         Ok(Self { requests, timeout })
     }
@@ -73,11 +75,11 @@ impl Connection {
 
         self.requests
             .send(Request { kind, response })
-            .map_err(|_| TestClientError::Disconnect)?;
+            .map_err(|_| TestClientError::Disconnection)?;
 
         match tokio::time::timeout(self.timeout, result).await {
             Ok(Ok(result)) => result,
-            Ok(Err(_)) => Err(TestClientError::Disconnect),
+            Ok(Err(_)) => Err(TestClientError::Disconnection),
             Err(_) => Err(TestClientError::Timeout(self.timeout)),
         }
     }
@@ -92,7 +94,7 @@ impl Connection {
         let stream = match TcpStream::connect(&address).await {
             Ok(stream) => stream,
             Err(source) => {
-                let _ = ready.send(Err(TestClientError::Connect {
+                let _ = ready.send(Err(TestClientError::Connection {
                     addr: address,
                     source,
                 }));
@@ -114,7 +116,6 @@ impl Connection {
         TestClientNotification::attach(&channel, {
             let replies = Rc::clone(&replies);
 
-            // Drop replies without a pending request, including replies that arrive after timeout.
             move |TestClientNotification::ReplyRpc(reply)| {
                 if let Some(response) = replies.borrow_mut().remove(&reply.request) {
                     let result = match reply.reply {
@@ -130,7 +131,7 @@ impl Connection {
 
         let ready = Rc::new(RefCell::new(Some(ready)));
 
-        channel.on_ack({
+        channel.subscribe_ack({
             let ready = Rc::clone(&ready);
 
             move |_| {
@@ -139,7 +140,7 @@ impl Connection {
                 }
             }
         });
-        channel.on_failure({
+        channel.subscribe_failure({
             let ready = Rc::clone(&ready);
 
             move |failure| {
@@ -182,11 +183,11 @@ impl Connection {
         }
 
         for (_, response) in replies.borrow_mut().drain() {
-            let _ = response.send(Err(TestClientError::Disconnect));
+            let _ = response.send(Err(TestClientError::Disconnection));
         }
 
         if let Some(ready) = ready.borrow_mut().take() {
-            let _ = ready.send(Err(TestClientError::Disconnect));
+            let _ = ready.send(Err(TestClientError::Disconnection));
         }
     }
 }

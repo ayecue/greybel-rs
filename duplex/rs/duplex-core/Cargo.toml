@@ -17,6 +17,7 @@ duplex-macros.workspace = true
 thiserror.workspace = true
 typecast-binary.workspace = true
 typecast-core.workspace = true
+typecast-macros.workspace = true
 typedef-core.workspace = true
 futures-channel = { workspace = true, features = ["std"] }
 futures-core.workspace = true
@@ -31,7 +32,6 @@ getrandom = { workspace = true, optional = true }
 typecast-stream.workspace = true
 
 [features]
-# Enables Noise XX transport security, including encryption, identity authentication, and batch signatures.
 security = ["dep:x25519-dalek", "dep:ed25519-dalek", "dep:chacha20poly1305", "dep:sha2", "dep:hmac", "dep:getrandom"]
 
 [dev-dependencies]
@@ -44,6 +44,12 @@ duplex-cs.workspace = true
 snow.workspace = true
 criterion.workspace = true
 typedef-schema.workspace = true
+typecast-binary-layout.workspace = true
+typecast-ts.workspace = true
+typecast-cs.workspace = true
+typedef-ts.workspace = true
+typedef-cs.workspace = true
+oxc_allocator.workspace = true
 
 [[bench]]
 name = "channel"

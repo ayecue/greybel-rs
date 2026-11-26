@@ -2,10 +2,8 @@ import { JsonReader, JsonWriter } from 'typecast-json';
 
 import { ErrorResponse, SavedWorkspace, type Workspace } from './editor-service.generated.js';
 
-/** A response of greybel-editor-service with an error status, or one that isn't a workspace. */
 export class EditorServiceError extends Error {}
 
-/** greybel-editor-service at `url`: `POST /workspaces` and `GET /workspaces/{id}`. */
 export class EditorService {
   readonly #url: string;
 
@@ -28,7 +26,6 @@ export class EditorService {
     );
   }
 
-  /** The workspace `id`, checked against the schema's requirements. */
   async findWorkspace(id: string): Promise<SavedWorkspace> {
     return this.#readWorkspace(await fetch(`${this.#url}/workspaces/${encodeURIComponent(id)}`));
   }
@@ -45,7 +42,6 @@ export class EditorService {
     }
   }
 
-  /** The service's `{"message"}`, or the status when the body has none. */
   #readMessage(text: string, status: number): string {
     try {
       return ErrorResponse.readJson(JsonReader.parse(text)).message;

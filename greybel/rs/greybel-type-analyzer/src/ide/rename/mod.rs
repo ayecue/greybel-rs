@@ -9,7 +9,7 @@ use greybel_documents::{SourceFile, Uri};
 use greybel_symbols::contextual_keywords::AS;
 
 use crate::analyzer::Analyzer;
-use crate::database::Annotate;
+use crate::database::CommentSource;
 use crate::ide::{Context, Location};
 
 #[derive(Clone, Copy)]
@@ -48,7 +48,7 @@ impl<'w> Analyzer<'w> {
             Some((_, parameter)) => Self::range(ast, Span::empty(parameter)).start,
             None => position,
         };
-        let renames_variable = self.renames_variable(file, ast, offset);
+        let is_variable_rename = self.is_variable_rename(file, ast, offset);
         let mut locations = self.references(uri, position);
 
         locations.extend(self.param_tag_locations(uri, position));
@@ -57,11 +57,11 @@ impl<'w> Analyzer<'w> {
 
         for location in Self::sort_locations(locations) {
             let text = match self.shared_name_at(&location) {
-                Some((Shorthand::MapLiteral, old)) if renames_variable => {
+                Some((Shorthand::MapLiteral, old)) if is_variable_rename => {
                     format!("\"{old}\": {name}")
                 }
                 Some((Shorthand::MapLiteral, old)) => format!("\"{name}\": {old}"),
-                Some((Shorthand::DestructuringTarget, old)) if renames_variable => {
+                Some((Shorthand::DestructuringTarget, old)) if is_variable_rename => {
                     format!("{old} {AS} {name}")
                 }
                 Some((Shorthand::DestructuringTarget, old)) => format!("{name} {AS} {old}"),
@@ -74,7 +74,7 @@ impl<'w> Analyzer<'w> {
         Some(edit)
     }
 
-    fn renames_variable(self, file: SourceFile, ast: &Ast, offset: u32) -> bool {
+    fn is_variable_rename(self, file: SourceFile, ast: &Ast, offset: u32) -> bool {
         self.analyses_of(file)
             .into_iter()
             .find_map(|(analysis, document)| {
@@ -139,7 +139,7 @@ impl<'w> Analyzer<'w> {
 
                 model.functions().find_map(|function| {
                     let data = model.function(function);
-                    let documents_function = data.site.document == document
+                    let is_documented_function = data.site.document == document
                         && data
                             .doc
                             .as_ref()
@@ -147,7 +147,7 @@ impl<'w> Analyzer<'w> {
                     let parameter = data
                         .parameters
                         .iter()
-                        .find(|parameter| documents_function && parameter.name == name)?;
+                        .find(|parameter| is_documented_function && parameter.name == name)?;
 
                     Some((span, ast.span(parameter.node).start))
                 })

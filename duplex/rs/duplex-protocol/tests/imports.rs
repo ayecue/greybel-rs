@@ -1,42 +1,36 @@
-use duplex_protocol::Definition;
+use duplex_protocol::{Definition, Plan};
 use typedef_schema::{TypeKind, Version, VersionHistory};
 
-use crate::support::imports::SchemaRoot;
-
-const POINT: &str = "struct Point { x: f64, label?: string }\nenum Axis { X, Y }";
-const POINT_1_1: &str = "struct Point { x: f64, label?: string, z?: f64 }\nenum Axis { X, Y }";
-const NOTE: &str =
-    "protocol P = \"p\" { client C { message Note { point: Point, axis: Axis } } provider D {} }";
+use crate::support::imports::{NOTE, POINT, POINT_1_1, SchemaRoot};
 
 #[test]
 fn should_fingerprint_an_imported_type_like_a_declared_one() {
     let root = SchemaRoot::new("protocol-imports", "geometry", &[("1.0", POINT)]);
-    let imported = Definition::parse_in(
+    let import_definition = Definition::parse_in(
         &format!("use core 1.0;\nuse geometry 1.0;\n{NOTE}"),
-        &mut root.library(),
+        &mut root.create_library(),
     )
     .expect("the import to resolve");
-    let declared = Definition::parse(&format!("use core 1.0;\n{NOTE}\n{POINT}"))
-        .expect("the declared types to parse");
+    let local_definition = Definition::parse(&format!("use core 1.0;\n{NOTE}\n{POINT}"))
+        .expect("the local_definition types to parse");
 
-    assert_eq!(imported.fingerprint(), declared.fingerprint());
+    assert_eq!(
+        import_definition.fingerprint(),
+        local_definition.fingerprint()
+    );
 }
 
 #[test]
-fn should_count_the_additions_of_an_imported_type_from_the_protocol_s_versions() {
+fn should_fingerprint_an_imported_type_like_a_declared_one_with_the_same_minors() {
     let root = SchemaRoot::new(
         "protocol-import-additions",
         "geometry",
         &[("1.0", POINT), ("1.1", POINT_1_1)],
     );
-    let mut library = root.library();
+    let mut library = root.create_library();
 
-    library
-        .release::<typedef_schema::Schema>(&root.path.join("geometry"))
-        .expect("geometry to be released");
-
-    let imported = library
-        .read_sources::<Definition>(
+    let import_history = library
+        .build_versions::<Definition>(
             "test",
             &[
                 (
@@ -50,7 +44,7 @@ fn should_count_the_additions_of_an_imported_type_from_the_protocol_s_versions()
             ],
         )
         .expect("a minor to import a newer minor of a schema");
-    let declared = VersionHistory::<Definition>::of_sources(
+    let local_history = VersionHistory::<Definition>::from_sources(
         "test",
         &[
             (
@@ -63,13 +57,13 @@ fn should_count_the_additions_of_an_imported_type_from_the_protocol_s_versions()
             ),
         ],
     )
-    .expect("the declared types to parse");
-    let latest = imported.latest().expect("a latest version");
+    .expect("the local_history types to parse");
+    let latest = import_history.latest().expect("a latest version");
     let point = latest
         .definition
         .schema()
         .find_declaration("Point")
-        .expect("the imported `Point`");
+        .expect("the import_history `Point`");
     let TypeKind::Struct { fields, .. } = &point.kind else {
         panic!("a struct");
     };
@@ -82,15 +76,100 @@ fn should_count_the_additions_of_an_imported_type_from_the_protocol_s_versions()
         [0, 0, 1]
     );
     assert_eq!(
-        imported
-            .all()
+        import_history
+            .versions()
             .iter()
             .map(|version| version.fingerprint)
             .collect::<Vec<_>>(),
-        declared
-            .all()
+        local_history
+            .versions()
             .iter()
             .map(|version| version.fingerprint)
             .collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn should_lay_out_an_imported_type_by_the_minors_of_its_schema() {
+    let root = SchemaRoot::new(
+        "protocol-import-minors",
+        "geometry",
+        &[("1.0", POINT), ("1.1", POINT_1_1)],
+    );
+    let mut library = root.create_library();
+
+    let import_history = library
+        .build_versions::<Definition>(
+            "test",
+            &[(
+                Version::new(1, 0),
+                &format!("use core 1.0;\nuse geometry 1.1;\n{NOTE}"),
+            )],
+        )
+        .expect("a first minor to import a second minor of a schema");
+    let local_history = VersionHistory::<Definition>::from_sources(
+        "test",
+        &[(
+            Version::new(1, 0),
+            &format!("use core 1.0;\n{NOTE}\n{POINT_1_1}"),
+        )],
+    )
+    .expect("the local_history types to parse");
+    let version = import_history.latest().expect("a latest version");
+    let point = version
+        .definition
+        .schema()
+        .find_declaration("Point")
+        .expect("the import_history `Point`");
+    let TypeKind::Struct { fields, .. } = &point.kind else {
+        panic!("a struct");
+    };
+
+    assert_eq!(
+        fields
+            .iter()
+            .map(|field| version.additions.types().resolve_field_minor(field))
+            .collect::<Vec<_>>(),
+        [0, 0, 1]
+    );
+    assert_ne!(
+        version.fingerprint,
+        local_history
+            .latest()
+            .expect("a latest version")
+            .fingerprint
+    );
+}
+
+#[test]
+fn should_reject_a_response_of_a_schema_imported_at_other_minors() {
+    let root = SchemaRoot::new(
+        "protocol-import-responses",
+        "geometry",
+        &[("1.0", POINT), ("1.1", POINT_1_1)],
+    );
+    let format_protocol = |response: &str| {
+        format!(
+            "use core 1.0;\nuse geometry 1.1;\nprotocol P = \"p\" {{ provider D {{ message Locate {{ point: Point }} -> {response} }} client C {{}} }}\nstruct Location {{ point: Point }}"
+        )
+    };
+    let mut library = root.create_library();
+    let messages = ["Point", "Location"].map(|response| {
+        let versions = library
+            .build_versions::<Definition>(
+                "test",
+                &[(Version::new(1, 0), &format_protocol(response))],
+            )
+            .expect("the protocol to parse");
+
+        Plan::new(versions.find_major(1).expect("major 1")).verify_import_minors()
+    });
+
+    assert_eq!(
+        messages,
+        [
+            Err("the response of `Locate` uses types of `geometry`, which the protocol imports at a minor other than its own, but is encoded at the protocol's minor; declare it as a field of a struct of the protocol".to_owned()),
+            Ok(()),
+        ]
     );
 }

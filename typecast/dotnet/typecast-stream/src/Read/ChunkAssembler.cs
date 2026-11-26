@@ -3,25 +3,24 @@ using System;
 
 namespace Typecast.Stream.Read;
 
-/// <summary>Joins the chunks of a record split for transmission: chunks are added in order, the last one flagged.</summary>
 public sealed class ChunkAssembler
 {
     private byte[]? bytes;
     private int length;
-    private bool refuses;
+    private bool hasRefusal;
 
     /// <summary>
-    /// Adds <paramref name="chunk"/>, the record's last when <paramref name="ends"/>. <paramref name="readLimit"/> reads
-    /// the first chunk of each record and returns the most bytes the record may take, or <c>null</c> to refuse it.
+    /// <paramref name="readLimit"/> returns the maximum record size from the first chunk, or <c>null</c> to refuse the
+    /// record.
     /// </summary>
-    public ChunkOutcome Add(byte[] chunk, bool ends, Func<byte[], int?> readLimit)
+    public ChunkOutcome Add(byte[] chunk, bool isFinal, Func<byte[], int?> readLimit)
     {
-        if (bytes == null && !refuses)
+        if (bytes == null && !hasRefusal)
         {
             var limit = readLimit(chunk);
             if (limit == null)
             {
-                refuses = true;
+                hasRefusal = true;
             }
             else
             {
@@ -32,12 +31,12 @@ public sealed class ChunkAssembler
         {
             bytes = null;
             length = 0;
-            refuses = !ends;
+            hasRefusal = !isFinal;
             return ChunkOutcome.Refusal;
         }
         Array.Copy(chunk, 0, bytes, length, chunk.Length);
         length += chunk.Length;
-        if (!ends)
+        if (!isFinal)
         {
             return ChunkOutcome.Incomplete;
         }
@@ -46,11 +45,10 @@ public sealed class ChunkAssembler
         return ChunkOutcome.CreateComplete(record);
     }
 
-    /// <summary>Drops the chunks of the current record.</summary>
     public void Clear()
     {
         bytes = null;
         length = 0;
-        refuses = false;
+        hasRefusal = false;
     }
 }

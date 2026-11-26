@@ -1,13 +1,13 @@
 use duplex_cs::Module;
-use greybel_test_support::definition::protocols::{csharp, major};
+use greybel_test_support::definition::protocols::{create_csharp, load_major};
 
 #[test]
 fn should_generate_the_test_support_protocol_for_the_plugin() {
-    let major = major("greyhack-test-support", 1);
+    let major = load_major("greyhack-test-support", 1);
 
     let module = Module::generate_protocol(major, "GreyHackTestSupport.Protocol");
 
-    csharp(
+    create_csharp(
         "greyhack-test-support/plugin/Protocol",
         "greyhack-test-support-client",
     )

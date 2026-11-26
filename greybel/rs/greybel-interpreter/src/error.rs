@@ -54,7 +54,7 @@ pub enum RuntimeErrorKind {
         "Oops, a game error has occurred that has caused a crash in the script you just ran.\n\nPlease report the error along with the steps you have taken for review.\nThank you!"
     )]
     GameCrash,
-    #[error("invalid use of 'new'; to create a {}", new_of_type(*.0))]
+    #[error("invalid use of 'new'; to create a {}", describe_value_creation(*.0))]
     NewOfType(crate::vm::ValueType),
     #[error("Type Exception: can't index into this type")]
     NotIndexable,
@@ -173,7 +173,7 @@ impl RuntimeError {
     }
 
     #[must_use]
-    pub fn invalid_argument(parameter: &'static str, expected_type: &'static str) -> Self {
+    pub fn new_invalid_argument(parameter: &'static str, expected_type: &'static str) -> Self {
         RuntimeErrorKind::InvalidArgument {
             parameter,
             expected_type,
@@ -213,7 +213,7 @@ impl From<RuntimeErrorKind> for RuntimeError {
     }
 }
 
-fn new_of_type(kind: crate::vm::ValueType) -> &'static str {
+fn describe_value_creation(kind: crate::vm::ValueType) -> &'static str {
     match kind {
         crate::vm::ValueType::String => "string, use quotes, e.g. \"foo\"",
         crate::vm::ValueType::List => "list, use square brackets, e.g. [1,2]",

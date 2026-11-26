@@ -1,5 +1,4 @@
-//! Associates generated program lines with source files and lines for error reporting. All line numbers are
-//! 1-based; unmapped generated lines have no source location.
+//! All line numbers are 1-based.
 
 #[cfg(feature = "json")]
 mod line_map;

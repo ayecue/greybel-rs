@@ -6,23 +6,20 @@ use greybel_type_analyzer::{Analyzer, Database, Diagnostic, DiagnosticOptions, D
 
 use crate::server::request::{Location, RequestError, RequestProject, SourceDocument};
 
-/// A source's workspace and the files checked: the entry first, then its imports sorted by URI.
 pub struct Diagnosis {
     workspace: Workspace<Database>,
     files: Vec<Uri>,
     options: DiagnosticOptions,
 }
 
-/// A diagnostic and its document.
 pub struct Problem {
     uri: Uri,
     diagnostic: Diagnostic,
 }
 
 impl Diagnosis {
-    /// Loads `source` and all imported files.
     pub fn new(source: SourceDocument) -> Result<Self, RequestError> {
-        let (entry, memory) = source.documents();
+        let (entry, memory) = source.into_documents();
         let project = RequestProject::open(&entry, None)?;
         let provider = FsProvider::new(PathResolution::new(
             project.manifest.source.extensions.clone(),
@@ -53,7 +50,6 @@ impl Diagnosis {
         })
     }
 
-    /// Per-file diagnostics in file order, sorted by source position.
     pub fn problems(&self) -> Vec<Problem> {
         let analyzer = Analyzer::new(&self.workspace);
 
@@ -79,7 +75,6 @@ impl Diagnosis {
 }
 
 impl Problem {
-    /// Formats a diagnostic as `file:line:character: severity: message`.
     pub fn text(&self) -> String {
         let start = self.diagnostic.range.start;
         let severity = match self.diagnostic.severity {

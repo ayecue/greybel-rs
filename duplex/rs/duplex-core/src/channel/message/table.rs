@@ -10,7 +10,6 @@ use crate::definition::ErrorCode;
 use crate::error::Error;
 use crate::keys::{EntryId, NotificationId};
 
-/// Received message registration result.
 pub(crate) enum Arrival {
     New(EntryId),
     Duplicate,
@@ -42,8 +41,6 @@ impl MessageTable {
         self.slots.insert(message)
     }
 
-    /// Adds a received message to the handler wait queue.
-    /// Returns `Duplicate` if the exchange ID exists or `Full` if `incoming_limit` messages are waiting.
     pub(crate) fn receive(
         &mut self,
         exchange_id: u32,
@@ -68,8 +65,6 @@ impl MessageTable {
         Arrival::New(id)
     }
 
-    /// Marks a ready inbound message handler-active and returns its type ID and body.
-    /// Returns `None` unless the message is waiting.
     pub(crate) fn process(&mut self, id: EntryId) -> Option<(u32, Body)> {
         let message = self.slots.get_mut(id)?;
         let Flow::Inbound(inbound_state) = &mut message.flow else {
@@ -98,8 +93,6 @@ impl MessageTable {
         }
     }
 
-    /// Registers a locally sent message and returns its entry ID and exchange ID.
-    /// Returns `None` if `pending_limit` outbound messages are registered.
     pub(crate) fn send(
         &mut self,
         pending_limit: usize,
@@ -232,7 +225,7 @@ impl MessageTable {
             return;
         };
 
-        message.on_event(event, stream_error);
+        message.handle_event(event, stream_error);
         self.finish_outbound(id);
     }
 
@@ -368,8 +361,8 @@ impl MessageTable {
         for (_, message) in &mut self.slots {
             match message.flow {
                 Flow::Outbound(OutboundState::Outcome(_)) | Flow::Notification(_) => {}
-                Flow::Outbound(OutboundState::CancelPending(_)) => {
-                    message.on_event(Event::Error(reason.clone()), reason);
+                Flow::Outbound(OutboundState::Cancellation(_)) => {
+                    message.handle_event(Event::Error(reason.clone()), reason);
                 }
                 Flow::Outbound(_) => message.fail_stream_and_emit(reason, false),
                 Flow::Inbound(_) if message.is_active() => message.fail(reason),

@@ -1,10 +1,8 @@
-duplex_macros::include_types!("$DUPLEX/core", major = 1, core = crate);
+typecast_macros::include_schema!("$DUPLEX/core", major = 1, codecs = [binary]);
 
-/// Core protocol version supported by this crate.
 pub const CORE: Version = Version { major: 1, minor: 0 };
 
 impl FrameKind {
-    /// Frame-header byte for this kind.
     pub(crate) const fn byte(self) -> u8 {
         self as u8
     }

@@ -338,12 +338,12 @@ impl Parser<'_> {
 
         self.skip_whitespace();
 
-        let ends = self
+        let is_word_end = self
             .text
             .get(self.at + word.len())
             .is_none_or(|&byte| !Self::is_name_byte(byte));
 
-        if self.at > save && self.text[self.at..].starts_with(word) && ends {
+        if self.at > save && self.text[self.at..].starts_with(word) && is_word_end {
             self.at += word.len();
 
             return true;

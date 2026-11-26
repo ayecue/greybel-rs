@@ -14,7 +14,6 @@ pub(crate) struct MarkdownReader<'a> {
     highlighter: &'a CodeHighlighter,
     blocks: Vec<Block>,
     items: Option<Vec<ListItem>>,
-    /// Current list depth. Nested items append to the outermost list.
     depth: u32,
     spans: Vec<Span>,
     heading: Option<u8>,
@@ -152,7 +151,6 @@ impl<'a> MarkdownReader<'a> {
         }
     }
 
-    /// Appends styled `text`, merging with the previous span when style and link are equal.
     fn push(&mut self, text: &str, style: Style) {
         if let Some(last) = self.spans.last_mut()
             && last.style == style

@@ -1,6 +1,5 @@
 const STORAGE_KEY = 'greybel-editor-watches';
 
-/** The debugger's watch expressions, stored in `storage`. */
 export class WatchList {
   readonly #storage: Storage;
   readonly #listeners = new Set<() => void>();
@@ -23,10 +22,9 @@ export class WatchList {
   }
 
   remove(expression: string): void {
-    this.#write(this.#expressions.filter((other) => other !== expression));
+    this.#write(this.#expressions.filter((otherExpression) => otherExpression !== expression));
   }
 
-  /** Returns the unsubscribe function. */
   subscribe(listener: () => void): () => void {
     this.#listeners.add(listener);
 

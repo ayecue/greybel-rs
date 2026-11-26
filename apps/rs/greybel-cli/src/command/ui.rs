@@ -4,7 +4,6 @@ use clap::Args;
 
 use crate::report::Failure;
 
-/// Web editor URL used by default.
 const EDITOR_URL: &str = "https://editor.greyscript.org";
 
 #[derive(Debug, Args)]
@@ -15,7 +14,6 @@ pub struct UiCommand {
 }
 
 impl UiCommand {
-    /// Open the web editor in the system browser.
     pub fn run(self) -> Result<(), Failure> {
         match Self::create_browser_command(&self.url).status() {
             Ok(status) if status.success() => Ok(()),
@@ -26,7 +24,6 @@ impl UiCommand {
         }
     }
 
-    /// The platform-specific command that opens `url` in the system browser.
     fn create_browser_command(url: &str) -> Command {
         if cfg!(target_os = "macos") {
             let mut command = Command::new("open");

@@ -11,14 +11,14 @@ import { KeyPair } from './noise.js';
 export enum ReceiveOutcomeKind {
   Batch,
   Reply,
-  Nothing,
+  NoOutput,
   Failure
 }
 
 export type ReceiveOutcome =
   | { readonly kind: ReceiveOutcomeKind.Batch; readonly batch: Uint8Array }
   | { readonly kind: ReceiveOutcomeKind.Reply; readonly reply: Uint8Array }
-  | { readonly kind: ReceiveOutcomeKind.Nothing }
+  | { readonly kind: ReceiveOutcomeKind.NoOutput }
   | { readonly kind: ReceiveOutcomeKind.Failure };
 
 enum SecureSessionStateKind {
@@ -32,7 +32,7 @@ type SecureSessionState =
   | { readonly kind: SecureSessionStateKind.Ready; readonly outcome: HandshakeOutcome }
   | { readonly kind: SecureSessionStateKind.Failure };
 
-const NOTHING: ReceiveOutcome = { kind: ReceiveOutcomeKind.Nothing };
+const NOTHING: ReceiveOutcome = { kind: ReceiveOutcomeKind.NoOutput };
 const FAILURE: ReceiveOutcome = { kind: ReceiveOutcomeKind.Failure };
 
 export class Security {
@@ -42,7 +42,7 @@ export class Security {
     this.options = options;
   }
 
-  static pinnedKeyVerifier(keys: readonly Uint8Array[]): (publicKey: Uint8Array) => boolean {
+  static createPinnedKeyVerifier(keys: readonly Uint8Array[]): (publicKey: Uint8Array) => boolean {
     return (publicKey) =>
       keys.some((key) => key.length === publicKey.length && key.every((byte, index) => byte === publicKey[index]));
   }
@@ -76,11 +76,11 @@ export class SecureSession {
     this.#state = { kind: SecureSessionStateKind.Handshake, handshake };
   }
 
-  static #createRandomKey({ entropy }: SecurityOptions): Uint8Array {
+  static #createRandomKey({ fillRandomBytes }: SecurityOptions): Uint8Array {
     const key = new Uint8Array(KEY_LENGTH);
 
-    if (entropy !== undefined) {
-      entropy(key);
+    if (fillRandomBytes !== undefined) {
+      fillRandomBytes(key);
 
       return key;
     }
@@ -99,7 +99,7 @@ export class SecureSession {
     return SecureSession.#handshakeBatch(this.#state.handshake.start());
   }
 
-  get isEstablished(): boolean {
+  get isReady(): boolean {
     return this.#state.kind === SecureSessionStateKind.Ready;
   }
 

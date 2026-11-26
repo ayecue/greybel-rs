@@ -1,6 +1,4 @@
-//! JSON encoding of typedef values: camelCase fields, absent optional fields, `null` for nullable values, 64-bit
-//! integers as strings, bytes as base64, members and variants by name, records as objects. Reads report the path, line
-//! and column of a value that fails.
+//! JSON uses camelCase fields, strings for 64-bit integers, base64 bytes, and names for members and variants.
 
 mod codec;
 mod envelope;

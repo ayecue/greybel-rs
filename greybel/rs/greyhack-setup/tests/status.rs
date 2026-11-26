@@ -10,8 +10,8 @@ fn should_be_ready_once_bepinex_the_hook_and_the_port_are_set_up() {
     let folder = TemporaryFolder::new();
     let cache = TemporaryFolder::new();
     let downloader = Downloader::new(cache.path().to_path_buf());
-    let setup = Setup::new(folder.game(), Platform::MacOS, &downloader);
-    let archive = folder.archive(
+    let setup = Setup::new(folder.create_game(), Platform::MacOS, &downloader);
+    let archive = folder.create_archive(
         "stable.zip",
         &[("run_bepinex.sh", ""), ("BepInEx/core/BepInEx.dll", "")],
     );
@@ -49,7 +49,7 @@ fn should_be_ready_once_bepinex_the_hook_and_the_port_are_set_up() {
 #[test]
 fn should_report_a_hook_of_another_version_as_connecting() {
     let folder = TemporaryFolder::new();
-    let game = folder.game();
+    let game = folder.create_game();
 
     folder.write("BepInEx/core/BepInEx.dll", "");
     folder.copy_fixture("hook-1.2.6.dll", "BepInEx/plugins/GreyHackMessageHook5.dll");
@@ -77,7 +77,7 @@ fn should_report_a_hook_of_another_version_as_connecting() {
 #[test]
 fn should_be_ready_with_a_hook_without_a_version() {
     let folder = TemporaryFolder::new();
-    let game = folder.game();
+    let game = folder.create_game();
 
     folder.write("BepInEx/core/BepInEx.dll", "");
     folder.write("BepInEx/plugins/GreyHackMessageHook5.dll", "");
@@ -91,7 +91,7 @@ fn should_be_ready_with_a_hook_without_a_version() {
 #[test]
 fn should_name_the_hook_build_bepinex_needs() {
     let folder = TemporaryFolder::new();
-    let game = folder.game();
+    let game = folder.create_game();
 
     folder.write("BepInEx/core/BepInEx.Unity.Mono.dll", "");
     folder.write("BepInEx/plugins/GreyHackMessageHook5.dll", "");
@@ -114,7 +114,7 @@ fn should_find_the_duplicate_steam_library_that_crashes_bepinex_on_macos() {
     folder.write("BepInEx/core/BepInEx.dll", "");
     folder.write("libsteam_api.dylib", "");
 
-    let setup = Setup::new(folder.game(), Platform::MacOS, &downloader);
+    let setup = Setup::new(folder.create_game(), Platform::MacOS, &downloader);
 
     assert_eq!(
         setup.status().duplicate_steam_api,
@@ -133,7 +133,7 @@ fn should_reject_a_port_outside_1_to_65535() {
     let folder = TemporaryFolder::new();
     let cache = TemporaryFolder::new();
     let downloader = Downloader::new(cache.path().to_path_buf());
-    let setup = Setup::new(folder.game(), Platform::Linux, &downloader);
+    let setup = Setup::new(folder.create_game(), Platform::Linux, &downloader);
 
     let error = setup
         .configure_port(70_000, &mut |_| {})
@@ -150,7 +150,7 @@ fn should_reject_a_port_outside_1_to_65535() {
 #[test]
 fn should_write_each_status_line_as_the_schema_declares_it() {
     let folder = TemporaryFolder::new();
-    let game = folder.game();
+    let game = folder.create_game();
 
     folder.write("BepInEx/core/BepInEx.dll", "");
 

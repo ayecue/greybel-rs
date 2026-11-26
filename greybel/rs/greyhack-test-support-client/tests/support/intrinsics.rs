@@ -7,12 +7,12 @@ use greybel_interpreter::{InputFuture, InterpreterOptions, Key, Stdin, Stdout};
 use greybel_test_support::editor::io::MarkedStdout;
 use greybel_test_support::future::block_on;
 use greybel_test_support::greyhack::{
-    run_in, run_on_host_at, run_on_host_at_async, run_on_host_at_with_loaded_options,
+    run_in_server, run_on_host_at, run_on_host_at_async, run_on_host_at_with_loaded_options,
 };
-use greybel_test_support::interpreter::{constant_clock, constant_clock_options};
+use greybel_test_support::interpreter::{create_constant_clock, create_constant_clock_options};
 use greyhack_behaviour::{AlarmConfig, CompanyAlign, JobRole, NpcSchedule, WorkPerformance};
 use greyhack_test_support_client::protocol::test_support::{MailSnapshot, NetworkSnapshot};
-use greyhack_world::{DatabaseOpen, PlayerOptions, World};
+use greyhack_world::{PlayerOptions, World, WorldDatabase};
 use greyhack_world_core::Database;
 use greyhack_world_libraries::{NpcDebugCredentials, ZeroDayRumor};
 use greyhack_world_npcs::{Email, MailSpamConfig};
@@ -21,12 +21,10 @@ use greyhack_world_player::CtfEvent;
 use greyhack_world_smart_devices::TrafficNet;
 use scheduler::ManualClock;
 
-use super::mirror::economy;
+use super::mirror::to_economy_layout;
 
-/// The name of the program the comparisons run, in the game and the intrinsics.
 pub const PROGRAM_NAME: &str = "test";
 
-/// Runs `scripts` in order in one world, matching the shared state of successive game executions.
 pub fn run_many_with_world(
     scripts: &[&str],
     user: &str,
@@ -55,18 +53,19 @@ pub fn run_many_with_world(
         .collect()
 }
 
-/// Runs `scripts` in order in one simulated world, matching the shared state of successive game executions.
 pub fn run_many_in_snapshot(
     scripts: &[&str],
     user: &str,
     snapshot: &NetworkSnapshot,
 ) -> Vec<(String, Option<String>)> {
-    run_many_with_world(scripts, user, snapshot_world(user, snapshot), || {
-        constant_clock_options()
-    })
+    run_many_with_world(
+        scripts,
+        user,
+        build_world_from_snapshot(user, snapshot),
+        create_constant_clock_options,
+    )
 }
 
-/// Runs `scripts` in order in one new-player world.
 pub fn run_many_on_new_player(scripts: &[&str], user: &str) -> Vec<(String, Option<String>)> {
     let player = PlayerOptions {
         user: user.to_owned(),
@@ -77,39 +76,42 @@ pub fn run_many_on_new_player(scripts: &[&str], user: &str) -> Vec<(String, Opti
     };
     let world = block_on(World::new(&player)).expect("a world");
 
-    run_many_with_world(scripts, user, world, constant_clock_options)
+    run_many_with_world(scripts, user, world, create_constant_clock_options)
 }
 
-/// [`run_many_in_snapshot`] with a fresh wait-advancing clock for each program.
 pub fn run_many_in_snapshot_with_wait_clock(
     scripts: &[&str],
     user: &str,
     snapshot: &NetworkSnapshot,
 ) -> Vec<(String, Option<String>)> {
-    run_many_with_world(scripts, user, snapshot_world(user, snapshot), || {
-        InterpreterOptions::new(Rc::new(ManualClock::advance_on_sleep()))
-    })
+    run_many_with_world(
+        scripts,
+        user,
+        build_world_from_snapshot(user, snapshot),
+        || InterpreterOptions::new(Rc::new(ManualClock::advance_on_sleep())),
+    )
 }
 
-/// [`run_many_in_snapshot`] with real waits and world ticks for each program.
 pub fn run_many_in_snapshot_real_time(
     scripts: &[&str],
     user: &str,
     snapshot: &NetworkSnapshot,
 ) -> Vec<(String, Option<String>)> {
-    run_many_with_world(scripts, user, snapshot_world(user, snapshot), || {
-        InterpreterOptions::new(Rc::new(scheduler::TokioScheduler::new()))
-    })
+    run_many_with_world(
+        scripts,
+        user,
+        build_world_from_snapshot(user, snapshot),
+        || InterpreterOptions::new(Rc::new(scheduler::TokioScheduler::new())),
+    )
 }
 
-/// Runs `scripts` on the base snapshot with additional networks available without joining them.
 pub fn run_many_in_snapshots(
     scripts: &[&str],
     user: &str,
     base: &NetworkSnapshot,
     additional: &[NetworkSnapshot],
 ) -> Vec<(String, Option<String>)> {
-    let world = snapshot_world(user, base);
+    let world = build_world_from_snapshot(user, base);
 
     for network in additional {
         block_on(
@@ -117,22 +119,21 @@ pub fn run_many_in_snapshots(
                 .modules
                 .creation
                 .network_generation
-                .add_network_layout(&super::mirror::layout(network)),
+                .add_network_layout(&super::mirror::to_network_layout(network)),
         )
         .expect("the additional network is mirrored");
     }
 
-    run_many_with_world(scripts, user, world, constant_clock_options)
+    run_many_with_world(scripts, user, world, create_constant_clock_options)
 }
 
-/// Runs `scripts` after priming each computer's flood count with distinct fake public origins.
 pub fn run_many_in_snapshot_with_floods(
     scripts: &[&str],
     user: &str,
     snapshot: &NetworkSnapshot,
     floods: &[(String, String, u32)],
 ) -> Vec<(String, Option<String>)> {
-    let world = snapshot_world(user, snapshot);
+    let world = build_world_from_snapshot(user, snapshot);
 
     for (address, origin, threshold) in floods {
         let computer = block_on(
@@ -141,7 +142,7 @@ pub fn run_many_in_snapshot_with_floods(
                 .core
                 .networks
                 .routers
-                .computer_at(&snapshot.public_ip, address),
+                .find_computer_at(&snapshot.public_ip, address),
         )
         .expect("the flooded computer is read")
         .expect("the flooded computer exists");
@@ -156,19 +157,17 @@ pub fn run_many_in_snapshot_with_floods(
         .expect("the flood is primed");
     }
 
-    run_many_with_world(scripts, user, world, constant_clock_options)
+    run_many_with_world(scripts, user, world, create_constant_clock_options)
 }
 
-/// Async snapshot run for a `LocalSet`, without moving the non-`Send` world to another thread.
 pub async fn run_in_snapshot_world_async(
     code: &str,
     user: &str,
     snapshot: &NetworkSnapshot,
 ) -> (String, Option<String>, World) {
-    run_in_snapshot_world_with_async(code, user, snapshot, constant_clock_options()).await
+    run_in_snapshot_world_with_async(code, user, snapshot, create_constant_clock_options()).await
 }
 
-/// Async interactive snapshot run for a `LocalSet`.
 pub async fn run_interactive_in_snapshot_world_async(
     code: &str,
     user: &str,
@@ -193,7 +192,7 @@ async fn run_in_snapshot_world_with_async(
     snapshot: &NetworkSnapshot,
     options: InterpreterOptions,
 ) -> (String, Option<String>, World) {
-    let world = snapshot_world(user, snapshot);
+    let world = build_world_from_snapshot(user, snapshot);
     let path = format!("/home/{user}/{PROGRAM_NAME}");
     let run = run_on_host_at_async(code, world, user, true, &path, options).await;
 
@@ -206,38 +205,37 @@ fn run_in_snapshot_with_options(
     snapshot: &NetworkSnapshot,
     options: InterpreterOptions,
 ) -> (String, Option<String>) {
-    let world = snapshot_world(user, snapshot);
+    let world = build_world_from_snapshot(user, snapshot);
     let path = format!("/home/{user}/{PROGRAM_NAME}");
     let run = run_on_host_at(code, world, user, true, &path, options);
 
     (run.terminal, run.error)
 }
 
-/// Queued line and key input, matching the game's `WaitInput` return value (the input itself, not its prompt).
 struct InteractiveStdin {
     inputs: RefCell<VecDeque<String>>,
-    poll_started: Cell<bool>,
-    before_line: Option<Rc<dyn Fn()>>,
+    is_polling: Cell<bool>,
+    before_line_action: Option<Rc<dyn Fn()>>,
 }
 
 impl InteractiveStdin {
     fn new(inputs: &[String]) -> Self {
         Self {
             inputs: RefCell::new(inputs.iter().cloned().collect()),
-            poll_started: Cell::new(false),
-            before_line: None,
+            is_polling: Cell::new(false),
+            before_line_action: None,
         }
     }
 
     fn with_action(inputs: &[String], before_line: Rc<dyn Fn()>) -> Self {
         Self {
             inputs: RefCell::new(inputs.iter().cloned().collect()),
-            poll_started: Cell::new(false),
-            before_line: Some(before_line),
+            is_polling: Cell::new(false),
+            before_line_action: Some(before_line),
         }
     }
 
-    fn key(&self) -> Option<Key> {
+    fn pop_key(&self) -> Option<Key> {
         self.inputs
             .borrow_mut()
             .pop_front()
@@ -248,32 +246,32 @@ impl InteractiveStdin {
 
 impl Stdin for InteractiveStdin {
     fn read_line(&self, _prompt: &str, _echo: greybel_interpreter::Echo) -> InputFuture<String> {
-        if let Some(action) = &self.before_line {
+        if let Some(action) = &self.before_line_action {
             action();
         }
+
         let line = self.inputs.borrow_mut().pop_front().unwrap_or_default();
 
         Box::pin(std::future::ready(Ok(line)))
     }
 
     fn read_key(&self, _prompt: &str) -> InputFuture<Key> {
-        let key = self.key().unwrap_or(Key::Enter);
+        let key = self.pop_key().unwrap_or(Key::Enter);
 
         Box::pin(std::future::ready(Ok(key)))
     }
 
     fn try_read_key(&self, _prompt: &str) -> InputFuture<Option<Key>> {
-        if !self.poll_started.replace(true) {
+        if !self.is_polling.replace(true) {
             return Box::pin(std::future::ready(Ok(None)));
         }
 
-        let key = self.key();
+        let key = self.pop_key();
 
         Box::pin(std::future::ready(Ok(key)))
     }
 }
 
-/// Runs an interactive script with the same queued inputs the game fixture types after its marker.
 pub fn run_interactive_in_snapshot(
     code: &str,
     user: &str,
@@ -291,7 +289,6 @@ pub fn run_interactive_in_snapshot(
     )
 }
 
-/// Runs an interactive script and invokes `action` immediately before each line input.
 pub fn run_interactive_action_in_snapshot(
     code: &str,
     user: &str,
@@ -299,7 +296,7 @@ pub fn run_interactive_action_in_snapshot(
     inputs: &[String],
     action: Arc<dyn Fn(&World) + Send + Sync>,
 ) -> (String, Option<String>) {
-    let world = snapshot_world(user, snapshot);
+    let world = build_world_from_snapshot(user, snapshot);
     let path = format!("/home/{user}/{PROGRAM_NAME}");
     let inputs = inputs.to_vec();
     let run =
@@ -309,6 +306,7 @@ pub fn run_interactive_action_in_snapshot(
                     &inputs,
                     Rc::new(move || {
                         action(&action_world);
+
                         // The input read is a read cycle; persist fixture mutations before the next program operation.
                         let _ = block_on(action_world.database().conn.execute("COMMIT", ()));
                     }),
@@ -320,8 +318,7 @@ pub fn run_interactive_action_in_snapshot(
     (run.terminal, run.error)
 }
 
-/// Builds the mirrored world once, so two programs can share it.
-pub fn snapshot_world(user: &str, snapshot: &NetworkSnapshot) -> World {
+pub fn build_world_from_snapshot(user: &str, snapshot: &NetworkSnapshot) -> World {
     let bank = snapshot.player_bank.as_ref().map(|number| {
         let money = snapshot
             .banks
@@ -342,10 +339,10 @@ pub fn snapshot_world(user: &str, snapshot: &NetworkSnapshot) -> World {
             .as_ref()
             .map(|mail| mail.password.clone()),
         bank_number: bank.as_ref().map(|(number, _)| number.clone()),
-        bank_money: bank.as_ref().map_or(0.0, |(_, money)| *money),
+        bank_balance: bank.as_ref().map_or(0.0, |(_, money)| *money),
         libraries: Vec::new(),
         date: snapshot.current_date.clone(),
-        network: Some(super::mirror::layout(snapshot)),
+        network: Some(super::mirror::to_network_layout(snapshot)),
         ..PlayerOptions::default()
     };
     let world = block_on(World::new(&player)).expect("a world");
@@ -363,6 +360,7 @@ pub fn snapshot_world(user: &str, snapshot: &NetworkSnapshot) -> World {
                 .register_password(&debug.password),
         )
         .expect("the debug password is registered");
+
         let rumor = ZeroDayRumor {
             npc_passwords: [(
                 debug.user.clone(),
@@ -375,6 +373,7 @@ pub fn snapshot_world(user: &str, snapshot: &NetworkSnapshot) -> World {
             .collect(),
             ..ZeroDayRumor::default()
         };
+
         block_on(world.modules.libraries.debug.restore_rumor(&rumor))
             .expect("the mirrored zero-day credentials");
     }
@@ -403,7 +402,7 @@ pub fn snapshot_world(user: &str, snapshot: &NetworkSnapshot) -> World {
                 quality_rank: 3,
                 difficulty_rank: 3,
                 num_votes: 1,
-                is_rated: false,
+                rated_flag: false,
             }),
         )
         .expect("the mirrored CTF event");
@@ -436,11 +435,11 @@ pub fn snapshot_world(user: &str, snapshot: &NetworkSnapshot) -> World {
                 .core
                 .networks
                 .routers
-                .computer_at(&snapshot.public_ip, &npc.local_ip),
+                .find_computer_at(&snapshot.public_ip, &npc.local_ip),
         )
         .expect("the NPC workstation is read")
         .expect("the mirrored NPC workstation");
-        let users = block_on(world.modules.core.computers.users.users(computer))
+        let users = block_on(world.modules.core.computers.users.list_users(computer))
             .expect("the NPC workstation accounts are read");
 
         if !users.iter().any(|user| user.name == npc.user) {
@@ -485,8 +484,7 @@ pub fn snapshot_world(user: &str, snapshot: &NetworkSnapshot) -> World {
             npc.fired,
         ))
         .expect("the mirrored NPC alarm");
-        // Logged in as in the game: otherwise the first switch would log them in again, which for the network's
-        // administrator runs the network restore the game ran when they came in (`Persona.NextCita`).
+        // Preserve NPC login state so the first switch does not repeat the administrator's network restore.
         block_on(
             world
                 .modules
@@ -496,7 +494,7 @@ pub fn snapshot_world(user: &str, snapshot: &NetworkSnapshot) -> World {
         )
         .expect("the mirrored NPC login");
 
-        let forced_until = npc
+        let forced_login_end = npc
             .forced_login_seconds
             .map(|seconds| world.handle.time_seconds() + seconds);
 
@@ -505,7 +503,7 @@ pub fn snapshot_world(user: &str, snapshot: &NetworkSnapshot) -> World {
                 .modules
                 .npcs
                 .schedules
-                .set_npc_forced_login(person, forced_until),
+                .set_npc_forced_login(person, forced_login_end),
         )
         .expect("the mirrored forced login");
         block_on(world.modules.npcs.jobs.set_npc_work_performance(
@@ -521,8 +519,7 @@ pub fn snapshot_world(user: &str, snapshot: &NetworkSnapshot) -> World {
         ))
         .expect("the mirrored company alignment");
         if let Some(mail) = &npc.mail {
-            // The game's address is `surname@domain` except for a mission NPC that is already on another computer of
-            // the network, which keeps the address of the NPC it replaced (`NpcInfo.UpdateNpcInfo`'s `mailUserAlias`).
+            // A mission NPC already on another computer retains the replaced NPC's mail alias.
             block_on(
                 world
                     .modules
@@ -535,7 +532,7 @@ pub fn snapshot_world(user: &str, snapshot: &NetworkSnapshot) -> World {
                 &mail.address,
                 &mail.password,
                 mail.generated,
-                &mail_emails(&mail.emails),
+                &to_emails(&mail.emails),
             ))
             .expect("the mirrored NPC mailbox");
         }
@@ -562,15 +559,15 @@ pub fn snapshot_world(user: &str, snapshot: &NetworkSnapshot) -> World {
         )
         .expect("the police router is read")
         .expect("the mirrored police router");
-        let network = block_on(world.modules.core.networks.routers.router(router))
+        let network = block_on(world.modules.core.networks.routers.find_router(router))
             .expect("the police network is read")
             .expect("the mirrored police network")
             .network;
         let credentials = npc_ids.get(&*traffic.credentials_user).copied();
-        let initial = TrafficNet {
+        let initial_state = TrafficNet {
             credentials,
-            override_enabled: traffic.override_enabled,
-            override_used: false,
+            override_enabled_flag: traffic.override_enabled,
+            override_used_flag: false,
         };
 
         block_on(
@@ -578,7 +575,7 @@ pub fn snapshot_world(user: &str, snapshot: &NetworkSnapshot) -> World {
                 .modules
                 .smart_devices
                 .traffic
-                .save_traffic(network, &initial),
+                .save_traffic(network, &initial_state),
         )
         .expect("the mirrored traffic state");
 
@@ -603,7 +600,7 @@ pub fn snapshot_world(user: &str, snapshot: &NetworkSnapshot) -> World {
                     .core
                     .networks
                     .routers
-                    .computer_at(&snapshot.public_ip, &credentials_npc.local_ip),
+                    .find_computer_at(&snapshot.public_ip, &credentials_npc.local_ip),
             )
             .expect("the traffic workstation is read")
             .expect("the traffic workstation");
@@ -613,7 +610,7 @@ pub fn snapshot_world(user: &str, snapshot: &NetworkSnapshot) -> World {
                     .core
                     .computers
                     .users
-                    .user(workstation, &traffic.credentials_user),
+                    .find_user(workstation, &traffic.credentials_user),
             )
             .expect("the traffic account is read")
             .expect("the traffic account")
@@ -636,8 +633,8 @@ pub fn snapshot_world(user: &str, snapshot: &NetworkSnapshot) -> World {
 
         let state = TrafficNet {
             credentials,
-            override_enabled: traffic.override_enabled,
-            override_used: traffic.override_used,
+            override_enabled_flag: traffic.override_enabled,
+            override_used_flag: traffic.override_used,
         };
 
         block_on(
@@ -651,12 +648,12 @@ pub fn snapshot_world(user: &str, snapshot: &NetworkSnapshot) -> World {
     }
 
     if let Some(mail) = &snapshot.player_mail {
-        let generated = block_on(world.modules.npcs.mail.mail_account(&mail.address))
+        let generated_account = block_on(world.modules.npcs.mail.mail_account(&mail.address))
             .expect("the generated mail account")
             .expect("the player's mail account");
 
         // World generation includes the ordinary welcome message. Replace it with the inbox the game actually has.
-        for email in generated.inbox {
+        for email in generated_account.inbox {
             block_on(
                 world
                     .modules
@@ -721,27 +718,28 @@ pub fn snapshot_world(user: &str, snapshot: &NetworkSnapshot) -> World {
             .modules
             .economy
             .bank
-            .mirror_economy(&economy(snapshot)),
+            .mirror_economy(&to_economy_layout(snapshot)),
     )
     .expect("the mirrored economy");
 
     world
 }
 
-/// Runs two programs concurrently in the same mirrored world, returning each program's terminal and runtime error.
 pub fn run_pair_in_snapshot(
     first: &str,
     second: &str,
     user: &str,
     snapshot: &NetworkSnapshot,
 ) -> [(String, Option<String>); 2] {
-    let world = snapshot_world(user, snapshot);
+    let world = build_world_from_snapshot(user, snapshot);
 
     duplex_test_support::local::run_local(async move {
         let server = WorldServer::with_database(
             world,
-            Database::in_memory().await.expect("an in-memory database"),
-            constant_clock(),
+            Database::open_in_memory()
+                .await
+                .expect("an in-memory database"),
+            create_constant_clock(),
         )
         .await
         .expect("the world is written to the database");
@@ -752,8 +750,8 @@ pub fn run_pair_in_snapshot(
             ..InterpreterOptions::new(Rc::new(scheduler::TokioScheduler::new()))
         };
         let (first_error, second_error) = tokio::join!(
-            run_in(&server, first, user, true, options(&first_stdout)),
-            run_in(&server, second, user, true, options(&second_stdout)),
+            run_in_server(&server, first, user, true, options(&first_stdout)),
+            run_in_server(&server, second, user, true, options(&second_stdout)),
         );
 
         [
@@ -763,8 +761,7 @@ pub fn run_pair_in_snapshot(
     })
 }
 
-/// The mails of a game mailbox as the world stores them, newest first.
-fn mail_emails(emails: &[MailSnapshot]) -> Vec<Email> {
+fn to_emails(emails: &[MailSnapshot]) -> Vec<Email> {
     emails
         .iter()
         .map(|email| Email {

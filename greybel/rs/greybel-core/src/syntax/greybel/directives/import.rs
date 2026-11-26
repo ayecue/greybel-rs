@@ -66,7 +66,7 @@ impl KeywordStatement for ImportRule {
         };
         let target_span = target
             .as_ref()
-            .map(|_| target_start.to(&parser.prev().span()));
+            .map(|_| target_start.extend_to(&parser.prev().span()));
         let name = match target {
             Some(_) => {
                 let name = parser.stream.nodes.insert_atom(Import::MODULE);
@@ -91,7 +91,7 @@ impl KeywordStatement for ImportRule {
             .map(|token| token.name(parser.source()))
             != Some(FROM)
         {
-            let span = start.to(&parser.token().span());
+            let span = start.extend_to(&parser.token().span());
 
             parser.raise_at(GreybelDiagnostic::MissingFromKeyword, span)?;
 

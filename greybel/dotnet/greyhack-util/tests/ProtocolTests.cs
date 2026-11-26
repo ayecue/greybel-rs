@@ -11,9 +11,12 @@ public class ProtocolTests
     {
         Direction direction = CreateDirection("NewRpc", "SecondRpc", "FirstRpc");
 
-        var ordered = ProtocolWriter.Order(direction, ["FirstRpc", "SecondRpc"]);
+        var orderedMessages = ProtocolWriter.Order(direction, ["FirstRpc", "SecondRpc"]);
 
-        Assert.Equal(["FirstRpc", "SecondRpc", "NewRpc"], ordered.Select(message => message.Name));
+        Assert.Equal(
+            ["FirstRpc", "SecondRpc", "NewRpc"],
+            orderedMessages.Select(message => message.Name)
+        );
     }
 
     [Fact]
@@ -21,9 +24,9 @@ public class ProtocolTests
     {
         Direction direction = CreateDirection("FirstRpc");
 
-        var ordering = () => ProtocolWriter.Order(direction, ["FirstRpc", "MissingRpc"]);
+        var orderMessages = () => ProtocolWriter.Order(direction, ["FirstRpc", "MissingRpc"]);
 
-        var error = Assert.Throws<ContractException>(ordering);
+        var error = Assert.Throws<ContractException>(orderMessages);
         Assert.Contains("MissingRpc", error.Message);
     }
 
@@ -33,11 +36,11 @@ public class ProtocolTests
     [InlineData("Administrative_Action", "AdministrativeAction")]
     [InlineData("EVERYONE", "Everyone")]
     [InlineData("LoginIssues", "LoginIssues")]
-    public void ShouldNameMembersInPascalCase(string member, string expected)
+    public void ShouldNameMembersInPascalCase(string member, string expectedName)
     {
         string name = ProtocolNameTable.ToMemberName(member);
 
-        Assert.Equal(expected, name);
+        Assert.Equal(expectedName, name);
     }
 
     [Theory]
@@ -47,11 +50,11 @@ public class ProtocolTests
     public void ShouldNameTheCSharpPropertiesAsDuplexCsDoes(
         string field,
         string owner,
-        string expected
+        string expectedProperty
     )
     {
         string property = ProtocolNameTable.ToPropertyName(field, owner);
 
-        Assert.Equal(expected, property);
+        Assert.Equal(expectedProperty, property);
     }
 }

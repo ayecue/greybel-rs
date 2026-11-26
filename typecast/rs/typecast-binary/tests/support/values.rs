@@ -5,7 +5,7 @@ use typecast_core::{Codec, Decode, Encode};
 
 use super::declarations::{Level, LineLimits, Settings, Signal};
 
-pub fn bytes<T: Encode<Binary> + ?Sized>(value: &T) -> Vec<u8> {
+pub fn encode<T: Encode<Binary> + ?Sized>(value: &T) -> Vec<u8> {
     Binary::to_bytes(value).expect("the test value encodes")
 }
 
@@ -13,8 +13,7 @@ pub fn decode<T: Decode<Binary>>(bytes: &[u8]) -> Result<T, Error> {
     Binary::from_bytes(bytes)
 }
 
-/// Settings with a value in every field that is empty by default.
-pub fn settings() -> Settings {
+pub fn create_settings() -> Settings {
     Settings {
         level: Some(Level::Warning),
         signal: Signal::Hang,

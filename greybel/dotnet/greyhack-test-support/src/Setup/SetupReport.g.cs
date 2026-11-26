@@ -5,14 +5,14 @@ namespace GreyHackTestSupport.Setup;
 
 
 /// <summary>
-/// A line `setup --json` writes.
+/// One JSON line of `setup --json` output.
 /// </summary>
 public abstract class SetupEvent
 {
     public static readonly global::Typedef.Core.Tags.UnionType UnionType = new global::Typedef.Core.Tags.UnionType(
         "SetupEvent",
         new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("lower_case") },
-        new global::Typedef.Core.Tags.VariantType[] { new global::Typedef.Core.Tags.VariantType("Progress", typeof(Progress), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("message", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Progress)holder).Message) }), new global::Typedef.Core.Tags.VariantType("Error", typeof(Error), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("message", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Error)holder).Message) }), new global::Typedef.Core.Tags.VariantType("Status", typeof(Status), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(StatusReport), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Status)holder).Value) }), new global::Typedef.Core.Tags.VariantType("Done", typeof(Done), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(StatusReport), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Done)holder).Value) }) });
+        new global::Typedef.Core.Tags.VariantType[] { new global::Typedef.Core.Tags.VariantType("Progress", typeof(Progress), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("message", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Progress)instance).Message) }), new global::Typedef.Core.Tags.VariantType("Error", typeof(Error), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("message", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Error)instance).Message) }), new global::Typedef.Core.Tags.VariantType("Status", typeof(Status), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(StatusReport), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Status)instance).Value) }), new global::Typedef.Core.Tags.VariantType("Done", typeof(Done), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(StatusReport), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Done)instance).Value) }) });
 
     private protected SetupEvent() { }
 
@@ -41,9 +41,6 @@ public abstract class SetupEvent
         return scope.Count == 1 && value != null ? value : throw reader.FailVariantCount(scope.Offset);
     }
 
-    /// <summary>
-    /// A step of the command.
-    /// </summary>
     public sealed class Progress : SetupEvent
     {
         public Progress(string message)
@@ -100,9 +97,6 @@ public abstract class SetupEvent
         }
     }
 
-    /// <summary>
-    /// The failure that ends the command.
-    /// </summary>
     public sealed class Error : SetupEvent
     {
         public Error(string message)
@@ -159,9 +153,6 @@ public abstract class SetupEvent
         }
     }
 
-    /// <summary>
-    /// The game's setup, which `status` writes.
-    /// </summary>
     public sealed class Status : SetupEvent
     {
         public Status(StatusReport value)
@@ -188,7 +179,7 @@ public abstract class SetupEvent
     }
 
     /// <summary>
-    /// The game's setup after a change, the last line of a command that changes it.
+    /// The last line of a command that changes the setup.
     /// </summary>
     public sealed class Done : SetupEvent
     {
@@ -216,15 +207,12 @@ public abstract class SetupEvent
     }
 }
 
-/// <summary>
-/// A game's setup and the BepInEx and message hook releases this build installs.
-/// </summary>
 public sealed class StatusReport
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "StatusReport",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("status", typeof(GameStatus), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((StatusReport)holder).Status), new global::Typedef.Core.Tags.FieldType("readiness_text", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((StatusReport)holder).ReadinessText), new global::Typedef.Core.Tags.FieldType("bepinex_releases", typeof(global::System.Collections.Generic.IReadOnlyList<BepInExReleaseLink>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((StatusReport)holder).BepinexReleases), new global::Typedef.Core.Tags.FieldType("hook_release", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((StatusReport)holder).HookRelease), new global::Typedef.Core.Tags.FieldType("default_port", typeof(ushort), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((StatusReport)holder).DefaultPort) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("status", typeof(GameStatus), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((StatusReport)instance).Status), new global::Typedef.Core.Tags.FieldType("readiness_text", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((StatusReport)instance).ReadinessText), new global::Typedef.Core.Tags.FieldType("bepinex_releases", typeof(global::System.Collections.Generic.IReadOnlyList<BepInExReleaseLink>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((StatusReport)instance).BepinexReleases), new global::Typedef.Core.Tags.FieldType("hook_release", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((StatusReport)instance).HookRelease), new global::Typedef.Core.Tags.FieldType("default_port", typeof(ushort), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((StatusReport)instance).DefaultPort) },
         values => new StatusReport((GameStatus)values[0]!, (string)values[1]!, (global::System.Collections.Generic.IReadOnlyList<BepInExReleaseLink>)values[2]!, (string)values[3]!, (ushort)values[4]!));
 
     public StatusReport(GameStatus status, string readinessText, global::System.Collections.Generic.IReadOnlyList<BepInExReleaseLink> bepinexReleases, string hookRelease, ushort defaultPort)
@@ -238,23 +226,14 @@ public sealed class StatusReport
 
     public GameStatus Status { get; }
 
-    /// <summary>
-    /// One sentence on whether the setup is done.
-    /// </summary>
     public string ReadinessText { get; }
 
-    /// <summary>
-    /// The BepInEx release of each major for the game's platform.
-    /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<BepInExReleaseLink> BepinexReleases { get; }
 
-    /// <summary>
-    /// The tag of the message hook release this build installs.
-    /// </summary>
     public string HookRelease { get; }
 
     /// <summary>
-    /// The port the message hook listens on without a configured one: the greyhack protocol's `DEFAULT_PORT`.
+    /// The greyhack protocol's `DEFAULT_PORT`.
     /// </summary>
     public ushort DefaultPort { get; }
 
@@ -362,15 +341,12 @@ public sealed class StatusReport
     }
 }
 
-/// <summary>
-/// Status of a game's message hook setup.
-/// </summary>
 public sealed class GameStatus
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "GameStatus",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("folder", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GameStatus)holder).Folder), new global::Typedef.Core.Tags.FieldType("executable", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GameStatus)holder).Executable), new global::Typedef.Core.Tags.FieldType("bepinex", typeof(BepInExInstallation), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GameStatus)holder).Bepinex), new global::Typedef.Core.Tags.FieldType("plugins", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GameStatus)holder).Plugins), new global::Typedef.Core.Tags.FieldType("hook", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GameStatus)holder).Hook), new global::Typedef.Core.Tags.FieldType("hook_version", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GameStatus)holder).HookVersion), new global::Typedef.Core.Tags.FieldType("port", typeof(ushort?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GameStatus)holder).Port), new global::Typedef.Core.Tags.FieldType("launch_option", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GameStatus)holder).LaunchOption), new global::Typedef.Core.Tags.FieldType("duplicate_steam_api", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GameStatus)holder).DuplicateSteamApi), new global::Typedef.Core.Tags.FieldType("readiness", typeof(Readiness), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GameStatus)holder).Readiness) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("folder", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).Folder), new global::Typedef.Core.Tags.FieldType("executable", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).Executable), new global::Typedef.Core.Tags.FieldType("bepinex", typeof(BepInExInstallation), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).Bepinex), new global::Typedef.Core.Tags.FieldType("plugins", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).Plugins), new global::Typedef.Core.Tags.FieldType("hook", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).Hook), new global::Typedef.Core.Tags.FieldType("hook_version", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).HookVersion), new global::Typedef.Core.Tags.FieldType("port", typeof(ushort?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).Port), new global::Typedef.Core.Tags.FieldType("launch_option", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).LaunchOption), new global::Typedef.Core.Tags.FieldType("duplicate_steam_api", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).DuplicateSteamApi), new global::Typedef.Core.Tags.FieldType("readiness", typeof(Readiness), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameStatus)instance).Readiness) },
         values => new GameStatus((string)values[0]!, (string)values[1]!, (BepInExInstallation?)values[2], (global::System.Collections.Generic.IReadOnlyList<string>)values[3]!, (string?)values[4], (string?)values[5], (ushort?)values[6], (string?)values[7], (string?)values[8], (Readiness)values[9]!));
 
     public GameStatus(string folder, string executable, BepInExInstallation? bepinex, global::System.Collections.Generic.IReadOnlyList<string> plugins, string? hook, string? hookVersion, ushort? port, string? launchOption, string? duplicateSteamApi, Readiness readiness)
@@ -387,9 +363,6 @@ public sealed class GameStatus
         Readiness = readiness;
     }
 
-    /// <summary>
-    /// The game's folder.
-    /// </summary>
     public string Folder { get; }
 
     /// <summary>
@@ -400,23 +373,14 @@ public sealed class GameStatus
     public BepInExInstallation? Bepinex { get; }
 
     /// <summary>
-    /// The assemblies in `BepInEx/plugins`.
+    /// In `BepInEx/plugins`.
     /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<string> Plugins { get; }
 
-    /// <summary>
-    /// The installed message hook build.
-    /// </summary>
     public string? Hook { get; }
 
-    /// <summary>
-    /// The installed message hook's version, when its assembly has one.
-    /// </summary>
     public string? HookVersion { get; }
 
-    /// <summary>
-    /// The configured port; the hook uses its default port without one.
-    /// </summary>
     public ushort? Port { get; }
 
     /// <summary>
@@ -425,8 +389,7 @@ public sealed class GameStatus
     public string? LaunchOption { get; }
 
     /// <summary>
-    /// A `libsteam_api.dylib` in the game's folder on macOS, which crashes the game under BepInEx because Steam's
-    /// library is found twice.
+    /// A `libsteam_api.dylib` in the game folder crashes the game under BepInEx on macOS (Steam's library found twice).
     /// </summary>
     public string? DuplicateSteamApi { get; }
 
@@ -583,15 +546,12 @@ public sealed class GameStatus
     }
 }
 
-/// <summary>
-/// A BepInEx installation detected from the assemblies in `BepInEx/core`.
-/// </summary>
 public sealed class BepInExInstallation
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "BepInExInstallation",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("major", typeof(BepInExMajor), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((BepInExInstallation)holder).Major), new global::Typedef.Core.Tags.FieldType("version", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((BepInExInstallation)holder).Version) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("major", typeof(BepInExMajor), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((BepInExInstallation)instance).Major), new global::Typedef.Core.Tags.FieldType("version", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((BepInExInstallation)instance).Version) },
         values => new BepInExInstallation((BepInExMajor)values[0]!, (string)values[1]!));
 
     public BepInExInstallation(BepInExMajor major, string version)
@@ -603,7 +563,7 @@ public sealed class BepInExInstallation
     public BepInExMajor Major { get; }
 
     /// <summary>
-    /// The product version of its core assembly, without build metadata; empty when unreadable.
+    /// The core assembly's product version without build metadata; empty when unreadable.
     /// </summary>
     public string Version { get; }
 
@@ -666,18 +626,12 @@ public sealed class BepInExInstallation
     }
 }
 
-/// <summary>
-/// The BepInEx line, numbered by its major version: 5 is the stable release, 6 a beta build.
-/// </summary>
 public enum BepInExMajor : uint
 {
     Stable = 5,
     Beta = 6,
 }
 
-/// <summary>
-/// Serializes and deserializes `BepInExMajor`.
-/// </summary>
 public static class BepInExMajorCodec
 {
     public static readonly global::Typedef.Core.Tags.EnumType EnumType = new global::Typedef.Core.Tags.EnumType(
@@ -685,18 +639,15 @@ public static class BepInExMajorCodec
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
         new global::Typedef.Core.Tags.MemberType[] { new global::Typedef.Core.Tags.MemberType("Stable", 5u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("Beta", 6u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()) });
 
-    public static readonly global::Typecast.Json.Values.JsonEnumeration<BepInExMajor> Json = new global::Typecast.Json.Values.JsonEnumeration<BepInExMajor>(EnumType, value => (uint)value, value => (BepInExMajor)value);
+    public static readonly global::Typecast.Json.Values.JsonEnumerationCodec<BepInExMajor> Json = new global::Typecast.Json.Values.JsonEnumerationCodec<BepInExMajor>(EnumType, value => (uint)value, value => (BepInExMajor)value);
 }
 
-/// <summary>
-/// A BepInEx release this build installs.
-/// </summary>
 public sealed class BepInExReleaseLink
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "BepInExReleaseLink",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("major", typeof(BepInExMajor), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((BepInExReleaseLink)holder).Major), new global::Typedef.Core.Tags.FieldType("version", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((BepInExReleaseLink)holder).Version), new global::Typedef.Core.Tags.FieldType("url", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((BepInExReleaseLink)holder).Url) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("major", typeof(BepInExMajor), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((BepInExReleaseLink)instance).Major), new global::Typedef.Core.Tags.FieldType("version", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((BepInExReleaseLink)instance).Version), new global::Typedef.Core.Tags.FieldType("url", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((BepInExReleaseLink)instance).Url) },
         values => new BepInExReleaseLink((BepInExMajor)values[0]!, (string)values[1]!, (string)values[2]!));
 
     public BepInExReleaseLink(BepInExMajor major, string version, string url)
@@ -710,9 +661,6 @@ public sealed class BepInExReleaseLink
 
     public string Version { get; }
 
-    /// <summary>
-    /// The address of its archive.
-    /// </summary>
     public string Url { get; }
 
     private static readonly global::Typecast.Json.Values.IJsonCodec<BepInExMajor> JsonMajorCodec = BepInExMajorCodec.Json;
@@ -789,15 +737,12 @@ public sealed class BepInExReleaseLink
     }
 }
 
-/// <summary>
-/// Whether the message hook can connect, and what is missing when not.
-/// </summary>
 public abstract class Readiness
 {
     public static readonly global::Typedef.Core.Tags.UnionType UnionType = new global::Typedef.Core.Tags.UnionType(
         "Readiness",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.VariantType[] { new global::Typedef.Core.Tags.VariantType("NoBepInEx", typeof(NoBepInEx), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()), new global::Typedef.Core.Tags.VariantType("NoHook", typeof(NoHook), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()), new global::Typedef.Core.Tags.VariantType("InvalidHook", typeof(InvalidHook), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("hook", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((InvalidHook)holder).Hook), new global::Typedef.Core.Tags.FieldType("major", typeof(BepInExMajor), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((InvalidHook)holder).Major), new global::Typedef.Core.Tags.FieldType("assembly_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((InvalidHook)holder).AssemblyName) }), new global::Typedef.Core.Tags.VariantType("Ready", typeof(Ready), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("port", typeof(ushort), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Ready)holder).Port) }), new global::Typedef.Core.Tags.VariantType("OtherHookVersion", typeof(OtherHookVersion), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("version", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((OtherHookVersion)holder).Version), new global::Typedef.Core.Tags.FieldType("target_version", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((OtherHookVersion)holder).TargetVersion), new global::Typedef.Core.Tags.FieldType("port", typeof(ushort), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((OtherHookVersion)holder).Port) }) });
+        new global::Typedef.Core.Tags.VariantType[] { new global::Typedef.Core.Tags.VariantType("NoBepInEx", typeof(NoBepInEx), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()), new global::Typedef.Core.Tags.VariantType("NoHook", typeof(NoHook), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()), new global::Typedef.Core.Tags.VariantType("InvalidHook", typeof(InvalidHook), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("hook", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((InvalidHook)instance).Hook), new global::Typedef.Core.Tags.FieldType("major", typeof(BepInExMajor), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((InvalidHook)instance).Major), new global::Typedef.Core.Tags.FieldType("assembly_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((InvalidHook)instance).AssemblyName) }), new global::Typedef.Core.Tags.VariantType("Ready", typeof(Ready), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("port", typeof(ushort), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Ready)instance).Port) }), new global::Typedef.Core.Tags.VariantType("OtherHookVersion", typeof(OtherHookVersion), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("version", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((OtherHookVersion)instance).Version), new global::Typedef.Core.Tags.FieldType("target_version", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((OtherHookVersion)instance).TargetVersion), new global::Typedef.Core.Tags.FieldType("port", typeof(ushort), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((OtherHookVersion)instance).Port) }) });
 
     private protected Readiness() { }
 
@@ -898,7 +843,7 @@ public abstract class Readiness
     }
 
     /// <summary>
-    /// `hook` is the build for the other BepInEx; BepInEx `major` needs the build `assembly_name`.
+    /// `hook` is the build for the other BepInEx `major`; `assembly_name` is the build it needs.
     /// </summary>
     public sealed class InvalidHook : Readiness
     {
@@ -1049,7 +994,7 @@ public abstract class Readiness
     }
 
     /// <summary>
-    /// The hook connects, but it is `version` while this build installs `target_version`; programs still run.
+    /// The hook's `version` differs from `target_version`; programs still run.
     /// </summary>
     public sealed class OtherHookVersion : Readiness
     {

@@ -25,7 +25,7 @@ import {
   Signal,
   SignalLayout
 } from '../layouts.generated.js';
-import { unhex, written } from './frames.js';
+import { decodeHex, writeToHex } from './frames.js';
 
 export const fixtures = JSON.parse(readFileSync(join(inject('duplex'), 'conformance/fixtures.json'), 'utf8')) as Record<
   string,
@@ -45,7 +45,7 @@ export interface Layout<T> {
 }
 
 export function read<T>(layout: Layout<T>, bytes: string): T {
-  const reader = new BinaryReader(unhex(bytes));
+  const reader = new BinaryReader(decodeHex(bytes));
   const value = layout.read(reader);
 
   reader.verifyEnd();
@@ -53,7 +53,7 @@ export function read<T>(layout: Layout<T>, bytes: string): T {
   return value;
 }
 
-export function progress(note?: string | null): provider.Progress {
+export function createProgress(note?: string | null): provider.Progress {
   return new provider.Progress({
     phase: Phase.Active,
     doneShare: 0.75,
@@ -144,10 +144,10 @@ export const layouts: [string, { write(writer: BinaryWriter): void }, Layout<unk
 ];
 
 export const bodies: Record<string, () => string> = {
-  logBody: () => written((writer) => new client.Log({ text: 'adding' }).write(writer)),
-  progressBody: () => written((writer) => progress('almost').write(writer)),
-  progressAbsentBody: () => written((writer) => progress().write(writer)),
-  progressNullBody: () => written((writer) => progress(null).write(writer))
+  logBody: () => writeToHex((writer) => new client.Log({ text: 'adding' }).write(writer)),
+  progressBody: () => writeToHex((writer) => createProgress('almost').write(writer)),
+  progressAbsentBody: () => writeToHex((writer) => createProgress().write(writer)),
+  progressNullBody: () => writeToHex((writer) => createProgress(null).write(writer))
 };
 
 export const DEFAULTS_OF_MINOR_0 = 'defaultsOfMinor0';
@@ -163,7 +163,7 @@ export const SECURE_FIXTURES = [
 ];
 
 export class Decliner extends provider.CalculatorRouter {
-  override onDivide(): Quotient {
+  override handleDivide(): Quotient {
     throw ChannelError.fail(DivisionFailure.Refusal);
   }
 }

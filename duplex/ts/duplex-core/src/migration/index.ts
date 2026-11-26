@@ -7,9 +7,9 @@ export abstract class Migration<Older extends Protocol = Protocol, Newer extends
     readonly newer: Newer
   ) {}
 
-  abstract olderType(type: IMessage): IMessage | undefined;
+  abstract getOlderType(type: IMessage): IMessage | undefined;
 
-  abstract newerType(type: IMessage): IMessage | undefined;
+  abstract getNewerType(type: IMessage): IMessage | undefined;
 
   abstract rewrite(segment: MessageSegment, type: IMessage, value: unknown): unknown;
 }

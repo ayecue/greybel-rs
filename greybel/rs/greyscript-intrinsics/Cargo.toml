@@ -33,7 +33,6 @@ typedef-core.workspace = true
 unicode-general-category.workspace = true
 
 [features]
-# Regex intrinsics on the .NET engine Grey Hack ships (see mono-regex).
 dotnet-regex = ["mono-regex/dotnet"]
 
 [dev-dependencies]
@@ -54,7 +53,6 @@ greybel-documents-memory-provider.workspace = true
 greyscript-meta.workspace = true
 meta-utils.workspace = true
 
-# The native test suite; the web test runs without Tokio.
 [target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
 duplex-test-support = { workspace = true, features = ["tokio"] }
 duplex-driver-memory.workspace = true

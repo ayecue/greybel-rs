@@ -58,7 +58,7 @@ namespace GreyHackMessageHook.Greybel
 
             Op greybelOp = (Op)__instance.op;
 
-            RuntimeMetadata metadata = RuntimeMetadataManager.GetMetadata(context);
+            RuntimeMetadata metadata = RuntimeMetadataRegistry.GetMetadata(context);
 
             if (metadata == null)
             {
@@ -90,7 +90,7 @@ namespace GreyHackMessageHook.Greybel
                 return false;
             }
 
-            ContextManager.ContextProcess contextProcess = ContextManager.GetContext(
+            ContextRegistry.ContextProcess contextProcess = ContextRegistry.GetContext(
                 metadata.ContextId
             );
 
@@ -143,7 +143,7 @@ namespace GreyHackMessageHook.Greybel
                         );
                     bool stepEnds =
                         metadata.stopDepth.HasValue
-                        && ContextHelper.GetStack(context).Count <= metadata.stopDepth.Value;
+                        && TacContextAccessor.GetStack(context).Count <= metadata.stopDepth.Value;
 
                     bool breakpointOnly = atBreakpoint && !stepEnds && !metadata.activeBreakpoint;
 
@@ -166,7 +166,7 @@ namespace GreyHackMessageHook.Greybel
                             __instance.location.context,
                             __instance.location.lineNum,
                             metadata.GetFrames(context),
-                            DebugValueTree.ToEntries(context.root.variables),
+                            DebugValueTree.CreateEntries(context.root.variables),
                             breakpointOnly
                         );
 
@@ -183,7 +183,7 @@ namespace GreyHackMessageHook.Greybel
         }
     }
 
-    public static class ContextHelper
+    public static class TacContextAccessor
     {
         private static readonly ConditionalWeakTable<TAC.Context, object> forks =
             new ConditionalWeakTable<TAC.Context, object>();
@@ -221,7 +221,7 @@ namespace GreyHackMessageHook.Greybel
         {
             try
             {
-                RuntimeMetadata metadata = RuntimeMetadataManager.GetMetadata(context);
+                RuntimeMetadata metadata = RuntimeMetadataRegistry.GetMetadata(context);
                 Parser parser = new Parser(false, metadata.tempNumOffset);
                 parser.Parse(source);
                 metadata.tempNumOffset = parser.GetCurrentTempNum();

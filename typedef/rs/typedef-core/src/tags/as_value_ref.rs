@@ -4,9 +4,7 @@ use std::collections::BTreeMap;
 use super::{RecordKey, ValueRef};
 use crate::values::{Bytes, Fixed32, Fixed64};
 
-/// Converts values to the dynamic representation returned by [`FieldAccess::find_field`](super::FieldAccess::find_field).
 pub trait AsValueRef {
-    /// Converts this value to [`ValueRef`] without its static type.
     fn as_value_ref(&self) -> ValueRef<'_>;
 }
 

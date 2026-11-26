@@ -10,8 +10,8 @@ use crate::binary::ref_ident::RefIdent;
 use crate::type_mapper::Form;
 
 impl<'a> BinaryCodec<'a> {
-    /// Generates `BorrowDecode` for `ty`, delegating to owned decoding if no input is borrowed.
-    pub fn borrow_decode(ty: &TokenStream2) -> TokenStream2 {
+    /// For types that borrow no input.
+    pub fn generate_borrow_decode(ty: &TokenStream2) -> TokenStream2 {
         quote! {
             impl<'de> ::typecast_core::BorrowDecode<'de, ::typecast_binary::Binary> for #ty {
                 fn decode_ref(reader: &mut ::typecast_binary::BinaryReader<'de>) -> ::std::result::Result<Self, ::typecast_binary::Error> {
@@ -28,8 +28,6 @@ impl<'a> BinaryCodec<'a> {
         }
     }
 
-    /// Generates the `Ref` form for struct or message `name` with owned representation `owned_ty` and conversion form
-    /// `form`.
     pub fn generate_reference(
         &self,
         name: &str,
@@ -39,7 +37,6 @@ impl<'a> BinaryCodec<'a> {
     ) -> TokenStream2 {
         let ident = name.to_ref_ident();
         let owned_ident = name.to_pascal_ident();
-        let docs = format!(" A `{owned_ident}` borrowing the bytes it was read from.");
         let derives = RustDeclarationBuilder::generate_derive_attribute(
             self.types
                 .rust()
@@ -54,9 +51,9 @@ impl<'a> BinaryCodec<'a> {
             quote! { #docs pub #ident: #ty }
         });
         let codec = FieldsCodec::new(self.types, fields, Form::Ref);
-        let read = codec.read();
-        let construct = codec.construct();
-        let into_owned = codec.generate_owned_fields(form, |field| {
+        let read = codec.generate_read();
+        let initializers = codec.generate_initializers();
+        let owned_initializers = codec.generate_owned_initializers(form, |field| {
             let ident = field.name.to_snake_ident();
 
             quote!(self.#ident)
@@ -65,12 +62,11 @@ impl<'a> BinaryCodec<'a> {
             &ident,
             &quote! {
                 #read
-                ::std::result::Result::Ok(Self { #construct })
+                ::std::result::Result::Ok(Self { #initializers })
             },
         );
 
         quote! {
-            #[doc = #docs]
             #derives
             pub struct #ident<'a> {
                 #(#members,)*
@@ -79,10 +75,9 @@ impl<'a> BinaryCodec<'a> {
             #decode
 
             impl<'a> #ident<'a> {
-                /// Copies borrowed data into the decoded owned value.
                 #[must_use]
                 pub fn into_owned(self) -> #owned_ty {
-                    #owned_ident { #into_owned }
+                    #owned_ident { #owned_initializers }
                 }
             }
         }
@@ -96,7 +91,6 @@ impl<'a> BinaryCodec<'a> {
         let name = declaration.name.as_str();
         let ident = name.to_ref_ident();
         let owned_name = name.to_pascal_ident();
-        let docs = format!(" A `{owned_name}` borrowing the bytes it was read from.");
         let derives = RustDeclarationBuilder::generate_derive_attribute(
             self.types
                 .rust()
@@ -140,19 +134,19 @@ impl<'a> BinaryCodec<'a> {
                 }
                 PayloadPlan::Fields(fields) => {
                     let codec = FieldsCodec::new(self.types, fields, Form::Ref);
-                    let read = codec.read();
-                    let construct = codec.construct();
+                    let read = codec.generate_read();
+                    let initializers = codec.generate_initializers();
 
                     quote! {
                         #index => {
                             #read
-                            Self::#variant { #construct }
+                            Self::#variant { #initializers }
                         }
                     }
                 }
             }
         });
-        let owns = variants.iter().map(|plan| {
+        let into_owned_arms = variants.iter().map(|plan| {
             let variant = plan.variant.name.to_pascal_ident();
 
             match &plan.payload {
@@ -165,13 +159,13 @@ impl<'a> BinaryCodec<'a> {
                 PayloadPlan::Fields(fields) => {
                     let codec = FieldsCodec::new(self.types, fields, Form::Ref);
                     let bindings = Self::generate_bindings(fields);
-                    let into_owned = codec.generate_owned_fields(Form::Value, |field| {
+                    let owned_initializers = codec.generate_owned_initializers(Form::Value, |field| {
                         let binding = field.name.to_binding_ident();
 
                         quote!(#binding)
                     });
 
-                    quote! { Self::#variant { #bindings } => #owned_name::#variant { #into_owned }, }
+                    quote! { Self::#variant { #bindings } => #owned_name::#variant { #owned_initializers }, }
                 }
             }
         });
@@ -189,7 +183,6 @@ impl<'a> BinaryCodec<'a> {
         let owned_ty = self.types.rust().map_declared_type(name);
 
         quote! {
-            #[doc = #docs]
             #derives
             pub enum #ident<'a> {
                 #(#members,)*
@@ -198,11 +191,10 @@ impl<'a> BinaryCodec<'a> {
             #decode
 
             impl<'a> #ident<'a> {
-                /// Copies borrowed data into the decoded owned value.
                 #[must_use]
                 pub fn into_owned(self) -> #owned_ty {
                     match self {
-                        #(#owns)*
+                        #(#into_owned_arms)*
                     }
                 }
             }

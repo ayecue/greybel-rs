@@ -1,7 +1,3 @@
-//! Serves one editor runtime as the app `greybel-runtime-stdio` does, without its terminal renderer, for tests: the
-//! daemon's clients' tests start it as `greybel-runtime` with `--world <endpoint>`; the TypeScript `greybel-runtime`
-//! package's tests start it without, and it generates a world for each launch.
-
 use std::process::ExitCode;
 use std::rc::Rc;
 

@@ -9,7 +9,7 @@ public sealed class Position
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "Position",
         new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("kind", Kind.Plain) },
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("across", typeof(float), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("alias", "x") }, holder => ((Position)holder).Across), new global::Typedef.Core.Tags.FieldType("down", typeof(float), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("alias", "y") }, holder => ((Position)holder).Down) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("across", typeof(float), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("alias", "x") }, instance => ((Position)instance).Across), new global::Typedef.Core.Tags.FieldType("down", typeof(float), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("alias", "y") }, instance => ((Position)instance).Down) },
         values => new Position((float)values[0]!, (float)values[1]!));
 
     public Position(float across, float down)
@@ -41,7 +41,7 @@ public abstract class Shape
     public static readonly global::Typedef.Core.Tags.UnionType UnionType = new global::Typedef.Core.Tags.UnionType(
         "Shape",
         new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("kind", Kind.Sum) },
-        new global::Typedef.Core.Tags.VariantType[] { new global::Typedef.Core.Tags.VariantType("Point", typeof(Point), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("alias", "dot") }, global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()), new global::Typedef.Core.Tags.VariantType("Circle", typeof(Circle), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Circle)holder).Value) }), new global::Typedef.Core.Tags.VariantType("Box", typeof(Box), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("width", typeof(uint), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("recipient") }, holder => ((Box)holder).Width), new global::Typedef.Core.Tags.FieldType("height", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Box)holder).Height) }) });
+        new global::Typedef.Core.Tags.VariantType[] { new global::Typedef.Core.Tags.VariantType("Point", typeof(Point), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("alias", "dot") }, global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()), new global::Typedef.Core.Tags.VariantType("Circle", typeof(Circle), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Circle)instance).Value) }), new global::Typedef.Core.Tags.VariantType("Box", typeof(Box), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("width", typeof(uint), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("recipient") }, instance => ((Box)instance).Width), new global::Typedef.Core.Tags.FieldType("height", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Box)instance).Height) }) });
 
     private protected Shape() { }
 
@@ -130,9 +130,6 @@ public enum Unit : uint
     Kelvin = 7,
 }
 
-/// <summary>
-/// Serializes and deserializes `Unit`.
-/// </summary>
 public static class UnitCodec
 {
     public static readonly global::Typedef.Core.Tags.EnumType EnumType = new global::Typedef.Core.Tags.EnumType(
@@ -162,9 +159,6 @@ public enum Kind : uint
     Sum = 1,
 }
 
-/// <summary>
-/// Serializes and deserializes `Kind`.
-/// </summary>
 public static class KindCodec
 {
     public static readonly global::Typedef.Core.Tags.EnumType EnumType = new global::Typedef.Core.Tags.EnumType(
@@ -188,9 +182,6 @@ public static class KindCodec
     }
 }
 
-/// <summary>
-/// Reading reported by a sensor.
-/// </summary>
 public sealed class Reading : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
@@ -199,11 +190,11 @@ public sealed class Reading : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 65536,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("origin", "probe"), new global::Typedef.Core.Tags.Tag("number", 34u) },
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(double), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("alias", "value"), new global::Typedef.Core.Tags.Tag("alias", "measurement"), new global::Typedef.Core.Tags.Tag("weight", 0.5) }, holder => ((Reading)holder).Value), new global::Typedef.Core.Tags.FieldType("station", typeof(uint), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("recipient"), new global::Typedef.Core.Tags.Tag("offset", -3L) }, holder => ((Reading)holder).Station), new global::Typedef.Core.Tags.FieldType("labels", typeof(global::System.Collections.Generic.IReadOnlyList<string>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("sorted", true) }, holder => ((Reading)holder).Labels), new global::Typedef.Core.Tags.FieldType("position", typeof(Position), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Reading)holder).Position), new global::Typedef.Core.Tags.FieldType("shape", typeof(Shape), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Reading)holder).Shape), new global::Typedef.Core.Tags.FieldType("unit", typeof(Unit), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Reading)holder).Unit), new global::Typedef.Core.Tags.FieldType("note", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Reading)holder).Note) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(double), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("alias", "value"), new global::Typedef.Core.Tags.Tag("alias", "measurement"), new global::Typedef.Core.Tags.Tag("weight", 0.5) }, instance => ((Reading)instance).Value), new global::Typedef.Core.Tags.FieldType("station", typeof(uint), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("recipient"), new global::Typedef.Core.Tags.Tag("offset", -3L) }, instance => ((Reading)instance).Station), new global::Typedef.Core.Tags.FieldType("labels", typeof(global::System.Collections.Generic.IReadOnlyList<string>), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("sorted", true) }, instance => ((Reading)instance).Labels), new global::Typedef.Core.Tags.FieldType("position", typeof(Position), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Reading)instance).Position), new global::Typedef.Core.Tags.FieldType("shape", typeof(Shape), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Reading)instance).Shape), new global::Typedef.Core.Tags.FieldType("unit", typeof(Unit), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Reading)instance).Unit), new global::Typedef.Core.Tags.FieldType("note", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Reading)instance).Note) },
         create: values => new Reading((double)values[0]!, (uint)values[1]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[2]!, (Position)values[3]!, (Shape)values[4]!, (Unit)values[5]!, (string?)values[6]));
 
     public Reading(double value, uint station, global::System.Collections.Generic.IReadOnlyList<string> labels, Position position, Shape shape, Unit unit, string? note = default)
@@ -286,8 +277,8 @@ public sealed class Silence : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 65536,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
         fields: global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>(),
@@ -317,11 +308,11 @@ public sealed class Calibrate : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Provider,
         limit: 65536,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("number", 1000u) },
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("probe", typeof(uint), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("recipient") }, holder => ((Calibrate)holder).Probe) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("probe", typeof(uint), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("recipient") }, instance => ((Calibrate)instance).Probe) },
         create: values => new Calibrate((uint)values[0]!));
 
     public Calibrate(uint probe)
@@ -345,9 +336,6 @@ public sealed class Calibrate : global::Duplex.Message
     }
 }
 
-/// <summary>
-/// Sensor that reports readings, with a tag at every supported location.
-/// </summary>
 public static class Sensor
 {
     public static readonly global::Duplex.ProtocolDefinition Definition = new global::Duplex.ProtocolDefinition(
@@ -362,28 +350,22 @@ public static class Sensor
         tags: new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("origin", "lab") });
 }
 
-/// <summary>
-/// Routes notifications received by provider `Station`. Override a message method to handle it.
-/// </summary>
 public abstract class StationRouter : global::Duplex.Router
 {
-    public virtual void OnReading(Reading message) { }
+    public virtual void HandleReading(Reading message) { }
 
-    public virtual void OnSilence(Silence message) { }
+    public virtual void HandleSilence(Silence message) { }
 
     public override void Notify(global::Duplex.Message message)
     {
         switch (message)
         {
-            case Reading received: OnReading(received); return;
-            case Silence received: OnSilence(received); return;
+            case Reading notification: HandleReading(notification); return;
+            case Silence notification: HandleSilence(notification); return;
         }
     }
 }
 
-/// <summary>
-/// The provider `Station` for `Sensor` listens for its client over a transport.
-/// </summary>
 public sealed class StationChannel : global::Duplex.ProviderChannel
 {
     public StationChannel(global::Duplex.Transport transport, StationRouter router, global::Duplex.ChannelOptions? options = null) : base(transport, Sensor.Definition, router, options) { }

@@ -3,12 +3,14 @@ use typedef_schema::{Schema, TypeOrigin};
 
 use crate::ast::{Import, Ts};
 
-/// The modules declaring the types of imported schemas, by schema name: `greybel` → `./manifest.generated.js`. A
-/// generated module imports the types and constants of each imported schema from its module instead of declaring them
-/// again: by name, or as a namespace for a schema imported under an alias (`import * as l from …` for `l.Limits`).
 #[derive(Default)]
 pub struct TsImportTable {
     modules: Vec<(String, String)>,
+}
+
+struct ImportGroupTable<'t> {
+    names: Vec<(&'t str, Vec<String>)>,
+    namespaces: Vec<(String, &'t str)>,
 }
 
 impl TsImportTable {
@@ -22,13 +24,47 @@ impl TsImportTable {
         }
     }
 
-    /// The import statements of the types and constants `schema` imports.
-    ///
-    /// # Panics
-    ///
-    /// Panics when a schema `schema` imports has no module.
     #[must_use]
     pub fn generate_imports<'a>(&self, ts: &Ts<'a>, schema: &Schema) -> Vec<Statement<'a>> {
+        let ImportGroupTable { names, namespaces } = self.group_items(schema);
+
+        names
+            .into_iter()
+            .map(|(source, imported_names)| {
+                let imports = imported_names
+                    .into_iter()
+                    .map(|name| Import {
+                        name,
+                        type_only: false,
+                    })
+                    .collect();
+
+                ts.create_import(imports, source)
+            })
+            .chain(
+                namespaces
+                    .into_iter()
+                    .map(|(alias, source)| ts.create_namespace_import(&alias, source)),
+            )
+            .collect()
+    }
+
+    #[must_use]
+    pub fn generate_exports<'a>(&self, ts: &Ts<'a>, schema: &Schema) -> Vec<Statement<'a>> {
+        let ImportGroupTable { names, namespaces } = self.group_items(schema);
+
+        names
+            .into_iter()
+            .map(|(source, exported_names)| ts.create_export_from(&exported_names, source))
+            .chain(
+                namespaces
+                    .into_iter()
+                    .map(|(alias, source)| ts.create_namespace_export(&alias, source)),
+            )
+            .collect()
+    }
+
+    fn group_items(&self, schema: &Schema) -> ImportGroupTable<'_> {
         let import_items =
             schema
                 .types()
@@ -47,36 +83,24 @@ impl TsImportTable {
 
             match name.split_once('.') {
                 Some((alias, _)) => {
-                    if !namespaces.iter().any(|(other, _)| other == alias) {
+                    if !namespaces
+                        .iter()
+                        .any(|(existing_alias, _)| existing_alias == alias)
+                    {
                         namespaces.push((alias.to_owned(), source));
                     }
                 }
-                None => match names.iter_mut().find(|(other, _)| *other == source) {
-                    Some((_, list)) => list.push(name.to_owned()),
+                None => match names
+                    .iter_mut()
+                    .find(|(existing_source, _)| *existing_source == source)
+                {
+                    Some((_, imported_names)) => imported_names.push(name.to_owned()),
                     None => names.push((source, vec![name.to_owned()])),
                 },
             }
         }
 
-        names
-            .into_iter()
-            .map(|(source, list)| {
-                let imports = list
-                    .into_iter()
-                    .map(|name| Import {
-                        name,
-                        type_only: false,
-                    })
-                    .collect();
-
-                ts.create_import(imports, source)
-            })
-            .chain(
-                namespaces
-                    .into_iter()
-                    .map(|(alias, source)| ts.create_namespace_import(&alias, source)),
-            )
-            .collect()
+        ImportGroupTable { names, namespaces }
     }
 
     fn find_source(&self, origin: &TypeOrigin) -> &str {

@@ -23,16 +23,16 @@ public class SessionRecordTests
     {
         var record = new SessionRecord(7, 4100, 4200, "/work/player.log");
 
-        SessionRecord? parsed = SessionRecord.Parse(record.ToJson());
+        SessionRecord? parsedRecord = SessionRecord.Parse(record.ToJson());
 
-        Assert.Equal(record, parsed);
+        Assert.Equal(record, parsedRecord);
     }
 
     [Fact]
     public void ShouldReadNoSessionRecordFromATornFile()
     {
-        SessionRecord? parsed = SessionRecord.Parse("{\"pid\":7,\"po");
+        SessionRecord? parsedRecord = SessionRecord.Parse("{\"pid\":7,\"po");
 
-        Assert.Null(parsed);
+        Assert.Null(parsedRecord);
     }
 }

@@ -42,8 +42,6 @@ impl Analyzer<'_> {
         self.merge_hovers(hovers)
     }
 
-    /// One hover from the hovers of the programs of a file: the hover they agree on, or each text followed by the
-    /// programs it is from.
     fn merge_hovers(self, hovers: Vec<(SourceFile, Hover)>) -> Option<Hover> {
         let mut variants: Vec<(Hover, Vec<SourceFile>)> = Vec::new();
 
@@ -66,14 +64,14 @@ impl Analyzer<'_> {
             .map(|(hover, entries)| format!("{} {}", hover.text, self.describe_programs(entries)))
             .collect::<Vec<String>>()
             .join("\n");
-        let has_one_documentation = variants
+        let has_shared_documentation = variants
             .windows(2)
             .all(|pair| pair[0].0.documentation == pair[1].0.documentation);
         let (first, _) = variants.swap_remove(0);
 
         Some(Hover {
             text,
-            documentation: first.documentation.filter(|_| has_one_documentation),
+            documentation: first.documentation.filter(|_| has_shared_documentation),
             ..first
         })
     }

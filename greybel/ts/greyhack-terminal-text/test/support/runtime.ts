@@ -19,5 +19,5 @@ export function start(): TerminalChannel {
 
   processes.push(child);
 
-  return new TerminalChannel(StreamDriver.fromChild(child));
+  return new TerminalChannel(StreamDriver.createFromChild(child));
 }

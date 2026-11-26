@@ -6,7 +6,7 @@ use std::sync::Arc;
 use clap::Args;
 use greybel_core::{Dialect, ErrorCode, ParserOptions};
 use greybel_documents_fs_provider::FsProvider;
-use greybel_project::Place;
+use greybel_project::LaunchTarget;
 use greybel_runtime::protocol::{Exit, LaunchFailure};
 
 use super::CommandRuntime;
@@ -14,10 +14,10 @@ use super::options::{ProjectOptions, Simulation, SourceOptions, WorldOptions};
 use crate::report::Failure;
 use crate::terminal::{RichTextScreen, TerminalLine, TerminalRuntime};
 
-/// Virtual REPL filename; relative imports use the current directory.
+/// Relative imports resolve from the current directory.
 const REPL_FILE: &str = "repl.src";
 
-/// Startup REPL program that hits `debugger` so entered code resumes the same program state.
+/// Stops at `debugger`, so entered code runs in the same program state.
 const REPL_PROGRAM: &str = "debugger";
 
 const PROMPT: &str = "> ";
@@ -36,17 +36,17 @@ pub struct ReplCommand {
 }
 
 impl ReplCommand {
-    /// Evaluates input in a persistent program until stdin EOF, `exit`, or program termination.
     pub fn run(self, runtime: &CommandRuntime) -> Result<(), Failure> {
-        let entry = FsProvider::uri(Path::new(REPL_FILE));
+        let entry = FsProvider::create_uri(Path::new(REPL_FILE));
         let memory = Arc::new(BTreeMap::from([(entry.clone(), REPL_PROGRAM.to_owned())]));
         let mut project = self.project.current_project()?;
 
         self.sources.apply(&mut project.manifest);
         self.simulation.apply(&mut project.manifest);
 
-        let launch = project.launch(&entry, Place::Simulation, true);
-        let split_rule = RichTextScreen::split_rule_of(project.manifest.run.line_limits.as_ref());
+        let launch = project.launch(&entry, LaunchTarget::Simulation, true);
+        let split_rule =
+            RichTextScreen::create_split_rule(project.manifest.run.line_limits.as_ref());
         let input = ReplInput::new(ParserOptions {
             strict_mode: project.manifest.source.strict_mode,
             syntax_features: project.manifest.source.syntax_settings().features(),
@@ -57,12 +57,12 @@ impl ReplCommand {
             launcher: self.world.launcher()?,
             world: self.world.runtime_world()?,
             memory,
-            root: FsProvider::current_folder(),
+            root: FsProvider::read_current_folder(),
             split_rule,
             capture: None,
         };
 
-        Failure::of_exit(runtime.block_on(async move {
+        Failure::check_exit(runtime.block_on(async move {
             let (controller, mut stops) =
                 terminal.start(&launch.environment).await.map_err(|error| {
                     LaunchFailure::Unreachable {
@@ -105,7 +105,6 @@ impl ReplCommand {
     }
 }
 
-/// Reads the code of the REPL from the terminal, line by line until it is complete.
 struct ReplInput {
     parser: ParserOptions,
 }
@@ -115,8 +114,6 @@ impl ReplInput {
         Self { parser }
     }
 
-    /// Reads complete code across lines or until an empty line. Returns `None` for EOF before code;
-    /// otherwise, EOF yields the accumulated code.
     async fn read(&self) -> Option<String> {
         let mut code = String::new();
 
@@ -146,15 +143,13 @@ impl ReplInput {
 
             code.push_str(line);
 
-            if !self.is_unfinished(&code) {
+            if !self.is_incomplete(&code) {
                 return Some(code);
             }
         }
     }
 
-    /// Checks whether an unclosed block or comment, or an end-of-input parser error, requires another line for
-    /// `code`.
-    fn is_unfinished(&self, code: &str) -> bool {
+    fn is_incomplete(&self, code: &str) -> bool {
         let Err(error) = greybel_core::parse(code, self.parser.clone()) else {
             return false;
         };

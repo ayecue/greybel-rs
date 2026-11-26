@@ -12,14 +12,10 @@ using BepInEx.Unity.Mono;
 namespace GreyHackMessageHook
 {
     /// <summary>
-    /// Implements the game <c>Terminal</c> behavior for a context program without a window or drawing. It waits for
-    /// transfers, deciphers, and aireplay captures while the terminal reports them
-    /// (<c>Terminal.DownloadProgress</c>, <c>Decipher</c>, <c>CollectData</c>), sends the same server responses as the
-    /// terminal, and writes terminal failure lines to program output.
+    /// Stands in for the game <c>Terminal</c> for a windowless program, sending the same server responses.
     /// </summary>
     public class ContextTerminal
     {
-        /// <summary>Bytes transferred per second for one disk-speed unit, using terminal accounting.</summary>
         private const int BytesPerSpeed = 125000;
 
         private readonly int pid;
@@ -36,29 +32,26 @@ namespace GreyHackMessageHook
             this.activeUser = activeUser;
         }
 
-        /// <summary>Reports a server-sized transfer through <c>Terminal.ResumeConnectionWindow</c>.</summary>
         public void ResumeDownload(long size, int multSpeedDisk, int processes)
         {
             if (download == null)
             {
                 download = Start(
-                    Download(size, multSpeedDisk * BytesPerSpeed / processes, failed: false)
+                    Download(size, multSpeedDisk * BytesPerSpeed / processes, isFailure: false)
                 );
             }
         }
 
-        /// <summary>Reports a disk-failed transfer through <c>Terminal.ResumeConnectionDiskFailed</c>.</summary>
         public void ResumeFailedDownload(long size, int multSpeedDisk, int processes)
         {
             if (download == null)
             {
                 download = Start(
-                    Download(size, multSpeedDisk * BytesPerSpeed / (processes + 1), failed: true)
+                    Download(size, multSpeedDisk * BytesPerSpeed / (processes + 1), isFailure: true)
                 );
             }
         }
 
-        /// <summary>Reports a decipher lasting <paramref name="seconds"/> through <c>Terminal.ResumeConnectionDecipher</c>.</summary>
         public void ResumeDecipher(float seconds)
         {
             if (decipher == null)
@@ -67,13 +60,11 @@ namespace GreyHackMessageHook
             }
         }
 
-        /// <summary>Reports a hardware-failed process through <c>Terminal.ResumeConnectionProcessFailed</c>.</summary>
         public void ResumeFailedProcess(float seconds, int typeError)
         {
             decipher = Start(RunDecipher(seconds, typeError));
         }
 
-        /// <summary>Reports a router packet capture through <c>Terminal.ResumeAireplay</c>.</summary>
         public void ResumeAireplay(
             List<ServerMap.HelperRoutersCercanos> routers,
             bool isLan,
@@ -103,20 +94,17 @@ namespace GreyHackMessageHook
             capture.Routine = Start(CollectData(capture, maxAcks));
         }
 
-        /// <summary>Reports the program's new folder through <c>Terminal.ResumeConnection</c>.</summary>
         public void SetFolder(string folder)
         {
             currentFolder = folder;
         }
 
-        /// <summary>Reports the new connection user and folder through <c>Terminal.UpdateTerminalRemote</c>.</summary>
         public void SetConnection(string user, string folder)
         {
             activeUser = user;
             currentFolder = folder;
         }
 
-        /// <summary>Applies terminal Ctrl+C cancellation to pending program work; does nothing if no work is pending.</summary>
         public void Cancel()
         {
             if (download != null || decipher != null || aireplay != null)
@@ -125,9 +113,9 @@ namespace GreyHackMessageHook
             }
         }
 
-        private IEnumerator Download(long size, int speed, bool failed)
+        private IEnumerator Download(long size, int speed, bool isFailure)
         {
-            int target = failed ? UnityEngine.Random.Range(0, 50) : 100;
+            int target = isFailure ? UnityEngine.Random.Range(0, 50) : 100;
             float percent = 0f;
 
             while (percent < target)
@@ -137,7 +125,7 @@ namespace GreyHackMessageHook
                 yield return null;
             }
 
-            if (failed)
+            if (isFailure)
             {
                 Print("<color=red>" + TranslationManager.GetText("IO_ERROR") + "</color>");
                 CancelCommand();
@@ -234,7 +222,6 @@ namespace GreyHackMessageHook
             Send(fileCap);
         }
 
-        /// <summary>Implements <c>Terminal.CancelCommand</c>.</summary>
         private void CancelCommand()
         {
             MessageServer cancelDecipher = new MessageServer(IdServer.CancelDecipherServerRpc, pid);
@@ -271,7 +258,6 @@ namespace GreyHackMessageHook
             }
         }
 
-        /// <summary>Writes <paramref name="line"/> to program output.</summary>
         private void Print(string line)
         {
             Proxy.Deliver(new PrintSentClientRpc(StringCompressor.Zip(line), false, pid));
@@ -295,7 +281,6 @@ namespace GreyHackMessageHook
             }
         }
 
-        /// <summary>Reports an active capture through <c>Terminal.HelperCommandAireplay</c>.</summary>
         private sealed class Aireplay
         {
             public readonly string OrigPublicIp;
@@ -305,7 +290,6 @@ namespace GreyHackMessageHook
             public int Packets;
             public int Acks;
 
-            /// <summary>Terminal progress text captured after the first read.</summary>
             public string Line;
             public Coroutine Routine;
 

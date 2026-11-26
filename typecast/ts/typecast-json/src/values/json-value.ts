@@ -5,11 +5,11 @@ import type { JsonClass, JsonEnumerationNamespace, JsonValueCodec } from './code
 import { JsonListCodec, JsonMapCodec, JsonNullableCodec, JsonRecordCodec } from './collection-codecs.js';
 import { JsonDeclarationCodec } from './declaration-codec.js';
 import { JsonEnumerationCodec } from './enumeration-codec.js';
+import { JsonImportCodec } from './import-codec.js';
 import { JsonFloatCodec, JsonIntegerCodec, JsonWideIntegerCodec } from './number-codecs.js';
-import { JsonLengthCheck, JsonRangeCheck, type Measurable } from './requirement-codecs.js';
+import { JsonLengthCheck, JsonRangeCheck, type MeasurableValue } from './requirement-codecs.js';
 import { JsonBoolCodec, JsonBytesCodec, JsonCharCodec, JsonStringCodec } from './scalar-codecs.js';
 
-/** The codecs of typedef's types, which generated classes declare their fields with. */
 export class JsonValue {
   static readonly bool: JsonValueCodec<boolean> = new JsonBoolCodec();
   static readonly char: JsonValueCodec<string> = new JsonCharCodec();
@@ -49,10 +49,14 @@ export class JsonValue {
     return new JsonMapCodec(key, value);
   }
 
-  static createDeclared<T extends { writeJson(writer: JsonWriter): void }>(
+  static createDeclaredCodec<T extends { writeJson(writer: JsonWriter): void }>(
     getType: () => JsonClass<T>
   ): JsonValueCodec<T> {
     return new JsonDeclarationCodec(getType);
+  }
+
+  static createImport<T>(inner: JsonValueCodec<T>, minors: readonly number[]): JsonValueCodec<T> {
+    return new JsonImportCodec(inner, minors);
   }
 
   static createEnumeration<T extends number>(
@@ -70,7 +74,7 @@ export class JsonValue {
     return new JsonRangeCheck(codec, min, max);
   }
 
-  static createLengthCheck<T extends Measurable>(
+  static createLengthCheck<T extends MeasurableValue>(
     codec: JsonValueCodec<T>,
     min: number,
     max: number,

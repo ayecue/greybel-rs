@@ -1,13 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { LIBRARY_PROJECT, MISSING_PROJECT, session, uri } from './support/browser.js';
+import { LIBRARY_PROJECT, MISSING_PROJECT, session, toUri } from './support/browser.js';
 
 describe('greybel-lsp-web', () => {
   beforeAll(() => session.start());
   afterAll(() => session.close());
 
   it('should initialize as greybel-lsp', async () => {
-    const name = await session.page.evaluate((project) => lspPage.serverName(project), LIBRARY_PROJECT);
+    const name = await session.page.evaluate((project) => lspPage.getServerName(project), LIBRARY_PROJECT);
 
     expect(name).toBe('greybel-lsp');
   });
@@ -15,7 +15,7 @@ describe('greybel-lsp-web', () => {
   it('should read an include through the client', async () => {
     const openResult = await session.page.evaluate((project) => lspPage.open(project, 'main.src'), LIBRARY_PROJECT);
 
-    expect(openResult.reads).toContain(uri('lib.src'));
+    expect(openResult.reads).toContain(toUri('lib.src'));
   });
 
   it('should report no diagnostics for a name its include defines', async () => {

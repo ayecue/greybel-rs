@@ -1,5 +1,3 @@
-//! Command reporting: progress on stdout unless silenced, and failures on stderr.
-
 use std::cell::Cell;
 use std::fmt::Display;
 use std::io::{IsTerminal as _, Write as _};
@@ -11,7 +9,6 @@ use greybel_documents::Uri;
 use greybel_documents_fs_provider::FsProvider;
 use greybel_runtime::protocol::{Exit, LaunchFailure};
 
-/// Progress reporting enabled.
 #[derive(Debug, Clone, Copy, Args)]
 pub struct Report {
     /// Suppress progress output and report failures only.
@@ -20,16 +17,13 @@ pub struct Report {
 }
 
 impl Report {
-    /// Write `message` to stdout when progress reporting is enabled.
-    pub fn progress(self, message: impl Display) {
+    pub fn print_progress(self, message: impl Display) {
         if !self.silent {
             println!("{message}");
         }
     }
 }
 
-/// Progress of a deployment into Grey Hack on stdout unless silenced. A terminal shows one line that each report
-/// rewrites, cleared when this is dropped; other output gets a line per stage.
 pub struct DeployLog {
     report: Report,
     is_terminal: bool,
@@ -47,7 +41,7 @@ impl DeployLog {
 }
 
 impl DeployReport for DeployLog {
-    fn hook_version(&self, notice: &HookVersionNotice<'_>) {
+    fn report_hook_version(&self, notice: &HookVersionNotice<'_>) {
         if self.is_terminal && self.stage.get().is_some() {
             print!("\r\x1b[2K");
         }
@@ -59,7 +53,7 @@ impl DeployReport for DeployLog {
         .report();
     }
 
-    fn progress(&self, progress: &DeployProgress<'_>) {
+    fn report_progress(&self, progress: &DeployProgress<'_>) {
         if self.report.silent {
             return;
         }
@@ -86,7 +80,6 @@ impl Drop for DeployLog {
     }
 }
 
-/// Warning that Grey Hack's message hook version differs from this build's target version.
 pub struct HookVersionWarning<'a> {
     pub version: &'a str,
     pub target_version: &'a str,
@@ -101,7 +94,6 @@ impl HookVersionWarning<'_> {
     }
 }
 
-/// Command failure, printed to stderr as `label: message`.
 #[derive(Debug)]
 pub struct Failure {
     label: &'static str,
@@ -116,12 +108,10 @@ impl Failure {
         }
     }
 
-    /// Command given what it can't work with.
-    pub fn input(message: impl Display) -> Self {
+    pub fn from_input(message: impl Display) -> Self {
         Self::new("Invalid input", message)
     }
 
-    /// Failed build, import or transformation, at its location if it has one.
     pub fn build(failure: &BuildFailure) -> Self {
         let location = match failure {
             BuildFailure::Invalid {
@@ -138,8 +128,7 @@ impl Failure {
         Self::new("Build error", Self::format_with_place(failure, location))
     }
 
-    /// Program that couldn't start, at its location if it has one.
-    pub fn launch(failure: &LaunchFailure) -> Self {
+    pub fn from_launch_failure(failure: &LaunchFailure) -> Self {
         let (label, location) = match failure {
             LaunchFailure::Invalid { location, .. } => (
                 "Prepare error",
@@ -156,7 +145,6 @@ impl Failure {
         Self::new(label, Self::format_with_place(failure, location))
     }
 
-    /// `failure`, followed by ` at ` and the place when there is one.
     fn format_with_place(failure: impl Display, place: Option<SourcePlace<'_>>) -> String {
         match place {
             Some(place) => format!("{failure} at {place}"),
@@ -164,14 +152,11 @@ impl Failure {
         }
     }
 
-    /// Write the failure to stderr.
     pub fn report(&self) {
         eprintln!("{}: {}", self.label, self.message);
     }
 
-    /// How a program run ended, as the result of the command that ran it: `Ok` for a completed program; otherwise,
-    /// the crash, termination, or startup failure.
-    pub fn of_exit(exit: Result<Exit, LaunchFailure>) -> Result<(), Self> {
+    pub fn check_exit(exit: Result<Exit, LaunchFailure>) -> Result<(), Self> {
         match exit {
             Ok(Exit::Completion) => Ok(()),
             Ok(Exit::Crash { message, stack }) => {
@@ -189,14 +174,13 @@ impl Failure {
             }
             Ok(Exit::Termination) => Err(Self::new(
                 "Terminated",
-                "The program was ended before its end.",
+                "The program was terminated before completion.",
             )),
-            Err(failure) => Err(Self::launch(&failure)),
+            Err(failure) => Err(Self::from_launch_failure(&failure)),
         }
     }
 }
 
-/// A source location, shown as `path:line:character` with the path `FsProvider::display_path` shows.
 pub struct SourcePlace<'a> {
     uri: &'a str,
     line: u32,

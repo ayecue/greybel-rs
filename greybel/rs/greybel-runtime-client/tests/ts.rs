@@ -1,5 +1,4 @@
-//! Generates the TypeScript world-host modules of greybel-runtime-client and the fixture of its world services. Set
-//! `UPDATE_TS=1` when running `cargo test -p greybel-runtime-client` to regenerate them.
+//! Set `UPDATE_TS=1` when running the tests to regenerate the files.
 
 use std::path::PathBuf;
 use std::time::Duration;
@@ -9,30 +8,29 @@ use greybel_daemon_client::DaemonCommand;
 use greybel_daemon_server::DaemonAccess;
 use greybel_daemon_server::protocol::client::{ServiceScope, ServiceUse};
 use greybel_runtime_client::{WorldServerCommand, WorldService};
-use greybel_test_support::definition::protocols::{major, typescript};
+use greybel_test_support::definition::protocols::{create_typescript, load_major};
 
 #[test]
 fn should_generate_the_world_host_protocol() {
-    typescript("greybel-runtime-client").assert_up_to_date(
+    create_typescript("greybel-runtime-client").assert_up_to_date(
         "src/world-host.generated.ts",
-        Module::generate_protocol(major("world-host", 1)),
+        Module::generate_protocol(load_major("world-host", 1)),
     );
 }
 
 #[test]
 fn should_generate_the_world_host_admin() {
-    typescript("greybel-runtime-client").assert_up_to_date(
+    create_typescript("greybel-runtime-client").assert_up_to_date(
         "src/world-host-admin.generated.ts",
-        Module::generate_role(major("world-host", 1), Role::Client)
+        Module::generate_role(load_major("world-host", 1), Role::Client)
             .with_protocol("./world-host.generated.js"),
     );
 }
 
-/// The world services the TypeScript `WorldServiceDescription` has to describe the same way, so VS Code and the
-/// `greybel` commands share a seed's world server.
+/// VS Code and the `greybel` commands share a seed's world server, so both must describe it identically.
 #[test]
 fn should_describe_the_world_services_of_the_typescript_package() {
-    let service = |worlds: Option<&str>, idle_timeout: u64| {
+    let create_service = |worlds: Option<&str>, idle_timeout: u64| {
         WorldService::new(
             DaemonAccess {
                 port: 1,
@@ -69,25 +67,25 @@ fn should_describe_the_world_services_of_the_typescript_package() {
             "test",
             None,
             600,
-            service(None, 600).service_use("test")
+            create_service(None, 600).create_service_use("test")
         ),
         describe(
             "worlds folder",
             "a \"quoted\" seed",
             Some("/tmp/worlds"),
             30,
-            service(Some("/tmp/worlds"), 30).service_use("a \"quoted\" seed"),
+            create_service(Some("/tmp/worlds"), 30).create_service_use("a \"quoted\" seed"),
         ),
         describe(
             "own world",
             "test",
             Some("/tmp/worlds"),
             600,
-            service(Some("/tmp/worlds"), 600).private_service_use("test"),
+            create_service(Some("/tmp/worlds"), 600).create_private_service_use("test"),
         ),
     ]);
 
-    typescript("greybel-runtime-client").assert_up_to_date(
+    create_typescript("greybel-runtime-client").assert_up_to_date(
         "test/world-services.json",
         format!(
             "{}\n",

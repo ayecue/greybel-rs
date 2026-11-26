@@ -4,13 +4,11 @@ import type { JsonReader } from '../read/reader.js';
 import type { JsonWriter } from '../write/writer.js';
 import type { JsonValueCodec } from './codec.js';
 
-const UTF8 = new TextEncoder();
+const UTF8_ENCODER = new TextEncoder();
 
-/** A value with a length: a string in UTF-8 bytes, bytes, an array, a map or the entries of a record. */
-export type Measurable =
+export type MeasurableValue =
   string | Uint8Array | readonly unknown[] | ReadonlyMap<unknown, unknown> | Record<string, unknown>;
 
-/** `codec` with the values it reads checked against `min..=max` when the reader validates. */
 export class JsonRangeCheck<T extends number | bigint> implements JsonValueCodec<T> {
   constructor(
     readonly codec: JsonValueCodec<T>,
@@ -35,8 +33,8 @@ export class JsonRangeCheck<T extends number | bigint> implements JsonValueCodec
   }
 }
 
-/** `codec` with the length of the values it reads checked against `min..=max`, and strings against `pattern`. */
-export class JsonLengthCheck<T extends Measurable> implements JsonValueCodec<T> {
+/** A string's length counts its UTF-8 bytes. */
+export class JsonLengthCheck<T extends MeasurableValue> implements JsonValueCodec<T> {
   constructor(
     readonly codec: JsonValueCodec<T>,
     readonly min: number,
@@ -44,8 +42,8 @@ export class JsonLengthCheck<T extends Measurable> implements JsonValueCodec<T> 
     readonly pattern?: Pattern
   ) {}
 
-  static measure(value: Measurable): number {
-    if (typeof value === 'string') return UTF8.encode(value).length;
+  static measure(value: MeasurableValue): number {
+    if (typeof value === 'string') return UTF8_ENCODER.encode(value).length;
 
     if (value instanceof Uint8Array || Array.isArray(value)) return value.length;
 
@@ -70,7 +68,7 @@ export class JsonLengthCheck<T extends Measurable> implements JsonValueCodec<T> 
     if (length > this.max) throw reader.failValidation(Requirement.MaxLength, this.max);
 
     if (this.pattern !== undefined && typeof value === 'string') {
-      const bytes = UTF8.encode(value);
+      const bytes = UTF8_ENCODER.encode(value);
 
       if (!this.pattern.matches(bytes, 0, bytes.length)) throw reader.failValidation(Requirement.Pattern);
     }

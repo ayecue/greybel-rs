@@ -4,7 +4,7 @@ use greybel_core::{Ast, ColumnSettings, Dialect, ParserOptions, Position, Range,
 use greybel_documents::{DocumentOptions, SourceFile, Uri, Workspace};
 
 use crate::analysis::Analysis;
-use crate::database::{Analyze, Annotate, Database};
+use crate::database::{AnalysisSource, CommentSource, Database};
 use crate::diagnostic::Diagnostic;
 use crate::ide::{Context, Location};
 use crate::model::DocumentIndex;
@@ -39,8 +39,6 @@ impl<'w> Analyzer<'w> {
         self.file_analysis(self.workspace.file(uri)?)
     }
 
-    /// The diagnostics that are reported by default; [`Self::all_diagnostics`] also has those that are off by
-    /// default, for [`DiagnosticOptions::apply`](crate::DiagnosticOptions::apply).
     #[must_use]
     pub fn diagnostics(&self, uri: &Uri) -> Vec<Diagnostic> {
         self.all_diagnostics(uri)
@@ -64,7 +62,7 @@ impl<'w> Analyzer<'w> {
         parse
             .errors()
             .iter()
-            .map(|error| Diagnostic::syntax(error, ast.lines()))
+            .map(|error| Diagnostic::from_parse_error(error, ast.lines()))
             .chain(self.entry_diagnostics(file))
             .filter(|diagnostic| !ignores.ignores(diagnostic))
             .chain(ignores.invalid.iter().cloned())
@@ -96,7 +94,6 @@ impl<'w> Analyzer<'w> {
         Some((file, ast, offset))
     }
 
-    /// The context at `position` in each program `uri` is part of, with the program's entry file.
     pub(crate) fn ide_contexts(
         self,
         uri: &Uri,

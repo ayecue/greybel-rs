@@ -1,43 +1,28 @@
-use super::{FieldAccess, FieldTagContainer, Tag};
+use super::{FieldAccess, FieldMetadata, Tag};
 
-/// Dynamically typed field value returned by [`FieldAccess::find_field`].
 #[derive(Clone)]
 pub enum ValueRef<'a> {
-    /// Null value or absent optional field.
+    /// Also represents an absent optional field.
     Null,
     Bool(bool),
     Integer(i128),
     Float(f64),
     Char(char),
-    /// Borrowed string.
     Text(&'a str),
-    /// Byte slice borrowed from the input.
     Bytes(&'a [u8]),
     List(Vec<ValueRef<'a>>),
-    /// Record name-value entries.
     Record(Vec<(&'a str, ValueRef<'a>)>),
-    /// Struct supporting [`FieldAccess`].
     Struct(&'a dyn FieldAccess),
-    /// Enum member.
     Member {
-        /// Declared member name.
         name: &'static str,
-        /// Numeric member value.
         value: u32,
-        /// Member metadata tags.
         tags: &'static [Tag],
     },
-    /// Union variant with metadata and field values in declaration order.
-    ///
-    /// Single-field variants contain one unnamed value.
+    /// A single-field variant contains one unnamed value.
     Variant {
-        /// Declared variant name.
         name: &'static str,
-        /// Variant metadata tags.
         tags: &'static [Tag],
-        /// Variant fields and metadata tags.
-        fields: &'static [FieldTagContainer],
-        /// Variant field values.
+        fields: &'static [FieldMetadata],
         values: Vec<ValueRef<'a>>,
     },
 }
@@ -78,7 +63,6 @@ impl std::fmt::Debug for ValueRef<'_> {
 }
 
 impl<'a> ValueRef<'a> {
-    /// Returns an integer or enum member numeric value, or `None` for other variants.
     #[must_use]
     pub fn integer(&self) -> Option<i128> {
         match self {

@@ -32,16 +32,16 @@ public class DeclarationTests
     public void ShouldPassTheFieldsAStructExtendsToItsBase()
     {
         var program = new GameProgram("backup");
-        var scheduled = new ScheduledProgram("backup", ["-v"], "guest", 5);
+        var programWithDelay = new ScheduledProgram("backup", ["-v"], "guest", 5);
 
         Assert.Equal(("backup", 0, "root"), (program.Name, program.Params.Count, program.User));
-        Assert.IsAssignableFrom<Program>(scheduled);
+        Assert.IsAssignableFrom<Program>(programWithDelay);
         Assert.Equal(
             ["name", "params", "user", "delay"],
             ScheduledProgram.StructType.Fields.Select(field => field.Name)
         );
-        Assert.Equal(["-v"], scheduled.Params);
-        Assert.Equal(("guest", 5u), (scheduled.User, scheduled.Delay));
+        Assert.Equal(["-v"], programWithDelay.Params);
+        Assert.Equal(("guest", 5u), (programWithDelay.User, programWithDelay.Delay));
     }
 
     [Fact]

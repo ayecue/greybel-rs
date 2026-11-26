@@ -1,6 +1,3 @@
-//! Implements `run` in a simulated Grey Hack world or in-game when enabled, also with breakpoints or for several
-//! programs that share one world, and `run_tests` for checking a program's output over several cases.
-
 mod debugger;
 mod program_group;
 mod test_case;
@@ -8,7 +5,7 @@ mod test_case;
 use std::collections::BTreeMap;
 
 use debugger::DebugRun;
-use greybel_project::Place;
+use greybel_project::LaunchTarget;
 use greybel_runtime::protocol::LaunchFailure;
 use program_group::ProgramGroup;
 use rmcp::handler::server::wrapper::Parameters;
@@ -50,9 +47,8 @@ pub struct RunRequest {
     /// The program: `code`, `path`, or `project` with `entry`.
     #[serde(flatten)]
     pub source: ProgramSelection,
-    /// Instead of one program, 2 to 8 programs started together in one simulated world, such as a server and its
-    /// client, so one can find what another writes, such as files or services. Each has its own `params`, input and
-    /// start delay; the result lists each program's ending and terminal.
+    /// 2 to 8 programs started together in one simulated world instead of one program, such as a server and its
+    /// client. Each has its own `params`, input and start delay; the result lists each program's exit and terminal.
     #[serde(default)]
     pub programs: Vec<GroupProgram>,
     /// Where to stop. With `breakpoints`, `watch` or `max_stops` the run also stops at `debugger` statements and
@@ -88,9 +84,8 @@ pub struct RunRequest {
     /// Project `greybel.json` profile for build and run settings; defaults to base settings.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub profile: Option<String>,
-    /// Adds a report of the final terminal: each line's styles (colors, sizes, sprites, positions, layout tags)
-    /// and notes on wrapping, text past the window's edges, overlapping glyphs, long lines Grey Hack split and
-    /// lines scrolled out of view.
+    /// Adds a report of the final terminal: each line's styles and layout, and notes on wrapping, text past the
+    /// window's edges, overlapping glyphs, long lines Grey Hack split and lines scrolled out of view.
     #[serde(default)]
     pub report: bool,
     /// Adds a PNG image of the terminal window at the end of the run, drawn with Grey Hack's fonts, colors and
@@ -100,7 +95,7 @@ pub struct RunRequest {
     /// Terminal window width in pixels for `report` and `screenshot`: default 1000, from 100 to 4000.
     pub window_width: Option<u16>,
     /// Terminal window height in pixels for `report` and `screenshot`: default 600, from 100 to 4000. The window
-    /// shows the end of the output; a taller one shows more of it.
+    /// shows the end of the output.
     pub window_height: Option<u16>,
 }
 
@@ -153,12 +148,10 @@ impl TestRunRequest {
 impl RunRequest {
     const PROGRAM_LIMIT: usize = 8;
 
-    /// Whether the run reports stops at breakpoints and `debugger` statements.
     fn is_debug(&self) -> bool {
         !self.breakpoints.is_empty() || !self.watch.is_empty() || self.max_stops.is_some()
     }
 
-    /// Checks that a run of `programs` gives no field that belongs to each program or to one program.
     fn verify_programs(&self) -> Result<(), RunError> {
         if !(2..=Self::PROGRAM_LIMIT).contains(&self.programs.len()) {
             return Err(RunError::ProgramCount);
@@ -212,14 +205,14 @@ impl Server {
         }
 
         let is_debug = params.is_debug();
-        let source = params.source.source()?.documents();
+        let source = params.source.into_source()?.into_documents();
         let entry = source.0.clone();
         let mut project = RequestProject::open(&entry, params.profile.as_deref())?;
-        let place = self.place(params.in_game)?;
+        let place = self.resolve_place(params.in_game)?;
 
         project.set_run(params.seed, params.params);
 
-        let timeout = Program::timeout_of(params.timeout_seconds);
+        let timeout = Program::resolve_timeout(params.timeout_seconds);
         let program = Program::new(
             &project,
             source,
@@ -228,10 +221,10 @@ impl Server {
             params.input,
             is_debug,
         )
-        .with_keys(KeyInput::key_presses(&params.keys)?);
+        .with_keys(KeyInput::parse_key_presses(&params.keys)?);
         let split_rule = program.split_rule;
         let (width, height) =
-            TerminalInspection::window_size(params.window_width, params.window_height);
+            TerminalInspection::compute_window_size(params.window_width, params.window_height);
         let inspection = TerminalInspection {
             report: params.report,
             screenshot: params.screenshot,
@@ -239,7 +232,7 @@ impl Server {
             height,
         };
         let (stops, outcome) = if is_debug {
-            let breakpoints = BreakpointRequest::by_file(params.breakpoints, &entry)?;
+            let breakpoints = BreakpointRequest::group_by_file(params.breakpoints, &entry)?;
             let (stops, outcome) = DebugRun::new(breakpoints, params.watch, params.max_stops)
                 .run(&program, &self.runtime, timeout)
                 .await
@@ -250,12 +243,12 @@ impl Server {
             (String::new(), program.run(&self.runtime, timeout).await)
         };
         let summary = outcome
-            .summary(timeout)
+            .format_summary(timeout)
             .map_err(|failure| RunError::Launch {
                 failure: failure.clone(),
             })?;
         let (sections, image) =
-            inspection.contents(&outcome.rich_lines, split_rule, outcome.excess_units);
+            inspection.create_contents(&outcome.rich_lines, split_rule, outcome.excess_units);
         let mut contents = vec![ContentBlock::text(format!(
             "{stops}{summary}\n\nTerminal:\n{}{sections}",
             outcome.screen
@@ -277,12 +270,12 @@ impl Server {
             return Err(RunError::CaseCount);
         }
 
-        let source = params.source.source()?.documents();
+        let source = params.source.into_source()?.into_documents();
         let mut project = RequestProject::open(&source.0, params.profile.as_deref())?;
 
         project.set_run(params.seed, None);
 
-        let timeout = Program::timeout_of(params.timeout_seconds);
+        let timeout = Program::resolve_timeout(params.timeout_seconds);
         let mut results = Vec::new();
 
         for (index, case) in params.cases.iter().enumerate() {
@@ -293,28 +286,27 @@ impl Server {
             let program = Program::new(
                 &case_project,
                 source.clone(),
-                Place::Simulation,
+                LaunchTarget::Simulation,
                 params.variables.clone(),
                 case.input.clone(),
                 false,
             )
-            .with_keys(KeyInput::key_presses(&case.keys)?);
+            .with_keys(KeyInput::parse_key_presses(&case.keys)?);
             let outcome = program.run(&self.runtime, timeout).await;
 
             results.push(case.check(index, &outcome, timeout));
         }
 
-        Ok(TestCase::summary(&results))
+        Ok(TestCase::format_summary(&results))
     }
 }
 
 impl Server {
-    /// Runs the `programs` of `params` in one simulated world.
     async fn run_group(&self, params: RunRequest) -> Result<String, RunError> {
         let mut group = ProgramGroup::default();
 
         for program in params.programs {
-            let source = program.source.source()?.documents();
+            let source = program.source.into_source()?.into_documents();
             let mut project = RequestProject::open(&source.0, params.profile.as_deref())?;
 
             project.set_run(params.seed.clone(), program.params);
@@ -323,17 +315,17 @@ impl Server {
                 Program::new(
                     &project,
                     source,
-                    Place::Simulation,
+                    LaunchTarget::Simulation,
                     params.variables.clone(),
                     program.input,
                     false,
                 )
-                .with_keys(KeyInput::key_presses(&program.keys)?),
+                .with_keys(KeyInput::parse_key_presses(&program.keys)?),
                 program.start_delay_seconds,
             );
         }
 
-        let timeout = Program::timeout_of(params.timeout_seconds);
+        let timeout = Program::resolve_timeout(params.timeout_seconds);
 
         group
             .run(&self.runtime, timeout)

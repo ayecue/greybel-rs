@@ -28,7 +28,7 @@ interface PlannedSlice {
 
 enum FragmentPiece {
   None,
-  Continues,
+  Continuation,
   LastPiece
 }
 
@@ -136,7 +136,7 @@ class Planner {
   #pieceSize = 0;
   #outbox: Outbox | undefined;
   #bytes: Uint8Array = new Uint8Array();
-  #shareLeft = 0;
+  #remainingShare = 0;
   #hasFrames = false;
 
   startBatch(share: number): void {
@@ -148,16 +148,16 @@ class Planner {
   startOutbox(outbox: Outbox): void {
     this.#outbox = outbox;
     this.#bytes = outbox.frames.getBytes();
-    this.#shareLeft = this.#sharePerOutbox;
+    this.#remainingShare = this.#sharePerOutbox;
     this.#hasFrames = false;
   }
 
   planRun(run: Run, start: number): boolean {
-    if (run.end - start <= this.#shareLeft) {
-      this.#shareLeft -= run.end - start;
+    if (run.end - start <= this.#remainingShare) {
+      this.#remainingShare -= run.end - start;
       this.#addFrames(run, start, run.end, run.lastFrameStart);
 
-      return this.#shareLeft > 0;
+      return this.#remainingShare > 0;
     }
 
     let end = start;
@@ -170,8 +170,8 @@ class Planner {
 
       const frameSize = frameEnd - end;
 
-      if (frameSize <= this.#shareLeft) {
-        this.#shareLeft -= frameSize;
+      if (frameSize <= this.#remainingShare) {
+        this.#remainingShare -= frameSize;
         lastFrameStart = end;
         end = frameEnd;
         continue;
@@ -179,15 +179,15 @@ class Planner {
 
       const isFirst = !this.#hasFrames && lastFrameStart < 0;
 
-      if (frameSize > this.#pieceSize && (isFirst || this.#shareLeft >= MIN_FRAGMENT_BYTES)) {
+      if (frameSize > this.#pieceSize && (isFirst || this.#remainingShare >= MIN_FRAGMENT_BYTES)) {
         if (lastFrameStart >= 0) this.#addFrames(run, start, end, lastFrameStart);
-        this.#addPiece(run, end, end + (isFirst ? this.#pieceSize : this.#shareLeft), false);
+        this.#addPiece(run, end, end + (isFirst ? this.#pieceSize : this.#remainingShare), false);
 
         return false;
       }
 
       if (isFirst && frameSize <= this.#pieceSize) {
-        this.#shareLeft = 0;
+        this.#remainingShare = 0;
         lastFrameStart = end;
         end = frameEnd;
       }
@@ -197,7 +197,7 @@ class Planner {
 
     if (lastFrameStart >= 0) this.#addFrames(run, start, end, lastFrameStart);
 
-    return end === run.end && this.#shareLeft > 0;
+    return end === run.end && this.#remainingShare > 0;
   }
 
   planNextPiece(run: Run, frameStart: number, pieceStart: number): void {
@@ -223,7 +223,7 @@ class Planner {
   }
 
   #addPiece(run: Run, start: number, end: number, isLastPiece: boolean): void {
-    const fragment = isLastPiece ? FragmentPiece.LastPiece : FragmentPiece.Continues;
+    const fragment = isLastPiece ? FragmentPiece.LastPiece : FragmentPiece.Continuation;
 
     this.slices.push({ outbox: this.#outbox!, route: run.route, start, end, lastFrameStart: start, fragment });
   }
@@ -376,13 +376,13 @@ export class Egress {
     });
     for (let at = 0; at < bundles.length; at++) {
       const bundle = bundles[at]!;
-      const sharers = outboxesByFrontBundle.get(bundle);
+      const outboxes = outboxesByFrontBundle.get(bundle);
 
-      if (sharers === undefined) continue;
+      if (outboxes === undefined) continue;
       outboxesByFrontBundle.delete(bundle);
-      sharers.sort((a, b) => outboxRank.get(a)! - outboxRank.get(b)!);
-      this.#sendBatch(bundle, sharers, send);
-      for (const outbox of sharers) {
+      outboxes.sort((a, b) => outboxRank.get(a)! - outboxRank.get(b)!);
+      this.#sendBatch(bundle, outboxes, send);
+      for (const outbox of outboxes) {
         const front = outbox.frontRun;
 
         if (front === undefined || bundleOrder.get(front.bundle)! <= at) continue;
@@ -398,11 +398,11 @@ export class Egress {
     else bundleOutboxes.push(outbox);
   }
 
-  #sendBatch(bundle: number, sharers: readonly Outbox[], send: (batch: Uint8Array) => void): void {
+  #sendBatch(bundle: number, outboxes: readonly Outbox[], send: (batch: Uint8Array) => void): void {
     const planner = this.#planner;
 
-    planner.startBatch(FLUSH_BYTES / sharers.length);
-    for (const outbox of sharers) outbox.plan(bundle, planner);
+    planner.startBatch(FLUSH_BYTES / outboxes.length);
+    for (const outbox of outboxes) outbox.plan(bundle, planner);
 
     const slices = planner.slices;
     const batch = new BatchWriter(this.#batchWriter, CORE.major, slices.length);

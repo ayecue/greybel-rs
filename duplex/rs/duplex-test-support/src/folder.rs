@@ -3,11 +3,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 static NEXT_FOLDER: AtomicUsize = AtomicUsize::new(0);
 
-/// Temporary directory containing test files, recursively deleted on drop.
 pub struct TempFolder(PathBuf);
 
 impl TempFolder {
-    /// Creates a unique `name` temporary directory and writes supplied files at their relative paths.
     pub fn new(
         name: &str,
         files: impl IntoIterator<Item = (impl AsRef<Path>, impl AsRef<[u8]>)>,

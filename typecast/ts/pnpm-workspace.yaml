@@ -1,8 +1,7 @@
 packages:
   - '*'
 
-# Packages of the repository's other TypeScript workspaces, used from their
-# folders: install those workspaces first.
+# Install the linked workspaces before installing this workspace.
 overrides:
   presets: link:../../common/ts/presets
   typedef-core: link:../../typedef/ts/typedef-core

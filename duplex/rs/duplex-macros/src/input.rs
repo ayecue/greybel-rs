@@ -1,7 +1,7 @@
 use duplex_protocol::Role;
 use syn::parse::{Parse, ParseStream};
 use syn::{Ident, LitInt, Path, Token};
-use typedef_rs::DefinitionFolder;
+use typedef_rs::{DefinitionFolder, ImportModuleTable};
 
 const MAJOR: &str = "major";
 const ROLE: &str = "role";
@@ -10,6 +10,7 @@ const CORE: &str = "core";
 const FROM: &str = "from";
 const OLDER: &str = "older";
 const NEWER: &str = "newer";
+const IMPORTS: &str = "imports";
 
 #[derive(Default)]
 struct Options {
@@ -17,15 +18,17 @@ struct Options {
     role: Option<Role>,
     types: Option<Path>,
     core: Option<Path>,
-    from: Option<u16>,
-    older: Option<Path>,
-    newer: Option<Path>,
+    from_major: Option<u16>,
+    older_module: Option<Path>,
+    newer_module: Option<Path>,
+    imports: Option<ImportModuleTable>,
 }
 
 pub struct TypesInput {
     pub folder: DefinitionFolder,
     pub major: u16,
     pub core: Option<Path>,
+    pub imports: ImportModuleTable,
 }
 
 pub struct ProtocolInput {
@@ -33,6 +36,7 @@ pub struct ProtocolInput {
     pub major: u16,
     pub role: Role,
     pub types: Option<Path>,
+    pub imports: ImportModuleTable,
 }
 
 impl Options {
@@ -69,12 +73,13 @@ impl Options {
                 }
                 TYPES => options.types = Some(input.parse()?),
                 FROM => {
-                    let from: LitInt = input.parse()?;
+                    let from_major: LitInt = input.parse()?;
 
-                    options.from = Some(from.base10_parse()?);
+                    options.from_major = Some(from_major.base10_parse()?);
                 }
-                OLDER => options.older = Some(input.call(Path::parse_mod_style)?),
-                NEWER => options.newer = Some(input.call(Path::parse_mod_style)?),
+                OLDER => options.older_module = Some(input.call(Path::parse_mod_style)?),
+                NEWER => options.newer_module = Some(input.call(Path::parse_mod_style)?),
+                IMPORTS => options.imports = Some(input.parse()?),
                 _ => options.core = Some(input.call(Path::parse_mod_style)?),
             }
         }
@@ -94,30 +99,32 @@ impl Options {
 
 pub struct MigrationInput {
     pub folder: DefinitionFolder,
-    pub from: u16,
-    pub older: Path,
-    pub newer: Path,
+    pub from_major: u16,
+    pub older_module: Path,
+    pub newer_module: Path,
+    pub imports: ImportModuleTable,
 }
 
 impl Parse for MigrationInput {
     fn parse(input: ParseStream<'_>) -> syn::Result<Self> {
         let folder: DefinitionFolder = input.parse()?;
-        let options = Options::parse(input, &[FROM, OLDER, NEWER])?;
-        let required_error = |what: &str| {
-            syn::Error::new(proc_macro2::Span::call_site(), format!("{what} is given"))
+        let options = Options::parse(input, &[FROM, OLDER, NEWER, IMPORTS])?;
+        let create_required_error = |option: &str| {
+            syn::Error::new(proc_macro2::Span::call_site(), format!("{option} is given"))
         };
 
         Ok(Self {
             folder,
-            from: options
-                .from
-                .ok_or_else(|| required_error("the major migrated from, as `from = 1`,"))?,
-            older: options
-                .older
-                .ok_or_else(|| required_error("the module of that major, as `older = v1`,"))?,
-            newer: options.newer.ok_or_else(|| {
-                required_error("the module of the major after it, as `newer = v2`,")
+            from_major: options
+                .from_major
+                .ok_or_else(|| create_required_error("the major migrated from, as `from = 1`,"))?,
+            older_module: options.older_module.ok_or_else(|| {
+                create_required_error("the module of that major, as `older = v1`,")
             })?,
+            newer_module: options.newer_module.ok_or_else(|| {
+                create_required_error("the module of the major after it, as `newer = v2`,")
+            })?,
+            imports: options.imports.unwrap_or_default(),
         })
     }
 }
@@ -125,12 +132,13 @@ impl Parse for MigrationInput {
 impl Parse for TypesInput {
     fn parse(input: ParseStream<'_>) -> syn::Result<Self> {
         let folder: DefinitionFolder = input.parse()?;
-        let options = Options::parse(input, &[MAJOR, CORE])?;
+        let options = Options::parse(input, &[MAJOR, CORE, IMPORTS])?;
 
         Ok(Self {
             folder,
             major: options.major()?,
             core: options.core,
+            imports: options.imports.unwrap_or_default(),
         })
     }
 }
@@ -138,7 +146,7 @@ impl Parse for TypesInput {
 impl Parse for ProtocolInput {
     fn parse(input: ParseStream<'_>) -> syn::Result<Self> {
         let folder: DefinitionFolder = input.parse()?;
-        let options = Options::parse(input, &[MAJOR, ROLE, TYPES])?;
+        let options = Options::parse(input, &[MAJOR, ROLE, TYPES, IMPORTS])?;
         let major = options.major()?;
         let role = options.role.ok_or_else(|| {
             syn::Error::new(
@@ -152,6 +160,7 @@ impl Parse for ProtocolInput {
             major,
             role,
             types: options.types,
+            imports: options.imports.unwrap_or_default(),
         })
     }
 }

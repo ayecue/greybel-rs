@@ -47,21 +47,14 @@
   "scripts": {
     "build": "pnpm run compile",
     "vscode:prepublish": "pnpm run compile",
-    "compile": "node scripts/clean-dist.cjs && pnpm run compile:ts && pnpm run compile:node && pnpm run compile:browser && pnpm run compile:webviews && pnpm run move",
+    "compile": "node scripts/clean-build.cjs && pnpm run compile:ts && pnpm run compile:node && pnpm run compile:browser && pnpm run compile:webviews && pnpm run copy-assets",
     "compile:ts": "tsc -p ./",
     "compile:node": "node scripts/build-node.cjs",
     "compile:browser": "node scripts/build-browser.cjs",
     "compile:webviews": "node scripts/build-webviews.cjs",
     "build:binaries": "node scripts/build-binaries.cjs",
     "package": "node scripts/package.cjs",
-    "move": "pnpm run move:grammar && pnpm run move:lsp-web && pnpm run move:daemon-web && pnpm run move:runtime-web && pnpm run move:world-web && pnpm run move:builder-web && pnpm run move:webviews",
-    "move:grammar": "cp node_modules/greyscript-textmate/dist/greyscript.tmLanguage.json node_modules/greyscript-textmate/dist/greyscript-signature.tmLanguage.json node_modules/greyscript-textmate/dist/greyscriptLanguageConfig.json ./dist/",
-    "move:lsp-web": "cp node_modules/greybel-lsp-web/dist/worker.js ./dist/lsp-web.js && cp node_modules/greybel-lsp-web/dist/greybel-lsp-web.wasm ./dist/lsp-web.wasm",
-    "move:daemon-web": "cp node_modules/greybel-daemon-web/dist/index.js ./dist/daemon-web.js && cp node_modules/greybel-daemon-web/dist/greybel-daemon-web.wasm ./dist/daemon-web.wasm",
-    "move:runtime-web": "cp node_modules/greybel-runtime-web/dist/index.js ./dist/runtime-web.js && cp node_modules/greybel-runtime-web/dist/greybel-runtime-web.wasm ./dist/runtime-web.wasm",
-    "move:world-web": "cp node_modules/greyhack-world-operations-web/dist/index.js ./dist/world-web.js && cp node_modules/greyhack-world-operations-web/dist/greyhack-world-operations-web.wasm ./dist/world-web.wasm",
-    "move:builder-web": "cp node_modules/greybel-builder-web/dist/index.js ./dist/builder-web.js && cp node_modules/greybel-builder-web/dist/greybel-builder-web.wasm ./dist/builder-web.wasm",
-    "move:webviews": "cp node_modules/greyhack-terminal-web/dist/greyhack-terminal-web.wasm ./dist/preview.wasm && cp node_modules/greybel-api-reference-web/dist/greybel-api-reference-web.wasm ./dist/api-reference.wasm",
+    "copy-assets": "node scripts/copy-assets.cjs",
     "typecheck": "tsc -p ./ --noEmit && tsc -p test --noEmit",
     "lint": "eslint ./src/**/*.ts ./src/**/*.tsx",
     "lint:fix": "eslint --fix ./src/**/*.ts",
@@ -645,11 +638,7 @@
               "Mock",
               "In-Game"
             ],
-            "description": "Interpreter environment type.",
-            "markdownEnumDescriptions": [
-              "In the simulated world of the machine's daemon.",
-              "In the running game, through the message hook."
-            ]
+            "description": "Interpreter environment type."
           },
           "greybel.interpreter.programName": {
             "type": "string",
@@ -843,7 +832,7 @@
             "description": "How builds write strings with line breaks, which Grey Hack does not accept.",
             "scope": "resource",
             "markdownEnumDescriptions": [
-              "`\"a¶b\".replace(\"¶\",char(10))`, with a marker character the string doesn't contain: about the source's size, and one pass at run time. A string containing every marker is written as `Concatenation`.",
+              "`\"a¶b\".replace(\"¶\",char(10))` with a marker the string does not contain, or `Concatenation` when it contains every marker.",
               "`\"a\"+__NL+\"b\"` with `__NL=char(10)`; slow for many lines, as each `+` copies the string built so far.",
               "`__MSTR([\"a\",\"b\"])`, a function that joins the lines with `char(10)` in one pass."
             ]

@@ -1,6 +1,3 @@
-//! Languages reman knows, found by name in `reman.toml` files and on the command line. A language is compared,
-//! ordered, hashed and written by its name.
-
 use std::cmp::Ordering;
 use std::fmt;
 use std::hash::{Hash, Hasher};
@@ -14,14 +11,12 @@ use super::duplex::Duplex;
 use super::rust::Rust;
 use super::typescript::Typescript;
 
-/// All languages supported by reman.
 pub struct LanguageRegistry;
 
 impl LanguageRegistry {
     pub const ALL: [&'static dyn Language; 4] = [&Rust, &Typescript, &Dotnet, &Duplex];
 
-    /// Language `text` names, by its name (`rust`) or id prefix (`rs`).
-    pub fn by_name(text: &str) -> Result<&'static dyn Language> {
+    pub fn find_by_name(text: &str) -> Result<&'static dyn Language> {
         Self::ALL
             .into_iter()
             .find(|language| language.name() == text || language.prefix() == text)
@@ -33,12 +28,11 @@ impl LanguageRegistry {
     }
 }
 
-/// Language in a `reman.toml` file is its name.
 impl<'de> Deserialize<'de> for &'static dyn Language {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let name = String::deserialize(deserializer)?;
 
-        LanguageRegistry::by_name(&name).map_err(serde::de::Error::custom)
+        LanguageRegistry::find_by_name(&name).map_err(serde::de::Error::custom)
     }
 }
 

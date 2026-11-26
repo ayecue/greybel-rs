@@ -25,7 +25,6 @@ export class ProjectFiles {
     return [...this.#files.keys()].sort((left, right) => left.localeCompare(right));
   }
 
-  /** All files except `greybel.json`. */
   get scripts(): string[] {
     return this.filePaths.filter((path) => path !== MANIFEST_PATH);
   }
@@ -34,9 +33,8 @@ export class ProjectFiles {
     return new ProjectContent(this.#entry, new Map(this.#files));
   }
 
-  /** Keyed by URI. */
   get documents(): Map<string, string> {
-    return new Map([...this.#files].map(([path, code]): [string, string] => [this.paths.toUri(path), code]));
+    return new Map([...this.#files].map(([path, code]): [string, string] => [this.paths.resolveUri(path), code]));
   }
 
   has(path: string): boolean {
@@ -59,12 +57,10 @@ export class ProjectFiles {
     this.#notify({ kind: 'edit', path });
   }
 
-  /** The `greybel.json` a project starts with, greybel-project's `BaseManifest` with the project's entry. */
   createManifestText(): string {
     return new BaseManifest([this.#entry]).getText();
   }
 
-  /** Uses `createManifestText` for `greybel.json` when `code` is omitted. Returns an error message on failure. */
   create(path: string, code = path === MANIFEST_PATH ? this.createManifestText() : ''): string | undefined {
     const problem = this.#findNewPathProblem(path);
 
@@ -75,34 +71,32 @@ export class ProjectFiles {
     return undefined;
   }
 
-  /** Returns an error message on failure. */
-  rename(from: string, to: string): string | undefined {
-    const code = this.#files.get(from);
+  rename(oldPath: string, newPath: string): string | undefined {
+    const code = this.#files.get(oldPath);
 
-    if (code === undefined) return `There is no file ${from}.`;
-    if (from === to) return undefined;
-    if (from === MANIFEST_PATH) return `${MANIFEST_PATH} holds the project's settings and keeps its name.`;
-    if (to === MANIFEST_PATH) return `${MANIFEST_PATH} is the name of the project's settings file.`;
+    if (code === undefined) return `There is no file ${oldPath}.`;
+    if (oldPath === newPath) return undefined;
+    if (oldPath === MANIFEST_PATH) return `${MANIFEST_PATH} holds the project's settings and keeps its name.`;
+    if (newPath === MANIFEST_PATH) return `${MANIFEST_PATH} is the name of the project's settings file.`;
 
-    const problem = this.#findNewPathProblem(to);
+    const problem = this.#findNewPathProblem(newPath);
 
     if (problem !== undefined) return problem;
-    this.#files.delete(from);
-    this.#files.set(to, code);
-    if (this.#entry === from) this.#entry = to;
+    this.#files.delete(oldPath);
+    this.#files.set(newPath, code);
+    if (this.#entry === oldPath) this.#entry = newPath;
     this.#notify({
       kind: 'files',
       changes: [
-        { path: from, kind: 'deletion' },
-        { path: to, kind: 'creation' }
+        { path: oldPath, kind: 'deletion' },
+        { path: newPath, kind: 'creation' }
       ]
     });
-    this.#notify({ kind: 'rename', from, to });
+    this.#notify({ kind: 'rename', oldPath, newPath });
 
     return undefined;
   }
 
-  /** Returns an error message on failure. */
   delete(path: string): string | undefined {
     if (!this.#files.has(path)) return `There is no file ${path}.`;
     if (path === MANIFEST_PATH) return `${MANIFEST_PATH} holds the project's settings and can't be deleted.`;
@@ -126,10 +120,10 @@ export class ProjectFiles {
     if (problem !== undefined) return problem;
     if (this.#files.has(path)) return `There is a file ${path} already.`;
 
-    const isFolderOfFile = [...this.#files.keys()].some((other) => other.startsWith(`${path}/`));
-    const isInFile = [...this.#files.keys()].some((other) => path.startsWith(`${other}/`));
+    const hasDescendantFile = [...this.#files.keys()].some((otherPath) => otherPath.startsWith(`${path}/`));
+    const hasAncestorFile = [...this.#files.keys()].some((otherPath) => path.startsWith(`${otherPath}/`));
 
-    if (isFolderOfFile || isInFile) return `${path} is both a file and a folder.`;
+    if (hasDescendantFile || hasAncestorFile) return `${path} is both a file and a folder.`;
 
     return undefined;
   }

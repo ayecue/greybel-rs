@@ -4,7 +4,6 @@ use super::BepInExMajor;
 use crate::error::{SetupError, SetupResult};
 use crate::game::GameLayout;
 
-/// BepInEx's `run_bepinex.sh`, which starts the game with BepInEx on macOS and Linux.
 pub struct BepInExLauncher<'a> {
     game: &'a GameLayout,
 }
@@ -23,14 +22,12 @@ impl<'a> BepInExLauncher<'a> {
         self.game.folder().join(Self::FILE_NAME)
     }
 
-    /// The architectures the game must run as for `major`: BepInEx 6 for macOS is Intel only, so Apple Silicon
-    /// runs the game under Rosetta.
+    /// BepInEx 6 for macOS is Intel only, so Apple Silicon runs the game under Rosetta.
     #[must_use]
-    pub fn architectures_for(major: BepInExMajor) -> Option<&'static str> {
+    pub fn select_architectures(major: BepInExMajor) -> Option<&'static str> {
         (major == BepInExMajor::Beta).then_some("x86_64")
     }
 
-    /// The value of the script's `archpreference` line.
     #[must_use]
     pub fn architectures(&self) -> Option<String> {
         let script = std::fs::read_to_string(self.path()).ok()?;
@@ -42,10 +39,9 @@ impl<'a> BepInExLauncher<'a> {
         })
     }
 
-    /// Sets the script's first `archpreference` line to `architectures`.
     pub fn prefer_architectures(&self, architectures: &'static str) -> SetupResult<()> {
         let path = self.path();
-        let script = std::fs::read_to_string(&path).map_err(SetupError::io(&path))?;
+        let script = std::fs::read_to_string(&path).map_err(SetupError::map_io(&path))?;
         let mut has_replacement = false;
         let lines: Vec<String> = script
             .split_inclusive('\n')
@@ -73,11 +69,9 @@ impl<'a> BepInExLauncher<'a> {
             });
         }
 
-        std::fs::write(&path, lines.concat()).map_err(SetupError::io(&path))
+        std::fs::write(&path, lines.concat()).map_err(SetupError::map_io(&path))
     }
 
-    /// The Steam launch option that starts the game through the script, on macOS and Linux:
-    /// `"<game>/run_bepinex.sh" %command%`.
     #[must_use]
     pub fn steam_launch_option(&self) -> String {
         format!("\"{}\" %command%", self.path().display())

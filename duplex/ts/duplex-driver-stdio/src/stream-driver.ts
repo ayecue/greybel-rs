@@ -18,15 +18,15 @@ export class StreamDriver extends Driver {
     this.#writable = writable;
   }
 
-  static fromStdio(): StreamDriver {
+  static createFromStdio(): StreamDriver {
     return new StreamDriver(process.stdin, process.stdout, 'stdio');
   }
 
-  static fromChild(child: ChildProcessByStdio<Writable, Readable, Readable | null>): StreamDriver {
+  static createFromChild(child: ChildProcessByStdio<Writable, Readable, Readable | null>): StreamDriver {
     return new StreamDriver(child.stdout, child.stdin, 'stdio');
   }
 
-  static fromTcp(socket: Socket): StreamDriver {
+  static createFromTcp(socket: Socket): StreamDriver {
     socket.setNoDelay(true);
 
     return new StreamDriver(socket, socket, 'tcp');
@@ -35,27 +35,27 @@ export class StreamDriver extends Driver {
   open(receiver: Receiver): () => void {
     const stream = new RecordStream(LengthEnvelope.instance);
     const receive = (batch: Uint8Array) => receiver.receive(batch);
-    const onData = (bytes: Uint8Array) => {
+    const handleData = (bytes: Uint8Array) => {
       try {
         stream.process(bytes, receive);
       } catch {
-        receiver.onDisconnect();
+        receiver.handleDisconnect();
       }
     };
 
-    const onEnd = () => receiver.onDisconnect();
-    const onError = () => receiver.onDisconnect();
+    const handleEnd = () => receiver.handleDisconnect();
+    const handleError = () => receiver.handleDisconnect();
 
-    this.#readable.on('data', onData);
-    this.#readable.on('end', onEnd);
-    this.#readable.on('error', onError);
-    this.#writable.on('error', onError);
+    this.#readable.on('data', handleData);
+    this.#readable.on('end', handleEnd);
+    this.#readable.on('error', handleError);
+    this.#writable.on('error', handleError);
 
     return () => {
-      this.#readable.off('data', onData);
-      this.#readable.off('end', onEnd);
-      this.#readable.off('error', onError);
-      this.#writable.off('error', onError);
+      this.#readable.off('data', handleData);
+      this.#readable.off('end', handleEnd);
+      this.#readable.off('error', handleError);
+      this.#writable.off('error', handleError);
     };
   }
 

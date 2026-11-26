@@ -20,7 +20,7 @@ pub struct SignaturePayload {
 pub struct Signature {
     type_name: String,
     extends: Option<String>,
-    hidden: bool,
+    concealment: bool,
     type_parameters: Vec<String>,
     definitions: IndexMap<String, Definition>,
     descriptions: IndexMap<String, DescriptionTable>,
@@ -31,7 +31,7 @@ impl Signature {
         Self {
             type_name,
             extends: None,
-            hidden: false,
+            concealment: false,
             type_parameters: Vec::new(),
             definitions: IndexMap::new(),
             descriptions: IndexMap::new(),
@@ -50,7 +50,7 @@ impl Signature {
 
     #[must_use]
     pub fn is_hidden(&self) -> bool {
-        self.hidden
+        self.concealment
     }
 
     #[must_use]
@@ -107,8 +107,8 @@ impl Signature {
             self.extends = Some(extends);
         }
 
-        if let Some(hidden) = payload.hidden {
-            self.hidden = hidden;
+        if let Some(concealment) = payload.hidden {
+            self.concealment = concealment;
         }
 
         if let Some(type_parameters) = payload.type_parameters {

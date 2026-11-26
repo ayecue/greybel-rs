@@ -3,14 +3,10 @@ use std::process::ExitCode;
 
 use crate::Driver;
 
-/// The `greybel-lsp` program: serves the GreyScript language server on stdin/stdout. Rejects arguments except
-/// `--stdio`, which is ignored for language-client compatibility.
 #[derive(Debug, Default)]
 pub struct LanguageServerProgram;
 
 impl LanguageServerProgram {
-    /// Serves the language server until the client ends it, with the exit code the client requested.
-    #[must_use]
     pub fn run(self) -> ExitCode {
         let mut driver = Driver::new(io::stdin().lock(), io::stdout().lock());
 

@@ -137,9 +137,9 @@ public sealed class Converter
         }
         return layout.PidField.Get(message) switch
         {
-            int pid => Protocol.WindowPidContainer.FromPid(pid),
-            IReadOnlyList<int> pids => Protocol.WindowPidContainer.FromPids(pids.ToArray()),
-            byte[] payload => Protocol.WindowPidContainer.FromPayload(payload),
+            int pid => Protocol.WindowPidContainer.CreateFromPid(pid),
+            IReadOnlyList<int> pids => Protocol.WindowPidContainer.CreateFromPids(pids.ToArray()),
+            byte[] payload => Protocol.WindowPidContainer.CreateFromPayload(payload),
             _ => Protocol.WindowPidContainer.None,
         };
     }

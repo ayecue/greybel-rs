@@ -1,10 +1,7 @@
-# The applications: what is released for people to run, built from the libraries of the other workspaces, which
-# depend on nothing here (README.md, Layout).
-
 [workspace]
 resolver = "3"
 members = ["greybel-*", "greyhack-*"]
-# Deployed on its own with its own lock file, so its build needs only its folder.
+# Deployed on its own, with its own lock file.
 exclude = ["greybel-editor-service"]
 
 [workspace.package]
@@ -48,7 +45,6 @@ greyhack-world-host = { path = "../../greybel/rs/greyhack-world-host", default-f
 greyhack-world-operations = { path = "../../greybel/rs/greyhack-world-operations" }
 greyscript-intrinsics = { path = "../../greybel/rs/greyscript-intrinsics" }
 
-# Crates of the other workspaces in the repository.
 scheduler = { path = "../../common/rs/scheduler" }
 duplex-core = { path = "../../duplex/rs/duplex-core" }
 duplex-driver-stdio = { path = "../../duplex/rs/duplex-driver-stdio" }
@@ -67,14 +63,12 @@ thiserror = "2"
 tokio = "1"
 zip = { version = "9", default-features = false, features = ["deflate"] }
 
-# Keep local line tables, omitting other debug info and all dependency debug info.
 [profile.dev]
 debug = "line-tables-only"
 
 [profile.dev.package."*"]
 debug = false
 
-# Binaries choose their own panic behavior.
 [profile.release]
 lto = "fat"
 codegen-units = 1

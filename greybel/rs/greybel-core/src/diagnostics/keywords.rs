@@ -8,7 +8,7 @@ pub enum KeywordDiagnostic {
     #[error("unexpected keyword '{}' at start of line", .0.as_str())]
     Misplacement(Keyword),
     #[error("unexpected keyword '{0}' at start of line")]
-    Unexpected(String),
+    UnexpectedKeyword(String),
     #[error("loop is invalid within single-line 'if'")]
     LoopInSingleLineIf,
     #[error("unmatched block opener")]
@@ -48,7 +48,7 @@ impl KeywordDiagnostic {
             Self::JumpOutsideLoop(_) => ErrorCode::ContinueOutsideLoop,
             Self::MisplacedNull
             | Self::Misplacement(_)
-            | Self::Unexpected(_)
+            | Self::UnexpectedKeyword(_)
             | Self::LoopInSingleLineIf
             | Self::AssignmentInCondition => ErrorCode::UnexpectedKeyword,
         }
@@ -67,7 +67,7 @@ impl KeywordDiagnostic {
                 Some("'break' can only be used inside 'while' or 'for' loops".to_owned())
             }
             Self::AssignmentInCondition => Some("Compare with '==' instead".to_owned()),
-            Self::Unexpected(_) | Self::LoopInSingleLineIf => None,
+            Self::UnexpectedKeyword(_) | Self::LoopInSingleLineIf => None,
         }
     }
 }

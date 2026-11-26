@@ -86,7 +86,7 @@ impl TypePayload {
 
         let content = |payload: Option<Box<Self>>| -> Result<Box<TypeMeta>, TypePayloadError> {
             payload
-                .map_or_else(|| Ok(TypeMeta::any()), |payload| payload.into_meta())
+                .map_or_else(|| Ok(TypeMeta::new_any()), |payload| payload.into_meta())
                 .map(Box::new)
         };
         let base = BaseType::from_name(&object.r#type);

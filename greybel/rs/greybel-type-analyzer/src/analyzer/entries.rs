@@ -87,7 +87,6 @@ impl<'w> Analyzer<'w> {
         analyses
     }
 
-    /// `(when run from a.src, b.src)` for the programs of `entries`, for a result that only those programs have.
     pub(crate) fn describe_programs(self, entries: &[SourceFile]) -> String {
         let db = self.workspace.db();
         let labels: Vec<String> = entries.iter().map(|entry| entry.uri(db).label()).collect();

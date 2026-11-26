@@ -93,7 +93,6 @@ impl<'a> TypeNotation<'a> {
         self.format_entries(&entries)
     }
 
-    /// The entries of a custom type's map and of the types it extends, as hovers show them.
     pub(crate) fn custom_type_content(self, map: MapId) -> Option<String> {
         let mut entries: Vec<(String, Vec<TypeId>)> = Vec::new();
 

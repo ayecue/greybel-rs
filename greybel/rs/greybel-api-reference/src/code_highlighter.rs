@@ -5,7 +5,6 @@ use meta_utils::{BaseType, Signature};
 use crate::catalog::ApiCatalog;
 use crate::protocol::{Highlight, Link, Token};
 
-/// Highlights GreyScript code as the language server does and links general API function calls.
 pub(crate) struct CodeHighlighter {
     general: Option<&'static Signature>,
 }
@@ -17,13 +16,11 @@ impl CodeHighlighter {
         }
     }
 
-    /// Highlights tokens from `lines` joined by newlines.
-    pub(crate) fn tokens(&self, lines: &[String]) -> Vec<Token> {
-        self.code(&lines.join("\n"))
+    pub(crate) fn highlight_lines(&self, lines: &[String]) -> Vec<Token> {
+        self.highlight_code(&lines.join("\n"))
     }
 
-    /// Highlights `code` with the AST of a recovering parse; the source after the first lexer error is plain text.
-    pub(crate) fn code(&self, code: &str) -> Vec<Token> {
+    pub(crate) fn highlight_code(&self, code: &str) -> Vec<Token> {
         let ast = Parser::new(code, ParserOptions::new(ApiCatalog::DIALECT))
             .parse_unsafe()
             .ast;
@@ -51,7 +48,7 @@ impl CodeHighlighter {
                 highlight => highlight,
             };
             let link = (matches!(highlight, Highlight::Name | Highlight::Library) && !after_dot)
-                .then(|| self.general_function(text))
+                .then(|| self.resolve_general_link(text))
                 .flatten();
 
             Self::push(&mut tokens, text, highlight, link);
@@ -83,8 +80,7 @@ impl CodeHighlighter {
         }
     }
 
-    /// Links general function `name` to its member, or returns `None` if the API omits it.
-    fn general_function(&self, name: &str) -> Option<Link> {
+    fn resolve_general_link(&self, name: &str) -> Option<Link> {
         let general = self.general?;
 
         general
@@ -96,7 +92,6 @@ impl CodeHighlighter {
             })
     }
 
-    /// Appends `text` and merges adjacent plain tokens.
     fn push(tokens: &mut Vec<Token>, text: &str, highlight: Highlight, link: Option<Link>) {
         if text.is_empty() {
             return;

@@ -1,10 +1,9 @@
-use super::platform::{ToolchainInstallation, ToolchainProvider, Unavailable};
+use super::platform::{ToolchainInstallMode, ToolchainProvider, UnavailableFeature};
 use super::{Daemon, Platform};
 use crate::protocol::server::{
     StartFailure, ToolchainFailure, ToolchainInfo, ToolchainLookupFailure, ToolchainRequest,
 };
 
-/// The daemon's requests for toolchain versions, over the platform's toolchain store.
 pub(super) struct ToolchainService<'a, P: Platform> {
     daemon: &'a Daemon<P>,
 }
@@ -14,7 +13,6 @@ impl<'a, P: Platform> ToolchainService<'a, P> {
         Self { daemon }
     }
 
-    /// The installed versions; none on a platform without a toolchain store.
     pub(super) async fn list(&self) -> Vec<ToolchainInfo> {
         match self.daemon.platform.toolchains() {
             Ok(provider) => provider.list().await,
@@ -22,21 +20,19 @@ impl<'a, P: Platform> ToolchainService<'a, P> {
         }
     }
 
-    /// The program of `toolchain`, installed with [`ToolchainInstallation::Install`] when no installed version fits;
-    /// prunes idle versions afterwards.
-    pub(super) async fn program_path(
+    pub(super) async fn resolve_program_path(
         &self,
         program: &str,
         toolchain: &ToolchainRequest,
-        installation: ToolchainInstallation,
+        install_mode: ToolchainInstallMode,
     ) -> Result<ToolchainInfo, ToolchainLookupFailure> {
-        let provider =
-            self.provider()
-                .map_err(|unavailable| ToolchainLookupFailure::Toolchain {
-                    message: unavailable.message,
-                })?;
+        let provider = self
+            .provider()
+            .map_err(|error| ToolchainLookupFailure::Toolchain {
+                message: error.message,
+            })?;
         let info = provider
-            .program_path(program, toolchain, installation)
+            .resolve_program_path(program, toolchain, install_mode)
             .await?;
 
         provider.prune(self.versions_in_use()).await;
@@ -44,18 +40,17 @@ impl<'a, P: Platform> ToolchainService<'a, P> {
         Ok(info)
     }
 
-    /// Removes the installed `version` unless a running task's program is from it or it is the daemon's own.
     pub(super) async fn remove(&self, version: &str) -> Result<ToolchainInfo, ToolchainFailure> {
         let provider = self
             .provider()
-            .map_err(|unavailable| ToolchainFailure::Unavailable {
-                message: unavailable.message,
+            .map_err(|error| ToolchainFailure::Unavailable {
+                message: error.message,
             })?;
 
         if self
             .versions_in_use()
             .iter()
-            .any(|in_use| in_use == version)
+            .any(|used_version| used_version == version)
         {
             return Err(ToolchainFailure::InUse {
                 version: version.to_owned(),
@@ -65,14 +60,12 @@ impl<'a, P: Platform> ToolchainService<'a, P> {
         provider.remove(version).await
     }
 
-    /// Prunes idle versions after a task started a program of a toolchain version.
     pub(super) async fn prune(&self) {
         if let Ok(provider) = self.provider() {
             provider.prune(self.versions_in_use()).await;
         }
     }
 
-    /// Versions of the toolchain that pruning retains: the daemon's own and the running tasks'.
     fn versions_in_use(&self) -> Vec<String> {
         let mut versions = self.daemon.tasks.toolchain_versions();
 
@@ -81,7 +74,7 @@ impl<'a, P: Platform> ToolchainService<'a, P> {
         versions
     }
 
-    fn provider(&self) -> Result<&'a dyn ToolchainProvider, Unavailable> {
+    fn provider(&self) -> Result<&'a dyn ToolchainProvider, UnavailableFeature> {
         self.daemon.platform.toolchains()
     }
 }

@@ -1,12 +1,10 @@
 [workspace]
 language = "rust"
 
-# scheduler's tests need its `tokio` and `manual` features (`required-features`), which `--test '*'` alone rejects.
 [tasks.integration]
 suite = "integration"
 run = "cargo nextest run {packages} --no-tests=warn --test '*' --all-features"
 
-# The same features for the generated-file tests of `cargo reman generate` (common/rs has no generated files).
 [tasks.bindings]
 suite = "generate"
 run = "cargo nextest run {packages} --no-tests=pass --test '*' --all-features -E 'test(/^(rs|ts|cs|textmate)::/)'"

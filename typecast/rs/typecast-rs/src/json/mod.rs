@@ -8,13 +8,13 @@ use typedef_rs::{RustCodec, RustIdent, RustTypeMapper, RustValidation};
 use typedef_schema::{AdditionTable, TypeDeclaration, TypeKind, TypeShape};
 
 use self::fields::JsonFieldsCodec;
+use crate::import_minor_builder::RustImportMinorBuilder;
 
-/// The JSON codec of declared types: `Encode`, `Decode` and `ValidatedDecode` of typecast-json's `Json`, and
-/// `JsonStruct` for structs, which `flatten` fields of them use.
 pub struct JsonCodec<'a> {
     rust: &'a RustTypeMapper<'a>,
     validation: &'a RustValidation<'a>,
     additions: &'a AdditionTable,
+    import_minors: RustImportMinorBuilder<'a>,
 }
 
 impl<'a> JsonCodec<'a> {
@@ -27,6 +27,7 @@ impl<'a> JsonCodec<'a> {
             rust,
             validation,
             additions,
+            import_minors: RustImportMinorBuilder::new(rust.schema(), additions),
         }
     }
 
@@ -99,7 +100,6 @@ impl<'a> JsonCodec<'a> {
         }
     }
 
-    /// `&VALIDATION` for a value of `shape`, with the constant declared before it when the shape has requirements.
     fn resolve_validation(&self, shape: &TypeShape<'_>) -> (TokenStream2, TokenStream2) {
         if !self.validation.requires(shape) {
             return (

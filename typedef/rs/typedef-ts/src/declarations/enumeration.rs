@@ -4,7 +4,7 @@ use typedef_schema::{Member, TypeDeclaration};
 
 use super::TsDeclarationBuilder;
 use crate::ast::EnumMember;
-use crate::declarations::metadata::{DOCS, MEMBER_TAGS_TYPE, MEMBERS, TAG_TYPE, TAGS};
+use crate::declarations::metadata::{DOCS, MEMBER_METADATA_TYPE, MEMBERS, TAG_TYPE, TAGS};
 
 impl<'t, 'a> TsDeclarationBuilder<'_, 't, 'a> {
     pub(super) fn generate_enumeration(
@@ -63,7 +63,7 @@ impl<'t, 'a> TsDeclarationBuilder<'_, 't, 'a> {
             ts.create_exported_typed_const(
                 SPAN,
                 MEMBERS,
-                Some(self.metadata.generate_list_type(MEMBER_TAGS_TYPE)),
+                Some(self.metadata.generate_list_type(MEMBER_METADATA_TYPE)),
                 member_tags,
             ),
         ]);

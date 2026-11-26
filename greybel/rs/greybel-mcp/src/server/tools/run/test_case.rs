@@ -45,7 +45,6 @@ pub enum ExitExpectation {
     Any,
 }
 
-/// Test case label, failure messages, and terminal text.
 pub struct CaseResult {
     label: String,
     problems: Vec<String>,
@@ -53,32 +52,30 @@ pub struct CaseResult {
 }
 
 impl TestCase {
-    /// Most terminal characters shown for a failing case.
     const SCREEN_LIMIT: usize = 4000;
 
-    /// Checks the case's run, the `index`th case, against its expectations.
     pub fn check(&self, index: usize, outcome: &Outcome, timeout: Duration) -> CaseResult {
         let label = match &self.name {
             Some(name) => format!("{} \"{name}\"", index + 1),
             None => (index + 1).to_string(),
         };
         let mut problems = Vec::new();
-        let exit_matches = matches!(
+        let is_exit_expected = matches!(
             (self.expected_exit, &outcome.exit),
             (ExitExpectation::Any, Ok(_))
                 | (ExitExpectation::Completion, Ok(Exit::Completion))
                 | (ExitExpectation::Crash, Ok(Exit::Crash { .. }))
         );
 
-        if !exit_matches {
-            problems.push(match outcome.summary(timeout) {
+        if !is_exit_expected {
+            problems.push(match outcome.format_summary(timeout) {
                 Ok(summary) => summary,
                 Err(failure) => format!("The program didn't start: {failure}"),
             });
         }
 
         if let Some(reference) = &self.expected_output {
-            problems.extend(Self::difference(reference, &outcome.screen));
+            problems.extend(Self::find_difference(reference, &outcome.screen));
         }
 
         for text in &self.contains {
@@ -100,8 +97,7 @@ impl TestCase {
         }
     }
 
-    /// `N of M cases passed.`, then a line per case and, for failing ones, why and their terminal text.
-    pub fn summary(results: &[CaseResult]) -> String {
+    pub fn format_summary(results: &[CaseResult]) -> String {
         let pass_count = results
             .iter()
             .filter(|result| result.problems.is_empty())
@@ -138,9 +134,8 @@ impl TestCase {
         text
     }
 
-    /// The first line where `actual` differs from `reference`, both without trailing spaces and final empty lines.
-    fn difference(reference: &str, actual: &str) -> Option<String> {
-        let lines = |text: &str| -> Vec<String> {
+    fn find_difference(reference: &str, actual: &str) -> Option<String> {
+        let normalize_lines = |text: &str| -> Vec<String> {
             let mut lines: Vec<String> = text
                 .lines()
                 .map(|line| line.trim_end().to_owned())
@@ -152,7 +147,7 @@ impl TestCase {
 
             lines
         };
-        let (reference, actual) = (lines(reference), lines(actual));
+        let (reference, actual) = (normalize_lines(reference), normalize_lines(actual));
         let line = (0..reference.len().max(actual.len()))
             .find(|&index| reference.get(index) != actual.get(index))?;
         let show =

@@ -1,5 +1,3 @@
-//! Buffers file edits before writing so dry-run output matches the real write set exactly.
-
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
@@ -15,7 +13,6 @@ enum Edit {
     Delete,
 }
 
-/// Repository-root-relative paths for pending writes and deletions.
 #[derive(Debug)]
 pub struct EditTable {
     root: PathBuf,
@@ -34,7 +31,6 @@ impl EditTable {
         &self.root
     }
 
-    /// File with the pending edits applied (None if missing or deleted).
     pub fn read(&self, path: &Path) -> Result<Option<String>> {
         match self.edits.get(path) {
             Some(Edit::Write(text)) => Ok(Some(text.clone())),
@@ -69,7 +65,6 @@ impl EditTable {
         self.edits.keys().map(PathBuf::as_path)
     }
 
-    /// Pending writes.
     pub fn writes(&self) -> Vec<(PathBuf, String)> {
         self.edits
             .iter()
@@ -80,7 +75,6 @@ impl EditTable {
             .collect()
     }
 
-    /// Patch diff of every pending change.
     pub fn diff(&self) -> Result<String> {
         let mut output = String::new();
 
@@ -111,7 +105,6 @@ impl EditTable {
         Ok(output)
     }
 
-    /// Applies edits, or prints their diff and reports the action when `dry_run` is set.
     pub fn save(self, dry_run: bool) -> Result<()> {
         if self.is_empty() {
             println!("nothing to write");

@@ -13,11 +13,15 @@ describe('EditorService', () => {
 
     vi.stubGlobal('fetch', fetch);
 
-    const saved = await new EditorService('https://service').saveWorkspace(
+    const savedWorkspace = await new EditorService('https://service').saveWorkspace(
       new Workspace({ entry: 'main.src', files: { 'main.src': 'print 1' } })
     );
 
-    expect([saved.id, saved.entry, saved.createdAt]).toEqual(['a', 'main.src', '2026-11-23T10:00:00Z']);
+    expect([savedWorkspace.id, savedWorkspace.entry, savedWorkspace.createdAt]).toEqual([
+      'a',
+      'main.src',
+      '2026-11-23T10:00:00Z'
+    ]);
     expect(fetch).toHaveBeenCalledWith('https://service/workspaces', {
       method: 'POST',
       body: '{"entry":"main.src","files":{"main.src":"print 1"}}',

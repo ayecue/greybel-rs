@@ -10,15 +10,15 @@ pub struct Lookahead {
 
 const PREVIOUS_SLOT_COUNT: u8 = 2;
 
-fn before_input() -> AnyToken {
+fn create_initial_token() -> AnyToken {
     Eof::new(Span::default()).into()
 }
 
 impl Default for Lookahead {
     fn default() -> Self {
         Self {
-            current: before_input(),
-            previous: before_input(),
+            current: create_initial_token(),
+            previous: create_initial_token(),
             slot_count: 0,
         }
     }

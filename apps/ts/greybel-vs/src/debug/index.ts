@@ -7,15 +7,11 @@ import type { Preview } from '../preview';
 import type { ProjectReader } from '../project';
 import { Configuration, Environment } from '../settings';
 import type { HookVersionWarning } from '../setup/hook-version-warning';
-import { RuntimeDebugSession, toUri } from './session';
+import { RuntimeDebugSession, parseUri } from './session';
 
 export class DebugController extends Feature {
   readonly #projects: ProjectReader;
 
-  /**
-   * Uses `launcher` for debug runtimes; `world` is the per-window world reset by this controller. Each session's
-   * program is a job of `jobs`.
-   */
   constructor(
     launcher: RuntimeLauncher,
     world: WorldHost,
@@ -77,7 +73,6 @@ export class DebugController extends Feature {
     return this.#runFile(sourceUri, true);
   }
 
-  /** Returns the project entry URI, or `sourceUri` when the project has no entry. */
   async #getEntry(sourceUri: Uri | undefined): Promise<Uri | undefined> {
     if (!sourceUri) return undefined;
 
@@ -146,7 +141,7 @@ class InlineDebugAdapterFactory implements vscode.DebugAdapterDescriptorFactory 
 
   async createDebugAdapterDescriptor(session: vscode.DebugSession): Promise<vscode.DebugAdapterDescriptor> {
     const program: string | undefined = session.configuration.program;
-    const document = program === undefined ? session.workspaceFolder?.uri : toUri(program);
+    const document = program === undefined ? session.workspaceFolder?.uri : parseUri(program);
     let seed: string | undefined;
 
     if (new Configuration().getSettings().interpreter.environmentType === Environment.Mock && document !== undefined) {

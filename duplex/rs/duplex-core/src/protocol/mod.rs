@@ -36,14 +36,10 @@ pub trait Protocol: Sized + 'static {
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
-/// Protocol transport security mode.
 pub enum SecurityLevel {
     #[default]
-    /// Sends unencrypted, unauthenticated batches.
     None,
-    /// Encrypts batches without authenticating peer identities.
     Encryption,
-    /// Encrypts batches and authenticates the remote peer.
     Authentication,
 }
 
@@ -68,10 +64,8 @@ pub trait Peer: 'static {
     type Remote: Peer<Protocol = Self::Protocol, Remote = Self>;
     const ROLE: Role;
     type OpenPayload: 'static;
-    /// Outgoing message frame requirements indexed by message type ID.
     #[doc(hidden)]
     const SEND_REQUIREMENTS: &'static [&'static MessageRequirementTable] = &[];
-    /// Outgoing message timeouts indexed by message type ID.
     #[doc(hidden)]
     const TIMEOUTS: &'static [Option<std::time::Duration>] = &[];
 }
@@ -90,25 +84,17 @@ pub trait Message: Validatable {
     type Exchange: Exchange;
 }
 
-/// Response-less message whose handlers receive input-borrowed values.
 pub trait NotificationMessage: Message<Exchange = NoResponse> {
-    /// Handler input type borrowed from the message; `into_owned` converts it to the owned type.
     type Ref<'a>;
 }
 
-/// Message frame and stream requirements applied in addition to field validation.
 #[doc(hidden)]
 #[derive(Debug)]
 pub struct MessageRequirementTable {
-    /// Maximum client-sent message frame body bytes.
     pub limit: u32,
-    /// Maximum declared encoded item size in the message stream.
     pub message_item_size: Option<u32>,
-    /// Maximum declared encoded item size in the response stream.
     pub response_item_size: Option<u32>,
-    /// Item-count requirements for the message stream.
     pub message_items: Validation,
-    /// Item-count requirements for the response stream.
     pub response_items: Validation,
     pub message_item: Validation,
     pub message_end: Validation,
@@ -119,7 +105,6 @@ pub struct MessageRequirementTable {
 }
 
 impl MessageRequirementTable {
-    /// Default client-sent message frame body limit when the protocol declares none.
     pub const DEFAULT_LIMIT: u32 = 64 * 1024;
     pub const NONE: Self = Self {
         limit: Self::DEFAULT_LIMIT,
@@ -136,7 +121,7 @@ impl MessageRequirementTable {
     };
 
     #[must_use]
-    pub fn of(&self, segment: MessageSegment) -> &Validation {
+    pub fn validation(&self, segment: MessageSegment) -> &Validation {
         match segment {
             MessageSegment::Message => &Validation::Any,
             MessageSegment::MessageItem => &self.message_item,

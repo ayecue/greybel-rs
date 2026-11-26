@@ -1,8 +1,8 @@
 # Protocol definitions
 
-A definition folder contains `<major>.<minor>.protocol` files. It declares a duplex protocol, its messages, and their types, or types alone. Generators use the newest minor of the selected major.
+A protocol folder contains a hand-written `model.protocol`, a schema folder a `model.schema`; each also contains the `.history` folder that records its versions (see [Versions](#versions)). A protocol model declares a duplex protocol, its messages and their types; a schema model declares types alone. Generators construct definitions only from root and imported `.history/*.data`, including the newest open record; they read raw model bytes only to verify the committed source hash, never to parse them. Generators use the newest minor of the selected major.
 
-The multi-major [calculator conformance definition](../duplex/conformance/calculator/) contains [`1.0.protocol`](../duplex/conformance/calculator/1.0.protocol), [`1.1.protocol`](../duplex/conformance/calculator/1.1.protocol), and [`2.0.protocol`](../duplex/conformance/calculator/2.0.protocol). It demonstrates both minor additions and a major layout change.
+The multi-major [calculator conformance definition](../duplex/conformance/calculator/) records 1.0, 1.1 and 2.0 in its [`.history`](../duplex/conformance/calculator/.history/). It demonstrates both minor additions and a major layout change.
 
 | Target | Generation entry point |
 |---|---|
@@ -52,7 +52,7 @@ Documentation comments are copied into generated code. Types, variants, members,
 - `fixed32` and `fixed64` are unsigned fixed-width integers. TypeScript uses `bigint` for all 64-bit integers and `Uint8Array` for bytes.
 - Enum members have explicit unique values below 2³² or implicit sequential values.
 - `const NAME: T = value;` declares a scalar or enum constant. Constants cannot reference other constants.
-- `name: T = value` supplies a default for older peers and generated constructors. Defaults may be literals, enum members, constants, null, lists of them such as `["src", "gs"]`, and records of them such as `{ "name": 1 }` or `{ Warning: 1 }` for enumeration keys; bytes, structs and unions only allow null. A defaulted field is neither optional nor flattened.
+- `name: T = value` supplies a default for older peers and generated constructors. Defaults may be literals, enum members, constants, null, lists of them such as `["src", "gs"]`, and records of them such as `{ "name": 1 }` or `{ Warning: 1 }` for enumeration keys; bytes and unions only allow null; a struct also allows `{}` when each of its fields is optional or has a default. A defaulted field is neither optional nor flattened.
 
 ### Requirements and limits
 
@@ -75,7 +75,7 @@ This definition limit is distinct from core `max_message`, which defaults to **6
 
 `Stream<T>(..=1000)` bounds stream item count. Requirements, limits, timeouts, and flavours affect behavior rather than binary layout.
 
-Providers validate client traffic before reading unbounded values and reject violations as `Invalid`. Senders validate unless configured as `unvalidated`; clients do not validate provider traffic except for `max_message`.
+Providers validate client traffic before reading unbounded values and reject violations as `Invalid`. Senders validate unless configured with `skip_validation`; clients do not validate provider traffic except for `max_message`.
 
 ### Messages, streams, and handshakes
 
@@ -84,17 +84,17 @@ Providers validate client traffic before reading unbounded values and reject vio
 - A message's final field may be a stream. Its other fields form that stream's start.
 - `-> T timeout 5s` sets the handler timeout, or the maximum delay between stream items. Response-credit waits do not count.
 - `open`, `ack`, and `refuse` declare handshake payloads. Their acceptance and denial behavior is part of [negotiation](../duplex/SPEC.md#negotiation).
-- Message type ids are assigned per receiver in declaration order. Client role is 0; provider role is 1.
+- Message type ids are assigned per receiver in declaration order, then stored explicitly in each message entry. Client role is 0; provider role is 1. Field order, variant indices and resolved enum member values are likewise explicit codec-neutral entry slots rather than generator-side positional derivations.
 
 Stream credit, cancellation, timeout, validation, and failure behavior are defined in [Messages and streams](../duplex/SPEC.md#messages-and-streams). Rust stream writers use `send_all` to write as credit permits. TypeScript stream APIs, including `sendAll`, are documented in the [TypeScript guide](../duplex/ts/README.md#channels-and-streams).
 
 ### Imports
 
-`use name M.m;` declares the types, constants, and tags of version `M.m` of the schema folder `name` (`name/M.m.schema`, versioned like a protocol folder; a snake_case name reads its kebab-case folder, `use source_map 1.0;` reads `source-map/1.0.schema`) as if the file declared them. `use name M.m as alias;` declares them as `alias.Name` instead, such as `alias.Settings` or `alias.MAX`; the alias is snake_case. A name that is declared twice is an error, unless both declarations come from the same schema version, as when two imports import it. Folders are found in the roots of the schema library the definition is loaded with.
+`use name;` declares the types, constants, and tags of the newest version of the schema folder `name` (its `model.schema` and `.history`, versioned like a protocol folder; a snake_case name reads its kebab-case folder, `use source_map;` reads `source-map/`) as if the file declared them; `use name M;` takes the newest minor of major `M`, and `use name M.m;` version `M.m`. Committing a version records the version of each import it uses. `use name as alias;` declares them as `alias.Name` instead, such as `alias.Settings` or `alias.MAX`; the alias is snake_case. A name that is declared twice is an error, unless both declarations come from the same schema version, as when two imports import it. Folders are found in the roots of the schema library the definition is loaded with.
 
-The generators declare only the items a schema declares itself; the code generated for an importing schema references the imported types and constants where the code of their own schema declares them, with that schema's codecs. Rust macros name the module of each imported schema: `include_schema!("$SCHEMAS/language-server", major = 1, codecs = [json], imports = { greybel = greybel_project::manifest })`; a macro reads imports from the folder next to its own (`$SCHEMAS/greybel` here) and rebuilds when one of their files changes. TypeScript generators take the module of each schema (`TsImportTable`, `import { Limits } from …`, or `import * as l from …` for an alias) and C# generators its namespace (`CsNamespaceTable`, `using …;`, or `using L = …;` with `L.Limits` for an alias). Imports in protocols are not generated yet.
+The generators declare only the items a schema declares itself; the code generated for an importing schema references the imported types and constants where the code of their own schema declares them, with that schema's codecs. Rust macros name the module of each imported schema: `include_schema!("$SCHEMAS/language-server", major = 1, codecs = [json], imports = { greybel = greybel_project::manifest })`; a macro reads imports from the folder next to its own (`$SCHEMAS/greybel` here) and rebuilds when its own or an imported `.data` or model file changes; notes files are not macro dependencies. TypeScript generators take the module of each schema (`TsImportTable`, `import { Limits } from …`, or `import * as l from …` for an alias) and C# generators its namespace (`CsNamespaceTable`, `using …;`, or `using L = …;` with `L.Limits` for an alias). Protocols import schemas the same way: `include_protocol!`, `include_types!` and `include_migration!` take `imports = { units = my_crate::units }`, duplex-ts's `Module::with_imports` takes a `TsImportTable` and exports the imported names again for the modules that import the generated one, and duplex-cs's `Module::with_imports` takes a `CsNamespaceTable`. A migration requires both majors to import an imported schema at one major, as it references the schema's types in one module. The [`measure` conformance protocol](../duplex/conformance/measure/) imports [`units`](../duplex/conformance/units/) in all three languages.
 
-A minor may import a newer minor of the same schema major; another major or an older minor requires a new major. The fields, variants, and members of an imported type count from the minor of the importing definition that first reaches them, so moving a type into a schema changes no fingerprint.
+A minor may import a newer minor of the same schema major; another major or an older minor requires a new major. An imported type has the layout of its schema: its fields, variants, and members count from the minors of that schema, and the generated code writes and reads it at the minor of the schema that the writer's or reader's minor imports. `gauge 1.0` importing `ruler 1.1` writes `Ruler` at ruler's minor 1 even at gauge's minor 0. Moving a type into a schema therefore changes no fingerprint only when the schema adds its fields, variants, and members in the same minors as the definition did. Only message fields and the fields of declared types switch to the imported minor: a handshake payload, response, failure, or stream value of a schema imported at other minors than the protocol's would be written at the protocol's minor, so generation rejects it; make it a field of a struct the protocol declares.
 
 ### Tags
 
@@ -115,14 +115,14 @@ message Scan { @list("strValues") ip: string, @list("intValues") @window pid: i3
 - Places are `protocol`, `message`, `field` (of a message, struct or variant), `struct`, `union`, `variant`, `enum`, and `member`. A stream takes no tags.
 - A value is a literal or constant of the tag's type: a boolean, character, text, number, or member of an enumeration.
 - An item takes any number of tags in the order written. A tag occurs once per item unless declared `repeated`.
-- Tags and their declarations are not part of the layout, fingerprint, or migrations. They may change in any minor, released or not.
+- Ordinary `tag` declarations and values are not part of the layout, fingerprint, or migrations. They may change in any minor, released or not. `const tag` declarations and values are versioned (see [Versions](#versions)).
 
-Generated code retains tags as data. See the [TypeScript tag API](../duplex/ts/README.md#tags) and [C# tag API](../duplex/dotnet/README.md#tags). Rust exposes them through `duplex_core` as follows:
+Generated code retains tags as data. See the [TypeScript tag API](../duplex/ts/README.md#tags) and [C# tag API](../duplex/dotnet/README.md#tags). Rust exposes them through `typedef_core` as follows:
 
 | Definition item | Rust metadata |
 |---|---|
-| Protocol, message, struct, union, or enum | `Tagged::TAGS` |
-| Fields of a message, struct, or variant | `Tagged::FIELDS`, and by name `Fields::field` → `ValueRef` |
+| Protocol, message, struct, union, or enum | `Metadata::TAGS` |
+| Fields of a message, struct, or variant | `Metadata::FIELDS`, and by name `FieldAccess::find_field` → `ValueRef` |
 | Variant or enum member | `ValueRef::Variant` / `Member` |
 
 Rust also generates, per peer, an enum of handled notifications (`{Peer}Notification`) with `attach`. It presents every notification a channel receives as one value with its `name`, `tags`, and fields. The generated `{Peer}Channel` trait has a `send_{message}` method per message the peer sends. Any driver's peer channel implements it, so sending code can store a `dyn {Peer}Channel` without naming the driver type.
@@ -149,22 +149,47 @@ A minor is append-only. Every other layout change requires a new major:
 
 | A minor may | Only a major may |
 |---|---|
-| Append optional or defaulted fields | Add required fields or insert fields elsewhere |
+| Append optional or defaulted fields, or mandatory fields with minor fills | Add required fields without fills or insert fields elsewhere |
 | Append enum members and union variants | Change or remove fields, variants, members, or member values |
 | Append messages to either peer block | Remove or move messages; change responses, failures, or streams |
 | Add types | Change types, the channel, or the core major |
-| Rename messages; change docs, status, constants, and flavours | Rename types, fields, variants, or members; change handshake payloads or field defaults |
+| Rename messages; change docs, constants, the protocol's name, limit, security and flavours, peer names, and message timeouts and limits | Rename types, fields, variants, or members; change handshake payloads, field defaults, or the values of `const tag`s |
 
-Binary layouts are positional, but the JSON codec writes fields, variants, and members by name, so only messages may be renamed in a minor. A new major renames an item with `renames`, which pairs it with the previous major's item for migrations: `message New renames Old`, `struct New renames Old`, `new_field: u16 renames old_field = 1`, `New renames Old(…)` for a variant and `New renames Old` for a member. A minor can't change what an item renames. Every item records the minor that introduced it.
+Binary layouts are positional, but the JSON codec writes fields, variants, and members by name, so only messages may be renamed in a minor. A minor may append a mandatory field without a default when its `[up]` response fills values written by older minors: `constant <value>`, `copy <field>`, or `map <field> <value>=<value>,…`. Copy and map read a mandatory field without a default that the older minor declares in the same struct or variant; map reads an enumeration or bool and maps every value. The response `major` makes the change a major instead. The minor records these fills as its `VersionMigration`; binary decoders apply them when the field's minor block is absent and JSON decoders when its key is absent.
 
-`fingerprints.json` freezes each released version's layout and names as `{ "layout": N, "names": N }`. Editing a released file so either changes fails the build. Every version except the newest must be recorded. From the repository root, release pending versions with:
+A new major renames items through its responses to `commit`'s migration questions, which the major's first version records with its entries; the model only has the new name. Every item records the minor that introduced it.
 
-```sh
-cd duplex/rs
-RELEASE_VERSIONS=1 cargo test -p duplex-protocol
+`commit` queries only what it can't decide, and fails without a terminal unless `--responses <file>` covers it:
+
+- `[rename]`: for each removed type, field, variant, member or message with added items of its kind beside it, which one it became, or `none`. JSON readers also accept a renamed field's previous name as its key, in camelCase.
+- `[up]`: for a minor's added mandatory fields without defaults, `constant <value>`, `copy <field>`, exhaustive `map <field> <value>=<value>,…`, or `major`; for a major, the same fill forms, `manual` or `unavailable`, and for each removed member or variant, the item it converts to, `manual` or `unavailable`. A removed mandatory field is dropped.
+- `[down]`: `conversion = "allow"`, `"manual"` or `"unavailable"`; with `allow`, the same questions the other way.
+
+```toml
+[rename]
+World = "Daemon"
+"World.port" = "daemon_port"
+
+[up]
+"Daemon.owner" = "copy client"
+"Level.Verbose" = "Debug"
+
+[down]
+conversion = "allow"
+"World.legacy" = "constant 0"
 ```
 
-The schema folders below `schemas/` are released the same way, with `RELEASE_VERSIONS=1 cargo test -p typedef-schema` in `typedef/rs`.
+The model is the only file to edit. `.history` records each version: `M.data` holds the versions of major `M` in history format 4, a `TDH` header followed by length-delimited record and footer regions written directly by typedef-schema-history. Format 4 is frozen: any byte-level change requires a format 5 reader/writer and a converter. Checked-in golden files cover the header, model and patch records, major and minor migrations, every literal kind, footers, statuses, model hashes and encoding revisions; a golden mismatch must not be resolved by changing format 4 silently. Each record has its minor, model or patch form, lock and migration flags, a reserved encoding revision (currently always 0), hash, typed entries and optional migration. `M.0`'s entries list every item of the major, and a later minor's the items it adds, the settings it changes and the imports it records at a newer version. A record's FNV-1a hash covers its encoding revision and body plus the previous record's hash; flags are outside the hashed body, so locking changes no hash. `M.notes` is generated beside it and lists what each version adds, changes or removes. `typedef show <file>` prints records and the footer as text; with `.gitattributes`, `git diff` uses it once `git config diff.typedef-history.textconv "cargo run --quiet --manifest-path typedef/rs/Cargo.toml -p typedef-cli -- show"` is set. The newest major's unhashed footer records docs, ordinary `tag` declarations and values, all duplex version statuses, declaration order through its ordered item paths, and an FNV-1a hash of the model source after normalizing CRLF to LF; the model hash is outside record locks. Older majors' footers are empty and frozen. Editing only footer metadata makes `check` ask for `commit`, which rewrites that footer without a version or lock change. `const tag` declares a tag whose values affect generated code, such as `game_message_id`, and changing such a value on a locked version requires a new major. Generators use the data exactly as committed. Editing a root or imported model without committing changes its normalized source hash: `check` and macro expansion report the folder and exact `typedef commit <folder>` or `duplex commit <folder>` command, and model files are tracked so the edit triggers a rebuild.
+
+```sh
+duplex status protocols/io       # the version the model describes
+duplex commit protocols/io       # records it: rewrites the open version, or creates one after a confirmation
+duplex lock protocols/io         # locks the open version, as a release does
+duplex check protocols/*         # fails when a model has changes its history doesn't record
+duplex diff protocols/io 1.0 1.1
+```
+
+`commit` compares the model with the newest locked version: only additions make a new minor, anything else a new major, with the reason, such as "changes or removes `Point.x`". Until it is locked, the newest version is open and each `commit` rewrites it. A locked version's hash covers its entries and the hash of the version before it in its major, so a locked file can't change; `lock` fails while the version records an import at an open version, unless `--with-imports` locks that one too. `deprecated 1.0 "note";` and `unsupported 1.0;` in the model declare the status of a version. Commit stores every version's status, including implicit current ones, in the newest major's footer; changing status refreshes only that footer. The `typedef` command, from `typedef/rs`'s `typedef-cli`, does the same for the schema folders below `schemas/`; `duplex`, from `duplex/rs`'s `duplex-cli`, takes protocol and schema folders.
 
 Peers use the client's major and the older minor. Fields introduced later are absent or defaulted; newer messages, variants, and members fail as `UnsupportedVersion`. Negotiation and migration behavior are specified in [Versions and connections](../duplex/SPEC.md#versions-and-connections).
 
@@ -178,7 +203,7 @@ mod v2 { duplex_core::include_protocol!("$DUPLEX/conformance/calculator", major 
 duplex_core::include_migration!("$DUPLEX/conformance/calculator", from = 1, older = v1, newer = v2);
 ```
 
-Generated migrations pair messages by name or `renames` and receiver, and typedef pairs their fields and the fields, variants and members of their types the same way. A message or segment converts automatically when everything in it pairs up: paired fields agree on being optional and flattened, fields only one major has are optional or defaulted, and declared types convert through one method per type, such as `up_daemon` or `downPhase`. That method has a body when every field, variant and member of the type pairs up, and is written by hand otherwise; a hand-written conversion fails with typedef-core's `MigrationError`, which duplex reports as `UnsupportedVersion`. Messages present in only one major fail as `UnsupportedVersion`. Handshake payloads cannot change across migrated majors.
+Generated migrations pair messages by name or rename and receiver, and typedef pairs their fields and the fields, variants and members of their types the same way. A message or segment converts automatically when everything in it pairs up: paired fields agree on being optional and flattened, fields only the target has are optional, defaulted or filled, fields only the source has are optional, defaulted or dropped, and declared types convert through one method per type, such as `up_daemon` or `downPhase`. That method has a body when every field, variant and member of the type pairs up or has a rule, fails when the migration marks the type unavailable, and is written by hand otherwise; a hand-written conversion fails with typedef-core's `MigrationError`, which duplex reports as `UnsupportedVersion`. Messages present in only one major fail as `UnsupportedVersion`. Handshake payloads cannot change across migrated majors.
 
 TypeScript migration generation and channel registration are described in the [TypeScript guide](../duplex/ts/README.md#migrations).
 

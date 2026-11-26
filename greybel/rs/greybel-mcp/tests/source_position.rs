@@ -1,12 +1,13 @@
+use greybel_documents::Uri;
 use serde_json::json;
 
-use crate::support::code::project_with;
-use crate::support::{Client, options, run};
+use crate::support::code::create_project_from_files;
+use crate::support::{Client, create_options, run};
 
 #[test]
 fn should_name_the_source_line_of_a_built_line() {
     run(async {
-        let folder = project_with(
+        let folder = create_project_from_files(
             "source-position",
             &[
                 (
@@ -20,7 +21,7 @@ fn should_name_the_source_line_of_a_built_line() {
                 ),
             ],
         );
-        let mut client = Client::connect(options()).await;
+        let mut client = Client::connect(create_options()).await;
         let output = folder.join("out");
 
         client
@@ -30,37 +31,37 @@ fn should_name_the_source_line_of_a_built_line() {
             )
             .await;
 
-        let built = std::fs::read_to_string(output.join("main.src")).expect("the built file");
-        let index = built
+        let built_text = std::fs::read_to_string(output.join("main.src")).expect("the built file");
+        let index = built_text
             .lines()
             .position(|line| line.contains("from lib"))
             .expect("the lib line");
         let line = u32::try_from(index).expect("a line number") + 1;
-        let (local, _) = client
+        let (local_text, _) = client
             .call(
                 "source_position",
                 json!({ "file": output.join("main.src").display().to_string(), "line": line }),
             )
             .await;
-        let (in_game, _) = client
+        let (in_game_text, _) = client
             .call(
                 "source_position",
                 json!({ "file": "/root/main.src", "line": line, "output": output.display().to_string() }),
             )
             .await;
-        let (unknown, unknown_failed) = client
+        let (unknown_file_error, is_unknown_file_error) = client
             .call(
                 "source_position",
                 json!({ "file": "/root/other.src", "line": 1, "output": output.display().to_string() }),
             )
             .await;
-        let (missing, missing_failed) = client
+        let (missing_map_error, is_missing_map_error) = client
             .call("source_position", json!({ "file": "/root/main.src", "line": 1, "output": folder.display().to_string() }))
             .await;
-        let lib = folder.join("lib.src").display().to_string();
+        let lib = Uri::file(&folder.join("lib.src").to_string_lossy()).label();
 
         assert_eq!(
-            (local, in_game, unknown, unknown_failed, missing, missing_failed),
+            (local_text, in_game_text, unknown_file_error, is_unknown_file_error, missing_map_error, is_missing_map_error),
             (
                 format!("Line {line} of main.src comes from {lib}:2.\n\n  print(\"from lib\")"),
                 format!("Line {line} of main.src comes from {lib}:2.\n\n  print(\"from lib\")"),

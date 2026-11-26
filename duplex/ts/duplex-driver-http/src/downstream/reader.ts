@@ -17,5 +17,5 @@ export abstract class DownstreamReader {
     };
   }
 
-  abstract read(response: Response, onBatch: BatchListener): Promise<void>;
+  abstract read(response: Response, handleBatch: BatchListener): Promise<void>;
 }

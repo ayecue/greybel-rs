@@ -1,6 +1,3 @@
-//! Command-line options shared by multiple commands. Supplied options override the project's `greybel.json`;
-//! unspecified settings use its defaults.
-
 mod daemon;
 mod screenshot;
 mod transpilation;
@@ -22,7 +19,6 @@ pub use world::WorldOptions;
 
 use crate::report::Failure;
 
-/// Source file reading options: import extensions that may be omitted and syntax-sugar rejection.
 #[derive(Debug, Clone, Args)]
 pub struct SourceOptions {
     /// File extensions an import may omit, tried in this order [default: src gs ms].
@@ -43,7 +39,6 @@ impl SourceOptions {
     }
 }
 
-/// Connection options for Grey Hack's message hook, used by commands to communicate with the game.
 #[derive(Debug, Clone, Copy, Args)]
 pub struct MessageHook {
     /// Port of Grey Hack's message hook.
@@ -51,7 +46,6 @@ pub struct MessageHook {
     pub port: u16,
 }
 
-/// Simulated Grey Hack world programs run in.
 #[derive(Debug, Clone, Args)]
 pub struct Simulation {
     /// Text the simulated world is generated from: the same seed makes the same world [default: test].
@@ -69,7 +63,6 @@ pub struct Simulation {
     pub user: Option<User>,
 }
 
-/// Account a simulated program runs as.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
 pub enum User {
     /// The player's user, with its home folder in `/home`.
@@ -100,7 +93,6 @@ impl Simulation {
     }
 }
 
-/// Project settings selection: base `greybel.json` settings or one profile's settings.
 #[derive(Debug, Clone, Default, Args)]
 pub struct ProjectOptions {
     /// Profile of greybel.json whose build and run settings to use.
@@ -109,11 +101,9 @@ pub struct ProjectOptions {
 }
 
 impl ProjectOptions {
-    /// Project of a document at `uri`: the nearest `greybel.json` at or above its folder, or the defaults, with
-    /// the profile applied.
-    pub fn project_of(&self, uri: &Uri) -> Result<Project, Failure> {
+    pub fn open_project(&self, uri: &Uri) -> Result<Project, Failure> {
         let options = OpenOptions {
-            folder: &FsProvider::current_folder(),
+            folder: &FsProvider::read_current_folder(),
             profile: self.profile.as_deref(),
             read: FsProvider::text,
         };
@@ -121,12 +111,11 @@ impl ProjectOptions {
         Project::open(uri, options).map_err(|error| Failure::new("Project error", error))
     }
 
-    /// Project of the current folder.
     pub fn current_project(&self) -> Result<Project, Failure> {
-        let location = FsProvider::current_folder()
+        let location = FsProvider::read_current_folder()
             .join_path(&[Project::FILE_NAME])
-            .map_err(Failure::input)?;
+            .map_err(Failure::from_input)?;
 
-        self.project_of(&location)
+        self.open_project(&location)
     }
 }

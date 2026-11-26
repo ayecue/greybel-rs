@@ -1,19 +1,17 @@
-//! Tests cross-file analysis for `#include`, `#import`, and `import_code`.
-
 use std::fmt::Write as _;
 
 use greybel_type_analyzer::{Analyzer, DiagnosticKind, Dialect};
 
 use crate::support::documents::{
-    dependency, dependency_edited, dependent_edited, load, missing_imports, module_import,
-    shared_include,
+    load, with_dependency, with_edited_dependency, with_edited_dependent, with_missing_imports,
+    with_module_import, with_shared_include,
 };
 use crate::support::workspace::{kinds, message_texts};
 use crate::support::{globals_in, uri};
 
 #[test]
 fn should_share_the_global_scope_with_an_include() {
-    let workspace = shared_include();
+    let workspace = with_shared_include();
 
     let types = globals_in(&workspace, "/main.src", &["out", "count"]);
 
@@ -22,7 +20,7 @@ fn should_share_the_global_scope_with_an_include() {
 
 #[test]
 fn should_resolve_the_globals_of_an_include() {
-    let workspace = shared_include();
+    let workspace = with_shared_include();
 
     let diagnostics = Analyzer::new(&workspace).diagnostics(&uri("/main.src"));
 
@@ -31,7 +29,7 @@ fn should_resolve_the_globals_of_an_include() {
 
 #[test]
 fn should_bind_the_module_exports_of_an_import() {
-    let workspace = module_import();
+    let workspace = with_module_import();
 
     let types = globals_in(&workspace, "/main.src", &["name", "result"]);
 
@@ -40,7 +38,7 @@ fn should_bind_the_module_exports_of_an_import() {
 
 #[test]
 fn should_hide_what_an_imported_module_does_not_export() {
-    let workspace = module_import();
+    let workspace = with_module_import();
 
     let main = message_texts(&workspace, "/main.src");
 
@@ -49,7 +47,7 @@ fn should_hide_what_an_imported_module_does_not_export() {
 
 #[test]
 fn should_report_nothing_in_an_imported_module() {
-    let workspace = module_import();
+    let workspace = with_module_import();
 
     let lib = Analyzer::new(&workspace).diagnostics(&uri("/lib.src"));
 
@@ -111,7 +109,7 @@ fn should_end_include_cycles() {
 
 #[test]
 fn should_type_from_a_dependency() {
-    let workspace = dependency();
+    let workspace = with_dependency();
 
     let types = globals_in(&workspace, "/main.src", &["out"]);
 
@@ -120,7 +118,7 @@ fn should_type_from_a_dependency() {
 
 #[test]
 fn should_carry_an_edit_of_a_dependency_to_its_dependents() {
-    let workspace = dependency_edited();
+    let workspace = with_edited_dependency();
 
     let types = globals_in(&workspace, "/main.src", &["out"]);
 
@@ -129,7 +127,7 @@ fn should_carry_an_edit_of_a_dependency_to_its_dependents() {
 
 #[test]
 fn should_keep_an_edited_dependency_after_editing_the_dependent() {
-    let workspace = dependent_edited();
+    let workspace = with_edited_dependent();
 
     let types = globals_in(&workspace, "/main.src", &["out"]);
 
@@ -138,7 +136,7 @@ fn should_keep_an_edited_dependency_after_editing_the_dependent() {
 
 #[test]
 fn should_bind_any_to_a_missing_import() {
-    let workspace = missing_imports();
+    let workspace = with_missing_imports();
 
     let types = globals_in(&workspace, "/main.src", &["HelloWord", "HelloName"]);
 
@@ -147,7 +145,7 @@ fn should_bind_any_to_a_missing_import() {
 
 #[test]
 fn should_report_missing_imports() {
-    let workspace = missing_imports();
+    let workspace = with_missing_imports();
 
     let kinds = kinds(&workspace, "/main.src");
 

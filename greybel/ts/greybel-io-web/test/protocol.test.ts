@@ -5,23 +5,23 @@ import { Echo, ReadKey, ReadLine } from '../src/program.generated.js';
 import {
   connect,
   FixtureInputs,
-  keydown,
+  createKeydownEvent,
   keys,
   messages,
   PASSWORD_KEYS,
-  passwordFixture,
-  requestedPassword,
-  renderObserver,
+  createPasswordFixture,
+  requestPassword,
+  createRenderObserver,
   typeKeys
 } from './support/protocol.js';
 
 describe('the Io protocol', () => {
   it('should show the output batch of the fixture', async () => {
-    const { render, shown } = renderObserver(['name: ']);
+    const { render, shownPromise } = createRenderObserver(['name: ']);
     const program = connect(new ScreenOutput(render));
 
     program.send(messages.output);
-    await expect(shown).resolves.toBeUndefined();
+    await expect(shownPromise).resolves.toBeUndefined();
   });
 
   it('should reply to the line input of the fixture', async () => {
@@ -46,7 +46,7 @@ describe('the Io protocol', () => {
       { key: 'Shift', code: 'ShiftLeft' },
       { key: 'a', code: 'KeyA' }
     ] as KeyboardEvent[];
-    const [up, pageDown, f5, leftShift, char] = events.map((event) => KeyMap.of(event));
+    const [up, pageDown, f5, leftShift, char] = events.map((event) => KeyMap.findKey(event));
 
     expect(up).toEqual(keys.up);
     expect(pageDown).toEqual(keys.pageDown);
@@ -58,35 +58,35 @@ describe('the Io protocol', () => {
 
 describe('the page routers', () => {
   it('should show the prompt of a line to read', async () => {
-    const { program, promptRender } = passwordFixture();
+    const { program, promptRender } = createPasswordFixture();
 
     void program.send(new ReadLine({ prompt: 'password: ', echo: Echo.Masked }));
-    await expect(promptRender.shown).resolves.toBeUndefined();
+    await expect(promptRender.shownPromise).resolves.toBeUndefined();
   });
 
   it('should read the line from the keyboard', async () => {
-    const { keyboard, line } = await requestedPassword();
+    const { keyboard, line } = await requestPassword();
 
     typeKeys(keyboard, PASSWORD_KEYS);
     await expect(line).resolves.toBe('hi');
   });
 
   it('should show the line masked', async () => {
-    const { keyboard, maskedRender } = await requestedPassword();
+    const { keyboard, maskedRender } = await requestPassword();
 
     typeKeys(keyboard, PASSWORD_KEYS);
-    await expect(maskedRender.shown).resolves.toBeUndefined();
+    await expect(maskedRender.shownPromise).resolves.toBeUndefined();
   });
 
   it('should read the next key and prevent the page from handling it', async () => {
     const keyboard = new EventTarget();
-    const promptRender = renderObserver(['> ']);
+    const promptRender = createRenderObserver(['> ']);
     const program = connect(new ScreenOutput(promptRender.render), new KeyboardInput(keyboard));
     const key = program.send(new ReadKey({ prompt: '> ' }));
 
-    await promptRender.shown;
+    await promptRender.shownPromise;
 
-    const event = keydown('ArrowUp');
+    const event = createKeydownEvent('ArrowUp');
 
     keyboard.dispatchEvent(event);
     await expect(key).resolves.toEqual(keys.up);

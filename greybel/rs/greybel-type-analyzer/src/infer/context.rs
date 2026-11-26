@@ -21,7 +21,7 @@ pub(crate) enum Binding {
 }
 
 impl Binding {
-    fn of(ast: &Ast, parameters: &[Parameter], node: NodeId) -> Option<Self> {
+    fn from_node(ast: &Ast, parameters: &[Parameter], node: NodeId) -> Option<Self> {
         let NodeKind::Identifier(identifier) = ast.kind(node) else {
             return None;
         };
@@ -70,7 +70,7 @@ pub(crate) struct BindingUse {
     pub reads: BindingSet,
     pub assignments: BindingSet,
     pub additions: BindingSet,
-    pub shares_locals: bool,
+    pub has_scope_access: bool,
 }
 
 struct BindingSearch<'a> {
@@ -82,7 +82,7 @@ struct BindingSearch<'a> {
 
 impl BindingSearch<'_> {
     fn add_change(&mut self, node: NodeId) {
-        if let Some(binding) = Binding::of(self.ast, self.parameters, node) {
+        if let Some(binding) = Binding::from_node(self.ast, self.parameters, node) {
             self.uses.additions.insert(binding);
         }
     }
@@ -93,7 +93,7 @@ impl BindingSearch<'_> {
         }
 
         if name == LOCALS || name == OUTER {
-            self.uses.shares_locals = true;
+            self.uses.has_scope_access = true;
         }
 
         if name == LOCALS {
@@ -119,14 +119,16 @@ impl Visitor for BindingSearch<'_> {
                 NodeKind::Member(member) => self.add_change(member.base),
                 _ => {
                     if let Some(binding) =
-                        Binding::of(self.ast, self.parameters, assignment.variable)
+                        Binding::from_node(self.ast, self.parameters, assignment.variable)
                     {
                         self.uses.assignments.insert(binding);
                     }
                 }
             },
             NodeKind::For(statement) => {
-                if let Some(binding) = Binding::of(self.ast, self.parameters, statement.variable) {
+                if let Some(binding) =
+                    Binding::from_node(self.ast, self.parameters, statement.variable)
+                {
                     self.uses.assignments.insert(binding);
                 }
             }
@@ -206,12 +208,12 @@ impl Inference<'_> {
     ) -> Option<CallContext> {
         let data = self.model.function(function);
         let returns = self.model.slot_type(data.return_slot);
-        let returns_fixed =
+        let has_fixed_returns =
             returns == TypeId::NULL || data.doc.as_ref().is_some_and(|doc| doc.returns.is_some());
         let uses = self.binding_use(function);
-        let changes_depend = self.changes_depend(function, uses, site);
+        let has_site_dependent_changes = self.has_site_dependent_changes(function, uses, site);
 
-        if returns_fixed && !changes_depend {
+        if has_fixed_returns && !has_site_dependent_changes {
             return None;
         }
 
@@ -225,7 +227,7 @@ impl Inference<'_> {
             .first()
             .is_some_and(|first| first.name == SELF);
         let mut argument_iter = site.arguments.iter().copied();
-        let mut arguments_differ = false;
+        let mut has_non_any_argument = false;
         let arguments = (0..data.parameters.len())
             .map(|position| {
                 let argument = if position == 0 && self_parameter && site.method {
@@ -238,7 +240,7 @@ impl Inference<'_> {
                     return None;
                 }
 
-                arguments_differ |= argument != Some(TypeId::ANY);
+                has_non_any_argument |= argument != Some(TypeId::ANY);
 
                 argument
             })
@@ -249,10 +251,10 @@ impl Inference<'_> {
             arguments,
         };
         let own_receiver = self.without_instance_maps(self.model.slot_type(data.receiver_slot));
-        let receiver_differs = call
+        let has_different_receiver = call
             .self_type(self_parameter)
             .is_some_and(|bound| bound != own_receiver);
-        let returns_depend = !returns_fixed
+        let has_dependent_returns = !has_fixed_returns
             && self.types.contains(returns, &|shape| {
                 matches!(
                     shape,
@@ -260,10 +262,17 @@ impl Inference<'_> {
                 )
             });
 
-        (receiver_differs || (returns_depend || changes_depend) && arguments_differ).then_some(call)
+        (has_different_receiver
+            || (has_dependent_returns || has_site_dependent_changes) && has_non_any_argument)
+            .then_some(call)
     }
 
-    fn changes_depend(&self, function: FunctionId, uses: BindingUse, site: &CallSite<'_>) -> bool {
+    fn has_site_dependent_changes(
+        &self,
+        function: FunctionId,
+        uses: BindingUse,
+        site: &CallSite<'_>,
+    ) -> bool {
         let additions = self.additions(function, uses);
         let data = self.model.function(function);
         let is_container = |shape: &Type| matches!(shape, Type::List(_) | Type::Map { .. });
@@ -485,23 +494,23 @@ impl Inference<'_> {
             .unwrap_or_else(|| self.model.slot_type(callee.receiver_slot));
         let context_function = self.model.function(self.context_function(id));
         let receiver_slot = context_function.receiver_slot;
-        let bound: Vec<_> = context_function
+        let bound_arguments: Vec<_> = context_function
             .parameters
             .iter()
             .zip(&call.arguments)
             .filter_map(|(parameter, &argument)| {
-                let is_annotated = context_function
+                let has_annotation = context_function
                     .doc
                     .as_ref()
                     .and_then(|doc| doc.param(&parameter.name))
                     .is_some_and(|param| param.ty.is_some());
 
-                Some((parameter.slot, argument.filter(|_| !is_annotated)?))
+                Some((parameter.slot, argument.filter(|_| !has_annotation)?))
             })
             .collect();
 
         self.widen(receiver_slot, receiver);
-        for (slot, argument) in bound {
+        for (slot, argument) in bound_arguments {
             self.widen(slot, argument);
         }
     }

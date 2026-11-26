@@ -10,11 +10,11 @@ export class MemoryEditor extends EditorRouter {
     this.files = new Map(files);
   }
 
-  override onReadFile(request: ReadFile): string | null {
+  override handleReadFile(request: ReadFile): string | null {
     return this.files.get(request.uri) ?? null;
   }
 
-  override onFindFiles(request: FindFiles): string[] {
+  override handleFindFiles(request: FindFiles): string[] {
     const matchesInclude = picomatch(request.include);
     const matchesExclude = request.exclude == null ? () => false : picomatch(request.exclude);
 

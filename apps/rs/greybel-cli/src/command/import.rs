@@ -14,7 +14,7 @@ pub struct ImportCommand {
     #[command(flatten)]
     project: ProjectOptions,
     /// File, or the folder of files, to import.
-    targetpath: PathBuf,
+    target_path: PathBuf,
     /// Folder in the game the files go to [default: greybel.json's build folder in the game, /root/].
     #[arg(long = "ingame-directory")]
     ingame_directory: Option<String>,
@@ -28,28 +28,28 @@ pub struct ImportCommand {
 
 impl ImportCommand {
     pub fn run(self, runtime: &CommandRuntime) -> Result<(), Failure> {
-        let files = FsProvider::files(&self.targetpath);
+        let files = FsProvider::files(&self.target_path);
 
         if files.is_empty() {
-            return Err(Failure::input(format!(
+            return Err(Failure::from_input(format!(
                 "No files in {}.",
-                self.targetpath.display()
+                self.target_path.display()
             )));
         }
 
-        let target = std::path::absolute(&self.targetpath).map_err(Failure::input)?;
+        let target = std::path::absolute(&self.target_path).map_err(Failure::from_input)?;
         let ingame_directory = match &self.ingame_directory {
             Some(directory) => directory.clone(),
             None => {
                 self.project
-                    .project_of(&files[0])?
+                    .open_project(&files[0])?
                     .manifest
                     .build
                     .ingame_directory
             }
         };
         let message = Import {
-            root: FsProvider::uri(target.parent().unwrap_or(&target))
+            root: FsProvider::create_uri(target.parent().unwrap_or(&target))
                 .to_string()
                 .into(),
             files: files
@@ -60,7 +60,7 @@ impl ImportCommand {
             ingame_directory: ingame_directory.as_str().into(),
             port: self.message_hook.port,
         };
-        let root = FsProvider::uri(target.parent().unwrap_or(&target));
+        let root = FsProvider::create_uri(target.parent().unwrap_or(&target));
         let count = runtime.block_on(async {
             let builder = self
                 .daemon
@@ -73,7 +73,7 @@ impl ImportCommand {
                 .map_err(|failure| Failure::build(&failure))
         })?;
 
-        self.report.progress(format!(
+        self.report.print_progress(format!(
             "Import done. {count} files available in {ingame_directory}."
         ));
 

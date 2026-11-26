@@ -4,7 +4,7 @@ use duplex_protocol::{MessagePlan, MessageSegment, Protocol, ProtocolPlan, Symbo
 use oxc_ast::ast::{ClassElement, Statement};
 use oxc_span::SPAN;
 use typecast_ts::{BinaryMemberBuilder, BinaryStatementBuilder};
-use typedef_ts::{ModifierContainer, Parameter, Ts, TsFieldMemberBuilder, TsMetadata};
+use typedef_ts::{ClassMemberModifiers, Parameter, Ts, TsFieldMemberBuilder, TsMetadata};
 
 const MESSAGE: &str = "Message";
 const OBJECT: &str = "object";
@@ -31,7 +31,7 @@ impl<'p, 't, 'a> MessageClass<'p, 't, 'a> {
         }
     }
 
-    fn sender(&self) -> String {
+    fn format_sender_path(&self) -> String {
         format!(
             "{}.{}",
             Symbol::Peers(self.protocol.protocol).to_pascal(),
@@ -39,35 +39,35 @@ impl<'p, 't, 'a> MessageClass<'p, 't, 'a> {
         )
     }
 
-    fn flags(&self) -> Vec<ClassElement<'a>> {
+    fn generate_flags(&self) -> Vec<ClassElement<'a>> {
         let ts = self.ts;
 
         [
-            ("responds", self.plan.has_response()),
-            ("streams", self.plan.stream.is_some()),
-            ("streamsResponse", self.plan.response_stream().is_some()),
+            ("hasResponse", self.plan.has_response()),
+            ("hasMessageStream", self.plan.stream.is_some()),
+            ("hasResponseStream", self.plan.response_stream().is_some()),
             (
-                "startsResponse",
+                "hasResponseStart",
                 self.plan
                     .response_stream()
                     .is_some_and(|stream| stream.start.is_some()),
             ),
         ]
         .into_iter()
-        .filter(|(_, set)| *set)
+        .filter(|(_, is_set)| *is_set)
         .map(|(name, _)| {
             ts.create_property(
                 SPAN,
                 name,
                 None,
                 Some(ts.create_boolean_literal(true)),
-                ModifierContainer::STATIC_READONLY.with_override(true),
+                ClassMemberModifiers::STATIC_READONLY.with_override(true),
             )
         })
         .collect()
     }
 
-    pub(crate) fn declaration(&self) -> Vec<Statement<'a>> {
+    pub(crate) fn generate_declaration(&self) -> Vec<Statement<'a>> {
         let ts = self.ts;
         let message = self.plan.message;
         let name = &message.name;
@@ -80,7 +80,7 @@ impl<'p, 't, 'a> MessageClass<'p, 't, 'a> {
         } else {
             ts.create_type(OBJECT, Vec::new())
         };
-        let sender = self.sender();
+        let sender = self.format_sender_path();
         let mut arguments = vec![ts.create_type(&sender, Vec::new()), fields];
 
         arguments.extend(Self::generate_exchange(ts, self.plan));
@@ -109,21 +109,21 @@ impl<'p, 't, 'a> MessageClass<'p, 't, 'a> {
                 "id",
                 None,
                 Some(ts.create_number_literal(self.plan.id)),
-                ModifierContainer::STATIC_READONLY,
+                ClassMemberModifiers::STATIC_READONLY,
             ),
             ts.create_property(
                 SPAN,
                 "since",
                 None,
-                Some(ts.create_number_literal(self.plan.since)),
-                ModifierContainer::STATIC_READONLY,
+                Some(ts.create_number_literal(self.plan.added_minor)),
+                ClassMemberModifiers::STATIC_READONLY,
             ),
             ts.create_property(
                 SPAN,
                 "sender",
                 None,
                 Some(ts.create_path(&sender)),
-                ModifierContainer::STATIC_READONLY,
+                ClassMemberModifiers::STATIC_READONLY,
             ),
             constructor,
         ];
@@ -134,7 +134,7 @@ impl<'p, 't, 'a> MessageClass<'p, 't, 'a> {
                 "timeout",
                 None,
                 Some(ts.create_number_literal(timeout)),
-                ModifierContainer::STATIC_READONLY,
+                ClassMemberModifiers::STATIC_READONLY,
             ));
         }
 
@@ -144,7 +144,7 @@ impl<'p, 't, 'a> MessageClass<'p, 't, 'a> {
                 "limit",
                 None,
                 Some(ts.create_number_literal(self.plan.limit)),
-                ModifierContainer::STATIC_READONLY.with_override(true),
+                ClassMemberModifiers::STATIC_READONLY.with_override(true),
             ));
         }
 
@@ -169,7 +169,7 @@ impl<'p, 't, 'a> MessageClass<'p, 't, 'a> {
                 Some(ts.create_as_const(
                     ts.create_array_literal(vec![ts.create_number_literal(stream.items.min), max]),
                 )),
-                ModifierContainer::STATIC_READONLY.with_override(true),
+                ClassMemberModifiers::STATIC_READONLY.with_override(true),
             ));
         }
 
@@ -186,22 +186,22 @@ impl<'p, 't, 'a> MessageClass<'p, 't, 'a> {
                 name,
                 None,
                 Some(ts.create_number_literal(size)),
-                ModifierContainer::STATIC_READONLY.with_override(true),
+                ClassMemberModifiers::STATIC_READONLY.with_override(true),
             ));
         }
 
         let metadata = TsMetadata::new(types, schema);
 
-        elements.extend(metadata.generate_statics(
+        elements.extend(metadata.generate_static_members(
             &message.docs,
             &message.tags,
-            metadata.generate_field_tags(members.properties()),
+            metadata.generate_field_metadata(members.properties()),
             true,
         ));
         elements.extend(members.generate_getters());
         elements.push(binary.generate_write(false, Vec::new()));
         elements.push(binary.generate_read());
-        elements.extend(self.flags());
+        elements.extend(self.generate_flags());
         for segment in MessageSegment::ALL {
             if let Some(shape) = self.plan.find_segment(segment) {
                 elements.extend(self.generate_segment_methods(segment, shape));

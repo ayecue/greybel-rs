@@ -22,7 +22,7 @@ pub(crate) struct MessageWrite<'a> {
 
 pub(crate) enum MessageWriteBody<'a> {
     Value(&'a dyn Payload),
-    Pending(&'a PendingBody, u16),
+    PendingBody(&'a PendingBody, u16),
 }
 
 pub(crate) struct SegmentWrite<'a> {
@@ -51,7 +51,7 @@ impl Session {
             return frames.write_message(message.type_id, message.id, |writer| {
                 match message.body {
                     MessageWriteBody::Value(value) => value.encode_into(writer),
-                    MessageWriteBody::Pending(pending_body, newest) => {
+                    MessageWriteBody::PendingBody(pending_body, newest) => {
                         pending_body.write_body(writer, newest)
                     }
                 }
@@ -76,17 +76,17 @@ impl Session {
 
                 &chunk
             }
-            MessageWriteBody::Pending(pending_body, _) => &pending_body.body,
+            MessageWriteBody::PendingBody(pending_body, _) => &pending_body.body,
         };
         let (id, body) = path
-            .down(
+            .migrate_down(
                 MessageSegment::Message,
                 Role::Client,
                 message.type_id,
                 bytes,
                 self.minor(),
             )
-            .map_err(Error::of_migration)?;
+            .map_err(Error::from_migration_code)?;
 
         frames.write_message(id, message.id, |writer| {
             RawPayload(&body).encode_into(writer)
@@ -115,14 +115,14 @@ impl Session {
         segment: &SegmentWrite<'_>,
     ) -> Result<(), Error> {
         let (_, chunk) = path
-            .down(
+            .migrate_down(
                 segment.segment,
                 Self::select_write_receiver(segment.segment),
                 segment.type_id,
                 &segment.value.encode_to_bytes()?,
                 self.minor(),
             )
-            .map_err(Error::of_migration)?;
+            .map_err(Error::from_migration_code)?;
 
         frames.write_segment(segment.segment, segment.id, &RawPayload(&chunk))
     }
@@ -143,7 +143,7 @@ impl Session {
         type_id: u32,
         body: &Body,
     ) -> Result<(u32, Body), ErrorCode> {
-        let (type_id, bytes) = path.up(
+        let (type_id, bytes) = path.migrate_up(
             MessageSegment::Message,
             Role::Provider,
             type_id,
@@ -179,14 +179,14 @@ impl Session {
         let receiver = Self::select_read_receiver(segment);
         let type_id = if segment.is_response() {
             path.find_oldest(receiver, type_id)
-                .map_err(Error::of_migration)?
+                .map_err(Error::from_migration_code)?
         } else {
             type_id
         };
 
-        path.up(segment, receiver, type_id, body.bytes(), body.minor())
+        path.migrate_up(segment, receiver, type_id, body.bytes(), body.minor())
             .map(|(_, bytes)| Body::from_chunk(bytes))
-            .map_err(Error::of_migration)
+            .map_err(Error::from_migration_code)
     }
 
     fn select_write_receiver(segment: MessageSegment) -> Role {

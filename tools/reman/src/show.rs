@@ -1,28 +1,20 @@
-//! `reman show` and `reman graph` output: project settings with origins, and packages
-//! with what they depend on.
-
 use std::fmt;
 
 use crate::language::Scope;
 use crate::paths::PathExt;
 use crate::repository::{Edge, Repository, Via};
 
-/// Package's settings, with the file each came from, and what it depends on and is used by.
 pub struct ProjectView<'a> {
     pub repository: &'a Repository,
     pub node: usize,
 }
 
-/// Format `reman graph` prints in.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum GraphFormat {
-    /// Package per line, its dependencies below it.
     Text,
-    /// Graphviz output format.
     Dot,
 }
 
-/// Projects (every package and test dependency with `all`) and what they depend on.
 pub struct GraphView<'a> {
     pub repository: &'a Repository,
     pub all: bool,
@@ -134,7 +126,7 @@ impl fmt::Display for ProjectView<'_> {
 }
 
 impl GraphView<'_> {
-    fn text(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn write_text(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let repository = self.repository;
 
         for index in repository.node_order() {
@@ -171,7 +163,7 @@ impl GraphView<'_> {
         Ok(())
     }
 
-    fn dot(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn write_dot(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let repository = self.repository;
 
         writeln!(f, "digraph reman {{\n  rankdir=LR;")?;
@@ -212,13 +204,12 @@ impl GraphView<'_> {
 impl fmt::Display for GraphView<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self.format {
-            GraphFormat::Text => self.text(f),
-            GraphFormat::Dot => self.dot(f),
+            GraphFormat::Text => self.write_text(f),
+            GraphFormat::Dot => self.write_dot(f),
         }
     }
 }
 
-/// Appends ` (tests)` to edges that reach tests only.
 struct ScopeLabel(Scope);
 
 impl fmt::Display for ScopeLabel {
@@ -230,7 +221,6 @@ impl fmt::Display for ScopeLabel {
     }
 }
 
-/// Edge's scope and what declares it.
 struct EdgeLabel<'a>(&'a Edge);
 
 impl fmt::Display for EdgeLabel<'_> {

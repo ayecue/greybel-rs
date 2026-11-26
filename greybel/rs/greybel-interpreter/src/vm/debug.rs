@@ -66,7 +66,7 @@ impl DebugControl {
         self.stop_reason.get()
     }
 
-    fn should_stop(&self, depth: usize, location: impl FnOnce() -> Option<Location>) -> bool {
+    fn check_stop(&self, depth: usize, location: impl FnOnce() -> Option<Location>) -> bool {
         if self
             .stop_depth
             .get()
@@ -168,12 +168,12 @@ impl Vm {
         locals
     }
 
-    pub(super) fn debug_stop(&self) -> bool {
+    pub(super) fn check_debug_stop(&self) -> bool {
         let Some(control) = &self.debug else {
             return false;
         };
 
-        control.should_stop(self.depth(), || self.frame_location(self.frame()))
+        control.check_stop(self.depth(), || self.frame_location(self.frame()))
     }
 
     pub(super) fn take_debug_control(&mut self) -> Option<Rc<DebugControl>> {

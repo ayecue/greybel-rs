@@ -1,7 +1,7 @@
 use std::rc::Rc;
 use std::time::Duration;
 
-use super::{HubState, ProcessResult, Schedulable};
+use super::{HubState, ProcessResult, ScheduleTarget};
 use crate::keys::TransportId;
 
 const CYCLE_WORK: usize = 1024;
@@ -29,7 +29,7 @@ impl HubState {
     pub(crate) fn process_read_batch(&self) {
         let count = self.incoming_count.get();
 
-        if self.running.get() || count == 0 {
+        if self.is_active.get() || count == 0 {
             return;
         }
 
@@ -48,13 +48,13 @@ impl HubState {
         let depth = self.depth.get() - 1;
 
         self.depth.set(depth);
-        if depth == 0 && !self.running.get() && self.incoming_count.get() > 0 {
+        if depth == 0 && !self.is_active.get() && self.incoming_count.get() > 0 {
             self.schedule();
         }
     }
 
     fn schedule(&self) {
-        if self.scheduled.get() {
+        if self.has_pending_cycle.get() {
             return;
         }
 
@@ -63,20 +63,20 @@ impl HubState {
             return;
         };
 
-        self.scheduled.set(true);
+        self.has_pending_cycle.set(true);
 
-        let this = self.weak();
+        let this = self.downgrade();
 
         transport.defer(Box::new(move || {
             if let Some(hub) = this.upgrade() {
-                hub.scheduled.set(false);
+                hub.has_pending_cycle.set(false);
                 hub.process();
             }
         }));
     }
 
     fn process(&self) {
-        if self.running.replace(true) {
+        if self.is_active.replace(true) {
             return;
         }
 
@@ -84,7 +84,7 @@ impl HubState {
 
         let mut start_time = None;
         let mut completed_items = 0;
-        let mut current: Option<(TransportId, Rc<dyn Schedulable>)> = None;
+        let mut current: Option<(TransportId, Rc<dyn ScheduleTarget>)> = None;
 
         loop {
             let next = self.queue.borrow_mut().pop_front();
@@ -105,7 +105,7 @@ impl HubState {
                     transport
                 }
             };
-            let start_time = *start_time.get_or_insert_with(|| transport.now());
+            let start_time = *start_time.get_or_insert_with(|| transport.current_time());
             let ProcessResult { count, has_next } =
                 transport.process_next(TURN.min(CYCLE_WORK - completed_items));
 
@@ -114,18 +114,18 @@ impl HubState {
                 self.queue.borrow_mut().push_back(handle);
             }
 
-            let before = completed_items;
+            let previous_count = completed_items;
 
             completed_items += count;
             if completed_items >= CYCLE_WORK
-                || (completed_items / CLOCK_EVERY > before / CLOCK_EVERY
-                    && transport.now().saturating_sub(start_time) >= CYCLE_TIME)
+                || (completed_items / CLOCK_EVERY > previous_count / CLOCK_EVERY
+                    && transport.current_time().saturating_sub(start_time) >= CYCLE_TIME)
             {
                 break;
             }
         }
 
-        self.running.set(false);
+        self.is_active.set(false);
         if self.incoming_count.get() > 0 {
             self.schedule();
         }

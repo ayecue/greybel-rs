@@ -156,7 +156,6 @@ impl<'de> ::typecast_core::BorrowDecode<'de, ::typecast_binary::Binary> for Leve
         >>::decode_with_validation(reader, validation)
     }
 }
-/// Explicit member values.
 #[derive(
     ::std::fmt::Debug,
     ::std::clone::Clone,
@@ -296,7 +295,6 @@ impl<'de> ::typecast_core::BorrowDecode<'de, ::typecast_binary::Binary> for Sign
         >>::decode_with_validation(reader, validation)
     }
 }
-/// Syntax features, written in kebab-case.
 #[derive(
     ::std::fmt::Debug,
     ::std::clone::Clone,
@@ -460,7 +458,6 @@ impl<'de> ::typecast_core::BorrowDecode<'de, ::typecast_binary::Binary> for Feat
         >>::decode_with_validation(reader, validation)
     }
 }
-/// Limits of terminal lines.
 #[derive(
     ::std::fmt::Debug,
     ::std::clone::Clone,
@@ -502,16 +499,16 @@ impl ::typedef_core::Metadata for LineLimits {
         const TAGS: &[::typedef_core::Tag] = &[];
         TAGS
     };
-    const FIELDS: &'static [::typedef_core::FieldTagContainer] = {
-        const FIELDS: &[::typedef_core::FieldTagContainer] = &[
-            ::typedef_core::FieldTagContainer {
+    const FIELDS: &'static [::typedef_core::FieldMetadata] = {
+        const FIELDS: &[::typedef_core::FieldMetadata] = &[
+            ::typedef_core::FieldMetadata {
                 name: "text_per_line",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "tags_per_line",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
@@ -523,7 +520,7 @@ impl ::typedef_core::Metadata for LineLimits {
     };
 }
 impl ::typedef_core::FieldAccess for LineLimits {
-    fn fields(&self) -> &'static [::typedef_core::FieldTagContainer] {
+    fn fields(&self) -> &'static [::typedef_core::FieldMetadata] {
         <Self as ::typedef_core::Metadata>::FIELDS
     }
     fn find_field(
@@ -621,7 +618,7 @@ impl<'de> ::typecast_core::BorrowDecode<'de, ::typecast_binary::Binary> for Line
         >>::decode_with_validation(reader, validation)
     }
 }
-/// Settings of a tool.
+/// Options a tool reads at startup.
 #[derive(::std::fmt::Debug, ::std::clone::Clone, ::std::cmp::PartialEq)]
 pub struct Settings {
     /// Name shown to users.
@@ -727,9 +724,9 @@ impl ::typedef_core::Metadata for Settings {
         const TAGS: &[::typedef_core::Tag] = &[];
         TAGS
     };
-    const FIELDS: &'static [::typedef_core::FieldTagContainer] = {
-        const FIELDS: &[::typedef_core::FieldTagContainer] = &[
-            ::typedef_core::FieldTagContainer {
+    const FIELDS: &'static [::typedef_core::FieldMetadata] = {
+        const FIELDS: &[::typedef_core::FieldMetadata] = &[
+            ::typedef_core::FieldMetadata {
                 name: "name",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[
@@ -741,77 +738,77 @@ impl ::typedef_core::Metadata for Settings {
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "max_chars",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "greeting",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "level",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "signal",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "extensions",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "levels",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "features",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "variables",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "aliases",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "line_limits",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "ratio",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
@@ -823,7 +820,7 @@ impl ::typedef_core::Metadata for Settings {
     };
 }
 impl ::typedef_core::FieldAccess for Settings {
-    fn fields(&self) -> &'static [::typedef_core::FieldTagContainer] {
+    fn fields(&self) -> &'static [::typedef_core::FieldMetadata] {
         <Self as ::typedef_core::Metadata>::FIELDS
     }
     fn find_field(
@@ -1080,7 +1077,6 @@ impl ::typecast_core::ValidatedDecode<::typecast_binary::Binary> for Settings {
         ::typecast_core::Decode::<::typecast_binary::Binary>::decode(reader)
     }
 }
-/// A `Settings` borrowing the bytes it was read from.
 #[derive(::std::fmt::Debug, ::std::clone::Clone, ::std::cmp::PartialEq)]
 pub struct SettingsRef<'a> {
     /// Name shown to users.
@@ -1237,7 +1233,6 @@ for SettingsRef<'a> {
     }
 }
 impl<'a> SettingsRef<'a> {
-    /// Copies borrowed data into the decoded owned value.
     #[must_use]
     pub fn into_owned(self) -> Settings {
         Settings {
@@ -1299,10 +1294,8 @@ impl<'a> SettingsRef<'a> {
         }
     }
 }
-/// A tool with its settings.
 #[derive(::std::fmt::Debug, ::std::clone::Clone, ::std::cmp::PartialEq)]
 pub struct Tool {
-    /// Address of a description of the format, written as `$schema`.
     pub schema: ::std::option::Option<::std::string::String>,
     pub settings: Settings,
     pub dialect: Dialect,
@@ -1334,9 +1327,9 @@ impl ::typedef_core::Metadata for Tool {
         const TAGS: &[::typedef_core::Tag] = &[];
         TAGS
     };
-    const FIELDS: &'static [::typedef_core::FieldTagContainer] = {
-        const FIELDS: &[::typedef_core::FieldTagContainer] = &[
-            ::typedef_core::FieldTagContainer {
+    const FIELDS: &'static [::typedef_core::FieldMetadata] = {
+        const FIELDS: &[::typedef_core::FieldMetadata] = &[
+            ::typedef_core::FieldMetadata {
                 name: "schema",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[
@@ -1348,14 +1341,14 @@ impl ::typedef_core::Metadata for Tool {
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "settings",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "dialect",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
@@ -1367,7 +1360,7 @@ impl ::typedef_core::Metadata for Tool {
     };
 }
 impl ::typedef_core::FieldAccess for Tool {
-    fn fields(&self) -> &'static [::typedef_core::FieldTagContainer] {
+    fn fields(&self) -> &'static [::typedef_core::FieldMetadata] {
         <Self as ::typedef_core::Metadata>::FIELDS
     }
     fn find_field(
@@ -1460,10 +1453,8 @@ impl ::typecast_core::ValidatedDecode<::typecast_binary::Binary> for Tool {
         ::typecast_core::Decode::<::typecast_binary::Binary>::decode(reader)
     }
 }
-/// A `Tool` borrowing the bytes it was read from.
 #[derive(::std::fmt::Debug, ::std::clone::Clone, ::std::cmp::PartialEq)]
 pub struct ToolRef<'a> {
-    /// Address of a description of the format, written as `$schema`.
     pub schema: ::std::option::Option<&'a str>,
     pub settings: SettingsRef<'a>,
     pub dialect: Dialect,
@@ -1512,7 +1503,6 @@ impl<'a> ::typecast_core::BorrowDecode<'a, ::typecast_binary::Binary> for ToolRe
     }
 }
 impl<'a> ToolRef<'a> {
-    /// Copies borrowed data into the decoded owned value.
     #[must_use]
     pub fn into_owned(self) -> Tool {
         Tool {
@@ -1525,7 +1515,6 @@ impl<'a> ToolRef<'a> {
         }
     }
 }
-/// Script dialects, written in lowercase.
 #[derive(
     ::std::fmt::Debug,
     ::std::clone::Clone,
@@ -1723,15 +1712,15 @@ impl ::typedef_core::AsValueRef for Output {
                         TAGS
                     },
                     fields: {
-                        const FIELDS: &[::typedef_core::FieldTagContainer] = &[
-                            ::typedef_core::FieldTagContainer {
+                        const FIELDS: &[::typedef_core::FieldMetadata] = &[
+                            ::typedef_core::FieldMetadata {
                                 name: "path",
                                 tags: {
                                     const TAGS: &[::typedef_core::Tag] = &[];
                                     TAGS
                                 },
                             },
-                            ::typedef_core::FieldTagContainer {
+                            ::typedef_core::FieldMetadata {
                                 name: "append",
                                 tags: {
                                     const TAGS: &[::typedef_core::Tag] = &[];
@@ -1836,7 +1825,6 @@ impl ::typecast_core::ValidatedDecode<::typecast_binary::Binary> for Output {
         ::typecast_core::Decode::<::typecast_binary::Binary>::decode(reader)
     }
 }
-/// A `Output` borrowing the bytes it was read from.
 #[derive(
     ::std::fmt::Debug,
     ::std::clone::Clone,
@@ -1898,7 +1886,6 @@ impl<'a> ::typecast_core::BorrowDecode<'a, ::typecast_binary::Binary> for Output
     }
 }
 impl<'a> OutputRef<'a> {
-    /// Copies borrowed data into the decoded owned value.
     #[must_use]
     pub fn into_owned(self) -> Output {
         match self {
@@ -1913,7 +1900,6 @@ impl<'a> OutputRef<'a> {
         }
     }
 }
-/// A change written in kebab-case.
 #[derive(
     ::std::fmt::Debug,
     ::std::clone::Clone,
@@ -2029,7 +2015,6 @@ impl ::typecast_core::ValidatedDecode<::typecast_binary::Binary> for Change {
         ::typecast_core::Decode::<::typecast_binary::Binary>::decode(reader)
     }
 }
-/// A `Change` borrowing the bytes it was read from.
 #[derive(
     ::std::fmt::Debug,
     ::std::clone::Clone,
@@ -2078,7 +2063,6 @@ impl<'a> ::typecast_core::BorrowDecode<'a, ::typecast_binary::Binary> for Change
     }
 }
 impl<'a> ChangeRef<'a> {
-    /// Copies borrowed data into the decoded owned value.
     #[must_use]
     pub fn into_owned(self) -> Change {
         match self {
@@ -2087,7 +2071,6 @@ impl<'a> ChangeRef<'a> {
         }
     }
 }
-/// Settings of every program.
 #[derive(
     ::std::fmt::Debug,
     ::std::clone::Clone,
@@ -2117,16 +2100,16 @@ impl ::typedef_core::Metadata for Program {
         ];
         TAGS
     };
-    const FIELDS: &'static [::typedef_core::FieldTagContainer] = {
-        const FIELDS: &[::typedef_core::FieldTagContainer] = &[
-            ::typedef_core::FieldTagContainer {
+    const FIELDS: &'static [::typedef_core::FieldMetadata] = {
+        const FIELDS: &[::typedef_core::FieldMetadata] = &[
+            ::typedef_core::FieldMetadata {
                 name: "name",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "params",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
@@ -2138,7 +2121,7 @@ impl ::typedef_core::Metadata for Program {
     };
 }
 impl ::typedef_core::FieldAccess for Program {
-    fn fields(&self) -> &'static [::typedef_core::FieldTagContainer] {
+    fn fields(&self) -> &'static [::typedef_core::FieldMetadata] {
         <Self as ::typedef_core::Metadata>::FIELDS
     }
     fn find_field(
@@ -2203,7 +2186,6 @@ impl ::typecast_core::ValidatedDecode<::typecast_binary::Binary> for Program {
         ::typecast_core::Decode::<::typecast_binary::Binary>::decode(reader)
     }
 }
-/// A `Program` borrowing the bytes it was read from.
 #[derive(
     ::std::fmt::Debug,
     ::std::clone::Clone,
@@ -2244,7 +2226,6 @@ for ProgramRef<'a> {
     }
 }
 impl<'a> ProgramRef<'a> {
-    /// Copies borrowed data into the decoded owned value.
     #[must_use]
     pub fn into_owned(self) -> Program {
         Program {
@@ -2258,7 +2239,6 @@ impl<'a> ProgramRef<'a> {
         }
     }
 }
-/// A program the game runs.
 #[derive(
     ::std::fmt::Debug,
     ::std::clone::Clone,
@@ -2284,23 +2264,23 @@ impl ::typedef_core::Metadata for GameProgram {
         const TAGS: &[::typedef_core::Tag] = &[];
         TAGS
     };
-    const FIELDS: &'static [::typedef_core::FieldTagContainer] = {
-        const FIELDS: &[::typedef_core::FieldTagContainer] = &[
-            ::typedef_core::FieldTagContainer {
+    const FIELDS: &'static [::typedef_core::FieldMetadata] = {
+        const FIELDS: &[::typedef_core::FieldMetadata] = &[
+            ::typedef_core::FieldMetadata {
                 name: "name",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "params",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "user",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
@@ -2312,7 +2292,7 @@ impl ::typedef_core::Metadata for GameProgram {
     };
 }
 impl ::typedef_core::FieldAccess for GameProgram {
-    fn fields(&self) -> &'static [::typedef_core::FieldTagContainer] {
+    fn fields(&self) -> &'static [::typedef_core::FieldMetadata] {
         <Self as ::typedef_core::Metadata>::FIELDS
     }
     fn find_field(
@@ -2389,7 +2369,6 @@ impl ::typecast_core::ValidatedDecode<::typecast_binary::Binary> for GameProgram
         ::typecast_core::Decode::<::typecast_binary::Binary>::decode(reader)
     }
 }
-/// A `GameProgram` borrowing the bytes it was read from.
 #[derive(
     ::std::fmt::Debug,
     ::std::clone::Clone,
@@ -2436,7 +2415,6 @@ for GameProgramRef<'a> {
     }
 }
 impl<'a> GameProgramRef<'a> {
-    /// Copies borrowed data into the decoded owned value.
     #[must_use]
     pub fn into_owned(self) -> GameProgram {
         GameProgram {
@@ -2451,7 +2429,6 @@ impl<'a> GameProgramRef<'a> {
         }
     }
 }
-/// A program run after a delay.
 #[derive(
     ::std::fmt::Debug,
     ::std::clone::Clone,
@@ -2478,30 +2455,30 @@ impl ::typedef_core::Metadata for ScheduledProgram {
         const TAGS: &[::typedef_core::Tag] = &[];
         TAGS
     };
-    const FIELDS: &'static [::typedef_core::FieldTagContainer] = {
-        const FIELDS: &[::typedef_core::FieldTagContainer] = &[
-            ::typedef_core::FieldTagContainer {
+    const FIELDS: &'static [::typedef_core::FieldMetadata] = {
+        const FIELDS: &[::typedef_core::FieldMetadata] = &[
+            ::typedef_core::FieldMetadata {
                 name: "name",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "params",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "user",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "delay",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
@@ -2513,7 +2490,7 @@ impl ::typedef_core::Metadata for ScheduledProgram {
     };
 }
 impl ::typedef_core::FieldAccess for ScheduledProgram {
-    fn fields(&self) -> &'static [::typedef_core::FieldTagContainer] {
+    fn fields(&self) -> &'static [::typedef_core::FieldMetadata] {
         <Self as ::typedef_core::Metadata>::FIELDS
     }
     fn find_field(
@@ -2602,7 +2579,6 @@ impl ::typecast_core::ValidatedDecode<::typecast_binary::Binary> for ScheduledPr
         ::typecast_core::Decode::<::typecast_binary::Binary>::decode(reader)
     }
 }
-/// A `ScheduledProgram` borrowing the bytes it was read from.
 #[derive(
     ::std::fmt::Debug,
     ::std::clone::Clone,
@@ -2655,7 +2631,6 @@ for ScheduledProgramRef<'a> {
     }
 }
 impl<'a> ScheduledProgramRef<'a> {
-    /// Copies borrowed data into the decoded owned value.
     #[must_use]
     pub fn into_owned(self) -> ScheduledProgram {
         ScheduledProgram {
@@ -2671,7 +2646,6 @@ impl<'a> ScheduledProgramRef<'a> {
         }
     }
 }
-/// Named changes to settings and programs.
 #[derive(::std::fmt::Debug, ::std::clone::Clone, ::std::cmp::PartialEq)]
 pub struct Profile {
     pub extends: ::std::option::Option<::std::string::String>,
@@ -2696,16 +2670,16 @@ impl ::typedef_core::Metadata for Profile {
         const TAGS: &[::typedef_core::Tag] = &[];
         TAGS
     };
-    const FIELDS: &'static [::typedef_core::FieldTagContainer] = {
-        const FIELDS: &[::typedef_core::FieldTagContainer] = &[
-            ::typedef_core::FieldTagContainer {
+    const FIELDS: &'static [::typedef_core::FieldMetadata] = {
+        const FIELDS: &[::typedef_core::FieldMetadata] = &[
+            ::typedef_core::FieldMetadata {
                 name: "extends",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "settings",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[
@@ -2717,7 +2691,7 @@ impl ::typedef_core::Metadata for Profile {
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "program",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[
@@ -2734,7 +2708,7 @@ impl ::typedef_core::Metadata for Profile {
     };
 }
 impl ::typedef_core::FieldAccess for Profile {
-    fn fields(&self) -> &'static [::typedef_core::FieldTagContainer] {
+    fn fields(&self) -> &'static [::typedef_core::FieldMetadata] {
         <Self as ::typedef_core::Metadata>::FIELDS
     }
     fn find_field(
@@ -2845,7 +2819,6 @@ impl ::typecast_core::ValidatedDecode<::typecast_binary::Binary> for Profile {
         ::typecast_core::Decode::<::typecast_binary::Binary>::decode(reader)
     }
 }
-/// A `Profile` borrowing the bytes it was read from.
 #[derive(::std::fmt::Debug, ::std::clone::Clone, ::std::cmp::PartialEq)]
 pub struct ProfileRef<'a> {
     pub extends: ::std::option::Option<&'a str>,
@@ -2911,7 +2884,6 @@ for ProfileRef<'a> {
     }
 }
 impl<'a> ProfileRef<'a> {
-    /// Copies borrowed data into the decoded owned value.
     #[must_use]
     pub fn into_owned(self) -> Profile {
         Profile {
@@ -2930,7 +2902,133 @@ impl<'a> ProfileRef<'a> {
         }
     }
 }
-/// Changes to `LineLimits`: each field present replaces the value of the field, or changes it for a struct.
+#[derive(
+    ::std::fmt::Debug,
+    ::std::clone::Clone,
+    ::std::cmp::PartialEq,
+    ::std::cmp::Eq,
+    ::std::hash::Hash
+)]
+pub struct Account {
+    pub login: ::std::string::String,
+}
+impl ::typedef_core::Validatable for Account {
+    fn validate(
+        &self,
+        _: &::typedef_core::Validation,
+    ) -> ::std::result::Result<(), ::typedef_core::ValidationError> {
+        ::std::result::Result::Ok(())
+    }
+}
+impl ::typedef_core::Metadata for Account {
+    const TAGS: &'static [::typedef_core::Tag] = {
+        const TAGS: &[::typedef_core::Tag] = &[];
+        TAGS
+    };
+    const FIELDS: &'static [::typedef_core::FieldMetadata] = {
+        const FIELDS: &[::typedef_core::FieldMetadata] = &[
+            ::typedef_core::FieldMetadata {
+                name: "login",
+                tags: {
+                    const TAGS: &[::typedef_core::Tag] = &[];
+                    TAGS
+                },
+            },
+        ];
+        FIELDS
+    };
+}
+impl ::typedef_core::FieldAccess for Account {
+    fn fields(&self) -> &'static [::typedef_core::FieldMetadata] {
+        <Self as ::typedef_core::Metadata>::FIELDS
+    }
+    fn find_field(
+        &self,
+        name: &str,
+    ) -> ::std::option::Option<::typedef_core::ValueRef<'_>> {
+        match name {
+            "login" => {
+                ::std::option::Option::Some(
+                    ::typedef_core::AsValueRef::as_value_ref(&self.login),
+                )
+            }
+            _ => ::std::option::Option::None,
+        }
+    }
+}
+impl ::typedef_core::AsValueRef for Account {
+    fn as_value_ref(&self) -> ::typedef_core::ValueRef<'_> {
+        ::typedef_core::ValueRef::Struct(self)
+    }
+}
+impl ::typecast_core::Encode<::typecast_binary::Binary> for Account {
+    fn encode(
+        &self,
+        writer: &mut ::typecast_binary::BinaryWriter,
+    ) -> ::std::result::Result<(), ::typecast_binary::Error> {
+        ::typecast_core::Encode::<
+            ::typecast_binary::Binary,
+        >::encode(&self.login, writer)?;
+        ::std::result::Result::Ok(())
+    }
+}
+impl ::typecast_core::Decode<::typecast_binary::Binary> for Account {
+    fn decode(
+        reader: &mut ::typecast_binary::BinaryReader<'_>,
+    ) -> ::std::result::Result<Self, ::typecast_binary::Error> {
+        let field_login: ::std::string::String = ::typecast_core::Decode::<
+            ::typecast_binary::Binary,
+        >::decode(reader)?;
+        ::std::result::Result::Ok(Self { login: field_login })
+    }
+}
+impl ::typecast_core::ValidatedDecode<::typecast_binary::Binary> for Account {
+    fn decode_with_validation(
+        reader: &mut ::typecast_binary::BinaryReader<'_>,
+        _: &::typedef_core::Validation,
+    ) -> ::std::result::Result<Self, ::typecast_binary::Error> {
+        ::typecast_core::Decode::<::typecast_binary::Binary>::decode(reader)
+    }
+}
+#[derive(
+    ::std::fmt::Debug,
+    ::std::clone::Clone,
+    ::std::cmp::PartialEq,
+    ::std::cmp::Eq,
+    ::std::hash::Hash
+)]
+pub struct AccountRef<'a> {
+    pub login: &'a str,
+}
+impl<'a> ::typecast_core::BorrowDecode<'a, ::typecast_binary::Binary>
+for AccountRef<'a> {
+    fn decode_ref(
+        reader: &mut ::typecast_binary::BinaryReader<'a>,
+    ) -> ::std::result::Result<Self, ::typecast_binary::Error> {
+        let field_login: &'a str = ::typecast_core::BorrowDecode::<
+            '_,
+            ::typecast_binary::Binary,
+        >::decode_ref(reader)?;
+        ::std::result::Result::Ok(Self { login: field_login })
+    }
+    fn decode_ref_with_validation(
+        reader: &mut ::typecast_binary::BinaryReader<'a>,
+        _: &::typedef_core::Validation,
+    ) -> ::std::result::Result<Self, ::typecast_binary::Error> {
+        <Self as ::typecast_core::BorrowDecode<
+            'a,
+            ::typecast_binary::Binary,
+        >>::decode_ref(reader)
+    }
+}
+impl<'a> AccountRef<'a> {
+    #[must_use]
+    pub fn into_owned(self) -> Account {
+        Account {
+            login: ::std::string::String::from(self.login),
+        }
+    }
+}
 #[derive(
     ::std::fmt::Debug,
     ::std::clone::Clone,
@@ -2965,16 +3063,16 @@ impl ::typedef_core::Metadata for LineLimitsOverlay {
         const TAGS: &[::typedef_core::Tag] = &[];
         TAGS
     };
-    const FIELDS: &'static [::typedef_core::FieldTagContainer] = {
-        const FIELDS: &[::typedef_core::FieldTagContainer] = &[
-            ::typedef_core::FieldTagContainer {
+    const FIELDS: &'static [::typedef_core::FieldMetadata] = {
+        const FIELDS: &[::typedef_core::FieldMetadata] = &[
+            ::typedef_core::FieldMetadata {
                 name: "text_per_line",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "tags_per_line",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
@@ -2986,7 +3084,7 @@ impl ::typedef_core::Metadata for LineLimitsOverlay {
     };
 }
 impl ::typedef_core::FieldAccess for LineLimitsOverlay {
-    fn fields(&self) -> &'static [::typedef_core::FieldTagContainer] {
+    fn fields(&self) -> &'static [::typedef_core::FieldMetadata] {
         <Self as ::typedef_core::Metadata>::FIELDS
     }
     fn find_field(
@@ -3014,7 +3112,6 @@ impl ::typedef_core::AsValueRef for LineLimitsOverlay {
     }
 }
 impl LineLimitsOverlay {
-    /// `original` with the changes of the overlay.
     #[must_use]
     pub fn apply(&self, original: &LineLimits) -> LineLimits {
         LineLimits {
@@ -3119,7 +3216,6 @@ for LineLimitsOverlay {
         >>::decode_with_validation(reader, validation)
     }
 }
-/// Changes to `Settings`: each field present replaces the value of the field, or changes it for a struct.
 #[derive(::std::fmt::Debug, ::std::clone::Clone, ::std::cmp::PartialEq)]
 #[derive(::std::default::Default)]
 pub struct SettingsOverlay {
@@ -3201,9 +3297,9 @@ impl ::typedef_core::Metadata for SettingsOverlay {
         const TAGS: &[::typedef_core::Tag] = &[];
         TAGS
     };
-    const FIELDS: &'static [::typedef_core::FieldTagContainer] = {
-        const FIELDS: &[::typedef_core::FieldTagContainer] = &[
-            ::typedef_core::FieldTagContainer {
+    const FIELDS: &'static [::typedef_core::FieldMetadata] = {
+        const FIELDS: &[::typedef_core::FieldMetadata] = &[
+            ::typedef_core::FieldMetadata {
                 name: "name",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[
@@ -3215,77 +3311,77 @@ impl ::typedef_core::Metadata for SettingsOverlay {
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "max_chars",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "greeting",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "level",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "signal",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "extensions",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "levels",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "features",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "variables",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "aliases",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "line_limits",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "ratio",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
@@ -3297,7 +3393,7 @@ impl ::typedef_core::Metadata for SettingsOverlay {
     };
 }
 impl ::typedef_core::FieldAccess for SettingsOverlay {
-    fn fields(&self) -> &'static [::typedef_core::FieldTagContainer] {
+    fn fields(&self) -> &'static [::typedef_core::FieldMetadata] {
         <Self as ::typedef_core::Metadata>::FIELDS
     }
     fn find_field(
@@ -3375,7 +3471,6 @@ impl ::typedef_core::AsValueRef for SettingsOverlay {
     }
 }
 impl SettingsOverlay {
-    /// `original` with the changes of the overlay.
     #[must_use]
     pub fn apply(&self, original: &Settings) -> Settings {
         Settings {
@@ -3701,7 +3796,6 @@ impl ::typecast_core::ValidatedDecode<::typecast_binary::Binary> for SettingsOve
         ::typecast_core::Decode::<::typecast_binary::Binary>::decode(reader)
     }
 }
-/// A `SettingsOverlay` borrowing the bytes it was read from.
 #[derive(::std::fmt::Debug, ::std::clone::Clone, ::std::cmp::PartialEq)]
 pub struct SettingsOverlayRef<'a> {
     /// Name shown to users.
@@ -3923,7 +4017,6 @@ for SettingsOverlayRef<'a> {
     }
 }
 impl<'a> SettingsOverlayRef<'a> {
-    /// Copies borrowed data into the decoded owned value.
     #[must_use]
     pub fn into_owned(self) -> SettingsOverlay {
         SettingsOverlay {
@@ -4006,7 +4099,6 @@ impl<'a> SettingsOverlayRef<'a> {
         }
     }
 }
-/// Changes to `Program`: each field present replaces the value of the field, or changes it for a struct.
 #[derive(
     ::std::fmt::Debug,
     ::std::clone::Clone,
@@ -4032,16 +4124,16 @@ impl ::typedef_core::Metadata for ProgramOverlay {
         const TAGS: &[::typedef_core::Tag] = &[];
         TAGS
     };
-    const FIELDS: &'static [::typedef_core::FieldTagContainer] = {
-        const FIELDS: &[::typedef_core::FieldTagContainer] = &[
-            ::typedef_core::FieldTagContainer {
+    const FIELDS: &'static [::typedef_core::FieldMetadata] = {
+        const FIELDS: &[::typedef_core::FieldMetadata] = &[
+            ::typedef_core::FieldMetadata {
                 name: "name",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "params",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
@@ -4053,7 +4145,7 @@ impl ::typedef_core::Metadata for ProgramOverlay {
     };
 }
 impl ::typedef_core::FieldAccess for ProgramOverlay {
-    fn fields(&self) -> &'static [::typedef_core::FieldTagContainer] {
+    fn fields(&self) -> &'static [::typedef_core::FieldMetadata] {
         <Self as ::typedef_core::Metadata>::FIELDS
     }
     fn find_field(
@@ -4081,7 +4173,6 @@ impl ::typedef_core::AsValueRef for ProgramOverlay {
     }
 }
 impl ProgramOverlay {
-    /// `original` with the changes of the overlay.
     #[must_use]
     pub fn apply(&self, original: &Program) -> Program {
         Program {
@@ -4151,7 +4242,6 @@ impl ::typecast_core::ValidatedDecode<::typecast_binary::Binary> for ProgramOver
         ::typecast_core::Decode::<::typecast_binary::Binary>::decode(reader)
     }
 }
-/// A `ProgramOverlay` borrowing the bytes it was read from.
 #[derive(
     ::std::fmt::Debug,
     ::std::clone::Clone,
@@ -4207,7 +4297,6 @@ for ProgramOverlayRef<'a> {
     }
 }
 impl<'a> ProgramOverlayRef<'a> {
-    /// Copies borrowed data into the decoded owned value.
     #[must_use]
     pub fn into_owned(self) -> ProgramOverlay {
         ProgramOverlay {
@@ -4227,7 +4316,6 @@ impl<'a> ProgramOverlayRef<'a> {
         }
     }
 }
-/// Changes to `GameProgram`: each field present replaces the value of the field, or changes it for a struct.
 #[derive(
     ::std::fmt::Debug,
     ::std::clone::Clone,
@@ -4254,23 +4342,23 @@ impl ::typedef_core::Metadata for GameProgramOverlay {
         const TAGS: &[::typedef_core::Tag] = &[];
         TAGS
     };
-    const FIELDS: &'static [::typedef_core::FieldTagContainer] = {
-        const FIELDS: &[::typedef_core::FieldTagContainer] = &[
-            ::typedef_core::FieldTagContainer {
+    const FIELDS: &'static [::typedef_core::FieldMetadata] = {
+        const FIELDS: &[::typedef_core::FieldMetadata] = &[
+            ::typedef_core::FieldMetadata {
                 name: "name",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "params",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
                 },
             },
-            ::typedef_core::FieldTagContainer {
+            ::typedef_core::FieldMetadata {
                 name: "user",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
@@ -4282,7 +4370,7 @@ impl ::typedef_core::Metadata for GameProgramOverlay {
     };
 }
 impl ::typedef_core::FieldAccess for GameProgramOverlay {
-    fn fields(&self) -> &'static [::typedef_core::FieldTagContainer] {
+    fn fields(&self) -> &'static [::typedef_core::FieldMetadata] {
         <Self as ::typedef_core::Metadata>::FIELDS
     }
     fn find_field(
@@ -4315,7 +4403,6 @@ impl ::typedef_core::AsValueRef for GameProgramOverlay {
     }
 }
 impl GameProgramOverlay {
-    /// `original` with the changes of the overlay.
     #[must_use]
     pub fn apply(&self, original: &GameProgram) -> GameProgram {
         GameProgram {
@@ -4403,7 +4490,6 @@ impl ::typecast_core::ValidatedDecode<::typecast_binary::Binary> for GameProgram
         ::typecast_core::Decode::<::typecast_binary::Binary>::decode(reader)
     }
 }
-/// A `GameProgramOverlay` borrowing the bytes it was read from.
 #[derive(
     ::std::fmt::Debug,
     ::std::clone::Clone,
@@ -4471,7 +4557,6 @@ for GameProgramOverlayRef<'a> {
     }
 }
 impl<'a> GameProgramOverlayRef<'a> {
-    /// Copies borrowed data into the decoded owned value.
     #[must_use]
     pub fn into_owned(self) -> GameProgramOverlay {
         GameProgramOverlay {

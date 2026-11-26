@@ -12,24 +12,21 @@ use typedef_rs::{ImportModuleTable, RustTypeMapper, RustValidation};
 use typedef_schema::TypeShape;
 
 use crate::binary::ref_ident::RefIdent;
+use crate::import_minor_builder::RustImportMinorBuilder;
 
-/// Rust field value representation.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Form {
-    /// Owned value.
     Value,
-    /// Message-body value using `Cow` for strings and lists.
     Reference,
     /// Input-borrowed value for notification handlers.
     Ref,
 }
 
-/// The Rust types of the binary codec: typedef's owned types, and the borrowing forms messages and `Ref` types
-/// decode into.
 pub struct BinaryTypeMapper<'a> {
     layout: &'a BinaryLayout<'a>,
     rust: RustTypeMapper<'a>,
     validation: RustValidation<'a>,
+    import_minors: RustImportMinorBuilder<'a>,
     path_names: RefCell<HashSet<&'a str>>,
 }
 
@@ -41,11 +38,11 @@ impl<'a> BinaryTypeMapper<'a> {
             layout,
             rust: RustTypeMapper::new(schema, types),
             validation: RustValidation::new(schema, layout.requirements()),
+            import_minors: RustImportMinorBuilder::new(schema, layout.additions()),
             path_names: RefCell::default(),
         }
     }
 
-    /// References the types the schema imports in the modules of `imports`.
     #[must_use]
     pub fn with_imports(mut self, imports: &'a ImportModuleTable) -> Self {
         self.rust = self.rust.with_imports(imports);
@@ -63,6 +60,10 @@ impl<'a> BinaryTypeMapper<'a> {
 
     pub fn validation(&self) -> &RustValidation<'a> {
         &self.validation
+    }
+
+    pub fn import_minors(&self) -> &RustImportMinorBuilder<'a> {
+        &self.import_minors
     }
 
     pub fn map_declared_ref(&self, name: &str) -> TokenStream2 {
@@ -88,7 +89,6 @@ impl<'a> BinaryTypeMapper<'a> {
         }
     }
 
-    /// Returns the Rust type for an input-borrowing decoded value.
     pub fn map_reference(&self, ty: &TypeShape<'_>) -> TokenStream2 {
         match ty {
             TypeShape::String(_) => quote!(&'a str),
@@ -115,8 +115,6 @@ impl<'a> BinaryTypeMapper<'a> {
         }
     }
 
-    /// Converts `value` from borrowed `ty` representation to owned representation. `Form::Reference` wraps strings and
-    /// lists in `Cow`.
     pub fn to_owned_value(
         &self,
         value: &TokenStream2,

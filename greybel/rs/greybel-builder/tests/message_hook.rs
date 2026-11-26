@@ -1,5 +1,3 @@
-//! Tests deployments against a mock message hook; needs the `game` feature.
-
 use duplex_core::Error;
 use duplex_test_support::local::run_local;
 use greybel_test_support::game::message_hook::MockMessageHook;

@@ -23,28 +23,28 @@ export const fixtures: Record<string, string> = JSON.parse(
   readFileSync(join(inject('duplex'), 'conformance/fixtures.json'), 'utf8')
 );
 
-export function zeros(bytes: Uint8Array): void {
+export function fillZeros(bytes: Uint8Array): void {
   bytes.fill(0);
 }
 
-export function identified(
+export function createIdentifiedSecurity(
   role: SecurityOptions['role'],
   identity: Uint8Array,
-  trusted: Uint8Array,
+  trustedKey: Uint8Array,
   signBatches = false
 ): Security {
-  const entropy = signBatches ? zeros : undefined;
+  const fillRandomBytes = signBatches ? fillZeros : undefined;
 
   return new Security({
     role,
     identity,
-    verify: Security.pinnedKeyVerifier([Security.derivePublicKey(trusted)]),
+    verify: Security.createPinnedKeyVerifier([Security.derivePublicKey(trustedKey)]),
     signBatches,
-    entropy
+    fillRandomBytes
   });
 }
 
-export function transports(clientSecurity: Security, providerSecurity: Security) {
+export function createTransports(clientSecurity: Security, providerSecurity: Security) {
   const link = new MemoryLink();
   const near = new Transport(link.client, { security: clientSecurity });
   const far = new Transport(link.provider, { security: providerSecurity });
@@ -52,9 +52,9 @@ export function transports(clientSecurity: Security, providerSecurity: Security)
   return { link, near, far };
 }
 
-export function authenticated(signBatches = false) {
-  return transports(
-    identified(SecurityRole.Initiator, CLIENT_IDENTITY, PROVIDER_IDENTITY, signBatches),
-    identified(SecurityRole.Responder, PROVIDER_IDENTITY, CLIENT_IDENTITY, signBatches)
+export function createAuthenticatedTransports(signBatches = false) {
+  return createTransports(
+    createIdentifiedSecurity(SecurityRole.Initiator, CLIENT_IDENTITY, PROVIDER_IDENTITY, signBatches),
+    createIdentifiedSecurity(SecurityRole.Responder, PROVIDER_IDENTITY, CLIENT_IDENTITY, signBatches)
   );
 }

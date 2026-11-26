@@ -1,7 +1,3 @@
-//! The daemon over a [`Platform`]: it starts programs as tasks, relays their channels to the connections that control
-//! them, records what they report, runs services that tasks connect to, and stops after an idle time. [`Daemon`]
-//! routes the requests of its connections to its domains: connections, tasks, services, toolchains and updates.
-
 mod bridge;
 mod connection;
 mod host;
@@ -24,8 +20,8 @@ use futures_util::future::{Either, select};
 use host::HostHandler;
 pub use platform::{
     ConnectionPolicy, DaemonReplacement, Platform, ProgramEnd, ProgramInstance, ProgramLauncher,
-    ProgramLocation, ServiceLink, TextLine, TextStream, ToolchainInstallation, ToolchainProvider,
-    Unavailable, UpdateTarget,
+    ProgramLocation, ServiceLink, TextLine, TextStream, ToolchainInstallMode, ToolchainProvider,
+    UnavailableFeature, UpdateTarget,
 };
 use scheduler::Clock as _;
 use service::ServiceRegistry;
@@ -38,24 +34,17 @@ use crate::protocol::server::{
     Server, ServerRouter as _, Start, StartFailure, TaskChange, TaskInfo,
 };
 
-/// What wakes the daemon's [`Daemon::run`] loop.
 enum DaemonEvent {
-    /// A connection or a task started or ended.
     Activity,
     Shutdown,
 }
 
-/// Why the daemon stops serving.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum DaemonEnd {
-    /// No connection and no task for the idle timeout: the daemon stops once the connections it accepted meanwhile
-    /// close and their tasks end.
     Idle,
-    /// `Shutdown` or an update: the daemon stops its tasks and stops.
     Shutdown,
 }
 
-/// The daemon's state, shared by its connection and task handlers.
 pub struct Daemon<P: Platform> {
     this: Weak<Self>,
     platform: P,
@@ -68,8 +57,6 @@ pub struct Daemon<P: Platform> {
 }
 
 impl<P: Platform> Daemon<P> {
-    /// A daemon on `platform` that stops after `idle_timeout` without connections and running tasks; `None` runs until
-    /// `Shutdown`.
     #[must_use]
     pub fn new(platform: P, idle_timeout: Option<Duration>) -> Rc<Self> {
         let (events, event_receiver) = mpsc::unbounded();
@@ -91,12 +78,6 @@ impl<P: Platform> Daemon<P> {
         &self.platform
     }
 
-    /// Serves until `Shutdown` or the idle timeout, then stops accepting connections, serves the connections accepted
-    /// until they close after an idle timeout, stops every task and ends.
-    ///
-    /// # Panics
-    ///
-    /// Panics when it runs twice.
     pub async fn run(&self) {
         let mut events = self
             .event_receiver
@@ -115,7 +96,6 @@ impl<P: Platform> Daemon<P> {
         self.tasks.kill_all();
     }
 
-    /// Handles events until the idle timeout or `Shutdown`.
     async fn serve(&self, events: &mut UnboundedReceiver<DaemonEvent>) -> DaemonEnd {
         loop {
             let is_idle = self.connections.is_empty() && !self.tasks.has_active_tasks();
@@ -138,7 +118,6 @@ impl<P: Platform> Daemon<P> {
         }
     }
 
-    /// Waits until no connection is open and no task runs, or until `Shutdown`.
     async fn drain(&self, events: &mut UnboundedReceiver<DaemonEvent>) {
         while !self.connections.is_empty() || self.tasks.has_active_tasks() {
             match events.next().await {
@@ -148,7 +127,6 @@ impl<P: Platform> Daemon<P> {
         }
     }
 
-    /// Requests every running task to stop, as `Stop` does, and waits until they ended.
     async fn stop_tasks(&self) {
         let Some(daemon) = self.this.upgrade() else {
             return;
@@ -158,10 +136,9 @@ impl<P: Platform> Daemon<P> {
             let _ = self.tasks.stop(&daemon, id, "the daemon stopped");
         }
 
-        let _ = self.tasks.all_ends().await;
+        let _ = self.tasks.create_idle_event().await;
     }
 
-    /// Attaches the daemon-protocol and daemon-host channels to a new client connection's `transport`.
     pub fn attach(self: &Rc<Self>, transport: Transport<P::Driver>) {
         let id = self.connections.reserve_id();
         let channel = Channel::<Server, _>::new(&transport, ChannelOptions::default());
@@ -169,7 +146,7 @@ impl<P: Platform> Daemon<P> {
 
         ConnectionHandler::new(Rc::downgrade(self), id).attach(&channel);
         HostHandler::new(Rc::downgrade(self), id).attach(&host);
-        host.on_close({
+        host.subscribe_close({
             let daemon = Rc::downgrade(self);
 
             move |_| {
@@ -179,7 +156,7 @@ impl<P: Platform> Daemon<P> {
                 }
             }
         });
-        channel.on_close({
+        channel.subscribe_close({
             let daemon = Rc::downgrade(self);
 
             move |_| {
@@ -192,18 +169,14 @@ impl<P: Platform> Daemon<P> {
         self.notify_activity();
     }
 
-    /// The daemon's toolchain requests.
-    const fn toolchains(&self) -> ToolchainService<'_, P> {
+    const fn create_toolchain_service(&self) -> ToolchainService<'_, P> {
         ToolchainService::new(self)
     }
 
-    /// The daemon's update requests.
-    const fn updates(self: &Rc<Self>) -> UpdateService<'_, P> {
+    const fn create_update_service(self: &Rc<Self>) -> UpdateService<'_, P> {
         UpdateService::new(self)
     }
 
-    /// Starts the task of `message` for `connection`: first the services it uses, whose endpoints it appends to the
-    /// program's arguments, and its toolchain when no installed version fits.
     async fn start_task(
         self: &Rc<Self>,
         connection: u64,
@@ -246,16 +219,15 @@ impl<P: Platform> Daemon<P> {
         let _ = self.events.unbounded_send(DaemonEvent::Shutdown);
     }
 
-    /// Ends the non-detached task connection `id` controls and removes the connection.
     fn close_connection(&self, id: u64) {
         let Some(removal) = self.connections.remove(id) else {
             return;
         };
 
-        if let Some(task) = removal.controlled_task
-            && let Some(is_detached) = self.tasks.release_controller(task)
+        if let Some(task) = removal.task
+            && let Some(is_persistent) = self.tasks.release_controller(task)
         {
-            if !is_detached && let Some(daemon) = self.this.upgrade() {
+            if !is_persistent && let Some(daemon) = self.this.upgrade() {
                 let _ = self
                     .tasks
                     .stop(&daemon, task, "its controlling connection closed");
@@ -267,9 +239,8 @@ impl<P: Platform> Daemon<P> {
         self.notify_activity();
     }
 
-    /// Sends the current state of `task` to every watching connection.
     fn publish(&self, task: u64) {
-        let Some(overview) = self.tasks.info(task).map(|info| info.to_overview()) else {
+        let Some(overview) = self.tasks.find_info(task).map(|info| info.to_overview()) else {
             return;
         };
 
@@ -280,7 +251,6 @@ impl<P: Platform> Daemon<P> {
         }
     }
 
-    /// Records the end of `task`'s program.
     fn finish(&self, task: u64, end: ProgramEnd) {
         let controller = self.tasks.finish(task, end, self.platform.now());
 

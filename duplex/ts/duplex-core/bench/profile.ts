@@ -4,16 +4,17 @@ import { Session } from 'node:inspector/promises';
 import { groups } from './groups.js';
 
 const [filter, rounds = '2000'] = process.argv.slice(2);
-const selected = groups
+const selectedCases = groups
   .flatMap((group) => group.cases.map((entry) => ({ label: `${group.name} / ${entry.name}`, entry })))
   .filter(({ label }) => label.toLowerCase().includes((filter ?? '').toLowerCase()));
 
-if (selected.length !== 1) throw new Error(`select one case of: ${selected.map(({ label }) => label).join(', ')}`);
+if (selectedCases.length !== 1)
+  throw new Error(`select one case of: ${selectedCases.map(({ label }) => label).join(', ')}`);
 
-const { label, entry } = selected[0]!;
-const iteration = await entry.setup();
+const { label, entry } = selectedCases[0]!;
+const runIteration = await entry.createIteration();
 
-for (let round = 0; round < Number(rounds) / 10; round++) await iteration();
+for (let round = 0; round < Number(rounds) / 10; round++) await runIteration();
 
 const session = new Session();
 
@@ -22,11 +23,11 @@ await session.post('Profiler.enable');
 await session.post('Profiler.setSamplingInterval', { interval: 50 });
 await session.post('Profiler.start');
 
-const started = performance.now();
+const startTime = performance.now();
 
-for (let round = 0; round < Number(rounds); round++) await iteration();
+for (let round = 0; round < Number(rounds); round++) await runIteration();
 
-const elapsed = performance.now() - started;
+const elapsedTime = performance.now() - startTime;
 const { profile } = await session.post('Profiler.stop');
 
 writeFileSync(process.env.OUT ?? 'bench.cpuprofile', JSON.stringify(profile));
@@ -42,7 +43,7 @@ for (const id of profile.samples!) {
   self.set(name, (self.get(name) ?? 0) + 1);
 }
 
-console.log(`${label}: ${((elapsed * 1000) / Number(rounds)).toFixed(1)} µs/iteration`);
+console.log(`${label}: ${((elapsedTime * 1000) / Number(rounds)).toFixed(1)} µs/iteration`);
 for (const [name, count] of [...self].sort((a, b) => b[1] - a[1]).slice(0, Number(process.env.TOP ?? 35))) {
   console.log(`${((count / total) * 100).toFixed(1).padStart(5)}%  ${name}`);
 }

@@ -1,8 +1,9 @@
 use oxc_ast::ast::{BinaryOperator, ClassElement, Expression};
+use oxc_span::SPAN;
 use typedef_schema::{Field, OverlayChange, TypeDeclaration, TypeShape};
 
 use super::TsDeclarationBuilder;
-use crate::ast::{ModifierContainer, Parameter};
+use crate::ast::{ClassMemberModifiers, Parameter};
 use crate::type_mapper::names::TsName;
 
 const APPLY: &str = "apply";
@@ -10,14 +11,9 @@ const ORIGINAL: &str = "original";
 const MAP: &str = "Map";
 
 impl<'t, 'a> TsDeclarationBuilder<'_, 't, 'a> {
-    /// `apply(original)` of `overlay`, the overlay of `original`: a copy of `original` with the overlay's changes.
-    pub(super) fn generate_overlay_apply(
-        &self,
-        overlay: &TypeDeclaration,
-        original: &'t TypeDeclaration,
-    ) -> ClassElement<'a> {
+    pub(super) fn generate_overlay_apply(&self, original: &'t TypeDeclaration) -> ClassElement<'a> {
         let ts = self.types.ts();
-        let class = self.types.map_declared_name(&original.name);
+        let class_name = self.types.map_declared_name(&original.name);
         let fields = self.schema.resolve_struct_properties(original);
         let properties: Vec<String> = fields
             .iter()
@@ -35,21 +31,20 @@ impl<'t, 'a> TsDeclarationBuilder<'_, 't, 'a> {
             .collect();
 
         ts.create_method(
-            ts.attach_doc(format!(
-                "`{ORIGINAL}` with the changes of the `{}`.",
-                overlay.name
-            )),
+            SPAN,
             APPLY,
-            vec![Parameter::new(ORIGINAL, ts.create_type(&class, Vec::new()))],
-            ts.create_type(&class, Vec::new()),
+            vec![Parameter::new(
+                ORIGINAL,
+                ts.create_type(&class_name, Vec::new()),
+            )],
+            ts.create_type(&class_name, Vec::new()),
             vec![ts.create_return(Some(
-                ts.create_new(ts.create_id(&class), vec![ts.create_object(values)]),
+                ts.create_new(ts.create_id(&class_name), vec![ts.create_object(values)]),
             ))],
-            ModifierContainer::NONE,
+            ClassMemberModifiers::NONE,
         )
     }
 
-    /// The value of `property` of `field` after the change: the original's when the overlay has none.
     fn generate_overlay_value(&self, field: &Field, property: &str) -> Expression<'a> {
         let ts = self.types.ts();
         let overlay = || ts.create_member(ts.create_this(), property);
@@ -71,9 +66,12 @@ impl<'t, 'a> TsDeclarationBuilder<'_, 't, 'a> {
                     } else {
                         vec![ts.create_object(Vec::new())]
                     };
-                    let class = self.types.map_declared_name(&structure.name);
+                    let class_name = self.types.map_declared_name(&structure.name);
 
-                    ts.create_coalesce(original(), ts.create_new(ts.create_id(&class), defaults))
+                    ts.create_coalesce(
+                        original(),
+                        ts.create_new(ts.create_id(&class_name), defaults),
+                    )
                 } else {
                     original()
                 };

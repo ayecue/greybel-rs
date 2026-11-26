@@ -5,9 +5,7 @@ import type { BaseLanguageClient, MessageTransports } from 'vscode-languageclien
 
 import { WorkspaceDocumentProvider } from '../workspace/document-provider';
 
-/** Connects to the WebAssembly language server and registers its workspace file handlers. */
 export class LanguageServerWorker {
-  /** Connects to the language server in `worker`, which stops once the connection closes. */
   static connect(worker: WorkerLike): MessageTransports {
     const host = new WorkerHost(worker, { server: { channelClass: ClientChannel } });
 
@@ -18,7 +16,6 @@ export class LanguageServerWorker {
     return { reader, writer };
   }
 
-  /** Handles the worker's `custom/read-file` and `custom/find-files` requests through the workspace. */
   static serveFiles(client: BaseLanguageClient): void {
     const documents = new WorkspaceDocumentProvider();
 

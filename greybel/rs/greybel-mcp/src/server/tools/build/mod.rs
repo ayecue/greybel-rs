@@ -1,5 +1,3 @@
-//! Implements `build` for a file and its imports in the game's execution format.
-
 mod output;
 
 use std::path::Path;
@@ -60,7 +58,7 @@ impl Server {
         &self,
         Parameters(params): Parameters<BuildRequest>,
     ) -> Result<String, BuildError> {
-        let entries = params.source.files()?;
+        let entries = params.source.into_files()?;
         let mut project = RequestProject::open(&entries[0], params.profile.as_deref())?;
 
         project.set_output_mode(params.mode);

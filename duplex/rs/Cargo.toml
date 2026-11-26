@@ -26,17 +26,21 @@ scheduler = { path = "../../common/rs/scheduler" }
 typecast-binary = { path = "../../typecast/rs/typecast-binary" }
 typecast-binary-layout = { path = "../../typecast/rs/typecast-binary-layout" }
 typecast-core = { path = "../../typecast/rs/typecast-core" }
+typecast-macros = { path = "../../typecast/rs/typecast-macros" }
 typecast-cs = { path = "../../typecast/rs/typecast-cs" }
 typecast-rs = { path = "../../typecast/rs/typecast-rs" }
 typecast-stream = { path = "../../typecast/rs/typecast-stream" }
 typecast-ts = { path = "../../typecast/rs/typecast-ts" }
+typedef-cli = { path = "../../typedef/rs/typedef-cli" }
 typedef-core = { path = "../../typedef/rs/typedef-core" }
 typedef-cs = { path = "../../typedef/rs/typedef-cs" }
 typedef-rs = { path = "../../typedef/rs/typedef-rs" }
 typedef-ts = { path = "../../typedef/rs/typedef-ts" }
 typedef-schema = { path = "../../typedef/rs/typedef-schema" }
+typedef-test-support = { path = "../../typedef/rs/typedef-test-support" }
 
 base64 = "0.22"
+clap = { version = "4.6", features = ["derive"] }
 bytes = "1"
 chacha20poly1305 = { version = "0.10", default-features = false, features = ["alloc"] }
 criterion = { version = "0.7", default-features = false, features = ["cargo_bench_support"] }
@@ -74,7 +78,6 @@ wasm-bindgen-futures = "0.4"
 web-sys = "0.3"
 x25519-dalek = { version = "2", default-features = false, features = ["static_secrets"] }
 
-# Keep local line tables, omitting other debug info and all dependency debug info.
 [profile.dev]
 debug = "line-tables-only"
 

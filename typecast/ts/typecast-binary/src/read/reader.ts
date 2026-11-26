@@ -1,8 +1,8 @@
 import {
   ASCII_LIMIT,
-  BIG_ONE,
-  BIG_SHIFT,
-  BIG_WORD_BITS,
+  BIGINT_ONE,
+  BIGINT_SHIFT,
+  BIGINT_WORD_BITS,
   BYTE_BITS,
   CONTINUATION,
   LAST_U32_PAYLOAD,
@@ -44,6 +44,7 @@ import {
 
 import { FieldValidation } from '../values/validation.js';
 import type { Pattern } from 'typedef-core';
+import { ImportMinorMapping } from 'typecast-core';
 
 const decoder = new TextDecoder('utf-8', { fatal: true });
 const TEMP_BUFFER_VIEW = new DataView(new ArrayBuffer(F64_BYTES));
@@ -54,7 +55,7 @@ const latin1Slice = NodeBuffer?.prototype.latin1Slice as
   ((this: Uint8Array, start: number, end: number) => string) | undefined;
 
 export class BinaryReader {
-  static readonly NEWEST = NEWEST_MINOR;
+  static readonly NEWEST_MINOR = NEWEST_MINOR;
   minor = NEWEST_MINOR;
   validates = false;
   private path: number[] | undefined;
@@ -70,7 +71,14 @@ export class BinaryReader {
     this.end = end;
   }
 
-  /** The offset after the varuint of at most 32 bits starting at `offset` of `bytes`, or `undefined` while it is incomplete or too large. */
+  enterImportMinor(minors: readonly number[]): number {
+    const importerMinor = this.minor;
+
+    this.minor = new ImportMinorMapping(minors).resolve(importerMinor);
+
+    return importerMinor;
+  }
+
   static findVaruintEnd(bytes: Uint8Array, offset: number): number | undefined {
     for (let index = 0; index < MAX_U32_BYTES; index++) {
       const byte = bytes[offset + index];
@@ -140,11 +148,11 @@ export class BinaryReader {
       if ((byte & CONTINUATION) === 0) return value >>> 0;
     }
 
-    const last = this.readByte();
+    const lastByte = this.readByte();
 
-    if (last > U32_MAX >>> (SHIFT_VARUINT_BYTES * SHIFT)) throw new RangeError(ERR_TOO_LARGE);
+    if (lastByte > U32_MAX >>> (SHIFT_VARUINT_BYTES * SHIFT)) throw new RangeError(ERR_TOO_LARGE);
 
-    return (value >>> 0) + last * 2 ** (SHIFT_VARUINT_BYTES * SHIFT);
+    return (value >>> 0) + lastByte * 2 ** (SHIFT_VARUINT_BYTES * SHIFT);
   }
 
   readVaruint64(): bigint {
@@ -159,11 +167,11 @@ export class BinaryReader {
       scale *= CONTINUATION;
     }
 
-    const big = this.continueVaruint64(BigInt(value), BigInt(SAFE_VARUINT_BYTES) * BIG_SHIFT);
+    const value64 = this.continueVaruint64(BigInt(value), BigInt(SAFE_VARUINT_BYTES) * BIGINT_SHIFT);
 
-    if (big > U64_MAX) throw new RangeError(ERR_TOO_LARGE);
+    if (value64 > U64_MAX) throw new RangeError(ERR_TOO_LARGE);
 
-    return big;
+    return value64;
   }
 
   readVarint(): number {
@@ -173,12 +181,12 @@ export class BinaryReader {
   }
 
   private continueVaruint64(value: bigint, shift: bigint): bigint {
-    for (let index = Number(shift / BIG_SHIFT); index < MAX_U64_BYTES; index++) {
+    for (let index = Number(shift / BIGINT_SHIFT); index < MAX_U64_BYTES; index++) {
       const byte = this.readByte();
 
       value |= BigInt(byte & PAYLOAD) << shift;
       if ((byte & CONTINUATION) === 0) return value;
-      shift += BIG_SHIFT;
+      shift += BIGINT_SHIFT;
     }
 
     throw new RangeError(ERR_TOO_LARGE);
@@ -321,7 +329,7 @@ export class BinaryReader {
 
     const zigzag = this.readVaruint64();
 
-    return (zigzag & BIG_ONE) === 0n ? zigzag >> BIG_ONE : -((zigzag + BIG_ONE) >> BIG_ONE);
+    return (zigzag & BIGINT_ONE) === 0n ? zigzag >> BIGINT_ONE : -((zigzag + BIGINT_ONE) >> BIGINT_ONE);
   }
 
   readF32(): number {
@@ -362,7 +370,7 @@ export class BinaryReader {
     const low = this.readFixed32();
     const high = this.readFixed32();
 
-    return (BigInt(high) << BIG_WORD_BITS) | BigInt(low);
+    return (BigInt(high) << BIGINT_WORD_BITS) | BigInt(low);
   }
 
   private static copyToTemp(bytes: Uint8Array, start: number, count: number): void {

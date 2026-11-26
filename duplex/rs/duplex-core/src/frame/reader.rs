@@ -138,7 +138,7 @@ impl FrameHead {
             FrameKind::Message => reader
                 .read_u32()
                 .ok()
-                .map(MessageKey::of)
+                .map(MessageKey::from_u32)
                 .filter(|key| key.has_id)
                 .and_then(|_| reader.read_u32().ok()),
             FrameKind::ResponseEnd
@@ -209,7 +209,7 @@ impl Frame {
 
         Ok(match kind {
             FrameKind::Message => {
-                let MessageKey { type_id, has_id } = MessageKey::of(payload.read_u32()?);
+                let MessageKey { type_id, has_id } = MessageKey::from_u32(payload.read_u32()?);
                 let id = if has_id {
                     Some(payload.read_u32()?)
                 } else {

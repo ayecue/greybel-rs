@@ -1,14 +1,10 @@
 use super::greyhack::BuildProgressRpc;
 
-/// Progress the message hook reports while it runs a build: the stage, and for file creation the files created.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BuildProgress {
     pub state: BuildState,
-    /// Items of the stage that are done; files created during `EntityCreation`.
     pub done: u32,
-    /// Items of the stage, 0 for a stage without countable items.
     pub total: u32,
-    /// Game path of the last file created, empty outside `EntityCreation`.
     pub location: String,
 }
 

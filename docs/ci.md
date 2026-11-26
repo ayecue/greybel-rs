@@ -13,7 +13,7 @@ Runs on pull requests, on pushes to `main` and manually.
 | `lint` | `cargo reman lint --task rustfmt --task clippy --task format --task generated --task csharpier`: `generated` runs each TypeScript package's `generate` script with `--check`, failing when a generated file such as greybel-vs's `package.json` settings is stale; op-lint is not part of CI |
 | `rust` | `cargo reman test unit integration --language rust`, with `NEXTEST_FAILURE_OUTPUT=immediate-final` so each workspace's run repeats the output of its failed tests at its end |
 | `dotnet` | `cargo reman test unit --language dotnet` |
-| `typescript` | `cargo reman run build --language typescript`, the TypeScript unit tests, greybel-vs in VS Code (desktop and web, under xvfb), and the production builds of the sites as the `sites` artifact |
+| `typescript` | `cargo reman run build --language typescript`, Playwright's Chromium (`cargo reman run install --task browsers`), the TypeScript unit tests, greybel-vs in VS Code (desktop and web, under xvfb), and the production builds of the sites as the `sites` artifact |
 | `deploy` | `deploy.yml`, once the jobs above passed |
 
 `<base>` is a pull request's base commit, or for a push the commit of `main`'s last successful CI run, so the changes

@@ -10,12 +10,11 @@ import { inject } from 'vitest';
 
 import { EditorChannel, EditorRouter, Environment, Exit, Launch, type StopNotice } from '../../src/index.js';
 
-/** The Rust example serving the runtime over standard input and output (greybel/rs/greybel-runtime/examples). */
+/** The Rust example in greybel/rs/greybel-runtime/examples. */
 export const EXAMPLE = 'stdio-runtime';
 
 export const BUILD_TIMEOUT = 600_000;
 
-/** How much longer than its wait a test waiting for the runtime may take. */
 export const TIMEOUT_MARGIN = 10_000;
 
 export const IDLE_TIME = 25_000;
@@ -31,12 +30,12 @@ export class StopRecorder extends EditorRouter {
   readonly stops: StopNotice[] = [];
   #resolve: (() => void) | undefined;
 
-  override onStopNotice(message: StopNotice): void {
+  override handleStopNotice(message: StopNotice): void {
     this.stops.push(message);
     this.#resolve?.();
   }
 
-  next(): Promise<void> {
+  awaitStop(): Promise<void> {
     return new Promise((resolve) => {
       this.#resolve = resolve;
     });
@@ -46,7 +45,7 @@ export class StopRecorder extends EditorRouter {
 export class Screen extends PageRouter {
   readonly printedTexts: string[] = [];
 
-  override onOutputBatch(message: OutputBatch): void {
+  override handleOutputBatch(message: OutputBatch): void {
     for (const entry of message.entries) {
       if (!(entry instanceof Output.Print)) continue;
       this.printedTexts.push(entry.text);
@@ -56,18 +55,18 @@ export class Screen extends PageRouter {
 
 export const children: Child[] = [];
 
-export function binaryPath(): string {
+export function getBinaryPath(): string {
   const target = process.env.CARGO_TARGET_DIR ?? inject('target');
 
   return join(target, 'debug', 'examples', EXAMPLE);
 }
 
 export function start(files: Array<[string, string]>) {
-  const child = spawn(binaryPath(), [], { stdio: ['pipe', 'pipe', 'inherit'] });
+  const child = spawn(getBinaryPath(), [], { stdio: ['pipe', 'pipe', 'inherit'] });
 
   children.push(child);
 
-  const transport = Transport.resolve(StreamDriver.fromChild(child));
+  const transport = Transport.resolve(StreamDriver.createFromChild(child));
   const recorder = new StopRecorder();
   const screen = new Screen();
   const editor = new EditorChannel(transport).use(recorder);

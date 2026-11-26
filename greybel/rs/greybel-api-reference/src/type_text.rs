@@ -4,7 +4,7 @@ use crate::protocol::{Literal, TypePart, TypeText};
 
 impl TypeText {
     /// Converts `type_meta` to display text and separates names from punctuation for links and styles.
-    pub(crate) fn of(type_meta: &TypeMeta) -> Self {
+    pub(crate) fn from_type_meta(type_meta: &TypeMeta) -> Self {
         let mut parts = Vec::new();
 
         Self::write(type_meta, &mut parts);
@@ -12,7 +12,6 @@ impl TypeText {
         Self { parts }
     }
 
-    /// Formats type syntax such as `list<map<string,number>>`.
     #[must_use]
     pub fn to_text(&self) -> String {
         self.parts

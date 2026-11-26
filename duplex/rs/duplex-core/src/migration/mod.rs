@@ -28,7 +28,7 @@ pub trait Migration<C: Codec>: 'static {
 }
 
 pub(crate) trait MigrationStep {
-    fn from(&self) -> Version;
+    fn older_version(&self) -> Version;
     fn versions(&self) -> &'static [VersionInfo];
     fn migrate(
         &self,
@@ -43,7 +43,6 @@ pub(crate) trait MigrationStep {
     fn find_older_message(&self, receiver: Role, type_id: u32) -> Option<u32>;
 }
 
-/// A migration of a channel of codec `C`.
 pub(crate) struct CodecMigration<M, C>(pub(crate) M, PhantomData<fn() -> C>);
 
 impl<M, C> CodecMigration<M, C> {
@@ -53,7 +52,7 @@ impl<M, C> CodecMigration<M, C> {
 }
 
 impl<C: Codec, M: Migration<C>> MigrationStep for CodecMigration<M, C> {
-    fn from(&self) -> Version {
+    fn older_version(&self) -> Version {
         <<<M as Migration<C>>::Older as Peer>::Protocol as Protocol>::VERSION
     }
 

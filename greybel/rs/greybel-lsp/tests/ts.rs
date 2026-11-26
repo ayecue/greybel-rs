@@ -1,9 +1,8 @@
-//! The TypeScript greybel-project's types of the server's settings, generated from `schemas/language-server`; they
-//! import the types of `greybel.json` from the package's `manifest.generated.ts`. Set `UPDATE_TS=1` to regenerate them.
+//! Set `UPDATE_TS=1` to regenerate the files.
 
 use std::path::Path;
 
-use greybel_test_support::definition::protocols::typescript;
+use greybel_test_support::definition::protocols::create_typescript;
 use oxc_allocator::Allocator;
 use typecast_ts::{JsonCodec, TsRequirementBuilder};
 use typedef_schema::{RequirementTable, Schema, SchemaLibrary};
@@ -19,7 +18,7 @@ fn should_generate_the_settings_types_of_the_typescript_package() {
         .expect("schemas/language-server loads");
     let version = history.latest().expect("a version");
     let schema = &version.definition;
-    let requirements = RequirementTable::of(schema);
+    let requirements = RequirementTable::new(schema);
     let allocator = Allocator::default();
     let ts = Ts::new(&allocator);
     let arguments = TsRequirementBuilder::new(&ts, &requirements);
@@ -28,13 +27,13 @@ fn should_generate_the_settings_types_of_the_typescript_package() {
     let mut statements =
         TsImportTable::new([("greybel", "./manifest.generated.js")]).generate_imports(&ts, schema);
 
-    statements.extend(arguments.patterns());
+    statements.extend(arguments.generate_patterns());
     statements.extend(
         TsDeclarationBuilder::new(&types, schema)
             .with_codec(&codec)
             .generate_declarations(),
     );
-    typescript("greybel-project").assert_up_to_date(
+    create_typescript("greybel-project").assert_up_to_date(
         "src/language-server.generated.ts",
         format!("{SETTINGS_HEADER}{}", ts.print(statements)),
     );

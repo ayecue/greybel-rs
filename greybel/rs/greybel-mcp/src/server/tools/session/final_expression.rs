@@ -3,8 +3,6 @@ use greybel_core::{Dialect, NodeKind, ParserOptions};
 pub struct FinalExpression;
 
 impl FinalExpression {
-    /// The statements before the last statement and the last statement, when there are statements before it and the
-    /// last one is an expression statement, such as a call or `count + 1`.
     pub fn split(code: &str) -> Option<(&str, &str)> {
         let ast = greybel_core::parse(code, ParserOptions::new(Dialect::Greybel)).ok()?;
         let (&last, before) = ast.body().split_last()?;

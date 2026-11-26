@@ -5,9 +5,7 @@ using System.Collections.Generic;
 namespace Typedef.Core.Validation;
 
 /// <summary>
-/// A value that violates a requirement of its declared type. <see cref="Path"/> contains each field index within its
-/// container, list item index or record entry index, from outermost to innermost; it is empty for the validated value
-/// itself.
+/// <see cref="Path"/>: field, list item and record entry indices, outermost first; empty for the validated value itself.
 /// </summary>
 public sealed class ValidationException : Exception
 {
@@ -32,10 +30,6 @@ public sealed class ValidationException : Exception
             _ => "doesn't match the pattern",
         };
 
-    /// <summary>
-    /// <paramref name="requirement"/> with the minimum or maximum <paramref name="bound"/> it names, such as "below the
-    /// minimum of 1000".
-    /// </summary>
     public static string DescribeBound(Requirement requirement, object bound) =>
         requirement switch
         {

@@ -1,6 +1,3 @@
-//! Draws text-mesh-webgl meshes without a GPU: each mesh's triangles are rasterized per multisample with the
-//! Distance Field or Sprite shader's math, blended like the WebGL renderer and resolved by averaging the samples.
-
 mod image;
 mod program;
 mod rasterizer;

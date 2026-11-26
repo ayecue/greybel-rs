@@ -37,7 +37,7 @@ impl Iterator for DescendantIter<'_> {
             let start = self.stack.len();
 
             self.nodes
-                .for_each_child(current, |child| self.stack.push(child));
+                .visit_children(current, |child| self.stack.push(child));
             self.stack[start..].reverse();
         }
 
@@ -61,7 +61,7 @@ fn walk_from(nodes: &NodeStore, id: NodeId, visitor: &mut impl Visitor, depth: u
     let node = nodes.get(id);
 
     if visitor.enter(id, node) {
-        nodes.for_each_child(id, |child| walk_from(nodes, child, visitor, depth + 1));
+        nodes.visit_children(id, |child| walk_from(nodes, child, visitor, depth + 1));
     }
 
     visitor.exit(id, node);
@@ -85,7 +85,7 @@ fn walk_with_stack(nodes: &NodeStore, id: NodeId, visitor: &mut impl Visitor) {
                 if visitor.enter(id, node) {
                     let start = stack.len();
 
-                    nodes.for_each_child(id, |child| stack.push(Step::Enter(child)));
+                    nodes.visit_children(id, |child| stack.push(Step::Enter(child)));
                     stack[start..].reverse();
                 }
             }

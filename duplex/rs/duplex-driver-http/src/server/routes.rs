@@ -17,7 +17,7 @@ use typecast_stream::RecordStream;
 
 use super::Server;
 use crate::client::{Backlog, Client, ClientRequest, TRANSPORT_HEADER, TransportClaim};
-use crate::downstream::{Downstream, Mode, ResponseBody};
+use crate::downstream::{DownstreamMode, Mode, ResponseBody};
 
 const EVENTS: &str = "/events";
 const STREAM: &str = "/stream";
@@ -26,7 +26,6 @@ const BATCHES: &str = "application/octet-stream";
 const EVENTS_PREAMBLE: &str = ": open\n\n";
 const EVENTS_HEARTBEAT: &str = ": alive\n\n";
 const STREAM_HEARTBEAT: &[u8] = &[0];
-/// Maximum POST-handler scheduler yields for producing downstream batches before a long-poll response.
 const MOST_TURNS_TO_RESPOND: usize = 4;
 
 enum Route {
@@ -37,14 +36,13 @@ enum Route {
     Unknown,
 }
 
-/// Stream framing with optional preamble, batch encoder, and heartbeat payload.
 struct StreamFormat {
     preamble: Option<&'static [u8]>,
-    after: fn(&Backlog, u64) -> Option<(Bytes, u64)>,
+    collect_records: fn(&Backlog, u64) -> Option<(Bytes, u64)>,
     heartbeat: &'static [u8],
 }
 
-impl<M: Downstream> Server<M> {
+impl<M: DownstreamMode> Server<M> {
     pub(crate) async fn handle(
         self: Rc<Self>,
         request: Request<Incoming>,
@@ -62,9 +60,9 @@ impl<M: Downstream> Server<M> {
     }
 
     async fn route(&self, request: Request<Incoming>) -> Response<ResponseBody> {
-        let client = ClientRequest::of(request.headers());
+        let client = ClientRequest::parse(request.headers());
 
-        match self.route_of(&request) {
+        match self.resolve_route(&request) {
             Route::Post => self.post(request, client).await,
             Route::Poll => self.poll(client).await,
             Route::Events => self.serve_events(client),
@@ -73,16 +71,16 @@ impl<M: Downstream> Server<M> {
         }
     }
 
-    fn route_of(&self, request: &Request<Incoming>) -> Route {
+    fn resolve_route(&self, request: &Request<Incoming>) -> Route {
         let path = request.uri().path();
-        let base = self.options.path.as_str();
-        let below = path.strip_prefix(base);
+        let base_path = self.options.path.as_str();
+        let sub_path = path.strip_prefix(base_path);
 
         match (request.method(), M::MODE) {
-            (&Method::POST, _) if path == base => Route::Post,
-            (&Method::GET, Mode::LongPoll) if path == base => Route::Poll,
-            (&Method::GET, Mode::EventStream) if below == Some(EVENTS) => Route::Events,
-            (&Method::GET, Mode::ByteStream) if below == Some(STREAM) => Route::Stream,
+            (&Method::POST, _) if path == base_path => Route::Post,
+            (&Method::GET, Mode::LongPoll) if path == base_path => Route::Poll,
+            (&Method::GET, Mode::EventStream) if sub_path == Some(EVENTS) => Route::Events,
+            (&Method::GET, Mode::ByteStream) if sub_path == Some(STREAM) => Route::Stream,
             _ => Route::Unknown,
         }
     }
@@ -129,8 +127,6 @@ impl<M: Downstream> Server<M> {
         response
     }
 
-    /// Passes posted batches to the transport. Long-poll POST responses include batches produced within a bounded
-    /// number of scheduler yields.
     async fn post_batches(
         &self,
         client: &Client,
@@ -139,10 +135,10 @@ impl<M: Downstream> Server<M> {
     ) -> Response<ResponseBody> {
         let _post_guard = client.begin_post();
 
-        client.note_only(last_batch);
+        client.rewind_last_batch(last_batch);
         client.read_gate.wait().await;
 
-        let last_before = client.backlog().last();
+        let prior_last_sequence = client.backlog().last_sequence();
         let batches = self.buffers.borrow_mut().copy(body);
 
         if RecordStream::<LengthEnvelope>::split(
@@ -161,12 +157,12 @@ impl<M: Downstream> Server<M> {
 
         for _ in 0..MOST_TURNS_TO_RESPOND {
             task::yield_now().await;
-            if client.backlog().has_after(last_before) {
+            if client.backlog().has_pending_records(prior_last_sequence) {
                 break;
             }
         }
 
-        match client.deliver_after(last_batch) {
+        match client.deliver_records(last_batch) {
             Some(records) => Self::create_batch_response(records),
             None => Self::create_status_response(StatusCode::NO_CONTENT),
         }
@@ -177,13 +173,13 @@ impl<M: Downstream> Server<M> {
             Ok(client) => client,
             Err(status) => return Self::create_status_response(status),
         };
-        let after = client
-            .poll_after(request.last_batch, self.options.poll_timeout)
+        let sequence_cursor = client
+            .poll_records(request.last_batch, self.options.poll_timeout)
             .await;
 
-        client.on_request();
+        client.note_request();
 
-        match Self::collect_records_after(&client.backlog(), after) {
+        match Self::collect_records(&client.backlog(), sequence_cursor) {
             Some((records, _)) => Self::create_batch_response(records),
             None => Self::create_status_response(StatusCode::NO_CONTENT),
         }
@@ -192,7 +188,7 @@ impl<M: Downstream> Server<M> {
     fn serve_events(&self, request: ClientRequest) -> Response<ResponseBody> {
         let format = StreamFormat {
             preamble: Some(EVENTS_PREAMBLE.as_bytes()),
-            after: Self::collect_events_after,
+            collect_records: Self::collect_events,
             heartbeat: EVENTS_HEARTBEAT.as_bytes(),
         };
 
@@ -202,14 +198,13 @@ impl<M: Downstream> Server<M> {
     fn serve_stream(&self, request: ClientRequest) -> Response<ResponseBody> {
         let format = StreamFormat {
             preamble: None,
-            after: Self::collect_records_after,
+            collect_records: Self::collect_records,
             heartbeat: STREAM_HEARTBEAT,
         };
 
         self.create_stream_response(&request, format, BATCHES, "no-cache, no-transform")
     }
 
-    /// Creates a streaming response for batches after the client's last acknowledged sequence using `format`.
     fn create_stream_response(
         &self,
         request: &ClientRequest,
@@ -258,15 +253,15 @@ impl<M: Downstream> Server<M> {
             return;
         }
 
-        let mut ticks = Client::heartbeat(heartbeat);
+        let mut ticks = Client::create_heartbeat(heartbeat);
 
         loop {
-            client.open_stream_after(last_batch, &mut ticks).await;
+            client.open_record_stream(last_batch, &mut ticks).await;
 
-            let next = (format.after)(&client.backlog(), last_batch);
-            let chunk = match next {
-                Some((chunk, last)) => {
-                    last_batch = last;
+            let next_chunk = (format.collect_records)(&client.backlog(), last_batch);
+            let chunk = match next_chunk {
+                Some((chunk, last_sequence)) => {
+                    last_batch = last_sequence;
 
                     chunk
                 }
@@ -279,32 +274,31 @@ impl<M: Downstream> Server<M> {
         }
     }
 
-    fn collect_events_after(backlog: &Backlog, last_batch: u64) -> Option<(Bytes, u64)> {
+    fn collect_events(backlog: &Backlog, last_batch: u64) -> Option<(Bytes, u64)> {
         let mut events = String::new();
-        let last = backlog.visit_after(last_batch, |sequence, batch| {
+        let last_sequence = backlog.visit_records(last_batch, |sequence, batch| {
             let _ = write!(events, "id: {sequence}\ndata: ");
 
             STANDARD.encode_string(batch, &mut events);
             events.push_str("\n\n");
         })?;
 
-        Some((Bytes::from(events), last))
+        Some((Bytes::from(events), last_sequence))
     }
 
-    fn collect_records_after(backlog: &Backlog, last_batch: u64) -> Option<(Bytes, u64)> {
-        let (records, last) = backlog.collect_records_after(last_batch)?;
+    fn collect_records(backlog: &Backlog, last_batch: u64) -> Option<(Bytes, u64)> {
+        let (records, last_sequence) = backlog.collect_records(last_batch)?;
 
-        Some((Bytes::copy_from_slice(records), last))
+        Some((Bytes::copy_from_slice(records), last_sequence))
     }
 
-    /// Returns the `request` client after acknowledging reported batches, or an HTTP error status.
     fn find_client(&self, request: &ClientRequest) -> Result<Rc<Client>, StatusCode> {
         let TransportClaim::Transport(id) = request.transport else {
             return Err(StatusCode::BAD_REQUEST);
         };
         let client = self.find(id).ok_or(StatusCode::NOT_FOUND)?;
 
-        if request.acknowledges {
+        if request.has_acknowledgement {
             client.acknowledge(request.last_batch);
         }
 

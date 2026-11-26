@@ -18,7 +18,7 @@ public sealed record Message(
 {
     public IReadOnlyList<string>? Senders { get; init; }
 
-    public bool IsTyped => Fields != null;
+    public bool HasFields => Fields != null;
 }
 
 public sealed record Field(string Name, FieldType FieldType, bool Optional = false);
@@ -30,7 +30,7 @@ public sealed record Direction(string Name, string IdEnum, IReadOnlyList<Message
     public const string ServerName = "Server";
     public const string ServerIdEnum = "IdServer";
 
-    public IEnumerable<Message> TypedMessages => Messages.Where(m => m.IsTyped);
+    public IEnumerable<Message> TypedMessages => Messages.Where(m => m.HasFields);
 }
 
 public sealed class ContractSet

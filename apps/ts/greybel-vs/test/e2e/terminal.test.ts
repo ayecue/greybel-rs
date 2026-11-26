@@ -18,7 +18,7 @@ describe("the program's terminal", function () {
   });
 
   it('should show rich text as the runtime renders it, in the order it was printed', async () => {
-    terminal.page.onOutputBatch(
+    terminal.page.handleOutputBatch(
       new OutputBatch({
         entries: [
           new Output.Print({ text: '<color=#FF0000>red</color>', newLine: true, replace: false }),

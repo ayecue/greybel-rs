@@ -8,18 +8,14 @@ use greyhack_setup::{Downloader, Platform};
 use super::UpdateCheck;
 use super::check_record::UpdateCheckRecord;
 
-/// Displays a daily update notice in terminals. Reads the cached release version and refreshes it on a background
-/// thread when the previous check is older than one day.
 pub struct UpdateReminder {
     file: PathBuf,
 }
 
 impl UpdateReminder {
-    /// The environment variable that turns the reminder off.
     pub const DISABLE_VARIABLE: &'static str = "GREYBEL_NO_UPDATE_CHECK";
     const INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
 
-    /// The reminder, unless stderr isn't a terminal or `GREYBEL_NO_UPDATE_CHECK` is set.
     pub fn new() -> Option<Self> {
         if std::env::var_os(Self::DISABLE_VARIABLE).is_some_and(|value| !value.is_empty())
             || !std::io::stderr().is_terminal()
@@ -27,19 +23,18 @@ impl UpdateReminder {
             return None;
         }
 
-        let folder = Platform::current().ok()?.cache_folder()?;
+        let folder = Platform::detect().ok()?.cache_folder()?;
 
         Some(Self {
             file: folder.join("greybel").join("update-check.json"),
         })
     }
 
-    /// Starts a check when the last one is a day old.
     pub fn refresh(&self) {
         let record = self.read();
-        let now = Self::now();
+        let timestamp = Self::unix_timestamp();
 
-        if now.saturating_sub(u64::from(record.last_check)) < Self::INTERVAL.as_secs() {
+        if timestamp.saturating_sub(u64::from(record.last_check)) < Self::INTERVAL.as_secs() {
             return;
         }
 
@@ -49,11 +44,11 @@ impl UpdateReminder {
             let downloader =
                 Downloader::with_user_agent(std::env::temp_dir(), UpdateCheck::USER_AGENT);
             let version = ReleaseFeed::new()
-                .latest(&downloader)
+                .fetch_latest(&downloader)
                 .ok()
                 .map(|release| release.version);
             let record = UpdateCheckRecord {
-                last_check: u32::try_from(now).unwrap_or(u32::MAX),
+                last_check: u32::try_from(timestamp).unwrap_or(u32::MAX),
                 version,
             };
 
@@ -65,7 +60,6 @@ impl UpdateReminder {
         });
     }
 
-    /// One line on the newer version the last check found, if any.
     pub fn notice(&self) -> Option<String> {
         let version = self.read().version?;
 
@@ -85,7 +79,7 @@ impl UpdateReminder {
             .unwrap_or_default()
     }
 
-    fn now() -> u64 {
+    fn unix_timestamp() -> u64 {
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0, |duration| duration.as_secs())

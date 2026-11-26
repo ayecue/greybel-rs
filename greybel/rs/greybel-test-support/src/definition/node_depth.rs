@@ -1,13 +1,9 @@
-//! Programs near the parser's `MAX_NODE_DEPTH` and assertions on their processing outcomes.
-
 use std::fmt::Display;
 
 use greybel_core::MAX_NODE_DEPTH;
 
-/// Creates `(shape, source)` programs for each nesting form at `depth`. Statement, assignment, and literal wrappers
-/// add about eight parser levels.
 #[must_use]
-pub fn nested_programs(depth: usize) -> Vec<(&'static str, String)> {
+pub fn create_nested_programs(depth: usize) -> Vec<(&'static str, String)> {
     vec![
         (
             "parentheses",
@@ -50,14 +46,11 @@ pub fn nested_programs(depth: usize) -> Vec<(&'static str, String)> {
     ]
 }
 
-/// Operator chain length the passes are tested with: past any recursion limit, as left-associative operators chain
-/// without nesting.
 pub const CHAIN_LENGTH: usize = 20_000;
 
-/// Creates `(shape, source)` programs of `length` operations chained by left-associative operators: no nesting
-/// limit applies to them, as in Grey Hack.
+/// Left-associative chains have no nesting limit, as in Grey Hack.
 #[must_use]
-pub fn operator_chains(length: usize) -> Vec<(&'static str, String)> {
+pub fn create_operator_chains(length: usize) -> Vec<(&'static str, String)> {
     vec![
         ("additions", format!("x = 1{}", " + 1".repeat(length))),
         (
@@ -105,19 +98,14 @@ pub fn operator_chains(length: usize) -> Vec<(&'static str, String)> {
     ]
 }
 
-/// `MAX_NODE_DEPTH - 8`, reserving depth for [`nested_programs`] statement, assignment, and literal wrappers.
+/// The wrappers in [`create_nested_programs`] add about eight parser levels.
 pub const MAX_ACCEPTED_DEPTH: usize = MAX_NODE_DEPTH - 8;
 
-/// Creates [`nested_programs`] at [`MAX_ACCEPTED_DEPTH`].
 #[must_use]
-pub fn programs_at_max_depth() -> Vec<(&'static str, String)> {
-    nested_programs(MAX_ACCEPTED_DEPTH)
+pub fn create_programs_at_max_depth() -> Vec<(&'static str, String)> {
+    create_nested_programs(MAX_ACCEPTED_DEPTH)
 }
 
-/// Asserts `Ok` for every `(shape, result)` outcome.
-///
-/// # Panics
-/// Panics with a `shape: error` line for every failure.
 pub fn assert_no_failures<T, E: Display>(
     outcomes: impl IntoIterator<Item = (impl Display, Result<T, E>)>,
 ) {

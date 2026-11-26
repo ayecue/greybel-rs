@@ -1,5 +1,3 @@
-//! Tests where a document's project is found, and the files it names.
-
 use std::collections::BTreeMap;
 
 use greybel_documents::Uri;
@@ -9,10 +7,11 @@ use crate::support::files::FileTable;
 
 #[test]
 fn should_look_for_greybel_json_from_the_documents_folder_up() {
-    let locations: Vec<String> = Project::locations(&Uri::file("/work/game/src/main.src"))
-        .iter()
-        .map(Uri::fs_path)
-        .collect();
+    let locations: Vec<String> =
+        Project::find_manifest_locations(&Uri::file("/work/game/src/main.src"))
+            .iter()
+            .map(Uri::slash_fs_path)
+            .collect();
 
     assert_eq!(
         locations,
@@ -36,7 +35,7 @@ fn should_take_the_nearest_greybel_json() {
         .expect("a project");
 
     assert_eq!(
-        project.root.map(|root| root.fs_path()).as_deref(),
+        project.root.map(|root| root.slash_fs_path()).as_deref(),
         Some("/work/game")
     );
     assert!(project.manifest.source.strict_mode);
@@ -81,7 +80,7 @@ fn should_resolve_entries_in_the_projects_folder() {
         project
             .entries()
             .iter()
-            .map(Uri::fs_path)
+            .map(Uri::slash_fs_path)
             .collect::<Vec<_>>(),
         ["/work/src/main.src", "/abs.src"]
     );

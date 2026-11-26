@@ -64,10 +64,10 @@ describe('the Rust calculator over a WebSocket', () => {
 
   it('should notify the user without a request', async () => {
     const { user, notes } = await calculate();
-    const nextNote = notes.nextNote();
+    const waitForNote = notes.waitForNote();
 
     user.send(new Log({ text: 'halfway' }));
-    await nextNote;
+    await waitForNote;
     expect(notes.notes).toEqual(['halfway']);
   });
 });

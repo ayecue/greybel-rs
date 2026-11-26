@@ -60,7 +60,7 @@ pub(crate) struct VmOptions {
 
 impl VmOptions {
     #[cfg(not(target_family = "wasm"))]
-    fn process_stdio(clock: &Rc<dyn Clock>) -> (Rc<dyn Stdout>, Rc<dyn Stdin>) {
+    fn create_process_stdio(clock: &Rc<dyn Clock>) -> (Rc<dyn Stdout>, Rc<dyn Stdin>) {
         use greybel_io_terminal::{TerminalScreen, TerminalStdin, TerminalStdout};
 
         let stdout: Rc<dyn Stdout> = Rc::new(TerminalStdout::new(
@@ -73,14 +73,14 @@ impl VmOptions {
     }
 
     #[cfg(target_family = "wasm")]
-    fn process_stdio(_clock: &Rc<dyn Clock>) -> (Rc<dyn Stdout>, Rc<dyn Stdin>) {
+    fn create_process_stdio(_clock: &Rc<dyn Clock>) -> (Rc<dyn Stdout>, Rc<dyn Stdin>) {
         (Rc::new(greybel_io::NullIo), Rc::new(greybel_io::NullIo))
     }
 }
 
 impl VmOptions {
     pub(crate) fn new(clock: Rc<dyn Clock>) -> Self {
-        let (stdout, stdin) = Self::process_stdio(&clock);
+        let (stdout, stdin) = Self::create_process_stdio(&clock);
 
         Self {
             params: Vec::new(),
@@ -104,7 +104,7 @@ pub enum RunResult {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum State {
     Active,
-    Pending { discard: bool },
+    Await { discard: bool },
     Yield,
     Pause,
     Complete,
@@ -288,7 +288,7 @@ impl Vm {
         )
     }
 
-    pub fn native_function(&mut self, native: &'static Native) -> Value {
+    pub fn resolve_native_function(&mut self, native: &'static Native) -> Value {
         if let Some(value) = self.native_functions.get(&std::ptr::from_ref(native)) {
             return value.clone();
         }
@@ -404,8 +404,8 @@ impl Vm {
         self.state == State::Complete
     }
 
-    pub fn set_breakpoints(&mut self, enabled: bool) {
-        self.breakpoints = enabled;
+    pub fn set_breakpoints(&mut self, is_enabled: bool) {
+        self.breakpoints = is_enabled;
     }
 
     #[must_use]

@@ -5,7 +5,7 @@ use typecast_core::{Decode, Encode};
 use crate::error::{DecodeFailure, Error};
 use crate::{Binary, BinaryReader, BinaryWriter};
 
-macro_rules! scalar {
+macro_rules! impl_scalar_codec {
     ($($ty:ty => $write:ident, $read:ident);* $(;)?) => {
         $(
             impl Encode<Binary> for $ty {
@@ -24,7 +24,7 @@ macro_rules! scalar {
     };
 }
 
-scalar! {
+impl_scalar_codec! {
     bool => write_bool, read_bool;
     char => write_char, read_char;
     u8 => write_u8, read_u8;

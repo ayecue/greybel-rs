@@ -40,7 +40,7 @@ describe('JsonReader', () => {
       new JsonDecodeError('the document continues after its value', new JsonLocation('', 1, 5))
     );
     expect(() => JsonValue.string.read(JsonReader.parse('"é\u0001"'))).toThrow(
-      new JsonDecodeError('a string contains a control character; escape it', new JsonLocation('', 1, 3))
+      new JsonDecodeError('a string contains an unescaped control character', new JsonLocation('', 1, 3))
     );
   });
 
@@ -48,7 +48,7 @@ describe('JsonReader', () => {
     const document = '['.repeat(300) + ']'.repeat(300);
 
     expect(() => JsonValue.createList(JsonValue.u8).read(JsonReader.parse(document))).toThrow(
-      'values nest deeper than 256 levels'
+      'value nesting exceeds 256 levels'
     );
   });
 
@@ -59,9 +59,9 @@ describe('JsonReader', () => {
   });
 
   it('should read the later entry of a key that appears twice', () => {
-    const read = JsonValue.createRecord(JsonValue.string, JsonValue.u8).read(JsonReader.parse('{"a":1,"a":2}'));
+    const record = JsonValue.createRecord(JsonValue.string, JsonValue.u8).read(JsonReader.parse('{"a":1,"a":2}'));
 
-    expect(read).toEqual({ a: 2 });
+    expect(record).toEqual({ a: 2 });
   });
 
   it('should report an unpaired surrogate of a string it reads', () => {

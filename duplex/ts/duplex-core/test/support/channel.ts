@@ -9,14 +9,14 @@ import {
   Driver,
   Role,
   type ChannelOptions,
-  type Next,
+  type NextHandler,
   type Receiver,
   type RouteContext
 } from '../../src/index.js';
 import * as client from '../calculator.client.generated.js';
 import { DivisionFailure, Phase, Quotient, Step } from '../calculator.generated.js';
 import * as provider from '../calculator.provider.generated.js';
-import { body, encode, TestAliases, type TestBatch, type TestFrame } from './frames.js';
+import { encodeBody, encode, TestAliases, type TestBatch, type TestFrame } from './frames.js';
 
 export const HEALTH_CHECK = { healthCheck: { interval: 100, unhealthyThreshold: 2, closeThreshold: 3 } } as const;
 export const NO_CHECKS: ChannelOptions = { healthCheck: false };
@@ -38,7 +38,7 @@ export function restoreMocksAndTimers(): void {
   vi.useRealTimers();
 }
 
-export async function settled(): Promise<void> {
+export async function waitForSettlement(): Promise<void> {
   for (let round = 0; round < 8; round++) await new Promise((resolve) => setTimeout(resolve, 0));
 }
 
@@ -48,7 +48,7 @@ export function settle(): Promise<void> {
 
 export class MemoryDriver extends Driver {
   readonly transport = 'memory';
-  readonly posted: Uint8Array[] = [];
+  readonly postedBatches: Uint8Array[] = [];
   readonly #aliases = new TestAliases();
   #receiver: Receiver | undefined;
 
@@ -65,7 +65,7 @@ export class MemoryDriver extends Driver {
   }
 
   send(batch: Uint8Array): void {
-    this.posted.push(batch);
+    this.postedBatches.push(batch);
   }
 
   dispatch(batch: Uint8Array): void {
@@ -73,15 +73,15 @@ export class MemoryDriver extends Driver {
   }
 
   deliver(to: Role, connection: number, ...frames: TestFrame[]): void {
-    this.dispatch(encode(batch(to === Role.Client ? Role.Provider : Role.Client, connection, ...frames)));
+    this.dispatch(encode(createBatch(to === Role.Client ? Role.Provider : Role.Client, connection, ...frames)));
   }
 
   disconnect(): void {
-    this.#receiver?.onDisconnect();
+    this.#receiver?.handleDisconnect();
   }
 
   take(): TestBatch[] {
-    return this.posted.splice(0).flatMap((batch) => this.#aliases.read(batch));
+    return this.postedBatches.splice(0).flatMap((batch) => this.#aliases.read(batch));
   }
 }
 
@@ -96,14 +96,14 @@ export class PortDriver extends Driver {
   }
 
   open(receiver: Receiver): () => void {
-    const listener = ({ data }: MessageEvent) => receiver.receive(data as Uint8Array);
+    const receiveMessage = ({ data }: MessageEvent) => receiver.receive(data as Uint8Array);
 
     this.#receiver = receiver;
 
-    this.#port.addEventListener('message', listener);
+    this.#port.addEventListener('message', receiveMessage);
     this.#port.start();
 
-    return () => this.#port.removeEventListener('message', listener);
+    return () => this.#port.removeEventListener('message', receiveMessage);
   }
 
   send(batch: Uint8Array): void {
@@ -111,11 +111,11 @@ export class PortDriver extends Driver {
   }
 
   disconnect(): void {
-    this.#receiver?.onDisconnect();
+    this.#receiver?.handleDisconnect();
   }
 }
 
-export function batch(from: Role, connection: number, ...frames: TestFrame[]): TestBatch {
+export function createBatch(from: Role, connection: number, ...frames: TestFrame[]): TestBatch {
   return { channel: CHANNEL, from, connection, frames };
 }
 
@@ -147,21 +147,21 @@ export function ack(id = CLIENT): Control {
 }
 
 export function logFrame(text: string): TestFrame {
-  return { kind: FrameKind.Message, typeId: client.Log.id, id: undefined, body: body(new client.Log({ text })) };
+  return { kind: FrameKind.Message, typeId: client.Log.id, id: undefined, body: encodeBody(new client.Log({ text })) };
 }
 
 export function addFrame(id: number, a: bigint, b: bigint): TestFrame {
-  return { kind: FrameKind.Message, typeId: client.Add.id, id, body: body(new client.Add({ a, b })) };
+  return { kind: FrameKind.Message, typeId: client.Add.id, id, body: encodeBody(new client.Add({ a, b })) };
 }
 
 export class Adder extends provider.CalculatorRouter {
-  override onAdd(message: provider.Add): bigint {
+  override handleAdd(message: provider.Add): bigint {
     return message.a + message.b;
   }
 }
 
 export class Divider extends provider.CalculatorRouter {
-  override onDivide({ dividend, divisor }: provider.Divide): Quotient {
+  override handleDivide({ dividend, divisor }: provider.Divide): Quotient {
     const value = dividend / divisor;
     const remainder = dividend % divisor;
 
@@ -170,49 +170,49 @@ export class Divider extends provider.CalculatorRouter {
 }
 
 export class Logger extends provider.CalculatorRouter {
-  readonly logged: string[] = [];
+  readonly loggedTexts: string[] = [];
   #wake?: () => void;
 
-  override onLog(message: provider.Log): void {
-    this.logged.push(message.text);
+  override handleLog(message: provider.Log): void {
+    this.loggedTexts.push(message.text);
     this.#wake?.();
   }
 
-  next(): Promise<void> {
+  waitForNext(): Promise<void> {
     return new Promise((resolve) => (this.#wake = resolve));
   }
 }
 
 export class Confirmer extends client.UserRouter {
-  override async onConfirm(request: client.Confirm): Promise<boolean> {
+  override async handleConfirm(request: client.Confirm): Promise<boolean> {
     return request.question.endsWith('?');
   }
 }
 
 export class Doubler extends provider.CalculatorRouter {
-  override async onAdd(_message: provider.Add, next: Next<bigint>): Promise<bigint> {
+  override async handleAdd(_message: provider.Add, next: NextHandler<bigint>): Promise<bigint> {
     return 2n * (await next());
   }
 }
 
 export class Failer extends provider.CalculatorRouter {
-  override onAdd(): bigint {
+  override handleAdd(): bigint {
     throw new Error('overflow');
   }
 
-  override async onDivide(): Promise<Quotient> {
+  override async handleDivide(): Promise<Quotient> {
     throw ChannelError.fail(DivisionFailure.ByZero);
   }
 }
 
-export class Wrong extends provider.CalculatorRouter {
+export class InvalidAdder extends provider.CalculatorRouter {
   // @ts-expect-error: `Add` replies with a number
-  override onAdd(): string {
+  override handleAdd(): string {
     return 'three';
   }
 }
 
-export async function listeningProvider(options: ChannelOptions = NO_CHECKS) {
+export async function createListeningProvider(options: ChannelOptions = NO_CHECKS) {
   const driver = new MemoryDriver();
   const calculator = new provider.CalculatorChannel(driver, options);
 
@@ -222,7 +222,7 @@ export async function listeningProvider(options: ChannelOptions = NO_CHECKS) {
   return { driver, calculator };
 }
 
-export async function connectedClient(options: ChannelOptions = NO_CHECKS) {
+export async function createConnectedClient(options: ChannelOptions = NO_CHECKS) {
   const driver = new MemoryDriver();
   const user = new client.UserChannel(driver, options);
 
@@ -233,8 +233,8 @@ export async function connectedClient(options: ChannelOptions = NO_CHECKS) {
   return { driver, user };
 }
 
-export async function connectedProvider(options: ChannelOptions = NO_CHECKS) {
-  const { driver, calculator } = await listeningProvider(options);
+export async function createConnectedProvider(options: ChannelOptions = NO_CHECKS) {
+  const { driver, calculator } = await createListeningProvider(options);
 
   driver.deliver(Role.Provider, NO_CONNECTION, open());
   await settle();
@@ -243,7 +243,7 @@ export async function connectedProvider(options: ChannelOptions = NO_CHECKS) {
   return { driver, calculator };
 }
 
-export function pair() {
+export function createPair() {
   const ports = new MessageChannel();
   const calculator = new provider.CalculatorChannel(new PortDriver(ports.port2), NO_CHECKS);
   const user = new client.UserChannel(new PortDriver(ports.port1), NO_CHECKS);
@@ -258,8 +258,8 @@ export function pair() {
   return { user, calculator };
 }
 
-export function routedPair() {
-  const { user, calculator } = pair();
+export function createRoutedPair() {
+  const { user, calculator } = createPair();
   const logger = new Logger();
 
   calculator.use(logger, new Doubler(), new Adder(), new Divider());
@@ -267,11 +267,11 @@ export function routedPair() {
   return { user, logger };
 }
 
-export function nextLog(calculator: provider.CalculatorChannel): Promise<provider.Log> {
+export function waitForLog(calculator: provider.CalculatorChannel): Promise<provider.Log> {
   return new Promise<provider.Log>((resolve) =>
     calculator.use(
       new (class extends provider.CalculatorRouter {
-        override onLog(message: provider.Log): void {
+        override handleLog(message: provider.Log): void {
           resolve(message);
         }
       })()
@@ -279,11 +279,11 @@ export function nextLog(calculator: provider.CalculatorChannel): Promise<provide
   );
 }
 
-export function nextProgress(user: client.UserChannel): Promise<client.Progress> {
+export function waitForProgress(user: client.UserChannel): Promise<client.Progress> {
   return new Promise<client.Progress>((resolve) =>
     user.use(
       new (class extends client.UserRouter {
-        override onProgress(message: client.Progress): void {
+        override handleProgress(message: client.Progress): void {
           resolve(message);
         }
       })()
@@ -291,7 +291,7 @@ export function nextProgress(user: client.UserChannel): Promise<client.Progress>
   );
 }
 
-export function progress(note?: string | null): provider.Progress {
+export function createProgress(note?: string | null): provider.Progress {
   return new provider.Progress({
     phase: Phase.Active,
     doneShare: null,
@@ -304,20 +304,20 @@ export function progress(note?: string | null): provider.Progress {
   });
 }
 
-export async function watchedClient() {
+export async function createWatchedClient() {
   vi.useFakeTimers();
 
-  const { driver, user } = await connectedClient(HEALTH_CHECK);
-  const healths: Health[] = [];
-  const removed: Health[] = [];
+  const { driver, user } = await createConnectedClient(HEALTH_CHECK);
+  const healthReports: Health[] = [];
+  const removedHealthReports: Health[] = [];
 
-  user.onHealth((health) => healths.push(health));
+  user.subscribeHealth((health) => healthReports.push(health));
 
-  const remove = user.onHealth((health) => removed.push(health));
+  const remove = user.subscribeHealth((health) => removedHealthReports.push(health));
 
   remove();
 
-  return { driver, user, healths, removed };
+  return { driver, user, healthReports, removedHealthReports };
 }
 
 export function pongEach(driver: MemoryDriver, checks: number): void {
@@ -328,7 +328,7 @@ export function pongEach(driver: MemoryDriver, checks: number): void {
 }
 
 export class MemoryLink {
-  readonly delivered: Uint8Array[] = [];
+  readonly deliveredBatches: Uint8Array[] = [];
   readonly #queue: { to: LinkedDriver; batch: Uint8Array }[] = [];
   readonly #tasks: (() => void)[] = [];
   readonly client = new LinkedDriver(this);
@@ -349,7 +349,7 @@ export class MemoryLink {
       const next = this.#queue.shift();
 
       if (next === undefined) return;
-      this.delivered.push(next.batch);
+      this.deliveredBatches.push(next.batch);
       next.to.receiver?.receive(next.batch);
     }
   }
@@ -383,17 +383,19 @@ export class LinkedDriver extends Driver {
 }
 
 export class Delayer extends provider.CalculatorRouter {
-  readonly delayed: { message: provider.Add; signal: AbortSignal; respond(sum: bigint): void }[] = [];
-  #arrived?: () => void;
+  readonly delayedRequests: { message: provider.Add; signal: AbortSignal; respond(sum: bigint): void }[] = [];
+  #notifyArrival?: () => void;
 
-  override onAdd(message: provider.Add, _next: unknown, context: RouteContext): Promise<bigint> {
+  override handleAdd(message: provider.Add, _next: unknown, context: RouteContext): Promise<bigint> {
     return new Promise((respond) => {
-      this.delayed.push({ message, signal: context.signal, respond });
-      this.#arrived?.();
+      this.delayedRequests.push({ message, signal: context.signal, respond });
+      this.#notifyArrival?.();
     });
   }
 
   awaitArrival(): Promise<void> {
-    return this.delayed.length > 0 ? Promise.resolve() : new Promise((resolve) => (this.#arrived = resolve));
+    return this.delayedRequests.length > 0
+      ? Promise.resolve()
+      : new Promise((resolve) => (this.#notifyArrival = resolve));
   }
 }

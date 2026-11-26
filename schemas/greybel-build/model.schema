@@ -1,0 +1,9 @@
+// Written to `.greybel-source-maps.json` in the build's output folder.
+
+use source_map;
+
+struct SourceMapIndex {
+    /// The build folder, or its resources folder for an auto-compiled build.
+    ingame_directory: string,
+    files: record<LineMap> = {},
+}

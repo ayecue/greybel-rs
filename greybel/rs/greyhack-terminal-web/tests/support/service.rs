@@ -1,5 +1,3 @@
-//! In-memory terminal service with a drawing page and a printing program.
-
 use std::borrow::Cow;
 use std::cell::Cell;
 use std::future::Future;
@@ -13,24 +11,20 @@ use greyhack_terminal_web::TerminalService;
 use greyhack_terminal_web::protocol::{io, terminal};
 use page::{Draw, LineLimits, Page, PageRouter, Redraw, Scene, SetLineLimits, Viewport};
 
-/// Client-side terminal protocol bindings used by tests acting as the page.
 pub mod page {
     duplex_core::include_protocol!("$PROTOCOLS/terminal", major = 1, role = client);
 }
 
-/// Test viewport: 1000 × 300 CSS pixels at device-pixel ratio 2.
 pub const VIEWPORT: Viewport = Viewport {
     width: 1000.0,
     height: 300.0,
     pixel_ratio: 2.0,
 };
 
-/// Memory harness with the terminal on one transport and its page and program on the other.
 pub struct TerminalHarness {
     pub queue: MemoryQueue,
     pub page: Channel<Page, Memory>,
     pub program: Channel<Program, Memory>,
-    /// Number of `Redraw` notifications received by the page.
     pub redraws: Rc<Cell<usize>>,
     _terminal: (Channel<terminal::View, Memory>, Channel<io::Page, Memory>),
 }
@@ -59,7 +53,6 @@ impl TerminalHarness {
         }
     }
 
-    /// Sends `text` as a newline-terminated program output batch and delivers it.
     pub fn print(&self, text: &str) {
         let entries = [Output::Print {
             text: text.to_owned(),
@@ -82,24 +75,21 @@ impl TerminalHarness {
         self.queue.deliver();
     }
 
-    /// Requests and returns the terminal scene for [`VIEWPORT`].
     pub fn draw(&self) -> Scene {
-        let pending = self.page.send(&Draw { viewport: VIEWPORT }).expect("sent");
+        let response_future = self.page.send(&Draw { viewport: VIEWPORT }).expect("sent");
 
-        self.wait(pending).expect("drawn")
+        self.wait(response_future).expect("drawn")
     }
 
-    /// Drives the memory queue until `future` is ready.
     pub fn wait<F: Future>(&self, future: F) -> F::Output {
         self.queue.drive(future)
     }
 }
 
-/// Counts `Redraw` notifications sent by the terminal.
 struct RedrawCounter(Rc<Cell<usize>>);
 
 impl PageRouter for RedrawCounter {
-    fn on_redraw(&self, _message: Redraw, _next: NextNotification<Redraw>) {
+    fn handle_redraw(&self, _message: Redraw, _next: NextNotification<Redraw>) {
         self.0.set(self.0.get() + 1);
     }
 }

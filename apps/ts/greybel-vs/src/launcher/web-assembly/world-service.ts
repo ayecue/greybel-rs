@@ -3,10 +3,6 @@ import { WorldServiceDescription } from 'greybel-runtime-client';
 
 import type { WorldDescription, WorldHost } from '..';
 
-/**
- * The world servers of the window's daemon worker, one per seed in the window's memory: a runtime task uses the
- * world server of its seed, a service the daemon starts with the task ([`serviceOf`]).
- */
 export class WebAssemblyWorldService implements WorldHost {
   readonly #connect: () => Promise<DaemonSession>;
   readonly #description = new WorldServiceDescription({ idleTimeout: 0 });
@@ -16,8 +12,7 @@ export class WebAssemblyWorldService implements WorldHost {
     this.#connect = connect;
   }
 
-  /** The daemon's world server of `seed` for a runtime task, which connects to it on the world channel. */
-  serviceOf(seed: string): ServiceUse {
+  createServiceUse(seed: string): ServiceUse {
     this.#seed = seed;
 
     return this.#description.createServiceUse(seed);
@@ -27,7 +22,7 @@ export class WebAssemblyWorldService implements WorldHost {
     return this.#seed === undefined ? undefined : { kind: 'memory', seed: this.#seed };
   }
 
-  /** Regenerates the world of the last seed through its world server, interrupting programs running in it. */
+  /** Interrupts the programs running in the world. */
   async reset(): Promise<void> {
     if (this.#seed === undefined) return;
 

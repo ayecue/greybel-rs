@@ -38,7 +38,6 @@ impl<'a> TextComponent<'a> {
         self.inspect(text).text
     }
 
-    /// Parses `text` like [`Self::parse`] and reports tags rendered literally and size-cap violations.
     #[must_use]
     pub fn inspect(&self, text: &str) -> TextInspection {
         let characters = Preprocessor::run(text, self.assets);
@@ -121,26 +120,21 @@ impl<'a> TextComponent<'a> {
     }
 }
 
-/// Parsed text and the tags TextMesh Pro shows as text or changes, in source order.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct TextInspection {
     pub text: Text,
     pub issues: Vec<TagIssue>,
 }
 
-/// A tag TextMesh Pro shows as text or applies differently than written.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TagIssue {
-    /// The tag as written, `<` to `>`.
     pub tag: String,
     pub kind: TagIssueKind,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum TagIssueKind {
-    /// TextMesh Pro rejects the tag (unknown name, mixed case or invalid value) and shows it as text.
     Literal,
-    /// A `<size>` above Grey Hack's cap: `size` is drawn at `cap`.
     SizeOverCap { size: f32, cap: f32 },
 }
 
@@ -172,7 +166,7 @@ pub struct Text {
 
 impl Text {
     #[must_use]
-    pub fn plain(&self) -> String {
+    pub fn to_plain_text(&self) -> String {
         self.runs
             .iter()
             .map(|run| match run {
@@ -241,20 +235,23 @@ impl CaseMapping {
         let category = get_general_category(character);
 
         match case {
-            Case::Upper if category == GeneralCategory::LowercaseLetter => {
-                (Self::single(character.to_uppercase(), character), false)
-            }
-            Case::Lower if category == GeneralCategory::UppercaseLetter => {
-                (Self::single(character.to_lowercase(), character), false)
-            }
-            Case::SmallCaps if category == GeneralCategory::LowercaseLetter => {
-                (Self::single(character.to_uppercase(), character), true)
-            }
+            Case::Upper if category == GeneralCategory::LowercaseLetter => (
+                Self::resolve_single_char(character.to_uppercase(), character),
+                false,
+            ),
+            Case::Lower if category == GeneralCategory::UppercaseLetter => (
+                Self::resolve_single_char(character.to_lowercase(), character),
+                false,
+            ),
+            Case::SmallCaps if category == GeneralCategory::LowercaseLetter => (
+                Self::resolve_single_char(character.to_uppercase(), character),
+                true,
+            ),
             _ => (character, false),
         }
     }
 
-    fn single(mut chars: impl Iterator<Item = char>, original: char) -> char {
+    fn resolve_single_char(mut chars: impl Iterator<Item = char>, original: char) -> char {
         match (chars.next(), chars.next()) {
             (Some(only), None) => only,
             _ => original,

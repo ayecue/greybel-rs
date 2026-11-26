@@ -40,10 +40,10 @@ impl Inference<'_> {
     }
 
     fn isa_cycles(&self) -> Vec<Vec<MapId>> {
-        const UNSEEN: u8 = 0;
+        const FRESH: u8 = 0;
         const ON_PATH: u8 = 1;
         const COMPLETE: u8 = 2;
-        let mut state = vec![UNSEEN; self.model.map_count()];
+        let mut state = vec![FRESH; self.model.map_count()];
         let mut cycles = Vec::new();
         let mut path = Vec::new();
 
@@ -52,7 +52,7 @@ impl Inference<'_> {
 
             loop {
                 match state[current.index()] {
-                    UNSEEN => {
+                    FRESH => {
                         state[current.index()] = ON_PATH;
                         path.push(current);
 

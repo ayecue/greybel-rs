@@ -64,7 +64,6 @@ impl Context<'_> {
 }
 
 impl Analyzer<'_> {
-    /// The signatures of the call at `position` in the programs the file is part of, each once.
     #[must_use]
     pub fn signature_help(&self, uri: &Uri, position: Position) -> Vec<SignatureHelp> {
         let mut signatures: Vec<SignatureHelp> = Vec::new();

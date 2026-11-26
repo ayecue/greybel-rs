@@ -6,10 +6,10 @@ use typedef_core::ValidationError;
 pub enum EncodeFailure {
     #[error("a number is NaN or infinite, which JSON can't represent")]
     NonFinite,
-    /// The value's variant or member is newer than the minor version written.
-    #[error("the version written doesn't declare the value")]
+    /// The value's variant or member is newer than the writer's minor.
+    #[error("the minor written does not declare the value")]
     Unavailable,
-    #[error("a value of a type without values")]
+    #[error("a value of an uninhabited type")]
     EmptyType,
 }
 
@@ -19,7 +19,7 @@ pub enum DecodeFailure {
     InvalidUtf8,
     #[error("{0}")]
     Syntax(&'static str),
-    #[error("values nest deeper than {0} levels")]
+    #[error("value nesting exceeds {0} levels")]
     Depth(usize),
     #[error("expected {target}, not {actual}")]
     TypeMismatch {
@@ -40,12 +40,11 @@ pub enum DecodeFailure {
     UnknownMember { member: String, name: &'static str },
     #[error("`{field}` isn't a field of `{name}`")]
     UnknownField { field: String, name: &'static str },
-    #[error("a value of a type without values")]
+    #[error("a value of an uninhabited type")]
     EmptyType,
 }
 
-/// Where a value is: its path from the document's value, such as `programs[1].name`, and its line and column, both
-/// starting at 1.
+/// `path` such as `programs[1].name`; `line` and `column` start at 1.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Location {
     pub path: String,
@@ -66,7 +65,6 @@ pub enum Error {
     Invalid {
         error: ValidationError,
         location: Option<Location>,
-        /// The requirement with the bound it names, such as "below the minimum of 1000".
         description: String,
     },
 }

@@ -1,5 +1,3 @@
-//! `toolchains.json` with its JSON codec, generated from `schemas/toolchain-index`.
-
 #[allow(
     clippy::all,
     clippy::pedantic,

@@ -12,7 +12,7 @@ struct Insertion {
 }
 
 impl Insertion {
-    fn after_directives(ast: &Ast, directives: impl Iterator<Item = Span>) -> Self {
+    fn from_directives(ast: &Ast, directives: impl Iterator<Item = Span>) -> Self {
         let source = ast.source();
         let end = directives.map(|span| span.end as usize).max();
         let (offset, leading_newline) = match end {
@@ -39,7 +39,7 @@ impl Insertion {
             format!("{directive}\n")
         };
 
-        WorkspaceEdit::of_file(
+        WorkspaceEdit::from_file(
             uri,
             vec![TextEdit {
                 range: self.range,
@@ -52,7 +52,6 @@ impl Insertion {
 pub(super) struct AddInclude;
 
 impl AddInclude {
-    /// `#include` (and `import_code` in GreyScript) of workspace files that define the unresolved names.
     pub(super) fn actions(context: &FixContext<'_>, diagnostics: &[Diagnostic]) -> Vec<CodeAction> {
         let unresolved_diagnostics: Vec<&Diagnostic> = diagnostics
             .iter()
@@ -72,7 +71,7 @@ impl AddInclude {
         }
 
         let candidates = Self::candidates(analyzer, file);
-        let insertion = Insertion::after_directives(
+        let insertion = Insertion::from_directives(
             ast,
             file.imports(db)
                 .dependencies()
@@ -86,16 +85,16 @@ impl AddInclude {
             };
 
             for &(candidate, ref symbols) in &candidates {
-                let defines = symbols.iter().any(|symbol| {
+                let has_definition = symbols.iter().any(|symbol| {
                     symbol.name == name
                         && matches!(symbol.kind, SymbolKind::Variable | SymbolKind::Function)
                 });
 
-                if !defines {
+                if !has_definition {
                     continue;
                 }
 
-                let Some(relative) = RelativePath::between(uri, candidate.uri(db)) else {
+                let Some(relative) = RelativePath::resolve(uri, candidate.uri(db)) else {
                     continue;
                 };
                 let mut directives = vec![(format!("#include \"{relative}\";"), true)];
@@ -104,12 +103,12 @@ impl AddInclude {
                     directives.push((format!("import_code(\"{relative}\")"), false));
                 }
 
-                for (directive, is_preferred) in directives {
+                for (directive, is_preferred_action) in directives {
                     actions.push(CodeAction {
                         title: format!("Add {directive}"),
                         diagnostic: diagnostic.clone(),
                         edit: insertion.import_edit(uri, &directive),
-                        is_preferred,
+                        is_preferred_action,
                     });
                 }
             }

@@ -13,7 +13,7 @@ pub(super) struct IdentifierRoles<'a> {
 }
 
 impl<'a> IdentifierRoles<'a> {
-    pub(super) fn of(ast: &'a Ast) -> Self {
+    pub(super) fn from_ast(ast: &'a Ast) -> Self {
         let mut type_spans = ast.type_spans();
 
         type_spans.sort_unstable_by_key(|span| span.start);
@@ -29,7 +29,7 @@ impl<'a> IdentifierRoles<'a> {
         roles
     }
 
-    pub(super) fn of_token(&self, span: Span) -> HighlightKind {
+    pub(super) fn highlight_kind(&self, span: Span) -> HighlightKind {
         if let Some(&kind) = self.kinds.get(&span.start) {
             return kind;
         }

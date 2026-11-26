@@ -3,7 +3,7 @@ import {
   ChannelError,
   type ChannelOptions,
   type IncomingStream,
-  type Next,
+  type NextHandler,
   type RouteContext
 } from '../../src/index.js';
 import * as client from '../calculator.client.generated.js';
@@ -11,44 +11,44 @@ import { Phase, Quotient, Step } from '../calculator.generated.js';
 import * as provider from '../calculator.provider.generated.js';
 import { MemoryLink, NO_CHECKS, settle } from './channel.js';
 
-export async function exchanged(link: MemoryLink): Promise<void> {
+export async function exchangeMessages(link: MemoryLink): Promise<void> {
   for (let round = 0; round < 4; round++) {
     await settle();
     link.deliver();
   }
 }
 
-export const UNVALIDATED: ChannelOptions = { ...NO_CHECKS, unvalidated: true };
+export const SKIP_VALIDATION: ChannelOptions = { ...NO_CHECKS, skipValidation: true };
 
-export function invalid(path: number[], requirement: Requirement): ChannelError<never> {
+export function createValidationError(path: number[], requirement: Requirement): ChannelError<never> {
   return ChannelError.createInvalid(new Violation({ path, requirement }));
 }
 
-export function connected(user: ChannelOptions = NO_CHECKS, calculator: ChannelOptions = NO_CHECKS) {
+export function createConnectedChannels(user: ChannelOptions = NO_CHECKS, calculator: ChannelOptions = NO_CHECKS) {
   const link = new MemoryLink();
-  const handled: unknown[] = [];
-  const retained: IncomingStream<void, bigint>[] = [];
+  const handledMessages: unknown[] = [];
+  const retainedStreams: IncomingStream<void, bigint>[] = [];
   const channel = new provider.CalculatorChannel(link.provider, calculator).use(
     new (class extends provider.CalculatorRouter {
-      override onDivide(message: provider.Divide): Quotient {
-        handled.push(message);
+      override handleDivide(message: provider.Divide): Quotient {
+        handledMessages.push(message);
 
         return new Quotient.Exact({ value: message.dividend / message.divisor });
       }
 
-      override onCount(message: provider.Count): Promise<bigint> {
-        handled.push(message);
+      override handleCount(message: provider.Count): Promise<bigint> {
+        handledMessages.push(message);
 
         return new Promise(() => undefined);
       }
 
-      override onSum(
+      override handleSum(
         _message: provider.Sum,
         items: IncomingStream<void, bigint>,
-        _next: Next<bigint>,
+        _next: NextHandler<bigint>,
         _context: RouteContext
       ): Promise<bigint> {
-        retained.push(items);
+        retainedStreams.push(items);
 
         return new Promise(() => undefined);
       }
@@ -58,10 +58,10 @@ export function connected(user: ChannelOptions = NO_CHECKS, calculator: ChannelO
 
   link.deliver();
 
-  return { link, user: userChannel, calculator: channel, handled, retained };
+  return { link, user: userChannel, calculator: channel, handledMessages, retainedStreams };
 }
 
-export function progress(...names: string[]): provider.Progress {
+export function createProgress(...names: string[]): provider.Progress {
   return new provider.Progress({
     phase: Phase.Active,
     doneShare: null,

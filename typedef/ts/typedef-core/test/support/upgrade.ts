@@ -2,7 +2,6 @@ import { Migration } from '../migration.generated.js';
 import * as newer from '../migration.newer.generated.js';
 import * as older from '../migration.older.generated.js';
 
-/** The conversions the fixture's migration has no body for. */
 export class Upgrade extends Migration {
   override upSum(value: older.Pair): newer.Sum {
     return new newer.Sum({ terms: [value.a, value.b] });
@@ -24,7 +23,6 @@ export class Upgrade extends Migration {
   }
 }
 
-/** An older world with a value in each field. */
 export function createWorld(): older.World {
   return new older.World({
     seed: 'test',

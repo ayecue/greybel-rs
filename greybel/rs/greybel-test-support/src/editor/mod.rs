@@ -1,5 +1,3 @@
-//! The editor side of the programs' protocols: documents, files, terminal, standard I/O and the language client.
-
 #[cfg(feature = "documents")]
 pub mod documents;
 #[cfg(feature = "file-editor")]

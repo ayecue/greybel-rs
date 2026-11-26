@@ -51,7 +51,7 @@ it('should show the part of the guide its address links to, and copy the link of
   await strings.hover();
   await strings.locator('a.heading-link').click();
 
-  const copied = new URL(await page.evaluate(() => navigator.clipboard.readText()));
+  const copiedUrl = new URL(await page.evaluate(() => navigator.clipboard.readText()));
 
-  expect([copied.searchParams.get('tab'), copied.hash]).toEqual(['guide', '#guide-values-strings']);
+  expect([copiedUrl.searchParams.get('tab'), copiedUrl.hash]).toEqual(['guide', '#guide-values-strings']);
 });

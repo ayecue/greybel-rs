@@ -1,5 +1,3 @@
-//! Process terminal hosting, game-style output, and interactive debugging.
-
 mod debugger;
 mod host;
 mod line;

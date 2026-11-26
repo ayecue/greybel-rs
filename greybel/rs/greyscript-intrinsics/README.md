@@ -81,7 +81,7 @@ host drives it:
 
 - `World::advance_clock(seconds)` moves time without running work.
 - `World::tick(seconds)` advances time and runs all routines due by then.
-- `World::run_due(budget)` runs a bounded number without advancing time.
+- `World::run_due_routines(budget)` runs a bounded number without advancing time.
 - `World::advance_ticks(ticks, rate)` converts ticks at the game's time scale of
   14 world seconds per real second, carrying fractional seconds between ticks.
 - `WorldServer::tick()` runs ticks due on its supplied scheduler clock. Attaching

@@ -1,5 +1,3 @@
-//! Tests what `greybel.json` reads as.
-
 use std::collections::{HashMap, HashSet};
 
 use greybel_core::SyntaxFeatures;
@@ -114,11 +112,14 @@ fn should_read_syntax_features_turned_off() {
     assert!(!features.contains(SyntaxFeatures::TERNARY));
     assert!(features.contains(SyntaxFeatures::CLASSES));
     assert_eq!(
-        manifest.source.syntax_settings().off_names(),
+        manifest.source.syntax_settings().inactive_feature_names(),
         Some(vec!["ternary".to_owned()])
     );
     assert_eq!(
-        Manifest::default().source.syntax_settings().off_names(),
+        Manifest::default()
+            .source
+            .syntax_settings()
+            .inactive_feature_names(),
         None
     );
 }

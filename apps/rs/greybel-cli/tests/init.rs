@@ -73,19 +73,19 @@ fn should_create_greybel_json_without_an_entry_when_none_is_clear() {
 #[test]
 fn should_replace_existing_greybel_json_only_with_force() {
     let project = Project::new(&[("main.src", ""), ("greybel.json", "{}")]);
-    let refused = project.run(&["init"], "");
+    let refusal = project.run(&["init"], "");
 
-    assert!(!refused.success(), "{refused:?}");
+    assert!(!refusal.success(), "{refusal:?}");
     assert!(
-        refused
+        refusal
             .stderr()
             .contains("already exists; add --force to replace it"),
-        "{refused:?}"
+        "{refusal:?}"
     );
     assert_eq!(project.read("greybel.json"), "{}");
 
-    let forced = project.run(&["init", "--force"], "");
+    let replacement = project.run(&["init", "--force"], "");
 
-    assert!(forced.success(), "{forced:?}");
+    assert!(replacement.success(), "{replacement:?}");
     assert_eq!(project.read_manifest("greybel.json").entries, ["main.src"]);
 }

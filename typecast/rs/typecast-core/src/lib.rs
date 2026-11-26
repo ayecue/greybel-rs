@@ -1,8 +1,6 @@
-//! The contracts typecast's codecs share: the codec of a raw form of values with its encoding traits, how a codec
-//! frames the records of a byte stream, and the errors of both.
-
 mod codec;
 mod envelope;
+mod import_minor_mapping;
 
 pub use codec::error::{CodecError, CodecFailure};
 pub use codec::{
@@ -10,3 +8,4 @@ pub use codec::{
 };
 pub use envelope::error::StreamError;
 pub use envelope::{Envelope, RecordSpan};
+pub use import_minor_mapping::ImportMinorMapping;

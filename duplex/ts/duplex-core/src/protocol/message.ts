@@ -1,6 +1,6 @@
 import { ANY_ITEMS, DEFAULT_MESSAGE_LIMIT } from '../const.js';
 import type { Exchange, NoResponse, ReplyOf } from './exchange.js';
-import { BODY, type FieldTagContainer, type Tag } from 'typedef-core';
+import { BODY, type FieldMetadata, type Tag } from 'typedef-core';
 
 declare const SENDER: unique symbol;
 declare const EXCHANGE: unique symbol;
@@ -22,10 +22,10 @@ export abstract class Message<
 > {
   declare readonly [SENDER]?: Sender;
   declare readonly [EXCHANGE]?: X;
-  static readonly responds: boolean = false;
-  static readonly streams: boolean = false;
-  static readonly streamsResponse: boolean = false;
-  static readonly startsResponse: boolean = false;
+  static readonly hasResponse: boolean = false;
+  static readonly hasMessageStream: boolean = false;
+  static readonly hasResponseStream: boolean = false;
+  static readonly hasResponseStart: boolean = false;
   static readonly limit: number = DEFAULT_MESSAGE_LIMIT;
   static readonly messageItemRange: readonly [number, number] = ANY_ITEMS;
   static readonly messageItemSize: number | undefined = undefined;
@@ -36,7 +36,7 @@ export abstract class Message<
 
   static readonly tags: readonly Tag[] = [];
 
-  static readonly fields: readonly FieldTagContainer[] = [];
+  static readonly fields: readonly FieldMetadata[] = [];
   protected readonly [BODY]: Body;
 
   constructor(body: Body) {
@@ -51,10 +51,10 @@ export interface IMessage<M extends AnyMessage = AnyMessage> {
   readonly id: number;
   readonly since: number;
   readonly sender: number;
-  readonly responds: boolean;
-  readonly streams: boolean;
-  readonly streamsResponse: boolean;
-  readonly startsResponse: boolean;
+  readonly hasResponse: boolean;
+  readonly hasMessageStream: boolean;
+  readonly hasResponseStream: boolean;
+  readonly hasResponseStart: boolean;
 
   readonly timeout?: number;
   readonly limit: number;
@@ -63,7 +63,7 @@ export interface IMessage<M extends AnyMessage = AnyMessage> {
   readonly responseItemSize: number | undefined;
   readonly responseItemRange: readonly [number, number];
   readonly tags: readonly Tag[];
-  readonly fields: readonly FieldTagContainer[];
+  readonly fields: readonly FieldMetadata[];
 }
 
 export type ExchangeOf<M> = M extends { readonly [EXCHANGE]?: infer X } ? Exclude<X, undefined> : never;

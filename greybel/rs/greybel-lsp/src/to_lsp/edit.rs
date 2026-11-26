@@ -41,7 +41,7 @@ impl ToLsp for CodeAction {
             title: self.title.clone(),
             kind: Some(lsp::CodeActionKind::QuickFix),
             diagnostics: Some(vec![self.diagnostic.to_lsp()]),
-            is_preferred: Some(self.is_preferred),
+            is_preferred: Some(self.is_preferred_action),
             edit: Some(self.edit.to_lsp()),
             ..lsp::CodeAction::default()
         }

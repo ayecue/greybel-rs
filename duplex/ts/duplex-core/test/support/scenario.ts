@@ -19,7 +19,7 @@ import {
   Security,
   type ChannelOptions,
   type IncomingStream,
-  type Next,
+  type NextHandler,
   type ResponseStream,
   type ResponseWriter,
   type StreamWriter,
@@ -38,7 +38,7 @@ import * as asker from '../vault.asker.generated.js';
 import * as vault from '../vault.generated.js';
 import * as keeper from '../vault.keeper.generated.js';
 import { MemoryDriver, NO_CHECKS, zeroRandomValues } from './channel.js';
-import { decode, encode, encodedFrame, hex, unhex, type TestBatch, type TestFrame } from './frames.js';
+import { decode, encode, encodeFrame, encodeHex, decodeHex, type TestBatch, type TestFrame } from './frames.js';
 
 export interface ScenarioFile {
   description: string;
@@ -69,11 +69,11 @@ const CORE_OFFSET = 0;
 
 type Subject = typeof client.Calculation | typeof login.Login | typeof vault.Vault;
 
-function roleOf(peer: 'client' | 'provider'): Role {
+function parseRole(peer: 'client' | 'provider'): Role {
   return peer === 'client' ? Role.Client : Role.Provider;
 }
 
-function entry(value: Json): [string, Json] {
+function parseEntry(value: Json): [string, Json] {
   const entries = Object.entries(value as object);
 
   if (entries.length !== 1) throw new TypeError(`not one entry: ${JSON.stringify(value)}`);
@@ -81,7 +81,7 @@ function entry(value: Json): [string, Json] {
   return entries[0]!;
 }
 
-function member<E extends number>(enumeration: object, name: string): E {
+function parseEnumMember<E extends number>(enumeration: object, name: string): E {
   const value = (enumeration as Record<string, unknown>)[name];
 
   if (typeof value !== 'number') throw new TypeError(`no member ${name}`);
@@ -89,11 +89,11 @@ function member<E extends number>(enumeration: object, name: string): E {
   return value as E;
 }
 
-function code(name: string): ErrorCode {
-  return member<ErrorCode>(ErrorCode, name);
+function parseErrorCode(name: string): ErrorCode {
+  return parseEnumMember<ErrorCode>(ErrorCode, name);
 }
 
-function idOf(message: object): number {
+function parseId(message: object): number {
   return (message.constructor as unknown as { id: number }).id;
 }
 
@@ -107,8 +107,8 @@ type CalculatorMessage =
   | provider.Confirm
   | provider.Progress;
 
-function message(value: Json, subject: Subject = client.Calculation): CalculatorMessage | login.Whoami {
-  const [name, fields] = entry(value);
+function createMessage(value: Json, subject: Subject = client.Calculation): CalculatorMessage | login.Whoami {
+  const [name, fields] = parseEntry(value);
 
   if (subject === login.Login) {
     if (name === 'Whoami') return new login.Whoami();
@@ -136,7 +136,7 @@ function message(value: Json, subject: Subject = client.Calculation): Calculator
       return new provider.Confirm({ question: fields.question });
     case 'Progress':
       return new provider.Progress({
-        phase: member<Phase>(Phase, fields.phase),
+        phase: parseEnumMember<Phase>(Phase, fields.phase),
         doneShare: null,
         steps: [],
         counts: {},
@@ -158,8 +158,8 @@ const MESSAGES: Record<string, { readonly id: number }> = {
   Progress: provider.Progress
 };
 
-function quotient(value: Json): Quotient {
-  const [name, fields] = entry(value);
+function parseQuotient(value: Json): Quotient {
+  const [name, fields] = parseEntry(value);
 
   if (name === 'Exact') return new Quotient.Exact({ value: BigInt(fields.value) });
   if (name === 'WithRemainder')
@@ -167,18 +167,18 @@ function quotient(value: Json): Quotient {
   throw new TypeError(`no quotient ${name}`);
 }
 
-function quotientJson(value: Quotient): Json {
+function toQuotientJson(value: Quotient): Json {
   if (value instanceof Quotient.WithRemainder)
     return { WithRemainder: { value: Number(value.value), remainder: Number(value.remainder) } };
   if (value instanceof Quotient.Exact) return { Exact: { value: Number(value.value) } };
   throw new TypeError('no quotient');
 }
 
-function responseJson(value: unknown): Json {
+function toResponseJson(value: unknown): Json {
   return typeof value === 'bigint' ? Number(value) : value;
 }
 
-function progressJson(progress: client.Progress): Json {
+function toProgressJson(progress: client.Progress): Json {
   const fields: Json = { phase: Phase[progress.phase] };
 
   if (progress.eta !== undefined) fields.eta = progress.eta;
@@ -186,20 +186,20 @@ function progressJson(progress: client.Progress): Json {
   return { Progress: fields };
 }
 
-function written(minor: number, write: (writer: BinaryWriter) => void): string {
+function writeToHex(minor: number, write: (writer: BinaryWriter) => void): string {
   const writer = new BinaryWriter();
 
   writer.minor = minor;
   write(writer);
 
-  return hex(writer.getBytes());
+  return encodeHex(writer.getBytes());
 }
 
-function versionText(version: VersionNumber): string {
+function formatVersion(version: VersionNumber): string {
   return `${version.major}.${version.minor}`;
 }
 
-function messageOf(fields: Json): [string, Json] {
+function findMessage(fields: Json): [string, Json] {
   const found = Object.entries(fields as object).find(([key]) => key !== 'id');
 
   if (found === undefined) throw new TypeError(`no message in ${JSON.stringify(fields)}`);
@@ -207,30 +207,30 @@ function messageOf(fields: Json): [string, Json] {
   return found;
 }
 
-function frame(value: Json, minor: number, subject: Subject): TestFrame {
-  const [kind, fields] = entry(value);
+function createFrame(value: Json, minor: number, subject: Subject): TestFrame {
+  const [kind, fields] = parseEntry(value);
 
   switch (kind) {
     case 'Message': {
       if (fields.body !== undefined)
         return { kind: FrameKind.Message, typeId: MESSAGES[fields.message]!.id, id: fields.id, body: fields.body };
 
-      const sent = message(Object.fromEntries([messageOf(fields)]), subject);
+      const sentMessage = createMessage(Object.fromEntries([findMessage(fields)]), subject);
 
       return {
         kind: FrameKind.Message,
-        typeId: idOf(sent),
+        typeId: parseId(sentMessage),
         id: fields.id,
-        body: written(minor, (writer) => sent.write(writer))
+        body: writeToHex(minor, (writer) => sentMessage.write(writer))
       };
     }
 
     case 'ResponseEnd': {
-      const [name, response] = messageOf(fields);
-      const body = written(minor, (writer) => {
+      const [name, response] = findMessage(fields);
+      const body = writeToHex(minor, (writer) => {
         if (name === 'Whoami') login.Whoami.writeResponseEnd(writer, response);
         else if (name === 'Add') client.Add.writeResponseEnd(writer, BigInt(response));
-        else if (name === 'Divide') client.Divide.writeResponseEnd(writer, quotient(response));
+        else if (name === 'Divide') client.Divide.writeResponseEnd(writer, parseQuotient(response));
         else if (name === 'Confirm') provider.Confirm.writeResponseEnd(writer, response);
         else if (name === 'Count') client.Count.writeResponseEnd(writer, BigInt(response));
         else if (name === 'Sum') client.Sum.writeResponseEnd(writer, BigInt(response));
@@ -244,19 +244,21 @@ function frame(value: Json, minor: number, subject: Subject): TestFrame {
       return {
         kind: FrameKind.ResponseStart,
         id: fields.id,
-        body: written(minor, (writer) => client.Count.writeResponseStart(writer, member<Phase>(Phase, fields.Count)))
+        body: writeToHex(minor, (writer) =>
+          client.Count.writeResponseStart(writer, parseEnumMember<Phase>(Phase, fields.Count))
+        )
       };
     case 'ResponseItem':
       return {
         kind: FrameKind.ResponseItem,
         id: fields.id,
-        body: written(minor, (writer) => client.Count.writeResponseItem(writer, fields.Count))
+        body: writeToHex(minor, (writer) => client.Count.writeResponseItem(writer, fields.Count))
       };
     case 'MessageItem':
       return {
         kind: FrameKind.MessageItem,
         id: fields.id,
-        body: fields.body ?? written(minor, (writer) => client.Sum.writeMessageItem(writer, BigInt(fields.Sum)))
+        body: fields.body ?? writeToHex(minor, (writer) => client.Sum.writeMessageItem(writer, BigInt(fields.Sum)))
       };
     case 'MessageEnd':
       return { kind: FrameKind.MessageEnd, id: fields.id, body: '' };
@@ -267,35 +269,37 @@ function frame(value: Json, minor: number, subject: Subject): TestFrame {
     case 'Cancel':
       return { kind: FrameKind.Cancel, id: fields.id };
     case 'Fragment': {
-      const encoded = encodedFrame(frame(fields.of, minor, subject));
-      const to = fields.to ?? encoded.length;
+      const encodedFrameBytes = encodeFrame(createFrame(fields.of, minor, subject));
+      const to = fields.to ?? encodedFrameBytes.length;
 
       return {
         kind: FrameKind.Fragment,
-        ends: to === encoded.length,
-        bytes: hex(encoded.subarray(fields.from ?? 0, to))
+        ends: to === encodedFrameBytes.length,
+        bytes: encodeHex(encodedFrameBytes.subarray(fields.from ?? 0, to))
       };
     }
 
     case 'Failure': {
       if (fields.rejected !== undefined) {
         const violation =
-          fields.violation === undefined ? '' : written(minor, (writer) => violationOf(fields.violation).write(writer));
+          fields.violation === undefined
+            ? ''
+            : writeToHex(minor, (writer) => parseViolation(fields.violation).write(writer));
 
-        return { kind: FrameKind.Failure, id: fields.id, code: code(fields.rejected), body: violation };
+        return { kind: FrameKind.Failure, id: fields.id, code: parseErrorCode(fields.rejected), body: violation };
       }
 
-      const [name, failure] = messageOf(fields);
+      const [name, failure] = findMessage(fields);
 
       if (name !== 'Divide') throw new TypeError(`${name} declares no failure`);
 
-      const declared = member<DivisionFailure>(DivisionFailure, failure);
+      const declaredFailure = parseEnumMember<DivisionFailure>(DivisionFailure, failure);
 
       return {
         kind: FrameKind.Failure,
         id: fields.id,
         code: undefined,
-        body: written(minor, (writer) => client.Divide.writeFailure(writer, declared))
+        body: writeToHex(minor, (writer) => client.Divide.writeFailure(writer, declaredFailure))
       };
     }
 
@@ -306,30 +310,30 @@ function frame(value: Json, minor: number, subject: Subject): TestFrame {
     case 'Pong':
       return { kind: FrameKind.Pong };
     case 'Open': {
-      const protocol = version(fields.protocol, subject.version);
+      const protocol = parseVersion(fields.protocol, subject.version);
 
       return {
         kind: FrameKind.Open,
         id: fields.id,
-        core: version(fields.core, CORE),
+        core: parseVersion(fields.core, CORE),
         protocol,
-        fingerprint: fields.fingerprint ?? fingerprint(protocol, subject),
-        payload: payload(kind, fields)
+        fingerprint: fields.fingerprint ?? resolveFingerprint(protocol, subject),
+        payload: encodePayload(kind, fields)
       };
     }
 
     case 'Ack': {
-      const protocol = version(fields.protocol, subject.version);
+      const protocol = parseVersion(fields.protocol, subject.version);
 
       return {
         kind: FrameKind.Ack,
         id: fields.id,
         connection: fields.connection,
-        core: version(fields.core, CORE),
+        core: parseVersion(fields.core, CORE),
         protocol,
-        fingerprint: fields.fingerprint ?? fingerprint(protocol, subject),
+        fingerprint: fields.fingerprint ?? resolveFingerprint(protocol, subject),
         deprecation: fields.deprecation ?? null,
-        payload: payload(kind, fields)
+        payload: encodePayload(kind, fields)
       };
     }
 
@@ -337,14 +341,14 @@ function frame(value: Json, minor: number, subject: Subject): TestFrame {
       return {
         kind: FrameKind.Refuse,
         id: fields.id,
-        reason: code(fields.reason),
-        core: version(fields.core, CORE),
-        protocol: version(fields.protocol, subject.version),
+        reason: parseErrorCode(fields.reason),
+        core: parseVersion(fields.core, CORE),
+        protocol: parseVersion(fields.protocol, subject.version),
         majors: fields.majors ?? [subject.version.major],
-        payload: payload(kind, fields)
+        payload: encodePayload(kind, fields)
       };
     case 'Close':
-      return { kind: FrameKind.Close, reason: code(fields.reason) };
+      return { kind: FrameKind.Close, reason: parseErrorCode(fields.reason) };
     case 'Unknown':
       return { kind: fields.kind, payload: fields.payload } as unknown as TestFrame;
     default:
@@ -352,7 +356,7 @@ function frame(value: Json, minor: number, subject: Subject): TestFrame {
   }
 }
 
-function version(text: string | undefined, fallback: VersionNumber): VersionNumber {
+function parseVersion(text: string | undefined, fallback: VersionNumber): VersionNumber {
   if (text === undefined) return fallback;
 
   const [major, minor] = text.split('.').map(Number);
@@ -362,43 +366,44 @@ function version(text: string | undefined, fallback: VersionNumber): VersionNumb
   return { major, minor };
 }
 
-function fingerprint(version: VersionNumber, subject: Subject): number {
+function resolveFingerprint(version: VersionNumber, subject: Subject): number {
   if (version.major !== subject.version.major) return 0;
 
   return subject.versions[version.minor]?.fingerprint ?? 0;
 }
 
-function payload(kind: string, fields: Json): Uint8Array {
-  if (fields.payloadBytes !== undefined) return unhex(fields.payloadBytes);
+function encodePayload(kind: string, fields: Json): Uint8Array {
+  if (fields.payloadBytes !== undefined) return decodeHex(fields.payloadBytes);
   if (fields.payload === undefined) return new Uint8Array(0);
 
   const writer = new BinaryWriter();
 
   if (kind === 'Open') login.LoginHandshake.writeOpen(writer, new login.Credentials(fields.payload));
   else if (kind === 'Ack') login.LoginHandshake.writeAck(writer, new login.Session(fields.payload));
-  else login.LoginHandshake.writeRefusal(writer, member<login.Denial>(login.Denial, fields.payload));
+  else login.LoginHandshake.writeRefusal(writer, parseEnumMember<login.Denial>(login.Denial, fields.payload));
 
   return writer.getBytes();
 }
 
-function batch(value: Json, from: Role, subject: Subject): Uint8Array {
-  if (value.bytes !== undefined) return unhex(value.bytes);
+function encodeBatch(value: Json, from: Role, subject: Subject): Uint8Array {
+  if (value.bytes !== undefined) return decodeHex(value.bytes);
 
-  const known: TestFrame[] = [];
+  const knownFrames: TestFrame[] = [];
   const unknown: { at: number; kind: number; payload: string }[] = [];
 
   for (const item of value.frames as Json[]) {
-    const [kind] = entry(item);
+    const [kind] = parseEntry(item);
 
-    if (kind === 'Unknown') unknown.push({ at: known.length, kind: item.Unknown.kind, payload: item.Unknown.payload });
-    else known.push(frame(item, value.minor ?? BinaryWriter.NEWEST, subject));
+    if (kind === 'Unknown')
+      unknown.push({ at: knownFrames.length, kind: item.Unknown.kind, payload: item.Unknown.payload });
+    else knownFrames.push(createFrame(item, value.minor ?? BinaryWriter.NEWEST_MINOR, subject));
   }
 
   const test: TestBatch = {
     channel: value.channel ?? subject.channelId,
-    from: value.from === undefined ? from : roleOf(value.from),
+    from: value.from === undefined ? from : parseRole(value.from),
     connection: value.connection,
-    frames: known
+    frames: knownFrames
   };
   let bytes = encode(test, unknown);
 
@@ -408,50 +413,50 @@ function batch(value: Json, from: Role, subject: Subject): Uint8Array {
   return bytes;
 }
 
-function outcome(settled: Promise<unknown>, response: (value: any) => Json): () => Json {
+function createOutcomeReader(responsePromise: Promise<unknown>, formatResponse: (value: any) => Json): () => Json {
   let result: Json = 'pending';
 
-  settled.then(
-    (value) => (result = { response: response(value) }),
-    (error: unknown) => (result = errorJson(error))
+  responsePromise.then(
+    (value) => (result = { response: formatResponse(value) }),
+    (error: unknown) => (result = toErrorJson(error))
   );
 
   return () => result;
 }
 
-enum PendingKind {
+enum PendingExchangeKind {
   Value,
   Count,
   Sum
 }
 
-type Pending =
-  | { kind: PendingKind.Value; outcome: () => Json; abort: AbortController }
+type PendingExchange =
+  | { kind: PendingExchangeKind.Value; readOutcome: () => Json; abort: AbortController }
   | {
-      kind: PendingKind.Count;
+      kind: PendingExchangeKind.Count;
       stream: ResponseStream<Phase, bigint, number>;
       start?: Json;
       items: Json[];
-      ended?: Json;
+      endResult?: Json;
     }
-  | { kind: PendingKind.Sum; terms: StreamWriter<void, bigint>; outcome: () => Json };
+  | { kind: PendingExchangeKind.Sum; terms: StreamWriter<void, bigint>; readOutcome: () => Json };
 
-function countingJson(pending: Extract<Pending, { kind: PendingKind.Count }>): Json {
+function toCountingJson(pendingExchange: Extract<PendingExchange, { kind: PendingExchangeKind.Count }>): Json {
   return {
-    ...(pending.start === undefined ? {} : { start: pending.start }),
-    items: pending.items,
-    ...(pending.ended ?? {})
+    ...(pendingExchange.start === undefined ? {} : { start: pendingExchange.start }),
+    items: pendingExchange.items,
+    ...(pendingExchange.endResult ?? {})
   };
 }
 
-function violationOf(value: Json): Violation {
+function parseViolation(value: Json): Violation {
   return new Violation({
     path: value.path,
     requirement: (Requirement as unknown as Record<string, Requirement>)[value.requirement]!
   });
 }
 
-function errorJson(error: unknown): Json {
+function toErrorJson(error: unknown): Json {
   if (!(error instanceof ChannelError)) return { error: String(error) };
   if (error.violation !== undefined) {
     return { invalid: { path: [...error.violation.path], requirement: Requirement[error.violation.requirement] } };
@@ -475,41 +480,41 @@ async function drain(): Promise<void> {
 
 class CalculatorHandlers extends provider.CalculatorRouter {
   constructor(
-    private readonly unhandled: string[],
-    private readonly received: Json[]
+    private readonly unhandledNames: string[],
+    private readonly receivedMessages: Json[]
   ) {
     super();
   }
 
-  override onLog(message: provider.Log, next: Next<void>): void {
-    if (this.unhandled.includes('Log')) return next() as unknown as void;
-    this.received.push({ Log: { text: message.text } });
+  override handleLog(message: provider.Log, next: NextHandler<void>): void {
+    if (this.unhandledNames.includes('Log')) return next() as unknown as void;
+    this.receivedMessages.push({ Log: { text: message.text } });
   }
 
-  override onAdd(message: provider.Add, next: Next<bigint>): bigint | Promise<bigint> {
-    if (this.unhandled.includes('Add')) return next();
+  override handleAdd(message: provider.Add, next: NextHandler<bigint>): bigint | Promise<bigint> {
+    if (this.unhandledNames.includes('Add')) return next();
 
     return message.a + message.b;
   }
 
-  override async onCount(
+  override async handleCount(
     message: provider.Count,
     stream: ResponseWriter<Phase, number>,
-    next: Next<bigint>
+    next: NextHandler<bigint>
   ): Promise<bigint> {
-    if (this.unhandled.includes('Count')) return next();
+    if (this.unhandledNames.includes('Count')) return next();
     stream.start(Phase.Active);
     for (let number = 1; number <= message.to; number++) await stream.send(number);
 
     return BigInt((message.to * (message.to + 1)) / 2);
   }
 
-  override async onSum(
+  override async handleSum(
     _message: provider.Sum,
     terms: IncomingStream<void, bigint>,
-    next: Next<bigint>
+    next: NextHandler<bigint>
   ): Promise<bigint> {
-    if (this.unhandled.includes('Sum')) return next();
+    if (this.unhandledNames.includes('Sum')) return next();
 
     let sum = 0n;
 
@@ -518,8 +523,11 @@ class CalculatorHandlers extends provider.CalculatorRouter {
     return sum;
   }
 
-  override onDivide({ dividend, divisor }: provider.Divide, next: Next<Quotient>): Quotient | Promise<Quotient> {
-    if (this.unhandled.includes('Divide')) return next();
+  override handleDivide(
+    { dividend, divisor }: provider.Divide,
+    next: NextHandler<Quotient>
+  ): Quotient | Promise<Quotient> {
+    if (this.unhandledNames.includes('Divide')) return next();
     if (divisor === 0n) throw ChannelError.fail(DivisionFailure.ByZero);
 
     const value = dividend / divisor;
@@ -531,39 +539,39 @@ class CalculatorHandlers extends provider.CalculatorRouter {
 
 class UserHandlers extends client.UserRouter {
   constructor(
-    private readonly unhandled: string[],
-    private readonly received: Json[]
+    private readonly unhandledNames: string[],
+    private readonly receivedMessages: Json[]
   ) {
     super();
   }
 
-  override onProgress(message: client.Progress, next: Next<void>): void {
-    if (this.unhandled.includes('Progress')) return next() as unknown as void;
-    this.received.push(progressJson(message));
+  override handleProgress(message: client.Progress, next: NextHandler<void>): void {
+    if (this.unhandledNames.includes('Progress')) return next() as unknown as void;
+    this.receivedMessages.push(toProgressJson(message));
   }
 
-  override onConfirm(message: client.Confirm, next: Next<boolean>): boolean | Promise<boolean> {
-    if (this.unhandled.includes('Confirm')) return next();
+  override handleConfirm(message: client.Confirm, next: NextHandler<boolean>): boolean | Promise<boolean> {
+    if (this.unhandledNames.includes('Confirm')) return next();
 
     return message.question.endsWith('?');
   }
 }
 
 class Directory extends service.ServiceRouter {
-  constructor(private readonly unhandled: string[]) {
+  constructor(private readonly unhandledNames: string[]) {
     super();
   }
 
-  override onConnect(open: login.Credentials): login.Session | Promise<login.Session> {
-    if (this.unhandled.includes('Open')) throw ChannelError.reject(ErrorCode.UnhandledMessage);
+  override handleConnect(open: login.Credentials): login.Session | Promise<login.Session> {
+    if (this.unhandledNames.includes('Open')) throw ChannelError.reject(ErrorCode.UnhandledMessage);
     if (open.user !== 'ada') throw ChannelError.deny(login.Denial.UnknownUser);
     if (open.token !== 't0k') throw ChannelError.deny(login.Denial.WrongToken);
 
     return new login.Session({ greeting: `hello, ${open.user}` });
   }
 
-  override onWhoami(_message: login.Whoami, next: Next<string>): string | Promise<string> {
-    if (this.unhandled.includes('Whoami')) return next();
+  override handleWhoami(_message: login.Whoami, next: NextHandler<string>): string | Promise<string> {
+    if (this.unhandledNames.includes('Whoami')) return next();
 
     return 'ada';
   }
@@ -577,37 +585,41 @@ class Upgrade extends CalculationMigration1 {
 
 class CalculatorHandlersOf2 extends v2.CalculatorRouter {
   constructor(
-    private readonly unhandled: string[],
-    private readonly received: Json[]
+    private readonly unhandledNames: string[],
+    private readonly receivedMessages: Json[]
   ) {
     super();
   }
 
-  override onLog(message: v2.Log, next: Next<void>): void {
-    if (this.unhandled.includes('Log')) return next() as unknown as void;
-    this.received.push({ Log: { text: message.text } });
+  override handleLog(message: v2.Log, next: NextHandler<void>): void {
+    if (this.unhandledNames.includes('Log')) return next() as unknown as void;
+    this.receivedMessages.push({ Log: { text: message.text } });
   }
 
-  override onAdd(message: v2.Add, next: Next<bigint>): bigint | Promise<bigint> {
-    if (this.unhandled.includes('Add')) return next();
+  override handleAdd(message: v2.Add, next: NextHandler<bigint>): bigint | Promise<bigint> {
+    if (this.unhandledNames.includes('Add')) return next();
 
     return message.terms.reduce((sum, term) => sum + term, 0n);
   }
 
-  override async onCount(
+  override async handleCount(
     message: v2.Count,
     stream: ResponseWriter<v2.Phase, number>,
-    next: Next<bigint>
+    next: NextHandler<bigint>
   ): Promise<bigint> {
-    if (this.unhandled.includes('Count')) return next();
+    if (this.unhandledNames.includes('Count')) return next();
     stream.start(v2.Phase.Active);
     for (let number = 1; number <= message.to; number++) await stream.send(number);
 
     return BigInt((message.to * (message.to + 1)) / 2);
   }
 
-  override async onSum(_message: v2.Sum, terms: IncomingStream<void, bigint>, next: Next<bigint>): Promise<bigint> {
-    if (this.unhandled.includes('Sum')) return next();
+  override async handleSum(
+    _message: v2.Sum,
+    terms: IncomingStream<void, bigint>,
+    next: NextHandler<bigint>
+  ): Promise<bigint> {
+    if (this.unhandledNames.includes('Sum')) return next();
 
     let sum = 0n;
 
@@ -616,8 +628,11 @@ class CalculatorHandlersOf2 extends v2.CalculatorRouter {
     return sum;
   }
 
-  override onDivide({ dividend, divisor }: v2.Divide, next: Next<v2.Quotient>): v2.Quotient | Promise<v2.Quotient> {
-    if (this.unhandled.includes('Divide')) return next();
+  override handleDivide(
+    { dividend, divisor }: v2.Divide,
+    next: NextHandler<v2.Quotient>
+  ): v2.Quotient | Promise<v2.Quotient> {
+    if (this.unhandledNames.includes('Divide')) return next();
     if (divisor === 0n) throw ChannelError.fail(v2.DivisionFailure.ByZero);
 
     const value = dividend / divisor;
@@ -637,22 +652,22 @@ type AnyChannel =
   | keeper.KeeperChannel;
 
 class Keeper extends keeper.KeeperRouter {
-  override onReveal(message: keeper.Reveal): string {
+  override handleReveal(message: keeper.Reveal): string {
     return `the ${message.name}`;
   }
 }
 
-interface Paired {
+interface PairedChannel {
   readonly driver: TaskDriver;
   readonly channel: AnyChannel;
   forge: boolean;
 }
 
-function zeros(bytes: Uint8Array): void {
+function fillZeros(bytes: Uint8Array): void {
   bytes.fill(0);
 }
 
-function key(byte: number): Uint8Array {
+function createKey(byte: number): Uint8Array {
   return new Uint8Array(32).fill(byte);
 }
 
@@ -667,24 +682,24 @@ export class Scenario {
   readonly #role: Role;
   readonly #subject: Subject;
   readonly #channel: AnyChannel;
-  readonly #received: Json[] = [];
-  readonly #deprecated: Json[] = [];
-  readonly #sent = new Map<string, Pending>();
+  readonly #receivedMessages: Json[] = [];
+  readonly #deprecations: Json[] = [];
+  readonly #pendingExchanges = new Map<string, PendingExchange>();
 
-  readonly #paired: Paired | undefined;
+  readonly #pairedChannel: PairedChannel | undefined;
 
   private constructor(file: ScenarioFile) {
-    this.#role = roleOf(file.peer);
+    this.#role = parseRole(file.peer);
     this.#subject = Scenario.#findSubject(file.protocol);
     this.#channel = Scenario.#findChannel(
       file,
       this.#role,
       Scenario.#transport(file, this.#role, 'channel', this.#driver),
-      this.#received
+      this.#receivedMessages
     );
-    this.#channel.onAck((active) => {
+    this.#channel.subscribeAck((active) => {
       if (active.deprecation === undefined) return;
-      this.#deprecated.push({ version: versionText(active.deprecation.version), note: active.deprecation.note });
+      this.#deprecations.push({ version: formatVersion(active.deprecation.version), note: active.deprecation.note });
     });
     if (file.security === undefined) return;
 
@@ -692,19 +707,30 @@ export class Scenario {
     const driver = new TaskDriver();
     const channel = Scenario.#findChannel(file, remote, Scenario.#transport(file, remote, 'remote', driver), []);
 
-    this.#paired = { driver, channel, forge: false };
+    this.#pairedChannel = { driver, channel, forge: false };
   }
 
-  static #findChannel(file: ScenarioFile, role: Role, transport: Transport | TaskDriver, received: Json[]): AnyChannel {
-    const unhandled = file.unhandled ?? [];
+  static #findChannel(
+    file: ScenarioFile,
+    role: Role,
+    transport: Transport | TaskDriver,
+    receivedMessages: Json[]
+  ): AnyChannel {
+    const unhandledNames = file.unhandled ?? [];
     const checks: ChannelOptions = file.healthCheck === true ? { healthCheck: DEFAULT_HEALTH_CHECK } : NO_CHECKS;
-    const { queued, pending, responding, waiting, message: maxMessage } = file.limits ?? {};
+    const {
+      queued: queuedItems,
+      pending: pendingItems,
+      responding: activeResponses,
+      waiting: readyItems,
+      message: maxMessage
+    } = file.limits ?? {};
     const limits = Object.fromEntries(
       Object.entries({
-        queuedItems: queued,
-        pendingItems: pending,
-        activeResponses: responding,
-        readyItems: waiting
+        queuedItems,
+        pendingItems,
+        activeResponses,
+        readyItems
       }).filter(([, value]) => value !== undefined)
     );
     const options: ChannelOptions = {
@@ -712,14 +738,14 @@ export class Scenario {
       limits,
       streamWindow: file.streamWindow,
       maxMessage,
-      unvalidated: file.unvalidated
+      skipValidation: file.unvalidated
     };
     const isClient = role === Role.Client;
 
     if (file.protocol === 'login') {
       return isClient
         ? new loginMember.MemberChannel(transport, new login.Credentials(file.open!), options)
-        : new service.ServiceChannel(transport, options).use(new Directory(unhandled));
+        : new service.ServiceChannel(transport, options).use(new Directory(unhandledNames));
     }
 
     if (file.protocol === 'vault')
@@ -727,7 +753,9 @@ export class Scenario {
         ? new asker.AskerChannel(transport, options)
         : new keeper.KeeperChannel(transport, options).use(new Keeper());
     if (file.major === 2) {
-      const channel = new v2.CalculatorChannel(transport, options).use(new CalculatorHandlersOf2(unhandled, received));
+      const channel = new v2.CalculatorChannel(transport, options).use(
+        new CalculatorHandlersOf2(unhandledNames, receivedMessages)
+      );
 
       if (file.migrates !== false) channel.addMigration(new Upgrade());
 
@@ -735,8 +763,10 @@ export class Scenario {
     }
 
     return isClient
-      ? new client.UserChannel(transport, options).use(new UserHandlers(unhandled, received))
-      : new provider.CalculatorChannel(transport, options).use(new CalculatorHandlers(unhandled, received));
+      ? new client.UserChannel(transport, options).use(new UserHandlers(unhandledNames, receivedMessages))
+      : new provider.CalculatorChannel(transport, options).use(
+          new CalculatorHandlers(unhandledNames, receivedMessages)
+        );
   }
 
   static #transport(
@@ -750,13 +780,15 @@ export class Scenario {
     const { identity, trusts, signsBatches } = file.security[end];
     const security = new Security({
       role: role === Role.Client ? SecurityRole.Initiator : SecurityRole.Responder,
-      identity: identity === undefined ? undefined : key(identity),
+      identity: identity === undefined ? undefined : createKey(identity),
       verify:
         trusts === undefined
           ? undefined
-          : Security.pinnedKeyVerifier(trusts.map((trusted) => Security.derivePublicKey(key(trusted)))),
+          : Security.createPinnedKeyVerifier(
+              trusts.map((trustedKey) => Security.derivePublicKey(createKey(trustedKey)))
+            ),
       signBatches: signsBatches === true,
-      entropy: zeros
+      fillRandomBytes: fillZeros
     });
 
     return new Transport(driver, { security });
@@ -801,7 +833,7 @@ export class Scenario {
   }
 
   async #connect(): Promise<void> {
-    if (this.#paired !== undefined) {
+    if (this.#pairedChannel !== undefined) {
       await this.#pass();
       if (this.#channel.connection === undefined) throw new Error("didn't connect");
 
@@ -824,34 +856,34 @@ export class Scenario {
   }
 
   async #pass(): Promise<void> {
-    const paired = this.#paired;
+    const pairedChannel = this.#pairedChannel;
 
-    if (paired === undefined) return;
+    if (pairedChannel === undefined) return;
     for (;;) {
       await drain();
 
-      const sent = this.#driver.posted.splice(0);
+      const sentBatches = this.#driver.postedBatches.splice(0);
 
-      for (const batch of sent) paired.driver.dispatch(batch);
+      for (const batch of sentBatches) pairedChannel.driver.dispatch(batch);
       await drain();
 
-      const back = paired.driver.posted.splice(0);
+      const returnedBatches = pairedChannel.driver.postedBatches.splice(0);
 
-      if (paired.forge && back.length > 0) {
-        const forged = back[0]!.slice();
+      if (pairedChannel.forge && returnedBatches.length > 0) {
+        const forgedBatch = returnedBatches[0]!.slice();
 
-        forged[forged.length - 1]! ^= 1;
-        back[0] = forged;
-        paired.forge = false;
+        forgedBatch[forgedBatch.length - 1]! ^= 1;
+        returnedBatches[0] = forgedBatch;
+        pairedChannel.forge = false;
       }
 
-      for (const batch of back) this.#driver.dispatch(batch);
-      if (sent.length === 0 && back.length === 0) return;
+      for (const batch of returnedBatches) this.#driver.dispatch(batch);
+      if (sentBatches.length === 0 && returnedBatches.length === 0) return;
     }
   }
 
   #receive(value: Json): void {
-    this.#driver.dispatch(batch(value, this.#remote, this.#subject));
+    this.#driver.dispatch(encodeBatch(value, this.#remote, this.#subject));
   }
 
   #step(step: Json): void {
@@ -877,10 +909,10 @@ export class Scenario {
       return;
     }
 
-    if (step.close !== undefined) return this.#channel.close(code(step.close));
+    if (step.close !== undefined) return this.#channel.close(parseErrorCode(step.close));
     if (step.forge !== undefined) {
-      if (this.#paired === undefined) throw new Error('no remote channel to forge for');
-      this.#paired.forge = true;
+      if (this.#pairedChannel === undefined) throw new Error('no remote channel to forge for');
+      this.#pairedChannel.forge = true;
 
       return;
     }
@@ -893,13 +925,13 @@ export class Scenario {
     let outcome: Json;
 
     try {
-      const notification = message(value, this.#subject);
+      const notification = createMessage(value, this.#subject);
 
       if (this.#channel instanceof v2.CalculatorChannel)
-        this.#channel.send(Scenario.#toV2Progress(notification as provider.Progress));
+        this.#channel.send(Scenario.#convertToV2Progress(notification as provider.Progress));
       else (this.#channel as client.UserChannel).send(notification as client.Log | client.Reset);
     } catch (error) {
-      outcome = errorJson(error);
+      outcome = toErrorJson(error);
     }
 
     if (JSON.stringify(outcome) !== JSON.stringify(fails)) {
@@ -907,7 +939,7 @@ export class Scenario {
     }
   }
 
-  static #toV2Progress(progress: provider.Progress): v2.Progress {
+  static #convertToV2Progress(progress: provider.Progress): v2.Progress {
     return new v2.Progress({
       phase: progress.phase as unknown as v2.Phase,
       doneShare: null,
@@ -919,144 +951,169 @@ export class Scenario {
 
   #sendRequest(value: Json, name: string): void {
     if (this.#channel instanceof asker.AskerChannel) {
-      const [kind, fields] = entry(value);
+      const [kind, fields] = parseEntry(value);
 
       if (kind !== 'Reveal') throw new TypeError(`no message ${kind}`);
 
       const abort = new AbortController();
       const response = this.#channel.send(new asker.Reveal({ name: fields.name }), { signal: abort.signal });
 
-      this.#sent.set(name, { kind: PendingKind.Value, outcome: outcome(response, (value) => value), abort });
+      this.#pendingExchanges.set(name, {
+        kind: PendingExchangeKind.Value,
+        readOutcome: createOutcomeReader(response, (value) => value),
+        abort
+      });
 
       return;
     }
 
-    const sent = message(value, this.#subject);
-    const [kind] = entry(value);
+    const sentMessage = createMessage(value, this.#subject);
+    const [kind] = parseEntry(value);
     const abort = new AbortController();
     const options = { signal: abort.signal };
 
     if (this.#channel instanceof v2.CalculatorChannel) {
-      const response = this.#channel.send(new v2.Confirm({ question: (sent as provider.Confirm).question }), options);
+      const response = this.#channel.send(
+        new v2.Confirm({ question: (sentMessage as provider.Confirm).question }),
+        options
+      );
 
-      this.#sent.set(name, { kind: PendingKind.Value, outcome: outcome(response, (value) => value), abort });
-
-      return;
-    }
-
-    if (sent instanceof client.Count) {
-      const stream = (this.#channel as client.UserChannel).send(sent);
-
-      this.#sent.set(name, { kind: PendingKind.Count, stream, items: [] });
-
-      return;
-    }
-
-    if (sent instanceof client.Sum) {
-      const { stream, response } = (this.#channel as client.UserChannel).send(sent);
-
-      this.#sent.set(name, { kind: PendingKind.Sum, terms: stream, outcome: outcome(response, responseJson) });
+      this.#pendingExchanges.set(name, {
+        kind: PendingExchangeKind.Value,
+        readOutcome: createOutcomeReader(response, (value) => value),
+        abort
+      });
 
       return;
     }
 
-    const response = (this.#channel as client.UserChannel).send(sent as client.Add, options) as Promise<unknown>;
-    const json = kind === 'Divide' ? quotientJson : responseJson;
+    if (sentMessage instanceof client.Count) {
+      const stream = (this.#channel as client.UserChannel).send(sentMessage);
 
-    this.#sent.set(name, { kind: PendingKind.Value, outcome: outcome(response, json), abort });
+      this.#pendingExchanges.set(name, { kind: PendingExchangeKind.Count, stream, items: [] });
+
+      return;
+    }
+
+    if (sentMessage instanceof client.Sum) {
+      const { stream, response } = (this.#channel as client.UserChannel).send(sentMessage);
+
+      this.#pendingExchanges.set(name, {
+        kind: PendingExchangeKind.Sum,
+        terms: stream,
+        readOutcome: createOutcomeReader(response, toResponseJson)
+      });
+
+      return;
+    }
+
+    const response = (this.#channel as client.UserChannel).send(sentMessage as client.Add, options) as Promise<unknown>;
+    const json = kind === 'Divide' ? toQuotientJson : toResponseJson;
+
+    this.#pendingExchanges.set(name, {
+      kind: PendingExchangeKind.Value,
+      readOutcome: createOutcomeReader(response, json),
+      abort
+    });
   }
 
   async #take(name: string, count: number): Promise<void> {
-    const pending = this.#sent.get(name);
+    const pendingExchange = this.#pendingExchanges.get(name);
 
-    if (pending?.kind !== PendingKind.Count) throw new Error(`\`${name}\` is no stream`);
+    if (pendingExchange?.kind !== PendingExchangeKind.Count) throw new Error(`\`${name}\` is no stream`);
 
-    const ready = <T>(promise: Promise<T>, what: string) =>
+    const waitForValue = <T>(promise: Promise<T>, what: string) =>
       Promise.race([promise, drain().then(() => Promise.reject(new Error(`no ${what} yet`)))]);
 
     try {
-      if (pending.start === undefined) pending.start = Phase[await ready(pending.stream.start(), 'start')];
+      if (pendingExchange.start === undefined)
+        pendingExchange.start = Phase[await waitForValue(pendingExchange.stream.start(), 'start')];
 
-      const items = pending.stream[Symbol.asyncIterator]();
+      const items = pendingExchange.stream[Symbol.asyncIterator]();
 
-      for (let taken = 0; taken < count; taken++) {
-        const next = await ready(items.next(), `item ${pending.items.length}`);
+      for (let itemCount = 0; itemCount < count; itemCount++) {
+        const next = await waitForValue(items.next(), `item ${pendingExchange.items.length}`);
 
         if (next.done === true) {
-          pending.ended = { end: responseJson(await ready(pending.stream.end(), 'end')) };
+          pendingExchange.endResult = { end: toResponseJson(await waitForValue(pendingExchange.stream.end(), 'end')) };
 
           return;
         }
 
-        pending.items.push(next.value);
+        pendingExchange.items.push(next.value);
       }
     } catch (error) {
-      if (error instanceof ChannelError) pending.ended = errorJson(error);
+      if (error instanceof ChannelError) pendingExchange.endResult = toErrorJson(error);
       else throw error;
     }
   }
 
   #drop(name: string): void {
-    const pending = this.#sent.get(name);
+    const pendingExchange = this.#pendingExchanges.get(name);
 
-    if (pending === undefined) throw new Error(`no message ${name}`);
-    this.#sent.delete(name);
-    if (pending.kind === PendingKind.Count) pending.stream.cancel();
-    else if (pending.kind === PendingKind.Sum) pending.terms.cancel();
-    else pending.abort.abort();
+    if (pendingExchange === undefined) throw new Error(`no message ${name}`);
+    this.#pendingExchanges.delete(name);
+    if (pendingExchange.kind === PendingExchangeKind.Count) pendingExchange.stream.cancel();
+    else if (pendingExchange.kind === PendingExchangeKind.Sum) pendingExchange.terms.cancel();
+    else pendingExchange.abort.abort();
   }
 
   #sendItem(name: string, item: Json): void {
-    const pending = this.#sent.get(name);
+    const pendingExchange = this.#pendingExchanges.get(name);
 
-    if (pending?.kind !== PendingKind.Sum) throw new Error(`\`${name}\` streams nothing`);
-    void pending.terms.send(BigInt(item.Sum));
+    if (pendingExchange?.kind !== PendingExchangeKind.Sum) throw new Error(`\`${name}\` streams nothing`);
+    void pendingExchange.terms.send(BigInt(item.Sum));
   }
 
   #end(name: string): void {
-    const pending = this.#sent.get(name);
+    const pendingExchange = this.#pendingExchanges.get(name);
 
-    if (pending?.kind !== PendingKind.Sum) throw new Error(`\`${name}\` streams nothing`);
-    pending.terms.end(undefined).catch(() => undefined);
+    if (pendingExchange?.kind !== PendingExchangeKind.Sum) throw new Error(`\`${name}\` streams nothing`);
+    pendingExchange.terms.end(undefined).catch(() => undefined);
   }
 
   async #expect(expectation: Json): Promise<void> {
     await drain();
     await this.#pass();
-    if (this.#paired !== undefined && expectation.sent !== undefined)
+    if (this.#pairedChannel !== undefined && expectation.sent !== undefined)
       throw new Error("what a secure transport sends can't be read");
 
     const failures: string[] = [];
-    const differ = (label: string, actual: unknown, expected: unknown) => {
-      if (JSON.stringify(actual) === JSON.stringify(expected)) return;
-      failures.push(`${label} ${JSON.stringify(actual, null, 1)}, expected ${JSON.stringify(expected, null, 1)}`);
+    const differ = (label: string, actual: unknown, expectedValue: unknown) => {
+      if (JSON.stringify(actual) === JSON.stringify(expectedValue)) return;
+      failures.push(`${label} ${JSON.stringify(actual, null, 1)}, expected ${JSON.stringify(expectedValue, null, 1)}`);
     };
 
     if (expectation.sent !== undefined) {
-      const expected = (expectation.sent as Json[]).map((value) => decode(batch(value, this.#role, this.#subject)));
+      const expectedBatches = (expectation.sent as Json[]).map((value) =>
+        decode(encodeBatch(value, this.#role, this.#subject))
+      );
 
-      differ('sent', this.#driver.take(), expected);
+      differ('sent', this.#driver.take(), expectedBatches);
     }
 
-    if (expectation.received !== undefined) differ('received', this.#received.splice(0), expectation.received);
-    for (const [name, expected] of Object.entries((expectation.settled ?? {}) as object)) {
-      const pending = this.#sent.get(name);
+    if (expectation.received !== undefined) differ('received', this.#receivedMessages.splice(0), expectation.received);
+    for (const [name, expectedValue] of Object.entries((expectation.settled ?? {}) as object)) {
+      const pendingExchange = this.#pendingExchanges.get(name);
 
-      if (pending === undefined) throw new Error(`no message ${name}`);
+      if (pendingExchange === undefined) throw new Error(`no message ${name}`);
       differ(
         `\`${name}\` settled`,
-        pending.kind === PendingKind.Count ? countingJson(pending) : pending.outcome(),
-        expected
+        pendingExchange.kind === PendingExchangeKind.Count
+          ? toCountingJson(pendingExchange)
+          : pendingExchange.readOutcome(),
+        expectedValue
       );
     }
 
     if (expectation.health !== undefined)
       differ('health', Health[this.#channel.health].toLowerCase(), expectation.health);
-    if (expectation.deprecated !== undefined) differ('deprecated', this.#deprecated.splice(0), expectation.deprecated);
+    if (expectation.deprecated !== undefined)
+      differ('deprecated', this.#deprecations.splice(0), expectation.deprecated);
     if (expectation.version !== undefined) {
       const version = this.#channel.version;
 
-      differ('version', version === undefined ? null : versionText(version), expectation.version);
+      differ('version', version === undefined ? null : formatVersion(version), expectation.version);
     }
 
     if (expectation.connection !== undefined)

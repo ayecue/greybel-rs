@@ -12,7 +12,6 @@ export const BUILD_TIMEOUT = 600_000;
 
 export const EXAMPLES = ['example-daemon', 'endpoint-service'];
 
-/** The example program that reports its endpoint as a service. */
 export const SERVICE: TaskDescription.Fields = {
   program: 'endpoint-service',
   arguments: [],
@@ -22,7 +21,7 @@ export const SERVICE: TaskDescription.Fields = {
   detached: true
 };
 
-export function examplesFolder(): string {
+export function getExamplesFolder(): string {
   const target = process.env.CARGO_TARGET_DIR ?? inject('target');
 
   return join(target, 'debug', 'examples');
@@ -36,17 +35,15 @@ export function buildExamples(): void {
   );
 }
 
-/** The command that serves the example daemon, which stops after 30 seconds without use. */
 export function createDaemonCommand(): DaemonCommand {
   return {
-    program: join(examplesFolder(), 'example-daemon'),
+    program: join(getExamplesFolder(), 'example-daemon'),
     args: ['--toolchains', join(tmpdir(), `greybel-daemon-client-toolchains-${process.pid}`)],
     idleTimeout: 30
   };
 }
 
-/** A free port and a token file in a new temporary folder. */
-export async function freeAccess(): Promise<DaemonAccess> {
+export async function createFreePortAccess(): Promise<DaemonAccess> {
   const port = await new Promise<number>((resolve) => {
     const server = createServer();
 
@@ -60,7 +57,6 @@ export async function freeAccess(): Promise<DaemonAccess> {
   return new DaemonAccess(port, join(mkdtempSync(join(tmpdir(), 'greybel-daemon-ts-')), `${port}.token`));
 }
 
-/** Stops the daemon of `access` over its daemon host and waits until it closed the connection. */
 export async function shutdown(access: DaemonAccess): Promise<void> {
   const host = await DaemonHost.open(access);
 

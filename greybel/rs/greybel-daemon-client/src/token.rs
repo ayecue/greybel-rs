@@ -1,14 +1,10 @@
-//! Opens a daemon connection with the token of the daemon's token file.
-
 use std::future::Future;
 
 use greybel_daemon_server::DaemonAccess;
 
 use crate::ConnectFailure;
 
-/// The token a client opens a daemon connection with. A daemon binds its port before it writes its token file, and
-/// writes the file before it accepts connections, so a client denied with a token that has changed since it read it
-/// opened the connection to the daemon that replaced the previous one, and opens it again with the new token.
+/// The daemon writes its token file before accepting connections, so a changed token on denial means it was replaced.
 pub(crate) struct TokenHandshake<'a> {
     access: &'a DaemonAccess,
 }
@@ -18,9 +14,7 @@ impl<'a> TokenHandshake<'a> {
         Self { access }
     }
 
-    /// Connects with `connect`, then opens the connection with `open` and the token of the token file; after a
-    /// denial, connects and opens once more when the token changed meanwhile. The token file is read after
-    /// connecting, so a port without a daemon is reported as such, not as a missing token file.
+    /// The token file is read after connecting, so a port without a daemon isn't reported as a missing token file.
     pub(crate) async fn open<S, T, C, CF, O, OF>(
         &self,
         connect: C,

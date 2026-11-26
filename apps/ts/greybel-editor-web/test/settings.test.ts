@@ -88,21 +88,21 @@ describe('the world', () => {
       return (await editor.getTerminalText()).match(/router \S+ \d/g)!.at(-1)!;
     };
 
-    const first = await run(1);
-    const beforeReset = await run(2);
+    const firstRun = await run(1);
+    const secondRun = await run(2);
 
     await page.locator('button.reset-world').click();
 
-    const reset = await run(3);
+    const resetRun = await run(3);
 
     await editor.openFile('greybel.json');
     await editor.typeCode(JSON.stringify({ run: { seed: 'third' } }));
     await page.locator('button.reset-world').click();
 
-    const third = await run(4);
+    const newSeedRun = await run(4);
 
-    expect([beforeReset, reset]).toEqual([first.replace(/0$/, '1'), first]);
-    expect(third.split(' ')[1]).not.toBe(first.split(' ')[1]);
+    expect([secondRun, resetRun]).toEqual([firstRun.replace(/0$/, '1'), firstRun]);
+    expect(newSeedRun.split(' ')[1]).not.toBe(firstRun.split(' ')[1]);
   });
 });
 
@@ -133,7 +133,7 @@ describe('the terminals', () => {
       'print(line)',
       'print("done")'
     ].join('\n');
-    const lineCount = async (manifest: object) => {
+    const countLines = async (manifest: object) => {
       const editor = await EditorPage.open(
         EditorPage.encodeProject('main.src', { 'main.src': script, 'greybel.json': JSON.stringify(manifest) })
       );
@@ -147,13 +147,13 @@ describe('the terminals', () => {
 
       await expect.poll(readClipboard).toContain('done');
 
-      const text = await readClipboard();
+      const text = (await readClipboard()).replaceAll('\r\n', '\n');
 
       return text.split('\n').filter((line) => line !== '' && line !== 'done').length;
     };
 
-    expect(await lineCount({})).toBe(34);
-    expect(await lineCount({ run: { lineLimits: { textPerLine: 256 } } })).toBe(1);
+    expect(await countLines({})).toBe(34);
+    expect(await countLines({ run: { lineLimits: { textPerLine: 256 } } })).toBe(1);
   });
 
   it('should follow the renaming of their script', async () => {

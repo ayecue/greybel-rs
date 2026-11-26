@@ -1,0 +1,25 @@
+# 1.0
+
++ core core
++ protocol protocol
++ protocol settings protocol
++ peer provider
++ peer client
++ enum Echo
++ enum ReadFailure
++ union Output
++ struct PrintOptions
++ union Key
++ enum Side
+
+# 1.1 (open)
+
++ message provider.PollKey
++ message settings provider.PollKey
++ message provider.OutputLimit
++ message settings provider.OutputLimit
++ field provider.OutputLimit.excess_units
++ message provider.ProgramStart
++ message settings provider.ProgramStart
++ struct KeyPollResult
++ field KeyPollResult.key

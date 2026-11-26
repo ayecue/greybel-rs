@@ -1,5 +1,3 @@
-//! Handles debugger commands and evaluates expressions in stopped mock-world programs.
-
 use greybel_interpreter::{InterpreterError, Location, Pin, Vm};
 
 use super::entry::Entry;
@@ -11,9 +9,6 @@ use crate::protocol::{EvaluationFailure, Exit, SourceLocation, StopNotice, StopR
 use crate::runtime::{Command, Host};
 
 impl<H: Host> MockProgram<'_, H> {
-    /// Serves debugger commands at stopped `location`. Returns `None` to resume and `Some(Exit)` on termination;
-    /// passing breakpoints resume without a stop report. The output printed before the stop and by an evaluation is
-    /// flushed before the stop notice and the evaluation's response, so the editor has it first.
     pub(super) async fn serve_stop(
         &mut self,
         game: &mut MockGame<H>,
@@ -48,22 +43,21 @@ impl<H: Host> MockProgram<'_, H> {
                     break None;
                 }
                 Some(Command::StackTrace(reply)) => {
-                    reply(Ok(MockInspection::stack_trace(vm)));
+                    reply(Ok(MockInspection::read_stack_trace(vm)));
                 }
                 Some(Command::Scopes(frame, reply)) => {
-                    reply(inspection.scopes(vm, frame));
+                    reply(inspection.create_scopes(vm, frame));
                 }
                 Some(Command::Variables(reference, reply)) => {
-                    reply(inspection.variables(vm, reference));
+                    reply(inspection.create_variables(vm, reference));
                 }
                 Some(Command::Evaluate(code, reply)) => {
                     let evaluation = self.evaluate(game, &code).await;
 
                     game.vm().stdout().flush();
-                    reply(
-                        evaluation
-                            .map(|pin| pin.map(|pin| inspection.evaluation(game.vm(), pin, &code))),
-                    );
+                    reply(evaluation.map(|pin| {
+                        pin.map(|pin| inspection.create_evaluation(game.vm(), pin, &code))
+                    }));
                 }
                 Some(Command::SetVariable(reference, name, value, reply)) => {
                     let variable = self
@@ -84,8 +78,6 @@ impl<H: Host> MockProgram<'_, H> {
         outcome
     }
 
-    /// Classifies debugger, pause, step, and breakpoint stops. Evaluates breakpoint rules and returns `None` when
-    /// execution should continue.
     async fn stop_reason(
         &mut self,
         game: &mut MockGame<H>,
@@ -109,7 +101,7 @@ impl<H: Host> MockProgram<'_, H> {
                 game: &mut *game,
             };
             let action = state
-                .breakpoint_action(&location.uri, location.line, &mut evaluator)
+                .resolve_breakpoint_action(&location.uri, location.line, &mut evaluator)
                 .await;
 
             if action == BreakpointAction::Pass {
@@ -123,7 +115,6 @@ impl<H: Host> MockProgram<'_, H> {
         Some(StopReason::Breakpoint)
     }
 
-    /// Assigns the referenced target and returns its updated variable.
     async fn set_variable(
         &self,
         game: &mut MockGame<H>,
@@ -132,7 +123,7 @@ impl<H: Host> MockProgram<'_, H> {
         name: &str,
         value: &str,
     ) -> Result<Variable, EvaluationFailure> {
-        let target = inspection.assignable(game.vm(), reference, name)?;
+        let target = inspection.resolve_assignment_target(game.vm(), reference, name)?;
 
         self.evaluate(game, &format!("{target} = ({value})"))
             .await?;
@@ -140,8 +131,6 @@ impl<H: Host> MockProgram<'_, H> {
         inspection.find_variable(game.vm(), reference, name)
     }
 
-    /// Tries `code` as an expression wrapped in the capture native and returns its pinned value. Otherwise executes
-    /// statements and returns `None`.
     async fn evaluate(
         &self,
         game: &mut MockGame<H>,
@@ -182,7 +171,6 @@ impl<H: Host> MockProgram<'_, H> {
     }
 }
 
-/// Breakpoint evaluator for a stopped mock program.
 struct MockEvaluator<'p, 'r, H: Host> {
     program: &'p MockProgram<'r, H>,
     game: &'p mut MockGame<H>,

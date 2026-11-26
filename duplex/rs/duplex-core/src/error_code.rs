@@ -7,7 +7,7 @@ use crate::definition::ErrorCode;
 impl ErrorCode {
     #[doc(hidden)]
     #[must_use]
-    pub fn of_migration(error: impl CodecError) -> Self {
+    pub fn from_migration_error(error: impl CodecError) -> Self {
         match error.into_failure() {
             CodecFailure::Unavailable => Self::UnsupportedVersion,
             _ => Self::MalformedMessage,
@@ -15,7 +15,6 @@ impl ErrorCode {
     }
 
     #[must_use]
-    /// Returns the display message for this error code.
     pub fn message(self) -> &'static str {
         match self {
             Self::ClosedChannel => "the channel closed",

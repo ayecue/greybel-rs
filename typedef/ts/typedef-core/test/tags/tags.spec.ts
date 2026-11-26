@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { FieldTagContainer, Tag } from '../../src/index.js';
+import { FieldMetadata, Tag } from '../../src/index.js';
 import { tags } from '../support/tags.js';
 
 describe('tags', () => {
@@ -14,11 +14,11 @@ describe('tags', () => {
   });
 
   it('should find the first field with a tag', () => {
-    const fields: readonly FieldTagContainer[] = [
+    const fields: readonly FieldMetadata[] = [
       { name: 'name', property: 'name', type: { kind: 'string' }, tags: [] },
       { name: 'secret_key', property: 'secretKey', type: { kind: 'string' }, tags: [{ name: 'hidden' }] }
     ];
 
-    expect(FieldTagContainer.findByTag(fields, 'hidden')?.property).toBe('secretKey');
+    expect(FieldMetadata.findByTag(fields, 'hidden')?.property).toBe('secretKey');
   });
 });

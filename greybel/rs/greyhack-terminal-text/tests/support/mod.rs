@@ -1,5 +1,3 @@
-//! Shared helpers for `greyhack-terminal-text` integration tests.
-
 #![allow(dead_code)]
 
 #[cfg(feature = "image")]
@@ -18,7 +16,6 @@ use duplex_test_support::{Memory, MemoryQueue};
 use greyhack_terminal_text::Renderer;
 use terminal::{LineLimits, Render, RichText, Terminal};
 
-/// Memory-connected terminal and renderer with a driven serving future.
 pub struct Harness {
     queue: MemoryQueue,
     pub terminal: Channel<Terminal, Memory>,
@@ -38,18 +35,16 @@ impl Harness {
         }
     }
 
-    /// Sends all `(text, columns)` pairs in one render request and returns the renderer's ANSI strings.
     pub fn render(&mut self, texts: &[(&str, u16)]) -> Vec<String> {
         self.render_with_limits(texts, None)
     }
 
-    /// [`Self::render`] with `line_limits` on every text.
     pub fn render_with_limits(
         &mut self,
         texts: &[(&str, u16)],
         line_limits: Option<LineLimits>,
     ) -> Vec<String> {
-        let pending = self
+        let response_future = self
             .terminal
             .send(&Render {
                 texts: texts
@@ -63,13 +58,13 @@ impl Harness {
             })
             .expect("the request is sent");
         let serve = &mut self.serve;
-        let rendering = self
+        let render_result = self
             .queue
-            .drive_with(pending, || {
+            .drive_with(response_future, || {
                 let _ = poll(serve);
             })
             .expect("the renderer responds");
 
-        rendering.texts
+        render_result.texts
     }
 }

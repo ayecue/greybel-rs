@@ -3,10 +3,8 @@ use std::path::{Path, PathBuf};
 use greyhack_terminal_text::{TerminalImage, TerminalView};
 use serde::Deserialize;
 
-/// The largest channel difference, out of 255, that counts as a match, as in greyhack-terminal-web's `measure`.
 pub const TOLERANCE: u8 = 8;
 
-/// Unity's captures of Grey Hack's terminal lines, recorded for greyhack-terminal-web's mesh tests.
 #[derive(Deserialize)]
 pub struct CaptureSet {
     pub width: f32,
@@ -34,7 +32,6 @@ impl CaptureSet {
         captures
     }
 
-    /// Share of the capture's pixels the drawn terminal matches within [`TOLERANCE`].
     pub fn matching_share(&self, capture: &Capture) -> f64 {
         let mut view = TerminalView::new(self.width, f32::from(capture.height));
 

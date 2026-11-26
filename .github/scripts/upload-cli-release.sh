@@ -1,11 +1,4 @@
 #!/usr/bin/env bash
-# Publishes a greybel release for `greybel update` on DigitalOcean Spaces: its archives, from a folder with the
-# release's files, as releases/greybel/<version>/<archive>, then releases/greybel/latest.json naming the version and
-# each Rust target's archive with its SHA-256 and size, which releases/greybel/<version>/release.json also has for
-# installing that version, and each target's standalone greybel-daemon under `daemons`, which VS Code starts before
-# the daemon installs the archive. Archives, daemons and release.json are immutable; latest.json is not cached.
-# Usage: upload-cli-release.sh <version> <tag> <folder>. Needs SPACES_BUCKET, SPACES_ENDPOINT and
-# AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY (the Spaces key).
 set -euo pipefail
 
 : "${SPACES_BUCKET:?}" "${SPACES_ENDPOINT:?}"

@@ -5,7 +5,6 @@ using GreyHackTestSupport.Setup;
 
 namespace GreyHackTestSupport.Cli;
 
-/// <summary>Implements <c>game run|start|host|stop</c> for tests that control the game through the message hook.</summary>
 internal static class GameCommand
 {
     private static readonly TimeSpan DefaultIdleTimeout = TimeSpan.FromMinutes(15);
@@ -65,7 +64,7 @@ internal static class GameCommand
                 {
                     using GameInstance game = GameInstance.Start(ReadOptions(result));
                     Print(game.Connection.ToJson());
-                    return game.RunUntilInputEnds();
+                    return game.RunForStandardInput();
                 }
             ),
             CreateCommand(
@@ -141,7 +140,7 @@ internal static class GameCommand
         );
 
     private static WorkFolder ReadWorkFolder(ParseResult result) =>
-        WorkFolder.FromOption(
+        WorkFolder.CreateFromOption(
             result.GetValue(WorkFolderOption),
             (BepInExMajor)result.GetValue(Bepinex)
         );

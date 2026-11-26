@@ -16,7 +16,7 @@ const MAX_LOOP_ITERATIONS: usize = 8;
 impl<'a> Inference<'a> {
     pub(crate) fn infer_block(&mut self, body: &[NodeId]) {
         let mut terminator = None;
-        let mut is_reported = false;
+        let mut has_dead_code_report = false;
 
         for &statement in body {
             if matches!(
@@ -27,7 +27,7 @@ impl<'a> Inference<'a> {
             }
 
             if let Some(terminator) = terminator
-                && !is_reported
+                && !has_dead_code_report
                 && !self.ast().span(statement).is_empty()
             {
                 self.report(
@@ -35,13 +35,13 @@ impl<'a> Inference<'a> {
                     statement,
                     format!("Unreachable code after {terminator}."),
                 );
-                is_reported = true;
+                has_dead_code_report = true;
             }
 
-            let was_reachable = self.flow.is_reachable();
+            let is_entry_reachable = self.flow.is_reachable();
 
             self.infer_statement(statement);
-            if was_reachable && !self.flow.is_reachable() {
+            if is_entry_reachable && !self.flow.is_reachable() {
                 terminator = Some(self.terminator_name(statement));
             }
         }
@@ -112,7 +112,7 @@ impl<'a> Inference<'a> {
                     self.infer_value(message);
                 }
 
-                self.refine_flow(&guard.when_true);
+                self.refine_flow(&guard.true_facts);
             }
             _ => {}
         }
@@ -147,10 +147,10 @@ impl<'a> Inference<'a> {
 
                 if let ScopeId::Function(function) = self.current_scope {
                     let data = self.model.function(function);
-                    let is_annotated = data.doc.as_ref().is_some_and(|doc| doc.returns.is_some());
+                    let has_annotation = data.doc.as_ref().is_some_and(|doc| doc.returns.is_some());
                     let (slot, site) = (data.return_slot, data.site);
 
-                    if is_annotated {
+                    if has_annotation {
                         let name = self.function_name(site.node);
                         let annotation_type = self.model.slot_type(slot);
 
@@ -216,7 +216,8 @@ impl<'a> Inference<'a> {
             }
             NodeKind::Break(_) => self.exit_iteration(true),
             NodeKind::Continue(_) => self.exit_iteration(false),
-            NodeKind::Noop(_) | NodeKind::Invalid(_) | NodeKind::TypeStatement(_) => {}
+            NodeKind::Noop(_) | NodeKind::InvalidCodeExpression(_) | NodeKind::TypeStatement(_) => {
+            }
             NodeKind::Import(_)
             | NodeKind::Include(_)
             | NodeKind::ImportCode(_)
@@ -250,10 +251,10 @@ impl<'a> Inference<'a> {
 
                     let guard = self.condition_guard(clause.condition);
 
-                    self.refine_flow(&guard.when_true);
+                    self.refine_flow(&guard.true_facts);
                     self.infer_block(ast.list(clause.body));
                     previous_false =
-                        previous_false.intersection(&guard.when_false, &mut self.types);
+                        previous_false.intersection(&guard.false_facts, &mut self.types);
                 }
                 NodeKind::ElseClause(clause) => {
                     self.infer_block(ast.list(clause.body));
@@ -307,12 +308,12 @@ impl<'a> Inference<'a> {
             let (guard, is_endless) = start_iteration(self);
 
             self.enter_loop();
-            self.refine_flow(&guard.when_true);
+            self.refine_flow(&guard.true_facts);
             self.infer_block(body);
 
             let frame = self.exit_loop();
             let end = mem::take(&mut self.flow);
-            let back = self.join_all_flows(iter::once(end).chain(frame.continues));
+            let back = self.join_all_flows(iter::once(end).chain(frame.continue_states));
             let next_header = self.join_flows(entry.clone(), &back);
             let is_stable = next_header == header;
 
@@ -326,10 +327,10 @@ impl<'a> Inference<'a> {
 
                 self.previous.loop_back_states.insert(key, back);
 
-                let mut exits = frame.breaks;
+                let mut exits = frame.break_states;
 
                 if !is_endless {
-                    exits.push(self.with_facts(&header, &guard.when_false));
+                    exits.push(self.with_facts(&header, &guard.false_facts));
                 }
 
                 self.flow = self.join_all_flows(exits);

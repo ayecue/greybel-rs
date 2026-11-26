@@ -1,8 +1,7 @@
-//! The processes of a task: its program and the processes the program starts, which end together.
+#![allow(unsafe_code)]
 
 use tokio::process::Child;
 
-/// The process group of a task's program on Unix, which the program's children join.
 #[cfg(unix)]
 pub(super) struct ProcessGroup {
     pid: Option<u32>,
@@ -10,12 +9,10 @@ pub(super) struct ProcessGroup {
 
 #[cfg(unix)]
 impl ProcessGroup {
-    /// The group of `child`, which it leads as it was started with `process_group(0)`.
-    pub(super) fn of(child: &Child) -> Self {
+    pub(super) fn from_child(child: &Child) -> Self {
         Self { pid: child.id() }
     }
 
-    /// Ends every process of the group.
     pub(super) fn kill(&self) {
         use rustix::process::{Pid, Signal, kill_process_group};
 
@@ -29,7 +26,6 @@ impl ProcessGroup {
     }
 }
 
-/// A job object with a task's program on Windows, which the processes it starts join, as a process group does on Unix.
 /// A process the program starts before it joins the job, right after its start, stays outside of it.
 #[cfg(windows)]
 pub(super) struct ProcessGroup {
@@ -38,8 +34,7 @@ pub(super) struct ProcessGroup {
 
 #[cfg(windows)]
 impl ProcessGroup {
-    /// A job with `child`; none when Windows refuses one, so that only `child` itself ends.
-    pub(super) fn of(child: &Child) -> Self {
+    pub(super) fn from_child(child: &Child) -> Self {
         use windows_sys::Win32::System::JobObjects::{AssignProcessToJobObject, CreateJobObjectW};
 
         let Some(process) = child.raw_handle() else {
@@ -64,7 +59,6 @@ impl ProcessGroup {
         }
     }
 
-    /// Ends every process of the job.
     pub(super) fn kill(&self) {
         if let Some(job) = self.job {
             // SAFETY: `job` is an open job handle until drop.

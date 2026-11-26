@@ -35,7 +35,7 @@ impl Parse for SchemaInput {
             if (key == MAJOR && major.is_some()) || (key == IMPORTS && imports.is_some()) {
                 return Err(syn::Error::new(
                     key.span(),
-                    format!("`{key}` is given twice"),
+                    format!("duplicate `{key}` option"),
                 ));
             }
 
@@ -54,7 +54,7 @@ impl Parse for SchemaInput {
             major: major.ok_or_else(|| {
                 syn::Error::new(
                     Span::call_site(),
-                    "the macro needs the major, such as `major = 1`",
+                    "the macro requires the major, such as `major = 1`",
                 )
             })?,
         })
@@ -68,12 +68,12 @@ impl SchemaInput {
 
         self.imports.verify(schema, Span::call_site())?;
 
-        let requirements = RequirementTable::of(schema);
-        let rust = RustTypeMapper::new(schema, None).with_imports(&self.imports);
+        let requirements = RequirementTable::new(schema);
+        let types = RustTypeMapper::new(schema, None).with_imports(&self.imports);
         let validation = RustValidation::new(schema, &requirements);
         let file_dependencies = folder.generate_file_dependencies();
         let patterns = validation.generate_pattern_tables();
-        let declarations = RustDeclarationBuilder::new(&rust, &validation).generate_declarations();
+        let declarations = RustDeclarationBuilder::new(&types, &validation).generate_declarations();
 
         Ok(quote! {
             #file_dependencies

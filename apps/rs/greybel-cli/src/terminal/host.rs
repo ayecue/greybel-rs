@@ -17,26 +17,16 @@ use tokio::sync::mpsc::{self, UnboundedReceiver, UnboundedSender};
 use super::screen::RichTextScreen;
 use crate::report::{self, HookVersionWarning};
 
-/// The terminal of a runtime that the machine's daemon starts: the program's output goes to this process's terminal,
-/// its input comes from the keyboard, and its files from disk, with `memory` read first.
 pub struct TerminalRuntime {
     pub launcher: ProgramLauncher,
     pub world: RuntimeWorld,
     pub memory: Arc<BTreeMap<Uri, String>>,
-    /// Folder the runtime finds project files in.
     pub root: Uri,
     pub split_rule: LineSplitRule,
-    /// Records the printed rich text.
     pub capture: Option<Rc<RefCell<TextScreen>>>,
 }
 
 impl TerminalRuntime {
-    /// Starts the runtime for launches in `environment`: the world of its seed for a simulated one, none for Grey
-    /// Hack. Returns it with its debugger stop receiver.
-    ///
-    /// # Errors
-    ///
-    /// Returns why the runtime couldn't start.
     pub async fn start(
         self,
         environment: &Environment,
@@ -69,7 +59,6 @@ impl TerminalRuntime {
     }
 }
 
-/// Prints logpoints and hook-version warnings and passes debugger stops on.
 struct TerminalReport {
     stops: UnboundedSender<StopNotice>,
 }
@@ -90,7 +79,7 @@ impl RuntimeReport for TerminalReport {
         }
     }
 
-    fn hook_version(&self, notice: &HookVersionNotice<'_>) {
+    fn report_hook_version(&self, notice: &HookVersionNotice<'_>) {
         HookVersionWarning {
             version: &notice.version,
             target_version: &notice.target_version,

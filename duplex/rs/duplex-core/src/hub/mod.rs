@@ -14,24 +14,23 @@ pub(crate) struct ProcessResult {
     pub(crate) has_next: bool,
 }
 
-pub(crate) trait Schedulable {
-    fn process_next(&self, most: usize) -> ProcessResult;
+pub(crate) trait ScheduleTarget {
+    fn process_next(&self, limit: usize) -> ProcessResult;
     fn defer(&self, task: Box<dyn FnOnce()>);
-    fn now(&self) -> Duration;
+    fn current_time(&self) -> Duration;
 }
 
-/// Schedules message processing for every transport on a thread.
 #[derive(Clone)]
 pub struct Hub(Rc<HubState>);
 
 pub(crate) struct HubState {
     this: Weak<Self>,
-    transports: RefCell<SlotMap<TransportId, Weak<dyn Schedulable>>>,
+    transports: RefCell<SlotMap<TransportId, Weak<dyn ScheduleTarget>>>,
     queue: RefCell<VecDeque<TransportId>>,
     incoming_count: Cell<usize>,
     depth: Cell<u32>,
-    running: Cell<bool>,
-    scheduled: Cell<bool>,
+    is_active: Cell<bool>,
+    has_pending_cycle: Cell<bool>,
 }
 
 thread_local! {
@@ -41,25 +40,22 @@ thread_local! {
         queue: RefCell::default(),
         incoming_count: Cell::new(0),
         depth: Cell::new(0),
-        running: Cell::new(false),
-        scheduled: Cell::new(false),
+        is_active: Cell::new(false),
+        has_pending_cycle: Cell::new(false),
     });
 }
 
 impl Hub {
     #[must_use]
-    /// Returns the current thread hub.
     pub fn current() -> Self {
         Self(CURRENT.with(Rc::clone))
     }
 
     #[must_use]
-    /// Returns registered transport count.
-    pub fn transports(&self) -> usize {
+    pub fn transport_count(&self) -> usize {
         self.0.transports.borrow().len()
     }
 
-    /// Returns the received-message processing backlog across registered transports.
     #[must_use]
     pub fn incoming_count(&self) -> usize {
         self.0.incoming_count.get()
@@ -71,7 +67,7 @@ impl Hub {
 }
 
 impl HubState {
-    pub(crate) fn register(&self, transport: Weak<dyn Schedulable>) -> TransportId {
+    pub(crate) fn register(&self, transport: Weak<dyn ScheduleTarget>) -> TransportId {
         self.transports.borrow_mut().insert(transport)
     }
 
@@ -79,11 +75,11 @@ impl HubState {
         self.transports.borrow_mut().remove(transport);
     }
 
-    fn find_transport(&self, handle: TransportId) -> Option<Rc<dyn Schedulable>> {
+    fn find_transport(&self, handle: TransportId) -> Option<Rc<dyn ScheduleTarget>> {
         self.transports.borrow().get(handle).and_then(Weak::upgrade)
     }
 
-    fn weak(&self) -> Weak<Self> {
+    fn downgrade(&self) -> Weak<Self> {
         Weak::clone(&self.this)
     }
 }

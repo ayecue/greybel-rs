@@ -1,4 +1,3 @@
-/// A text that isn't the text of a member of an enumeration.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error("`{text}` isn't a member of `{enumeration}`")]
 pub struct MemberTextError {

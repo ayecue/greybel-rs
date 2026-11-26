@@ -5,7 +5,6 @@ import { BuildSettings, Manifest } from './manifest.generated.js';
 import { ManifestError, ProfileError } from './manifest-error.js';
 import { ProfileChain } from './profile-chain.js';
 
-/** The text of a `greybel.json`, which `read` turns into its settings as greybel-project in Rust does. */
 export class ManifestText {
   readonly #text: string;
 
@@ -13,11 +12,7 @@ export class ManifestText {
     this.#text = text;
   }
 
-  /**
-   * The settings: omitted ones take their defaults, every value is checked against its requirements, an unknown field
-   * fails, and the values are normalized as `ManifestText.normalize` describes; every profile must apply. Throws a
-   * `ManifestError` at the line and column of the problem.
-   */
+  /** Validates and normalizes; throws a `ManifestError` at the line and column of the problem. */
   read(): Manifest {
     const reader = JsonReader.parse(this.#text, { validates: true, rejectsUnknownFields: true });
     let manifest: Manifest;
@@ -43,7 +38,7 @@ export class ManifestText {
     return ManifestText.normalize(manifest);
   }
 
-  /** The compact JSON text of `manifest`, as greybel-project in Rust writes it. */
+  /** Compact JSON. */
   static write(manifest: Manifest): string {
     const writer = new JsonWriter();
 
@@ -52,10 +47,6 @@ export class ManifestText {
     return writer.getText();
   }
 
-  /**
-   * `manifest` with its extensions without surrounding whitespace and leading dots, and empty extensions and an empty
-   * output name dropped.
-   */
   static normalize(manifest: Manifest): Manifest {
     const { outputName } = manifest.build;
 

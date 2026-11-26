@@ -1,6 +1,3 @@
-//! Grey Hack GreyScript intrinsics running client-side against the game server.
-//! Intentional differences from Grey Hack are documented in `PORTING.md`.
-
 mod error;
 mod game;
 mod natives;

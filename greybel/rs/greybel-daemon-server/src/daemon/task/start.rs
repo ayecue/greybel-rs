@@ -13,8 +13,6 @@ use super::{TaskEntry, TaskReport};
 use crate::protocol::server::{Start, StartFailure, Stdio, TaskInfo};
 use crate::protocol::supervisor::{Supervisor, SupervisorRouter as _};
 
-/// The start of a task's program for `connection`, connected to `services`; the connection controls it when the
-/// message relays channels to `controller`.
 pub(in crate::daemon) struct TaskStart<'a, P: Platform> {
     pub daemon: &'a Rc<Daemon<P>>,
     pub connection: u64,
@@ -25,8 +23,6 @@ pub(in crate::daemon) struct TaskStart<'a, P: Platform> {
 }
 
 impl<P: Platform> TaskStart<'_, P> {
-    /// Launches the program, opens its task-protocol channel, relays its channels and records it in the daemon's
-    /// tasks; returns its id.
     pub(in crate::daemon) fn run(self) -> Result<u64, StartFailure> {
         let Self {
             daemon,
@@ -43,7 +39,7 @@ impl<P: Platform> TaskStart<'_, P> {
             transport,
             mut text,
             end,
-            kill,
+            kill_callback,
         } = daemon
             .platform
             .launcher()
@@ -90,24 +86,24 @@ impl<P: Platform> TaskStart<'_, P> {
                 output: None,
                 log: Vec::new(),
             },
-            kill: Some(kill),
+            kill_callback: Some(kill_callback),
             bridge,
             controller: controller.map(|_| connection),
             termination: None,
             log: TextTail::new(TaskEntry::<P::Driver>::LOG_LINES),
             output: TextTail::new(TaskEntry::<P::Driver>::OUTPUT_LINES),
             reports,
-            ready: None,
+            ready_sender: None,
         });
 
-        let weak = Rc::downgrade(daemon);
+        let weak_daemon = Rc::downgrade(daemon);
 
         scheduler.spawn(Box::pin({
-            let weak = Weak::clone(&weak);
+            let weak_daemon = Weak::clone(&weak_daemon);
 
             async move {
                 while let Some(line) = text.next().await {
-                    let Some(daemon) = weak.upgrade() else {
+                    let Some(daemon) = weak_daemon.upgrade() else {
                         return;
                     };
 
@@ -125,7 +121,7 @@ impl<P: Platform> TaskStart<'_, P> {
         scheduler.spawn(Box::pin(async move {
             let end = end.await;
 
-            if let Some(daemon) = weak.upgrade() {
+            if let Some(daemon) = weak_daemon.upgrade() {
                 daemon.finish(id, end);
             }
         }));

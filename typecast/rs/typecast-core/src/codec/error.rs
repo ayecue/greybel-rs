@@ -1,10 +1,9 @@
 use typedef_core::ValidationError;
 
-/// What a codec error means to a protocol, whatever the codec.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CodecFailure {
     Encode(String),
-    /// The value's variant or member is newer than the minor written.
+    /// The value's variant or member is newer than the writer's minor.
     Unavailable,
     Decode(String),
     Invalid(ValidationError),

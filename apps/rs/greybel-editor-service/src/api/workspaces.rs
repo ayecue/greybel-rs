@@ -20,17 +20,15 @@ impl From<WorkspaceRecord> for SavedWorkspace {
 }
 
 impl<S: WorkspaceStore> Api<S> {
-    /// `POST /workspaces {entry, files}`: stores the workspace, or returns the stored one with the same files.
     pub(super) async fn save_workspace(
         State(api): State<Self>,
         JsonBody(workspace): JsonBody<Workspace>,
     ) -> Result<JsonResponse<SavedWorkspace>, ApiError> {
-        Ok(JsonResponse::ok(
+        Ok(JsonResponse::create_ok(
             api.store_workspace(workspace).await?.into(),
         ))
     }
 
-    /// Checks and stores `workspace`, and logs the save without file contents.
     pub(super) async fn store_workspace(
         &self,
         workspace: Workspace,
@@ -51,7 +49,6 @@ impl<S: WorkspaceStore> Api<S> {
         Ok(report.record)
     }
 
-    /// `GET /workspaces/{id}`: a workspace, or a project saved through the legacy `/code` API.
     pub(super) async fn find_workspace(
         State(api): State<Self>,
         Path(id): Path<String>,
@@ -59,6 +56,6 @@ impl<S: WorkspaceStore> Api<S> {
         let id = Uuid::parse_str(&id).map_err(|_| ApiError::UnknownId)?;
         let record = api.store.find(id).await?.ok_or(ApiError::UnknownId)?;
 
-        Ok(JsonResponse::ok(record.into()))
+        Ok(JsonResponse::create_ok(record.into()))
     }
 }

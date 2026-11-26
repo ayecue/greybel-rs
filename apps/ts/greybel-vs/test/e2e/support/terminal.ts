@@ -23,7 +23,6 @@ export class RecordedTerminal {
     this.page.terminal.outputEmitter.event((data) => this.written.push(data));
   }
 
-  /** A terminal of a runtime: on a machine one the daemon starts, else a worker. */
   static async start(): Promise<RecordedTerminal> {
     const { extensionUri } = extensionUnderTest();
 
@@ -43,7 +42,7 @@ export class RecordedTerminal {
       );
     }
 
-    const programs = new NativeProgramSuite(extensionUri, GreybelProgram.ofExtension(extensionUri));
+    const programs = new NativeProgramSuite(extensionUri, GreybelProgram.createForExtension(extensionUri));
 
     return new RecordedTerminal(await programs.runtime.launch(undefined), programs);
   }

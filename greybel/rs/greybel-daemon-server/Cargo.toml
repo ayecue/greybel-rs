@@ -39,14 +39,11 @@ web-sys = { workspace = true, optional = true, features = ["EventTarget", "Messa
 rustix = { workspace = true, optional = true, features = ["process"] }
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { workspace = true, optional = true, features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects"] }
+windows-sys = { workspace = true, optional = true, features = ["Win32_Foundation", "Win32_Security", "Win32_System_Console", "Win32_System_JobObjects"] }
 
 [features]
 default = ["program"]
-# The daemon and task protocols' types and channels, and where a machine's daemon listens, for its clients and
-# programs.
 protocol = []
-# The daemon.
 program = [
     "protocol",
     "dep:futures-channel",
@@ -62,9 +59,7 @@ program = [
     "dep:rustix",
     "dep:windows-sys",
 ]
-# Starting a daemon process (`DaemonProcess`), for clients and for the daemon an update replaces.
-launch = ["protocol", "dep:tokio"]
-# The daemon in a web worker (`WebDaemon`), on wasm targets.
+launch = ["protocol", "dep:tokio", "dep:windows-sys"]
 web = [
     "program",
     "scheduler/web",
@@ -79,7 +74,7 @@ duplex-ts.workspace = true
 duplex-test-support.workspace = true
 greybel-builder = { workspace = true, features = ["program"] }
 greybel-daemon-client.workspace = true
-greybel-test-support.workspace = true
+greybel-test-support = { workspace = true, features = ["examples"] }
 greybel-toolchain.workspace = true
 scheduler = { workspace = true, features = ["tokio"] }
 tokio = { workspace = true, features = ["rt", "macros", "net", "process", "io-std", "io-util", "sync", "time"] }

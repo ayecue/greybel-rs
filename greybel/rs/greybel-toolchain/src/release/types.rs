@@ -1,5 +1,3 @@
-//! The release feed's `latest.json` and `release.json` with their JSON codec, generated from `schemas/greybel-release`.
-
 #[allow(
     clippy::all,
     clippy::pedantic,

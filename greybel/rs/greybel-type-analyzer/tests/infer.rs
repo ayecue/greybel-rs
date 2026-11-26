@@ -1,14 +1,13 @@
-//! Single-document inference across types, members and calls.
-
 use std::fmt::Write as _;
 
 use greybel_core::Position;
 use greybel_type_analyzer::{Analyzer, DiagnosticKind, Dialect};
 
-use crate::support::diagnostics::{messages_of_kind, owned};
+use crate::support::diagnostics::{messages_of_kind, to_owned_messages};
 use crate::support::infer::FUNCTION_LOCALS;
 use crate::support::{
-    PATH, global, globals, greyscript, locals, main_global, marked, miniscript, uri, with_document,
+    PATH, global, globals, greyscript_globals, locals, main_global, miniscript_globals,
+    parse_markers, uri, with_document,
 };
 
 #[test]
@@ -16,8 +15,8 @@ fn should_type_a_variable_as_everything_assigned_to_it() {
     let once = "test = \"123\"";
     let twice = "test = \"123\"\ntest = 123";
 
-    let once = miniscript(once, &["test"]);
-    let twice = miniscript(twice, &["test"]);
+    let once = miniscript_globals(once, &["test"]);
+    let twice = miniscript_globals(twice, &["test"]);
 
     assert_eq!(once, ["string"]);
     assert_eq!(twice, ["number or string"]);
@@ -30,10 +29,10 @@ fn should_widen_properties_like_variables() {
     let branch = "test = {}\ntest.foo = 123\nif rnd then test.foo = []\nbar = test.foo";
     let member = "test = {}\ntest.foo = []\nbar = test.foo.hasIndex";
 
-    let once = miniscript(once, &["bar"]);
-    let twice = miniscript(twice, &["bar"]);
-    let branch = miniscript(branch, &["bar"]);
-    let member = miniscript(member, &["bar"]);
+    let once = miniscript_globals(once, &["bar"]);
+    let twice = miniscript_globals(twice, &["bar"]);
+    let branch = miniscript_globals(branch, &["bar"]);
+    let member = miniscript_globals(member, &["bar"]);
 
     assert_eq!(once, ["number"]);
     assert_eq!(twice, ["list<unknown>"]);
@@ -46,8 +45,8 @@ fn should_read_literal_keys_as_properties() {
     let strings = "test = {}\ntest[\"foo\"] = \"hello\"\ntest[\"foo bar\"] = 1\na = test.foo\nb = test[\"foo bar\"]";
     let numbers = "test = {}\ntest[222] = \"hello\"\ntest[454] = {}\na = test[222]\nb = test[454]";
 
-    let strings = miniscript(strings, &["a", "b"]);
-    let numbers = miniscript(numbers, &["a", "b"]);
+    let strings = miniscript_globals(strings, &["a", "b"]);
+    let numbers = miniscript_globals(numbers, &["a", "b"]);
 
     assert_eq!(strings, ["string", "number"]);
     assert_eq!(numbers, ["string", "map"]);
@@ -57,7 +56,7 @@ fn should_read_literal_keys_as_properties() {
 fn should_read_values_under_keys_of_a_computed_keys_type() {
     let source = "test = {\"name\": \"test\", 123: \"bar\", 234: [1]}\nkey = 1\nfoo = test[key]\nkey2 = \"a\"\nbar = test[key2]";
 
-    let types = miniscript(source, &["foo", "bar"]);
+    let types = miniscript_globals(source, &["foo", "bar"]);
 
     assert_eq!(types, ["list<number> or string", "string"]);
 }
@@ -75,7 +74,7 @@ fn should_call_named_functions_unless_referenced() {
         g = test.testFn
         h = test.testFn()";
 
-    let types = miniscript(source, &["b", "d", "e", "f", "g", "h"]);
+    let types = miniscript_globals(source, &["b", "d", "e", "f", "g", "h"]);
 
     let function = "function(a: number = 2, b: string = \"test\"): string";
 
@@ -105,7 +104,7 @@ fn should_extend_values_with_their_prototype_maps() {
         h = @{}.test
         i = {}.test";
 
-    let types = miniscript(source, &["a", "b", "c", "d", "e", "f", "g", "h", "i"]);
+    let types = miniscript_globals(source, &["a", "b", "c", "d", "e", "f", "g", "h", "i"]);
 
     let function = "function(foo: number = 123): null";
 
@@ -128,7 +127,7 @@ fn should_take_natives_from_the_api() {
         method = @shell.host_computer
         user = params";
 
-    let types = greyscript(
+    let types = greyscript_globals(
         source,
         &[
             "shell", "computer", "files", "name", "size", "parts", "method", "user",
@@ -161,7 +160,7 @@ fn should_type_operators() {
         g = 1 < 2 < 3
         h = [1][1:]";
 
-    let types = miniscript(source, &["a", "b", "c", "d", "e", "f", "g", "h"]);
+    let types = miniscript_globals(source, &["a", "b", "c", "d", "e", "f", "g", "h"]);
 
     assert_eq!(
         types,
@@ -194,7 +193,7 @@ fn should_scope_variables_to_their_function() {
 fn should_type_a_global_by_what_a_function_returns() {
     let source = FUNCTION_LOCALS;
 
-    let result = miniscript(source, &["result"]);
+    let result = miniscript_globals(source, &["result"]);
 
     assert_eq!(result, ["string"]);
 }
@@ -225,7 +224,7 @@ fn should_read_the_outer_scope_and_the_globals() {
         explicit = globals.x
         globals.created = {}";
 
-    let types = miniscript(source, &["result", "explicit", "created"]);
+    let types = miniscript_globals(source, &["result", "explicit", "created"]);
 
     assert_eq!(types, ["list<number or string>", "number", "map"]);
 }
@@ -247,7 +246,7 @@ fn should_make_self_the_map_a_method_is_stored_on() {
         parent = Dog.__isa
         bark = Dog.bark";
 
-    let types = miniscript(source, &["name", "legs", "parent", "bark"]);
+    let types = miniscript_globals(source, &["name", "legs", "parent", "bark"]);
 
     assert_eq!(types, ["string", "number", "map", "string"]);
 }
@@ -266,7 +265,7 @@ fn should_bind_the_items_of_loops() {
         end for
         e = __item_idx";
 
-    let types = miniscript(source, &["a", "b", "c", "d", "e"]);
+    let types = miniscript_globals(source, &["a", "b", "c", "d", "e"]);
 
     assert_eq!(types, ["number", "string", "string", "number", "number"]);
 }
@@ -282,7 +281,7 @@ fn should_converge_on_recursion() {
         nested = [nested]
         cycle = cycle";
 
-    let types = miniscript(source, &["result", "nested", "cycle"]);
+    let types = miniscript_globals(source, &["result", "nested", "cycle"]);
 
     assert_eq!(types, ["number", "list<list<unknown>>", "unknown"]);
 }
@@ -530,9 +529,9 @@ fn should_remove_an_edited_document() {
     workspace.set_file(&uri(PATH), "a = \"x\"");
     main_global(&workspace, "a");
 
-    let removed = workspace.remove_file(&uri(PATH));
+    let did_remove = workspace.remove_file(&uri(PATH));
 
-    assert!(removed);
+    assert!(did_remove);
 }
 
 #[test]
@@ -561,7 +560,7 @@ fn should_reach_the_api_through_members_of_entries() {
             probe = container[key]
             value = probe.value";
 
-    let types = miniscript(source, &["bar", "probe", "value"]);
+    let types = miniscript_globals(source, &["bar", "probe", "value"]);
 
     assert_eq!(types, ["number", "map", "number"]);
 }
@@ -572,7 +571,7 @@ fn should_type_isa_and_slices() {
             foo = [1]
             bar = (foo + foo)[ : ]";
 
-    let types = miniscript(source, &["test", "bar"]);
+    let types = miniscript_globals(source, &["test", "bar"]);
 
     assert_eq!(types, ["number", "list<number>"]);
 }
@@ -586,7 +585,7 @@ fn should_fall_back_from_scope_maps_to_map_members() {
             d = globals.x
             e = locals.hasIndex(\"x\")";
 
-    let types = miniscript(source, &["a", "b", "c", "d", "e"]);
+    let types = miniscript_globals(source, &["a", "b", "c", "d", "e"]);
 
     assert_eq!(
         types,
@@ -618,7 +617,7 @@ fn should_add_functions_assigned_to_type_maps() {
             bar.test = @bar.hasIndex
             stored = @bar.test";
 
-    let types = miniscript(
+    let types = miniscript_globals(
         source,
         &[
             "fn", "output", "literal", "chained", "called", "replaced", "stored",
@@ -653,13 +652,13 @@ fn should_still_call_what_follows_address_of() {
         .analysis(&uri(PATH))
         .expect("added");
     let foo = global(analysis, "foo");
-    let called = ["a", "b", "c"].map(|name| global(analysis, name));
+    let called_types = ["a", "b", "c"].map(|name| global(analysis, name));
 
     assert_eq!(
         foo,
         "function(self: list<any> or map<any,any> or string, index: any): number or null"
     );
-    assert_eq!(called, ["null or number", "number", "string"]);
+    assert_eq!(called_types, ["null or number", "number", "string"]);
 }
 
 #[test]
@@ -679,7 +678,7 @@ fn should_inherit_and_override_along_isa_chains() {
             end function
             bar = @(new t).foo";
 
-    let types = miniscript(source, &["a", "b", "c", "bar"]);
+    let types = miniscript_globals(source, &["a", "b", "c", "bar"]);
 
     assert_eq!(
         types,
@@ -744,7 +743,7 @@ fn should_let_self_and_super_be_assigned() {
               globals.selfMap = self
             end function";
 
-    let types = miniscript(source, &["selfFoo", "superBar", "selfMap"]);
+    let types = miniscript_globals(source, &["selfFoo", "superBar", "selfMap"]);
 
     assert_eq!(types, ["string", "number", "map"]);
 }
@@ -757,7 +756,7 @@ fn should_make_super_the_parent_of_the_receiver() {
               globals.parent = super
             end function";
 
-    let types = miniscript(source, &["parent"]);
+    let types = miniscript_globals(source, &["parent"]);
 
     assert_eq!(types, ["map"]);
 }
@@ -783,7 +782,7 @@ fn should_yield_elements_characters_and_pairs_in_for_loops() {
             for d in x
             end for";
 
-    let types = miniscript(source, &["a", "b", "__b_idx", "key", "value", "d"]);
+    let types = miniscript_globals(source, &["a", "b", "__b_idx", "key", "value", "d"]);
 
     assert_eq!(
         types,
@@ -854,9 +853,9 @@ named = find"#;
     let literal = hover(1);
     let function = hover(3);
     let instance = hover(7);
-    let computed = hover(9);
+    let computed_hover = hover(9);
     let empty = hover(11);
-    let declared = hover(18);
+    let declared_hover = hover(18);
 
     assert_eq!(
         literal.as_deref(),
@@ -873,17 +872,17 @@ named = find"#;
         Some("child: map {\n  \"own\": number,\n  \"base\": number\n}")
     );
     assert_eq!(
-        computed.as_deref(),
+        computed_hover.as_deref(),
         Some("counts: map {\n  [string]: number\n}")
     );
     assert_eq!(empty.as_deref(), Some("empty: map"));
-    assert_eq!(declared.as_deref(), Some("named: Named"));
+    assert_eq!(declared_hover.as_deref(), Some("named: Named"));
 }
 
 #[test]
 fn should_read_only_members_every_value_has_on_any() {
     let (source, positions) =
-        marked("f = function(c)\n  |v = c.code\n  |w = c.indexes\nend function");
+        parse_markers("f = function(c)\n  |v = c.code\n  |w = c.indexes\nend function");
     let workspace = with_document(Dialect::GreyScript, &source);
     let hover = |position| {
         Analyzer::new(&workspace)
@@ -914,7 +913,7 @@ fn should_return_one_shared_map_from_get_custom_object() {
         key = \"k\"
         e = get_custom_object[key]";
 
-    let types = greyscript(source, &["a", "b", "c", "d", "e"]);
+    let types = greyscript_globals(source, &["a", "b", "c", "d", "e"]);
 
     assert_eq!(types, ["number", "string", "number", "any", "any"]);
 }
@@ -1029,7 +1028,7 @@ fn should_check_literal_types_and_read_them_as_their_base_types() {
     let types = globals(Dialect::Greybel, source, &["open", "a", "p"]);
     let workspace = with_document(Dialect::Greybel, source);
 
-    let reported = messages_of_kind(&workspace, DiagnosticKind::CallSignatureMismatch);
+    let reported_messages = messages_of_kind(&workspace, DiagnosticKind::CallSignatureMismatch);
 
     assert_eq!(
         types,
@@ -1040,8 +1039,8 @@ fn should_check_literal_types_and_read_them_as_their_base_types() {
         ]
     );
     assert_eq!(
-        reported,
-        owned(&[
+        reported_messages,
+        to_owned_messages(&[
             (5, "Argument 1 expects \"tcp\" or \"udp\" but got \"tpc\"."),
             (5, "Argument 2 expects 22 or 80 but got 23."),
         ])
@@ -1074,11 +1073,11 @@ fn should_report_switch_cases_missing_for_an_enum_type() {
     let source = "enum Protocol\n  Tcp = \"tcp\"\n  Udp = \"udp\"\n  Icmp = \"icmp\"\nend enum\nshow = function(protocol: Protocol)\n  switch protocol\n    case \"tcp\"\n      print 1\n    case Protocol.Udp, \"udp\"\n      print 2\n  end switch\nend function";
     let workspace = with_document(Dialect::Greybel, source);
 
-    let reported = messages_of_kind(&workspace, DiagnosticKind::MissingCase);
+    let reported_messages = messages_of_kind(&workspace, DiagnosticKind::MissingCase);
 
     assert_eq!(
-        reported,
-        owned(&[(7, "The switch has no case for \"icmp\".")])
+        reported_messages,
+        to_owned_messages(&[(7, "The switch has no case for \"icmp\".")])
     );
 }
 
@@ -1110,9 +1109,9 @@ fn should_report_readonly_assignments_and_skip_optional_members_of_implemented_t
 
     assert_eq!(
         readonly,
-        owned(&[(6, "\"id\" is readonly in \"Options\".")])
+        to_owned_messages(&[(6, "\"id\" is readonly in \"Options\".")])
     );
-    assert_eq!(implementations, owned(&[]));
+    assert_eq!(implementations, to_owned_messages(&[]));
 }
 
 #[test]

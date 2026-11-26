@@ -7,15 +7,14 @@ import { StatusReportText } from '../setup/report-text';
 import type { SetupTool } from '../setup/tool';
 import type { GameSession, GameState } from './messages';
 
-/** Reads Grey Hack's installation with greyhack-setup and requests the running game's state from the message hook. */
 export class GameMonitor implements vscode.Disposable {
   readonly #tool: SetupTool;
   readonly #tasks: BuilderTaskRunner;
-  readonly #errors = new BuildFailureReporter();
+  readonly #failureReporter = new BuildFailureReporter();
   readonly #changes = new vscode.EventEmitter<void>();
   #state: GameState;
   #refresh: Promise<void> | undefined;
-  #isRefreshRequested = false;
+  #hasRefreshRequest = false;
   #sessionCheck: Promise<void> | undefined;
 
   readonly onDidChange = this.#changes.event;
@@ -37,26 +36,24 @@ export class GameMonitor implements vscode.Disposable {
     return this.#state;
   }
 
-  /** Reads the installation and the running game again; a request during a refresh runs once it has ended. */
   refresh(): Promise<void> {
     if (this.#refresh !== undefined) {
-      this.#isRefreshRequested = true;
+      this.#hasRefreshRequest = true;
 
       return this.#refresh;
     }
 
     this.#refresh = this.#read().finally(() => {
       this.#refresh = undefined;
-      if (!this.#isRefreshRequested) return;
+      if (!this.#hasRefreshRequest) return;
 
-      this.#isRefreshRequested = false;
+      this.#hasRefreshRequest = false;
       void this.refresh();
     });
 
     return this.#refresh;
   }
 
-  /** Requests the running game's state again, unless a check of it is running. */
   refreshSession(): Promise<void> {
     this.#sessionCheck ??= this.#readSession().finally(() => {
       this.#sessionCheck = undefined;
@@ -72,38 +69,37 @@ export class GameMonitor implements vscode.Disposable {
   async #read(): Promise<void> {
     this.#update({ isCheckActive: true });
 
-    const [install] = await Promise.allSettled([this.#tool.status(), this.refreshSession()]);
+    const [installResult] = await Promise.allSettled([this.#tool.readStatus(), this.refreshSession()]);
 
     this.#update({
-      installText: install.status === 'fulfilled' ? StatusReportText.write(install.value) : null,
-      installFailure: install.status === 'rejected' ? GameMonitor.#describe(install.reason) : null,
+      installText: installResult.status === 'fulfilled' ? StatusReportText.write(installResult.value) : null,
+      installFailure: installResult.status === 'rejected' ? GameMonitor.#describeError(installResult.reason) : null,
       isCheckActive: false
     });
   }
 
   async #readSession(): Promise<void> {
     const port = new Configuration().getSettings().createIngame.port;
-    const [session] = await Promise.allSettled([this.#tasks.checkGame(port)]);
+    const [sessionResult] = await Promise.allSettled([this.#tasks.checkGame(port)]);
     const sessionState: Partial<GameState> = {
       port,
       session:
-        session.status === 'fulfilled'
+        sessionResult.status === 'fulfilled'
           ? ({
-              hookVersion: session.value.hookVersion,
-              targetHookVersion: session.value.targetHookVersion,
-              gameVersion: session.value.gameVersion,
-              hasPlayer: session.value.hasPlayer,
-              isSinglePlayer: session.value.isSinglePlayer
+              hookVersion: sessionResult.value.hookVersion,
+              targetHookVersion: sessionResult.value.targetHookVersion,
+              gameVersion: sessionResult.value.gameVersion,
+              hasPlayer: sessionResult.value.hasPlayer,
+              isSinglePlayer: sessionResult.value.isSinglePlayer
             } satisfies GameSession)
           : null,
-      sessionFailure: session.status === 'rejected' ? this.#errors.describe(session.reason) : null
+      sessionFailure: sessionResult.status === 'rejected' ? this.#failureReporter.describe(sessionResult.reason) : null
     };
 
     if (GameMonitor.#isSame(sessionState, this.#state)) return;
     this.#update(sessionState);
   }
 
-  /** Whether `changes` match `state`, so a repeated check that found nothing new doesn't redraw the view. */
   static #isSame(changes: Partial<GameState>, state: GameState): boolean {
     return JSON.stringify({ ...state, ...changes }) === JSON.stringify(state);
   }
@@ -113,7 +109,7 @@ export class GameMonitor implements vscode.Disposable {
     this.#changes.fire();
   }
 
-  static #describe(error: unknown): string {
+  static #describeError(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
   }
 }

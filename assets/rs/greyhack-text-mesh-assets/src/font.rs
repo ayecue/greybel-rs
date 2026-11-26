@@ -22,7 +22,6 @@ macro_rules! font {
 }
 
 impl FontFile {
-    /// Returns the source fonts and SIL OFL licenses for Grey Hack's font assets.
     #[must_use]
     pub fn all() -> &'static [Self] {
         static ALL: LazyLock<Vec<FontFile>> = LazyLock::new(|| {

@@ -7,13 +7,13 @@ use crate::input::{ProtocolInput, TypesInput};
 fn should_read_the_role_of_the_generated_peer() {
     let roles = ["client", "provider"];
 
-    let read = roles.map(|role| {
+    let parsed_roles = roles.map(|role| {
         syn::parse_str::<ProtocolInput>(&format!(r#""io", major = 1, role = {role}"#))
             .map(|input| input.role)
     });
 
     assert_eq!(
-        read.map(Result::ok),
+        parsed_roles.map(Result::ok),
         [Some(Role::Client), Some(Role::Provider)]
     );
 }
@@ -40,11 +40,11 @@ fn should_require_a_role() {
             .map(|error| error.to_string())
     });
 
-    let [missing, unknown] = errors;
+    let [missing_role_error, unknown_role_error] = errors;
 
-    assert!(missing.is_some());
+    assert!(missing_role_error.is_some());
     assert_eq!(
-        unknown,
+        unknown_role_error,
         Some("the role is `client` or `provider`".to_owned())
     );
 }

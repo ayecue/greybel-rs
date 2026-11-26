@@ -8,7 +8,7 @@ These tools analyse every script of the project (the folder of the nearest `grey
 - `find_symbol` with `query`: symbols whose name contains it across the project, with kind, full name, type, location and description; `include_code: true` adds each one's code. `utils.form` matches name paths.
 - `describe`: a symbol's type or signature, documentation and definition, as the editor's hover shows it.
 - `find_references`: every use of a symbol across the project, with its line.
-- `call_hierarchy` with `direction: "callers"` or `"callees"`: the functions that call a function, or that it calls, one level deep, with the call sites.
+- `call_hierarchy` with `direction: "callers"` or `"callees"`: the functions that directly call a function, or that it directly calls, with the call sites.
 
 `describe`, `find_references`, `call_hierarchy` and `rename` take the symbol either by `symbol` or by `path`, `line` and `column` (one-based):
 

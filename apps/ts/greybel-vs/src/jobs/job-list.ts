@@ -9,19 +9,15 @@ import {
   JobReplacement
 } from './job';
 
-/** How a job runs: its kind and title, the group whose running job it replaces, and whether a notification shows it. */
 export interface JobOptions {
   readonly kind: JobKind;
   readonly title: string;
   /** A job of the same group cancels the running one and starts once it has ended. */
   readonly group?: string;
-  /** Shows the job in a cancellable progress notification. */
   readonly notification?: boolean;
-  /** Text recorded for a failure; defaults to the error's message. */
   readonly describeFailure?: (error: unknown) => string;
 }
 
-/** A started job that ends when its owner calls `finish`, such as a debug session. */
 export interface JobHandle extends JobControl {
   finish(outcome: JobOutcome, message?: string): void;
 }
@@ -31,20 +27,16 @@ interface ActiveJob {
   readonly group: string | undefined;
   readonly source: CancellationTokenSource;
   readonly completion: Promise<void>;
-  isReplaced: boolean;
+  hasReplacement: boolean;
   end(): void;
 }
 
-/**
- * Running jobs (builds, imports, runs, debug sessions) and the latest ended ones, stored in `state` across restarts.
- * A job of a group replaces the running job of that group.
- */
 export class JobList implements vscode.Disposable {
   static readonly HISTORY_LENGTH = 20;
   static readonly #STATE_KEY = 'greybel.jobs';
 
   readonly #state: Memento;
-  readonly #active = new Map<number, ActiveJob>();
+  readonly #activeJobs = new Map<number, ActiveJob>();
   readonly #history: JobRecord[];
   readonly #changes = new vscode.EventEmitter<void>();
   #nextId: number;
@@ -57,13 +49,12 @@ export class JobList implements vscode.Disposable {
     this.#nextId = Math.max(0, ...this.#history.map((record) => record.id)) + 1;
   }
 
-  /** Running jobs, the newest first, then ended jobs, the newest first. */
   get records(): JobRecord[] {
-    return [...[...this.#active.values()].map((job) => job.record).reverse(), ...this.#history];
+    return [...[...this.#activeJobs.values()].map((job) => job.record).reverse(), ...this.#history];
   }
 
-  /** Runs `task` as a job; rejects with `JobReplacement` when a newer job of its group replaces it. */
-  async run<T>(options: JobOptions, task: (control: JobControl) => Promise<T>): Promise<T> {
+  /** Rejects with `JobReplacement` when a newer job of its group replaces it. */
+  async run<T>(options: JobOptions, runTask: (control: JobControl) => Promise<T>): Promise<T> {
     const job = this.#add(options);
     const control: JobControl = {
       cancellation: job.source.token,
@@ -81,25 +72,25 @@ export class JobList implements vscode.Disposable {
 
               cancellation.onCancellationRequested(() => job.source.cancel());
 
-              return task({
+              return runTask({
                 cancellation: job.source.token,
                 report: (progress) => {
-                  const next = progress.total ? (progress.count ?? 0) / progress.total : fraction;
+                  const nextFraction = progress.total ? (progress.count ?? 0) / progress.total : fraction;
 
-                  notification.report({ message: progress.text, increment: (next - fraction) * 100 });
-                  fraction = next;
+                  notification.report({ message: progress.text, increment: (nextFraction - fraction) * 100 });
+                  fraction = nextFraction;
                   this.#report(job, progress);
                 }
               });
             }
           )
-        : await task(control);
+        : await runTask(control);
 
       this.#finish(job, 'success');
 
       return result;
     } catch (error) {
-      if (job.isReplaced) {
+      if (job.hasReplacement) {
         this.#finish(job, 'replacement');
 
         throw new JobReplacement();
@@ -111,13 +102,12 @@ export class JobList implements vscode.Disposable {
         throw error instanceof CancellationError ? error : new CancellationError();
       }
 
-      this.#finish(job, 'failure', (options.describeFailure ?? JobList.#describe)(error));
+      this.#finish(job, 'failure', (options.describeFailure ?? JobList.#describeError)(error));
 
       throw error;
     }
   }
 
-  /** Starts a job whose owner ends it with `finish`. */
   start(options: JobOptions): JobHandle {
     const job = this.#add(options);
 
@@ -128,12 +118,10 @@ export class JobList implements vscode.Disposable {
     };
   }
 
-  /** Cancels the running job `id`. */
   cancel(id: number): void {
-    this.#active.get(id)?.source.cancel();
+    this.#activeJobs.get(id)?.source.cancel();
   }
 
-  /** Removes the ended jobs. */
   clearHistory(): void {
     this.#history.length = 0;
     void this.#state.update(JobList.#STATE_KEY, []);
@@ -141,7 +129,7 @@ export class JobList implements vscode.Disposable {
   }
 
   dispose(): void {
-    for (const job of this.#active.values()) job.source.cancel();
+    for (const job of this.#activeJobs.values()) job.source.cancel();
     this.#changes.dispose();
   }
 
@@ -154,30 +142,29 @@ export class JobList implements vscode.Disposable {
       group: options.group,
       source: new CancellationTokenSource(),
       completion,
-      isReplaced: false,
+      hasReplacement: false,
       end
     };
 
-    this.#active.set(job.record.id, job);
+    this.#activeJobs.set(job.record.id, job);
     this.#changes.fire();
 
     return job;
   }
 
-  /** Cancels the running jobs of `job`'s group and waits until they have ended. */
   async #replace(job: ActiveJob): Promise<void> {
     if (job.group === undefined) return;
 
-    const previous = [...this.#active.values()].filter(
-      (other) => other !== job && other.group === job.group && other.record.id < job.record.id
+    const previousJobs = [...this.#activeJobs.values()].filter(
+      (otherJob) => otherJob !== job && otherJob.group === job.group && otherJob.record.id < job.record.id
     );
 
-    for (const other of previous) {
-      other.isReplaced = true;
-      other.source.cancel();
+    for (const otherJob of previousJobs) {
+      otherJob.hasReplacement = true;
+      otherJob.source.cancel();
     }
 
-    await Promise.all(previous.map((other) => other.completion));
+    await Promise.all(previousJobs.map((otherJob) => otherJob.completion));
 
     if (job.source.token.isCancellationRequested) throw new CancellationError();
   }
@@ -188,7 +175,7 @@ export class JobList implements vscode.Disposable {
   }
 
   #finish(job: ActiveJob, outcome: JobOutcome, message?: string): void {
-    if (!this.#active.delete(job.record.id)) return;
+    if (!this.#activeJobs.delete(job.record.id)) return;
 
     const { progress, ...record } = job.record;
 
@@ -200,7 +187,7 @@ export class JobList implements vscode.Disposable {
     this.#changes.fire();
   }
 
-  static #describe(error: unknown): string {
+  static #describeError(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
   }
 }

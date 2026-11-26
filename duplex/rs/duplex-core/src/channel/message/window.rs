@@ -23,7 +23,7 @@ impl ReceiveWindow {
         }
     }
 
-    pub(crate) fn on_receive(&mut self, bytes: usize) {
+    pub(crate) fn record_receipt(&mut self, bytes: usize) {
         if self.item_size.is_none() {
             self.largest = self.largest.max(u32::try_from(bytes).unwrap_or(u32::MAX));
         }
@@ -57,8 +57,8 @@ impl ReceiveWindow {
         Some(count)
     }
 
-    fn fit(size: u32, most: u32) -> u32 {
-        (STREAM_BUDGET / size.max(1)).clamp(1, most)
+    fn fit(size: u32, limit: u32) -> u32 {
+        (STREAM_BUDGET / size.max(1)).clamp(1, limit)
     }
 }
 

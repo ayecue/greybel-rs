@@ -10,10 +10,13 @@ fn should_install_every_skill_into_the_project_and_replace_its_own_ones() {
 
     assert!(first.success(), "{first:?}");
     assert!(again.success(), "{again:?}");
+
+    let folder = std::path::Path::new(".agents").join("skills");
+
     assert!(
         first
             .stdout()
-            .starts_with("Installed 6 skills in .agents/skills:\n"),
+            .starts_with(&format!("Installed 6 skills in {}:\n", folder.display())),
         "{first:?}"
     );
 

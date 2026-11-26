@@ -14,7 +14,7 @@ pub(crate) struct Body {
     start: u32,
     end: u32,
     minor: u16,
-    validating: bool,
+    validates: bool,
     validation: &'static Validation,
 }
 
@@ -39,7 +39,7 @@ impl Body {
             start: u32::try_from(range.start).unwrap_or(u32::MAX),
             end: u32::try_from(range.end).unwrap_or(u32::MAX),
             minor,
-            validating: false,
+            validates: false,
             validation: &Validation::Any,
         }
     }
@@ -56,24 +56,23 @@ impl Body {
             }));
         }
 
-        self.validating = true;
+        self.validates = true;
         self.validation = validation;
 
         Ok(())
     }
 
     pub(crate) fn decode<T>(&self, codec: ValueCodec<T>) -> Result<T, Error> {
-        codec.decode(self.bytes(), self.minor, self.validating, self.validation)
+        codec.decode(self.bytes(), self.minor, self.validates, self.validation)
     }
 
-    /// Decodes a notification borrowing the body; `decode` returns an owned value.
     pub(crate) fn decode_ref<C: Codec, N: InboundNotification<C>>(
         &self,
     ) -> Result<N::Ref<'_>, Error> {
-        N::decode_ref(self.bytes(), self.minor, self.validating, self.validation)
+        N::decode_ref(self.bytes(), self.minor, self.validates, self.validation)
     }
 
     pub(crate) fn decode_message<C: Codec, M: InboundMessage<C>>(&self) -> Result<M, Error> {
-        M::decode_body(self.bytes(), self.minor, self.validating, self.validation)
+        M::decode_body(self.bytes(), self.minor, self.validates, self.validation)
     }
 }

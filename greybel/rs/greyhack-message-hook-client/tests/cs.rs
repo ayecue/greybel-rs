@@ -1,22 +1,20 @@
-//! Generates the plugin's C# protocol bindings and the types of its context payloads (`schemas/message-hook`,
-//! `schemas/source-map`). Set `UPDATE_CS=1` when running `cargo test -p greyhack-message-hook-client --test main cs::`
-//! to regenerate them.
+//! Set `UPDATE_CS=1` to regenerate them.
 
 use std::path::Path;
 
 use duplex_cs::Module;
-use greybel_test_support::definition::protocols::{csharp, major};
+use greybel_test_support::definition::protocols::{create_csharp, load_major};
 use typecast_cs::{CsRequirementBuilder, JsonCodec};
 use typedef_cs::{CsCode, CsDeclarationBuilder, CsNamespaceTable};
 use typedef_schema::{RequirementTable, Schema, SchemaLibrary, VersionHistory};
 
 #[test]
 fn should_generate_the_protocol_for_the_plugin() {
-    let major = major("greyhack", 1);
+    let major = load_major("greyhack", 1);
 
     let module = Module::generate_protocol(major, "GreyHackMessageHook.Protocol");
 
-    csharp(
+    create_csharp(
         "greyhack-message-hook-proxy/src/Protocol",
         "greyhack-message-hook-client",
     )
@@ -25,7 +23,7 @@ fn should_generate_the_protocol_for_the_plugin() {
 
 #[test]
 fn should_generate_the_line_map_for_the_plugin() {
-    csharp(
+    create_csharp(
         "greyhack-message-hook/src/payloads",
         "greyhack-message-hook-client",
     )
@@ -37,7 +35,7 @@ fn should_generate_the_line_map_for_the_plugin() {
 
 #[test]
 fn should_generate_the_context_payloads_for_the_plugin() {
-    csharp(
+    create_csharp(
         "greyhack-message-hook/src/payloads",
         "greyhack-message-hook-client",
     )
@@ -50,7 +48,6 @@ fn should_generate_the_context_payloads_for_the_plugin() {
     );
 }
 
-/// The C# declarations and JSON codec of a folder of `schemas/`.
 struct SchemaGenerator {
     folder: &'static str,
     history: VersionHistory<Schema>,
@@ -66,11 +63,10 @@ impl SchemaGenerator {
         Self { folder, history }
     }
 
-    /// The file's text in `namespace`; `imports` names the namespace of each imported schema.
     fn generate(&self, namespace: &str, imports: &[(&str, &str)]) -> String {
         let version = self.history.latest().expect("a version");
         let schema = &version.definition;
-        let table = RequirementTable::of(schema);
+        let table = RequirementTable::new(schema);
         let requirements = CsRequirementBuilder::new(&table);
         let codec = JsonCodec::new(schema, &version.additions, &requirements);
         let declarations = CsDeclarationBuilder::new(schema).with_codec(&codec);
@@ -84,7 +80,7 @@ impl SchemaGenerator {
         code.write_line("");
         code.write_line(format!("namespace {namespace};"));
         code.write_line("");
-        CsNamespaceTable::new(imports.iter().copied()).write_usings(&mut code, schema);
+        CsNamespaceTable::new(imports.iter().copied()).write_using_directives(&mut code, schema);
         requirements.generate_patterns(&mut code);
         declarations.write_constants(&mut code);
         declarations.write_types(&mut code);

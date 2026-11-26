@@ -35,12 +35,12 @@ export class CalculatorExample {
       env
     });
     const url = await new Promise<string>((resolve, reject) => {
-      let printed = '';
+      let printedOutput = '';
 
       child.stdout.on('data', (bytes: Buffer) => {
-        printed += bytes.toString();
+        printedOutput += bytes.toString();
 
-        const listeningLine = LISTENING_LINE.exec(printed);
+        const listeningLine = LISTENING_LINE.exec(printedOutput);
 
         if (listeningLine === null) return;
         resolve(listeningLine[1]!);

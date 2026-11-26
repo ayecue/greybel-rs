@@ -21,17 +21,17 @@ internal sealed class OutboundAliasTable
     {
         if (route.Connection == 0)
         {
-            return SliceKey.FromRoute(route);
+            return SliceKey.CreateFromRoute(route);
         }
         aliasesByPeer.TryGetValue(route.PeerKey, out var connections);
         if (connections != null && connections.TryGetValue(route.Connection, out var current))
         {
-            return SliceKey.FromAlias(current);
+            return SliceKey.CreateFromAlias(current);
         }
         var alias = Allocate();
         if (alias == null)
         {
-            return SliceKey.FromRoute(route);
+            return SliceKey.CreateFromRoute(route);
         }
         if (connections == null)
         {
@@ -209,10 +209,10 @@ internal sealed class Egress
         Aliases.Clear();
     }
 
-    private void SendBatch(List<Outbox> sharers, Action<byte[]> send)
+    private void SendBatch(List<Outbox> outboxes, Action<byte[]> send)
     {
-        planner.StartBatch(FlushBytes / sharers.Count);
-        foreach (var outbox in sharers)
+        planner.StartBatch(FlushBytes / outboxes.Count);
+        foreach (var outbox in outboxes)
         {
             outbox.Plan(planner);
         }
@@ -233,7 +233,7 @@ internal sealed class Egress
                     bytes,
                     slice.Start,
                     slice.End,
-                    slice.Piece == FragmentPiece.Ends
+                    slice.Piece == FragmentPiece.LastPiece
                 );
             }
         }
@@ -246,7 +246,7 @@ internal sealed class Egress
             }
             else
             {
-                slice.Outbox.RecordSentPiece(slice.End, slice.Piece == FragmentPiece.Ends);
+                slice.Outbox.RecordSentPiece(slice.End, slice.Piece == FragmentPiece.LastPiece);
             }
         }
         slices.Clear();
@@ -299,8 +299,8 @@ internal sealed class Egress
     private enum FragmentPiece
     {
         None,
-        Continues,
-        Ends,
+        Continuation,
+        LastPiece,
     }
 
     private readonly struct PlannedSlice
@@ -453,7 +453,7 @@ internal sealed class Egress
         private Outbox? outbox;
         private byte[] bytes = new byte[0];
         private int size;
-        private int shareLeft;
+        private int remainingShare;
         private bool hasFrames;
 
         public List<PlannedSlice> Slices { get; } = new List<PlannedSlice>();
@@ -470,17 +470,17 @@ internal sealed class Egress
             this.outbox = outbox;
             bytes = outbox.Frames.Buffer;
             size = outbox.Frames.Size;
-            shareLeft = sharePerOutbox;
+            remainingShare = sharePerOutbox;
             hasFrames = false;
         }
 
         public bool PlanRun(Run run, int start)
         {
-            if (run.End - start <= shareLeft)
+            if (run.End - start <= remainingShare)
             {
-                shareLeft -= run.End - start;
+                remainingShare -= run.End - start;
                 AddFrames(run, start, run.End, run.LastFrameStart);
-                return shareLeft > 0;
+                return remainingShare > 0;
             }
             var end = start;
             var lastFrameStart = -1;
@@ -492,26 +492,26 @@ internal sealed class Egress
                     return false;
                 }
                 var frameSize = frameEnd - end;
-                if (frameSize <= shareLeft)
+                if (frameSize <= remainingShare)
                 {
-                    shareLeft -= frameSize;
+                    remainingShare -= frameSize;
                     lastFrameStart = end;
                     end = frameEnd;
                     continue;
                 }
                 var isFirst = !hasFrames && lastFrameStart < 0;
-                if (frameSize > pieceSize && (isFirst || shareLeft >= MinFragmentBytes))
+                if (frameSize > pieceSize && (isFirst || remainingShare >= MinFragmentBytes))
                 {
                     if (lastFrameStart >= 0)
                     {
                         AddFrames(run, start, end, lastFrameStart);
                     }
-                    AddPiece(run, end, end + (isFirst ? pieceSize : shareLeft), false);
+                    AddPiece(run, end, end + (isFirst ? pieceSize : remainingShare), false);
                     return false;
                 }
                 if (isFirst && frameSize <= pieceSize)
                 {
-                    shareLeft = 0;
+                    remainingShare = 0;
                     lastFrameStart = end;
                     end = frameEnd;
                 }
@@ -521,7 +521,7 @@ internal sealed class Egress
             {
                 AddFrames(run, start, end, lastFrameStart);
             }
-            return end == run.End && shareLeft > 0;
+            return end == run.End && remainingShare > 0;
         }
 
         public void PlanNextPiece(Run run, int frameStart, int pieceStart)
@@ -550,7 +550,7 @@ internal sealed class Egress
                     start,
                     end,
                     start,
-                    ends ? FragmentPiece.Ends : FragmentPiece.Continues
+                    ends ? FragmentPiece.LastPiece : FragmentPiece.Continuation
                 )
             );
         }

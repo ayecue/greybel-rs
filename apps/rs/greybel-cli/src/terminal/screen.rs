@@ -5,15 +5,12 @@ use std::rc::Rc;
 use greybel_io::{Output, Screen, TextScreen};
 use greybel_io_terminal::TerminalScreen;
 use greybel_project::LineLimits as ProjectLineLimits;
-use greyhack_terminal_text::{LineLimits, LineSplitRule, ansi_text, plain_text};
+use greyhack_terminal_text::{LineLimits, LineSplitRule, render_ansi_text, render_plain_text};
 
-/// Program-output stdout renderer. Uses game-style ANSI rich text at terminal width for terminals and plain text otherwise,
-/// with long lines split by `split_rule`.
 pub struct RichTextScreen {
     screen: TerminalScreen,
-    styled: bool,
+    is_styled: bool,
     split_rule: LineSplitRule,
-    /// Records the printed rich text, for a screenshot.
     capture: Option<Rc<RefCell<TextScreen>>>,
 }
 
@@ -21,14 +18,13 @@ impl RichTextScreen {
     pub fn new(split_rule: LineSplitRule, capture: Option<Rc<RefCell<TextScreen>>>) -> Self {
         Self {
             screen: TerminalScreen::default(),
-            styled: io::stdout().is_terminal(),
+            is_styled: io::stdout().is_terminal(),
             split_rule,
             capture,
         }
     }
 
-    /// The split_rule `run.lineLimits` of `greybel.json` sets.
-    pub fn split_rule_of(limits: Option<&ProjectLineLimits>) -> LineSplitRule {
+    pub fn create_split_rule(limits: Option<&ProjectLineLimits>) -> LineSplitRule {
         limits.map_or(LineSplitRule::Game, |limits| {
             LineSplitRule::Limits(LineLimits::new(
                 limits.text_per_line as usize,
@@ -51,7 +47,7 @@ impl Screen for RichTextScreen {
             capture.borrow_mut().apply(batch);
         }
 
-        let columns = if self.styled {
+        let columns = if self.is_styled {
             crossterm::terminal::size().map_or(0, |(columns, _)| columns)
         } else {
             0
@@ -60,10 +56,10 @@ impl Screen for RichTextScreen {
             .iter()
             .map(|output| match output {
                 Output::Print { text, options } => Output::Print {
-                    text: if self.styled {
-                        ansi_text(text, columns, self.split_rule)
+                    text: if self.is_styled {
+                        render_ansi_text(text, columns, self.split_rule)
                     } else {
-                        plain_text(text, self.split_rule)
+                        render_plain_text(text, self.split_rule)
                     },
                     options: *options,
                 },

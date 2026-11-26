@@ -47,8 +47,8 @@ export class FrameEncoder {
     this.#writer.minor = minor;
   }
 
-  validate(validating: boolean, limit: number): void {
-    this.#writer.validate(validating);
+  validate(validates: boolean, limit: number): void {
+    this.#writer.validate(validates);
     this.#limit = limit;
   }
 
@@ -62,7 +62,7 @@ export class FrameEncoder {
     this.lastFrameStart = start;
   }
 
-  message(typeId: number, id: number | undefined, write: (writer: BinaryWriter) => void): void {
+  writeMessage(typeId: number, id: number | undefined, write: (writer: BinaryWriter) => void): void {
     const writer = this.#writer;
     const start = this.#startFrame(FrameKind.Message);
 
@@ -92,7 +92,7 @@ export class FrameEncoder {
     this.#finishFrame(start);
   }
 
-  segment(segment: MessageSegment, id: number, write: (writer: BinaryWriter) => void): void {
+  writeSegment(segment: MessageSegment, id: number, write: (writer: BinaryWriter) => void): void {
     const writer = this.#writer;
     const start = this.#startFrame(FrameEncoder.#mapKind(segment));
 

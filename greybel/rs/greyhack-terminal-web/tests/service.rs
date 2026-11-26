@@ -1,7 +1,7 @@
 use greyhack_text_mesh_assets::{TERMINAL_TEXT, TERMINAL_THEME};
 use text_mesh_webgl::Vertex;
 
-use crate::support::output;
+use crate::support::create_output;
 use crate::support::service::TerminalHarness;
 use crate::support::service::page::{LineLimits, Material, Scene, Scroll, Textures};
 
@@ -15,8 +15,8 @@ fn should_give_the_page_every_atlas_of_the_fonts_and_the_sprite_sheet() {
         .map(|font| font.atlas.map_or(0, |atlas| usize::from(atlas.count)))
         .sum();
 
-    let pending = harness.page.send(&Textures {}).expect("sent");
-    let textures = harness.wait(pending).expect("textures");
+    let response_future = harness.page.send(&Textures {}).expect("sent");
+    let textures = harness.wait(response_future).expect("textures");
 
     let sheet = TERMINAL_TEXT.sprite_sheet;
 
@@ -99,15 +99,15 @@ fn should_draw_nothing_before_the_program_prints() {
 fn should_draw_what_it_was_scrolled_to() {
     let harness = TerminalHarness::new();
 
-    harness.print(&output(40));
+    harness.print(&create_output(40));
 
-    let following = harness.draw();
+    let following_scene = harness.draw();
 
     harness.page.send(&Scroll { delta: -200.0 }).expect("sent");
 
-    let scrolled = harness.draw();
+    let scrolled_scene = harness.draw();
 
-    assert_ne!(scrolled.meshes, following.meshes);
+    assert_ne!(scrolled_scene.meshes, following_scene.meshes);
 }
 
 #[test]
@@ -125,8 +125,8 @@ fn should_draw_long_lines_cut_by_the_line_limits_set() {
         tags_per_line: None,
     }));
 
-    let limited = vertices(harness.draw());
+    let limited_count = vertices(harness.draw());
 
-    assert!(limited < game, "{limited} < {game}");
+    assert!(limited_count < game, "{limited_count} < {game}");
     assert_eq!(harness.redraws.get(), 2);
 }

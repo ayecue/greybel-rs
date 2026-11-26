@@ -1,6 +1,3 @@
-//! Dependency graph: manifest, folder-table path, and `uses` edges, plus
-//! orders and closures over them.
-
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::{Path, PathBuf};
 
@@ -18,13 +15,10 @@ pub struct Edge {
 #[derive(Clone, Debug)]
 pub enum Via {
     Manifest,
-    /// Folder-table reference declared in this file.
     Reference(PathBuf),
-    /// Project's `uses`.
     Uses,
 }
 
-/// Folder outside every package that a package reads (shaders, fixtures): its changes are the package's.
 #[derive(Clone, Debug)]
 pub struct Input {
     pub node: usize,
@@ -33,7 +27,6 @@ pub struct Input {
 }
 
 impl Repository {
-    /// Converts package dependencies, references, and `uses` declarations into graph edges and inputs.
     pub(super) fn link(&mut self, by_path: &BTreeMap<PathBuf, usize>) {
         let mut edges = Vec::new();
         let mut inputs = Vec::new();
@@ -74,7 +67,6 @@ impl Repository {
                 }
             }
 
-            // Ignores build output such as `target` when determining shipped package contents.
             for reference in node
                 .package
                 .references
@@ -112,9 +104,10 @@ impl Repository {
                         scope: Scope::Normal,
                         via: Via::Uses,
                     }),
-                    Err(error) => {
-                        problems.push(Problem::error(format!("{}: `uses`: {error}", node.id)))
-                    }
+                    Err(error) => problems.push(Problem::create_error(format!(
+                        "{}: `uses`: {error}",
+                        node.id
+                    ))),
                 }
             }
         }
@@ -126,7 +119,6 @@ impl Repository {
         self.problems.extend(problems);
     }
 
-    /// Innermost package whose folder contains `path`.
     pub fn owner(&self, path: &Path) -> Option<usize> {
         self.nodes
             .iter()
@@ -136,7 +128,6 @@ impl Repository {
             .map(|(index, _)| index)
     }
 
-    /// Returns packages with direct `scopes` dependencies on `node`.
     pub fn dependents<'a>(
         &'a self,
         node: usize,
@@ -148,8 +139,7 @@ impl Repository {
             .map(|edge| edge.from)
     }
 
-    /// Returns `start` plus all direct and transitive dependents through `scopes`.
-    pub fn with_dependents(
+    pub fn collect_dependent_closure(
         &self,
         start: impl IntoIterator<Item = usize>,
         scopes: &[Scope],
@@ -166,7 +156,6 @@ impl Repository {
         visits
     }
 
-    /// Sorts workspaces after their package dependencies across all scopes, using path order for cycles.
     pub fn workspace_order(&self) -> Vec<usize> {
         let mut order = Order::new(self.workspaces.len());
 
@@ -180,7 +169,6 @@ impl Repository {
         order.sequence(|index| self.workspaces[index].path.clone())
     }
 
-    /// Sorts packages after their dependencies.
     pub fn node_order(&self) -> Vec<usize> {
         let mut order = Order::new(self.nodes.len());
 
@@ -192,7 +180,6 @@ impl Repository {
     }
 }
 
-/// Ordering constraints between indexed items.
 struct Order {
     needs: Vec<BTreeSet<usize>>,
 }
@@ -204,14 +191,12 @@ impl Order {
         }
     }
 
-    /// Requires `item` to follow `need`.
     fn require(&mut self, item: usize, need: usize) {
         if item != need {
             self.needs[item].insert(need);
         }
     }
 
-    /// Uses Kahn's algorithm with `key` to break ties and cycles.
     fn sequence(&self, key: impl Fn(usize) -> PathBuf) -> Vec<usize> {
         let count = self.needs.len();
         let mut in_order = vec![false; count];

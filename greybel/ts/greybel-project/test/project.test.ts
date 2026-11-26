@@ -7,8 +7,7 @@ import { BaseManifest, BuildMode, Manifest, Project } from '../src/index.js';
 
 const root = URI.parse('file:///project');
 
-/** The project of `main.src` in `root`, whose `greybel.json` is `text` and whose other files are `files`. */
-function project(text: string, files: Readonly<Record<string, string>> = {}): Promise<Project> {
+function openProject(text: string, files: Readonly<Record<string, string>> = {}): Promise<Project> {
   const read = (uri: URI) =>
     Promise.resolve(uri.path === '/project/greybel.json' ? text : files[uri.path.slice('/project/'.length)]);
 
@@ -25,13 +24,13 @@ describe('Project', () => {
   });
 
   test('should resolve relative entries from the folder of greybel.json and take absolute ones as they are', async () => {
-    const subject = await project('{ "entries": ["src/main.src", "/abs.src"] }');
+    const subject = await openProject('{ "entries": ["src/main.src", "/abs.src"] }');
 
     expect(subject.getEntries().map(String)).toEqual(['file:///project/src/main.src', 'file:///abs.src']);
   });
 
   test('should build as greybel-project in Rust does', async () => {
-    const subject = await project(
+    const subject = await openProject(
       '{ "strictMode": true, "syntax": { "ternary": false }, "format": { "indentation": "Whitespace" }, ' +
         '"build": { "mode": "Beautify", "outputName": "out", "excludedNamespaces": ["x"], ' +
         '"installer": { "active": false }, "deploy": { "allowImport": true }, ' +
@@ -59,7 +58,7 @@ describe('Project', () => {
   });
 
   test('should launch as greybel-project in Rust does', async () => {
-    const subject = await project(
+    const subject = await openProject(
       '{ "run": { "seed": "s", "params": ["a"], "user": "Root", "lineLimits": { "textPerLine": 80 } } }'
     );
     const launch = subject.createLaunch(Utils.joinPath(root, 'main.src'), subject.createEnvironment(), { debug: true });

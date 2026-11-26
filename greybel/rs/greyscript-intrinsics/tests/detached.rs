@@ -1,18 +1,14 @@
-//! Tests that game methods called as globals, with the object first, act as the method: Grey Hack's interpreter finds
-//! a name it has no variable for among its intrinsics (`TAC.Context.GetVar`), and a class's type map contains the same
-//! intrinsics. The classes a fixture world can't reach are here; `fixtures/game/detached.src` has the others.
-
 use greybel_interpreter::RuntimeErrorKind;
 
-use crate::support::debug::debug_world;
-use crate::support::economy::world_with_ether_created_by_test;
+use crate::support::debug::create_debug_world;
+use crate::support::economy::create_test_owned_ether_world;
 use crate::support::scripts::{run_code_in, run_on_host};
-use crate::support::smart::world_with_appliance;
-use crate::support::traffic::{TrafficWorld, world_with_traffic};
+use crate::support::smart::create_world_with_appliance;
+use crate::support::traffic::{TrafficWorld, create_traffic_world};
 
 #[test]
 fn should_call_coin_and_subwallet_methods_as_globals() {
-    let world = world_with_ether_created_by_test();
+    let world = create_test_owned_ether_world();
     let code = r#"
 chain = include_lib("/lib/blockchain.so")
 wallet = create_wallet(chain, "test", "test")
@@ -44,7 +40,7 @@ print set_alarm(device, 1)
 print override_settings(device, 100, 50)
 "#;
 
-    let (output, error, _) = run_on_host(code, world_with_appliance(), true);
+    let (output, error, _) = run_on_host(code, create_world_with_appliance(), true);
 
     assert_eq!(error, None);
     assert_eq!(
@@ -56,7 +52,7 @@ print override_settings(device, 100, 50)
 
 #[test]
 fn should_call_traffic_methods_as_globals() {
-    let TrafficWorld { world, plate, .. } = world_with_traffic();
+    let TrafficWorld { world, plate, .. } = create_traffic_world();
     let code = format!(
         "device = include_lib(\"/lib/libtrafficnet.so\")\nprint get_credentials_info(device)\nprint \
          locate_vehicle(device, \"{plate}\", \"secret\")\nprint [@camera_link_system == @device.camera_link_system, \
@@ -79,7 +75,7 @@ debug = debug_tools(lib, "dbg", "secret")
 print [typeof(debug), scan_debuglib(debug) == debug.scan, @scan_debuglib == @debug.scan, typeof(@scan)]
 "#;
 
-    let (output, error, _) = run_on_host(code, debug_world(), true);
+    let (output, error, _) = run_on_host(code, create_debug_world(), true);
 
     assert_eq!(error, None);
     assert_eq!(output, "[0, 1]\n[\"debugLibrary\", 1, 1, \"function\"]");
@@ -162,7 +158,7 @@ print fetch({})
 
 #[test]
 fn should_return_null_for_every_cross_class_wallet_coin_and_subwallet_lookup() {
-    let world = world_with_ether_created_by_test();
+    let world = create_test_owned_ether_world();
     let code = r#"
 chain = include_lib("/lib/blockchain.so")
 wallet = create_wallet(chain, "test", "test")
@@ -186,7 +182,7 @@ print [buy_coin(get_shell, "Ether", 1, 1, "alice"), sell_coin(get_shell, "Ether"
 
 #[test]
 fn should_crash_when_mail_delete_gets_a_subwallet_through_the_shared_delete_key() {
-    let world = world_with_ether_created_by_test();
+    let world = create_test_owned_ether_world();
     let code = r#"
 chain = include_lib("/lib/blockchain.so")
 wallet = create_wallet(chain, "test", "test")

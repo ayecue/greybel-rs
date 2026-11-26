@@ -1,6 +1,3 @@
-//! Serves the duplex conformance calculator over stdin/stdout until its channel closes; it listens again after each
-//! connection, so the daemon tests transfer it between clients.
-
 use duplex_core::{Channel, ChannelOptions};
 use duplex_driver_stdio::StreamDriver;
 use duplex_test_support::conformance::Adder;

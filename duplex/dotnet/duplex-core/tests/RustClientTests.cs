@@ -54,8 +54,8 @@ public class RustClientTests
         var cancellation = TestContext.Current.CancellationToken;
         var output = user.StandardOutput.ReadToEndAsync(cancellation);
         var errors = user.StandardError.ReadToEndAsync(cancellation);
-        var exited = user.WaitForExit(WaitLimit);
-        if (!exited)
+        var processCompletion = user.WaitForExit(WaitLimit);
+        if (!processCompletion)
         {
             user.Kill();
         }
@@ -64,7 +64,7 @@ public class RustClientTests
             : (ErrorCode?)null;
         hub.Stop();
 
-        Assert.True(exited && user.ExitCode == 0, await errors);
+        Assert.True(processCompletion && user.ExitCode == 0, await errors);
         Assert.Equal(
             ["Active", "ClosedChannel"],
             (await output).Split('\n', StringSplitOptions.RemoveEmptyEntries)

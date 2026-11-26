@@ -3,13 +3,9 @@ import { MessageTargetDriver, type WorkerLike } from 'duplex-driver-worker';
 
 import { DaemonSession } from './session.js';
 
-/**
- * Starts the worker of a program of the daemon, such as `greybel-runtime`, once it can respond. The daemon's host then
- * posts the worker's parameters, `{ greybelParameters }`, and its ports.
- */
+/** The host then posts `{ greybelParameters }` and the worker's ports. */
 export type ProgramWorkerFactory = (program: string) => WorkerLike | Promise<WorkerLike>;
 
-/** What the daemon worker posts on the launcher port. */
 type LauncherRequest =
   | {
       readonly type: 'launch';
@@ -21,22 +17,12 @@ type LauncherRequest =
   | { readonly type: 'connect'; readonly task: number }
   | { readonly type: 'terminate'; readonly task: number };
 
-/**
- * The host of a daemon worker (`greybel-daemon-web`): it starts, connects and terminates the workers of the daemon's
- * tasks as the daemon requests, as a machine's operating system does for the native daemon, and opens client
- * connections to the daemon ([`connect`]).
- */
 export class WebDaemon {
   readonly #daemon: WorkerLike;
   readonly #launcher: MessagePort;
   readonly #startWorker: ProgramWorkerFactory;
-  /** The workers of the running tasks, once started. */
   readonly #workers = new Map<number, Promise<WorkerLike>>();
 
-  /**
-   * Hosts `daemon`, a started greybel-daemon-web worker, whose tasks start the programs of `programs` in workers of
-   * `startWorker`.
-   */
   constructor(daemon: WorkerLike, programs: readonly string[], startWorker: ProgramWorkerFactory) {
     this.#daemon = daemon;
     this.#startWorker = startWorker;
@@ -49,7 +35,6 @@ export class WebDaemon {
     daemon.postMessage({ greybelLauncher: [...programs] }, [port2]);
   }
 
-  /** Opens a connection to the daemon. */
   connect(): Promise<DaemonSession> {
     const { port1, port2 } = new MessageChannel();
 
@@ -60,7 +45,6 @@ export class WebDaemon {
     );
   }
 
-  /** Terminates the daemon and the workers of its tasks. */
   dispose(): void {
     for (const worker of this.#workers.values()) void worker.then((program) => program.terminate());
 
@@ -84,10 +68,7 @@ export class WebDaemon {
     }
   }
 
-  /**
-   * Starts the worker for `task`, sends `parameters` for `WorkerParameterTable`, then sends its own port and one port per
-   * channel, as `WorkerHost` does.
-   */
+  /** Sends `parameters`, then its own port and one port per channel, as `WorkerHost` does. */
   #launch(
     task: number,
     program: string,

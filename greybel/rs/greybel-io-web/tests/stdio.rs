@@ -1,5 +1,3 @@
-//! Tests program stdin and stdout against a page endpoint on the same thread.
-
 use std::io;
 use std::rc::Rc;
 
@@ -10,7 +8,7 @@ use greybel_io::{
 };
 use greybel_io_web::protocol::{Page, PollKey, ReadKey, ReadLine};
 use greybel_io_web::{PageScreen, PageStdin, PageStdout};
-use greybel_test_support::editor::io::{Recorder, line, print};
+use greybel_test_support::editor::io::{Recorder, create_line, print};
 use greybel_test_support::editor::terminal::TerminalRecorder;
 use greybel_test_support::future::poll_ready_output;
 
@@ -18,7 +16,7 @@ use greybel_test_support::future::poll_ready_output;
 fn should_send_output_batches_to_the_page() {
     let (page, program, queue) = Memory::create_connected_pair::<Page>();
     let terminal = TerminalRecorder::serve(&page);
-    let batch = [line("hello")];
+    let batch = [create_line("hello")];
 
     PageScreen::new(&program).show(&batch);
     queue.deliver();
@@ -40,12 +38,12 @@ fn should_batch_output_by_the_driver_clock() {
     stdout.print("c", PrintOptions::default());
     queue.deliver();
 
-    let expected = [
+    let expected_batches = [
         vec![print("a", true, false)],
         vec![print("b", true, false), print("c", true, false)],
     ];
 
-    assert_eq!(*terminal.batches.borrow(), expected);
+    assert_eq!(*terminal.batches.borrow(), expected_batches);
 }
 
 #[test]

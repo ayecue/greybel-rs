@@ -5,8 +5,6 @@ use typedef_schema::TypeFingerprint;
 use crate::model::{Definition, ResponseBody, Role, Stream};
 use crate::versions::ProtocolAdditionTable;
 
-/// The layout fingerprint of a protocol definition: its channel, handshake, the messages of each role and the types
-/// they use.
 pub(crate) struct Fingerprint<'d> {
     definition: &'d Definition,
     additions: &'d ProtocolAdditionTable,
@@ -14,9 +12,12 @@ pub(crate) struct Fingerprint<'d> {
 }
 
 impl<'d> Fingerprint<'d> {
-    pub(crate) fn of(definition: &'d Definition, additions: &'d ProtocolAdditionTable) -> u32 {
+    pub(crate) fn hash_definition(
+        definition: &'d Definition,
+        additions: &'d ProtocolAdditionTable,
+    ) -> u32 {
         if definition.protocol.is_none() {
-            return TypeFingerprint::of_schema(&definition.schema, additions.types());
+            return TypeFingerprint::hash_schema(&definition.schema, additions.types());
         }
 
         let mut fingerprint = Self {

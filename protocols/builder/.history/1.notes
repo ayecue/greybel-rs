@@ -1,0 +1,46 @@
+# 1.0
+
++ core core
++ protocol protocol
++ protocol settings protocol
++ peer provider
++ peer client
++ struct TranspileSettings
++ enum MultilineStringStyle
++ union TranspileMode
++ struct AutoCompile
++ struct BuildResult
++ struct BuiltFile
++ union BuildFailure
++ struct SourceLocation
+
+# 1.1 (open)
+
++ message provider.CheckGame
++ message settings provider.CheckGame
++ field provider.CheckGame.port
++ message client.HookVersionNotice
++ message settings client.HookVersionNotice
++ field client.HookVersionNotice.version
++ field client.HookVersionNotice.target_version
++ message client.DeployProgress
++ message settings client.DeployProgress
++ field client.DeployProgress.stage
++ field client.DeployProgress.done
++ field client.DeployProgress.total
++ field client.DeployProgress.path
++ enum DeployStage
++ member DeployStage.Upload
++ member DeployStage.Allocation
++ member DeployStage.PreScript
++ member DeployStage.FileCreation
++ member DeployStage.PostScript
++ member DeployStage.Cleanup
++ field BuildResult.source_map_index
++ field BuildResult.oversized_files
++ struct GameSession
++ field GameSession.hook_version
++ field GameSession.target_hook_version
++ field GameSession.game_version
++ field GameSession.has_player
++ field GameSession.is_single_player

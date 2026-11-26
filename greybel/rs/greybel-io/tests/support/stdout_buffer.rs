@@ -15,15 +15,15 @@ impl Screen for BatchRecorder {
 }
 
 #[derive(Clone, Default)]
-pub struct Manual(Rc<Cell<Duration>>);
+pub struct ManualClock(Rc<Cell<Duration>>);
 
-impl Manual {
+impl ManualClock {
     pub fn advance(&self, by: Duration) {
         self.0.set(self.0.get() + by);
     }
 }
 
-impl Clock for Manual {
+impl Clock for ManualClock {
     fn now(&self) -> Duration {
         self.0.get()
     }
@@ -33,8 +33,8 @@ impl Clock for Manual {
     }
 }
 
-pub fn stdout() -> (BufferedStdout<BatchRecorder, Manual>, Manual) {
-    let time = Manual::default();
+pub fn create_stdout() -> (BufferedStdout<BatchRecorder, ManualClock>, ManualClock) {
+    let time = ManualClock::default();
 
     (
         BufferedStdout::new(BatchRecorder::default(), time.clone()),
@@ -46,6 +46,6 @@ pub fn print(stdout: &impl Stdout, text: &str) {
     stdout.print(text, PrintOptions::default());
 }
 
-pub fn batches(stdout: &BufferedStdout<BatchRecorder, Manual>) -> Vec<Vec<Output>> {
+pub fn batches(stdout: &BufferedStdout<BatchRecorder, ManualClock>) -> Vec<Vec<Output>> {
     stdout.screen().0.borrow().clone()
 }

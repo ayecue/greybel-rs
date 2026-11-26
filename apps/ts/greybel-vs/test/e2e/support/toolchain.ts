@@ -1,7 +1,6 @@
 import { createServer } from 'net';
 
-/** A free loopback port, for a daemon of its own. */
-export function freePort(): Promise<number> {
+export function findFreePort(): Promise<number> {
   return new Promise((resolve, reject) => {
     const server = createServer();
 

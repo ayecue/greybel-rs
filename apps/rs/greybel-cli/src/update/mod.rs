@@ -1,5 +1,3 @@
-//! Updates `greybel` from its releases on DigitalOcean Spaces, and reminds of newer versions.
-
 mod check_record;
 mod install;
 mod reminder;
@@ -12,7 +10,6 @@ pub use self::install::SelfUpdate;
 pub use self::reminder::UpdateReminder;
 use crate::report::Failure;
 
-/// This program's version, and the newest release.
 #[derive(Debug)]
 pub struct UpdateCheck;
 
@@ -20,14 +17,14 @@ impl UpdateCheck {
     pub const USER_AGENT: &'static str = concat!("greybel/", env!("CARGO_PKG_VERSION"));
     pub const VERSION: &'static str = env!("CARGO_PKG_VERSION");
 
-    pub fn latest() -> Result<ReleaseManifest, Failure> {
+    pub fn fetch_latest_release() -> Result<ReleaseManifest, Failure> {
         Self::read_latest().map_err(|error| Failure::new("Update error", error))
     }
 
     fn read_latest() -> SetupResult<ReleaseManifest> {
         let downloader = Downloader::with_user_agent(std::env::temp_dir(), Self::USER_AGENT);
 
-        ReleaseFeed::new().latest(&downloader)
+        ReleaseFeed::new().fetch_latest(&downloader)
     }
 }
 
@@ -36,9 +33,9 @@ impl ReleaseCheck for UpdateCheck {
         let latest = Self::read_latest().map_err(|error| error.to_string())?;
 
         Ok(ReleaseStatus {
-            current: Self::VERSION.to_owned(),
+            current_version: Self::VERSION.to_owned(),
             has_update: latest.is_newer_than(Self::VERSION),
-            newest: latest.version,
+            newest_version: latest.version,
         })
     }
 }

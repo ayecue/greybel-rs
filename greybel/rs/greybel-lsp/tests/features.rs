@@ -1,23 +1,22 @@
-//! Tests hovers, completions, navigation, renames, symbols, quick fixes, and formatting.
-
 use greybel_lsp::types::{self as lsp, Request as _};
 use serde_json::json;
 
 use crate::support::{
-    Client, LIBRARY, MAIN, inlay_hints, lsp_position, project, project_completing_greet,
-    project_renaming_greet, project_with_definition_links, project_with_main_open, rename_greet,
-    uri,
+    Client, LIBRARY, MAIN, create_lsp_position, create_project,
+    create_project_with_definition_links, create_project_with_greet_completion,
+    create_project_with_greet_rename, create_project_with_open_main, create_uri, inlay_hints,
+    rename_greet,
 };
 
 #[test]
 fn should_hover_with_the_documentation_of_an_include() {
-    let mut client = project();
+    let mut client = create_project();
 
     client.requests.clear();
     client.open("main.src", MAIN);
 
     let hover: Option<lsp::Hover> =
-        client.request::<lsp::HoverRequest>(Client::position("main.src", 1, 11));
+        client.request::<lsp::HoverRequest>(Client::create_position_params("main.src", 1, 11));
     let lsp::Contents::MarkupContent(content) = hover.expect("a hover").contents else {
         panic!("markup");
     };
@@ -35,7 +34,7 @@ fn should_hover_with_the_documentation_of_an_include() {
 
 #[test]
 fn should_defer_completion_documentation_to_resolve() {
-    let mut client = project_completing_greet();
+    let mut client = create_project_with_greet_completion();
 
     let greet = client.completion("main.src", 1, 1, "greet");
 
@@ -45,13 +44,13 @@ fn should_defer_completion_documentation_to_resolve() {
 
 #[test]
 fn should_document_a_completion_on_resolve() {
-    let mut client = project_completing_greet();
+    let mut client = create_project_with_greet_completion();
     let greet = client.completion("main.src", 1, 1, "greet");
 
-    let resolved =
+    let resolved_item =
         client.request::<lsp::CompletionResolveRequest>(serde_json::to_value(greet).unwrap());
 
-    let Some(lsp::Documentation::MarkupContent(documentation)) = resolved.documentation else {
+    let Some(lsp::Documentation::MarkupContent(documentation)) = resolved_item.documentation else {
         panic!("documentation");
     };
 
@@ -64,7 +63,7 @@ fn should_document_a_completion_on_resolve() {
 
 #[test]
 fn should_rename_in_closed_files_including_the_library() {
-    let mut client = project_renaming_greet();
+    let mut client = create_project_with_greet_rename();
     let edit = client
         .request::<lsp::RenameRequest>(rename_greet("welcome"))
         .expect("an edit");
@@ -78,31 +77,36 @@ fn should_rename_in_closed_files_including_the_library() {
     files.sort();
     assert_eq!(
         files,
-        [uri("lib/greet.src"), uri("main.src"), uri("tool.src")]
+        [
+            create_uri("lib/greet.src"),
+            create_uri("main.src"),
+            create_uri("tool.src")
+        ]
     );
 }
 
 #[test]
 fn should_refuse_to_rename_to_an_invalid_name() {
-    let mut client = project_renaming_greet();
+    let mut client = create_project_with_greet_rename();
 
     client.request::<lsp::RenameRequest>(rename_greet("welcome"));
 
-    let invalid = client
+    let error = client
         .request_value(
             lsp::RenameRequest::METHOD.as_str(),
             rename_greet("not valid"),
         )
         .expect_err("an invalid name");
 
-    assert!(invalid.message.contains("not valid"), "{}", invalid.message);
+    assert!(error.message.contains("not valid"), "{}", error.message);
 }
 
 #[test]
 fn should_go_to_the_definition_in_an_include() {
-    let mut client = project_with_main_open();
+    let mut client = create_project_with_open_main();
 
-    let definition = client.request::<lsp::DefinitionRequest>(Client::position("main.src", 1, 11));
+    let definition =
+        client.request::<lsp::DefinitionRequest>(Client::create_position_params("main.src", 1, 11));
 
     let Some(lsp::DefinitionResponse::Definition(lsp::Definition::LocationList(locations))) =
         definition
@@ -110,35 +114,36 @@ fn should_go_to_the_definition_in_an_include() {
         panic!("a definition");
     };
 
-    assert_eq!(locations[0].uri.0, uri("lib/greet.src"));
-    assert_eq!(locations[0].range.start, lsp_position(3, 0));
+    assert_eq!(locations[0].uri.0, create_uri("lib/greet.src"));
+    assert_eq!(locations[0].range.start, create_lsp_position(3, 0));
 }
 
 #[test]
 fn should_link_the_complete_import_path_to_its_file() {
-    let mut client = project_with_definition_links();
+    let mut client = create_project_with_definition_links();
 
-    let definition = client.request::<lsp::DefinitionRequest>(Client::position("main.src", 0, 14));
+    let definition =
+        client.request::<lsp::DefinitionRequest>(Client::create_position_params("main.src", 0, 14));
 
     let Some(lsp::DefinitionResponse::DefinitionLinkList(links)) = definition else {
         panic!("definition links");
     };
     let origin = links[0].origin_selection_range.expect("an origin");
 
-    assert_eq!(links[0].target_uri.0, uri("lib/greet.src"));
+    assert_eq!(links[0].target_uri.0, create_uri("lib/greet.src"));
     assert_eq!(
         (origin.start, origin.end),
-        (lsp_position(0, 10), lsp_position(0, 23))
+        (create_lsp_position(0, 10), create_lsp_position(0, 23))
     );
 }
 
 #[test]
 fn should_fold_comments_and_function_bodies() {
-    let mut client = project_with_main_open();
+    let mut client = create_project_with_open_main();
 
     let folds = client
         .request::<lsp::FoldingRangeRequest>(
-            json!({ "textDocument": { "uri": uri("lib/greet.src") } }),
+            json!({ "textDocument": { "uri": create_uri("lib/greet.src") } }),
         )
         .expect("folding ranges");
     let folds: Vec<_> = folds
@@ -154,41 +159,44 @@ fn should_fold_comments_and_function_bodies() {
 
 #[test]
 fn should_select_from_a_name_out_to_its_statement() {
-    let mut client = project_with_main_open();
+    let mut client = create_project_with_open_main();
 
     let selections = client
         .request::<lsp::SelectionRangeRequest>(json!({
-            "textDocument": { "uri": uri("main.src") },
+            "textDocument": { "uri": create_uri("main.src") },
             "positions": [{ "line": 1, "character": 12 }]
         }))
         .expect("selection ranges");
     let mut ranges = Vec::new();
     let mut selection = Some(&selections[0]);
 
-    while let Some(current) = selection {
-        ranges.push((current.range.start, current.range.end));
-        selection = current.parent.as_deref();
+    while let Some(current_range) = selection {
+        ranges.push((current_range.range.start, current_range.range.end));
+        selection = current_range.parent.as_deref();
     }
 
-    assert_eq!(ranges[0], (lsp_position(1, 10), lsp_position(1, 15)));
+    assert_eq!(
+        ranges[0],
+        (create_lsp_position(1, 10), create_lsp_position(1, 15))
+    );
     assert_eq!(
         ranges[ranges.len() - 2],
-        (lsp_position(1, 0), lsp_position(1, 22))
+        (create_lsp_position(1, 0), create_lsp_position(1, 22))
     );
 }
 
 #[test]
 fn should_send_inlay_hints() {
-    let mut client = project_with_main_open();
+    let mut client = create_project_with_open_main();
 
     let hints = inlay_hints(&mut client);
 
     assert_eq!(
         hints,
         [
-            (lsp_position(1, 7), ": string".to_owned()),
-            (lsp_position(1, 16), "name:".to_owned()),
-            (lsp_position(2, 6), "s:".to_owned()),
+            (create_lsp_position(1, 7), ": string".to_owned()),
+            (create_lsp_position(1, 16), "name:".to_owned()),
+            (create_lsp_position(2, 6), "s:".to_owned()),
         ]
     );
 }
@@ -204,8 +212,8 @@ fn should_leave_out_inlay_hints_the_settings_turn_off() {
     assert_eq!(
         inlay_hints(&mut client),
         [
-            (lsp_position(1, 16), "name:".to_owned()),
-            (lsp_position(2, 6), "s:".to_owned()),
+            (create_lsp_position(1, 16), "name:".to_owned()),
+            (create_lsp_position(2, 6), "s:".to_owned()),
         ]
     );
 }
@@ -213,47 +221,47 @@ fn should_leave_out_inlay_hints_the_settings_turn_off() {
 #[test]
 fn should_go_to_the_type_definition_of_a_map() {
     let source = "m = {\"a\": 1}\nprint m\n";
-    let mut client = Client::started(&[("main.src", source)]);
+    let mut client = Client::start(&[("main.src", source)]);
 
     client.open("main.src", source);
 
-    let definition =
-        client.request::<lsp::TypeDefinitionRequest>(Client::position("main.src", 1, 6));
+    let definition = client
+        .request::<lsp::TypeDefinitionRequest>(Client::create_position_params("main.src", 1, 6));
     let Some(lsp::TypeDefinitionResponse::Definition(lsp::Definition::LocationList(locations))) =
         definition
     else {
         panic!("a type definition");
     };
 
-    assert_eq!(locations[0].range.start, lsp_position(0, 4));
+    assert_eq!(locations[0].range.start, create_lsp_position(0, 4));
 }
 
 #[test]
 fn should_show_and_present_tag_colors() {
     let source = "print \"<color=#FF8000>a</color>\"\n";
-    let mut client = Client::started(&[("main.src", source)]);
+    let mut client = Client::start(&[("main.src", source)]);
 
     client.open("main.src", source);
 
     let colors = client.request::<lsp::DocumentColorRequest>(
-        json!({ "textDocument": { "uri": uri("main.src") } }),
+        json!({ "textDocument": { "uri": create_uri("main.src") } }),
     );
     let presentations = client.request::<lsp::ColorPresentationRequest>(json!({
-        "textDocument": { "uri": uri("main.src") },
+        "textDocument": { "uri": create_uri("main.src") },
         "color": { "red": 0.0, "green": 1.0, "blue": 0.0, "alpha": 0.5 },
         "range": colors[0].range
     }));
 
     assert_eq!(colors.len(), 1);
-    assert_eq!(colors[0].range.start, lsp_position(0, 14));
+    assert_eq!(colors[0].range.start, create_lsp_position(0, 14));
     assert_eq!(presentations[0].label, "#00FF0080");
 }
 
 #[test]
 fn should_highlight_every_use_of_a_variable() {
-    let mut client = project_with_main_open();
+    let mut client = create_project_with_open_main();
     let highlights = client
-        .request::<lsp::DocumentHighlightRequest>(Client::position("main.src", 1, 1))
+        .request::<lsp::DocumentHighlightRequest>(Client::create_position_params("main.src", 1, 1))
         .expect("highlights");
 
     assert_eq!(highlights.len(), 2, "message is assigned and printed");
@@ -261,9 +269,9 @@ fn should_highlight_every_use_of_a_variable() {
 
 #[test]
 fn should_help_with_the_signature_of_an_included_function() {
-    let mut client = project_with_main_open();
+    let mut client = create_project_with_open_main();
     let help = client
-        .request::<lsp::SignatureHelpRequest>(Client::position("main.src", 1, 16))
+        .request::<lsp::SignatureHelpRequest>(Client::create_position_params("main.src", 1, 16))
         .expect("signature help");
 
     assert!(
@@ -275,7 +283,7 @@ fn should_help_with_the_signature_of_an_included_function() {
 
 #[test]
 fn should_find_workspace_symbols_by_a_fuzzy_query() {
-    let mut client = project_with_main_open();
+    let mut client = create_project_with_open_main();
     let symbols = client
         .request_value(
             lsp::WorkspaceSymbolRequest::METHOD.as_str(),
@@ -298,18 +306,18 @@ fn should_find_workspace_symbols_by_a_fuzzy_query() {
         })
         .collect();
 
-    assert_eq!(names, [("greet", uri("lib/greet.src").as_str())]);
+    assert_eq!(names, [("greet", create_uri("lib/greet.src").as_str())]);
 }
 
 #[test]
 fn should_offer_quick_fixes_including_the_defining_file() {
-    let mut client = project();
+    let mut client = create_project();
 
     client.open("other.src", "print greet(\"x\")\n");
 
     let actions = client
         .request::<lsp::CodeActionRequest>(json!({
-            "textDocument": { "uri": uri("other.src") },
+            "textDocument": { "uri": create_uri("other.src") },
             "range": { "start": { "line": 0, "character": 6 }, "end": { "line": 0, "character": 11 } },
             "context": { "diagnostics": [] }
         }))
@@ -344,7 +352,7 @@ fn should_format_with_the_beautify_settings() {
 
     let edits = client
         .request::<lsp::DocumentFormattingRequest>(json!({
-            "textDocument": { "uri": uri("main.src") },
+            "textDocument": { "uri": create_uri("main.src") },
             "options": { "tabSize": 2, "insertSpaces": true }
         }))
         .expect("edits");
@@ -355,19 +363,19 @@ fn should_format_with_the_beautify_settings() {
         "{:?}",
         edits[0].new_text
     );
-    assert_eq!(edits[0].range.end, lsp_position(2, 6));
+    assert_eq!(edits[0].range.end, create_lsp_position(2, 6));
 }
 
 #[test]
 fn should_format_without_rewriting_greybel_syntax() {
-    let mut client = Client::started(&[]);
+    let mut client = Client::start(&[]);
     let source = "x = 1\nx += 2\ny = 6 | 3\nf = function(a = [])\n\treturn a\nend function\ndebugger\nprint #line\ns = \"a\nb\"\nn = 0xFF + 1_000";
 
     client.open("main.src", source);
 
     let edits = client
         .request::<lsp::DocumentFormattingRequest>(json!({
-            "textDocument": { "uri": uri("main.src") },
+            "textDocument": { "uri": create_uri("main.src") },
             "options": { "tabSize": 2, "insertSpaces": true }
         }))
         .expect("edits");
@@ -377,12 +385,12 @@ fn should_format_without_rewriting_greybel_syntax() {
 
 #[test]
 fn should_not_format_a_document_with_syntax_errors() {
-    let mut client = Client::started(&[]);
+    let mut client = Client::start(&[]);
 
     client.open("main.src", "if true then\nprint 1\n");
 
     let edits = client.request::<lsp::DocumentFormattingRequest>(json!({
-        "textDocument": { "uri": uri("main.src") },
+        "textDocument": { "uri": create_uri("main.src") },
         "options": { "tabSize": 2, "insertSpaces": true }
     }));
 

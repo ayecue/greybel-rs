@@ -8,7 +8,6 @@ import { serveWasm } from 'wasm-host/worker';
 import type { WorkerFactory } from './worker';
 import type { NodeWorkerData } from './node-worker-scope';
 
-/** A worker_threads worker that runs a web worker script in the scope dist/node-worker-scope.js provides. */
 class NodeWorker implements WorkerLike {
   readonly #worker: workerThreads.Worker;
   readonly #handlers = new Map<WorkerEventType, Map<(event: Event) => void, (value: unknown) => void>>();
@@ -44,15 +43,10 @@ class NodeWorker implements WorkerLike {
   }
 }
 
-/**
- * Starts web worker scripts in worker_threads when native programs are unavailable. Caches compiled WebAssembly
- * modules across workers.
- */
 export class NodeWorkerFactory implements WorkerFactory {
   readonly #scope: string;
   readonly #modules = new Map<string, Promise<WebAssembly.Module>>();
 
-  /** `scope` is dist/node-worker-scope.js. */
   constructor(scope: Uri) {
     this.#scope = scope.fsPath;
   }

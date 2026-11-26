@@ -19,7 +19,7 @@ enum FinalEvent {
 }
 
 impl FinalEvent {
-    fn of(event: Event) -> Option<Self> {
+    fn from_event(event: Event) -> Option<Self> {
         match event {
             Event::End(body) => Some(Self::End(body)),
             Event::Failure(body) => Some(Self::Failure(body)),
@@ -35,7 +35,7 @@ impl FinalEvent {
     ) -> Result<V, Error<F>> {
         match (self, self.read_failure(failure)) {
             (_, Some(failure)) => Err(failure),
-            (Self::End(body), None) => body.decode(value).map_err(Error::with_failure),
+            (Self::End(body), None) => body.decode(value).map_err(Error::cast_failure),
             _ => unreachable!("only an end is no failure"),
         }
     }
@@ -45,9 +45,9 @@ impl FinalEvent {
             Self::End(_) => None,
             Self::Failure(body) => Some(match body.decode(codec) {
                 Ok(failure) => Error::Failure(failure),
-                Err(error) => error.with_failure(),
+                Err(error) => error.cast_failure(),
             }),
-            Self::Error(error) => Some(error.clone().with_failure()),
+            Self::Error(error) => Some(error.clone().cast_failure()),
         }
     }
 }
@@ -65,7 +65,7 @@ impl Reader {
     }
 
     fn cancel(&self) {
-        self.0.with(|channel, id| channel.cancel_message(id));
+        self.0.run(|channel, id| channel.cancel_message(id));
     }
 
     fn decode<T>(&self, body: &Body, codec: ValueCodec<T>) -> Result<T, Error> {
@@ -73,18 +73,16 @@ impl Reader {
 
         if let Err(error) = &value {
             self.0
-                .with(|channel, id| channel.fail_input(id, Rejection::of(error)));
+                .run(|channel, id| channel.fail_input(id, Rejection::from_error(error)));
         }
 
         value
     }
 }
 
-/// Future resolving to a message response value or declared failure.
-/// Drop before completion cancels the message.
 pub struct PendingResponse<R, F: Debug = std::convert::Infallible> {
     message: MessageRef,
-    settled: bool,
+    is_complete: bool,
     response: ValueCodec<R>,
     failure: ValueCodec<F>,
 }
@@ -97,7 +95,7 @@ impl<R, F: Debug> PendingResponse<R, F> {
     ) -> Self {
         Self {
             message: MessageRef::new(exchange.channel, exchange.message, Release::Message),
-            settled: false,
+            is_complete: false,
             response,
             failure,
         }
@@ -116,10 +114,10 @@ impl<R, F: Debug> Future for PendingResponse<R, F> {
             return Poll::Pending;
         };
 
-        this.settled = true;
+        this.is_complete = true;
         this.message.release();
 
-        Poll::Ready(match FinalEvent::of(event) {
+        Poll::Ready(match FinalEvent::from_event(event) {
             Some(final_event) => final_event.read(this.response, this.failure),
             None => Err(Error::Decode(DecodeFailure::ResponseEnd)),
         })
@@ -128,14 +126,12 @@ impl<R, F: Debug> Future for PendingResponse<R, F> {
 
 impl<R, F: Debug> Drop for PendingResponse<R, F> {
     fn drop(&mut self) {
-        if !self.settled {
-            self.message.with(|channel, id| channel.cancel_message(id));
+        if !self.is_complete {
+            self.message.run(|channel, id| channel.cancel_message(id));
         }
     }
 }
 
-/// Streamed response with a start value, items, and an end value or declared failure.
-/// Drop before completion cancels the message.
 pub struct ResponseStream<S, E, I, F: Debug = std::convert::Infallible> {
     reader: Reader,
     final_event: Option<FinalEvent>,
@@ -151,12 +147,6 @@ impl<S, E, I, F: Debug> ResponseStream<S, E, I, F> {
         }
     }
 
-    /// Waits for and decodes the response start value.
-    ///
-    /// # Errors
-    ///
-    /// Returns `Failure` for the peer's declared failure, `Rejection` if the peer rejects the message, `Decode` or
-    /// `Invalid` for an unreadable response, and `ChannelEnd` if the channel ends first.
     pub async fn start(&mut self) -> Result<S, Error<F>> {
         loop {
             if let Some(final_event) = &self.final_event {
@@ -167,27 +157,20 @@ impl<S, E, I, F: Debug> ResponseStream<S, E, I, F> {
 
             match poll_fn(|context| self.reader.poll_next(context)).await {
                 Event::Start(body) => {
-                    return body.decode(self.codec.start).map_err(Error::with_failure);
+                    return body.decode(self.codec.start).map_err(Error::cast_failure);
                 }
                 Event::Item(_) => {
                     return Err(Error::Decode(DecodeFailure::ResponseItemOrder));
                 }
-                event => self.final_event = FinalEvent::of(event),
+                event => self.final_event = FinalEvent::from_event(event),
             }
         }
     }
 
-    /// Returns the next response item, or `None` when the response has ended.
     pub async fn next(&mut self) -> Option<Result<I, Error<F>>> {
         poll_fn(|context| self.poll_item(context)).await
     }
 
-    /// Drains remaining items and returns the response end value.
-    ///
-    /// # Errors
-    ///
-    /// Returns `Failure` for the peer's declared failure, `Rejection` if the peer rejects the message, `Decode` or
-    /// `Invalid` for an unreadable response, and `ChannelEnd` if the channel ends first.
     pub async fn end(mut self) -> Result<E, Error<F>> {
         while self.next().await.is_some() {}
 
@@ -213,11 +196,11 @@ impl<S, E, I, F: Debug> ResponseStream<S, E, I, F> {
                     return Poll::Ready(Some(
                         self.reader
                             .decode(&body, self.codec.item)
-                            .map_err(Error::with_failure),
+                            .map_err(Error::cast_failure),
                     ));
                 }
                 event => {
-                    let Some(final_event) = FinalEvent::of(event) else {
+                    let Some(final_event) = FinalEvent::from_event(event) else {
                         continue;
                     };
                     let failure = final_event.read_failure(self.codec.failure);
@@ -250,7 +233,6 @@ impl<S, E, I, F: Debug> Drop for ResponseStream<S, E, I, F> {
     }
 }
 
-/// Incoming stream that follows the remote peer's message.
 pub struct IncomingStream<E, I> {
     reader: Reader,
     result: Option<Result<Body, Error>>,
@@ -272,16 +254,10 @@ impl<E, I> IncomingStream<E, I> {
         }
     }
 
-    /// Returns the next stream item, or `None` when the stream has ended.
     pub async fn next(&mut self) -> Option<Result<I, Error>> {
         poll_fn(|context| self.poll_item(context)).await
     }
 
-    /// Drains remaining items and returns the stream end value.
-    ///
-    /// # Errors
-    ///
-    /// Returns `Decode` or `Invalid` for an unreadable stream and `ChannelEnd` if the channel ends first.
     pub async fn end(mut self) -> Result<E, Error> {
         while self.next().await.is_some() {}
 

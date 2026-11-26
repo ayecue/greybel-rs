@@ -2,7 +2,7 @@
 
 namespace Typecast.Core.Envelope;
 
-/// <summary>Where a record lies in a byte stream: its bytes at <c>Start..End</c>, and the stream continues at <c>Next</c>.</summary>
+/// <summary><c>Start..End</c> is the payload; <c>Next</c> is the offset after the footer.</summary>
 public readonly struct RecordSpan
 {
     public RecordSpan(int start, int end, int next)

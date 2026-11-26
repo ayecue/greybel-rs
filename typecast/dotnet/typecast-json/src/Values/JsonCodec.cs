@@ -5,7 +5,6 @@ using Typecast.Json.Write;
 
 namespace Typecast.Json.Values;
 
-/// <summary>The codec of a type from its write and read functions, such as a generated class's members.</summary>
 public sealed class JsonCodec<T> : IJsonCodec<T>
 {
     private readonly Action<JsonWriter, T> write;

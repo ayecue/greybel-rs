@@ -7,7 +7,7 @@ pub(crate) use path::{ImportTarget, RelativePath};
 use summary::FileSummary;
 
 use crate::analyzer::Analyzer;
-use crate::database::Annotate;
+use crate::database::CommentSource;
 use crate::ide::{Hover, HoverKind, Location};
 use crate::model::Documentation;
 
@@ -81,8 +81,6 @@ impl<'w> Analyzer<'w> {
             })
     }
 
-    /// The module names `#import name from "path"` binds in `uri`, each with the file it imports. Destructuring
-    /// imports bind no module name.
     #[must_use]
     pub fn module_bindings(&self, uri: &Uri) -> Vec<(String, Uri)> {
         let db = self.workspace().db();
@@ -136,9 +134,11 @@ impl<'w> Analyzer<'w> {
         let db = self.workspace().db();
         let ast = target.parse(db).ast()?;
         let block = target.comments(db).blocks.first()?;
-        let starts_file = ast.lines().line(block.spans.first()?.start) == 1;
+        let is_file_start = ast.lines().line(block.spans.first()?.start) == 1;
 
-        starts_file.then(|| block.doc.description.clone()).flatten()
+        is_file_start
+            .then(|| block.doc.description.clone())
+            .flatten()
     }
 
     fn relative_label(file: &Uri, target: &Uri) -> String {

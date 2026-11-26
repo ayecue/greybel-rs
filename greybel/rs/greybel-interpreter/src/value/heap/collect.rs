@@ -91,10 +91,10 @@ impl Heap {
             hosts.retain(|&map, _| self.maps.contains(map));
         }
 
-        let swept = self.lists.sweep(drop) + maps + self.functions.sweep(drop);
+        let sweep_result = self.lists.sweep(drop) + maps + self.functions.sweep(drop);
 
-        self.current_allocation_size = swept.current_allocation_size;
+        self.current_allocation_size = sweep_result.current_allocation_size;
 
-        swept.released_objects
+        sweep_result.released_objects
     }
 }

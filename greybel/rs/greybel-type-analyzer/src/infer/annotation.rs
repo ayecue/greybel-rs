@@ -59,7 +59,7 @@ impl Inference<'_> {
                 Some((ast.text(variable)?.to_owned(), span))
             })
             .collect();
-        let returns = types.returns(function);
+        let returns = types.return_type(function);
         let templates: Vec<String> = types
             .templates(function)
             .iter()
@@ -129,13 +129,13 @@ impl Inference<'_> {
 
             self.written_type_expr(span);
 
-            let documented = comment.as_ref().is_some_and(|doc| {
+            let has_doc_type = comment.as_ref().is_some_and(|doc| {
                 doc.params
                     .iter()
                     .any(|param| param.name == name && param.ty.is_some())
             });
 
-            if documented {
+            if has_doc_type {
                 self.report_span(
                     self.current_document,
                     DiagnosticKind::InvalidAnnotation,
@@ -148,7 +148,7 @@ impl Inference<'_> {
             }
         }
 
-        if let Some(span) = types.returns(function) {
+        if let Some(span) = types.return_type(function) {
             self.written_type_expr(span);
 
             if comment.as_ref().is_some_and(|doc| doc.returns.is_some()) {
@@ -201,7 +201,8 @@ impl Inference<'_> {
             TypeExpr::Literal(TypeLiteral::Number(text)) => {
                 let value = text.parse().unwrap_or_default();
 
-                self.types.insert(Type::Literal(LiteralType::number(value)))
+                self.types
+                    .insert(Type::Literal(LiteralType::from_number(value)))
             }
             TypeExpr::Tuple(elements) => {
                 let elements: Vec<TypeId> = elements

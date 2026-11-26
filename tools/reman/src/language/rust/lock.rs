@@ -1,15 +1,11 @@
-//! Updates path-package versions in `Cargo.lock` and detects changes to path packages' external
-//! dependencies between lockfile versions.
-
 use std::collections::{BTreeMap, BTreeSet};
 use std::str::FromStr;
 
 use anyhow::Result;
 use cargo_lock::Lockfile;
 
-use crate::language::{LockChange, LockedPackage};
+use crate::language::{LockChange, RegistryPackage};
 
-/// `Cargo.lock`'s text.
 pub struct CargoLock<'a> {
     text: &'a str,
 }
@@ -21,8 +17,7 @@ impl<'a> CargoLock<'a> {
         CargoLock { text }
     }
 
-    /// Lock with the path package `name` at `version`, if it has it at `previous`.
-    pub fn with_version(
+    pub fn replace_version(
         &self,
         name: &str,
         previous: &str,
@@ -43,12 +38,12 @@ impl<'a> CargoLock<'a> {
         let external_same_version = packages
             .iter()
             .any(|package| is(package) && package.contains_key("source"));
-        let mut found = false;
+        let mut has_local_package = false;
 
         for package in packages.iter_mut() {
             if is(package) && !package.contains_key("source") {
                 package["version"] = toml_edit::value(version);
-                found = true;
+                has_local_package = true;
             }
 
             if external_same_version {
@@ -59,10 +54,10 @@ impl<'a> CargoLock<'a> {
                 .get_mut("dependencies")
                 .and_then(toml_edit::Item::as_array_mut)
             {
-                let old = format!("{name} {previous}");
+                let previous_dependency = format!("{name} {previous}");
 
                 for dependency in dependencies.iter_mut() {
-                    if dependency.as_str() == Some(old.as_str()) {
+                    if dependency.as_str() == Some(previous_dependency.as_str()) {
                         let decor = dependency.decor().clone();
 
                         *dependency = format!("{name} {version}").into();
@@ -72,11 +67,10 @@ impl<'a> CargoLock<'a> {
             }
         }
 
-        Ok(found.then(|| document.to_string()))
+        Ok(has_local_package.then(|| document.to_string()))
     }
 
-    /// Packages from a registry, such as crates.io, with their versions.
-    pub fn registry_packages(&self) -> Result<Vec<LockedPackage>> {
+    pub fn registry_packages(&self) -> Result<Vec<RegistryPackage>> {
         let lockfile = Lockfile::from_str(self.text)?;
 
         Ok(lockfile
@@ -88,20 +82,18 @@ impl<'a> CargoLock<'a> {
                     .as_ref()
                     .is_some_and(cargo_lock::SourceId::is_registry)
             })
-            .map(|package| LockedPackage {
+            .map(|package| RegistryPackage {
                 name: package.name.to_string(),
                 version: package.version.clone(),
             })
             .collect())
     }
 
-    /// The registry packages `packages` and the registry packages that depend on them through at most `depth - 1`
-    /// others: 0 adds none, 1 the direct dependents.
-    pub fn with_registry_dependents(
+    pub fn collect_registry_dependents(
         &self,
         packages: &[(&str, String)],
         depth: usize,
-    ) -> Result<Vec<LockedPackage>> {
+    ) -> Result<Vec<RegistryPackage>> {
         let lockfile = Lockfile::from_str(self.text)?;
         let is_registry = |package: &cargo_lock::Package| {
             package
@@ -149,7 +141,7 @@ impl<'a> CargoLock<'a> {
         selection
             .into_iter()
             .map(|(name, version)| {
-                Ok(LockedPackage {
+                Ok(RegistryPackage {
                     name,
                     version: semver::Version::parse(&version)?,
                 })
@@ -157,8 +149,7 @@ impl<'a> CargoLock<'a> {
             .collect()
     }
 
-    /// Finds path packages with transitively changed external dependencies in the later lockfile `after`.
-    pub fn changes_to(&self, after: &CargoLock<'_>) -> Result<Vec<LockChange>> {
+    pub fn find_changes(&self, after: &CargoLock<'_>) -> Result<Vec<LockChange>> {
         let before = LockGraph::parse(self.text)?;
         let after = LockGraph::parse(after.text)?;
 
@@ -171,13 +162,10 @@ impl<'a> CargoLock<'a> {
     }
 }
 
-/// Package of a lock file: its name, version and source.
 type Key = (String, String, Option<String>);
 
-/// `Cargo.lock`'s packages and what each depends on.
 struct LockGraph {
     dependencies: BTreeMap<Key, Vec<Key>>,
-    /// Maps path-package names without registry sources to keys.
     local: BTreeMap<String, Key>,
 }
 
@@ -217,7 +205,6 @@ impl LockGraph {
         })
     }
 
-    /// External packages `name` reaches, through path packages too.
     fn closure(&self, name: &str) -> BTreeSet<Key> {
         let mut visits = BTreeSet::new();
         let mut external = BTreeSet::new();

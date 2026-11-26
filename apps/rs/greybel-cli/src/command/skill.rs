@@ -38,15 +38,15 @@ impl SkillCommand {
         let SkillAction::Install(arguments) = self.action;
         let folder = match (arguments.dir, arguments.global) {
             (Some(folder), _) => folder,
-            (None, true) => SkillInstallation::skills_folder(&Self::home()?),
-            (None, false) => SkillInstallation::skills_folder(Path::new("")),
+            (None, true) => SkillInstallation::resolve_skills_folder(&Self::find_home_folder()?),
+            (None, false) => SkillInstallation::resolve_skills_folder(Path::new("")),
         };
         let installation = SkillInstallation {
             folder,
             force: arguments.force,
         };
         let folders = installation.install().map_err(|error| match error {
-            SkillInstallError::UnmanagedSkill { .. } => Failure::input(error),
+            SkillInstallError::UnmanagedSkill { .. } => Failure::from_input(error),
             SkillInstallError::Write { .. } => Failure::new("Skill error", error),
         })?;
 
@@ -65,8 +65,8 @@ impl SkillCommand {
         Ok(())
     }
 
-    fn home() -> Result<PathBuf, Failure> {
-        Platform::current()
+    fn find_home_folder() -> Result<PathBuf, Failure> {
+        Platform::detect()
             .ok()
             .and_then(Platform::home)
             .ok_or_else(|| Failure::new("Skill error", "the home folder is unknown; use --dir"))

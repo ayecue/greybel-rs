@@ -1,5 +1,4 @@
-/// A record key as the text a `ValueRef::Record` entry has: a string as itself, an enumeration member as its text: its name, or its kebab-case name when
-/// the enumeration is tagged `@kebab_case`.
+/// For an enumeration member, the text after `@json_name`, `@kebab_case` and `@lower_case`.
 pub trait RecordKey {
     fn as_key(&self) -> &str;
 }

@@ -12,39 +12,27 @@ use crate::vm::VmOptions;
 
 #[derive(Clone)]
 pub struct InterpreterOptions {
-    /// Source dialect. `GreyScript` enables `import_code` and `classID` map labels.
+    /// GreyScript enables `import_code` and `classID` map labels.
     pub dialect: Dialect,
-    /// Entry filename passed to the document provider.
     pub target: String,
-    /// Initial values for the program's `params` global.
     pub params: Vec<String>,
-    /// Values available through `#envar` lookups.
     pub environment: HashMap<String, String>,
-    /// Restricts parsing to syntax compiled by the dialect reference; see `ParserOptions::strict_mode`.
     pub strict_mode: bool,
-    /// The syntax features to accept, of those the dialect has.
     pub syntax_features: SyntaxFeatures,
-    /// File-reading mode for `import_code`.
     pub native_imports: NativeImportMode,
-    /// Inserts a breakpoint before each statement to support stepping.
     pub debug: bool,
-    /// Units for string length, indexing, and slice positions.
     pub string_encoding: PositionEncoding,
-    /// Minimum bytes allocated between garbage collections; the threshold grows when the live set exceeds it.
     pub collection_threshold: usize,
-    /// Maximum heap-object and call-frame bytes before interruption, matching Grey Hack's out-of-memory behavior.
-    /// Call nesting itself is unlimited.
+    /// Grey Hack interrupts at this heap and call-frame byte limit but does not limit call nesting.
     pub memory_limit: usize,
-    /// Output-intrinsic destination: terminal on native targets and null on `wasm32-unknown-unknown`.
+    /// Defaults to the terminal on native targets and to null on wasm.
     pub stdout: Rc<dyn Stdout>,
-    /// Input-intrinsic source: terminal on native targets and null on `wasm32-unknown-unknown`.
+    /// Defaults to the terminal on native targets and to null on wasm.
     pub stdin: Rc<dyn Stdin>,
-    /// Host clock backing `time` and `wait`.
     pub clock: Rc<dyn Clock>,
 }
 
 impl InterpreterOptions {
-    /// Creates default options whose `time` and `wait` operations use `clock`.
     #[must_use]
     pub fn new(clock: Rc<dyn Clock>) -> Self {
         let vm = VmOptions::new(clock);

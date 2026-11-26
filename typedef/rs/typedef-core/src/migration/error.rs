@@ -1,4 +1,3 @@
-/// A value a conversion between majors can't convert, because the other major has no representation for it.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error("the other major can't represent the value: {description}")]
 pub struct MigrationError {

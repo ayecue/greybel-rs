@@ -1,16 +1,4 @@
-//! Change files: one Markdown file per change in the changes folder, naming the projects it changes and how far
-//! each moves, then the note their changelogs get.
-//!
-//! ```text
-//! ---
-//! rs/greybel-interpreter: minor
-//! greybel-vs: patch
-//! ---
-//!
-//! `wait` follows the world clock instead of the wall clock.
-//! ```
-//!
-//! Folder also has the release record (`release.toml`).
+//! Change files have YAML project levels between `---` lines, followed by their note.
 
 mod folder;
 mod level;
@@ -26,17 +14,14 @@ use indexmap::IndexMap;
 pub use level::Level;
 pub use record::ReleaseRecord;
 
-/// Change file, as written: project names are resolved by the caller.
 #[derive(Clone, Debug)]
 pub struct ChangeFile {
-    /// Root-relative path.
     pub path: PathBuf,
     pub levels: IndexMap<String, Level>,
     pub note: String,
 }
 
 impl ChangeFile {
-    /// Change file: its YAML front matter maps project names to levels, the remainder is its note.
     pub fn parse(path: &Path, text: &str) -> Result<Self> {
         let entity = Matter::<YAML>::new()
             .parse::<Pod>(text)

@@ -1,5 +1,3 @@
-//! Programs the tools run: their runtime host, captured terminal, debugger stops and outcome.
-
 mod environment;
 mod input;
 mod inspection;
@@ -19,7 +17,7 @@ pub use environment::RuntimeEnvironment;
 use greybel_documents::{PathResolution, Uri};
 use greybel_documents_fs_provider::FsProvider;
 use greybel_io::{Io, Key};
-use greybel_project::Place;
+use greybel_project::LaunchTarget;
 use greybel_runtime::protocol::{Environment, Launch, LaunchFailure};
 use greybel_runtime_client::RuntimeClient;
 use greyhack_terminal_text::{LineLimits, LineSplitRule};
@@ -34,26 +32,19 @@ pub use stop_report::StopReport;
 
 use crate::server::request::RequestProject;
 
-/// A key pressed at `at` after the program starts that stays down for `duration`.
 #[derive(Debug, Clone, Copy)]
 pub struct KeyPress {
-    pub at: Duration,
+    pub time: Duration,
     pub duration: Duration,
     pub key: Key,
 }
 
-/// Program launch and its supplied input.
 pub struct Program {
     pub launch: Launch<'static>,
-    /// In-memory filesystem overrides, including directly supplied source.
     pub memory: BTreeMap<Uri, String>,
     pub input: Vec<String>,
-    /// Key presses for `poll_input` and any-key `user_input`, in order.
     pub keys: Vec<KeyPress>,
-    /// How the captured output splits long lines.
     pub split_rule: LineSplitRule,
-    /// Reads past the preset input wait for a response to the request [`ProgramRun::next_event`] returns instead of
-    /// ending.
     pub is_interactive: bool,
 }
 
@@ -61,8 +52,7 @@ impl Program {
     pub const MAX_TIMEOUT: Duration = Duration::from_secs(120);
     pub const TIMEOUT: Duration = Duration::from_secs(10);
 
-    /// The line-split rule from `greybel.json`'s `run.lineLimits`.
-    pub fn split_rule_of(limits: Option<&greybel_project::LineLimits>) -> LineSplitRule {
+    pub fn create_split_rule(limits: Option<&greybel_project::LineLimits>) -> LineSplitRule {
         limits.map_or(LineSplitRule::Game, |limits| {
             LineSplitRule::Limits(LineLimits::new(
                 limits.text_per_line as usize,
@@ -71,20 +61,17 @@ impl Program {
         })
     }
 
-    /// The timeout of a request's `timeout_seconds`: [`Self::TIMEOUT`] by default, at most [`Self::MAX_TIMEOUT`].
-    pub fn timeout_of(seconds: Option<f64>) -> Duration {
+    pub fn resolve_timeout(seconds: Option<f64>) -> Duration {
         seconds
             .filter(|seconds| seconds.is_finite() && *seconds > 0.0)
             .map_or(Self::TIMEOUT, Duration::from_secs_f64)
             .min(Self::MAX_TIMEOUT)
     }
 
-    /// The launch of `entry` in `project` at `place`, with `variables` over the project's `#envar` values, the
-    /// program reading `input` and debugging enabled when `debug` is set.
     pub fn new(
         project: &RequestProject,
         (entry, memory): (Uri, BTreeMap<Uri, String>),
-        place: Place,
+        place: LaunchTarget,
         variables: BTreeMap<String, String>,
         input: Vec<String>,
         debug: bool,
@@ -99,7 +86,7 @@ impl Program {
             input,
             keys: Vec::new(),
             is_interactive: false,
-            split_rule: Self::split_rule_of(project.manifest.run.line_limits.as_ref()),
+            split_rule: Self::create_split_rule(project.manifest.run.line_limits.as_ref()),
         }
     }
 
@@ -110,7 +97,6 @@ impl Program {
         self
     }
 
-    /// Makes reads past the preset input wait for a response instead of ending as cancelled input.
     #[must_use]
     pub const fn with_interactive_input(mut self) -> Self {
         self.is_interactive = true;
@@ -118,7 +104,6 @@ impl Program {
         self
     }
 
-    /// The seed of a simulated launch, `None` for an in-game one.
     pub fn seed(&self) -> Option<&str> {
         match &self.launch.environment {
             Environment::Mock { seed, .. } => Some(seed),
@@ -126,13 +111,6 @@ impl Program {
         }
     }
 
-    /// Requests the program's runtime from `source`: the machine's daemon starts it with the world server of the
-    /// launch's seed. It reads the program's files, the in-memory ones first, and shows its terminal on a
-    /// [`ScreenCapture`].
-    ///
-    /// # Errors
-    ///
-    /// Returns [`LaunchFailure::Unreachable`] when the runtime couldn't start.
     pub async fn start_runtime(
         &self,
         source: &RuntimeEnvironment,
@@ -167,7 +145,7 @@ impl Program {
             &source.world,
             self.seed(),
             io,
-            self.documents(),
+            self.create_documents(),
             Rc::new(ProgramReport {
                 input: Rc::clone(&input),
                 stops,
@@ -189,19 +167,13 @@ impl Program {
         })
     }
 
-    /// Starts the program's runtime from `source` and launches the program.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`LaunchFailure::Unreachable`] when the runtime couldn't start.
     pub async fn start(self, source: &RuntimeEnvironment) -> Result<ProgramRun, LaunchFailure> {
         let runtime = self.start_runtime(source).await?;
 
         Ok(runtime.launch(&self.launch))
     }
 
-    /// The program's files: the in-memory ones, else on disk, with the project folder the runtime finds files in.
-    fn documents(&self) -> FsProvider {
+    fn create_documents(&self) -> FsProvider {
         let folder = self
             .launch
             .root
@@ -217,12 +189,11 @@ impl Program {
             .with_memory(Arc::new(self.memory.clone()))
     }
 
-    /// Runs in the world of its seed until exit or `timeout`, resuming at debugger stops. The runtime and the world
-    /// start before the timeout starts, so the timeout bounds only program execution.
+    /// The runtime and world start before the timeout starts, so the timeout bounds only program execution.
     pub async fn run(self, source: &RuntimeEnvironment, timeout: Duration) -> Outcome {
         match self.start(source).await {
             Ok(run) => run.finish(tokio::time::Instant::now() + timeout).await,
-            Err(failure) => Outcome::of_launch_failure(failure),
+            Err(failure) => Outcome::from_launch_failure(failure),
         }
     }
 }

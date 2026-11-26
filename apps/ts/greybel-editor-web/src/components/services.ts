@@ -1,7 +1,7 @@
 import { createContext } from 'preact';
 import { useContext } from 'preact/hooks';
 
-import type { ManifestHelp } from '../editor/manifest-help.js';
+import type { ManifestLanguageSupport } from '../editor/manifest-language-support.js';
 import type { FolderStore } from '../files/folder-store.js';
 import type { TooltipHighlighter } from '../editor/tooltip/highlighter.js';
 import type { Layout } from '../layout.js';
@@ -11,7 +11,6 @@ import type { WatchList } from '../runtime/watch-list.js';
 import type { PageDaemon } from '../daemon.js';
 import type { WasmLoader } from '../wasm.js';
 
-/** The page's shared objects, created once in `main.tsx`. */
 export interface ServiceContainer {
   readonly paths: PathResolver;
   readonly storage: ProjectStorage;
@@ -20,7 +19,7 @@ export interface ServiceContainer {
   readonly daemon: PageDaemon;
   readonly layout: Layout;
   readonly highlighter: TooltipHighlighter;
-  readonly manifestHelp: ManifestHelp;
+  readonly manifestLanguageSupport: ManifestLanguageSupport;
   readonly watches: WatchList;
 }
 

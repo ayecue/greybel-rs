@@ -1,5 +1,3 @@
-//! Shared helpers for program integration tests.
-
 pub mod object;
 pub mod program;
 

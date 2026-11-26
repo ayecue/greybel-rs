@@ -1,7 +1,3 @@
-//! Shared fixtures and harnesses for greybel crates. Crate-specific helpers stay in `tests/support/`; these modules
-//! are cross-crate, grouped by what they test and gated by same-named features.
-
-/// Reexports duplex-crate helpers for driving futures and creating temporary folders.
 pub use duplex_test_support::{TempFolder, future};
 
 #[cfg(feature = "programs")]
@@ -15,11 +11,15 @@ pub mod definition;
     feature = "terminal"
 ))]
 pub mod editor;
+#[cfg(feature = "examples")]
+pub mod examples;
 #[cfg(any(feature = "game", feature = "message-hook"))]
 pub mod game;
 #[cfg(feature = "greyhack")]
 pub mod greyhack;
 #[cfg(feature = "interpreter")]
 pub mod interpreter;
+#[cfg(any(feature = "examples", feature = "game", feature = "message-hook"))]
+pub mod snapshot;
 #[cfg(feature = "world")]
 pub mod world;

@@ -121,42 +121,42 @@ impl<Pr: Protocol> Connection<Pr> {
         self.drain()
     }
 
-    pub(crate) fn on_control(
+    pub(crate) fn handle_control(
         &mut self,
         control: Control,
         connection: Option<ConnectionId>,
     ) -> EffectContainer<Pr> {
-        self.transition(|state, context| state.on_control(control, connection, context))
+        self.transition(|state, context| state.handle_control(control, connection, context))
     }
 
     pub(crate) fn check(&mut self) -> EffectContainer<Pr> {
-        self.transition(ConnectionState::on_check)
+        self.transition(ConnectionState::handle_check)
     }
 
-    pub(crate) fn on_open_result(
+    pub(crate) fn handle_open_result(
         &mut self,
         id: u32,
         outcome: OpenOutcome<Pr>,
         random: [u8; 16],
     ) -> EffectContainer<Pr> {
-        self.transition(|state, context| state.on_open_result(id, outcome, random, context))
+        self.transition(|state, context| state.handle_open_result(id, outcome, random, context))
     }
 
     pub(crate) fn close(&mut self, reason: ErrorCode, notify_remote: bool) -> EffectContainer<Pr> {
         self.transition(|state, context| state.close(reason, notify_remote, context))
     }
 
-    pub(crate) fn on_activity(&mut self) -> EffectContainer<Pr> {
+    pub(crate) fn record_activity(&mut self) -> EffectContainer<Pr> {
         if self.context.missed_checks == 0 {
             self.context.activity_since_check = true;
 
             return Vec::new();
         }
 
-        let before = self.context.resolve_health(&self.state);
+        let previous_health = self.context.resolve_health(&self.state);
 
         self.context.record_activity();
-        self.emit_health_change(before);
+        self.emit_health_change(previous_health);
 
         self.drain()
     }
@@ -173,7 +173,7 @@ impl<Pr: Protocol> Connection<Pr> {
             .map(|route| route.map(|(connection, session)| (connection, session.clone())))
     }
 
-    pub(crate) fn current(&self) -> Option<ConnectionId> {
+    pub(crate) fn current_id(&self) -> Option<ConnectionId> {
         match &self.state {
             ConnectionState::Active(active) => Some(active.id()),
             _ => None,
@@ -199,7 +199,7 @@ impl<Pr: Protocol> Connection<Pr> {
         &mut self,
         transition: impl FnOnce(ConnectionState<Pr>, &mut ConnectionContext<Pr>) -> ConnectionState<Pr>,
     ) -> EffectContainer<Pr> {
-        let before = self.health();
+        let previous_health = self.health();
         let state = std::mem::replace(
             &mut self.state,
             ConnectionEnd {
@@ -209,15 +209,15 @@ impl<Pr: Protocol> Connection<Pr> {
         );
 
         self.state = transition(state, &mut self.context);
-        self.emit_health_change(before);
+        self.emit_health_change(previous_health);
 
         self.drain()
     }
 
-    fn emit_health_change(&mut self, before: Health) {
+    fn emit_health_change(&mut self, previous_health: Health) {
         let health = self.health();
 
-        if health != before && self.current().is_some() {
+        if health != previous_health && self.current_id().is_some() {
             self.context.emit(Effect::Health(health));
         }
     }

@@ -1,7 +1,3 @@
-//! Implements the `session_*` tools: programs a client drives step by step, with input entered on request,
-//! pausing, stepping and evaluating code, in the simulated world or the game. Sessions can form groups that are
-//! waited for, paused and ended together; sessions of one seed share its world.
-
 mod command;
 mod final_expression;
 mod program;
@@ -77,18 +73,18 @@ impl Server {
                     .source
                     .project
                     .as_deref()
-                    .map(RequestProject::folder_name);
+                    .map(RequestProject::resolve_folder_name);
             }
 
             std::mem::take(&mut params.source)
-                .files()?
+                .into_files()?
                 .into_iter()
                 .map(SourceDocument::File)
                 .collect()
         } else if kind == SessionKind::Repl && params.source.is_empty() {
             vec![SourceDocument::Code(String::new())]
         } else {
-            vec![std::mem::take(&mut params.source).source()?]
+            vec![std::mem::take(&mut params.source).into_source()?]
         };
 
         if !self.sessions.has_capacity(sources.len()) {
@@ -107,7 +103,7 @@ impl Server {
             };
 
             match start
-                .launch(&self.runtime, self.place(params.in_game)?, &peer)
+                .launch(&self.runtime, self.resolve_place(params.in_game)?, &peer)
                 .await
             {
                 Ok((session, info, note)) => {
@@ -123,7 +119,7 @@ impl Server {
         }
 
         self.sessions
-            .wait_for_every_session(&ids, SessionWait::of(params.wait_seconds))
+            .wait_for_every_session(&ids, SessionWait::resolve_duration(params.wait_seconds))
             .await;
 
         let mut result = self.sessions.report(&ids).await;
@@ -148,7 +144,7 @@ impl Server {
             .key
             .as_deref()
             .map(|name| {
-                KeyInput::key_of(name).ok_or_else(|| RequestError::UnknownKey(name.to_owned()))
+                KeyInput::parse_key(name).ok_or_else(|| RequestError::UnknownKey(name.to_owned()))
             })
             .transpose()?;
 
@@ -173,13 +169,13 @@ impl Server {
     ) -> Result<CallToolResult, SessionError> {
         let ids = params
             .selection
-            .ids(|group| self.sessions.member_ids(group))?;
+            .resolve_ids(|group| self.sessions.find_member_ids(group))?;
 
         self.sessions
             .wait_for_sessions(
                 &ids,
                 params.until_output.as_deref(),
-                SessionWait::of(params.wait_seconds),
+                SessionWait::resolve_duration(params.wait_seconds),
             )
             .await;
 
@@ -195,7 +191,7 @@ impl Server {
     ) -> Result<CallToolResult, SessionError> {
         let ids = params
             .selection
-            .ids(|group| self.sessions.member_ids(group))?;
+            .resolve_ids(|group| self.sessions.find_member_ids(group))?;
 
         self.sessions
             .send_and_report(&ids, || SessionCommand::Pause, params.wait_seconds)
@@ -253,7 +249,7 @@ impl Server {
                 SessionCommand::Evaluate {
                     code: params.code,
                     input: params.input,
-                    timeout: Program::timeout_of(params.timeout_seconds),
+                    timeout: Program::resolve_timeout(params.timeout_seconds),
                 },
             )
             .await
@@ -284,7 +280,7 @@ impl Server {
         Parameters(params): Parameters<SessionScreenRequest>,
     ) -> Result<CallToolResult, SessionError> {
         let (width, height) =
-            TerminalInspection::window_size(params.window_width, params.window_height);
+            TerminalInspection::compute_window_size(params.window_width, params.window_height);
         let inspection = TerminalInspection {
             report: params.report,
             screenshot: params.screenshot,
@@ -349,7 +345,7 @@ impl Server {
     ) -> Result<CallToolResult, SessionError> {
         let ids = params
             .selection
-            .ids(|group| self.sessions.member_ids(group))?;
+            .resolve_ids(|group| self.sessions.find_member_ids(group))?;
         let mut replies = Vec::with_capacity(ids.len());
 
         for id in ids {

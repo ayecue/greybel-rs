@@ -1,5 +1,3 @@
-//! The tools, one module per domain; each module adds a router to [`super::Server`].
-
 mod api;
 mod build;
 mod check;

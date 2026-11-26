@@ -5,7 +5,6 @@ use crate::syntax::code::CsCode;
 use crate::syntax::text::CsText;
 
 impl<'s> CsDeclarationBuilder<'_, 's> {
-    /// The enum, then the static class of its `EnumType` and the codecs' members.
     pub(super) fn write_enumeration(
         &self,
         code: &mut CsCode,
@@ -22,7 +21,6 @@ impl<'s> CsDeclarationBuilder<'_, 's> {
             }
         });
         code.write_line("");
-        code.write_docs(&[format!("Serializes and deserializes `{name}`.")]);
         code.write_block(
             format!(
                 "public static class {}",

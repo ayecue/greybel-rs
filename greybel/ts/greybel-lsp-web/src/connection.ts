@@ -1,4 +1,4 @@
-import { ErrorCode, type Next } from 'duplex-core';
+import { ErrorCode, type NextHandler } from 'duplex-core';
 import {
   AbstractMessageReader,
   AbstractMessageWriter,
@@ -44,7 +44,7 @@ class ServerRouter extends ClientRouter {
     this.#reader = reader;
   }
 
-  override onServerMessage(message: ServerMessage, _next: Next<void>): void {
+  override handleServerMessage(message: ServerMessage, _next: NextHandler<void>): void {
     this.#reader.read(message);
   }
 }

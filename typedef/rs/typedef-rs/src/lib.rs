@@ -1,8 +1,3 @@
-//! Rust declarations of typedef types: structs, enums and constants with their derives, defaults, validation and
-//! tag metadata, generated as tokens for macros and build scripts. Codecs add their implementations through
-//! [`RustCodec`]; [`RustMigrationBuilder`] generates the conversions of values between majors; macros read their
-//! definitions through [`DefinitionFolder`].
-
 mod codec;
 mod declarations;
 mod input;

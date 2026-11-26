@@ -1,5 +1,5 @@
 use greybel_documents_fs_provider::FsProvider;
-use greybel_project::Place;
+use greybel_project::LaunchTarget;
 use rmcp::{Peer, RoleServer};
 
 use super::SessionError;
@@ -11,7 +11,6 @@ use super::user_prompt::UserPrompt;
 use crate::server::program::{Program, RuntimeEnvironment};
 use crate::server::request::{BreakpointRequest, KeyInput, RequestProject, SourceDocument};
 
-/// One session `session_start` launches: its kind, its program's source, the request's settings and its group.
 pub(super) struct SessionStart<'a> {
     pub(super) kind: SessionKind,
     pub(super) source: SourceDocument,
@@ -20,16 +19,14 @@ pub(super) struct SessionStart<'a> {
 }
 
 impl SessionStart<'_> {
-    /// Launches the program on `runtime` in `place`, with the breakpoints of the request set first; returns the
-    /// session, what `session_list` shows of it, and notes on rejected breakpoints.
     pub(super) async fn launch(
         self,
         runtime: &RuntimeEnvironment,
-        place: Place,
+        place: LaunchTarget,
         peer: &Peer<RoleServer>,
     ) -> Result<(ProgramSession, SessionInfo, String), SessionError> {
         let request = self.request;
-        let (entry, mut memory) = self.source.documents();
+        let (entry, mut memory) = self.source.into_documents();
 
         if self.kind == SessionKind::Repl {
             let code = memory
@@ -45,7 +42,7 @@ impl SessionStart<'_> {
 
         project.set_run(request.seed.clone(), request.params.clone());
 
-        let breakpoints = BreakpointRequest::by_file(request.breakpoints.clone(), &entry)?;
+        let breakpoints = BreakpointRequest::group_by_file(request.breakpoints.clone(), &entry)?;
         let program = Program::new(
             &project,
             (entry.clone(), memory),
@@ -54,7 +51,7 @@ impl SessionStart<'_> {
             request.input.clone(),
             self.kind != SessionKind::Run,
         )
-        .with_keys(KeyInput::key_presses(&request.keys)?)
+        .with_keys(KeyInput::parse_key_presses(&request.keys)?)
         .with_interactive_input();
         let split_rule = program.split_rule;
         let program_runtime = program

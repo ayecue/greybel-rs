@@ -22,7 +22,7 @@ export interface ExecutePanelConfiguration {
   readonly onFailure: (message: string) => void;
 }
 
-interface TerminalTable {
+interface TerminalGroup {
   readonly world: WorldService;
   readonly list: ProgramTerminal[];
   count: number;
@@ -30,14 +30,10 @@ interface TerminalTable {
 
 export function ExecutePanel({ editor, files, projects, breakpointChanges, onFailure }: ExecutePanelConfiguration) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const terminalsRef = useRef<TerminalTable | undefined>(undefined);
-  const [current, setCurrent] = useState<ProgramTerminal>();
-  /**
-   * Whether the terminals' runtimes use the world of greybel.json's seed: not before greybel.json is read, nor while
-   * the world is generated again.
-   */
+  const terminalsRef = useRef<TerminalGroup | undefined>(undefined);
+  const [currentTerminal, setCurrentTerminal] = useState<ProgramTerminal>();
   const [isWorldReady, setWorldReady] = useState(false);
-  const currentRef = useRef<ProgramTerminal | undefined>(undefined);
+  const currentTerminalRef = useRef<ProgramTerminal | undefined>(undefined);
   const [, refresh] = useReducer((count: number) => count + 1, 0);
   const { wasm, daemon } = useServices();
   const isRuntimeReady = wasm.isReady('language server', 'daemon', 'runtime', 'world', 'terminal');
@@ -45,11 +41,11 @@ export function ExecutePanel({ editor, files, projects, breakpointChanges, onFai
   usePartChanges();
 
   const showStop = (terminal: ProgramTerminal | undefined) =>
-    editor.showStop(terminal?.stopPlace, terminal?.framePlace);
+    editor.showStop(terminal?.stopPosition, terminal?.framePosition);
 
   const selectTerminal = (terminal: ProgramTerminal | undefined) => {
-    currentRef.current = terminal;
-    setCurrent(terminal);
+    currentTerminalRef.current = terminal;
+    setCurrentTerminal(terminal);
     for (const other of terminalsRef.current?.list ?? []) other.canvas.hidden = other !== terminal;
     showStop(terminal);
   };
@@ -68,7 +64,7 @@ export function ExecutePanel({ editor, files, projects, breakpointChanges, onFai
         terminals.world,
         {
           onChange: (target) => {
-            if (target === currentRef.current) showStop(target);
+            if (target === currentTerminalRef.current) showStop(target);
             refresh(undefined);
           },
           onStop: (target) => selectTerminal(target)
@@ -100,16 +96,16 @@ export function ExecutePanel({ editor, files, projects, breakpointChanges, onFai
 
     list.splice(index, 1);
     terminal.close();
-    if (terminal === currentRef.current) selectTerminal(list[Math.min(index, list.length - 1)]);
+    if (terminal === currentTerminalRef.current) selectTerminal(list[Math.min(index, list.length - 1)]);
     else refresh(undefined);
   };
 
   useEffect(() => {
     terminalsRef.current = { world: new WorldService(DEFAULT_SEED, daemon), list: [], count: 0 };
     addTerminal();
-    void projects.ready.then(async () => {
+    void projects.firstRead.then(async () => {
       const terminals = terminalsRef.current;
-      const seed = projects.current?.manifest.run.seed ?? DEFAULT_SEED;
+      const seed = projects.currentProject?.manifest.run.seed ?? DEFAULT_SEED;
 
       try {
         if (terminals === undefined || terminals.world.seed === seed) return;
@@ -125,7 +121,7 @@ export function ExecutePanel({ editor, files, projects, breakpointChanges, onFai
     });
     breakpointChanges.current = (path, lines) => {
       for (const terminal of terminalsRef.current?.list ?? []) {
-        void terminal.session.setBreakpoints(files.paths.toUri(path), lines).catch(() => undefined);
+        void terminal.session.setBreakpoints(files.paths.resolveUri(path), lines).catch(() => undefined);
       }
     };
 
@@ -134,7 +130,7 @@ export function ExecutePanel({ editor, files, projects, breakpointChanges, onFai
       const list = terminalsRef.current?.list ?? [];
 
       if (event.kind === 'rename') {
-        for (const terminal of list) if (terminal.script === event.from) terminal.script = event.to;
+        for (const terminal of list) if (terminal.script === event.oldPath) terminal.script = event.newPath;
       } else if (event.kind === 'files') {
         for (const terminal of list)
           if (terminal.script !== undefined && !files.has(terminal.script)) {
@@ -153,15 +149,15 @@ export function ExecutePanel({ editor, files, projects, breakpointChanges, onFai
     };
   }, [editor]);
 
-  const run = async (debug: boolean) => {
-    const terminal = currentRef.current;
+  const run = async (isDebug: boolean) => {
+    const terminal = currentTerminalRef.current;
     const world = terminalsRef.current?.world;
 
     if (terminal === undefined || world === undefined || terminal.state !== 'idle') return;
 
     const session = terminal.session;
 
-    terminal.setState('running', debug ? 'debug' : 'run');
+    terminal.setState('running', isDebug ? 'debug' : 'run');
     try {
       const script = terminal.script ?? files.entry;
       const runProject = await projects.read(script, terminal.profile);
@@ -176,7 +172,7 @@ export function ExecutePanel({ editor, files, projects, breakpointChanges, onFai
           entry: script,
           project: runProject,
           seed: world.seed,
-          debug
+          isDebug
         })
       );
 
@@ -192,15 +188,14 @@ export function ExecutePanel({ editor, files, projects, breakpointChanges, onFai
   };
 
   const copyTerminal = async () => {
-    if (current === undefined) return;
+    if (currentTerminal === undefined) return;
     try {
-      await navigator.clipboard.writeText(await current.session.renderPlainText(current.output));
+      await navigator.clipboard.writeText(await currentTerminal.session.renderPlainText(currentTerminal.output));
     } catch (error) {
       onFailure(error instanceof Error ? error.message : String(error));
     }
   };
 
-  /** Stops the programs running in the old world. */
   const resetWorld = async () => {
     const terminals = terminalsRef.current;
 
@@ -233,23 +228,23 @@ export function ExecutePanel({ editor, files, projects, breakpointChanges, onFai
       terminal.reconnect(terminals.world);
     }
 
-    showStop(currentRef.current);
+    showStop(currentTerminalRef.current);
   };
 
   const resume = () => {
-    current?.setState('running');
+    currentTerminal?.setState('running');
   };
 
   const stop = () => {
-    current?.terminal.cancelRead();
-    current?.session.terminate();
+    currentTerminal?.terminal.cancelRead();
+    currentTerminal?.session.terminate();
   };
 
-  const state = current?.state ?? 'idle';
-  const isDebugging = current !== undefined && current.debug.isActive && state !== 'idle';
+  const state = currentTerminal?.state ?? 'idle';
+  const isDebugActive = currentTerminal !== undefined && currentTerminal.debug.isActive && state !== 'idle';
   const list = terminalsRef.current?.list ?? [];
-  const profiles = Object.keys(projects.current?.manifest.profiles ?? {});
-  const isMissingProfile = current?.profile !== undefined && !profiles.includes(current.profile);
+  const profiles = Object.keys(projects.currentProject?.manifest.profiles ?? {});
+  const isMissingProfile = currentTerminal?.profile !== undefined && !profiles.includes(currentTerminal.profile);
 
   return (
     <section class="panel execute-panel">
@@ -258,7 +253,7 @@ export function ExecutePanel({ editor, files, projects, breakpointChanges, onFai
         <button
           type="button"
           class="run"
-          disabled={!current || state !== 'idle' || !isRuntimeReady || !isWorldReady}
+          disabled={!currentTerminal || state !== 'idle' || !isRuntimeReady || !isWorldReady}
           title={isRuntimeReady ? undefined : WAIT_TITLE}
           onClick={() => void run(false)}
         >
@@ -267,7 +262,7 @@ export function ExecutePanel({ editor, files, projects, breakpointChanges, onFai
         <button
           type="button"
           class="debug"
-          disabled={!current || state !== 'idle' || !isRuntimeReady || !isWorldReady}
+          disabled={!currentTerminal || state !== 'idle' || !isRuntimeReady || !isWorldReady}
           title={isRuntimeReady ? undefined : WAIT_TITLE}
           onClick={() => void run(true)}
         >
@@ -277,23 +272,23 @@ export function ExecutePanel({ editor, files, projects, breakpointChanges, onFai
           type="button"
           class="pause"
           disabled={state !== 'running'}
-          onClick={() => current?.session.pause()}
+          onClick={() => currentTerminal?.session.pause()}
           title="Stops the program at its next statement, when it runs in debug mode"
         >
           Pause
         </button>
-        {!isDebugging && (
+        {!isDebugActive && (
           <button type="button" class="stop" disabled={state === 'idle'} onClick={stop}>
             Stop
           </button>
         )}
-        <button type="button" class="clear" onClick={() => current?.terminal.clear()}>
+        <button type="button" class="clear" onClick={() => currentTerminal?.terminal.clear()}>
           Clear
         </button>
         <button
           type="button"
           class="copy-terminal"
-          disabled={!current || current.output === '' || !wasm.isReady('runtime')}
+          disabled={!currentTerminal || currentTerminal.output === '' || !wasm.isReady('runtime')}
           title="Copy the terminal's text, without colors and other formatting"
           onClick={() => void copyTerminal()}
         >
@@ -305,12 +300,12 @@ export function ExecutePanel({ editor, files, projects, breakpointChanges, onFai
           Script
           <select
             class="script"
-            value={current?.script ?? ''}
-            disabled={!current}
+            value={currentTerminal?.script ?? ''}
+            disabled={!currentTerminal}
             title="The file the terminal's runs start at"
             onChange={(event) => {
-              if (current === undefined) return;
-              current.script = event.currentTarget.value === '' ? undefined : event.currentTarget.value;
+              if (currentTerminal === undefined) return;
+              currentTerminal.script = event.currentTarget.value === '' ? undefined : event.currentTarget.value;
               refresh(undefined);
             }}
           >
@@ -326,12 +321,12 @@ export function ExecutePanel({ editor, files, projects, breakpointChanges, onFai
           Profile
           <select
             class="profile"
-            value={current?.profile ?? ''}
-            disabled={!current}
+            value={currentTerminal?.profile ?? ''}
+            disabled={!currentTerminal}
             title="The greybel.json profile whose run settings the terminal's runs use"
             onChange={(event) => {
-              if (current === undefined) return;
-              current.profile = event.currentTarget.value === '' ? undefined : event.currentTarget.value;
+              if (currentTerminal === undefined) return;
+              currentTerminal.profile = event.currentTarget.value === '' ? undefined : event.currentTarget.value;
               refresh(undefined);
             }}
           >
@@ -341,7 +336,7 @@ export function ExecutePanel({ editor, files, projects, breakpointChanges, onFai
                 {name}
               </option>
             ))}
-            {isMissingProfile && <option value={current.profile}>{current.profile} (missing)</option>}
+            {isMissingProfile && <option value={currentTerminal.profile}>{currentTerminal.profile} (missing)</option>}
           </select>
         </label>
         <button
@@ -361,9 +356,9 @@ export function ExecutePanel({ editor, files, projects, breakpointChanges, onFai
         {list.map((terminal) => (
           <div
             key={terminal.name}
-            class={`terminal-tab${terminal === current ? ' active' : ''}`}
+            class={`terminal-tab${terminal === currentTerminal ? ' active' : ''}`}
             role="tab"
-            aria-selected={terminal === current}
+            aria-selected={terminal === currentTerminal}
             data-state={terminal.state}
             onClick={() => selectTerminal(terminal)}
           >
@@ -395,11 +390,13 @@ export function ExecutePanel({ editor, files, projects, breakpointChanges, onFai
         </button>
       </div>
       <pre class="terminal-text" aria-live="polite">
-        {current?.output ?? ''}
+        {currentTerminal?.output ?? ''}
       </pre>
       <div class="terminals" ref={containerRef} />
-      {isDebugging && <Splitter name="debug" axis="y" side="after" min={120} />}
-      {isDebugging && <DebugPanel key={current.name} terminal={current} onResume={resume} onStop={stop} />}
+      {isDebugActive && <Splitter name="debug" axis="y" side="after" min={120} />}
+      {isDebugActive && (
+        <DebugPanel key={currentTerminal.name} terminal={currentTerminal} onResume={resume} onStop={stop} />
+      )}
     </section>
   );
 }

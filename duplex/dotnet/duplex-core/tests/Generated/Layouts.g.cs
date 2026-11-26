@@ -5,9 +5,6 @@ namespace Duplex.Tests.Layouts;
 
 public static partial class Constants
 {
-    /// <summary>
-    /// Precision used by `DefaultLayout` when omitted.
-    /// </summary>
     public const byte PRECISION = 2;
     public const string GREETING = "hello";
 }
@@ -17,7 +14,7 @@ public class Example
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "Example",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("text", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Example)holder).Text), new global::Typedef.Core.Tags.FieldType("count", typeof(ushort), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Example)holder).Count), new global::Typedef.Core.Tags.FieldType("flag", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Example)holder).Flag) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("text", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Example)instance).Text), new global::Typedef.Core.Tags.FieldType("count", typeof(ushort), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Example)instance).Count), new global::Typedef.Core.Tags.FieldType("flag", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Example)instance).Flag) },
         values => new Example((string)values[0]!, (ushort)values[1]!, (bool)values[2]!));
 
     public Example(string text, ushort count, bool flag)
@@ -55,7 +52,7 @@ public sealed class NumberLayout
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "NumberLayout",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("u8", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NumberLayout)holder).U8), new global::Typedef.Core.Tags.FieldType("u16", typeof(ushort), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NumberLayout)holder).U16), new global::Typedef.Core.Tags.FieldType("u32", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NumberLayout)holder).U32), new global::Typedef.Core.Tags.FieldType("u64", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NumberLayout)holder).U64), new global::Typedef.Core.Tags.FieldType("i8", typeof(sbyte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NumberLayout)holder).I8), new global::Typedef.Core.Tags.FieldType("i16", typeof(short), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NumberLayout)holder).I16), new global::Typedef.Core.Tags.FieldType("i32", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NumberLayout)holder).I32), new global::Typedef.Core.Tags.FieldType("i64", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NumberLayout)holder).I64), new global::Typedef.Core.Tags.FieldType("f32", typeof(float), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NumberLayout)holder).F32), new global::Typedef.Core.Tags.FieldType("f64", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NumberLayout)holder).F64) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("u8", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NumberLayout)instance).U8), new global::Typedef.Core.Tags.FieldType("u16", typeof(ushort), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NumberLayout)instance).U16), new global::Typedef.Core.Tags.FieldType("u32", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NumberLayout)instance).U32), new global::Typedef.Core.Tags.FieldType("u64", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NumberLayout)instance).U64), new global::Typedef.Core.Tags.FieldType("i8", typeof(sbyte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NumberLayout)instance).I8), new global::Typedef.Core.Tags.FieldType("i16", typeof(short), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NumberLayout)instance).I16), new global::Typedef.Core.Tags.FieldType("i32", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NumberLayout)instance).I32), new global::Typedef.Core.Tags.FieldType("i64", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NumberLayout)instance).I64), new global::Typedef.Core.Tags.FieldType("f32", typeof(float), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NumberLayout)instance).F32), new global::Typedef.Core.Tags.FieldType("f64", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NumberLayout)instance).F64) },
         values => new NumberLayout((byte)values[0]!, (ushort)values[1]!, (uint)values[2]!, (ulong)values[3]!, (sbyte)values[4]!, (short)values[5]!, (int)values[6]!, (long)values[7]!, (float)values[8]!, (double)values[9]!));
 
     public NumberLayout(byte u8, ushort u16, uint u32, ulong u64, sbyte i8, short i16, int i32, long i64, float f32, double f64)
@@ -127,7 +124,7 @@ public sealed class Flags
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "Flags",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("first", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Flags)holder).First), new global::Typedef.Core.Tags.FieldType("maybe", typeof(bool?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Flags)holder).Maybe), new global::Typedef.Core.Tags.FieldType("nullable", typeof(bool?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Flags)holder).Nullable), new global::Typedef.Core.Tags.FieldType("either", typeof(global::Typedef.Core.Values.Optional<bool?>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Flags)holder).Either), new global::Typedef.Core.Tags.FieldType("text", typeof(global::Typedef.Core.Values.Optional<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Flags)holder).Text), new global::Typedef.Core.Tags.FieldType("second", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Flags)holder).Second), new global::Typedef.Core.Tags.FieldType("third", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Flags)holder).Third), new global::Typedef.Core.Tags.FieldType("fourth", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Flags)holder).Fourth) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("first", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Flags)instance).First), new global::Typedef.Core.Tags.FieldType("maybe", typeof(bool?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Flags)instance).Maybe), new global::Typedef.Core.Tags.FieldType("nullable", typeof(bool?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Flags)instance).Nullable), new global::Typedef.Core.Tags.FieldType("either", typeof(global::Typedef.Core.Values.Optional<bool?>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Flags)instance).Either), new global::Typedef.Core.Tags.FieldType("text", typeof(global::Typedef.Core.Values.Optional<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Flags)instance).Text), new global::Typedef.Core.Tags.FieldType("second", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Flags)instance).Second), new global::Typedef.Core.Tags.FieldType("third", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Flags)instance).Third), new global::Typedef.Core.Tags.FieldType("fourth", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Flags)instance).Fourth) },
         values => new Flags((bool)values[0]!, (bool?)values[1], (bool?)values[2], (global::Typedef.Core.Values.Optional<bool?>)values[3]!, (global::Typedef.Core.Values.Optional<string?>)values[4]!, (bool)values[5]!, (bool)values[6]!, (bool)values[7]!));
 
     public Flags(bool first, bool? maybe, bool? nullable, global::Typedef.Core.Values.Optional<bool?> either, global::Typedef.Core.Values.Optional<string?> text, bool second, bool third, bool fourth)
@@ -201,7 +198,7 @@ public sealed class CharacterLayout
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "CharacterLayout",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("letter", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CharacterLayout)holder).Letter), new global::Typedef.Core.Tags.FieldType("letters", typeof(global::System.Collections.Generic.IReadOnlyList<int?>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CharacterLayout)holder).Letters) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("letter", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CharacterLayout)instance).Letter), new global::Typedef.Core.Tags.FieldType("letters", typeof(global::System.Collections.Generic.IReadOnlyList<int?>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CharacterLayout)instance).Letters) },
         values => new CharacterLayout((int)values[0]!, (global::System.Collections.Generic.IReadOnlyList<int?>)values[1]!));
 
     public CharacterLayout(int letter, global::System.Collections.Generic.IReadOnlyList<int?> letters)
@@ -253,7 +250,7 @@ public sealed class PrintLayout
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "PrintLayout",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("text", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PrintLayout)holder).Text), new global::Typedef.Core.Tags.FieldType("new_line", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PrintLayout)holder).NewLine), new global::Typedef.Core.Tags.FieldType("replace", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PrintLayout)holder).Replace) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("text", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PrintLayout)instance).Text), new global::Typedef.Core.Tags.FieldType("new_line", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PrintLayout)instance).NewLine), new global::Typedef.Core.Tags.FieldType("replace", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PrintLayout)instance).Replace) },
         values => new PrintLayout((string)values[0]!, (bool)values[1]!, (bool)values[2]!));
 
     public PrintLayout(string text, bool newLine, bool replace)
@@ -290,7 +287,7 @@ public sealed class Options
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "Options",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("new_line", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Options)holder).NewLine), new global::Typedef.Core.Tags.FieldType("replace", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Options)holder).Replace) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("new_line", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Options)instance).NewLine), new global::Typedef.Core.Tags.FieldType("replace", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Options)instance).Replace) },
         values => new Options((bool)values[0]!, (bool)values[1]!));
 
     public Options(bool newLine, bool replace)
@@ -322,7 +319,7 @@ public abstract class Shape
     public static readonly global::Typedef.Core.Tags.UnionType UnionType = new global::Typedef.Core.Tags.UnionType(
         "Shape",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.VariantType[] { new global::Typedef.Core.Tags.VariantType("Point", typeof(Point), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()), new global::Typedef.Core.Tags.VariantType("Circle", typeof(Circle), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Circle)holder).Value) }), new global::Typedef.Core.Tags.VariantType("Rectangle", typeof(Rectangle), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("width", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Rectangle)holder).Width), new global::Typedef.Core.Tags.FieldType("height", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Rectangle)holder).Height), new global::Typedef.Core.Tags.FieldType("filled", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Rectangle)holder).Filled) }) });
+        new global::Typedef.Core.Tags.VariantType[] { new global::Typedef.Core.Tags.VariantType("Point", typeof(Point), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()), new global::Typedef.Core.Tags.VariantType("Circle", typeof(Circle), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Circle)instance).Value) }), new global::Typedef.Core.Tags.VariantType("Rectangle", typeof(Rectangle), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("width", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Rectangle)instance).Width), new global::Typedef.Core.Tags.FieldType("height", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Rectangle)instance).Height), new global::Typedef.Core.Tags.FieldType("filled", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Rectangle)instance).Filled) }) });
 
     private protected Shape() { }
 
@@ -417,9 +414,6 @@ public enum Keyword : uint
     Match = 1,
 }
 
-/// <summary>
-/// Serializes and deserializes `Keyword`.
-/// </summary>
 public static class KeywordCodec
 {
     public static readonly global::Typedef.Core.Tags.EnumType EnumType = new global::Typedef.Core.Tags.EnumType(
@@ -448,7 +442,7 @@ public sealed class KeywordLayout
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "KeywordLayout",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("type", typeof(Keyword), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((KeywordLayout)holder).Type), new global::Typedef.Core.Tags.FieldType("match", typeof(global::System.Collections.Generic.IReadOnlyList<Keyword>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((KeywordLayout)holder).Match) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("type", typeof(Keyword), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((KeywordLayout)instance).Type), new global::Typedef.Core.Tags.FieldType("match", typeof(global::System.Collections.Generic.IReadOnlyList<Keyword>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((KeywordLayout)instance).Match) },
         values => new KeywordLayout((Keyword)values[0]!, (global::System.Collections.Generic.IReadOnlyList<Keyword>)values[1]!));
 
     public KeywordLayout(Keyword type, global::System.Collections.Generic.IReadOnlyList<Keyword> match)
@@ -486,15 +480,12 @@ public sealed class KeywordLayout
     }
 }
 
-/// <summary>
-/// Fixed-width values and byte sequences.
-/// </summary>
 public sealed class Raw
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "Raw",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("hash", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Raw)holder).Hash), new global::Typedef.Core.Tags.FieldType("seed", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Raw)holder).Seed), new global::Typedef.Core.Tags.FieldType("data", typeof(byte[]), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Raw)holder).Data), new global::Typedef.Core.Tags.FieldType("chunks", typeof(global::System.Collections.Generic.IReadOnlyList<byte[]>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Raw)holder).Chunks) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("hash", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Raw)instance).Hash), new global::Typedef.Core.Tags.FieldType("seed", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Raw)instance).Seed), new global::Typedef.Core.Tags.FieldType("data", typeof(byte[]), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Raw)instance).Data), new global::Typedef.Core.Tags.FieldType("chunks", typeof(global::System.Collections.Generic.IReadOnlyList<byte[]>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Raw)instance).Chunks) },
         values => new Raw((uint)values[0]!, (ulong)values[1]!, (byte[])values[2]!, (global::System.Collections.Generic.IReadOnlyList<byte[]>)values[3]!));
 
     public Raw(uint hash, ulong seed, byte[] data, global::System.Collections.Generic.IReadOnlyList<byte[]> chunks)
@@ -542,9 +533,6 @@ public sealed class Raw
     }
 }
 
-/// <summary>
-/// Enumeration with explicit numeric values.
-/// </summary>
 public enum Signal : uint
 {
     Hang = 1,
@@ -552,9 +540,6 @@ public enum Signal : uint
     Kill = 9,
 }
 
-/// <summary>
-/// Serializes and deserializes `Signal`.
-/// </summary>
 public static class SignalCodec
 {
     public static readonly global::Typedef.Core.Tags.EnumType EnumType = new global::Typedef.Core.Tags.EnumType(
@@ -583,7 +568,7 @@ public sealed class SignalLayout
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "SignalLayout",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("first", typeof(Signal), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SignalLayout)holder).First), new global::Typedef.Core.Tags.FieldType("all", typeof(global::System.Collections.Generic.IReadOnlyList<Signal>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SignalLayout)holder).All) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("first", typeof(Signal), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SignalLayout)instance).First), new global::Typedef.Core.Tags.FieldType("all", typeof(global::System.Collections.Generic.IReadOnlyList<Signal>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SignalLayout)instance).All) },
         values => new SignalLayout((Signal)values[0]!, (global::System.Collections.Generic.IReadOnlyList<Signal>)values[1]!));
 
     public SignalLayout(Signal first, global::System.Collections.Generic.IReadOnlyList<Signal> all)
@@ -621,15 +606,12 @@ public sealed class SignalLayout
     }
 }
 
-/// <summary>
-/// Fields whose defaults are supplied by constructors.
-/// </summary>
 public sealed class DefaultLayout
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "DefaultLayout",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("precision", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DefaultLayout)holder).Precision), new global::Typedef.Core.Tags.FieldType("greeting", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DefaultLayout)holder).Greeting), new global::Typedef.Core.Tags.FieldType("signal", typeof(Signal), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DefaultLayout)holder).Signal), new global::Typedef.Core.Tags.FieldType("ratio", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DefaultLayout)holder).Ratio), new global::Typedef.Core.Tags.FieldType("offset", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DefaultLayout)holder).Offset), new global::Typedef.Core.Tags.FieldType("note", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DefaultLayout)holder).Note), new global::Typedef.Core.Tags.FieldType("initial", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DefaultLayout)holder).Initial), new global::Typedef.Core.Tags.FieldType("loud", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DefaultLayout)holder).Loud), new global::Typedef.Core.Tags.FieldType("level", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DefaultLayout)holder).Level) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("precision", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DefaultLayout)instance).Precision), new global::Typedef.Core.Tags.FieldType("greeting", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DefaultLayout)instance).Greeting), new global::Typedef.Core.Tags.FieldType("signal", typeof(Signal), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DefaultLayout)instance).Signal), new global::Typedef.Core.Tags.FieldType("ratio", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DefaultLayout)instance).Ratio), new global::Typedef.Core.Tags.FieldType("offset", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DefaultLayout)instance).Offset), new global::Typedef.Core.Tags.FieldType("note", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DefaultLayout)instance).Note), new global::Typedef.Core.Tags.FieldType("initial", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DefaultLayout)instance).Initial), new global::Typedef.Core.Tags.FieldType("loud", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DefaultLayout)instance).Loud), new global::Typedef.Core.Tags.FieldType("level", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DefaultLayout)instance).Level) },
         values => new DefaultLayout((byte)values[0]!, (string)values[1]!, (Signal)values[2]!, (double)values[3]!, (int)values[4]!, (string?)values[5], (int)values[6]!, (bool)values[7]!, (byte)values[8]!));
 
     public DefaultLayout(byte precision = 2, string greeting = "hello", Signal signal = Signal.Kill, double ratio = 0.5, int offset = -3, string? note = null, int initial = 97, bool loud = true, byte level = 7)
@@ -707,15 +689,12 @@ public sealed class DefaultLayout
     }
 }
 
-/// <summary>
-/// Records keyed by enumeration members and by strings with requirements.
-/// </summary>
 public sealed class EntryLayout
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "EntryLayout",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("names", typeof(global::System.Collections.Generic.IReadOnlyDictionary<Signal, string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((EntryLayout)holder).Names), new global::Typedef.Core.Tags.FieldType("counts", typeof(global::System.Collections.Generic.IReadOnlyDictionary<string, byte>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((EntryLayout)holder).Counts) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("names", typeof(global::System.Collections.Generic.IReadOnlyDictionary<Signal, string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((EntryLayout)instance).Names), new global::Typedef.Core.Tags.FieldType("counts", typeof(global::System.Collections.Generic.IReadOnlyDictionary<string, byte>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((EntryLayout)instance).Counts) },
         values => new EntryLayout((global::System.Collections.Generic.IReadOnlyDictionary<Signal, string>)values[0]!, (global::System.Collections.Generic.IReadOnlyDictionary<string, byte>)values[1]!));
 
     public EntryLayout(global::System.Collections.Generic.IReadOnlyDictionary<Signal, string> names, global::System.Collections.Generic.IReadOnlyDictionary<string, byte> counts)
@@ -780,15 +759,12 @@ public sealed class EntryLayout
     }
 }
 
-/// <summary>
-/// An `Example` with the fields of its own after those it extends.
-/// </summary>
 public sealed class LabelLayout : Example
 {
     public static new readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "LabelLayout",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("text", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LabelLayout)holder).Text), new global::Typedef.Core.Tags.FieldType("count", typeof(ushort), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LabelLayout)holder).Count), new global::Typedef.Core.Tags.FieldType("flag", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LabelLayout)holder).Flag), new global::Typedef.Core.Tags.FieldType("label", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LabelLayout)holder).Label) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("text", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LabelLayout)instance).Text), new global::Typedef.Core.Tags.FieldType("count", typeof(ushort), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LabelLayout)instance).Count), new global::Typedef.Core.Tags.FieldType("flag", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LabelLayout)instance).Flag), new global::Typedef.Core.Tags.FieldType("label", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LabelLayout)instance).Label) },
         values => new LabelLayout((string)values[0]!, (ushort)values[1]!, (bool)values[2]!, (string)values[3]!));
 
     public LabelLayout(string text, ushort count, bool flag, string label) : base(text, count, flag)

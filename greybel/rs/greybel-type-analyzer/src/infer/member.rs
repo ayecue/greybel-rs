@@ -115,16 +115,16 @@ impl Inference<'_> {
     }
 
     pub(crate) fn entry_values_for_key(&mut self, map: MapId, key: TypeId) -> TypeId {
-        let mut accepts_strings = false;
-        let mut accepts_numbers = false;
+        let mut has_string_keys = false;
+        let mut has_number_keys = false;
 
         for variant in self.types.variants(key) {
             match self.types.get(self.types.without_literal(variant)) {
-                Type::String => accepts_strings = true,
-                Type::Number => accepts_numbers = true,
+                Type::String => has_string_keys = true,
+                Type::Number => has_number_keys = true,
                 _ => {
-                    accepts_strings = true;
-                    accepts_numbers = true;
+                    has_string_keys = true;
+                    has_number_keys = true;
                 }
             }
         }
@@ -134,8 +134,8 @@ impl Inference<'_> {
             .entries
             .iter()
             .filter(|(key, _)| match key {
-                Key::String(_) => accepts_strings,
-                Key::Number(_) => accepts_numbers,
+                Key::String(_) => has_string_keys,
+                Key::Number(_) => has_number_keys,
             })
             .map(|(_, &slot)| self.model.slot_type(slot))
             .collect();

@@ -23,7 +23,7 @@ impl Parser<'_> {
     }
 
     #[must_use]
-    pub fn is_on_the_same_line_as_previous(&self) -> bool {
+    pub fn shares_line_with_previous(&self) -> bool {
         self.stream.tokens.has_previous()
             && !self
                 .lexer
@@ -36,11 +36,11 @@ impl Parser<'_> {
         self.stream.chunk_data.current_mut().comments.push(comment);
     }
 
-    fn on_comment(&mut self) {
-        let is_statement = !self.is_on_the_same_line_as_previous();
+    fn attach_comment(&mut self) {
+        let is_statement = !self.shares_line_with_previous();
         let comment = self.comment();
 
-        if self.is_preserving() {
+        if self.preserves_comments() {
             match self.stream.comments.last_statement() {
                 Some(last) if !is_statement => {
                     self.stream
@@ -59,7 +59,7 @@ impl Parser<'_> {
     pub fn consume_noop(&mut self) -> ParseResult<()> {
         loop {
             if self.token().is_comment() {
-                self.on_comment();
+                self.attach_comment();
             } else if !self.token().is_eol() {
                 return Ok(());
             }
@@ -69,21 +69,21 @@ impl Parser<'_> {
     }
 
     pub(crate) fn consume_noop_statement(&mut self) -> ParseResult<()> {
-        let mut seen_eol = false;
+        let mut follows_eol = false;
 
         loop {
             if self.token().is_comment() {
-                self.on_comment();
-                seen_eol = false;
+                self.attach_comment();
+                follows_eol = false;
             } else if self.token().is_eol() {
-                if seen_eol && self.is_preserving() {
+                if follows_eol && self.preserves_comments() {
                     let span = Span::empty(self.token().span().start);
                     let noop = self.alloc(Noop, span);
 
                     self.stream.blocks.push_statement(noop);
                 }
 
-                seen_eol = true;
+                follows_eol = true;
             } else {
                 return Ok(());
             }
@@ -93,14 +93,14 @@ impl Parser<'_> {
     }
 
     pub fn attach_pending_comments(&mut self, item: NodeId) {
-        if !self.is_preserving() {
+        if !self.preserves_comments() {
             return;
         }
 
-        if self.stream.comments.has_lead_comments() {
+        if self.stream.comments.has_leading_comments() {
             let comments = self.stream.comments.take_comments();
 
-            self.stream.nodes.comments_mut(item).lead_comments = comments;
+            self.stream.nodes.comments_mut(item).leading_comments = comments;
         }
 
         self.stream.comments.set_last_statement(Some(item));
@@ -111,11 +111,11 @@ impl Parser<'_> {
     }
 
     pub fn flush_pending_comments(&mut self) {
-        if !self.is_preserving() {
+        if !self.preserves_comments() {
             return;
         }
 
-        if self.stream.comments.has_lead_comments() {
+        if self.stream.comments.has_leading_comments() {
             let span = if self.stream.tokens.has_previous() {
                 Span::empty(self.prev().span().end)
             } else {
@@ -123,7 +123,7 @@ impl Parser<'_> {
             };
             let noop = self.alloc(Noop, span);
 
-            self.stream.nodes.comments_mut(noop).lead_comments =
+            self.stream.nodes.comments_mut(noop).leading_comments =
                 self.stream.comments.take_comments();
             self.stream.blocks.push_statement(noop);
         }
@@ -132,7 +132,7 @@ impl Parser<'_> {
     }
 
     fn has_same_line_comment(&self) -> bool {
-        self.is_preserving() && self.token().is_comment() && self.is_on_the_same_line_as_previous()
+        self.preserves_comments() && self.token().is_comment() && self.shares_line_with_previous()
     }
 
     pub fn consume_end_trailing_comment(&mut self) -> ParseResult<()> {

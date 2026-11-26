@@ -16,7 +16,6 @@ impl<'a> SourceText<'a> {
         self.word_start(end, Self::is_name)
     }
 
-    /// Byte offset where the run of `is_word` characters ending at `end` starts; `end` when there is none.
     pub(crate) fn word_start(self, end: usize, is_word: impl Fn(char) -> bool) -> usize {
         self.source[..end]
             .char_indices()
@@ -42,12 +41,12 @@ impl<'a> SourceText<'a> {
             let before = self.source[..start].chars().next_back();
 
             if before != Some('.') {
-                let starts_name =
+                let is_name_start =
                     before.is_none_or(|c| !Self::is_name(c) && !matches!(c, ')' | ']' | '"'));
 
                 names.reverse();
 
-                return starts_name.then_some(names);
+                return is_name_start.then_some(names);
             }
 
             end = start - 1;

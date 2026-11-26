@@ -14,9 +14,9 @@ impl<'s> CsDeclarationBuilder<'_, 's> {
     ) {
         let name = declaration.name.to_pascal_name();
         let properties = self.create_struct_properties(declaration);
-        let inherited = properties.len() - self.schema.flatten_fields(fields).len();
+        let base_property_count = properties.len() - self.schema.flatten_fields(fields).len();
         let parent = self.schema.find_parent(declaration);
-        let modifier = if self.schema.is_extended(declaration) {
+        let modifier = if self.schema.has_extensions(declaration) {
             "public"
         } else {
             "public sealed"
@@ -44,7 +44,7 @@ impl<'s> CsDeclarationBuilder<'_, 's> {
                 ],
             );
             code.write_line("");
-            Self::write_properties(code, &name, &properties, inherited);
+            Self::write_properties(code, &name, &properties, base_property_count);
 
             if let Some(original) = declaration
                 .overlay

@@ -6,12 +6,12 @@ export class NoteCollector extends UserRouter {
   readonly notes: string[] = [];
   #resolveNote: (() => void) | undefined;
 
-  override onProgress(message: Progress): void {
+  override handleProgress(message: Progress): void {
     if (typeof message.note === 'string') this.notes.push(message.note);
     this.#resolveNote?.();
   }
 
-  nextNote(): Promise<void> {
+  waitForNote(): Promise<void> {
     return new Promise((resolve) => {
       this.#resolveNote = resolve;
     });

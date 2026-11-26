@@ -105,17 +105,17 @@ impl ReferenceTable {
     }
 
     pub(crate) fn read_slots(&self) -> FxHashSet<SlotId> {
-        let mut read = FxHashSet::default();
+        let mut read_slots = FxHashSet::default();
 
         for (site, slots) in self.entries() {
             for &slot in slots {
                 if !self.definition_sites(slot).contains(&site) {
-                    read.insert(slot);
+                    read_slots.insert(slot);
                 }
             }
         }
 
-        read
+        read_slots
     }
 
     pub(crate) fn entries(&self) -> impl Iterator<Item = (Site, &[SlotId])> {

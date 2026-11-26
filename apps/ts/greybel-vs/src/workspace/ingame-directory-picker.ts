@@ -2,7 +2,6 @@ import vscode, { Uri } from 'vscode';
 
 import type { Configuration } from '../settings';
 
-/** Resolves game destination folders for builds and imports. */
 export class IngameDirectoryPicker {
   readonly #config: Configuration;
 
@@ -10,8 +9,7 @@ export class IngameDirectoryPicker {
     this.#config = config;
   }
 
-  /** Prompts when configured to prompt, otherwise uses `directory`. */
-  async get(directory: string): Promise<Uri> {
+  async resolveDirectory(directory: string): Promise<Uri> {
     if (this.#config.getSettings().transpiler.ingameDirectoryPrompt) {
       const customDirectory = await vscode.window.showInputBox({
         title: 'Enter the in-game directory',

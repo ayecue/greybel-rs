@@ -69,21 +69,21 @@ export class Connection {
     const state = this.#state;
 
     if (state.kind === ConnectionStateKind.Init) state.start(this.#context);
-    this.#context.listener.onEnter(state);
+    this.#context.listener.handleEnter(state);
   }
 
-  onControl(control: Control, connection: number | undefined): void {
-    this.#state.onControl(control, connection, this.#context);
+  handleControl(control: Control, connection: number | undefined): void {
+    this.#state.handleControl(control, connection, this.#context);
     this.#reportHealth();
   }
 
   runHealthCheck(): void {
-    this.#state.onHealthCheck(this.#context);
+    this.#state.handleHealthCheck(this.#context);
     this.#reportHealth();
   }
 
-  onOpenResult(id: number, outcome: OpenOutcome, random: Uint8Array): void {
-    this.#state.onOpenResult(id, outcome, random, this.#context);
+  handleOpenResult(id: number, outcome: OpenOutcome, random: Uint8Array): void {
+    this.#state.handleOpenResult(id, outcome, random, this.#context);
     this.#reportHealth();
   }
 
@@ -92,7 +92,7 @@ export class Connection {
     this.#reportHealth();
   }
 
-  onActivity(): void {
+  recordActivity(): void {
     if (this.#context.missedChecks === 0) {
       this.#context.activitySinceCheck = true;
 
@@ -132,6 +132,6 @@ export class Connection {
     if (health === this.#reportedHealth) return;
     this.#reportedHealth = health;
     if (this.activeId === undefined) return;
-    this.#context.listener.onHealth(health);
+    this.#context.listener.handleHealth(health);
   }
 }

@@ -3,31 +3,34 @@ use typedef_schema::{ComparisonMode, DefinitionError, Span, TypeComparison};
 use super::ProtocolAdditionTable;
 use crate::model::{Definition, Response, ResponseBody, Role, Stream};
 
-/// Compares a protocol minor version with the previous minor: its core, channel, handshake, messages and the types
-/// they use.
 pub(crate) struct ProtocolComparison<'a> {
-    older: &'a Definition,
+    older_definition: &'a Definition,
     old_additions: &'a ProtocolAdditionTable,
-    newer: &'a Definition,
+    newer_definition: &'a Definition,
     types: TypeComparison<'a>,
     additions: ProtocolAdditionTable,
 }
 
 impl<'a> ProtocolComparison<'a> {
     pub(crate) fn resolve_additions(
-        older: &'a Definition,
+        older_definition: &'a Definition,
         old_additions: &'a ProtocolAdditionTable,
-        newer: &'a Definition,
+        newer_definition: &'a Definition,
         minor: u16,
     ) -> Result<ProtocolAdditionTable, DefinitionError> {
         let mut comparison = Self {
-            older,
+            older_definition,
             old_additions,
-            newer,
-            types: TypeComparison::new(&older.schema, old_additions.types(), &newer.schema, minor)
-                .with_exact_description(
-                    "a handshake payload, which peers read before they agree on a minor version",
-                ),
+            newer_definition,
+            types: TypeComparison::new(
+                &older_definition.schema,
+                old_additions.types(),
+                &newer_definition.schema,
+                minor,
+            )
+            .with_exact_description(
+                "a handshake payload, which peers read before they agree on a minor version",
+            ),
             additions: ProtocolAdditionTable::default(),
         };
 
@@ -46,53 +49,65 @@ impl<'a> ProtocolComparison<'a> {
     }
 
     fn compare(&mut self) -> Result<(), DefinitionError> {
-        let (old_definition, new_definition) = (self.older, self.newer);
+        let (old_definition, new_definition) = (self.older_definition, self.newer_definition);
 
-        if let (Some(old), Some(new)) = (old_definition.core, new_definition.core)
-            && old.version.major != new.version.major
+        if let (Some(old_core), Some(new_core)) = (old_definition.core, new_definition.core)
+            && old_core.version.major != new_core.version.major
         {
             return Err(DefinitionError::new(
-                new.span,
+                new_core.span,
                 format!(
                     "uses core {}, a different major than the previous version's core {}",
-                    new.version, old.version
+                    new_core.version, old_core.version
                 ),
             ));
         }
 
         match (&old_definition.protocol, &new_definition.protocol) {
             (None, None) => {}
-            (Some(old), Some(new)) => {
-                if old.channel != new.channel {
+            (Some(old_protocol), Some(new_protocol)) => {
+                if old_protocol.channel != new_protocol.channel {
                     return Err(DefinitionError::new(
-                        new.span,
-                        format!("changes the channel from {:?}", old.channel),
+                        new_protocol.span,
+                        format!("changes the channel from {:?}", old_protocol.channel),
                     ));
                 }
 
                 let payloads = [
-                    ("open", &old.handshake.open, &new.handshake.open),
-                    ("ack", &old.handshake.ack, &new.handshake.ack),
-                    ("refuse", &old.handshake.refusal, &new.handshake.refusal),
+                    (
+                        "open",
+                        &old_protocol.handshake.open,
+                        &new_protocol.handshake.open,
+                    ),
+                    (
+                        "ack",
+                        &old_protocol.handshake.ack,
+                        &new_protocol.handshake.ack,
+                    ),
+                    (
+                        "refuse",
+                        &old_protocol.handshake.refusal,
+                        &new_protocol.handshake.refusal,
+                    ),
                 ];
 
                 for (keyword, old_payload, new_payload) in payloads {
                     match (old_payload, new_payload) {
                         (None, None) => {}
                         (Some(old_payload), Some(new_payload)) => {
-                            let what = format!("the `{keyword}` payload");
+                            let description = format!("the `{keyword}` payload");
 
                             self.types.compare_types(
                                 old_payload,
                                 new_payload,
                                 ComparisonMode::Exact,
-                                new.span,
-                                &what,
+                                new_protocol.span,
+                                &description,
                             )?;
                         }
                         _ => {
                             return Err(DefinitionError::new(
-                                new.span,
+                                new_protocol.span,
                                 format!("adds or removes the handshake's `{keyword}` payload"),
                             ));
                         }
@@ -103,32 +118,40 @@ impl<'a> ProtocolComparison<'a> {
                     self.compare_messages(role)?;
                 }
             }
-            (_, new) => {
-                let span = new.as_ref().map_or_else(Span::default, |new| new.span);
+            (_, new_protocol) => {
+                let span = new_protocol
+                    .as_ref()
+                    .map_or_else(Span::default, |new_protocol| new_protocol.span);
 
                 return Err(DefinitionError::new(span, "adds or removes the protocol"));
             }
         }
 
-        self.types.compare_by_name(self.newer.protocol.is_none())
+        self.types
+            .compare_by_name(self.newer_definition.protocol.is_none())
     }
 
     fn compare_response(
         &mut self,
-        old: &Response,
-        new: &Response,
+        old_response: &Response,
+        new_response: &Response,
         span: Span,
         name: &str,
     ) -> Result<(), DefinitionError> {
-        let what = format!("the response of `{name}`");
+        let description = format!("the response of `{name}`");
 
-        match (&old.body, &new.body) {
-            (ResponseBody::Value(old), ResponseBody::Value(new)) => {
-                self.types
-                    .compare_types(old, new, ComparisonMode::Append, span, &what)?;
+        match (&old_response.body, &new_response.body) {
+            (ResponseBody::Value(old_value), ResponseBody::Value(new_value)) => {
+                self.types.compare_types(
+                    old_value,
+                    new_value,
+                    ComparisonMode::Append,
+                    span,
+                    &description,
+                )?;
             }
-            (ResponseBody::Stream(old), ResponseBody::Stream(new)) => {
-                self.compare_stream(old, new, span, &what)?;
+            (ResponseBody::Stream(old_stream), ResponseBody::Stream(new_stream)) => {
+                self.compare_stream(old_stream, new_stream, span, &description)?;
             }
             _ => {
                 return Err(DefinitionError::new(
@@ -138,13 +161,18 @@ impl<'a> ProtocolComparison<'a> {
             }
         }
 
-        match (&old.failure, &new.failure) {
+        match (&old_response.failure, &new_response.failure) {
             (None, None) => Ok(()),
-            (Some(old), Some(new)) => {
-                let what = format!("what `{name}` fails with");
+            (Some(old_failure), Some(new_failure)) => {
+                let description = format!("the failure of `{name}`");
 
-                self.types
-                    .compare_types(old, new, ComparisonMode::Append, span, &what)
+                self.types.compare_types(
+                    old_failure,
+                    new_failure,
+                    ComparisonMode::Append,
+                    span,
+                    &description,
+                )
             }
             _ => Err(DefinitionError::new(
                 span,
@@ -155,56 +183,58 @@ impl<'a> ProtocolComparison<'a> {
 
     fn compare_stream(
         &mut self,
-        old: &Stream,
-        new: &Stream,
+        old_stream: &Stream,
+        new_stream: &Stream,
         span: Span,
-        what: &str,
+        description: &str,
     ) -> Result<(), DefinitionError> {
-        for (part, verb, old, new) in [
-            ("start", "starts", &old.start, &new.start),
-            ("end", "ends", &old.end, &new.end),
+        for (part, old_part, new_part) in [
+            ("start", &old_stream.start, &new_stream.start),
+            ("end", &old_stream.end, &new_stream.end),
         ] {
-            match (old, new) {
+            match (old_part, new_part) {
                 (None, None) => {}
-                (Some(old), Some(new)) => {
+                (Some(old_part), Some(new_part)) => {
                     self.types.compare_types(
-                        old,
-                        new,
+                        old_part,
+                        new_part,
                         ComparisonMode::Append,
                         span,
-                        &format!("the {part} of {what}"),
+                        &format!("the {part} of {description}"),
                     )?;
                 }
                 _ => {
                     return Err(DefinitionError::new(
                         span,
-                        format!("changes whether {what} {verb} with a value"),
+                        format!("changes whether {description} has a value at its {part}"),
                     ));
                 }
             }
         }
 
         self.types.compare_types(
-            &old.item,
-            &new.item,
+            &old_stream.item,
+            &new_stream.item,
             ComparisonMode::Append,
             span,
-            &format!("the items of {what}"),
+            &format!("the items of {description}"),
         )
     }
 
     fn compare_messages(&mut self, role: Role) -> Result<(), DefinitionError> {
-        let (old_definition, new_definition) = (self.older, self.newer);
-        let (Some(old), Some(new)) = (&old_definition.protocol, &new_definition.protocol) else {
+        let (old_definition, new_definition) = (self.older_definition, self.newer_definition);
+        let (Some(old_protocol), Some(new_protocol)) =
+            (&old_definition.protocol, &new_definition.protocol)
+        else {
             return Ok(());
         };
-        let old_messages: Vec<_> = old.collect_inbound_messages(role).collect();
-        let new_messages: Vec<_> = new.collect_inbound_messages(role).collect();
+        let old_messages: Vec<_> = old_protocol.collect_inbound_messages(role).collect();
+        let new_messages: Vec<_> = new_protocol.collect_inbound_messages(role).collect();
 
-        if let Some(old_extra) = old_messages.get(new_messages.len()) {
+        if let Some(removed_message) = old_messages.get(new_messages.len()) {
             return Err(DefinitionError::new(
-                new.span,
-                format!("removes the message `{}`", old_extra.name),
+                new_protocol.span,
+                format!("removes the message `{}`", removed_message.name),
             ));
         }
 
@@ -214,10 +244,10 @@ impl<'a> ProtocolComparison<'a> {
 
             match (&old_message.stream, &new_message.stream) {
                 (None, None) => {}
-                (Some(old), Some(new)) => {
+                (Some(old_stream_field), Some(new_stream_field)) => {
                     self.compare_stream(
-                        &old.stream,
-                        &new.stream,
+                        &old_stream_field.stream,
+                        &new_stream_field.stream,
                         span,
                         &format!("the stream of `{name}`"),
                     )?;
@@ -232,7 +262,9 @@ impl<'a> ProtocolComparison<'a> {
 
             match (&old_message.response, &new_message.response) {
                 (None, None) => {}
-                (Some(old), Some(new)) => self.compare_response(old, new, span, name)?,
+                (Some(old_response), Some(new_response)) => {
+                    self.compare_response(old_response, new_response, span, name)?;
+                }
                 _ => {
                     return Err(DefinitionError::new(
                         span,
@@ -248,14 +280,15 @@ impl<'a> ProtocolComparison<'a> {
                 span,
             )?;
 
-            let since = self.old_additions.resolve_message_minor(old_message);
+            let added_minor = self.old_additions.resolve_message_minor(old_message);
 
-            self.additions.set_message(role, new_message.id, since);
+            self.additions
+                .set_message(role, new_message.id, added_minor);
         }
 
-        for new_extra in new_messages.iter().skip(old_messages.len()) {
+        for added_message in new_messages.iter().skip(old_messages.len()) {
             self.additions
-                .set_message(role, new_extra.id, self.types.minor());
+                .set_message(role, added_message.id, self.types.minor());
         }
 
         Ok(())

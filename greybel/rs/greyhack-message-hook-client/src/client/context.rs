@@ -18,14 +18,10 @@ const UNKNOWN_PID: i32 = i32::MIN;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ContextOptions {
-    /// Program binary source written by the plugin to `<home>/<program_name>` for this run.
     pub source: String,
-    /// Original files for [`Self::source`] lines, used by runtime errors, stacks, and breakpoints.
     pub source_map: SourceMap,
-    /// Marks [`Self::source`] as strict GreyScript compiled by Grey Hack, where `debugger` is an identifier rather
-    /// than a breakpoint.
+    /// In strict GreyScript compiled by Grey Hack, `debugger` is an identifier, not a breakpoint.
     pub strict_mode: bool,
-    /// Values for the program's `params`.
     pub params: Vec<String>,
     pub filepath: String,
     pub basepath: String,
@@ -55,20 +51,15 @@ impl ContextOptions {
     }
 }
 
-/// Game debugger evaluation result.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Evaluation {
-    /// Value produced by an expression.
     Value(DebugValue),
-    /// Statements finished without producing a value.
     Statements,
-    /// Error message from compilation or execution.
     Failure(String),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct RuntimeState {
-    /// The code form of each variable, by its name.
     pub variables: BTreeMap<String, String>,
     pub stacktrace: Vec<StackItem>,
 }
@@ -78,7 +69,6 @@ pub struct Context {
     client: Client,
     id: String,
     terminal_pid: i32,
-    /// Buffers context-creation events until the first [`Context::events`] call consumes the subscription.
     initial_events: Arc<Mutex<Option<Subscription>>>,
 }
 
@@ -97,7 +87,7 @@ impl Context {
         client: Client,
         options: ContextOptions,
     ) -> Result<Self, ClientError> {
-        let context_id = client.new_id();
+        let context_id = client.generate_id();
         let request = CreateContextRpc {
             context_id: context_id.clone().into(),
             filepath: options.filepath.into(),
@@ -105,7 +95,7 @@ impl Context {
             program_name: options.program_name.into(),
             source: Bytes::from_text(&options.source),
             params: Bytes::from_json(&options.params),
-            source_map: Bytes::from_json(&LineMap::of(&options.source_map)),
+            source_map: Bytes::from_json(&LineMap::from_source_map(&options.source_map)),
             strict_mode: options.strict_mode,
             debug_mode: options.debug_mode,
             breakpoints: Bytes::from_json(&options.breakpoints),
@@ -159,8 +149,6 @@ impl Context {
         self.terminal_pid
     }
 
-    /// Subscribes to context events. The first subscription includes creation-time buffered events; subsequent
-    /// subscriptions begin at their call time.
     #[must_use]
     pub fn events(&self) -> Subscription {
         let initial = self
@@ -197,7 +185,6 @@ impl Context {
         self.client.send(&request).await
     }
 
-    /// Requests a debugger step with `mode`.
     pub async fn step(&self, mode: StepMode) -> Result<(), ClientError> {
         self.client
             .send(&ContextStepRpc {
@@ -207,7 +194,6 @@ impl Context {
             .await
     }
 
-    /// Resumes past the current breakpoint while retaining any pending step.
     pub async fn pass_breakpoint(&self) -> Result<(), ClientError> {
         self.client
             .send(&ContextPassBreakpointRpc {
@@ -216,7 +202,6 @@ impl Context {
             .await
     }
 
-    /// Replaces the running context's breakpoints.
     pub async fn set_breakpoints(&self, breakpoints: &[Breakpoint]) -> Result<(), ClientError> {
         self.client
             .send(&ContextSetBreakpointsRpc {
@@ -226,7 +211,6 @@ impl Context {
             .await
     }
 
-    /// Evaluates `code` in the stopped context and returns an expression value, `Statements`, or `Failure`.
     pub async fn evaluate(&self, code: &str) -> Result<Evaluation, ClientError> {
         let id = self.id.clone();
         let notification = self
@@ -247,7 +231,7 @@ impl Context {
         Ok(if reply.failed {
             Evaluation::Failure(reply.message.into_owned())
         } else if reply.has_value {
-            Evaluation::Value(reply.value.json().unwrap_or_default())
+            Evaluation::Value(reply.value.decode_json().unwrap_or_default())
         } else {
             Evaluation::Statements
         })
@@ -262,7 +246,7 @@ impl Context {
         self.client.send(&request).await
     }
 
-    pub async fn runtime_state(&self) -> Result<RuntimeState, ClientError> {
+    pub async fn request_runtime_state(&self) -> Result<RuntimeState, ClientError> {
         let id = self.id.clone();
         let request = ContextRuntimeStateServerRpc {
             context_id: id.clone().into(),
@@ -278,15 +262,17 @@ impl Context {
 
         match notification {
             GreybelNotification::ContextRuntimeStateClientRpc(m) => Ok(RuntimeState {
-                variables: m.states.json().unwrap_or_default(),
-                stacktrace: m.stacktrace.json().unwrap_or_default(),
+                variables: m.states.decode_json().unwrap_or_default(),
+                stacktrace: m.stacktrace.decode_json().unwrap_or_default(),
             }),
             other => Err(ClientError::UnexpectedResponse(other.name())),
         }
     }
 
-    pub async fn variables(&self) -> Result<BTreeMap<String, String>, ClientError> {
-        self.runtime_state().await.map(|state| state.variables)
+    pub async fn request_variables(&self) -> Result<BTreeMap<String, String>, ClientError> {
+        self.request_runtime_state()
+            .await
+            .map(|state| state.variables)
     }
 
     pub async fn dispose(&self) -> Result<(), ClientError> {

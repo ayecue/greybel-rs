@@ -5,7 +5,6 @@ export const TIMEOUT = 60_000;
 /** How long `waitFor` waits: below `TIMEOUT`, so a failed wait names what it waited for. */
 const WAIT = 45_000;
 
-/** Waits until `condition` holds; fails naming `description` (and `detail`'s text, if given) after 45 s. */
 export async function waitFor(
   description: string,
   condition: () => Promise<boolean> | boolean,
@@ -38,6 +37,19 @@ export async function openFixture(path: string): Promise<vscode.TextDocument> {
   await vscode.window.showTextDocument(document);
 
   return document;
+}
+
+/** Closes an untitled document without saving it; `revertAndCloseActiveEditor` alone closes whatever is active. */
+export async function discardUntitled(document: vscode.TextDocument): Promise<void> {
+  await vscode.window.showTextDocument(document);
+  await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor');
+  await waitFor(`${document.uri.toString()} to close`, () => !findUnsavedUntitled().includes(document));
+}
+
+export function findUnsavedUntitled(): vscode.TextDocument[] {
+  return vscode.workspace.textDocuments.filter(
+    (document) => document.isUntitled && document.isDirty && !document.isClosed
+  );
 }
 
 export function diagnosticsOf(uri: vscode.Uri): Promise<vscode.Diagnostic[]> {

@@ -7,9 +7,9 @@ import { describe, expect, it } from 'vitest';
 import { DaemonFailure } from '../src/session.js';
 import { TokenHandshake } from '../src/token-handshake.js';
 
-const denial = () => new DaemonFailure('the daemon refused the token', false, true);
+const createDenial = () => new DaemonFailure('the daemon refused the token', false, true);
 
-function tokenFile(token: string): string {
+function createTokenFile(token: string): string {
   const file = join(mkdtempSync(join(tmpdir(), 'greybel-token-')), 'daemon.token');
 
   writeFileSync(file, token);
@@ -19,9 +19,9 @@ function tokenFile(token: string): string {
 
 describe('the token handshake', () => {
   it('should open again with the token of a daemon that replaced the previous one', async () => {
-    const file = tokenFile('old\n');
+    const file = createTokenFile('old\n');
     const tokens: string[] = [];
-    const opened = await new TokenHandshake(file).open(
+    const result = await new TokenHandshake(file).open(
       () => Promise.resolve(undefined),
       (_, token) => {
         tokens.push(token);
@@ -30,23 +30,23 @@ describe('the token handshake', () => {
 
         writeFileSync(file, 'new');
 
-        return Promise.reject(denial());
+        return Promise.reject(createDenial());
       },
       () => {}
     );
 
-    expect([opened, tokens]).toEqual(['new', ['old', 'new']]);
+    expect([result, tokens]).toEqual(['new', ['old', 'new']]);
   });
 
   it('should report a denial once when the token is unchanged', async () => {
     let attempts = 0;
-    const failure = await new TokenHandshake(tokenFile('same'))
+    const failure = await new TokenHandshake(createTokenFile('same'))
       .open(
         () => Promise.resolve(undefined),
         () => {
           attempts++;
 
-          return Promise.reject(denial());
+          return Promise.reject(createDenial());
         },
         () => {}
       )

@@ -1,0 +1,8 @@
+# 1.0 (open)
+
++ import source_map
++ struct Breakpoint
++ struct StackItem
++ struct DebugFrame
++ struct DebugEntry
++ struct DebugValue

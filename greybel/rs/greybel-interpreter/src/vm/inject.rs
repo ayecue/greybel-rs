@@ -110,7 +110,7 @@ impl Vm {
                     if self.state == State::Yield {
                         self.state = State::Active;
                         self.yield_to(scheduler).await;
-                    } else if scheduler.should_yield(op_count) {
+                    } else if scheduler.check_yield(op_count) {
                         self.yield_to(scheduler).await;
                     }
                 }

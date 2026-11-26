@@ -3,7 +3,6 @@ use std::path::PathBuf;
 use greybel_documents::DocumentError;
 use greybel_project::ProjectError;
 
-/// Failure to read a request's source, its project or its documents.
 #[derive(Debug, thiserror::Error)]
 pub(crate) enum RequestError {
     #[error(
@@ -38,10 +37,7 @@ pub(crate) enum RequestError {
     #[error("There is no file at {}.", path.display())]
     MissingFile { path: PathBuf },
     #[error("There is no file at `{start}`. Source code goes in `code`; `path` names a file.")]
-    MissingSourceFile {
-        /// The path's first line, shortened to `SourceDocument::PREVIEW_LENGTH` characters.
-        start: String,
-    },
+    MissingSourceFile { start: String },
     #[error("{0}")]
     Project(#[from] ProjectError),
     #[error("{0}")]
@@ -54,7 +50,6 @@ pub(crate) enum RequestError {
     UnknownKey(String),
 }
 
-/// Converts a tool error to rmcp text content.
 macro_rules! into_tool_contents {
     ($error:ty) => {
         impl rmcp::model::IntoContents for $error {

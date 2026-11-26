@@ -1,6 +1,5 @@
 use std::collections::VecDeque;
 
-/// A line-limited buffer of a program's text output.
 pub(super) struct TextTail {
     lines: VecDeque<String>,
     limit: usize,

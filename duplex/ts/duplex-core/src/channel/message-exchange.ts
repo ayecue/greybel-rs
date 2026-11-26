@@ -92,14 +92,14 @@ export class MessageExchange<P extends Protocol, L extends PeerOf<P>> implements
   }
 
   get validatesOutput(): boolean {
-    return this.#settings.validating;
+    return this.#settings.validates;
   }
 
   send(message: AnyMessage, options: SendOptions): unknown {
     const type = message.constructor as IMessage;
     const bundle = options.bundle ?? this.#settings.bundle;
 
-    if (!type.responds) {
+    if (!type.hasResponse) {
       this.#sendMessage(message, type, undefined, bundle);
 
       return undefined;
@@ -130,21 +130,21 @@ export class MessageExchange<P extends Protocol, L extends PeerOf<P>> implements
 
   #readFrames(batch: Uint8Array, start: number, end: number, connection: number | undefined, core: number): void {
     const frameReader = new FrameReader(batch, start, end);
-    const isOfThisCore = core === CORE.major;
+    const isCurrentCore = core === CORE.major;
     const maxMessage = this.#settings.maxMessage;
 
     try {
       for (;;) {
         const session = this.#connection.session;
 
-        frameReader.coreMinor = session?.core.minor ?? BinaryWriter.NEWEST;
-        frameReader.protocolMinor = session?.minor ?? BinaryWriter.NEWEST;
+        frameReader.coreMinor = session?.core.minor ?? BinaryWriter.NEWEST_MINOR;
+        frameReader.protocolMinor = session?.minor ?? BinaryWriter.NEWEST_MINOR;
 
-        const frame = frameReader.next();
+        const frame = frameReader.readNext();
 
         if (frame === undefined) return;
         if (frame.kind === FrameKind.Fragment) {
-          this.#onFragment(connection, core, frame.bytes, frame.isLastPiece);
+          this.#handleFragment(connection, core, frame.bytes, frame.isLastPiece);
         } else if (frameReader.lastFrameLength > maxMessage && !FrameReader.isControl(frame.kind)) {
           this.#refuseOverLimit(
             connection,
@@ -152,8 +152,8 @@ export class MessageExchange<P extends Protocol, L extends PeerOf<P>> implements
               batch.subarray(frameReader.lastFrameStart, frameReader.lastFrameStart + frameReader.lastFrameLength)
             )
           );
-        } else if (isOfThisCore || FrameReader.isFrozen(frame)) {
-          this.#onFrame(connection, frame);
+        } else if (isCurrentCore || FrameReader.isStable(frame)) {
+          this.#handleFrame(connection, frame);
         }
 
         frameReader.skipFrame();
@@ -163,7 +163,7 @@ export class MessageExchange<P extends Protocol, L extends PeerOf<P>> implements
     }
   }
 
-  onConnect(connection: number, session: Session, queue: readonly QueueItem[]): void {
+  handleConnect(connection: number, session: Session, queue: readonly QueueItem[]): void {
     const newest = this.#protocol.version.minor;
 
     for (const { type, body, bundle, flow } of queue) {
@@ -218,7 +218,7 @@ export class MessageExchange<P extends Protocol, L extends PeerOf<P>> implements
   }
 
   writeControl(control: Control, connection: number | undefined): void {
-    const minor = this.#connection.session?.core.minor ?? BinaryWriter.NEWEST;
+    const minor = this.#connection.session?.core.minor ?? BinaryWriter.NEWEST_MINOR;
     const frames = this.#transport.begin(this.#routeOf(connection), this.#settings.bundle, minor, NO_LIMIT);
 
     try {
@@ -239,7 +239,9 @@ export class MessageExchange<P extends Protocol, L extends PeerOf<P>> implements
     const driver = this.#transport.driver;
 
     this.#nextDeadline = at;
-    this.#cancelDeadlineTimer = driver.after(Math.max(at - driver.getTime(), 0), () => this.#onDeadline());
+    this.#cancelDeadlineTimer = driver.scheduleTimeout(Math.max(at - driver.getTime(), 0), () =>
+      this.#handleDeadline()
+    );
   }
 
   route(typeId: number, message: AnyMessage, context: RouteContext): unknown {
@@ -329,11 +331,11 @@ export class MessageExchange<P extends Protocol, L extends PeerOf<P>> implements
     return this.#incomingFlows.busyCount < this.#settings.limits.activeResponses;
   }
 
-  onBusy(flow: IncomingFlow): void {
-    this.#incomingFlows.onBusy(flow);
+  handleBusy(flow: IncomingFlow): void {
+    this.#incomingFlows.handleBusy(flow);
   }
 
-  onFinish(flow: IncomingFlow): void {
+  handleFinish(flow: IncomingFlow): void {
     this.#incomingFlows.remove(flow);
   }
 
@@ -354,7 +356,7 @@ export class MessageExchange<P extends Protocol, L extends PeerOf<P>> implements
 
       const writer = new BinaryWriter();
 
-      writer.validate(this.#settings.validating);
+      writer.validate(this.#settings.validates);
       this.#settings.codec.encodeMessage(message, writer);
       if (writer.size > this.#getBodyLimit(type))
         throw ChannelError.createInvalid(new Violation({ path: [], requirement: Requirement.Limit }));
@@ -364,7 +366,7 @@ export class MessageExchange<P extends Protocol, L extends PeerOf<P>> implements
     }
 
     const { session } = route;
-    const validating = this.#settings.validating;
+    const validates = this.#settings.validates;
     const limit = this.#getBodyLimit(type);
 
     if (flow === undefined) {
@@ -376,7 +378,7 @@ export class MessageExchange<P extends Protocol, L extends PeerOf<P>> implements
       );
 
       try {
-        frames.validate(validating, limit);
+        frames.validate(validates, limit);
         session.writeMessage(frames, message, undefined);
       } finally {
         this.#transport.commit();
@@ -390,7 +392,7 @@ export class MessageExchange<P extends Protocol, L extends PeerOf<P>> implements
     const frames = this.#beginFrame(route.connection, bundle, session.minor);
 
     try {
-      frames.validate(validating, limit);
+      frames.validate(validates, limit);
       session.writeMessage(frames, message, flow.exchangeId);
     } finally {
       this.#transport.commit();
@@ -407,7 +409,7 @@ export class MessageExchange<P extends Protocol, L extends PeerOf<P>> implements
     return frames;
   }
 
-  #onFrame(connection: number | undefined, frame: Frame): void {
+  #handleFrame(connection: number | undefined, frame: Frame): void {
     switch (frame.kind) {
       case FrameKind.Listen:
       case FrameKind.Open:
@@ -416,7 +418,7 @@ export class MessageExchange<P extends Protocol, L extends PeerOf<P>> implements
       case FrameKind.Ping:
       case FrameKind.Pong:
       case FrameKind.Close:
-        return this.#connection.onControl(frame, connection);
+        return this.#connection.handleControl(frame, connection);
       default:
         break;
     }
@@ -424,7 +426,7 @@ export class MessageExchange<P extends Protocol, L extends PeerOf<P>> implements
     const session = this.#connection.session;
 
     if (connection === undefined || connection !== this.#connection.activeId || session === undefined) return;
-    this.#connection.onActivity();
+    this.#connection.recordActivity();
     switch (frame.kind) {
       case FrameKind.Message:
         if (frame.id === undefined) this.#receiveNotification(connection, session, frame.typeId, frame.body);
@@ -432,24 +434,24 @@ export class MessageExchange<P extends Protocol, L extends PeerOf<P>> implements
 
         return;
       case FrameKind.ResponseStart:
-        return this.#outgoingFlows.get(frame.id)?.onResponse(MessageSegment.ResponseStart, frame.body, session);
+        return this.#outgoingFlows.get(frame.id)?.handleResponse(MessageSegment.ResponseStart, frame.body, session);
       case FrameKind.ResponseItem:
-        return this.#outgoingFlows.get(frame.id)?.onResponse(MessageSegment.ResponseItem, frame.body, session);
+        return this.#outgoingFlows.get(frame.id)?.handleResponse(MessageSegment.ResponseItem, frame.body, session);
       case FrameKind.ResponseEnd:
-        return this.#outgoingFlows.get(frame.id)?.onResponse(MessageSegment.ResponseEnd, frame.body, session);
+        return this.#outgoingFlows.get(frame.id)?.handleResponse(MessageSegment.ResponseEnd, frame.body, session);
       case FrameKind.Failure:
         if (frame.code !== undefined)
-          return this.#outgoingFlows.get(frame.id)?.onRejection(frame.code, frame.violation);
+          return this.#outgoingFlows.get(frame.id)?.handleRejection(frame.code, frame.violation);
 
-        return this.#outgoingFlows.get(frame.id)?.onResponse(MessageSegment.Failure, frame.body, session);
+        return this.#outgoingFlows.get(frame.id)?.handleResponse(MessageSegment.Failure, frame.body, session);
       case FrameKind.MessageItem:
-        return this.#incomingFlows.get(frame.id)?.onSegment(MessageSegment.MessageItem, frame.body, session);
+        return this.#incomingFlows.get(frame.id)?.handleSegment(MessageSegment.MessageItem, frame.body, session);
       case FrameKind.MessageEnd:
-        return this.#incomingFlows.get(frame.id)?.onSegment(MessageSegment.MessageEnd, frame.body, session);
+        return this.#incomingFlows.get(frame.id)?.handleSegment(MessageSegment.MessageEnd, frame.body, session);
       case FrameKind.ResponseCredit:
-        return this.#incomingFlows.get(frame.id)?.onCredit(frame.count);
+        return this.#incomingFlows.get(frame.id)?.handleCredit(frame.count);
       case FrameKind.MessageCredit:
-        return this.#outgoingFlows.get(frame.id)?.onCredit(frame.count);
+        return this.#outgoingFlows.get(frame.id)?.handleCredit(frame.count);
       case FrameKind.Cancel:
         return this.#incomingFlows.get(frame.id)?.cancel();
     }
@@ -483,7 +485,7 @@ export class MessageExchange<P extends Protocol, L extends PeerOf<P>> implements
 
     const type = message.constructor as IMessage;
 
-    if (type.responds) return;
+    if (type.hasResponse) return;
     this.#routerChain.notify(type.id, message as Inbound<P, L>, NOTIFICATION_CONTEXT);
   }
 
@@ -507,7 +509,7 @@ export class MessageExchange<P extends Protocol, L extends PeerOf<P>> implements
       return this.writeRejection(connection, exchangeId, error.code ?? ErrorCode.MalformedMessage, error.violation);
     }
 
-    if (!type.responds) return this.writeRejection(connection, exchangeId, ErrorCode.UnhandledMessage);
+    if (!type.hasResponse) return this.writeRejection(connection, exchangeId, ErrorCode.UnhandledMessage);
 
     const flow = new IncomingFlow(
       this,
@@ -535,12 +537,12 @@ export class MessageExchange<P extends Protocol, L extends PeerOf<P>> implements
     segment: MessageSegment,
     value: unknown
   ): void {
-    const validating = this.#settings.validating;
+    const validates = this.#settings.validates;
     const limit = this.#getBodyLimit(type);
     const frames = this.#beginFrame(connection, this.#settings.bundle, session.minor);
 
     try {
-      frames.validate(validating, limit);
+      frames.validate(validates, limit);
       session.writeSegment(frames, segment, exchangeId, type, value);
     } finally {
       this.#transport.commit();
@@ -548,7 +550,7 @@ export class MessageExchange<P extends Protocol, L extends PeerOf<P>> implements
   }
 
   #getBodyLimit(type: IMessage): number {
-    return this.#settings.validating && this.#role === DefinitionRole.Client ? type.limit : NO_LIMIT;
+    return this.#settings.validates && this.#role === DefinitionRole.Client ? type.limit : NO_LIMIT;
   }
 
   #writeCredit(
@@ -575,7 +577,7 @@ export class MessageExchange<P extends Protocol, L extends PeerOf<P>> implements
     }
   }
 
-  #onDeadline(): void {
+  #handleDeadline(): void {
     this.#cancelDeadlineTimer = undefined;
     this.#nextDeadline = undefined;
 
@@ -583,7 +585,7 @@ export class MessageExchange<P extends Protocol, L extends PeerOf<P>> implements
     let next: number | undefined;
 
     for (const flow of this.#incomingFlows.toArray()) {
-      if (flow.deadline !== undefined && flow.deadline <= now) flow.onDeadline(now);
+      if (flow.deadline !== undefined && flow.deadline <= now) flow.handleDeadline(now);
       if (!(
         this.#incomingFlows.get(flow.exchangeId) === flow &&
         flow.deadline !== undefined &&
@@ -597,21 +599,21 @@ export class MessageExchange<P extends Protocol, L extends PeerOf<P>> implements
     this.scheduleDeadline(next);
   }
 
-  #onFragment(connection: number | undefined, core: number, bytes: Uint8Array, isLastPiece: boolean): void {
-    let refused = false;
+  #handleFragment(connection: number | undefined, core: number, bytes: Uint8Array, isLastPiece: boolean): void {
+    let hasRefusal = false;
     let refusedHead: FrameHead | undefined;
     const outcome = this.#fragments.add(bytes, isLastPiece, (first) => {
       const head = FrameReader.readHead(first);
 
       if (head !== undefined && (head.length <= this.#settings.maxMessage || FrameReader.isControl(head.kind)))
         return head.length;
-      refused = true;
+      hasRefusal = true;
       refusedHead = head;
 
       return undefined;
     });
 
-    if (refused) this.#refuseOverLimit(connection, refusedHead);
+    if (hasRefusal) this.#refuseOverLimit(connection, refusedHead);
     if (outcome.kind !== ChunkOutcomeKind.Complete) return;
     this.#readFrames(outcome.bytes, 0, outcome.bytes.length, connection, core);
   }

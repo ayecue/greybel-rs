@@ -59,7 +59,7 @@ impl<R: BufRead, W: Write> Driver<R, W> {
                 eprintln!("greybel-lsp: a message failed: {reason}");
 
                 id.map(|id| {
-                    Message::Response(Response::error(
+                    Message::Response(Response::from_error(
                         Some(id),
                         ResponseError::new(ErrorCodes::InternalError, reason),
                     ))

@@ -11,10 +11,10 @@ import { ServerError } from '../errors.js';
 import type { BatchListener } from '../records.js';
 import { DownstreamReader } from './reader.js';
 
-type FromBase64 = (text: string) => Uint8Array;
+type Base64Decoder = (text: string) => Uint8Array;
 type NodeBuffer = { from(text: string, encoding: 'base64'): Uint8Array };
 
-const fromBase64 = (Uint8Array as unknown as { fromBase64?: FromBase64 }).fromBase64;
+const fromBase64 = (Uint8Array as unknown as { fromBase64?: Base64Decoder }).fromBase64;
 const NodeBuffer = (globalThis as unknown as { Buffer?: NodeBuffer }).Buffer;
 
 export class EventStream extends DownstreamReader {
@@ -22,9 +22,9 @@ export class EventStream extends DownstreamReader {
 
   protected override readonly path = EVENTS_PATH;
 
-  async read(response: Response, onBatch: BatchListener): Promise<void> {
+  async read(response: Response, handleBatch: BatchListener): Promise<void> {
     const reader = ServerError.getBody(response).getReader();
-    const parser = new EventStreamParser(onBatch);
+    const parser = new EventStreamParser(handleBatch);
 
     for (;;) {
       const { done, value } = await reader.read();
@@ -37,11 +37,11 @@ export class EventStream extends DownstreamReader {
 
 class EventStreamParser {
   readonly #decoder = new TextDecoder();
-  readonly #onBatch: BatchListener;
+  readonly #handleBatch: BatchListener;
   #pendingText = '';
 
-  constructor(onBatch: BatchListener) {
-    this.#onBatch = onBatch;
+  constructor(handleBatch: BatchListener) {
+    this.#handleBatch = handleBatch;
   }
 
   process(bytes: Uint8Array): void {
@@ -78,7 +78,7 @@ class EventStreamParser {
     }
 
     if (id === undefined) return;
-    this.#onBatch(id, EventStreamParser.#decodeBase64(data));
+    this.#handleBatch(id, EventStreamParser.#decodeBase64(data));
   }
 
   static #decodeBase64(base64: string): Uint8Array {

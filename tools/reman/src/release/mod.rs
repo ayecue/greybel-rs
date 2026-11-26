@@ -1,6 +1,3 @@
-//! [`Preparation`] applies planned version and changelog edits, writes the release record, and consumes change files;
-//! [`Publisher`] creates missing version tags and GitHub releases for released apps.
-
 pub mod changelog;
 pub mod plan;
 
@@ -18,14 +15,12 @@ use crate::edits::EditTable;
 use crate::language::{VersionChange, VersionSource};
 use crate::repository::Repository;
 
-/// Plan of the pending change files and the edits carrying it out.
 pub struct Preparation {
     pub plan: Plan,
     pub edits: EditTable,
 }
 
 impl Preparation {
-    /// Release of the pending change files on `date`.
     pub fn new(repository: &Repository, date: Date) -> Result<Self> {
         let mut preparation = Preparation {
             plan: Plan::from_change_files(repository)?,
@@ -62,7 +57,6 @@ impl Preparation {
         Ok(preparation)
     }
 
-    /// Updates a release version at its reman-managed location and writes its changelog section.
     fn write_release(
         repository: &Repository,
         release: &Release,
@@ -90,15 +84,14 @@ impl Preparation {
         let section = release.section(repository, date);
         let current = edits
             .read(&path)?
-            .unwrap_or_else(|| Changelog::empty(&node.name));
-        let text = Changelog::new(&current).with_section(&section);
+            .unwrap_or_else(|| Changelog::create_empty(&node.name));
+        let text = Changelog::new(&current).insert_section(&section);
 
         edits.write(&path, text);
 
         Ok(())
     }
 
-    /// Post-release versions by project.
     fn record(&self, repository: &Repository, date: Date) -> ReleaseRecord {
         let mut record = ReleaseRecord {
             date,

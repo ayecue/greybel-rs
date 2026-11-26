@@ -4,9 +4,7 @@ use std::rc::{Rc, Weak};
 
 const MAX_STORED_BUFFERS: usize = 16;
 
-/// An outbound record with room reserved before it for its envelope header or a transport's framing.
-///
-/// Drop returns the buffer to its pool.
+/// The prefix reserves envelope or transport framing bytes; dropping the record returns its buffer to the pool.
 pub struct OutboundRecord {
     bytes: Vec<u8>,
     start: usize,
@@ -23,7 +21,6 @@ impl OutboundRecord {
     }
 
     #[must_use]
-    /// The record's bytes, without the reserved room before them.
     pub fn as_slice(&self) -> &[u8] {
         &self.bytes[self.start..]
     }
@@ -38,9 +35,6 @@ impl OutboundRecord {
         self.len() == 0
     }
 
-    /// Adds `header` before the record.
-    ///
-    /// Uses reserved space when sufficient; otherwise shifts existing bytes.
     pub fn prepend(&mut self, header: &[u8]) {
         if header.len() <= self.start {
             self.start -= header.len();
@@ -51,13 +45,12 @@ impl OutboundRecord {
         }
     }
 
-    /// Adds `footer` after the record.
     pub fn append(&mut self, footer: &[u8]) {
         self.bytes.extend_from_slice(footer);
     }
 
     #[must_use]
-    /// The record's bytes, without the reserved room; the buffer doesn't return to its pool.
+    /// Without the reserved prefix; the buffer does not return to its pool.
     pub fn into_vec(mut self) -> Vec<u8> {
         let mut bytes = std::mem::take(&mut self.bytes);
 
@@ -106,12 +99,10 @@ impl Drop for OutboundRecord {
     }
 }
 
-/// Reuses the buffers of dropped outbound records, at most 16.
 #[derive(Default)]
 pub struct OutboundPool(RefCell<Vec<Vec<u8>>>);
 
 impl OutboundPool {
-    /// A retained buffer, or a new one of at least `capacity` bytes.
     pub fn take(&self, capacity: usize) -> Vec<u8> {
         self.0
             .borrow_mut()
@@ -119,7 +110,6 @@ impl OutboundPool {
             .unwrap_or_else(|| Vec::with_capacity(capacity))
     }
 
-    /// Retains `bytes` for reuse.
     pub fn release(&self, mut bytes: Vec<u8>) {
         let mut buffer_storage = self.0.borrow_mut();
 

@@ -12,9 +12,18 @@ public class DeclarationTests
     public void ShouldWriteTheTextTheRustAndTypeScriptCodecsWrite()
     {
         Assert.Equal(
-            DeclarationSupport.SettingsText,
-            JsonText.Write(DeclarationSupport.CreateSettings().WriteJson)
+            SettingsFixture.SettingsText,
+            JsonText.Write(SettingsFixture.CreateSettings().WriteJson)
         );
+    }
+
+    [Fact]
+    public void ShouldReadAFieldByItsPreviousNameAndWriteItByItsName()
+    {
+        var account = Account.ReadJson(JsonReader.Parse("{\"userName\":\"root\"}"));
+
+        Assert.Equal("root", account.Login);
+        Assert.Equal("{\"login\":\"root\"}", JsonText.Write(account.WriteJson));
     }
 
     [Fact]
@@ -44,9 +53,9 @@ public class DeclarationTests
     [Fact]
     public void ShouldReadAStructBackAsItWasWritten()
     {
-        var read = Settings.ReadJson(JsonReader.Parse(DeclarationSupport.SettingsText));
+        var read = Settings.ReadJson(JsonReader.Parse(SettingsFixture.SettingsText));
 
-        Assert.Equal(DeclarationSupport.SettingsText, JsonText.Write(read.WriteJson));
+        Assert.Equal(SettingsFixture.SettingsText, JsonText.Write(read.WriteJson));
         Assert.Equal((Level?)Level.Warning, read.Level);
         Assert.Equal(["dir"], read.Aliases!["ls"]);
     }

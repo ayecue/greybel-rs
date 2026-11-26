@@ -121,7 +121,7 @@ export abstract class Channel<P extends Protocol, L extends PeerOf<P>> {
 
     this.#detach = this.#transport.attach(protocol.channelId, role, {
       receive: (inbound) => exchange.receive(inbound),
-      onDisconnect: () => connection.close(ErrorCode.ConnectionLoss, false),
+      handleDisconnect: () => connection.close(ErrorCode.ConnectionLoss, false),
       close: (reason) => this.close(reason)
     });
     this.#transport.driver.defer(() => this.#start());
@@ -153,23 +153,23 @@ export abstract class Channel<P extends Protocol, L extends PeerOf<P>> {
     return this;
   }
 
-  onOpen(hook: Callback<[ConnectionInit]>): Disposable {
+  subscribeOpen(hook: Callback<[ConnectionInit]>): Disposable {
     return (this.#openEmitter ??= new Emitter()).emitter.addDisposable(hook);
   }
 
-  onAck(hook: Callback<[ConnectionActive]>): Disposable {
+  subscribeAck(hook: Callback<[ConnectionActive]>): Disposable {
     return (this.#ackEmitter ??= new Emitter()).emitter.addDisposable(hook);
   }
 
-  onFailure(hook: Callback<[ConnectionFailure]>): Disposable {
+  subscribeFailure(hook: Callback<[ConnectionFailure]>): Disposable {
     return (this.#failureEmitter ??= new Emitter()).emitter.addDisposable(hook);
   }
 
-  onClose(hook: Callback<[ConnectionEnd]>): Disposable {
+  subscribeClose(hook: Callback<[ConnectionEnd]>): Disposable {
     return (this.#closeEmitter ??= new Emitter()).emitter.addDisposable(hook);
   }
 
-  onHealth(hook: Callback<[Health]>): Disposable {
+  subscribeHealth(hook: Callback<[Health]>): Disposable {
     return (this.#healthEmitter ??= new Emitter()).emitter.addDisposable(hook);
   }
 
@@ -192,15 +192,15 @@ export abstract class Channel<P extends Protocol, L extends PeerOf<P>> {
   }
 
   readonly #connectionListener: ConnectionListener = {
-    onControlOut: (control: Control, connection: number | undefined) =>
+    handleControlOut: (control: Control, connection: number | undefined) =>
       this.#exchange.writeControl(control, connection),
-    onConnect: (connection: number, session: Session, queue: readonly QueueItem[]) =>
-      this.#exchange.onConnect(connection, session, queue),
-    onOpen: (id: number, open: unknown) => this.#routeOpen(id, open as OpenOf<P>),
-    onEnd: (connection: number | undefined, reason: ErrorCode) => this.#exchange.end(connection, reason),
-    onClose: (reason: ErrorCode) => this.#finishClose(reason),
-    onEnter: (state: ConnectionState) => this.#emitState(state),
-    onHealth: (health: Health) => this.#healthEmitter?.emit(health)
+    handleConnect: (connection: number, session: Session, queue: readonly QueueItem[]) =>
+      this.#exchange.handleConnect(connection, session, queue),
+    handleOpen: (id: number, open: unknown) => this.#routeOpen(id, open as OpenOf<P>),
+    handleEnd: (connection: number | undefined, reason: ErrorCode) => this.#exchange.end(connection, reason),
+    handleClose: (reason: ErrorCode) => this.#finishClose(reason),
+    handleEnter: (state: ConnectionState) => this.#emitState(state),
+    handleHealth: (health: Health) => this.#healthEmitter?.emit(health)
   };
 
   #start(): void {
@@ -208,7 +208,7 @@ export abstract class Channel<P extends Protocol, L extends PeerOf<P>> {
 
     const transport = this.#transport;
     const protocol = this.#protocol;
-    const endReason = transport.isAsSecureAs(protocol.security, protocol.signed)
+    const endReason = transport.matchesSecurity(protocol.security, protocol.signed)
       ? transport.endReason
       : ErrorCode.Insecure;
 
@@ -217,13 +217,13 @@ export abstract class Channel<P extends Protocol, L extends PeerOf<P>> {
     const { healthCheck } = this.#settings;
 
     if (healthCheck !== undefined)
-      this.#stopHealthChecks = transport.driver.interval(healthCheck.interval, () => this.runHealthCheck());
+      this.#stopHealthChecks = transport.driver.scheduleInterval(healthCheck.interval, () => this.runHealthCheck());
     this.#connection.start();
   }
 
   #routeOpen(id: number, open: OpenOf<P>): void {
     const applyOutcome = (outcome: OpenOutcome): void =>
-      this.#connection.onOpenResult(id, outcome, this.#transport.driver.createRandomBytes());
+      this.#connection.handleOpenResult(id, outcome, this.#transport.driver.createRandomBytes());
 
     if (this.#protocol.handshake === undefined)
       return applyOutcome({ kind: OpenOutcomeKind.Acceptance, ack: undefined });

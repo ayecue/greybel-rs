@@ -1,9 +1,6 @@
 import { Requirement, REQUIREMENT_MESSAGES } from './requirement.js';
 
-/**
- * A value that violates a requirement of its declared type. `path` contains each field index within its container, list
- * item index or record entry index, from outermost to innermost; it is empty for the validated value itself.
- */
+/** `path`: field, list item and record entry indices, outermost first; empty for the validated value itself. */
 export class ValidationError extends Error {
   override readonly name = 'ValidationError';
 
@@ -18,7 +15,6 @@ export class ValidationError extends Error {
     return REQUIREMENT_MESSAGES[requirement];
   }
 
-  /** `requirement` with the minimum or maximum `bound` it names, such as "below the minimum of 1000". */
   static describeBound(requirement: Requirement, bound: number | bigint): string {
     switch (requirement) {
       case Requirement.MinLength:

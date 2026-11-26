@@ -1,6 +1,3 @@
-//! MetaMail objects (`MetaMailIntrinsics`): every method waits out the 2-second cooldowns, reads the account again
-//! before using it, and takes its mail IDs as a list.
-
 use crate::support::mail::run;
 
 #[test]

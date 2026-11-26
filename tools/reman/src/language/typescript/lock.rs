@@ -1,5 +1,3 @@
-//! Detects importers with changed resolved dependencies between two `pnpm-lock.yaml` versions.
-
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -42,8 +40,6 @@ struct Snapshot {
     optional_dependencies: BTreeMap<String, String>,
 }
 
-/// `pnpm-lock.yaml`: what each importer (a package of the workspace, by its folder) and each snapshot (a
-/// resolved external package) depend on, as snapshot keys.
 pub struct PnpmLock {
     importers: BTreeMap<String, Vec<String>>,
     snapshots: BTreeMap<String, Vec<String>>,
@@ -63,7 +59,7 @@ impl PnpmLock {
                     .iter()
                     .chain(&importer.dev_dependencies)
                     .chain(&importer.optional_dependencies)
-                    .filter_map(|(name, entry)| Self::snapshot_key(name, &entry.version))
+                    .filter_map(|(name, entry)| Self::create_snapshot_key(name, &entry.version))
                     .collect();
 
                 (path, keys)
@@ -77,7 +73,7 @@ impl PnpmLock {
                     .dependencies
                     .iter()
                     .chain(&snapshot.optional_dependencies)
-                    .filter_map(|(name, version)| Self::snapshot_key(name, version))
+                    .filter_map(|(name, version)| Self::create_snapshot_key(name, version))
                     .collect();
 
                 (key, keys)
@@ -90,9 +86,7 @@ impl PnpmLock {
         })
     }
 
-    /// Importers (relative to the root; the lock at `lock`) whose resolved dependencies, through their
-    /// snapshots, differ in `after`, a later version of the lock.
-    pub fn changes_to(&self, after: &PnpmLock, lock: &Path) -> Vec<LockChange> {
+    pub fn find_changes(&self, after: &PnpmLock, lock: &Path) -> Vec<LockChange> {
         let workspace = lock.parent().unwrap_or(Path::new(""));
 
         after
@@ -118,9 +112,8 @@ impl PnpmLock {
         visits
     }
 
-    /// Snapshot a resolved version names: `name@version`, or the version itself for an alias (`other@1.0.0`); none
-    /// for links into the repository.
-    fn snapshot_key(name: &str, version: &str) -> Option<String> {
+    /// pnpm snapshot keys are `name@version`, except aliases use their version and repository links have none.
+    fn create_snapshot_key(name: &str, version: &str) -> Option<String> {
         if version.starts_with("link:") || version.starts_with("file:") {
             return None;
         }

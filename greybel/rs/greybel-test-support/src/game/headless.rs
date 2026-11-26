@@ -1,12 +1,9 @@
-//! Launches headless Grey Hack through `greyhack-test-support`. Clones the installed game (`GREY_HACK_PATH`) with
-//! BepInEx major `BEPINEX` (default 5) and only the message-hook and single-player test-support plugins.
-//!
-//! Tests normally lock one of `GREYHACK_TEST_COPIES` (default 4) shared `game start` sessions, each with a distinct
-//! clone, world, and ports. `GREYHACK_TEST_REUSE=0` instead starts an isolated `game run` child stopped on drop.
-//! Steam must be logged in. Tests pass `CARGO_TARGET_TMPDIR` for clone and tool storage.
+//! Steam must be logged in.
 
+use std::collections::hash_map::DefaultHasher;
 use std::ffi::OsStr;
 use std::fs::File;
+use std::hash::{Hash, Hasher};
 use std::io::{BufRead, BufReader, Lines};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
@@ -15,19 +12,15 @@ use std::time::{Duration, Instant};
 
 use greyhack_message_hook_client::{Client, ClientOptions};
 
-/// Timeout for isolated game shutdown after closing the tool's stdin.
+use crate::snapshot::SnapshotFolder;
+
 const STOP_TIME: Duration = Duration::from_secs(10);
-/// Timeout for plugin player discovery after desktop boot.
 const CONNECT_TIME: Duration = Duration::from_secs(30);
-/// Grey Hack program execution timeout.
 pub const RUN_TIME: Duration = Duration::from_secs(60);
-/// Trailing game-log lines to print on test panic.
 const LOG_TAIL: usize = 80;
-/// Number of concurrent game copies unless overridden by `GREYHACK_TEST_COPIES`. The `game` group in
-/// `.config/nextest.toml` uses the same test concurrency.
+/// The `game` group in `.config/nextest.toml` uses the same concurrency.
 const COPIES: usize = 4;
 
-/// Handle for an isolated game process or locked shared session.
 pub struct Game {
     child: Option<Child>,
     stdin: Option<ChildStdin>,
@@ -38,8 +31,6 @@ pub struct Game {
 }
 
 impl Game {
-    /// Starts or joins a game and awaits its desktop and both protocol listeners. Uses the test's
-    /// `CARGO_TARGET_TMPDIR` as `folder` for the tool build and game clone.
     #[must_use]
     pub fn start(folder: impl AsRef<Path>) -> Self {
         let folder = folder.as_ref();
@@ -52,7 +43,7 @@ impl Game {
     }
 
     fn start_session(folder: &Path) -> Self {
-        let major = bepinex_major();
+        let major = read_bepinex_major();
         let (work_folder, session_lock) = take_copy(folder, &major);
         let mut tool = start_tool(
             folder,
@@ -75,15 +66,15 @@ impl Game {
         Self {
             child: None,
             stdin: None,
-            port: port(&tool.ready, "port"),
-            test_port: port(&tool.ready, "testPort"),
-            log: log(&tool.ready),
+            port: parse_port(&tool.ready, "port"),
+            test_port: parse_port(&tool.ready, "testPort"),
+            log: read_log_path(&tool.ready),
             _session_lock: Some(session_lock),
         }
     }
 
     fn start_process(folder: &Path) -> Self {
-        let major = bepinex_major();
+        let major = read_bepinex_major();
         let work_folder = folder.join(format!("greyhack-game-{major}"));
         let mut tool = start_tool(
             folder,
@@ -99,36 +90,32 @@ impl Game {
 
         Self {
             stdin: tool.stdin.take(),
-            port: port(&tool.ready, "port"),
-            test_port: port(&tool.ready, "testPort"),
-            log: log(&tool.ready),
+            port: parse_port(&tool.ready, "port"),
+            test_port: parse_port(&tool.ready, "testPort"),
+            log: read_log_path(&tool.ready),
             child: Some(tool.child),
             _session_lock: None,
         }
     }
 
-    /// Returns the message-hook listener port.
     #[must_use]
     pub fn port(&self) -> u16 {
         self.port
     }
 
-    /// Returns the setup/query test-support protocol port.
     #[must_use]
     pub fn test_port(&self) -> u16 {
         self.test_port
     }
 
-    /// Starts or joins through [`Game::start`], awaits a player, and returns the game with a message-hook client.
     pub async fn start_with_player(folder: impl AsRef<Path>) -> (Self, Client) {
         let mut game = Self::start(folder);
-        let client = game.player_client().await;
+        let client = game.connect_player().await;
 
         (game, client)
     }
 
-    /// Polls message-hook health until a player appears; panics after `CONNECT_TIME`.
-    pub async fn player_client(&mut self) -> Client {
+    pub async fn connect_player(&mut self) -> Client {
         let deadline = Instant::now() + CONNECT_TIME;
 
         while Instant::now() < deadline {
@@ -158,7 +145,6 @@ impl Game {
         panic!("the plugin reported no player within {CONNECT_TIME:?}");
     }
 
-    /// Panics when an isolated tool exits. Brokers manage shared sessions instead.
     pub fn assert_alive(&mut self) {
         if let Some(child) = self.child.as_mut()
             && let Some(status) = child.try_wait().expect("the tool's status reads")
@@ -189,7 +175,6 @@ impl Drop for Game {
     }
 }
 
-/// Reserves an unused game copy and returns its work folder and lock, waiting when all copies are occupied.
 fn take_copy(folder: &Path, major: &str) -> (PathBuf, File) {
     let copies = std::env::var("GREYHACK_TEST_COPIES")
         .ok()
@@ -224,7 +209,7 @@ fn take_copy(folder: &Path, major: &str) -> (PathBuf, File) {
     (work_folder, file)
 }
 
-fn bepinex_major() -> String {
+fn read_bepinex_major() -> String {
     let major = std::env::var("BEPINEX").unwrap_or_else(|_| "5".to_owned());
 
     assert!(
@@ -235,16 +220,14 @@ fn bepinex_major() -> String {
     major
 }
 
-/// Extracts port `name` from the tool's ready JSON.
-pub fn port(ready: &serde_json::Value, name: &str) -> u16 {
+pub fn parse_port(ready: &serde_json::Value, name: &str) -> u16 {
     u16::try_from(ready[name].as_u64().expect("a port")).expect("a port")
 }
 
-fn log(ready: &serde_json::Value) -> PathBuf {
+fn read_log_path(ready: &serde_json::Value) -> PathBuf {
     PathBuf::from(ready["log"].as_str().expect("the game's log"))
 }
 
-/// Started tool process, optional stdin, ready JSON, and remaining stdout lines.
 pub struct Tool {
     pub child: Child,
     pub stdin: Option<ChildStdin>,
@@ -252,13 +235,12 @@ pub struct Tool {
     pub output: Lines<BufReader<ChildStdout>>,
 }
 
-/// Starts the tool with `arguments` and piped stdin/stdout, then awaits its first ready JSON line.
 pub fn start_tool<I, S>(folder: &Path, arguments: I) -> Tool
 where
     I: IntoIterator<Item = S>,
     S: AsRef<OsStr>,
 {
-    let mut child = tool_command(folder, arguments)
+    let mut child = create_tool_command(folder, arguments)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
@@ -280,21 +262,19 @@ where
     }
 }
 
-/// Builds a tool `Command` with `arguments` and inherited stderr. Compiles once per test process and uses a file
-/// lock to serialize cross-process builds.
-pub fn tool_command<I, S>(folder: &Path, arguments: I) -> Command
+pub fn create_tool_command<I, S>(folder: &Path, arguments: I) -> Command
 where
     I: IntoIterator<Item = S>,
     S: AsRef<OsStr>,
 {
     let mut command = Command::new("dotnet");
 
-    command.arg(tool(folder)).args(arguments);
+    command.arg(build_tool(folder)).args(arguments);
 
     command
 }
 
-fn tool(folder: &Path) -> &'static Path {
+fn build_tool(folder: &Path) -> &'static Path {
     static TOOL: OnceLock<PathBuf> = OnceLock::new();
 
     TOOL.get_or_init(|| {
@@ -324,8 +304,60 @@ fn tool(folder: &Path) -> &'static Path {
             project.display()
         );
 
-        output.join("greyhack-test-support.dll")
+        // Another test process rebuilding the shared output rewrites its files, and a game session started from a
+        // copy outlives the test process that started it.
+        SnapshotFolder::new(folder, "greyhack-test-support")
+            .resolve(hash_folder(&output), |copy| copy_folder(&output, copy))
+            .join("greyhack-test-support.dll")
     })
+}
+
+/// Hashes the paths and contents of the files below `folder`, in name order.
+fn hash_folder(folder: &Path) -> u64 {
+    let mut hasher = DefaultHasher::new();
+    let mut entries: Vec<_> = std::fs::read_dir(folder)
+        .expect("the tool's output lists")
+        .map(|entry| entry.expect("the tool's output lists"))
+        .filter(|entry| entry.file_name() != ".lock")
+        .collect();
+
+    entries.sort_by_key(std::fs::DirEntry::file_name);
+
+    for entry in entries {
+        let path = entry.path();
+
+        entry.file_name().hash(&mut hasher);
+
+        if path.is_dir() {
+            hash_folder(&path).hash(&mut hasher);
+        } else {
+            std::fs::read(&path)
+                .expect("the tool's file reads")
+                .hash(&mut hasher);
+        }
+    }
+
+    hasher.finish()
+}
+
+fn copy_folder(source: &Path, target: &Path) {
+    std::fs::create_dir_all(target).expect("the copy's folder is created");
+
+    for entry in std::fs::read_dir(source).expect("the tool's output lists") {
+        let entry = entry.expect("the tool's output lists");
+        let path = entry.path();
+        let destination = target.join(entry.file_name());
+
+        if entry.file_name() == ".lock" {
+            continue;
+        }
+
+        if path.is_dir() {
+            copy_folder(&path, &destination);
+        } else {
+            std::fs::copy(&path, &destination).expect("the tool's file copies");
+        }
+    }
 }
 
 fn print_log(log: &Path) {
@@ -342,7 +374,7 @@ fn print_log(log: &Path) {
         })
         .collect();
 
-    eprintln!("the end of the game's log ({}):", log.display());
+    eprintln!("the end of the game's read_log_path ({}):", log.display());
     for line in &lines[lines.len().saturating_sub(LOG_TAIL)..] {
         eprintln!("{line}");
     }

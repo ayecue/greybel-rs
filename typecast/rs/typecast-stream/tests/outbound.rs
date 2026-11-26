@@ -6,11 +6,11 @@ use typecast_stream::{OutboundPool, OutboundRecord};
 fn should_put_a_header_in_the_room_left_before_the_record() {
     let pool = Rc::new(OutboundPool::default());
     let mut record = OutboundRecord::new(vec![0, 0, 0, 7, 8], 3, &pool);
-    let at = record.as_slice().as_ptr();
+    let record_address = record.as_slice().as_ptr();
 
     record.prepend(&[1, 2]);
     assert_eq!(record.as_slice(), [1, 2, 7, 8]);
-    assert_eq!(record.as_slice()[2..].as_ptr(), at);
+    assert_eq!(record.as_slice()[2..].as_ptr(), record_address);
 }
 
 #[test]
@@ -25,13 +25,13 @@ fn should_move_the_record_for_a_header_longer_than_its_room() {
 fn should_give_its_buffer_back_to_its_pool_when_dropped() {
     let pool = Rc::new(OutboundPool::default());
     let bytes = Vec::with_capacity(64);
-    let at = bytes.as_ptr();
+    let buffer_address = bytes.as_ptr();
 
     drop(OutboundRecord::new(bytes, 0, &pool));
 
     let buffer = pool.take(0);
 
-    assert_eq!(buffer.as_ptr(), at);
+    assert_eq!(buffer.as_ptr(), buffer_address);
 }
 
 #[test]

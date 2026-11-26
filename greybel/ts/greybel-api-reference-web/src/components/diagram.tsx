@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 
-/** Renders Mermaid `source` as a zoomable, draggable SVG. Shows the source until rendering succeeds, or if it fails. */
+/** Shows the `source` until rendering succeeds, or if it fails. */
 export function Diagram({ source }: { source: string }) {
   const viewport = useRef<HTMLDivElement>(null);
   const view = useRef<DiagramView | undefined>(undefined);
@@ -59,10 +59,7 @@ const ZOOM_STEP = 1.25;
 const MIN_ZOOM = 0.1;
 const MAX_ZOOM = 4;
 
-/**
- * Shows a diagram's SVG at a zoom: buttons, Ctrl or Cmd with the mouse wheel around the pointer, and dragging to
- * move it. Starts fitted to the width, at most at 100%.
- */
+/** Starts fitted to the width, at most at 100%. */
 class DiagramView {
   readonly #viewport: HTMLElement;
   readonly #svg: SVGSVGElement;
@@ -190,10 +187,10 @@ class DiagramView {
 
 type Mermaid = typeof import('mermaid').default;
 
-/** Mermaid ES build matching the `mermaid` dev dependency; loaded on pages with diagrams. */
+/** Matches the `mermaid` dev dependency. */
 export const MERMAID_URL = 'https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.esm.min.mjs';
 
-/** Loads Mermaid once from `MERMAID_URL` and renders diagrams with ids unique on the page. */
+/** Loads Mermaid once; diagram ids are unique on the page. */
 class DiagramRenderer {
   static #mermaid: Promise<Mermaid> | undefined;
   static #count = 0;

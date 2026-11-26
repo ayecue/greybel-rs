@@ -104,7 +104,6 @@ impl<'s> RustDeclarationBuilder<'_, 's> {
         }
     }
 
-    /// `Metadata` and `AsValueRef` of a union.
     fn generate_union_metadata(
         &self,
         declaration: &'s TypeDeclaration,
@@ -138,7 +137,7 @@ impl<'s> RustDeclarationBuilder<'_, 's> {
                     let bindings = Self::generate_bindings(fields);
                     let field_tags = self
                         .tags
-                        .generate_field_tags(&fields.iter().collect::<Vec<_>>());
+                        .generate_field_metadata(&fields.iter().collect::<Vec<_>>());
                     let values = fields.iter().map(|field| {
                         let binding = field.name.to_binding_ident();
 

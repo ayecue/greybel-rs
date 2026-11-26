@@ -7,7 +7,7 @@ use typedef_core::{Bytes, Fixed32, Fixed64, Validatable, Validation};
 use crate::error::Error;
 use crate::{Binary, BinaryReader};
 
-macro_rules! validated {
+macro_rules! impl_decode_with_validation {
     ($($ty:ty),*) => {
         $(
             impl ValidatedDecode<Binary> for $ty {
@@ -23,11 +23,11 @@ macro_rules! validated {
     };
 }
 
-validated!(
+impl_decode_with_validation!(
     u8, u16, u32, u64, i8, i16, i32, i64, Fixed32, Fixed64, f32, f64
 );
 
-macro_rules! unvalidated {
+macro_rules! impl_decode_without_validation {
     ($($ty:ty),*) => {
         $(
             impl ValidatedDecode<Binary> for $ty {
@@ -39,7 +39,7 @@ macro_rules! unvalidated {
     };
 }
 
-unvalidated!(bool, char, (), std::convert::Infallible);
+impl_decode_without_validation!(bool, char, (), std::convert::Infallible);
 
 impl ValidatedDecode<Binary> for String {
     fn decode_with_validation(

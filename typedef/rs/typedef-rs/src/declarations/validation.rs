@@ -3,8 +3,6 @@ use quote::{format_ident, quote};
 use syn::Ident;
 use typedef_schema::{Field, Length, PatternTable, RequirementTable, Schema, TypeShape, Value};
 
-/// The validation of a schema's values: the pattern tables of its strings, the `Validation` of each type reference,
-/// and the checks of fields against them.
 pub struct RustValidation<'s> {
     schema: &'s Schema,
     requirements: &'s RequirementTable<'s>,
@@ -92,13 +90,13 @@ impl<'s> RustValidation<'s> {
                     Schema::resolve_bounds(*kind, bounds).expect("the constraints verify bounds");
 
                 if kind.is_float() {
-                    let bound = |value: Option<Value>, absent: TokenStream| match value {
+                    let bound = |value: Option<Value>, fallback: TokenStream| match value {
                         Some(Value::Float(value)) => {
                             let value = Literal::f64_suffixed(value);
 
                             quote!(#value)
                         }
-                        _ => absent,
+                        _ => fallback,
                     };
                     let (min, max) = (
                         bound(min, quote!(f64::NEG_INFINITY)),
@@ -108,13 +106,13 @@ impl<'s> RustValidation<'s> {
                     return quote!(::typedef_core::Validation::Float { min: #min, max: #max });
                 }
 
-                let bound = |value: Option<Value>, absent: TokenStream| match value {
+                let bound = |value: Option<Value>, fallback: TokenStream| match value {
                     Some(Value::Integer(value)) => {
                         let value = Literal::i128_suffixed(value);
 
                         quote!(#value)
                     }
-                    _ => absent,
+                    _ => fallback,
                 };
                 let (min, max) = (bound(min, quote!(i128::MIN)), bound(max, quote!(i128::MAX)));
 
@@ -137,7 +135,6 @@ impl<'s> RustValidation<'s> {
         }
     }
 
-    /// The `Validation` of a list of `length` whose items have the validation `item`.
     #[must_use]
     pub fn generate_items_validation(length: Length, item: &TokenStream) -> TokenStream {
         let (min, max) = Self::extract_bounds(length);
@@ -145,8 +142,6 @@ impl<'s> RustValidation<'s> {
         quote!(::typedef_core::Validation::Items { min: #min, max: #max, item: &#item })
     }
 
-    /// Generates the validation of `value` of `shape`, reporting the error at field `position` when there is one, or `None`
-    /// when `shape` has no requirement.
     #[must_use]
     pub fn generate_value_validation(
         &self,
@@ -168,7 +163,6 @@ impl<'s> RustValidation<'s> {
         }})
     }
 
-    /// Generates the validation of each of `fields` with a requirement, read through `access`.
     #[must_use]
     pub fn generate_field_validations(
         &self,

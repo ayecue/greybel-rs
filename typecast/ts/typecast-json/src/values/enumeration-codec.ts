@@ -1,14 +1,11 @@
-import type { MemberTagContainer } from 'typedef-core';
+import type { MemberMetadata } from 'typedef-core';
 
 import { JsonEncodeError, JsonEncodeFailure } from '../errors.js';
 import type { JsonReader } from '../read/reader.js';
 import type { JsonWriter } from '../write/writer.js';
 import type { JsonEnumerationNamespace, JsonValueCodec } from './codec.js';
 
-/**
- * An enumeration of the generated namespace `getType` returns once the module declares it: each member is a string of
- * its text, its `jsonTexts` entry or else its name. Writers of a minor before the one that added a member fail for it.
- */
+/** A member is written as its `jsonTexts` entry or its name; writing a member newer than the writer's minor fails. */
 export class JsonEnumerationCodec<T extends number> implements JsonValueCodec<T> {
   readonly name: string;
   readonly #getType: () => JsonEnumerationNamespace;
@@ -18,8 +15,7 @@ export class JsonEnumerationCodec<T extends number> implements JsonValueCodec<T>
     this.#getType = getType;
   }
 
-  /** The string `member` of the enumeration `type` is written as: its `jsonTexts` entry or else its name. */
-  static getMemberText(type: JsonEnumerationNamespace, member: MemberTagContainer): string {
+  static getMemberText(type: JsonEnumerationNamespace, member: MemberMetadata): string {
     return type.jsonTexts?.get(member.value) ?? member.name;
   }
 
@@ -33,9 +29,9 @@ export class JsonEnumerationCodec<T extends number> implements JsonValueCodec<T>
   }
 
   write(writer: JsonWriter, value: T): void {
-    const since = this.#getType().jsonAdditions?.get(value) ?? 0;
+    const addedMinor = this.#getType().jsonAdditions?.get(value) ?? 0;
 
-    if (writer.minor < since) throw new JsonEncodeError(JsonEncodeFailure.Unavailable);
+    if (writer.minor < addedMinor) throw new JsonEncodeError(JsonEncodeFailure.Unavailable);
 
     writer.writeString(this.getText(value));
   }

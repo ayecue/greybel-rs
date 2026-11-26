@@ -8,7 +8,7 @@ const UNUSED_WRITER: &str = "_writer";
 const UNUSED_READER: &str = "_reader";
 
 use typecast_ts::BinaryStatementBuilder;
-use typedef_ts::{ModifierContainer, Parameter, Ts, TsTypeMapper};
+use typedef_ts::{ClassMemberModifiers, Parameter, Ts, TsTypeMapper};
 
 pub(crate) struct HandshakeClass<'p, 't, 'a> {
     ts: &'t Ts<'a>,
@@ -32,7 +32,7 @@ impl<'p, 't, 'a> HandshakeClass<'p, 't, 'a> {
         )
     }
 
-    pub(crate) fn declaration(&self) -> Statement<'a> {
+    pub(crate) fn generate_declaration(&self) -> Statement<'a> {
         let ts = self.ts;
         let protocol = self.plan.protocol;
         let mut elements = Vec::new();
@@ -45,13 +45,8 @@ impl<'p, 't, 'a> HandshakeClass<'p, 't, 'a> {
             elements.extend(self.generate_methods(name, [value, placeholder], payload.as_ref()));
         }
 
-        let docs = ts.attach_doc(format!(
-            "Serializes and deserializes `{}` handshake payloads.",
-            protocol.name
-        ));
-
         ts.create_class(
-            docs,
+            SPAN,
             &Symbol::Handshake(protocol).to_pascal(),
             false,
             None,
@@ -66,22 +61,22 @@ impl<'p, 't, 'a> HandshakeClass<'p, 't, 'a> {
         payload: Option<&TypeShape<'_>>,
     ) -> [ClassElement<'a>; 2] {
         let ts = self.ts;
-        let ty = || Self::generate_payload(ts, payload);
-        let (write, read, writer, reader, parameter) = match payload {
+        let create_payload_type = || Self::generate_payload(ts, payload);
+        let (write_statements, read_statements, writer, reader, parameter) = match payload {
             Some(payload) => {
                 self.codec.reset_locals();
 
-                let write = self.codec.write_value(payload, value);
+                let write_statements = self.codec.write_value(payload, value);
 
                 self.codec.reset_locals();
 
-                let mut read = self.codec.read_value(payload, value);
+                let mut read_statements = self.codec.read_value(payload, value);
 
-                read.push(ts.create_return(Some(ts.create_id(value))));
+                read_statements.push(ts.create_return(Some(ts.create_id(value))));
 
                 (
-                    write,
-                    read,
+                    write_statements,
+                    read_statements,
                     BinaryMemberBuilder::create_writer_parameter(ts),
                     BinaryMemberBuilder::create_reader_parameter(ts),
                     value,
@@ -100,18 +95,18 @@ impl<'p, 't, 'a> HandshakeClass<'p, 't, 'a> {
             ts.create_method(
                 SPAN,
                 &format!("write{name}"),
-                vec![writer, Parameter::new(parameter, ty())],
+                vec![writer, Parameter::new(parameter, create_payload_type())],
                 ts.create_void_type(),
-                write,
-                ModifierContainer::STATIC,
+                write_statements,
+                ClassMemberModifiers::STATIC,
             ),
             ts.create_method(
                 SPAN,
                 &format!("read{name}"),
                 vec![reader],
-                ty(),
-                read,
-                ModifierContainer::STATIC,
+                create_payload_type(),
+                read_statements,
+                ClassMemberModifiers::STATIC,
             ),
         ]
     }

@@ -7,21 +7,20 @@ use crate::message::{Message, Request, Response};
 use crate::server::Server;
 
 impl Server {
-    /// Loads the document with its imports, then responds; a fetch through the client defers the response.
-    pub(in crate::server) fn import_search(&mut self, request: Request) -> Option<Response> {
+    pub(in crate::server) fn handle_import_search(&mut self, request: Request) -> Option<Response> {
         let params = match request.params::<ImportSearch>() {
             Ok(params) => params,
             Err(error) => {
-                return Some(Response::error(
+                return Some(Response::from_error(
                     Some(request.id),
-                    ResponseError::invalid_params(error.to_string()),
+                    ResponseError::create_invalid_params(error.to_string()),
                 ));
             }
         };
         let Ok(uri) = Uri::parse(&params.uri) else {
-            return Some(Response::error(
+            return Some(Response::from_error(
                 Some(request.id),
-                ResponseError::invalid_params(format!("{} isn't a URI", params.uri)),
+                ResponseError::create_invalid_params(format!("{} isn't a URI", params.uri)),
             ));
         };
 
@@ -37,7 +36,7 @@ impl Server {
         let queries = std::mem::take(&mut self.fetch_handle.import_search_queries);
 
         for (id, uri) in queries {
-            if self.fetch_handle.is_loading(&uri) {
+            if self.fetch_handle.has_active_fetch(&uri) {
                 self.fetch_handle.import_search_queries.push((id, uri));
 
                 continue;
@@ -46,7 +45,9 @@ impl Server {
             let uris = self.collect_imports(&uri);
 
             self.outbound
-                .push(Message::Response(Response::ok::<ImportSearch>(id, uris)));
+                .push(Message::Response(Response::from_result::<ImportSearch>(
+                    id, uris,
+                )));
         }
     }
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { JsonDecodeError, JsonLocation, JsonReader, JsonValidationError } from '../src/index.js';
 import {
+  Account,
   Change,
   Dialect,
   Feature,
@@ -14,12 +15,19 @@ import {
   SettingsOverlay,
   Tool
 } from './declarations.generated.js';
-import { createSettings, readValidated, writeText } from './support/values.js';
+import { createSettings, readValidatedValue, writeText } from './support/values.js';
 
 describe('declarations', () => {
   it('should read a struct back as it was written', () => {
     for (const value of [new Settings({}), createSettings()])
       expect(Settings.readJson(JsonReader.parse(writeText(value)))).toEqual(value);
+  });
+
+  it('should read a field by its previous name and write it by its name', () => {
+    const account = Account.readJson(JsonReader.parse('{"userName":"root"}'));
+
+    expect(account.login).toBe('root');
+    expect(writeText(account)).toBe('{"login":"root"}');
   });
 
   it('should write fields in camel case and nullable values as null', () => {
@@ -143,7 +151,7 @@ describe('declarations', () => {
   });
 
   it('should report where a value violates its requirement', () => {
-    const read = (text: string) => () => readValidated(Settings.readJson, text);
+    const read = (text: string) => () => readValidatedValue(Settings.readJson, text);
 
     expect(read('{"aliases":{"ls":[],"":["x"]}}')).toThrow(JsonValidationError);
     expect(read('{"aliases":{"ls":[],"":["x"]}}')).toThrow(

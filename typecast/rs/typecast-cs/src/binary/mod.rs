@@ -2,13 +2,11 @@ pub(crate) mod statements;
 
 use typecast_binary_layout::{PayloadPlan, TypeContent, TypePlan, VariantPlan};
 use typedef_cs::{CsCode, CsCodec, CsText};
-use typedef_schema::{TypeDeclaration, Variant};
+use typedef_schema::{Payload, TypeDeclaration, TypeRef, Variant};
 
 use crate::binary::statements::BinaryStatementBuilder;
 use crate::{READER_PARAMETER, WRITER_PARAMETER};
 
-/// The binary codec of declared types: `Write` and `Read` members of their classes and of the static
-/// classes of enumerations.
 pub struct BinaryCodec<'p, 'd> {
     codec: &'p BinaryStatementBuilder<'p, 'd>,
 }
@@ -36,6 +34,14 @@ impl<'p, 'd> BinaryCodec<'p, 'd> {
             .expect("the plan has every variant")
     }
 
+    fn payload_type(variant: &Variant) -> &TypeRef {
+        let Payload::Value(ty) = &variant.payload else {
+            unreachable!("a value payload plan is of a value payload");
+        };
+
+        ty
+    }
+
     fn write_version_guard(code: &mut CsCode, since: u16) {
         if since > 0 {
             code.write_block(format!("if (writer.Minor < {since})"), |code| {
@@ -56,7 +62,7 @@ impl CsCodec for BinaryCodec<'_, '_> {
         let schema = self.codec.layout().schema();
         let (write, read) = if schema.find_parent(declaration).is_some() {
             ("public override void Write", "public static new")
-        } else if schema.is_extended(declaration) {
+        } else if schema.has_extensions(declaration) {
             ("public virtual void Write", "public static")
         } else {
             ("public void Write", "public static")
@@ -122,7 +128,12 @@ impl CsCodec for BinaryCodec<'_, '_> {
                 match &plan.payload {
                     PayloadPlan::Unit => {}
                     PayloadPlan::Value(shape) => {
-                        self.codec.write_value(code, shape, "this.Value");
+                        self.codec.write_at_import_minor(
+                            code,
+                            "writer",
+                            Self::payload_type(variant),
+                            |code| self.codec.write_value(code, shape, "this.Value"),
+                        );
                     }
                     PayloadPlan::Fields(fields) => {
                         let owner = self.codec.create_owner(name.clone(), fields);
@@ -141,7 +152,12 @@ impl CsCodec for BinaryCodec<'_, '_> {
                 match &plan.payload {
                     PayloadPlan::Unit => code.write_line(format!("return new {name}();")),
                     PayloadPlan::Value(shape) => {
-                        self.codec.read_value(code, shape, "value");
+                        self.codec.write_at_import_minor(
+                            code,
+                            "reader",
+                            Self::payload_type(variant),
+                            |code| self.codec.read_value(code, shape, "value"),
+                        );
                         code.write_line(format!("return new {name}(value);"));
                     }
                     PayloadPlan::Fields(fields) => {

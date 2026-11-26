@@ -7,7 +7,6 @@ using HarmonyLib;
 
 namespace GreyHackTestSupport.Plugin.Bridge.State;
 
-/// <summary>Reads network NPCs, administrator state, and police traffic-camera state.</summary>
 internal static class NpcSnapshotReader
 {
     public static List<NpcSnapshot> ReadNpcs(Router router, NetworkLan lan)
@@ -87,8 +86,8 @@ internal static class NpcSnapshotReader
         {
             return null;
         }
-        // Read the stored camera-login account (NetworkLan.SelectCredentialsTrafficNpc) without generating one.
-        // Some police networks have none, causing NetworkLan.GetNpcInfoTrafficCrecentials and locate_vehicle to fail.
+        // Read the stored field, not GetNpcInfoTrafficCrecentials: some police networks have no camera account, which
+        // makes that getter and locate_vehicle fail.
         return new TrafficSnapshot(
             Traverse.Create(lan).Field<string>("trafficCredentials").Value ?? "",
             router.GetConfigOS().IsOverrideSettingsEnabled(),

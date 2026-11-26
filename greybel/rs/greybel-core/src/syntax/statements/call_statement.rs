@@ -33,7 +33,7 @@ impl CallStatement {
         start: Span,
     ) -> ParseResult<NodeId> {
         let scope = parser.stream.scopes.current();
-        let mut arguments = parser.stream.nodes.list_buffer();
+        let mut arguments = parser.stream.nodes.take_list_buffer();
 
         while !parser.token().is_eof() {
             arguments.push(parser.parse_expr(None)?);

@@ -1,6 +1,3 @@
-# Checks, lints and tests (reman's tasks, without op-lint), then deploys the sites and the editor service.
-# Pull requests test the projects their changes reach (`reman impact`) and get Netlify previews; pushes to main test
-# everything and deploy what changed.
 name: CI
 
 on:
@@ -42,8 +39,7 @@ jobs:
           fetch-depth: 0
       - id: setup
         uses: ./.github/actions/setup
-      # A push is measured from the commit of main's last successful CI run, so what a failed or cancelled run
-      # tested or deployed is tested and deployed again; without one, from the first commit, which reaches everything.
+      # Measure pushes from main's last successful CI run so failed or cancelled runs are retested.
       - id: base
         env:
           GH_TOKEN: ${{ github.token }}
@@ -157,11 +153,8 @@ jobs:
       - name: Build every workspace's packages
         run: cargo reman run build --language typescript
       - name: Chromium for the browser tests
-        # Through a package of each workspace that has playwright: neither workspace root does. Without --with-deps:
-        # the runner image has Chromium's libraries and xvfb, and the fonts it would add took minutes from apt.
-        run: |
-          pnpm --dir greybel/ts/greybel-lsp-web exec playwright install chromium
-          pnpm --dir apps/ts/greybel-editor-web exec playwright install chromium
+        # No --with-deps, since the runner has Chromium's libraries and xvfb.
+        run: cargo reman run install --task browsers
       - name: Unit tests
         run: >-
           cargo reman test unit --language typescript --no-fail-fast
@@ -170,7 +163,6 @@ jobs:
         run: >-
           xvfb-run -a cargo reman test integration --language typescript --no-fail-fast
           ${{ github.event_name != 'workflow_dispatch' && format('--since {0}', needs.changes.outputs.base) || '' }}
-      # The production builds of the sites, with their .wasm URLs on Spaces (vite.config.ts, WASM_BASE_URL).
       - uses: actions/upload-artifact@v4
         with:
           name: sites

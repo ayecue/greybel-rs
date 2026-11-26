@@ -21,7 +21,7 @@ impl SideEffect {
         self.any_member |= other.any_member;
     }
 
-    fn same_variables(&self, other: &Self) -> bool {
+    fn has_same_variables(&self, other: &Self) -> bool {
         self.outer_slots == other.outer_slots && self.any_variable == other.any_variable
     }
 }
@@ -38,13 +38,13 @@ impl SideEffectTable {
         self.0.entry(site).or_default().extend(side_effect);
     }
 
-    fn same_variables(&self, other: &Self) -> bool {
+    fn has_same_variables(&self, other: &Self) -> bool {
         self.0.len() == other.0.len()
             && self.0.iter().all(|(site, left)| {
                 other
                     .0
                     .get(site)
-                    .is_some_and(|right| left.same_variables(right))
+                    .is_some_and(|right| left.has_same_variables(right))
             })
     }
 
@@ -52,10 +52,10 @@ impl SideEffectTable {
         let side_effects = &mut self.0;
         let sites: Vec<Site> = side_effects.keys().copied().collect();
         let mut names: Vec<NameId> = Vec::new();
-        let mut changed = true;
+        let mut has_changes = true;
 
-        while changed {
-            changed = false;
+        while has_changes {
+            has_changes = false;
 
             for &site in &sites {
                 let mut any_member = false;
@@ -73,7 +73,7 @@ impl SideEffectTable {
                 let count = side_effect.member_names.len();
 
                 side_effect.member_names.extend(names.drain(..));
-                changed |= side_effect.member_names.len() != count
+                has_changes |= side_effect.member_names.len() != count
                     || any_member && !side_effect.any_member;
                 side_effect.any_member |= any_member;
             }
@@ -126,7 +126,7 @@ impl Inference<'_> {
         if !self
             .pass
             .function_side_effects
-            .same_variables(&self.previous.function_side_effects)
+            .has_same_variables(&self.previous.function_side_effects)
         {
             self.pass.has_changes = true;
         }
@@ -242,7 +242,7 @@ impl Inference<'_> {
             return self.flow.clear_all();
         };
 
-        if self.binding_use(function).shares_locals {
+        if self.binding_use(function).has_scope_access {
             return self.flow.clear_all();
         }
 

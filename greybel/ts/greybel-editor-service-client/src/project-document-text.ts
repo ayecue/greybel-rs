@@ -2,7 +2,6 @@ import { JsonReader, JsonWriter } from 'typecast-json';
 
 import { ProjectDocument } from './editor-service.generated.js';
 
-/** The JSON text of a `ProjectDocument`, as the web editor stores and links projects of several files. */
 export class ProjectDocumentText {
   static readonly MARKER = 'project';
   static readonly VERSION = 1;
@@ -20,7 +19,7 @@ export class ProjectDocumentText {
     return writer.getText();
   }
 
-  /** The document of `text`, checked against the schema's requirements; `undefined` for any other text. */
+  /** `undefined` for any other `text`. */
   static read(text: string): ProjectDocument | undefined {
     if (!text.startsWith('{')) return undefined;
 

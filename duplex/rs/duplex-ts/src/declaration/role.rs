@@ -1,17 +1,17 @@
 use duplex_protocol::{MessagePlan, MessageSegment, Role, RolePlan, Symbol};
 use oxc_ast::ast::{Statement, TSType};
 use oxc_span::SPAN;
-use typedef_ts::{ModifierContainer, Parameter, Ts, TypeParameter};
+use typedef_ts::{ClassMemberModifiers, Parameter, Ts, TypeParameter};
 
 use super::handshake::HandshakeClass;
 use super::message::MessageClass;
 
 const ROUTER: &str = "Router";
 const CHANNEL: &str = "Channel";
-const NEXT: &str = "Next";
+const NEXT: &str = "NextHandler";
 const INBOUND: &str = "Inbound";
 const REPLY: &str = "Reply";
-const ROUTED: &str = "Routed";
+const ROUTE_RESULT: &str = "RouteResult";
 const ROUTED_MESSAGE: &str = "M";
 const PROMISE: &str = "Promise";
 const DRIVER: &str = "Driver";
@@ -31,22 +31,22 @@ impl<'p, 't, 'a> RoleDeclarationBuilder<'p, 't, 'a> {
         Self { ts, plan }
     }
 
-    pub(crate) fn declarations(&self) -> Vec<Statement<'a>> {
-        vec![self.router(), self.channel()]
+    pub(crate) fn generate_declarations(&self) -> Vec<Statement<'a>> {
+        vec![self.generate_router(), self.generate_channel()]
     }
 
-    fn member(&self) -> String {
+    fn format_peer_path(&self) -> String {
         format!(
             "{}.{}",
             Symbol::Peers(self.plan.protocol()).to_pascal(),
-            self.plan.local().name
+            self.plan.local_peer().name
         )
     }
 
-    fn peer_arguments(&self) -> Vec<TSType<'a>> {
+    fn create_peer_arguments(&self) -> Vec<TSType<'a>> {
         vec![
             self.ts.create_typeof(&self.plan.protocol().name),
-            self.ts.create_type(&self.member(), Vec::new()),
+            self.ts.create_type(&self.format_peer_path(), Vec::new()),
         ]
     }
 
@@ -54,7 +54,7 @@ impl<'p, 't, 'a> RoleDeclarationBuilder<'p, 't, 'a> {
         &self,
         base: &str,
     ) -> (oxc_ast::ast::Expression<'a>, Vec<oxc_ast::ast::TSType<'a>>) {
-        (self.ts.create_id(base), self.peer_arguments())
+        (self.ts.create_id(base), self.create_peer_arguments())
     }
 
     fn create_routed_message_type(ts: &Ts<'a>) -> TSType<'a> {
@@ -85,15 +85,16 @@ impl<'p, 't, 'a> RoleDeclarationBuilder<'p, 't, 'a> {
         )
     }
 
-    fn router(&self) -> Statement<'a> {
+    fn generate_router(&self) -> Statement<'a> {
         let ts = self.ts;
-        let peer = self.plan.local();
-        let next = |output| Parameter::new("next", ts.create_type(NEXT, vec![output]));
+        let peer = self.plan.local_peer();
+        let create_next_parameter =
+            |output| Parameter::new("next", ts.create_type(NEXT, vec![output]));
         let mut elements: Vec<_> = self
             .plan
             .collect_inbound_messages()
             .map(|message| {
-                let output = || Self::create_output_type(ts, message);
+                let create_output_type = || Self::create_output_type(ts, message);
                 let mut parameters = vec![Parameter::new(
                     "message",
                     ts.create_type(&message.message.name, Vec::new()),
@@ -113,7 +114,7 @@ impl<'p, 't, 'a> RoleDeclarationBuilder<'p, 't, 'a> {
                     ));
                 }
 
-                parameters.push(next(output()));
+                parameters.push(create_next_parameter(create_output_type()));
                 if message.has_response() {
                     parameters.push(Parameter::new(
                         "_context",
@@ -125,13 +126,17 @@ impl<'p, 't, 'a> RoleDeclarationBuilder<'p, 't, 'a> {
                     SPAN,
                     &Symbol::Handler(message.message).name().to_camel(),
                     parameters,
-                    ts.create_union_type(vec![output(), ts.create_type(PROMISE, vec![output()])]),
+                    ts.create_union_type(vec![
+                        create_output_type(),
+                        ts.create_type(PROMISE, vec![create_output_type()]),
+                    ]),
                     vec![ts.create_return(Some(ts.create_call(ts.create_id("next"), Vec::new())))],
-                    ModifierContainer::NONE,
+                    ClassMemberModifiers::NONE,
                 )
             })
             .collect();
-        let context = |property: &str| ts.create_member(ts.create_id("context"), property);
+        let create_context_member =
+            |property: &str| ts.create_member(ts.create_id("context"), property);
         let cases = self
             .plan
             .collect_inbound_messages()
@@ -142,14 +147,14 @@ impl<'p, 't, 'a> RoleDeclarationBuilder<'p, 't, 'a> {
 
                 if message.stream.is_some() {
                     arguments.push(ts.create_as(
-                        context("incomingStream"),
+                        create_context_member("incomingStream"),
                         Self::create_items_type(ts, message),
                     ));
                 }
 
                 if message.response_stream().is_some() {
                     arguments.push(ts.create_as(
-                        context("responseWriter"),
+                        create_context_member("responseWriter"),
                         Self::create_stream_type(ts, message),
                     ));
                 }
@@ -162,20 +167,22 @@ impl<'p, 't, 'a> RoleDeclarationBuilder<'p, 't, 'a> {
                     arguments.push(ts.create_id("context"));
                 }
 
-                let handle = ts.create_method_call(
+                let handle_call = ts.create_method_call(
                     ts.create_this(),
                     &Symbol::Handler(message.message).name().to_camel(),
                     arguments,
                 );
-                let routed = ts.create_type(ROUTED, vec![Self::create_routed_message_type(ts)]);
+                let route_type =
+                    ts.create_type(ROUTE_RESULT, vec![Self::create_routed_message_type(ts)]);
 
                 (
                     ts.create_member(ts.create_id(name), "id"),
-                    vec![ts.create_return(Some(ts.create_as(handle, routed)))],
+                    vec![ts.create_return(Some(ts.create_as(handle_call, route_type)))],
                 )
             })
             .collect::<Vec<_>>();
-        let forward = ts.create_return(Some(ts.create_call(ts.create_id("next"), Vec::new())));
+        let forward_statement =
+            ts.create_return(Some(ts.create_call(ts.create_id("next"), Vec::new())));
         let context_name = if self
             .plan
             .collect_inbound_messages()
@@ -186,41 +193,37 @@ impl<'p, 't, 'a> RoleDeclarationBuilder<'p, 't, 'a> {
             "_context"
         };
         let (type_id, message, body) = if cases.is_empty() {
-            ("_typeId", "_message", vec![forward])
+            ("_typeId", "_message", vec![forward_statement])
         } else {
             (
                 "typeId",
                 "message",
-                vec![ts.create_switch(ts.create_id("typeId"), cases, vec![forward])],
+                vec![ts.create_switch(ts.create_id("typeId"), cases, vec![forward_statement])],
             )
         };
 
-        elements.extend(self.open_methods());
+        elements.extend(self.generate_open_methods());
         elements.push(ts.create_generic_method(
             "route",
             vec![TypeParameter {
                 name: ROUTED_MESSAGE,
-                constraint: ts.create_type(INBOUND, self.peer_arguments()),
+                constraint: ts.create_type(INBOUND, self.create_peer_arguments()),
             }],
             vec![
                 Parameter::new(type_id, ts.create_number_type()),
                 Parameter::new(message, Self::create_routed_message_type(ts)),
-                next(ts.create_type(REPLY, vec![Self::create_routed_message_type(ts)])),
+                create_next_parameter(
+                    ts.create_type(REPLY, vec![Self::create_routed_message_type(ts)]),
+                ),
                 Parameter::new(context_name, ts.create_type(ROUTE_CONTEXT, Vec::new())),
             ],
-            ts.create_type(ROUTED, vec![Self::create_routed_message_type(ts)]),
+            ts.create_type(ROUTE_RESULT, vec![Self::create_routed_message_type(ts)]),
             body,
-            ModifierContainer::OVERRIDE,
-        ));
-
-        let docs = ts.attach_doc(format!(
-            "Routes messages handled by the {} `{}`. Override a message method to handle it, or call `next()` to forward it.",
-            self.plan.role.keyword(),
-            peer.name
+            ClassMemberModifiers::OVERRIDE,
         ));
 
         ts.create_class(
-            docs,
+            SPAN,
             &Symbol::Router(peer).to_pascal(),
             true,
             Some(self.create_base(ROUTER)),
@@ -228,7 +231,7 @@ impl<'p, 't, 'a> RoleDeclarationBuilder<'p, 't, 'a> {
         )
     }
 
-    fn open_methods(&self) -> Vec<oxc_ast::ast::ClassElement<'a>> {
+    fn generate_open_methods(&self) -> Vec<oxc_ast::ast::ClassElement<'a>> {
         let ts = self.ts;
         let plan = self.plan.plan;
 
@@ -236,46 +239,43 @@ impl<'p, 't, 'a> RoleDeclarationBuilder<'p, 't, 'a> {
             return Vec::new();
         }
 
-        let open = || HandshakeClass::generate_payload(ts, plan.open.as_ref());
-        let ack = || HandshakeClass::generate_payload(ts, plan.ack.as_ref());
-        let on_connect = ts.create_abstract_method(
-            "onConnect",
-            vec![Parameter::new("open", open())],
-            ts.create_union_type(vec![ack(), ts.create_type(PROMISE, vec![ack()])]),
+        let create_open_type = || HandshakeClass::generate_payload(ts, plan.open.as_ref());
+        let create_ack_type = || HandshakeClass::generate_payload(ts, plan.ack.as_ref());
+        let connect_method = ts.create_abstract_method(
+            "handleConnect",
+            vec![Parameter::new("open", create_open_type())],
+            ts.create_union_type(vec![
+                create_ack_type(),
+                ts.create_type(PROMISE, vec![create_ack_type()]),
+            ]),
         );
-        let route_open = ts.create_method(
+        let route_open_method = ts.create_method(
             SPAN,
             "routeOpen",
             vec![
-                Parameter::new("open", open()),
-                Parameter::new("_next", ts.create_type(NEXT, vec![ack()])),
+                Parameter::new("open", create_open_type()),
+                Parameter::new("_next", ts.create_type(NEXT, vec![create_ack_type()])),
             ],
-            ts.create_union_type(vec![ack(), ts.create_type(PROMISE, vec![ack()])]),
+            ts.create_union_type(vec![
+                create_ack_type(),
+                ts.create_type(PROMISE, vec![create_ack_type()]),
+            ]),
             vec![ts.create_return(Some(ts.create_method_call(
                 ts.create_this(),
-                "onConnect",
+                "handleConnect",
                 vec![ts.create_id("open")],
             )))],
-            ModifierContainer::OVERRIDE,
+            ClassMemberModifiers::OVERRIDE,
         );
 
-        vec![on_connect, route_open]
+        vec![connect_method, route_open_method]
     }
 
-    fn channel(&self) -> Statement<'a> {
+    fn generate_channel(&self) -> Statement<'a> {
         let ts = self.ts;
-        let peer = self.plan.local();
+        let peer = self.plan.local_peer();
         let protocol = &self.plan.protocol().name;
-        let action = match self.plan.role {
-            Role::Client => "connect to its provider",
-            Role::Provider => "listen for its client",
-        };
-        let docs = ts.attach_doc(format!(
-            "The {} `{}` for `{protocol}` uses a transport or driver transport to {action}.",
-            self.plan.role.keyword(),
-            peer.name
-        ));
-        let opens = self.plan.role == Role::Client && self.plan.plan.open.is_some();
+        let has_open_payload = self.plan.role == Role::Client && self.plan.plan.open.is_some();
         let transport = ts.create_union_type(vec![
             ts.create_type(TRANSPORT, Vec::new()),
             ts.create_type(DRIVER, Vec::new()),
@@ -284,22 +284,22 @@ impl<'p, 't, 'a> RoleDeclarationBuilder<'p, 't, 'a> {
         let mut arguments = vec![
             ts.create_id("transport"),
             ts.create_id(protocol),
-            ts.create_path(&self.member()),
+            ts.create_path(&self.format_peer_path()),
         ];
 
-        if opens {
+        if has_open_payload {
             parameters.push(Parameter::new(
                 "open",
                 HandshakeClass::generate_payload(ts, self.plan.plan.open.as_ref()),
             ));
         }
 
-        parameters.push(Parameter::optional(
+        parameters.push(Parameter::new_optional(
             "options",
             ts.create_type(CHANNEL_OPTIONS, Vec::new()),
         ));
         arguments.push(ts.create_id("options"));
-        if opens {
+        if has_open_payload {
             arguments.push(ts.create_id("open"));
         }
 
@@ -309,7 +309,7 @@ impl<'p, 't, 'a> RoleDeclarationBuilder<'p, 't, 'a> {
         );
 
         ts.create_class(
-            docs,
+            SPAN,
             &Symbol::Channel(peer).to_pascal(),
             false,
             Some(self.create_base(CHANNEL)),

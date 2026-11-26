@@ -21,7 +21,7 @@ impl CompletionItem {
             documentation: query.documentation(ty),
             text_edit: None,
             snippet: None,
-            deprecated: query.is_deprecated(ty),
+            has_deprecation: query.has_deprecation(ty),
         }
     }
 
@@ -65,7 +65,7 @@ impl CompletionItem {
                 },
                 text_edit: None,
                 snippet: None,
-                deprecated: false,
+                has_deprecation: false,
             })
             .collect()
     }

@@ -1,5 +1,3 @@
-//! The JSON of the context messages' `bytes` fields with its codec, generated from `schemas/message-hook`.
-
 #[allow(
     clippy::all,
     clippy::pedantic,

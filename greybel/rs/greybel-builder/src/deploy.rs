@@ -1,5 +1,3 @@
-//! Deploys build outputs and imports through Grey Hack's message-hook plugin.
-
 #[cfg(feature = "game")]
 use greybel_bundler::Deployment;
 use greybel_bundler::{BuildOutput, OutputFile};
@@ -14,20 +12,16 @@ use greyhack_message_hook_client::{
 use crate::protocol::DeployStage;
 use crate::protocol::{BuildFailure, DeployProgress, GameSession, HookVersionNotice};
 
-/// Receives what a deployment into Grey Hack reports while it runs.
 pub trait DeployObserver {
-    /// The message hook in the game has another version than this program targets; the deployment continues.
-    fn on_hook_version(&self, notice: &HookVersionNotice<'_>);
+    fn handle_hook_version(&self, notice: &HookVersionNotice<'_>);
 
-    /// The deployment started a stage or finished a file of it.
-    fn on_progress(&self, progress: &DeployProgress<'_>);
+    fn handle_progress(&self, progress: &DeployProgress<'_>);
 }
 
-/// Ignores every report.
 impl DeployObserver for () {
-    fn on_hook_version(&self, _notice: &HookVersionNotice<'_>) {}
+    fn handle_hook_version(&self, _notice: &HookVersionNotice<'_>) {}
 
-    fn on_progress(&self, _progress: &DeployProgress<'_>) {}
+    fn handle_progress(&self, _progress: &DeployProgress<'_>) {}
 }
 
 #[cfg(feature = "game")]
@@ -52,16 +46,12 @@ enum DeployFailure {
     Outcome { outcome: BuildOutcome },
 }
 
-/// A deployment of built files into the game through its message hook on `port`, which reports its progress and a
-/// hook of another version to `observer`.
 pub(crate) struct GameDeployment<'a> {
     pub(crate) port: u16,
     pub(crate) observer: &'a dyn DeployObserver,
 }
 
 impl GameDeployment<'_> {
-    /// Deploys `output`; returns `Unavailable` without the `game` feature. A file the game can't save fails before
-    /// anything is written into the game.
     #[cfg_attr(
         not(feature = "game"),
         expect(
@@ -71,7 +61,7 @@ impl GameDeployment<'_> {
     )]
     pub(crate) async fn deploy(&self, output: &BuildOutput) -> Result<(), BuildFailure> {
         if let Some(message) = output.files.iter().find_map(OutputFile::size_violation) {
-            return Err(BuildFailure::invalid(message));
+            return Err(BuildFailure::create_invalid(message));
         }
 
         #[cfg(feature = "game")]
@@ -90,11 +80,6 @@ impl GameDeployment<'_> {
         }
     }
 
-    /// Checks the hook's version, creates a build through the message hook on `port`, uploads files and scripts,
-    /// optionally compiles, and waits for completion without a time limit: the connection's health checks end it
-    /// when the game exits or freezes, and the hook fails a step whose game window doesn't respond. The build is
-    /// disposed afterwards, also after a failure; when this future is dropped, the closed connection makes the hook
-    /// dispose it.
     #[cfg(feature = "game")]
     async fn deploy_through_hook(&self, output: &BuildOutput) -> Result<(), DeployFailure> {
         let (port, observer) = (self.port, self.observer);
@@ -107,7 +92,7 @@ impl GameDeployment<'_> {
             let status = client.health_check().await?;
 
             if status.plugin_version != PLUGIN_VERSION {
-                observer.on_hook_version(&HookVersionNotice {
+                observer.handle_hook_version(&HookVersionNotice {
                     version: status.plugin_version.clone(),
                     target_version: PLUGIN_VERSION.into(),
                 });
@@ -123,7 +108,7 @@ impl GameDeployment<'_> {
             let outcome = async {
                 let total = u32::try_from(deployment.files.len()).unwrap_or(u32::MAX);
 
-                observer.on_progress(&DeployProgress {
+                observer.handle_progress(&DeployProgress {
                     stage: DeployStage::Upload,
                     done: 0,
                     total,
@@ -138,7 +123,7 @@ impl GameDeployment<'_> {
                             .map(|file| (file.path.as_str(), file.code.as_str())),
                         UPLOADS_IN_FLIGHT,
                         |count| {
-                            observer.on_progress(&DeployProgress {
+                            observer.handle_progress(&DeployProgress {
                                 stage: DeployStage::Upload,
                                 done: count,
                                 total,
@@ -155,11 +140,13 @@ impl GameDeployment<'_> {
                 let has_post_script = deployment.post_script.is_some();
 
                 build
-                    .perform_and_track(None, |progress| match DeployProgress::of_build(&progress) {
-                        Some(progress) if progress.stage.should_report(has_post_script) => {
-                            observer.on_progress(&progress);
+                    .perform_and_track(None, |progress| {
+                        match DeployProgress::from_build_progress(&progress) {
+                            Some(progress) if progress.stage.should_report(has_post_script) => {
+                                observer.handle_progress(&progress);
+                            }
+                            _ => {}
                         }
-                        _ => {}
                     })
                     .await
             }
@@ -181,8 +168,6 @@ impl GameDeployment<'_> {
     }
 }
 
-/// Requests the running game's state from the message hook over one connection, which it opens on the first check
-/// and again after the hook stops responding, so a repeated check doesn't connect each time.
 #[derive(Default)]
 pub struct GameProbe {
     #[cfg(feature = "game")]
@@ -190,8 +175,6 @@ pub struct GameProbe {
 }
 
 impl GameProbe {
-    /// The running game on the message hook at `port`: `Unavailable` without the `game` feature, `Unreachable` when
-    /// the hook doesn't respond.
     #[cfg_attr(
         not(feature = "game"),
         expect(
@@ -250,15 +233,13 @@ impl GameProbe {
     }
 }
 
-/// Uploads sent to the message hook before their responses arrive. Sending 250 files one response at a time took
-/// 30-90 ms with the release CLI, 10-15 ms with 32 in flight.
+/// 250 files took 30-90 ms one response at a time, 10-15 ms with 32 in flight.
 #[cfg(feature = "game")]
 const UPLOADS_IN_FLIGHT: usize = 32;
 
 #[cfg(feature = "game")]
 impl DeployProgress<'static> {
-    /// The progress the message hook reports for a build stage; `None` for the states before and after the stages.
-    fn of_build(progress: &BuildProgress) -> Option<Self> {
+    fn from_build_progress(progress: &BuildProgress) -> Option<Self> {
         let stage = match progress.state {
             BuildState::Allocation => DeployStage::Allocation,
             BuildState::PreScript => DeployStage::PreScript,
@@ -279,8 +260,6 @@ impl DeployProgress<'static> {
 
 #[cfg(feature = "game")]
 impl DeployStage {
-    /// Whether a deployment reports this stage: the message hook passes through its script stages also without a
-    /// script, and a deployment has no pre-build script and a post-build script only when it compiles.
     fn should_report(self, has_post_script: bool) -> bool {
         match self {
             Self::PreScript => false,

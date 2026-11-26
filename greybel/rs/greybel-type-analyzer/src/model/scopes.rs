@@ -13,11 +13,11 @@ impl SemanticModel {
     }
 
     pub(crate) fn replace_slot_type(&mut self, slot: SlotId, ty: TypeId) -> bool {
-        let is_changed = self.slots[slot.index()] != Some(ty);
+        let is_different = self.slots[slot.index()] != Some(ty);
 
         self.slots[slot.index()] = Some(ty);
 
-        is_changed
+        is_different
     }
 
     pub(crate) fn add_slot(&mut self) -> SlotId {

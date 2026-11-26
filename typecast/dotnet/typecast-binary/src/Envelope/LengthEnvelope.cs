@@ -20,7 +20,6 @@ public sealed class LengthEnvelope : IEnvelope
 
     public byte[] Footer { get; } = Array.Empty<byte>();
 
-    /// <exception cref="System.ArgumentOutOfRangeException">A length outside <c>0..=MaxRecordBytes</c>.</exception>
     public byte[] CreateHeader(int length)
     {
         if (length < 0 || length > MaxRecordBytes)
@@ -28,7 +27,7 @@ public sealed class LengthEnvelope : IEnvelope
             throw new ArgumentOutOfRangeException(
                 nameof(length),
                 length,
-                "the record doesn't fit a length header"
+                "the record exceeds the length header limit"
             );
         }
 

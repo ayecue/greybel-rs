@@ -13,13 +13,10 @@ use super::request::SessionWait;
 
 type CommandSender = mpsc::UnboundedSender<(SessionCommand, oneshot::Sender<SessionReply>)>;
 
-/// The sessions of a server, by id. Each session's program runs in a task of the server's `LocalSet` that records
-/// its stops, input requests and exit as they happen; a session no call reaches for [`Self::IDLE_LIMIT`] ends.
+/// A session no call reaches for [`Self::IDLE_LIMIT`] ends.
 #[derive(Clone, Default)]
 pub struct SessionTable {
     state: Arc<Mutex<SessionTableState>>,
-    /// Notified when a session's program prints, stops, requests input or ends, and when a session handled a command
-    /// other than a status request.
     changes: Arc<Notify>,
 }
 
@@ -29,18 +26,15 @@ struct SessionTableState {
     sessions: BTreeMap<u32, SessionEntry>,
 }
 
-/// A session's command channel and what describes it in `session_list`.
 struct SessionEntry {
     commands: CommandSender,
     info: SessionInfo,
 }
 
-/// Session metadata displayed by `session_list`: kind, group, and program.
 #[derive(Debug, Clone)]
 pub struct SessionInfo {
     pub kind: SessionKind,
     pub group: Option<String>,
-    /// The program's file as the user names it, such as `src/server.src`.
     pub program: String,
 }
 
@@ -48,12 +42,10 @@ impl SessionTable {
     pub const IDLE_LIMIT: Duration = Duration::from_secs(600);
     pub const SESSION_LIMIT: usize = 8;
 
-    /// Whether `count` more sessions may start.
     pub fn has_capacity(&self, count: usize) -> bool {
         self.lock().sessions.len() + count <= Self::SESSION_LIMIT
     }
 
-    /// Registers `session` and runs it until it ends, idles or the table drops it; returns its id.
     pub fn add(&self, mut session: ProgramSession, info: SessionInfo) -> u32 {
         let (commands, mut receiver) = mpsc::unbounded_channel();
         let id = {
@@ -88,7 +80,7 @@ impl SessionTable {
 
                         let is_status = matches!(command, SessionCommand::Status { .. });
                         let response = session.handle(command).await;
-                        let is_over = response.is_session_over;
+                        let is_final = response.is_final;
 
                         let _ = reply.send(response);
 
@@ -96,11 +88,11 @@ impl SessionTable {
                             changes.notify_waiters();
                         }
 
-                        if is_over {
+                        if is_final {
                             break;
                         }
                     }
-                    event = session.next_event(), if !session.is_over() => {
+                    event = session.next_event(), if !session.has_exit() => {
                         session.record_event(event).await;
                         changes.notify_waiters();
                     }
@@ -128,12 +120,12 @@ impl SessionTable {
             .ok_or_else(|| format!("There is no session {id}; start one with session_start."))?
             .commands
             .send((command, reply))
-            .map_err(|_| Self::end_message(id))?;
+            .map_err(|_| Self::format_end_message(id))?;
 
-        response.await.map_err(|_| Self::end_message(id))
+        response.await.map_err(|_| Self::format_end_message(id))
     }
 
-    pub fn member_ids(&self, group: &str) -> Vec<u32> {
+    pub fn find_member_ids(&self, group: &str) -> Vec<u32> {
         self.lock()
             .sessions
             .iter()
@@ -150,14 +142,11 @@ impl SessionTable {
             .collect()
     }
 
-    /// Waits until one of `ids` stops, requests input or ends, or with `until_output` until one of them printed that
-    /// text since its previous report or ended, or until `wait` passes.
     pub async fn wait_for_sessions(&self, ids: &[u32], until_output: Option<&str>, wait: Duration) {
         self.wait_for_sessions_on(ids, until_output, false, wait)
             .await;
     }
 
-    /// Waits until every one of `ids` stops, requests input or ends, or until `wait` passes.
     pub async fn wait_for_every_session(&self, ids: &[u32], wait: Duration) {
         self.wait_for_sessions_on(ids, None, true, wait).await;
     }
@@ -217,8 +206,6 @@ impl SessionTable {
         }
     }
 
-    /// Sends the command `command` makes to each of `ids`, then lets them run for `wait_seconds` and reports them; a
-    /// refused command is returned instead.
     pub(super) async fn send_and_report(
         &self,
         ids: &[u32],
@@ -236,13 +223,12 @@ impl SessionTable {
             }
         }
 
-        self.wait_for_sessions(ids, None, SessionWait::of(wait_seconds))
+        self.wait_for_sessions(ids, None, SessionWait::resolve_duration(wait_seconds))
             .await;
 
         Ok(self.report(ids).await)
     }
 
-    /// The state and new output of each of `ids`.
     pub(super) async fn report(&self, ids: &[u32]) -> CallToolResult {
         let mut replies = Vec::with_capacity(ids.len());
 
@@ -256,7 +242,6 @@ impl SessionTable {
         SessionReply::combine(replies)
     }
 
-    /// The reply of session `id` to `command`, as a tool result.
     pub(super) async fn send_to_result(
         &self,
         id: u32,
@@ -268,14 +253,13 @@ impl SessionTable {
             .map_err(SessionError::Session)
     }
 
-    /// Ends each of `ids`, such as the sessions of a group that didn't start completely.
     pub(super) async fn end(&self, ids: &[u32]) {
         for &id in ids {
             let _ = self.send(id, SessionCommand::End).await;
         }
     }
 
-    fn end_message(id: u32) -> String {
+    fn format_end_message(id: u32) -> String {
         format!("Session {id} has ended.")
     }
 

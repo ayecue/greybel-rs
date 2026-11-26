@@ -33,9 +33,7 @@ interface Notice {
 
 export interface AppConfiguration {
   readonly content: ProjectContent;
-  /** The local folder `content` was read from. */
   readonly folder: LocalFolder | undefined;
-  /** Replaces the project with `content`, opened from `folder` or without one. */
   readonly onOpen: (content: ProjectContent, folder: LocalFolder | undefined) => void;
 }
 
@@ -70,8 +68,8 @@ export function App({ content, folder, onOpen }: AppConfiguration) {
     const projectEditor = new ProjectEditor(parent, {
       files,
       client: server.client,
-      manifestHelp: services.manifestHelp,
-      onBreakpointsChange: (file, lines) => breakpointChanges.current?.(file, lines),
+      manifestLanguageSupport: services.manifestLanguageSupport,
+      onBreakpointsChange: (path, lines) => breakpointChanges.current?.(path, lines),
       onTabsChange: () => refresh(undefined)
     });
     const projectReader = new ProjectReader(server.client, files);
@@ -182,7 +180,7 @@ export function App({ content, folder, onOpen }: AppConfiguration) {
         {notices.map((notice) => (
           <li
             key={notice.id}
-            onClick={() => setNotices((current) => current.filter((other) => other.id !== notice.id))}
+            onClick={() => setNotices((current) => current.filter((otherNotice) => otherNotice.id !== notice.id))}
           >
             {notice.text}
           </li>

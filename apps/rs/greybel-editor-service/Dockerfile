@@ -1,5 +1,4 @@
-# Built from the repository root, for the schema and the typedef/typecast crates its types are generated with:
-# docker build -f apps/rs/greybel-editor-service/Dockerfile -t greybel-editor-service .
+# Build from the repository root so the schema and generator crates are available.
 FROM rust:1.93-slim-bookworm AS build
 WORKDIR /repository
 COPY .cargo/config.toml .cargo/config.toml

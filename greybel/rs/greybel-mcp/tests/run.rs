@@ -1,17 +1,15 @@
-//! Tests `run` in the simulated world.
-
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use serde_json::json;
 
-use crate::support::{Client, options, run};
+use crate::support::{Client, create_options, run};
 
 #[test]
 fn should_run_a_program_with_its_params_and_input() {
     run(async {
-        let mut client = Client::connect(options()).await;
+        let mut client = Client::connect(create_options()).await;
 
-        let (text, failed) = client
+        let (text, is_error) = client
             .call(
                 "run",
                 json!({
@@ -22,7 +20,7 @@ fn should_run_a_program_with_its_params_and_input() {
             )
             .await;
 
-        assert!(!failed, "{text}");
+        assert!(!is_error, "{text}");
         assert_eq!(
             text,
             "The program completed.\n\nTerminal:\nName: Ada\nhi Ada p1\n"
@@ -33,7 +31,7 @@ fn should_run_a_program_with_its_params_and_input() {
 #[test]
 fn should_report_a_crash_and_terminate_a_program_out_of_time() {
     run(async {
-        let mut client = Client::connect(options()).await;
+        let mut client = Client::connect(create_options()).await;
 
         let (crash, _) = client.call("run", json!({ "code": "x = {}.y" })).await;
         let (timeout, _) = client
@@ -62,7 +60,7 @@ fn should_report_a_crash_and_terminate_a_program_out_of_time() {
 #[test]
 fn should_note_tags_the_terminal_shows_as_text() {
     run(async {
-        let mut client = Client::connect(options()).await;
+        let mut client = Client::connect(create_options()).await;
 
         let (text, _) = client
             .call("run", json!({ "code": "print(\"<colr=red>x\")" }))
@@ -78,7 +76,7 @@ fn should_note_tags_the_terminal_shows_as_text() {
 #[test]
 fn should_report_the_styles_of_the_terminal() {
     run(async {
-        let mut client = Client::connect(options()).await;
+        let mut client = Client::connect(create_options()).await;
 
         let (text, _) = client
             .call(
@@ -97,10 +95,10 @@ fn should_report_the_styles_of_the_terminal() {
 #[test]
 fn should_add_a_screenshot_of_the_terminal_window() {
     run(async {
-        let mut client = Client::connect(options()).await;
+        let mut client = Client::connect(create_options()).await;
 
         let result = client
-            .call_result(
+            .call_for_result(
                 "run",
                 json!({ "code": "print(\"hi\")", "screenshot": true, "window_width": 400, "window_height": 120 }),
             )
@@ -133,7 +131,7 @@ fn should_add_a_screenshot_of_the_terminal_window() {
 #[test]
 fn should_note_output_over_the_limit() {
     run(async {
-        let mut client = Client::connect(options()).await;
+        let mut client = Client::connect(create_options()).await;
 
         let (text, _) = client
             .call(
@@ -153,9 +151,9 @@ fn should_note_output_over_the_limit() {
 #[test]
 fn should_test_a_program_over_several_cases() {
     run(async {
-        let mut client = Client::connect(options()).await;
+        let mut client = Client::connect(create_options()).await;
 
-        let (text, failed) = client
+        let (text, is_error) = client
             .call(
                 "run_tests",
                 json!({
@@ -169,7 +167,7 @@ fn should_test_a_program_over_several_cases() {
             )
             .await;
 
-        assert!(!failed, "{text}");
+        assert!(!is_error, "{text}");
         assert_eq!(
             text,
             "2 of 3 cases passed.\n\nPASS 1 \"greets\"\nFAIL 2\n  The output differs at line 1: expected \"hi c\", got \"hi b\".\n  The terminal doesn't contain \"zz\".\n  Terminal:\n  hi b\nPASS 3"
@@ -180,9 +178,9 @@ fn should_test_a_program_over_several_cases() {
 #[test]
 fn should_run_programs_in_one_world() {
     run(async {
-        let mut client = Client::connect(options()).await;
+        let mut client = Client::connect(create_options()).await;
 
-        let (text, failed) = client
+        let (text, is_error) = client
             .call(
                 "run",
                 json!({
@@ -194,7 +192,7 @@ fn should_run_programs_in_one_world() {
             )
             .await;
 
-        assert!(!failed, "{text}");
+        assert!(!is_error, "{text}");
         assert_eq!(
             text,
             "Program 1 \"writer\": The program completed.\nTerminal:\n\n\nProgram 2 \"reader\": The program completed.\nTerminal:\nhello\n"
@@ -205,7 +203,7 @@ fn should_run_programs_in_one_world() {
 #[test]
 fn should_refuse_fields_of_one_program_with_programs() {
     run(async {
-        let mut client = Client::connect(options()).await;
+        let mut client = Client::connect(create_options()).await;
         let programs = json!([{ "code": "print(1)" }, { "code": "print(2)" }]);
         let mut replies = Vec::new();
 
@@ -224,7 +222,7 @@ fn should_refuse_fields_of_one_program_with_programs() {
             replies.push(client.call("run", request).await);
         }
 
-        let one = client
+        let one_program_result = client
             .call("run", json!({ "programs": [{ "code": "print(1)" }] }))
             .await;
 
@@ -250,43 +248,47 @@ fn should_refuse_fields_of_one_program_with_programs() {
             )
         );
         assert!(!replies[3].1, "{}", replies[3].0);
-        assert_eq!(one, ("Provide from 2 to 8 `programs`.".to_owned(), true));
+        assert_eq!(
+            one_program_result,
+            ("Provide from 2 to 8 `programs`.".to_owned(), true)
+        );
     });
 }
 
 #[test]
 fn should_match_grey_hack_poll_input_key_semantics() {
+    // Each poll is 0.2 s away from a key change, since Windows' timers overshoot each wait by up to 16 ms.
     run(async {
-        let mut client = Client::connect(options()).await;
+        let mut client = Client::connect(create_options()).await;
 
-        let (text, failed) = client
+        let (text, is_error) = client
             .call(
                 "run",
                 json!({
-                    "code": "polls = []\nfor i in range(1, 7)\n  polls.push(poll_input)\n  wait(0.3)\nend for\nprint(\"polled \" + polls.join(\",\"))\nprint(\"pressed \" + user_input(\"\", false, true))",
+                    "code": "polls = []\nfor i in range(1, 7)\n  polls.push(poll_input)\n  wait(0.6)\nend for\nprint(\"polled \" + polls.join(\",\"))\nprint(\"pressed \" + user_input(\"\", false, true))",
                     "keys": [
-                        { "key": "d", "duration_seconds": 0.7 },
-                        { "key": "x", "at_seconds": 0.1 },
-                        { "key": "y", "at_seconds": 0.2 },
-                        { "key": "s", "at_seconds": 1.0, "duration_seconds": 0.7 },
-                        { "key": "UpArrow", "at_seconds": 2.5 },
+                        { "key": "d", "duration_seconds": 1.4 },
+                        { "key": "x", "at_seconds": 0.2 },
+                        { "key": "y", "at_seconds": 0.4 },
+                        { "key": "s", "at_seconds": 2.0, "duration_seconds": 1.4 },
+                        { "key": "UpArrow", "at_seconds": 5.0 },
                     ],
                 }),
             )
             .await;
-        let (unknown, unknown_failed) = client
+        let (unknown_key_error, is_unknown_key_error) = client
             .call(
                 "run",
                 json!({ "code": "print(1)", "keys": [{ "key": "Hyper" }] }),
             )
             .await;
 
-        assert!(!failed, "{text}");
+        assert!(!is_error, "{text}");
         assert!(text.contains("polled d,y,,,s,s,\n"), "{text}");
         assert!(text.contains("pressed UpArrow"), "{text}");
-        assert!(unknown_failed, "{unknown}");
+        assert!(is_unknown_key_error, "{unknown_key_error}");
         assert_eq!(
-            unknown,
+            unknown_key_error,
             "Unknown key name \"Hyper\"; see the description of `keys`."
         );
     });
@@ -295,7 +297,7 @@ fn should_match_grey_hack_poll_input_key_semantics() {
 #[test]
 fn should_treat_blank_optional_fields_as_absent_and_report_source_in_path() {
     run(async {
-        let mut client = Client::connect(options()).await;
+        let mut client = Client::connect(create_options()).await;
         let mut texts = Vec::new();
 
         for arguments in [

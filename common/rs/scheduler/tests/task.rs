@@ -1,5 +1,3 @@
-//! Tests for futures run through a scheduler's deferred callbacks.
-
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::rc::Rc;
@@ -9,18 +7,15 @@ use scheduler::{
     Clock, LocalTask, ManualClock, ManualTimer, Scheduler, Sleep, spawn_through_defer,
 };
 
-/// The callbacks a scheduler deferred, in order.
 type Callbacks = Rc<RefCell<VecDeque<Box<dyn FnOnce()>>>>;
 
-/// A scheduler whose deferred callbacks run when the test says, its time a manual clock's.
 #[derive(Clone, Default)]
-struct Deferring {
+struct CallbackScheduler {
     callbacks: Callbacks,
     clock: ManualClock,
 }
 
-impl Deferring {
-    /// Runs the deferred callbacks until none is left; how many ran.
+impl CallbackScheduler {
     fn run(&self) -> usize {
         let mut count = 0;
 
@@ -36,29 +31,29 @@ impl Deferring {
     }
 }
 
-impl Clock for Deferring {
+impl Clock for CallbackScheduler {
     fn now(&self) -> Duration {
         self.clock.now()
     }
 
     fn sleep(&self, delay: Duration) -> Sleep {
-        Sleep::after(self, delay)
+        Sleep::from_scheduler(self, delay)
     }
 }
 
-impl Scheduler for Deferring {
+impl Scheduler for CallbackScheduler {
     type Timer = ManualTimer;
 
     fn defer(&self, task: Box<dyn FnOnce()>) {
         self.callbacks.borrow_mut().push_back(task);
     }
 
-    fn after(&self, delay: Duration, task: Box<dyn FnOnce()>) -> ManualTimer {
-        self.clock.after(delay, task)
+    fn schedule_timeout(&self, delay: Duration, task: Box<dyn FnOnce()>) -> ManualTimer {
+        self.clock.schedule_timeout(delay, task)
     }
 
-    fn interval(&self, _interval: Duration, _task: Box<dyn Fn()>) -> ManualTimer {
-        ManualClock::idle()
+    fn schedule_interval(&self, _interval: Duration, _task: Box<dyn Fn()>) -> ManualTimer {
+        ManualClock::create_idle_timer()
     }
 
     fn spawn(&self, task: LocalTask) {
@@ -68,20 +63,20 @@ impl Scheduler for Deferring {
 
 #[test]
 fn should_poll_a_deferred_task_first_in_a_callback() {
-    let scheduler = Deferring::default();
-    let ended = Rc::new(Cell::new(false));
-    let end = Rc::clone(&ended);
+    let scheduler = CallbackScheduler::default();
+    let has_ended = Rc::new(Cell::new(false));
+    let end_flag = Rc::clone(&has_ended);
 
-    scheduler.spawn(Box::pin(async move { end.set(true) }));
+    scheduler.spawn(Box::pin(async move { end_flag.set(true) }));
 
-    assert!(!ended.get());
+    assert!(!has_ended.get());
     assert_eq!(scheduler.run(), 1);
-    assert!(ended.get());
+    assert!(has_ended.get());
 }
 
 #[test]
 fn should_poll_a_deferred_task_again_once_woken() {
-    let scheduler = Deferring::default();
+    let scheduler = CallbackScheduler::default();
     let steps = Rc::new(Cell::new(0));
     let (sleeper, step) = (scheduler.clone(), Rc::clone(&steps));
 
@@ -103,7 +98,7 @@ fn should_poll_a_deferred_task_again_once_woken() {
 
 #[test]
 fn should_defer_one_poll_for_wakes_before_it_runs() {
-    let scheduler = Deferring::default();
+    let scheduler = CallbackScheduler::default();
     let polls = Rc::new(Cell::new(0));
     let count = Rc::clone(&polls);
 

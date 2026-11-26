@@ -31,10 +31,9 @@ impl SymbolTarget {
         CodeProject::open(self.path.as_deref())
     }
 
-    /// The file and position the target names.
     pub fn locate(&self, project: &CodeProject) -> Result<(Uri, Position), CodeError> {
         let file = match self.path.as_deref() {
-            Some(path) if Path::new(path).is_file() => Some(project.file(path)?),
+            Some(path) if Path::new(path).is_file() => Some(project.resolve_file(path)?),
             _ => None,
         };
 

@@ -1,6 +1,3 @@
-//! The daemon's services: programs that tasks connect to, started once per key and shared, or started for one task
-//! alone and stopped with it.
-
 mod table;
 
 use std::cell::RefCell;
@@ -22,35 +19,29 @@ use crate::protocol::server::{
     StartFailure, Stdio, TaskDescription, TaskInfo,
 };
 
-/// The services by key, and the services that belong to a task alone.
 #[derive(Default)]
 pub(super) struct ServiceRegistry {
     table: ServiceTable,
-    /// The services that belong to a task alone, by the task's id.
     task_services: RefCell<BTreeMap<u64, Vec<u64>>>,
 }
 
-/// The services a task's program connects to: their links, and the ones that belong to the task alone.
 #[derive(Default)]
 pub(super) struct TaskServiceBinding {
     pub(super) links: Vec<ServiceLink>,
-    /// The tasks of the services that end with the task.
-    exclusive: Vec<u64>,
+    exclusive_tasks: Vec<u64>,
 }
 
 impl TaskServiceBinding {
-    /// Stops the services that belong to the task alone, for a task that didn't start.
     pub(super) fn release<P: Platform>(&self, daemon: &Rc<Daemon<P>>) {
-        ServiceRegistry::stop_tasks(daemon, &self.exclusive, "its task ended");
+        ServiceRegistry::stop_tasks(daemon, &self.exclusive_tasks, "its task ended");
     }
 }
 
 impl ServiceRegistry {
-    /// Time a service's program has to report `Ready`, such as a world server generating its world.
+    /// Includes a world server generating its world.
     const START_TIMEOUT: Duration = Duration::from_secs(60);
 
-    /// The service `key`, started with `task` unless it runs or another request starts it.
-    pub(super) async fn service<P: Platform>(
+    pub(super) async fn acquire<P: Platform>(
         &self,
         daemon: &Rc<Daemon<P>>,
         key: String,
@@ -75,7 +66,6 @@ impl ServiceRegistry {
         result
     }
 
-    /// Starts or reuses the services of `message`, appending their endpoints to the program's arguments.
     pub(super) async fn start_for_task<P: Platform>(
         &self,
         daemon: &Rc<Daemon<P>>,
@@ -85,11 +75,11 @@ impl ServiceRegistry {
 
         for service in message.services.to_vec() {
             let start_result = match service.scope {
-                ServiceScope::Shared => self.service(daemon, service.key, service.task).await,
+                ServiceScope::Shared => self.acquire(daemon, service.key, service.task).await,
                 ServiceScope::Task => self
                     .start(daemon, &service.key, service.task)
                     .await
-                    .inspect(|info| services.exclusive.push(info.task)),
+                    .inspect(|info| services.exclusive_tasks.push(info.task)),
             };
             let info = match start_result {
                 Ok(info) => info,
@@ -112,14 +102,12 @@ impl ServiceRegistry {
         Ok(services)
     }
 
-    /// Records that the services `services` owns end with task `task`.
     pub(super) fn assign(&self, task: u64, services: TaskServiceBinding) {
         self.task_services
             .borrow_mut()
-            .insert(task, services.exclusive);
+            .insert(task, services.exclusive_tasks);
     }
 
-    /// Forgets task `task` as a service and stops the services that belonged to it alone, once it ended.
     pub(super) fn finish_task<P: Platform>(&self, daemon: &Rc<Daemon<P>>, task: u64) {
         self.table.remove_task_service(task);
 
@@ -130,12 +118,10 @@ impl ServiceRegistry {
         }
     }
 
-    /// Forgets the service whose task `task` was stopped, so the next request starts it again.
-    pub(super) fn forget_task(&self, task: u64) {
+    pub(super) fn remove_task_service(&self, task: u64) {
         self.table.remove_task_service(task);
     }
 
-    /// Stops the running service `key`; the next request for it starts it again.
     pub(super) fn stop<P: Platform>(
         &self,
         daemon: &Rc<Daemon<P>>,
@@ -143,7 +129,7 @@ impl ServiceRegistry {
     ) -> Result<TaskInfo, ServiceStopFailure> {
         let info = self
             .table
-            .active(key)
+            .find_active_service(key)
             .ok_or(ServiceStopFailure::UnknownService)?;
 
         Self::stop_tasks(daemon, &[info.task], "it was stopped");
@@ -151,11 +137,10 @@ impl ServiceRegistry {
 
         daemon
             .tasks
-            .info(info.task)
+            .find_info(info.task)
             .ok_or(ServiceStopFailure::UnknownService)
     }
 
-    /// Relays the channels `relays` of connection `connection` to the running service `key`.
     pub(super) async fn connect<P: Platform>(
         &self,
         daemon: &Rc<Daemon<P>>,
@@ -169,7 +154,7 @@ impl ServiceRegistry {
 
         let info = self
             .table
-            .active(key)
+            .find_active_service(key)
             .ok_or(ServiceConnectionFailure::UnknownService)?;
         let service = daemon
             .platform
@@ -177,11 +162,12 @@ impl ServiceRegistry {
             .connect_service(info.task, info.endpoint.as_deref())
             .await
             .map_err(|message| ServiceConnectionFailure::Connection { message })?;
-        let client = daemon.connections.transport(connection).ok_or_else(|| {
-            ServiceConnectionFailure::Connection {
+        let client = daemon
+            .connections
+            .find_transport(connection)
+            .ok_or_else(|| ServiceConnectionFailure::Connection {
                 message: "the connection closed".to_owned(),
-            }
-        })?;
+            })?;
         let bridge = Rc::new(ChannelBridge::new(service, relays));
 
         bridge.attach(&client, &daemon.platform.scheduler()).await;
@@ -190,7 +176,6 @@ impl ServiceRegistry {
         Ok(info)
     }
 
-    /// Starts the program of `task` as the detached service `key` and waits until it reports `Ready`.
     async fn start<P: Platform>(
         &self,
         daemon: &Rc<Daemon<P>>,
@@ -215,25 +200,30 @@ impl ServiceRegistry {
             services: &[],
         }
         .run()?;
-        let ready = daemon.tasks.ready_receiver(id, key);
+        let ready_receiver = daemon.tasks.create_ready_receiver(id, key);
         let sleep = daemon.platform.scheduler().sleep(Self::START_TIMEOUT);
 
         daemon.publish(id);
         daemon.notify_activity();
 
-        match select(ready, pin!(sleep)).await {
+        match select(ready_receiver, pin!(sleep)).await {
             Either::Left((Ok(endpoint), _)) => Ok(ServiceInfo { task: id, endpoint }),
             Either::Left((Err(_), _)) => Err(StartFailure::Service {
-                message: format!("it ended before it was ready{}", daemon.tasks.log_text(id)),
+                message: format!(
+                    "it ended before it was ready{}",
+                    daemon.tasks.format_log_text(id)
+                ),
             }),
             Either::Right(_) => {
-                let _ = daemon.tasks.stop(daemon, id, "it wasn't ready in time");
+                let _ = daemon
+                    .tasks
+                    .stop(daemon, id, "it wasn't ready within the start timeout");
 
                 Err(StartFailure::Service {
                     message: format!(
                         "it wasn't ready within {} seconds{}",
                         Self::START_TIMEOUT.as_secs(),
-                        daemon.tasks.log_text(id)
+                        daemon.tasks.format_log_text(id)
                     ),
                 })
             }

@@ -13,17 +13,23 @@ use crate::support::daemon::{TestDaemon, run_local};
 fn should_start_a_service_once_for_concurrent_requests_and_give_the_endpoint_it_reports() {
     run_local(async {
         let daemon = TestDaemon::start(None).await;
-        let first = daemon.client().await;
-        let second = daemon.client().await;
-        let task =
-            TestDaemon::start_message("endpoint-service", &[], Stdio::Text, Vec::new(), false).task;
+        let first_client = daemon.connect_client().await;
+        let second_client = daemon.connect_client().await;
+        let task = TestDaemon::create_start_message(
+            "endpoint-service",
+            &[],
+            Stdio::Text,
+            Vec::new(),
+            false,
+        )
+        .task;
         let (first_info, second_info) = tokio::join!(
-            first.service("world:test", task.clone()),
-            second.service("world:test", task.clone())
+            first_client.ensure_service("world:test", task.clone()),
+            second_client.ensure_service("world:test", task.clone())
         );
         let first_info = first_info.expect("starts the service");
         let second_info = second_info.expect("shares the service");
-        let listed = TestDaemon::wait_for(&first, first_info.task, |_| true).await;
+        let listed_task = TestDaemon::wait_for(&first_client, first_info.task, |_| true).await;
 
         assert_eq!(first_info, second_info);
         assert!(
@@ -35,23 +41,29 @@ fn should_start_a_service_once_for_concurrent_requests_and_give_the_endpoint_it_
             first_info.endpoint
         );
         assert_eq!(
-            (listed.service.as_deref(), listed.description.detached),
+            (
+                listed_task.service.as_deref(),
+                listed_task.description.detached
+            ),
             (Some("world:test"), true)
         );
 
-        first
+        first_client
             .stop(first_info.task)
             .await
             .expect("stops the service");
-        TestDaemon::wait_for(&first, first_info.task, |task| task.end.is_some()).await;
+        TestDaemon::wait_for(&first_client, first_info.task, |task| task.end.is_some()).await;
 
-        let restart = first
-            .service("world:test", task)
+        let restart_info = first_client
+            .ensure_service("world:test", task)
             .await
             .expect("starts it again");
 
-        assert_ne!(restart.task, first_info.task);
-        first.stop(restart.task).await.expect("stops the service");
+        assert_ne!(restart_info.task, first_info.task);
+        first_client
+            .stop(restart_info.task)
+            .await
+            .expect("stops the service");
     });
 }
 
@@ -59,35 +71,41 @@ fn should_start_a_service_once_for_concurrent_requests_and_give_the_endpoint_it_
 fn should_stop_a_service_by_key_and_start_it_again_on_the_next_request() {
     run_local(async {
         let daemon = TestDaemon::start(None).await;
-        let client = daemon.client().await;
-        let task =
-            TestDaemon::start_message("endpoint-service", &[], Stdio::Text, Vec::new(), false).task;
-        let first = client
-            .service("world:stop", task.clone())
+        let client = daemon.connect_client().await;
+        let task = TestDaemon::create_start_message(
+            "endpoint-service",
+            &[],
+            Stdio::Text,
+            Vec::new(),
+            false,
+        )
+        .task;
+        let first_info = client
+            .ensure_service("world:stop", task.clone())
             .await
             .expect("starts the service");
-        let stop = client
+        let stop_info = client
             .stop_service("world:stop")
             .await
             .expect("stops the service");
 
-        TestDaemon::wait_for(&client, first.task, |task| task.end.is_some()).await;
+        TestDaemon::wait_for(&client, first_info.task, |task| task.end.is_some()).await;
 
-        let unknown = client.stop_service("world:stop").await;
-        let restart = client
-            .service("world:stop", task)
+        let unknown_result = client.stop_service("world:stop").await;
+        let restart_info = client
+            .ensure_service("world:stop", task)
             .await
             .expect("starts it again");
 
-        assert_eq!(stop.id, first.task);
+        assert_eq!(stop_info.id, first_info.task);
         assert!(
             matches!(
-                unknown,
+                unknown_result,
                 Err(RequestFailure::Refusal(ServiceStopFailure::UnknownService))
             ),
-            "{unknown:?}"
+            "{unknown_result:?}"
         );
-        assert_ne!(restart.task, first.task);
+        assert_ne!(restart_info.task, first_info.task);
         client
             .stop_service("world:stop")
             .await
@@ -99,8 +117,8 @@ fn should_stop_a_service_by_key_and_start_it_again_on_the_next_request() {
 fn should_report_a_service_that_ends_before_it_is_ready() {
     run_local(async {
         let daemon = TestDaemon::start(None).await;
-        let client = daemon.client().await;
-        let task = TestDaemon::start_message(
+        let client = daemon.connect_client().await;
+        let task = TestDaemon::create_start_message(
             "endpoint-service",
             &["quit"],
             Stdio::Text,
@@ -108,7 +126,7 @@ fn should_report_a_service_that_ends_before_it_is_ready() {
             false,
         )
         .task;
-        let failure = client.service("world:quit", task).await;
+        let failure = client.ensure_service("world:quit", task).await;
 
         assert!(
             matches!(
@@ -137,18 +155,18 @@ fn should_refuse_a_connection_without_the_daemons_token() {
             },
         )
         .expect("opens");
-        let refused = channel.close_event().await;
-        let other_file = DaemonClient::connect(&DaemonAccess {
+        let close_code = channel.close_event().await;
+        let other_token_result = DaemonClient::connect(&DaemonAccess {
             port: daemon.access.port,
             token_file: daemon.access.token_file.with_extension("other"),
         })
         .await;
 
-        assert_eq!(refused, duplex_core::ErrorCode::Denial);
+        assert_eq!(close_code, duplex_core::ErrorCode::Denial);
         assert!(
-            matches!(other_file, Err(ConnectFailure::Token { .. })),
+            matches!(other_token_result, Err(ConnectFailure::Token { .. })),
             "{:?}",
-            other_file.err()
+            other_token_result.err()
         );
     });
 }
@@ -157,10 +175,16 @@ fn should_refuse_a_connection_without_the_daemons_token() {
 fn should_start_the_services_of_a_task_first_and_pass_their_endpoints() {
     run_local(async {
         let daemon = TestDaemon::start(None).await;
-        let client = daemon.client().await;
-        let service =
-            TestDaemon::start_message("endpoint-service", &[], Stdio::Text, Vec::new(), false).task;
-        let mut start = TestDaemon::start_message(
+        let client = daemon.connect_client().await;
+        let service = TestDaemon::create_start_message(
+            "endpoint-service",
+            &[],
+            Stdio::Text,
+            Vec::new(),
+            false,
+        )
+        .task;
+        let mut start_message = TestDaemon::create_start_message(
             "endpoint-service",
             &["task"],
             Stdio::Text,
@@ -168,7 +192,7 @@ fn should_start_the_services_of_a_task_first_and_pass_their_endpoints() {
             false,
         );
 
-        start.services = vec![ServiceUse {
+        start_message.services = vec![ServiceUse {
             key: "world:test".to_owned(),
             task: service.clone(),
             channel: 1,
@@ -177,9 +201,9 @@ fn should_start_the_services_of_a_task_first_and_pass_their_endpoints() {
         }]
         .into();
 
-        let task = client.start(&start).await.expect("starts the task");
+        let task = client.start(&start_message).await.expect("starts the task");
         let address = client
-            .service("world:test", service)
+            .ensure_service("world:test", service)
             .await
             .expect("the service runs")
             .endpoint
@@ -195,10 +219,16 @@ fn should_start_the_services_of_a_task_first_and_pass_their_endpoints() {
 fn should_stop_a_service_of_a_task_alone_when_the_task_ends() {
     run_local(async {
         let daemon = TestDaemon::start(None).await;
-        let client = daemon.client().await;
-        let service =
-            TestDaemon::start_message("endpoint-service", &[], Stdio::Text, Vec::new(), false).task;
-        let mut start = TestDaemon::start_message(
+        let client = daemon.connect_client().await;
+        let service = TestDaemon::create_start_message(
+            "endpoint-service",
+            &[],
+            Stdio::Text,
+            Vec::new(),
+            false,
+        )
+        .task;
+        let mut start_message = TestDaemon::create_start_message(
             "endpoint-service",
             &["task"],
             Stdio::Text,
@@ -206,7 +236,7 @@ fn should_stop_a_service_of_a_task_alone_when_the_task_ends() {
             false,
         );
 
-        start.services = vec![ServiceUse {
+        start_message.services = vec![ServiceUse {
             key: "world:private".to_owned(),
             task: service,
             channel: 1,
@@ -215,7 +245,7 @@ fn should_stop_a_service_of_a_task_alone_when_the_task_ends() {
         }]
         .into();
 
-        let task = client.start(&start).await.expect("starts the task");
+        let task = client.start(&start_message).await.expect("starts the task");
         let services: Vec<TaskOverview> = client
             .list()
             .await
@@ -245,7 +275,7 @@ fn should_stop_a_service_of_a_task_alone_when_the_task_ends() {
                     ServiceConnectionFailure::UnknownService
                 ))
             ),
-            "a service of a task alone isn't shared"
+            "a task's exclusive service isn't shared"
         );
     });
 }

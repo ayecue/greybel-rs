@@ -4,7 +4,7 @@ import { JsonReader, JsonValidationError } from '../src/index.js';
 import { Level, Limits } from './limits.generated.js';
 import { Panel } from './panel.generated.js';
 import { Screen, Terminal } from './screen.generated.js';
-import { readValidated, writeText } from './support/values.js';
+import { readValidatedValue, writeText } from './support/values.js';
 
 describe('schemas that import another', () => {
   it('should use the classes of the imported schema', () => {
@@ -24,7 +24,7 @@ describe('schemas that import another', () => {
   });
 
   it('should validate an imported type as its schema declares it, also under an alias', () => {
-    expect(() => readValidated(Panel.readJson, '{"limits":{"textPerLine":0}}')).toThrow(JsonValidationError);
+    expect(() => readValidatedValue(Panel.readJson, '{"limits":{"textPerLine":0}}')).toThrow(JsonValidationError);
     expect(new Panel({}).level).toBe(Level.Info);
   });
 });

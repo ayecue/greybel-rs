@@ -17,11 +17,10 @@ export function writeValue<T>(codec: JsonValueCodec<T>, value: T): string {
   return writer.getText();
 }
 
-export function readValidated<T>(read: (reader: JsonReader) => T, text: string): T {
+export function readValidatedValue<T>(read: (reader: JsonReader) => T, text: string): T {
   return read(JsonReader.parse(text, { validates: true }));
 }
 
-/** Settings with a value in every field that is empty by default. */
 export function createSettings(): Settings {
   return new Settings({
     level: Level.Warning,

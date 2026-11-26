@@ -1,5 +1,3 @@
-//! Grey Hack script classes, organized by class and intrinsic.
-
 pub(super) mod admin;
 pub(super) mod admin_computer;
 pub(super) mod admin_network;

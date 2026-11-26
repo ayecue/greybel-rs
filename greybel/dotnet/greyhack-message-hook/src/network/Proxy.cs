@@ -16,7 +16,7 @@ namespace GreyHackMessageHook
 
     internal class PendingWait
     {
-        public MessageFilter Filter { get; set; }
+        public MessageFilter IsMatch { get; set; }
         public TaskCompletionSource<Message> TaskCompletionSource { get; set; }
         public CancellationToken CancellationToken { get; set; }
     }
@@ -71,7 +71,7 @@ namespace GreyHackMessageHook
             var tcs = new TaskCompletionSource<Message>();
             var pendingWait = new PendingWait
             {
-                Filter = filter,
+                IsMatch = filter,
                 TaskCompletionSource = tcs,
                 CancellationToken = cancellationToken,
             };
@@ -142,7 +142,7 @@ namespace GreyHackMessageHook
 
                 try
                 {
-                    if (pendingWait.Filter(message))
+                    if (pendingWait.IsMatch(message))
                     {
                         pendingWait.TaskCompletionSource.TrySetResult(message);
                     }
@@ -163,10 +163,6 @@ namespace GreyHackMessageHook
             }
         }
 
-        /// <summary>
-        /// Delivers <paramref name="message"/> as a game-originated message to the plugin listeners and the
-        /// extension.
-        /// </summary>
         internal static void Deliver(Message message)
         {
             ReceiveMessage?.Invoke(message);

@@ -4,15 +4,12 @@
 namespace GreyHackTestSupport.Protocol;
 
 
-/// <summary>
-/// Plugin reply payload carried by `ReplyRpc`.
-/// </summary>
 public abstract class Reply
 {
     public static readonly global::Typedef.Core.Tags.UnionType UnionType = new global::Typedef.Core.Tags.UnionType(
         "Reply",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.VariantType[] { new global::Typedef.Core.Tags.VariantType("NetworkConnection", typeof(NetworkConnection), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(NetworkConnectionReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkConnection)holder).Value) }), new global::Typedef.Core.Tags.VariantType("PlayerReady", typeof(PlayerReady), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(PlayerReadyReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PlayerReady)holder).Value) }), new global::Typedef.Core.Tags.VariantType("DebugReady", typeof(DebugReady), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(DebugReadyReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DebugReady)holder).Value) }), new global::Typedef.Core.Tags.VariantType("FileWritten", typeof(FileWritten), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(FileWrittenReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileWritten)holder).Value) }), new global::Typedef.Core.Tags.VariantType("NetworkCreated", typeof(NetworkCreated), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(NetworkCreatedReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkCreated)holder).Value) }), new global::Typedef.Core.Tags.VariantType("ExecutionResult", typeof(ExecutionResult), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(ExecutionResultReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecutionResult)holder).Value) }), new global::Typedef.Core.Tags.VariantType("InputRequested", typeof(InputRequested), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()), new global::Typedef.Core.Tags.VariantType("PairExecutionResult", typeof(PairExecutionResult), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(PairExecutionResultReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PairExecutionResult)holder).Value) }), new global::Typedef.Core.Tags.VariantType("PlayerState", typeof(PlayerState), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(PlayerStateReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PlayerState)holder).Value) }), new global::Typedef.Core.Tags.VariantType("FileState", typeof(FileState), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(FileStateReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileState)holder).Value) }), new global::Typedef.Core.Tags.VariantType("TestFailure", typeof(TestFailure), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(TestFailureReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TestFailure)holder).Value) }), new global::Typedef.Core.Tags.VariantType("NetworkState", typeof(NetworkState), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(NetworkStateReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkState)holder).Value) }), new global::Typedef.Core.Tags.VariantType("BlockchainReady", typeof(BlockchainReady), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(BlockchainReadyReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((BlockchainReady)holder).Value) }), new global::Typedef.Core.Tags.VariantType("Applied", typeof(Applied), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()), new global::Typedef.Core.Tags.VariantType("TrafficReady", typeof(TrafficReady), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(TrafficReadyReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TrafficReady)holder).Value) }), new global::Typedef.Core.Tags.VariantType("KernelReplaced", typeof(KernelReplaced), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(KernelReplacedReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((KernelReplaced)holder).Value) }), new global::Typedef.Core.Tags.VariantType("Exploits", typeof(Exploits), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(ExploitsReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Exploits)holder).Value) }), new global::Typedef.Core.Tags.VariantType("ExploitBought", typeof(ExploitBought), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(ExploitBoughtReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExploitBought)holder).Value) }), new global::Typedef.Core.Tags.VariantType("LibraryReported", typeof(LibraryReported), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(LibraryReportedReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LibraryReported)holder).Value) }), new global::Typedef.Core.Tags.VariantType("LibraryReleased", typeof(LibraryReleased), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(LibraryReleasedReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LibraryReleased)holder).Value) }), new global::Typedef.Core.Tags.VariantType("Mission", typeof(Mission), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(MissionReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Mission)holder).Value) }), new global::Typedef.Core.Tags.VariantType("Guilds", typeof(Guilds), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(GuildsReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Guilds)holder).Value) }), new global::Typedef.Core.Tags.VariantType("Traces", typeof(Traces), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(TracesReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Traces)holder).Value) }), new global::Typedef.Core.Tags.VariantType("WordLists", typeof(WordLists), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(WordListsReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((WordLists)holder).Value) }), new global::Typedef.Core.Tags.VariantType("GameEnded", typeof(GameEnded), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(GameEndedReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GameEnded)holder).Value) }), new global::Typedef.Core.Tags.VariantType("CtfRated", typeof(CtfRated), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(CtfRatedReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CtfRated)holder).Value) }), new global::Typedef.Core.Tags.VariantType("FixtureNetwork", typeof(FixtureNetwork), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(FixtureNetworkReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureNetwork)holder).Value) }), new global::Typedef.Core.Tags.VariantType("FixtureLibrary", typeof(FixtureLibrary), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(FixtureLibraryReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureLibrary)holder).Value) }), new global::Typedef.Core.Tags.VariantType("ZeroDayRumor", typeof(ZeroDayRumor), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(ZeroDayRumorReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayRumor)holder).Value) }), new global::Typedef.Core.Tags.VariantType("ZeroDayUnlocked", typeof(ZeroDayUnlocked), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayUnlocked)holder).Value) }), new global::Typedef.Core.Tags.VariantType("ZeroDayState", typeof(ZeroDayState), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(ZeroDayStateReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayState)holder).Value) }) });
+        new global::Typedef.Core.Tags.VariantType[] { new global::Typedef.Core.Tags.VariantType("NetworkConnection", typeof(NetworkConnection), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(NetworkConnectionReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkConnection)instance).Value) }), new global::Typedef.Core.Tags.VariantType("PlayerReady", typeof(PlayerReady), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(PlayerReadyReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PlayerReady)instance).Value) }), new global::Typedef.Core.Tags.VariantType("DebugReady", typeof(DebugReady), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(DebugReadyReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DebugReady)instance).Value) }), new global::Typedef.Core.Tags.VariantType("FileWritten", typeof(FileWritten), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(FileWrittenReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FileWritten)instance).Value) }), new global::Typedef.Core.Tags.VariantType("NetworkCreated", typeof(NetworkCreated), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(NetworkCreatedReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkCreated)instance).Value) }), new global::Typedef.Core.Tags.VariantType("ExecutionResult", typeof(ExecutionResult), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(ExecutionResultReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExecutionResult)instance).Value) }), new global::Typedef.Core.Tags.VariantType("InputRequested", typeof(InputRequested), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()), new global::Typedef.Core.Tags.VariantType("PairExecutionResult", typeof(PairExecutionResult), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(PairExecutionResultReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PairExecutionResult)instance).Value) }), new global::Typedef.Core.Tags.VariantType("PlayerState", typeof(PlayerState), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(PlayerStateReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PlayerState)instance).Value) }), new global::Typedef.Core.Tags.VariantType("FileState", typeof(FileState), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(FileStateReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FileState)instance).Value) }), new global::Typedef.Core.Tags.VariantType("TestFailure", typeof(TestFailure), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(TestFailureReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TestFailure)instance).Value) }), new global::Typedef.Core.Tags.VariantType("NetworkState", typeof(NetworkState), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(NetworkStateReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkState)instance).Value) }), new global::Typedef.Core.Tags.VariantType("BlockchainReady", typeof(BlockchainReady), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(BlockchainReadyReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((BlockchainReady)instance).Value) }), new global::Typedef.Core.Tags.VariantType("Applied", typeof(Applied), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()), new global::Typedef.Core.Tags.VariantType("TrafficReady", typeof(TrafficReady), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(TrafficReadyReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TrafficReady)instance).Value) }), new global::Typedef.Core.Tags.VariantType("KernelReplaced", typeof(KernelReplaced), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(KernelReplacedReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((KernelReplaced)instance).Value) }), new global::Typedef.Core.Tags.VariantType("Exploits", typeof(Exploits), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(ExploitsReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Exploits)instance).Value) }), new global::Typedef.Core.Tags.VariantType("ExploitBought", typeof(ExploitBought), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(ExploitBoughtReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExploitBought)instance).Value) }), new global::Typedef.Core.Tags.VariantType("LibraryReported", typeof(LibraryReported), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(LibraryReportedReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LibraryReported)instance).Value) }), new global::Typedef.Core.Tags.VariantType("LibraryReleased", typeof(LibraryReleased), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(LibraryReleasedReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LibraryReleased)instance).Value) }), new global::Typedef.Core.Tags.VariantType("Mission", typeof(Mission), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(MissionReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Mission)instance).Value) }), new global::Typedef.Core.Tags.VariantType("Guilds", typeof(Guilds), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(GuildsReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Guilds)instance).Value) }), new global::Typedef.Core.Tags.VariantType("Traces", typeof(Traces), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(TracesReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Traces)instance).Value) }), new global::Typedef.Core.Tags.VariantType("WordLists", typeof(WordLists), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(WordListsReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((WordLists)instance).Value) }), new global::Typedef.Core.Tags.VariantType("GameEnded", typeof(GameEnded), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(GameEndedReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameEnded)instance).Value) }), new global::Typedef.Core.Tags.VariantType("CtfRated", typeof(CtfRated), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(CtfRatedReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CtfRated)instance).Value) }), new global::Typedef.Core.Tags.VariantType("FixtureNetwork", typeof(FixtureNetwork), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(FixtureNetworkReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureNetwork)instance).Value) }), new global::Typedef.Core.Tags.VariantType("FixtureLibrary", typeof(FixtureLibrary), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(FixtureLibraryReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureLibrary)instance).Value) }), new global::Typedef.Core.Tags.VariantType("ZeroDayRumor", typeof(ZeroDayRumor), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(ZeroDayRumorReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayRumor)instance).Value) }), new global::Typedef.Core.Tags.VariantType("ZeroDayUnlocked", typeof(ZeroDayUnlocked), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayUnlocked)instance).Value) }), new global::Typedef.Core.Tags.VariantType("ZeroDayState", typeof(ZeroDayState), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(ZeroDayStateReply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayState)instance).Value) }) });
 
     private protected Reply() { }
 
@@ -191,7 +188,7 @@ public abstract class Reply
     }
 
     /// <summary>
-    /// Script started by `ExecuteUntilInputRpc` is waiting for input (`GreyScriptHelperServer.InputSentClientRpc`).
+    /// The `ExecuteUntilInputRpc` script is waiting for input.
     /// </summary>
     public sealed class InputRequested : Reply
     {
@@ -733,15 +730,12 @@ public abstract class Reply
     }
 }
 
-/// <summary>
-/// Provides the fixture computer's network connection result.
-/// </summary>
 public sealed class NetworkConnectionReply
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "NetworkConnectionReply",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("connected", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkConnectionReply)holder).Connected), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkConnectionReply)holder).PublicIp), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkConnectionReply)holder).LocalIp), new global::Typedef.Core.Tags.FieldType("error", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkConnectionReply)holder).Error) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("connected", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkConnectionReply)instance).Connected), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkConnectionReply)instance).PublicIp), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkConnectionReply)instance).LocalIp), new global::Typedef.Core.Tags.FieldType("error", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkConnectionReply)instance).Error) },
         values => new NetworkConnectionReply((bool)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!));
 
     public NetworkConnectionReply(bool connected, string publicIp, string localIp, string error)
@@ -779,15 +773,12 @@ public sealed class NetworkConnectionReply
     }
 }
 
-/// <summary>
-/// Indicates that the new player computer is ready.
-/// </summary>
 public sealed class PlayerReadyReply
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "PlayerReadyReply",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("id", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PlayerReadyReply)holder).Id), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PlayerReadyReply)holder).User), new global::Typedef.Core.Tags.FieldType("machine", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PlayerReadyReply)holder).Machine) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("id", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PlayerReadyReply)instance).Id), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PlayerReadyReply)instance).User), new global::Typedef.Core.Tags.FieldType("machine", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PlayerReadyReply)instance).Machine) },
         values => new PlayerReadyReply((string)values[0]!, (string)values[1]!, (string)values[2]!));
 
     public PlayerReadyReply(string id, string user, string machine)
@@ -819,15 +810,12 @@ public sealed class PlayerReadyReply
     }
 }
 
-/// <summary>
-/// Gets the game-generated debug credentials for the current player.
-/// </summary>
 public sealed class DebugReadyReply
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "DebugReadyReply",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DebugReadyReply)holder).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DebugReadyReply)holder).Password) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DebugReadyReply)instance).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DebugReadyReply)instance).Password) },
         values => new DebugReadyReply((string)values[0]!, (string)values[1]!));
 
     public DebugReadyReply(string user, string password)
@@ -854,15 +842,12 @@ public sealed class DebugReadyReply
     }
 }
 
-/// <summary>
-/// Acknowledges that a file was written.
-/// </summary>
 public sealed class FileWrittenReply
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "FileWrittenReply",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("path", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileWrittenReply)holder).Path) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("path", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FileWrittenReply)instance).Path) },
         values => new FileWrittenReply((string)values[0]!));
 
     public FileWrittenReply(string path)
@@ -884,15 +869,12 @@ public sealed class FileWrittenReply
     }
 }
 
-/// <summary>
-/// Gets the generated network addresses.
-/// </summary>
 public sealed class NetworkCreatedReply
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "NetworkCreatedReply",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkCreatedReply)holder).PublicIp), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkCreatedReply)holder).LocalIp) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkCreatedReply)instance).PublicIp), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkCreatedReply)instance).LocalIp) },
         values => new NetworkCreatedReply((string)values[0]!, (string)values[1]!));
 
     public NetworkCreatedReply(string publicIp, string localIp)
@@ -919,15 +901,12 @@ public sealed class NetworkCreatedReply
     }
 }
 
-/// <summary>
-/// Gets script output and completion status.
-/// </summary>
 public sealed class ExecutionResultReply
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "ExecutionResultReply",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("output", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecutionResultReply)holder).Output), new global::Typedef.Core.Tags.FieldType("failed", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecutionResultReply)holder).Failed) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("output", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExecutionResultReply)instance).Output), new global::Typedef.Core.Tags.FieldType("failed", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExecutionResultReply)instance).Failed) },
         values => new ExecutionResultReply((string)values[0]!, (bool)values[1]!));
 
     public ExecutionResultReply(string output, bool failed)
@@ -956,14 +935,14 @@ public sealed class ExecutionResultReply
 }
 
 /// <summary>
-/// Gets two concurrent scripts' output and completion status in input order.
+/// In input order.
 /// </summary>
 public sealed class PairExecutionResultReply
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "PairExecutionResultReply",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("first_output", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PairExecutionResultReply)holder).FirstOutput), new global::Typedef.Core.Tags.FieldType("first_failed", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PairExecutionResultReply)holder).FirstFailed), new global::Typedef.Core.Tags.FieldType("second_output", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PairExecutionResultReply)holder).SecondOutput), new global::Typedef.Core.Tags.FieldType("second_failed", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PairExecutionResultReply)holder).SecondFailed) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("first_output", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PairExecutionResultReply)instance).FirstOutput), new global::Typedef.Core.Tags.FieldType("first_failed", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PairExecutionResultReply)instance).FirstFailed), new global::Typedef.Core.Tags.FieldType("second_output", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PairExecutionResultReply)instance).SecondOutput), new global::Typedef.Core.Tags.FieldType("second_failed", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PairExecutionResultReply)instance).SecondFailed) },
         values => new PairExecutionResultReply((string)values[0]!, (bool)values[1]!, (string)values[2]!, (bool)values[3]!));
 
     public PairExecutionResultReply(string firstOutput, bool firstFailed, string secondOutput, bool secondFailed)
@@ -1000,15 +979,12 @@ public sealed class PairExecutionResultReply
     }
 }
 
-/// <summary>
-/// Gets player-computer identity, users, and resource usage.
-/// </summary>
 public sealed class PlayerStateReply
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "PlayerStateReply",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("id", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PlayerStateReply)holder).Id), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PlayerStateReply)holder).PublicIp), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PlayerStateReply)holder).LocalIp), new global::Typedef.Core.Tags.FieldType("users", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PlayerStateReply)holder).Users), new global::Typedef.Core.Tags.FieldType("ram", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PlayerStateReply)holder).Ram), new global::Typedef.Core.Tags.FieldType("processes", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PlayerStateReply)holder).Processes) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("id", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PlayerStateReply)instance).Id), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PlayerStateReply)instance).PublicIp), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PlayerStateReply)instance).LocalIp), new global::Typedef.Core.Tags.FieldType("users", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PlayerStateReply)instance).Users), new global::Typedef.Core.Tags.FieldType("ram", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PlayerStateReply)instance).Ram), new global::Typedef.Core.Tags.FieldType("processes", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PlayerStateReply)instance).Processes) },
         values => new PlayerStateReply((string)values[0]!, (string)values[1]!, (string)values[2]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[3]!, (uint)values[4]!, (uint)values[5]!));
 
     public PlayerStateReply(string id, string publicIp, string localIp, global::System.Collections.Generic.IReadOnlyList<string> users, uint ram, uint processes)
@@ -1066,15 +1042,12 @@ public sealed class PlayerStateReply
     }
 }
 
-/// <summary>
-/// Police network is ready for its plate owner's commute, with the owner's licence plate.
-/// </summary>
 public sealed class TrafficReadyReply
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "TrafficReadyReply",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("plate", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TrafficReadyReply)holder).Plate) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("plate", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TrafficReadyReply)instance).Plate) },
         values => new TrafficReadyReply((string)values[0]!));
 
     public TrafficReadyReply(string plate)
@@ -1097,14 +1070,14 @@ public sealed class TrafficReadyReply
 }
 
 /// <summary>
-/// Original router kernel replaced by `SetRouterKernelRequirementRpc`; `WriteRouterKernelRpc` restores it.
+/// The original kernel; `WriteRouterKernelRpc` restores it.
 /// </summary>
 public sealed class KernelReplacedReply
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "KernelReplacedReply",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("original", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((KernelReplacedReply)holder).Original) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("original", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((KernelReplacedReply)instance).Original) },
         values => new KernelReplacedReply((string)values[0]!));
 
     public KernelReplacedReply(string original)
@@ -1126,15 +1099,12 @@ public sealed class KernelReplacedReply
     }
 }
 
-/// <summary>
-/// Exploits of one library version in the game's exploit database.
-/// </summary>
 public sealed class ExploitsReply
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "ExploitsReply",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("exploits", typeof(global::System.Collections.Generic.IReadOnlyList<ExploitSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExploitsReply)holder).Exploits) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("exploits", typeof(global::System.Collections.Generic.IReadOnlyList<ExploitSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExploitsReply)instance).Exploits) },
         values => new ExploitsReply((global::System.Collections.Generic.IReadOnlyList<ExploitSnapshot>)values[0]!));
 
     public ExploitsReply(global::System.Collections.Generic.IReadOnlyList<ExploitSnapshot> exploits)
@@ -1167,15 +1137,12 @@ public sealed class ExploitsReply
     }
 }
 
-/// <summary>
-/// Exploit of the game's exploit database (`Exploit`).
-/// </summary>
 public sealed class ExploitSnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "ExploitSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExploitSnapshot)holder).Name), new global::Typedef.Core.Tags.FieldType("hidden", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExploitSnapshot)holder).Hidden), new global::Typedef.Core.Tags.FieldType("patched", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExploitSnapshot)holder).Patched), new global::Typedef.Core.Tags.FieldType("zone_address", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExploitSnapshot)holder).ZoneAddress), new global::Typedef.Core.Tags.FieldType("unsec_value", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExploitSnapshot)holder).UnsecValue), new global::Typedef.Core.Tags.FieldType("part", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExploitSnapshot)holder).Part), new global::Typedef.Core.Tags.FieldType("description", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExploitSnapshot)holder).Description), new global::Typedef.Core.Tags.FieldType("price", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExploitSnapshot)holder).Price), new global::Typedef.Core.Tags.FieldType("source", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExploitSnapshot)holder).Source) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExploitSnapshot)instance).Name), new global::Typedef.Core.Tags.FieldType("hidden", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExploitSnapshot)instance).Hidden), new global::Typedef.Core.Tags.FieldType("patched", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExploitSnapshot)instance).Patched), new global::Typedef.Core.Tags.FieldType("zone_address", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExploitSnapshot)instance).ZoneAddress), new global::Typedef.Core.Tags.FieldType("unsec_value", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExploitSnapshot)instance).UnsecValue), new global::Typedef.Core.Tags.FieldType("part", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExploitSnapshot)instance).Part), new global::Typedef.Core.Tags.FieldType("description", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExploitSnapshot)instance).Description), new global::Typedef.Core.Tags.FieldType("price", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExploitSnapshot)instance).Price), new global::Typedef.Core.Tags.FieldType("source", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExploitSnapshot)instance).Source) },
         values => new ExploitSnapshot((string)values[0]!, (bool)values[1]!, (bool)values[2]!, (string)values[3]!, (string)values[4]!, (string)values[5]!, (string)values[6]!, (int)values[7]!, (string)values[8]!));
 
     public ExploitSnapshot(string name, bool hidden, bool patched, string zoneAddress, string unsecValue, string part, string description, int price, string source)
@@ -1194,13 +1161,12 @@ public sealed class ExploitSnapshot
     public string Name { get; }
 
     /// <summary>
-    /// Made from a hidden memory zone of a replaced version (`Exploit.onlyHide`).
+    /// Made from a hidden memory zone of a replaced version.
     /// </summary>
     public bool Hidden { get; }
 
     /// <summary>
-    /// The weakness was patched in the next version, which `VersionsControl.UpdateExploitDesc` records by rewriting the
-    /// description to target the version only (` = v`).
+    /// Patched in the next version; the description is rewritten to target the version only (` = v`).
     /// </summary>
     public bool Patched { get; }
 
@@ -1209,7 +1175,7 @@ public sealed class ExploitSnapshot
     public string UnsecValue { get; }
 
     /// <summary>
-    /// Lowercase `Exploit.SliceExp` name of the part the script is made from (`Exploit.partSelected`).
+    /// Lowercase SliceExp name of the part the script is made from.
     /// </summary>
     public string Part { get; }
 
@@ -1217,9 +1183,6 @@ public sealed class ExploitSnapshot
 
     public int Price { get; }
 
-    /// <summary>
-    /// The script (`Exploit.GetSourceCode`).
-    /// </summary>
     public string Source { get; }
 
     public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
@@ -1251,15 +1214,14 @@ public sealed class ExploitSnapshot
 }
 
 /// <summary>
-/// Outcome of a purchase: the text the game closed the shop window with, empty when the file was made, and the
-/// player's coupons afterwards (`PlayerConfigOS.cupones`).
+/// `error` is the text the game closed the shop window with, empty when the file was made.
 /// </summary>
 public sealed class ExploitBoughtReply
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "ExploitBoughtReply",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("error", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExploitBoughtReply)holder).Error), new global::Typedef.Core.Tags.FieldType("coupons", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExploitBoughtReply)holder).Coupons) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("error", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExploitBoughtReply)instance).Error), new global::Typedef.Core.Tags.FieldType("coupons", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExploitBoughtReply)instance).Coupons) },
         values => new ExploitBoughtReply((string)values[0]!, (uint)values[1]!));
 
     public ExploitBoughtReply(string error, uint coupons)
@@ -1287,16 +1249,15 @@ public sealed class ExploitBoughtReply
 }
 
 /// <summary>
-/// The library the game reported as a network's update: its game JSON content (`Library`), which the network's
-/// computers take (`NetworkLan.ReportedLibUpdate`). Empty when the administrator skipped the update because the guild
-/// owning the company turned Admin Restore off (`Guilds.IsAdminRestoreDisabledForCompany`).
+/// The reported library's game JSON content; empty when the administrator skipped the update because the company's
+/// guild turned Admin Restore off.
 /// </summary>
 public sealed class LibraryReportedReply
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "LibraryReportedReply",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("content", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LibraryReportedReply)holder).Content) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("content", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LibraryReportedReply)instance).Content) },
         values => new LibraryReportedReply((string)values[0]!));
 
     public LibraryReportedReply(string content)
@@ -1318,15 +1279,12 @@ public sealed class LibraryReportedReply
     }
 }
 
-/// <summary>
-/// The game's libraries around a release (`VersionsControl.lastLibs`), as `JsonConvert.SerializeObject` writes them.
-/// </summary>
 public sealed class LibraryReleasedReply
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "LibraryReleasedReply",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("before", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LibraryReleasedReply)holder).Before), new global::Typedef.Core.Tags.FieldType("after", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LibraryReleasedReply)holder).After), new global::Typedef.Core.Tags.FieldType("metaxploit_before", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LibraryReleasedReply)holder).MetaxploitBefore), new global::Typedef.Core.Tags.FieldType("metaxploit_after", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LibraryReleasedReply)holder).MetaxploitAfter) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("before", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LibraryReleasedReply)instance).Before), new global::Typedef.Core.Tags.FieldType("after", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LibraryReleasedReply)instance).After), new global::Typedef.Core.Tags.FieldType("metaxploit_before", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LibraryReleasedReply)instance).MetaxploitBefore), new global::Typedef.Core.Tags.FieldType("metaxploit_after", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LibraryReleasedReply)instance).MetaxploitAfter) },
         values => new LibraryReleasedReply((string)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!));
 
     public LibraryReleasedReply(string before, string after, string metaxploitBefore, string metaxploitAfter)
@@ -1337,24 +1295,15 @@ public sealed class LibraryReleasedReply
         MetaxploitAfter = metaxploitAfter;
     }
 
-    /// <summary>
-    /// The newest version of the library before the release.
-    /// </summary>
     public string Before { get; }
 
-    /// <summary>
-    /// The newest version of the library after it.
-    /// </summary>
     public string After { get; }
 
     /// <summary>
-    /// The newest metaxploit before the release, which every release gives a version too.
+    /// Every release gives metaxploit a version too.
     /// </summary>
     public string MetaxploitBefore { get; }
 
-    /// <summary>
-    /// The newest metaxploit after the release.
-    /// </summary>
     public string MetaxploitAfter { get; }
 
     public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
@@ -1375,15 +1324,12 @@ public sealed class LibraryReleasedReply
     }
 }
 
-/// <summary>
-/// The traces of the player.
-/// </summary>
 public sealed class TracesReply
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "TracesReply",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("active", typeof(global::System.Collections.Generic.IReadOnlyList<TraceComputer>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TracesReply)holder).Active), new global::Typedef.Core.Tags.FieldType("passive", typeof(global::System.Collections.Generic.IReadOnlyList<TraceComputer>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TracesReply)holder).Passive), new global::Typedef.Core.Tags.FieldType("strikes", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TracesReply)holder).Strikes) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("active", typeof(global::System.Collections.Generic.IReadOnlyList<TraceComputer>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TracesReply)instance).Active), new global::Typedef.Core.Tags.FieldType("passive", typeof(global::System.Collections.Generic.IReadOnlyList<TraceComputer>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TracesReply)instance).Passive), new global::Typedef.Core.Tags.FieldType("strikes", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TracesReply)instance).Strikes) },
         values => new TracesReply((global::System.Collections.Generic.IReadOnlyList<TraceComputer>)values[0]!, (global::System.Collections.Generic.IReadOnlyList<TraceComputer>)values[1]!, (uint)values[2]!));
 
     public TracesReply(global::System.Collections.Generic.IReadOnlyList<TraceComputer> active, global::System.Collections.Generic.IReadOnlyList<TraceComputer> passive, uint strikes)
@@ -1440,15 +1386,12 @@ public sealed class TracesReply
     }
 }
 
-/// <summary>
-/// What the game has of the player after `EndGameRpc`.
-/// </summary>
 public sealed class GameEndedReply
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "GameEndedReply",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("computer_exists", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GameEndedReply)holder).ComputerExists), new global::Typedef.Core.Tags.FieldType("subscriptions", typeof(global::System.Collections.Generic.IReadOnlyList<SubscriptionSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GameEndedReply)holder).Subscriptions), new global::Typedef.Core.Tags.FieldType("network_disabled", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GameEndedReply)holder).NetworkDisabled), new global::Typedef.Core.Tags.FieldType("network_home", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GameEndedReply)holder).NetworkHome), new global::Typedef.Core.Tags.FieldType("rentals", typeof(global::System.Collections.Generic.IReadOnlyList<RentalStateSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GameEndedReply)holder).Rentals) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("computer_exists", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameEndedReply)instance).ComputerExists), new global::Typedef.Core.Tags.FieldType("subscriptions", typeof(global::System.Collections.Generic.IReadOnlyList<SubscriptionSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameEndedReply)instance).Subscriptions), new global::Typedef.Core.Tags.FieldType("network_disabled", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameEndedReply)instance).NetworkDisabled), new global::Typedef.Core.Tags.FieldType("network_home", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameEndedReply)instance).NetworkHome), new global::Typedef.Core.Tags.FieldType("rentals", typeof(global::System.Collections.Generic.IReadOnlyList<RentalStateSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GameEndedReply)instance).Rentals) },
         values => new GameEndedReply((bool)values[0]!, (global::System.Collections.Generic.IReadOnlyList<SubscriptionSnapshot>)values[1]!, (bool)values[2]!, (bool)values[3]!, (global::System.Collections.Generic.IReadOnlyList<RentalStateSnapshot>)values[4]!));
 
     public GameEndedReply(bool computerExists, global::System.Collections.Generic.IReadOnlyList<SubscriptionSnapshot> subscriptions, bool networkDisabled, bool networkHome, global::System.Collections.Generic.IReadOnlyList<RentalStateSnapshot> rentals)
@@ -1461,28 +1404,16 @@ public sealed class GameEndedReply
     }
 
     /// <summary>
-    /// Whether the player's computer is still in the game's database (`Database.GameOver` deletes it).
+    /// The game deletes the computer on game over.
     /// </summary>
     public bool ComputerExists { get; }
 
-    /// <summary>
-    /// The player's monthly bank payments afterwards (`BankSubs.playerSubs`), in the order `SubscriptionSnapshot` has.
-    /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<SubscriptionSnapshot> Subscriptions { get; }
 
-    /// <summary>
-    /// Whether the network the strike came from is disabled.
-    /// </summary>
     public bool NetworkDisabled { get; }
 
-    /// <summary>
-    /// Whether its main router is still marked as the player's home network.
-    /// </summary>
     public bool NetworkHome { get; }
 
-    /// <summary>
-    /// The player's rented networks and whether each is their home network after the strike.
-    /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<RentalStateSnapshot> Rentals { get; }
 
     public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
@@ -1526,15 +1457,12 @@ public sealed class GameEndedReply
     }
 }
 
-/// <summary>
-/// One entry of `PlayerHelperServer.rentalIPs`.
-/// </summary>
 public sealed class RentalStateSnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "RentalStateSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RentalStateSnapshot)holder).PublicIp), new global::Typedef.Core.Tags.FieldType("home", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RentalStateSnapshot)holder).Home) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((RentalStateSnapshot)instance).PublicIp), new global::Typedef.Core.Tags.FieldType("home", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((RentalStateSnapshot)instance).Home) },
         values => new RentalStateSnapshot((string)values[0]!, (bool)values[1]!));
 
     public RentalStateSnapshot(string publicIp, bool home)
@@ -1562,15 +1490,12 @@ public sealed class RentalStateSnapshot
     }
 }
 
-/// <summary>
-/// A computer a trace is about, by its public and LAN addresses.
-/// </summary>
 public sealed class TraceComputer
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "TraceComputer",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TraceComputer)holder).PublicIp), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TraceComputer)holder).LocalIp) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TraceComputer)instance).PublicIp), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TraceComputer)instance).LocalIp) },
         values => new TraceComputer((string)values[0]!, (string)values[1]!));
 
     public TraceComputer(string publicIp, string localIp)
@@ -1597,15 +1522,12 @@ public sealed class TraceComputer
     }
 }
 
-/// <summary>
-/// The guilds of the game, the companies asked for and the networks CrownShield protects.
-/// </summary>
 public sealed class GuildsReply
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "GuildsReply",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("guilds", typeof(global::System.Collections.Generic.IReadOnlyList<GuildSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GuildsReply)holder).Guilds), new global::Typedef.Core.Tags.FieldType("companies", typeof(global::System.Collections.Generic.IReadOnlyList<CompanySnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GuildsReply)holder).Companies), new global::Typedef.Core.Tags.FieldType("shields", typeof(global::System.Collections.Generic.IReadOnlyList<ShieldSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GuildsReply)holder).Shields) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("guilds", typeof(global::System.Collections.Generic.IReadOnlyList<GuildSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GuildsReply)instance).Guilds), new global::Typedef.Core.Tags.FieldType("companies", typeof(global::System.Collections.Generic.IReadOnlyList<CompanySnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GuildsReply)instance).Companies), new global::Typedef.Core.Tags.FieldType("shields", typeof(global::System.Collections.Generic.IReadOnlyList<ShieldSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GuildsReply)instance).Shields) },
         values => new GuildsReply((global::System.Collections.Generic.IReadOnlyList<GuildSnapshot>)values[0]!, (global::System.Collections.Generic.IReadOnlyList<CompanySnapshot>)values[1]!, (global::System.Collections.Generic.IReadOnlyList<ShieldSnapshot>)values[2]!));
 
     public GuildsReply(global::System.Collections.Generic.IReadOnlyList<GuildSnapshot> guilds, global::System.Collections.Generic.IReadOnlyList<CompanySnapshot> companies, global::System.Collections.Generic.IReadOnlyList<ShieldSnapshot> shields)
@@ -1670,15 +1592,12 @@ public sealed class GuildsReply
     }
 }
 
-/// <summary>
-/// A guild (`Guilds.Guild`).
-/// </summary>
 public sealed class GuildSnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "GuildSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GuildSnapshot)holder).Name), new global::Typedef.Core.Tags.FieldType("bank_account", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GuildSnapshot)holder).BankAccount), new global::Typedef.Core.Tags.FieldType("total_exp", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GuildSnapshot)holder).TotalExp), new global::Typedef.Core.Tags.FieldType("investment_perks", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GuildSnapshot)holder).InvestmentPerks), new global::Typedef.Core.Tags.FieldType("has_crown", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GuildSnapshot)holder).HasCrown), new global::Typedef.Core.Tags.FieldType("crown_shield_public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GuildSnapshot)holder).CrownShieldPublicIp), new global::Typedef.Core.Tags.FieldType("player_member", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GuildSnapshot)holder).PlayerMember), new global::Typedef.Core.Tags.FieldType("player_owner", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GuildSnapshot)holder).PlayerOwner), new global::Typedef.Core.Tags.FieldType("admin_restore_perks", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GuildSnapshot)holder).AdminRestorePerks), new global::Typedef.Core.Tags.FieldType("admin_restore_disabled", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((GuildSnapshot)holder).AdminRestoreDisabled) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GuildSnapshot)instance).Name), new global::Typedef.Core.Tags.FieldType("bank_account", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GuildSnapshot)instance).BankAccount), new global::Typedef.Core.Tags.FieldType("total_exp", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GuildSnapshot)instance).TotalExp), new global::Typedef.Core.Tags.FieldType("investment_perks", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GuildSnapshot)instance).InvestmentPerks), new global::Typedef.Core.Tags.FieldType("has_crown", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GuildSnapshot)instance).HasCrown), new global::Typedef.Core.Tags.FieldType("crown_shield_public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GuildSnapshot)instance).CrownShieldPublicIp), new global::Typedef.Core.Tags.FieldType("player_member", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GuildSnapshot)instance).PlayerMember), new global::Typedef.Core.Tags.FieldType("player_owner", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GuildSnapshot)instance).PlayerOwner), new global::Typedef.Core.Tags.FieldType("admin_restore_perks", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GuildSnapshot)instance).AdminRestorePerks), new global::Typedef.Core.Tags.FieldType("admin_restore_disabled", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((GuildSnapshot)instance).AdminRestoreDisabled) },
         values => new GuildSnapshot((string)values[0]!, (string)values[1]!, (uint)values[2]!, (uint)values[3]!, (bool)values[4]!, (string)values[5]!, (bool)values[6]!, (bool)values[7]!, (uint)values[8]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[9]!));
 
     public GuildSnapshot(string name, string bankAccount, uint totalExp, uint investmentPerks, bool hasCrown, string crownShieldPublicIp, bool playerMember, bool playerOwner, uint adminRestorePerks, global::System.Collections.Generic.IReadOnlyList<string> adminRestoreDisabled)
@@ -1707,24 +1626,12 @@ public sealed class GuildSnapshot
 
     public string CrownShieldPublicIp { get; }
 
-    /// <summary>
-    /// Whether the player is one of its members (`Guild.GetMemberByPlayerID`).
-    /// </summary>
     public bool PlayerMember { get; }
 
-    /// <summary>
-    /// Whether that member is its owner (`Guild.Member.isOwner`).
-    /// </summary>
     public bool PlayerOwner { get; }
 
-    /// <summary>
-    /// Admin Restore perks it bought (`Guild.purchasedAdminRestorePerks`).
-    /// </summary>
     public uint AdminRestorePerks { get; }
 
-    /// <summary>
-    /// Companies it turned Admin Restore off for (`Guild.adminRestoreDisabledCompanies`).
-    /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<string> AdminRestoreDisabled { get; }
 
     public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
@@ -1768,14 +1675,14 @@ public sealed class GuildSnapshot
 }
 
 /// <summary>
-/// A company's shareholders in the order they first bought, and the seed of its share price (`NetworkLan.seed`).
+/// Shareholders in the order they first bought.
 /// </summary>
 public sealed class CompanySnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "CompanySnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CompanySnapshot)holder).PublicIp), new global::Typedef.Core.Tags.FieldType("seed", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CompanySnapshot)holder).Seed), new global::Typedef.Core.Tags.FieldType("holders", typeof(global::System.Collections.Generic.IReadOnlyList<HolderSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CompanySnapshot)holder).Holders), new global::Typedef.Core.Tags.FieldType("ddos_penalty", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CompanySnapshot)holder).DdosPenalty) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CompanySnapshot)instance).PublicIp), new global::Typedef.Core.Tags.FieldType("seed", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CompanySnapshot)instance).Seed), new global::Typedef.Core.Tags.FieldType("holders", typeof(global::System.Collections.Generic.IReadOnlyList<HolderSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CompanySnapshot)instance).Holders), new global::Typedef.Core.Tags.FieldType("ddos_penalty", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CompanySnapshot)instance).DdosPenalty) },
         values => new CompanySnapshot((string)values[0]!, (int)values[1]!, (global::System.Collections.Generic.IReadOnlyList<HolderSnapshot>)values[2]!, (bool)values[3]!));
 
     public CompanySnapshot(string publicIp, int seed, global::System.Collections.Generic.IReadOnlyList<HolderSnapshot> holders, bool ddosPenalty)
@@ -1792,9 +1699,6 @@ public sealed class CompanySnapshot
 
     public global::System.Collections.Generic.IReadOnlyList<HolderSnapshot> Holders { get; }
 
-    /// <summary>
-    /// Whether the listed company currently has its DDoS ranking penalty.
-    /// </summary>
     public bool DdosPenalty { get; }
 
     public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
@@ -1827,15 +1731,12 @@ public sealed class CompanySnapshot
     }
 }
 
-/// <summary>
-/// Shares one bank account holds of a company (`StocksCompany.stocks`).
-/// </summary>
 public sealed class HolderSnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "HolderSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("bank_account", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((HolderSnapshot)holder).BankAccount), new global::Typedef.Core.Tags.FieldType("shares", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((HolderSnapshot)holder).Shares) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("bank_account", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((HolderSnapshot)instance).BankAccount), new global::Typedef.Core.Tags.FieldType("shares", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((HolderSnapshot)instance).Shares) },
         values => new HolderSnapshot((string)values[0]!, (uint)values[1]!));
 
     public HolderSnapshot(string bankAccount, uint shares)
@@ -1862,15 +1763,12 @@ public sealed class HolderSnapshot
     }
 }
 
-/// <summary>
-/// A network a guild's CrownShield protects (`Database.CrownShieldNetworks`).
-/// </summary>
 public sealed class ShieldSnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "ShieldSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ShieldSnapshot)holder).PublicIp), new global::Typedef.Core.Tags.FieldType("guild_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ShieldSnapshot)holder).GuildName) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ShieldSnapshot)instance).PublicIp), new global::Typedef.Core.Tags.FieldType("guild_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ShieldSnapshot)instance).GuildName) },
         values => new ShieldSnapshot((string)values[0]!, (string)values[1]!));
 
     public ShieldSnapshot(string publicIp, string guildName)
@@ -1897,15 +1795,12 @@ public sealed class ShieldSnapshot
     }
 }
 
-/// <summary>
-/// Gets file existence, content, and binary status.
-/// </summary>
 public sealed class FileStateReply
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "FileStateReply",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("path", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileStateReply)holder).Path), new global::Typedef.Core.Tags.FieldType("exists", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileStateReply)holder).Exists), new global::Typedef.Core.Tags.FieldType("content", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileStateReply)holder).Content), new global::Typedef.Core.Tags.FieldType("binary", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileStateReply)holder).Binary) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("path", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FileStateReply)instance).Path), new global::Typedef.Core.Tags.FieldType("exists", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FileStateReply)instance).Exists), new global::Typedef.Core.Tags.FieldType("content", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FileStateReply)instance).Content), new global::Typedef.Core.Tags.FieldType("binary", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FileStateReply)instance).Binary) },
         values => new FileStateReply((string)values[0]!, (bool)values[1]!, (string)values[2]!, (bool)values[3]!));
 
     public FileStateReply(string path, bool exists, string content, bool binary)
@@ -1942,15 +1837,12 @@ public sealed class FileStateReply
     }
 }
 
-/// <summary>
-/// Provides a test command failure.
-/// </summary>
 public sealed class TestFailureReply
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "TestFailureReply",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("message", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TestFailureReply)holder).Message) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("message", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TestFailureReply)instance).Message) },
         values => new TestFailureReply((string)values[0]!));
 
     public TestFailureReply(string message)
@@ -1972,15 +1864,12 @@ public sealed class TestFailureReply
     }
 }
 
-/// <summary>
-/// Gets the player's network.
-/// </summary>
 public sealed class NetworkStateReply
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "NetworkStateReply",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("network", typeof(NetworkSnapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkStateReply)holder).Network) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("network", typeof(NetworkSnapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkStateReply)instance).Network) },
         values => new NetworkStateReply((NetworkSnapshot)values[0]!));
 
     public NetworkStateReply(NetworkSnapshot network)
@@ -2002,15 +1891,12 @@ public sealed class NetworkStateReply
     }
 }
 
-/// <summary>
-/// Provides the bank account created for blockchain comparisons.
-/// </summary>
 public sealed class BlockchainReadyReply
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "BlockchainReadyReply",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("bank_number", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((BlockchainReadyReply)holder).BankNumber) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("bank_number", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((BlockchainReadyReply)instance).BankNumber) },
         values => new BlockchainReadyReply((string)values[0]!));
 
     public BlockchainReadyReply(string bankNumber)
@@ -2032,15 +1918,12 @@ public sealed class BlockchainReadyReply
     }
 }
 
-/// <summary>
-/// Debug account and the challenge and patch state of its library (`Challenge`, `Library`).
-/// </summary>
 public sealed class DebugSnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "DebugSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DebugSnapshot)holder).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DebugSnapshot)holder).Password), new global::Typedef.Core.Tags.FieldType("path", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DebugSnapshot)holder).Path), new global::Typedef.Core.Tags.FieldType("seed", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DebugSnapshot)holder).Seed), new global::Typedef.Core.Tags.FieldType("auto_patch_at", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DebugSnapshot)holder).AutoPatchAt), new global::Typedef.Core.Tags.FieldType("description", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DebugSnapshot)holder).Description), new global::Typedef.Core.Tags.FieldType("additional_descriptions", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DebugSnapshot)holder).AdditionalDescriptions), new global::Typedef.Core.Tags.FieldType("code", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DebugSnapshot)holder).Code), new global::Typedef.Core.Tags.FieldType("correct_code", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DebugSnapshot)holder).CorrectCode), new global::Typedef.Core.Tags.FieldType("error_lines", typeof(global::System.Collections.Generic.IReadOnlyList<long>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DebugSnapshot)holder).ErrorLines), new global::Typedef.Core.Tags.FieldType("patched", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DebugSnapshot)holder).Patched), new global::Typedef.Core.Tags.FieldType("memory_zone", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DebugSnapshot)holder).MemoryZone) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DebugSnapshot)instance).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DebugSnapshot)instance).Password), new global::Typedef.Core.Tags.FieldType("path", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DebugSnapshot)instance).Path), new global::Typedef.Core.Tags.FieldType("seed", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DebugSnapshot)instance).Seed), new global::Typedef.Core.Tags.FieldType("auto_patch_at", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DebugSnapshot)instance).AutoPatchAt), new global::Typedef.Core.Tags.FieldType("description", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DebugSnapshot)instance).Description), new global::Typedef.Core.Tags.FieldType("additional_descriptions", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DebugSnapshot)instance).AdditionalDescriptions), new global::Typedef.Core.Tags.FieldType("code", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DebugSnapshot)instance).Code), new global::Typedef.Core.Tags.FieldType("correct_code", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DebugSnapshot)instance).CorrectCode), new global::Typedef.Core.Tags.FieldType("error_lines", typeof(global::System.Collections.Generic.IReadOnlyList<long>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DebugSnapshot)instance).ErrorLines), new global::Typedef.Core.Tags.FieldType("patched", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DebugSnapshot)instance).Patched), new global::Typedef.Core.Tags.FieldType("memory_zone", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DebugSnapshot)instance).MemoryZone) },
         values => new DebugSnapshot((string)values[0]!, (string)values[1]!, (string)values[2]!, (long)values[3]!, (string?)values[4], (string)values[5]!, (string)values[6]!, (string)values[7]!, (string)values[8]!, (global::System.Collections.Generic.IReadOnlyList<long>)values[9]!, (bool)values[10]!, (string)values[11]!));
 
     public DebugSnapshot(string user, string password, string path, long seed, string? autoPatchAt, string description, string additionalDescriptions, string code, string correctCode, global::System.Collections.Generic.IReadOnlyList<long> errorLines, bool patched, string memoryZone)
@@ -2082,7 +1965,7 @@ public sealed class DebugSnapshot
     public bool Patched { get; }
 
     /// <summary>
-    /// Memory address of the zero-day `Library.GenerateZeroDayVulnerability` draws from `seed`.
+    /// The zero-day vulnerability's memory address, drawn from `seed`.
     /// </summary>
     public string MemoryZone { get; }
 
@@ -2140,15 +2023,12 @@ public sealed class DebugSnapshot
     }
 }
 
-/// <summary>
-/// CTF event, its creator credentials and the current player's completion (`CTF_Event`).
-/// </summary>
 public sealed class CtfSnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "CtfSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CtfSnapshot)holder).Name), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CtfSnapshot)holder).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CtfSnapshot)holder).Password), new global::Typedef.Core.Tags.FieldType("description", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CtfSnapshot)holder).Description), new global::Typedef.Core.Tags.FieldType("public_address", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CtfSnapshot)holder).PublicAddress), new global::Typedef.Core.Tags.FieldType("creator_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CtfSnapshot)holder).CreatorName), new global::Typedef.Core.Tags.FieldType("mail_content", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CtfSnapshot)holder).MailContent), new global::Typedef.Core.Tags.FieldType("completed", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CtfSnapshot)holder).Completed) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CtfSnapshot)instance).Name), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CtfSnapshot)instance).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CtfSnapshot)instance).Password), new global::Typedef.Core.Tags.FieldType("description", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CtfSnapshot)instance).Description), new global::Typedef.Core.Tags.FieldType("public_address", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CtfSnapshot)instance).PublicAddress), new global::Typedef.Core.Tags.FieldType("creator_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CtfSnapshot)instance).CreatorName), new global::Typedef.Core.Tags.FieldType("mail_content", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CtfSnapshot)instance).MailContent), new global::Typedef.Core.Tags.FieldType("completed", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CtfSnapshot)instance).Completed) },
         values => new CtfSnapshot((string)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!, (string)values[4]!, (string)values[5]!, (string)values[6]!, (bool)values[7]!));
 
     public CtfSnapshot(string name, string user, string password, string description, string publicAddress, string creatorName, string mailContent, bool completed)
@@ -2206,16 +2086,12 @@ public sealed class CtfSnapshot
     }
 }
 
-/// <summary>
-/// Game network (`NetworkLan`) containing the devices and computers on a public-address LAN. Network administrator
-/// job statistics (`NpcInfo`).
-/// </summary>
 public sealed class AdminSnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "AdminSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("intelligence", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((AdminSnapshot)holder).Intelligence), new global::Typedef.Core.Tags.FieldType("pc_experience", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((AdminSnapshot)holder).PcExperience), new global::Typedef.Core.Tags.FieldType("work_performance", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((AdminSnapshot)holder).WorkPerformance), new global::Typedef.Core.Tags.FieldType("dead_or_fired", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((AdminSnapshot)holder).DeadOrFired), new global::Typedef.Core.Tags.FieldType("persona_exists", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((AdminSnapshot)holder).PersonaExists), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((AdminSnapshot)holder).User) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("intelligence", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((AdminSnapshot)instance).Intelligence), new global::Typedef.Core.Tags.FieldType("pc_experience", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((AdminSnapshot)instance).PcExperience), new global::Typedef.Core.Tags.FieldType("work_performance", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((AdminSnapshot)instance).WorkPerformance), new global::Typedef.Core.Tags.FieldType("dead_or_fired", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((AdminSnapshot)instance).DeadOrFired), new global::Typedef.Core.Tags.FieldType("persona_exists", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((AdminSnapshot)instance).PersonaExists), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((AdminSnapshot)instance).User) },
         values => new AdminSnapshot((byte)values[0]!, (byte)values[1]!, (byte)values[2]!, (bool)values[3]!, (bool)values[4]!, (string)values[5]!));
 
     public AdminSnapshot(byte intelligence, byte pcExperience, byte workPerformance, bool deadOrFired, bool personaExists, string user)
@@ -2240,12 +2116,12 @@ public sealed class AdminSnapshot
     public bool DeadOrFired { get; }
 
     /// <summary>
-    /// Whether `Router.admin` exists. `Computer.ValidateUserPass` checks this Persona, not `adminInfo` alone.
+    /// Whether `Router.admin` exists; ValidateUserPass checks this Persona, not `adminInfo` alone.
     /// </summary>
     public bool PersonaExists { get; }
 
     /// <summary>
-    /// Account name of the NPC (`NpcInfo.GetSurname`).
+    /// The NPC's account name (its surname).
     /// </summary>
     public string User { get; }
 
@@ -2271,15 +2147,12 @@ public sealed class AdminSnapshot
     }
 }
 
-/// <summary>
-/// NPC whose job, car and schedule the traffic camera can read (`NpcInfo`, `NPCSchedule`).
-/// </summary>
 public sealed class NpcSnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "NpcSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).LocalIp), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).User), new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).Name), new global::Typedef.Core.Tags.FieldType("job_role", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).JobRole), new global::Typedef.Core.Tags.FieldType("license_plate", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).LicensePlate), new global::Typedef.Core.Tags.FieldType("day_shift", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).DayShift), new global::Typedef.Core.Tags.FieldType("schedule_work1_start", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).ScheduleWork1Start), new global::Typedef.Core.Tags.FieldType("schedule_work2_start", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).ScheduleWork2Start), new global::Typedef.Core.Tags.FieldType("walk_to_appliance", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).WalkToAppliance), new global::Typedef.Core.Tags.FieldType("commuting", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).Commuting), new global::Typedef.Core.Tags.FieldType("dead", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).Dead), new global::Typedef.Core.Tags.FieldType("logged", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).Logged), new global::Typedef.Core.Tags.FieldType("forced_login_seconds", typeof(ulong?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).ForcedLoginSeconds), new global::Typedef.Core.Tags.FieldType("alarm_hour", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).AlarmHour), new global::Typedef.Core.Tags.FieldType("alarm_minute", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).AlarmMinute), new global::Typedef.Core.Tags.FieldType("alarm_modified", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).AlarmModified), new global::Typedef.Core.Tags.FieldType("alarm_deleted", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).AlarmDeleted), new global::Typedef.Core.Tags.FieldType("wake_up_time", typeof(ulong?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).WakeUpTime), new global::Typedef.Core.Tags.FieldType("day_alarm", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).DayAlarm), new global::Typedef.Core.Tags.FieldType("late_strikes", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).LateStrikes), new global::Typedef.Core.Tags.FieldType("fired", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).Fired), new global::Typedef.Core.Tags.FieldType("work_performance", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).WorkPerformance), new global::Typedef.Core.Tags.FieldType("company_align", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).CompanyAlign), new global::Typedef.Core.Tags.FieldType("day_zero_contact", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).DayZeroContact), new global::Typedef.Core.Tags.FieldType("mail", typeof(MailAccountSnapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NpcSnapshot)holder).Mail) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).LocalIp), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).User), new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).Name), new global::Typedef.Core.Tags.FieldType("job_role", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).JobRole), new global::Typedef.Core.Tags.FieldType("license_plate", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).LicensePlate), new global::Typedef.Core.Tags.FieldType("day_shift", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).DayShift), new global::Typedef.Core.Tags.FieldType("schedule_work1_start", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).ScheduleWork1Start), new global::Typedef.Core.Tags.FieldType("schedule_work2_start", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).ScheduleWork2Start), new global::Typedef.Core.Tags.FieldType("walk_to_appliance", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).WalkToAppliance), new global::Typedef.Core.Tags.FieldType("commuting", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).Commuting), new global::Typedef.Core.Tags.FieldType("dead", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).Dead), new global::Typedef.Core.Tags.FieldType("logged", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).Logged), new global::Typedef.Core.Tags.FieldType("forced_login_seconds", typeof(ulong?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).ForcedLoginSeconds), new global::Typedef.Core.Tags.FieldType("alarm_hour", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).AlarmHour), new global::Typedef.Core.Tags.FieldType("alarm_minute", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).AlarmMinute), new global::Typedef.Core.Tags.FieldType("alarm_modified", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).AlarmModified), new global::Typedef.Core.Tags.FieldType("alarm_deleted", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).AlarmDeleted), new global::Typedef.Core.Tags.FieldType("wake_up_time", typeof(ulong?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).WakeUpTime), new global::Typedef.Core.Tags.FieldType("day_alarm", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).DayAlarm), new global::Typedef.Core.Tags.FieldType("late_strikes", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).LateStrikes), new global::Typedef.Core.Tags.FieldType("fired", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).Fired), new global::Typedef.Core.Tags.FieldType("work_performance", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).WorkPerformance), new global::Typedef.Core.Tags.FieldType("company_align", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).CompanyAlign), new global::Typedef.Core.Tags.FieldType("day_zero_contact", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).DayZeroContact), new global::Typedef.Core.Tags.FieldType("mail", typeof(MailAccountSnapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NpcSnapshot)instance).Mail) },
         values => new NpcSnapshot((string)values[0]!, (string)values[1]!, (string)values[2]!, (byte)values[3]!, (string)values[4]!, (bool)values[5]!, (ulong)values[6]!, (ulong)values[7]!, (ulong)values[8]!, (bool)values[9]!, (bool)values[10]!, (bool)values[11]!, (ulong?)values[12], (byte)values[13]!, (byte)values[14]!, (bool)values[15]!, (bool)values[16]!, (ulong?)values[17], (uint)values[18]!, (byte)values[19]!, (bool)values[20]!, (byte)values[21]!, (byte)values[22]!, (string)values[23]!, (MailAccountSnapshot?)values[24]));
 
     public NpcSnapshot(string localIp, string user, string name, byte jobRole, string licensePlate, bool dayShift, ulong scheduleWork1Start, ulong scheduleWork2Start, ulong walkToAppliance, bool commuting, bool dead, bool logged, ulong? forcedLoginSeconds, byte alarmHour, byte alarmMinute, bool alarmModified, bool alarmDeleted, ulong? wakeUpTime, uint dayAlarm, byte lateStrikes, bool fired, byte workPerformance, byte companyAlign, string dayZeroContact, MailAccountSnapshot? mail)
@@ -2311,13 +2184,10 @@ public sealed class NpcSnapshot
         Mail = mail;
     }
 
-    /// <summary>
-    /// LAN address of the NPC workstation (`NpcInfo.GetLocalIP`).
-    /// </summary>
     public string LocalIp { get; }
 
     /// <summary>
-    /// The NPC's account name (`NpcInfo.GetSurname`).
+    /// The NPC's account name (its surname).
     /// </summary>
     public string User { get; }
 
@@ -2333,45 +2203,34 @@ public sealed class NpcSnapshot
     /// </summary>
     public string LicensePlate { get; }
 
-    /// <summary>
-    /// True if they work the day shift (`NPCSchedule.dayTime`).
-    /// </summary>
     public bool DayShift { get; }
 
     /// <summary>
-    /// Number of seconds from midnight at which their first work block starts (`GetActivityTimeStart(Trabajando)`).
+    /// Seconds from midnight.
     /// </summary>
     public ulong ScheduleWork1Start { get; }
 
     /// <summary>
-    /// Number of seconds from midnight at which their second work block starts (`GetActivityTimeStart(ViajeCasa) -
-    /// 4h`).
+    /// Seconds from midnight; GetActivityTimeStart(ViajeCasa) - 4h.
     /// </summary>
     public ulong ScheduleWork2Start { get; }
 
     /// <summary>
-    /// Number of seconds from midnight at which they walk to the appliance (`GetTimeWalkToAppliance`).
+    /// Seconds from midnight.
     /// </summary>
     public ulong WalkToAppliance { get; }
 
-    /// <summary>
-    /// True if they are traveling to or from work when the snapshot is read (`GetCurrentActivity`).
-    /// </summary>
     public bool Commuting { get; }
 
-    /// <summary>
-    /// True if `NpcInfo.deadTime` is set.
-    /// </summary>
     public bool Dead { get; }
 
     /// <summary>
-    /// True if they are logged in when the snapshot is read (`Persona.IsLogged`): at work, or forced to log in.
+    /// Logged in at work, or forced to log in.
     /// </summary>
     public bool Logged { get; }
 
     /// <summary>
-    /// Remaining forced-login duration in seconds (`NpcInfo.dateForceLogin`), or none when the NPC is not forced to
-    /// log in.
+    /// Seconds; none when not forced to log in.
     /// </summary>
     public ulong? ForcedLoginSeconds { get; }
 
@@ -2384,7 +2243,7 @@ public sealed class NpcSnapshot
     public bool AlarmDeleted { get; }
 
     /// <summary>
-    /// Number of seconds from midnight when the NPC stops being late (`NpcInfo.wakeUpTime`).
+    /// Seconds from midnight when the NPC stops being late.
     /// </summary>
     public ulong? WakeUpTime { get; }
 
@@ -2405,13 +2264,12 @@ public sealed class NpcSnapshot
     public byte CompanyAlign { get; }
 
     /// <summary>
-    /// Mail address of the zero-day contact (`NpcInfo.GetDayZeroContact`), empty if none.
+    /// Empty if none.
     /// </summary>
     public string DayZeroContact { get; }
 
     /// <summary>
-    /// The NPC's mail account as stored, read without generating its mails (`Database.GetMailAccount` with
-    /// `generateMailContents: false`).
+    /// Read without generating its mails.
     /// </summary>
     public MailAccountSnapshot? Mail { get; }
 
@@ -2496,15 +2354,12 @@ public sealed class NpcSnapshot
     }
 }
 
-/// <summary>
-/// Police network's traffic account and override (`NetworkLan.trafficCredentials`, `ConfigOS`).
-/// </summary>
 public sealed class TrafficSnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "TrafficSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("credentials_user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TrafficSnapshot)holder).CredentialsUser), new global::Typedef.Core.Tags.FieldType("override_enabled", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TrafficSnapshot)holder).OverrideEnabled), new global::Typedef.Core.Tags.FieldType("override_used", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TrafficSnapshot)holder).OverrideUsed), new global::Typedef.Core.Tags.FieldType("accident_at", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TrafficSnapshot)holder).AccidentAt), new global::Typedef.Core.Tags.FieldType("accident_driver", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TrafficSnapshot)holder).AccidentDriver) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("credentials_user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TrafficSnapshot)instance).CredentialsUser), new global::Typedef.Core.Tags.FieldType("override_enabled", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TrafficSnapshot)instance).OverrideEnabled), new global::Typedef.Core.Tags.FieldType("override_used", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TrafficSnapshot)instance).OverrideUsed), new global::Typedef.Core.Tags.FieldType("accident_at", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TrafficSnapshot)instance).AccidentAt), new global::Typedef.Core.Tags.FieldType("accident_driver", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TrafficSnapshot)instance).AccidentDriver) },
         values => new TrafficSnapshot((string)values[0]!, (bool)values[1]!, (bool)values[2]!, (string?)values[3], (string?)values[4]));
 
     public TrafficSnapshot(string credentialsUser, bool overrideEnabled, bool overrideUsed, string? accidentAt, string? accidentDriver)
@@ -2523,13 +2378,10 @@ public sealed class TrafficSnapshot
     public bool OverrideUsed { get; }
 
     /// <summary>
-    /// Frozen game date when the accident ran, allowing the mirror to expire its world-time cooldown identically.
+    /// Frozen game date when the accident ran.
     /// </summary>
     public string? AccidentAt { get; }
 
-    /// <summary>
-    /// Username of the exact driver passed to `PlayerHelperServer.SetNpcInfoCar` for the accident.
-    /// </summary>
     public string? AccidentDriver { get; }
 
     public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
@@ -2568,15 +2420,12 @@ public sealed class TrafficSnapshot
     }
 }
 
-/// <summary>
-/// Administrative contact returned by `whois`.
-/// </summary>
 public sealed class ContactSnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "ContactSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ContactSnapshot)holder).Name), new global::Typedef.Core.Tags.FieldType("mail", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ContactSnapshot)holder).Mail), new global::Typedef.Core.Tags.FieldType("phone", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ContactSnapshot)holder).Phone) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ContactSnapshot)instance).Name), new global::Typedef.Core.Tags.FieldType("mail", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ContactSnapshot)instance).Mail), new global::Typedef.Core.Tags.FieldType("phone", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ContactSnapshot)instance).Phone) },
         values => new ContactSnapshot((string)values[0]!, (string)values[1]!, (string)values[2]!));
 
     public ContactSnapshot(string name, string mail, string phone)
@@ -2613,7 +2462,7 @@ public sealed class NetworkSnapshot
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "NetworkSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).PublicIp), new global::Typedef.Core.Tags.FieldType("kind", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).Kind), new global::Typedef.Core.Tags.FieldType("domain", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).Domain), new global::Typedef.Core.Tags.FieldType("nodes", typeof(global::System.Collections.Generic.IReadOnlyList<LanNodeSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).Nodes), new global::Typedef.Core.Tags.FieldType("admin", typeof(AdminSnapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).Admin), new global::Typedef.Core.Tags.FieldType("contact", typeof(ContactSnapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).Contact), new global::Typedef.Core.Tags.FieldType("rental_contact", typeof(ContactSnapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).RentalContact), new global::Typedef.Core.Tags.FieldType("npcs", typeof(global::System.Collections.Generic.IReadOnlyList<NpcSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).Npcs), new global::Typedef.Core.Tags.FieldType("traffic", typeof(TrafficSnapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).Traffic), new global::Typedef.Core.Tags.FieldType("player_bank", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).PlayerBank), new global::Typedef.Core.Tags.FieldType("player_mail", typeof(MailAccountSnapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).PlayerMail), new global::Typedef.Core.Tags.FieldType("recipient_mail", typeof(MailAccountSnapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).RecipientMail), new global::Typedef.Core.Tags.FieldType("current_date", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).CurrentDate), new global::Typedef.Core.Tags.FieldType("debug", typeof(DebugSnapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).Debug), new global::Typedef.Core.Tags.FieldType("ctf", typeof(CtfSnapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).Ctf), new global::Typedef.Core.Tags.FieldType("banks", typeof(global::System.Collections.Generic.IReadOnlyList<BankSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).Banks), new global::Typedef.Core.Tags.FieldType("coins", typeof(global::System.Collections.Generic.IReadOnlyList<CoinSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).Coins), new global::Typedef.Core.Tags.FieldType("wallets", typeof(global::System.Collections.Generic.IReadOnlyList<WalletSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).Wallets), new global::Typedef.Core.Tags.FieldType("offers", typeof(global::System.Collections.Generic.IReadOnlyList<OfferSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).Offers), new global::Typedef.Core.Tags.FieldType("disabled", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).Disabled), new global::Typedef.Core.Tags.FieldType("home", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).Home), new global::Typedef.Core.Tags.FieldType("rental_admin", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).RentalAdmin), new global::Typedef.Core.Tags.FieldType("net_speed", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).NetSpeed), new global::Typedef.Core.Tags.FieldType("position", typeof(global::System.Collections.Generic.IReadOnlyList<float>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).Position), new global::Typedef.Core.Tags.FieldType("world_secret", typeof(byte[]), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).WorldSecret), new global::Typedef.Core.Tags.FieldType("subscriptions", typeof(global::System.Collections.Generic.IReadOnlyList<SubscriptionSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).Subscriptions), new global::Typedef.Core.Tags.FieldType("latest_libraries", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).LatestLibraries), new global::Typedef.Core.Tags.FieldType("library_history", typeof(global::System.Collections.Generic.IReadOnlyList<LibraryHistorySnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).LibraryHistory), new global::Typedef.Core.Tags.FieldType("library_choices", typeof(global::System.Collections.Generic.IReadOnlyList<LibraryChoiceSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetworkSnapshot)holder).LibraryChoices) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkSnapshot)instance).PublicIp), new global::Typedef.Core.Tags.FieldType("kind", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkSnapshot)instance).Kind), new global::Typedef.Core.Tags.FieldType("domain", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkSnapshot)instance).Domain), new global::Typedef.Core.Tags.FieldType("nodes", typeof(global::System.Collections.Generic.IReadOnlyList<LanNodeSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkSnapshot)instance).Nodes), new global::Typedef.Core.Tags.FieldType("admin", typeof(AdminSnapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkSnapshot)instance).Admin), new global::Typedef.Core.Tags.FieldType("contact", typeof(ContactSnapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkSnapshot)instance).Contact), new global::Typedef.Core.Tags.FieldType("rental_contact", typeof(ContactSnapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkSnapshot)instance).RentalContact), new global::Typedef.Core.Tags.FieldType("npcs", typeof(global::System.Collections.Generic.IReadOnlyList<NpcSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkSnapshot)instance).Npcs), new global::Typedef.Core.Tags.FieldType("traffic", typeof(TrafficSnapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkSnapshot)instance).Traffic), new global::Typedef.Core.Tags.FieldType("player_bank", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkSnapshot)instance).PlayerBank), new global::Typedef.Core.Tags.FieldType("player_mail", typeof(MailAccountSnapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkSnapshot)instance).PlayerMail), new global::Typedef.Core.Tags.FieldType("recipient_mail", typeof(MailAccountSnapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkSnapshot)instance).RecipientMail), new global::Typedef.Core.Tags.FieldType("current_date", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkSnapshot)instance).CurrentDate), new global::Typedef.Core.Tags.FieldType("debug", typeof(DebugSnapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkSnapshot)instance).Debug), new global::Typedef.Core.Tags.FieldType("ctf", typeof(CtfSnapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkSnapshot)instance).Ctf), new global::Typedef.Core.Tags.FieldType("banks", typeof(global::System.Collections.Generic.IReadOnlyList<BankSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkSnapshot)instance).Banks), new global::Typedef.Core.Tags.FieldType("coins", typeof(global::System.Collections.Generic.IReadOnlyList<CoinSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkSnapshot)instance).Coins), new global::Typedef.Core.Tags.FieldType("wallets", typeof(global::System.Collections.Generic.IReadOnlyList<WalletSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkSnapshot)instance).Wallets), new global::Typedef.Core.Tags.FieldType("offers", typeof(global::System.Collections.Generic.IReadOnlyList<OfferSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkSnapshot)instance).Offers), new global::Typedef.Core.Tags.FieldType("disabled", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkSnapshot)instance).Disabled), new global::Typedef.Core.Tags.FieldType("home", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkSnapshot)instance).Home), new global::Typedef.Core.Tags.FieldType("rental_admin", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkSnapshot)instance).RentalAdmin), new global::Typedef.Core.Tags.FieldType("net_speed", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkSnapshot)instance).NetSpeed), new global::Typedef.Core.Tags.FieldType("position", typeof(global::System.Collections.Generic.IReadOnlyList<float>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkSnapshot)instance).Position), new global::Typedef.Core.Tags.FieldType("world_secret", typeof(byte[]), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkSnapshot)instance).WorldSecret), new global::Typedef.Core.Tags.FieldType("subscriptions", typeof(global::System.Collections.Generic.IReadOnlyList<SubscriptionSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkSnapshot)instance).Subscriptions), new global::Typedef.Core.Tags.FieldType("latest_libraries", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkSnapshot)instance).LatestLibraries), new global::Typedef.Core.Tags.FieldType("library_history", typeof(global::System.Collections.Generic.IReadOnlyList<LibraryHistorySnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkSnapshot)instance).LibraryHistory), new global::Typedef.Core.Tags.FieldType("library_choices", typeof(global::System.Collections.Generic.IReadOnlyList<LibraryChoiceSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetworkSnapshot)instance).LibraryChoices) },
         values => new NetworkSnapshot((string)values[0]!, (string)values[1]!, (string)values[2]!, (global::System.Collections.Generic.IReadOnlyList<LanNodeSnapshot>)values[3]!, (AdminSnapshot?)values[4], (ContactSnapshot?)values[5], (ContactSnapshot?)values[6], (global::System.Collections.Generic.IReadOnlyList<NpcSnapshot>)values[7]!, (TrafficSnapshot?)values[8], (string?)values[9], (MailAccountSnapshot?)values[10], (MailAccountSnapshot?)values[11], (string)values[12]!, (DebugSnapshot?)values[13], (CtfSnapshot?)values[14], (global::System.Collections.Generic.IReadOnlyList<BankSnapshot>)values[15]!, (global::System.Collections.Generic.IReadOnlyList<CoinSnapshot>)values[16]!, (global::System.Collections.Generic.IReadOnlyList<WalletSnapshot>)values[17]!, (global::System.Collections.Generic.IReadOnlyList<OfferSnapshot>)values[18]!, (bool)values[19]!, (bool)values[20]!, (bool)values[21]!, (byte)values[22]!, (global::System.Collections.Generic.IReadOnlyList<float>)values[23]!, (byte[])values[24]!, (global::System.Collections.Generic.IReadOnlyList<SubscriptionSnapshot>)values[25]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[26]!, (global::System.Collections.Generic.IReadOnlyList<LibraryHistorySnapshot>)values[27]!, (global::System.Collections.Generic.IReadOnlyList<LibraryChoiceSnapshot>)values[28]!));
 
     public NetworkSnapshot(string publicIp, string kind, string domain, global::System.Collections.Generic.IReadOnlyList<LanNodeSnapshot> nodes, AdminSnapshot? admin, ContactSnapshot? contact, ContactSnapshot? rentalContact, global::System.Collections.Generic.IReadOnlyList<NpcSnapshot> npcs, TrafficSnapshot? traffic, string? playerBank, MailAccountSnapshot? playerMail, MailAccountSnapshot? recipientMail, string currentDate, DebugSnapshot? debug, CtfSnapshot? ctf, global::System.Collections.Generic.IReadOnlyList<BankSnapshot> banks, global::System.Collections.Generic.IReadOnlyList<CoinSnapshot> coins, global::System.Collections.Generic.IReadOnlyList<WalletSnapshot> wallets, global::System.Collections.Generic.IReadOnlyList<OfferSnapshot> offers, bool disabled, bool home, bool rentalAdmin, byte netSpeed, global::System.Collections.Generic.IReadOnlyList<float> position, byte[] worldSecret, global::System.Collections.Generic.IReadOnlyList<SubscriptionSnapshot> subscriptions, global::System.Collections.Generic.IReadOnlyList<string> latestLibraries, global::System.Collections.Generic.IReadOnlyList<LibraryHistorySnapshot> libraryHistory, global::System.Collections.Generic.IReadOnlyList<LibraryChoiceSnapshot> libraryChoices)
@@ -2652,142 +2501,99 @@ public sealed class NetworkSnapshot
     public string PublicIp { get; }
 
     /// <summary>
-    /// Network kind string used by the game (`ServerMap.TipoRed`).
+    /// `ServerMap.TipoRed` name.
     /// </summary>
     public string Kind { get; }
 
     public string Domain { get; }
 
     /// <summary>
-    /// LAN devices and computers in game search order (`NetworkLan.FindDevice`): main router first, each device
-    /// followed by its computers, then hubs, switches, and routers with their descendants.
+    /// Game search order: main router first, each device followed by its computers, then hubs, switches, and routers
+    /// with their descendants.
     /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<LanNodeSnapshot> Nodes { get; }
 
-    /// <summary>
-    /// Network's administrator (`NetworkLan.adminInfo`), if it has one.
-    /// </summary>
     public AdminSnapshot? Admin { get; }
 
-    /// <summary>
-    /// Ordinary administrative contact (`Router.GetAdmin`), if it has one.
-    /// </summary>
     public ContactSnapshot? Contact { get; }
 
-    /// <summary>
-    /// Hired rental administrator's contact (`NetworkLan.SuperAdminRentalHelper`), if active.
-    /// </summary>
     public ContactSnapshot? RentalContact { get; }
 
-    /// <summary>
-    /// All NPCs and their exact schedules read by the traffic intrinsics (`NetworkLan.npcInfos`).
-    /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<NpcSnapshot> Npcs { get; }
 
     /// <summary>
-    /// Police traffic-camera credentials and override state, present only for a police network.
+    /// Present only for a police network.
     /// </summary>
     public TrafficSnapshot? Traffic { get; }
 
-    /// <summary>
-    /// Player's registered bank account number, when one exists.
-    /// </summary>
     public string? PlayerBank { get; }
 
-    /// <summary>
-    /// Player's registered mail account and its inbox, when one exists.
-    /// </summary>
     public MailAccountSnapshot? PlayerMail { get; }
 
-    /// <summary>
-    /// Fixture recipient's account and its inbox, when the mail fixture created it.
-    /// </summary>
     public MailAccountSnapshot? RecipientMail { get; }
 
     /// <summary>
-    /// Game clock when the snapshot was read, in `current_date` format.
+    /// In `current_date` format.
     /// </summary>
     public string CurrentDate { get; }
 
-    /// <summary>
-    /// Player's debug challenge after `SetupDebugRpc`, as the game's generator and library currently have it.
-    /// </summary>
     public DebugSnapshot? Debug { get; }
 
-    /// <summary>
-    /// CTF event and the current player's participation after `SetupCtfRpc`.
-    /// </summary>
     public CtfSnapshot? Ctf { get; }
 
-    /// <summary>
-    /// Bank accounts required by the player and mirrored wallets.
-    /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<BankSnapshot> Banks { get; }
 
     /// <summary>
-    /// All coins ordered by creation time in the game.
+    /// Ordered by creation time.
     /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<CoinSnapshot> Coins { get; }
 
-    /// <summary>
-    /// Wallets that own the mirrored coin sub-wallets.
-    /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<WalletSnapshot> Wallets { get; }
 
     /// <summary>
-    /// All standing orders in creation order, with buys before sells for each coin in game listing order.
+    /// Creation order, buys before sells for each coin.
     /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<OfferSnapshot> Offers { get; }
 
     /// <summary>
-    /// True if the network is disabled for not having been paid for (`NetworkLan.disabledNetwork`).
+    /// Disabled for non-payment.
     /// </summary>
     public bool Disabled { get; }
 
-    /// <summary>
-    /// Whether its main router is the player's home network (`RouterConfigOS.isHomeNetwork`).
-    /// </summary>
     public bool Home { get; }
 
     /// <summary>
-    /// Whether the hired administrator of a rented server is alive and not fired (`NetworkLan.IsSuperAdminRental`).
+    /// The hired rental administrator is alive and not fired.
     /// </summary>
     public bool RentalAdmin { get; }
 
-    /// <summary>
-    /// Network's connection speed (`NetworkLan.netSpeed`).
-    /// </summary>
     public byte NetSpeed { get; }
 
     /// <summary>
-    /// Main router map position (`ServerMap.RouterNode.routerPos`) as `[x, y]`.
+    /// Main router map position as `[x, y]`.
     /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<float> Position { get; }
 
     /// <summary>
-    /// Secret from which every derived value is generated (`InfoGen.WorldSecret`).
+    /// Every derived value is generated from it.
     /// </summary>
     public byte[] WorldSecret { get; }
 
     /// <summary>
-    /// The player's monthly bank payments (`BankSubs.Payment`), bank fees first, then rentals, then admins.
+    /// Bank fees first, then rentals, then admins.
     /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<SubscriptionSnapshot> Subscriptions { get; }
 
     /// <summary>
-    /// The newest version of every library, as the game's `VersionsControl.lastLibs` holds it (library JSON).
-    /// `MetaExploitIntrinsics.scan` reads hidden zones of a library that isn't the newest of its kind.
+    /// Library JSON; scan reads hidden zones of a library that isn't the newest of its kind.
     /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<string> LatestLibraries { get; }
 
     /// <summary>
-    /// Every saved library version, oldest first, in `VersionsControl.allLibs` order.
+    /// Oldest first.
     /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<LibraryHistorySnapshot> LibraryHistory { get; }
 
-    /// <summary>
-    /// Versions selected by this network's router node for each library kind.
-    /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<LibraryChoiceSnapshot> LibraryChoices { get; }
 
     public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
@@ -3052,15 +2858,12 @@ public sealed class NetworkSnapshot
     }
 }
 
-/// <summary>
-/// One library kind's saved contents in `VersionsControl.allLibs` order.
-/// </summary>
 public sealed class LibraryHistorySnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "LibraryHistorySnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("kind", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LibraryHistorySnapshot)holder).Kind), new global::Typedef.Core.Tags.FieldType("contents", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LibraryHistorySnapshot)holder).Contents) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("kind", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LibraryHistorySnapshot)instance).Kind), new global::Typedef.Core.Tags.FieldType("contents", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LibraryHistorySnapshot)instance).Contents) },
         values => new LibraryHistorySnapshot((string)values[0]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[1]!));
 
     public LibraryHistorySnapshot(string kind, global::System.Collections.Generic.IReadOnlyList<string> contents)
@@ -3098,15 +2901,12 @@ public sealed class LibraryHistorySnapshot
     }
 }
 
-/// <summary>
-/// A version selected by a network's `HelperLibVersions`.
-/// </summary>
 public sealed class LibraryChoiceSnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "LibraryChoiceSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("kind", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LibraryChoiceSnapshot)holder).Kind), new global::Typedef.Core.Tags.FieldType("version", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LibraryChoiceSnapshot)holder).Version) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("kind", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LibraryChoiceSnapshot)instance).Kind), new global::Typedef.Core.Tags.FieldType("version", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LibraryChoiceSnapshot)instance).Version) },
         values => new LibraryChoiceSnapshot((string)values[0]!, (string)values[1]!));
 
     public LibraryChoiceSnapshot(string kind, string version)
@@ -3133,15 +2933,12 @@ public sealed class LibraryChoiceSnapshot
     }
 }
 
-/// <summary>
-/// Monthly bank payment of the player (`BankSubs.Payment`).
-/// </summary>
 public sealed class SubscriptionSnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "SubscriptionSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("kind", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SubscriptionSnapshot)holder).Kind), new global::Typedef.Core.Tags.FieldType("bank", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SubscriptionSnapshot)holder).Bank), new global::Typedef.Core.Tags.FieldType("amount", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SubscriptionSnapshot)holder).Amount), new global::Typedef.Core.Tags.FieldType("next_date", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SubscriptionSnapshot)holder).NextDate), new global::Typedef.Core.Tags.FieldType("public_ips", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SubscriptionSnapshot)holder).PublicIps) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("kind", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SubscriptionSnapshot)instance).Kind), new global::Typedef.Core.Tags.FieldType("bank", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SubscriptionSnapshot)instance).Bank), new global::Typedef.Core.Tags.FieldType("amount", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SubscriptionSnapshot)instance).Amount), new global::Typedef.Core.Tags.FieldType("next_date", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SubscriptionSnapshot)instance).NextDate), new global::Typedef.Core.Tags.FieldType("public_ips", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SubscriptionSnapshot)instance).PublicIps) },
         values => new SubscriptionSnapshot((string)values[0]!, (string)values[1]!, (long)values[2]!, (string)values[3]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[4]!));
 
     public SubscriptionSnapshot(string kind, string bank, long amount, string nextDate, global::System.Collections.Generic.IReadOnlyList<string> publicIps)
@@ -3158,24 +2955,15 @@ public sealed class SubscriptionSnapshot
     /// </summary>
     public string Kind { get; }
 
-    /// <summary>
-    /// Bank account the payment is charged to (`Payment.bankAccount`).
-    /// </summary>
     public string Bank { get; }
 
-    /// <summary>
-    /// Monthly amount (`Payment.nextMoney`).
-    /// </summary>
     public long Amount { get; }
 
     /// <summary>
-    /// Date of the next payment (`Payment.nextDate`), in `current_date` format.
+    /// In `current_date` format.
     /// </summary>
     public string NextDate { get; }
 
-    /// <summary>
-    /// Addresses of the rented networks it charges for (`Payment.publicIps`).
-    /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<string> PublicIps { get; }
 
     public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
@@ -3209,15 +2997,12 @@ public sealed class SubscriptionSnapshot
     }
 }
 
-/// <summary>
-/// Player mail account in game state (`UserMail`).
-/// </summary>
 public sealed class MailAccountSnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "MailAccountSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("address", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MailAccountSnapshot)holder).Address), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MailAccountSnapshot)holder).Password), new global::Typedef.Core.Tags.FieldType("emails", typeof(global::System.Collections.Generic.IReadOnlyList<MailSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MailAccountSnapshot)holder).Emails), new global::Typedef.Core.Tags.FieldType("generated", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MailAccountSnapshot)holder).Generated), new global::Typedef.Core.Tags.FieldType("player_pc_id", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MailAccountSnapshot)holder).PlayerPcId), new global::Typedef.Core.Tags.FieldType("spam_filter", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MailAccountSnapshot)holder).SpamFilter), new global::Typedef.Core.Tags.FieldType("blacklist", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MailAccountSnapshot)holder).Blacklist) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("address", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((MailAccountSnapshot)instance).Address), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((MailAccountSnapshot)instance).Password), new global::Typedef.Core.Tags.FieldType("emails", typeof(global::System.Collections.Generic.IReadOnlyList<MailSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((MailAccountSnapshot)instance).Emails), new global::Typedef.Core.Tags.FieldType("generated", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((MailAccountSnapshot)instance).Generated), new global::Typedef.Core.Tags.FieldType("player_pc_id", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((MailAccountSnapshot)instance).PlayerPcId), new global::Typedef.Core.Tags.FieldType("spam_filter", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((MailAccountSnapshot)instance).SpamFilter), new global::Typedef.Core.Tags.FieldType("blacklist", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((MailAccountSnapshot)instance).Blacklist) },
         values => new MailAccountSnapshot((string)values[0]!, (string)values[1]!, (global::System.Collections.Generic.IReadOnlyList<MailSnapshot>)values[2]!, (bool)values[3]!, (string)values[4]!, (byte)values[5]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[6]!));
 
     public MailAccountSnapshot(string address, string password, global::System.Collections.Generic.IReadOnlyList<MailSnapshot> emails, bool generated, string playerPcId, byte spamFilter, global::System.Collections.Generic.IReadOnlyList<string> blacklist)
@@ -3236,17 +3021,14 @@ public sealed class MailAccountSnapshot
     public string Password { get; }
 
     /// <summary>
-    /// Inbox messages in game order, newest first.
+    /// Newest first.
     /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<MailSnapshot> Emails { get; }
 
-    /// <summary>
-    /// True if the NPC's mails were generated (`UserMail.npcContentsGenerated`).
-    /// </summary>
     public bool Generated { get; }
 
     /// <summary>
-    /// Player computer ID, empty for an NPC account (`UserMail.playerPcID`).
+    /// Empty for an NPC account.
     /// </summary>
     public string PlayerPcId { get; }
 
@@ -3304,15 +3086,12 @@ public sealed class MailAccountSnapshot
     }
 }
 
-/// <summary>
-/// Inbox message, including the first message of its thread (`UserMail.Mail`).
-/// </summary>
 public sealed class MailSnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "MailSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("id", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MailSnapshot)holder).Id), new global::Typedef.Core.Tags.FieldType("from", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MailSnapshot)holder).From), new global::Typedef.Core.Tags.FieldType("subject", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MailSnapshot)holder).Subject), new global::Typedef.Core.Tags.FieldType("body", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MailSnapshot)holder).Body), new global::Typedef.Core.Tags.FieldType("replies", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MailSnapshot)holder).Replies) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("id", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((MailSnapshot)instance).Id), new global::Typedef.Core.Tags.FieldType("from", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((MailSnapshot)instance).From), new global::Typedef.Core.Tags.FieldType("subject", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((MailSnapshot)instance).Subject), new global::Typedef.Core.Tags.FieldType("body", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((MailSnapshot)instance).Body), new global::Typedef.Core.Tags.FieldType("replies", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((MailSnapshot)instance).Replies) },
         values => new MailSnapshot((string)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[4]!));
 
     public MailSnapshot(string id, string from, string subject, string body, global::System.Collections.Generic.IReadOnlyList<string> replies)
@@ -3332,9 +3111,6 @@ public sealed class MailSnapshot
 
     public string Body { get; }
 
-    /// <summary>
-    /// The messages after the first (`UserMail.Mail.messages`).
-    /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<string> Replies { get; }
 
     public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
@@ -3368,15 +3144,12 @@ public sealed class MailSnapshot
     }
 }
 
-/// <summary>
-/// Bank account in game state.
-/// </summary>
 public sealed class BankSnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "BankSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("number", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((BankSnapshot)holder).Number), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((BankSnapshot)holder).Password), new global::Typedef.Core.Tags.FieldType("money", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((BankSnapshot)holder).Money) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("number", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((BankSnapshot)instance).Number), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((BankSnapshot)instance).Password), new global::Typedef.Core.Tags.FieldType("money", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((BankSnapshot)instance).Money) },
         values => new BankSnapshot((string)values[0]!, (string)values[1]!, (double)values[2]!));
 
     public BankSnapshot(string number, string password, double money)
@@ -3408,15 +3181,12 @@ public sealed class BankSnapshot
     }
 }
 
-/// <summary>
-/// Coin and its price history (`BlockchainSystem.Coin`).
-/// </summary>
 public sealed class CoinSnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "CoinSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CoinSnapshot)holder).Name), new global::Typedef.Core.Tags.FieldType("creator_user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CoinSnapshot)holder).CreatorUser), new global::Typedef.Core.Tags.FieldType("creator_password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CoinSnapshot)holder).CreatorPassword), new global::Typedef.Core.Tags.FieldType("address", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CoinSnapshot)holder).Address), new global::Typedef.Core.Tags.FieldType("mining_cycle", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CoinSnapshot)holder).MiningCycle), new global::Typedef.Core.Tags.FieldType("reward", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CoinSnapshot)holder).Reward), new global::Typedef.Core.Tags.FieldType("mined_coins", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CoinSnapshot)holder).MinedCoins), new global::Typedef.Core.Tags.FieldType("max_supply", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CoinSnapshot)holder).MaxSupply), new global::Typedef.Core.Tags.FieldType("price", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CoinSnapshot)holder).Price), new global::Typedef.Core.Tags.FieldType("prices", typeof(global::System.Collections.Generic.IReadOnlyList<CoinPriceSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CoinSnapshot)holder).Prices) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CoinSnapshot)instance).Name), new global::Typedef.Core.Tags.FieldType("creator_user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CoinSnapshot)instance).CreatorUser), new global::Typedef.Core.Tags.FieldType("creator_password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CoinSnapshot)instance).CreatorPassword), new global::Typedef.Core.Tags.FieldType("address", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CoinSnapshot)instance).Address), new global::Typedef.Core.Tags.FieldType("mining_cycle", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CoinSnapshot)instance).MiningCycle), new global::Typedef.Core.Tags.FieldType("reward", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CoinSnapshot)instance).Reward), new global::Typedef.Core.Tags.FieldType("mined_coins", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CoinSnapshot)instance).MinedCoins), new global::Typedef.Core.Tags.FieldType("max_supply", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CoinSnapshot)instance).MaxSupply), new global::Typedef.Core.Tags.FieldType("price", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CoinSnapshot)instance).Price), new global::Typedef.Core.Tags.FieldType("prices", typeof(global::System.Collections.Generic.IReadOnlyList<CoinPriceSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CoinSnapshot)instance).Prices) },
         values => new CoinSnapshot((string)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!, (double)values[4]!, (double)values[5]!, (double)values[6]!, (double)values[7]!, (double)values[8]!, (global::System.Collections.Generic.IReadOnlyList<CoinPriceSnapshot>)values[9]!));
 
     public CoinSnapshot(string name, string creatorUser, string creatorPassword, string address, double miningCycle, double reward, double minedCoins, double maxSupply, double price, global::System.Collections.Generic.IReadOnlyList<CoinPriceSnapshot> prices)
@@ -3447,9 +3217,6 @@ public sealed class CoinSnapshot
 
     public double MinedCoins { get; }
 
-    /// <summary>
-    /// Supply cap applied by `BlockchainSystem.CheckBlocks`.
-    /// </summary>
     public double MaxSupply { get; }
 
     public double Price { get; }
@@ -3497,15 +3264,12 @@ public sealed class CoinSnapshot
     }
 }
 
-/// <summary>
-/// Recorded coin price.
-/// </summary>
 public sealed class CoinPriceSnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "CoinPriceSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("price", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CoinPriceSnapshot)holder).Price), new global::Typedef.Core.Tags.FieldType("date", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CoinPriceSnapshot)holder).Date) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("price", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CoinPriceSnapshot)instance).Price), new global::Typedef.Core.Tags.FieldType("date", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CoinPriceSnapshot)instance).Date) },
         values => new CoinPriceSnapshot((double)values[0]!, (string)values[1]!));
 
     public CoinPriceSnapshot(double price, string date)
@@ -3532,15 +3296,12 @@ public sealed class CoinPriceSnapshot
     }
 }
 
-/// <summary>
-/// Wallet and all its sub-wallets (`BlockchainSystem.Wallet`).
-/// </summary>
 public sealed class WalletSnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "WalletSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((WalletSnapshot)holder).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((WalletSnapshot)holder).Password), new global::Typedef.Core.Tags.FieldType("pin", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((WalletSnapshot)holder).Pin), new global::Typedef.Core.Tags.FieldType("bank", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((WalletSnapshot)holder).Bank), new global::Typedef.Core.Tags.FieldType("subwallets", typeof(global::System.Collections.Generic.IReadOnlyList<SubWalletSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((WalletSnapshot)holder).Subwallets) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((WalletSnapshot)instance).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((WalletSnapshot)instance).Password), new global::Typedef.Core.Tags.FieldType("pin", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((WalletSnapshot)instance).Pin), new global::Typedef.Core.Tags.FieldType("bank", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((WalletSnapshot)instance).Bank), new global::Typedef.Core.Tags.FieldType("subwallets", typeof(global::System.Collections.Generic.IReadOnlyList<SubWalletSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((WalletSnapshot)instance).Subwallets) },
         values => new WalletSnapshot((string)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!, (global::System.Collections.Generic.IReadOnlyList<SubWalletSnapshot>)values[4]!));
 
     public WalletSnapshot(string user, string password, string pin, string bank, global::System.Collections.Generic.IReadOnlyList<SubWalletSnapshot> subwallets)
@@ -3593,15 +3354,12 @@ public sealed class WalletSnapshot
     }
 }
 
-/// <summary>
-/// Wallet's deposit account within one coin.
-/// </summary>
 public sealed class SubWalletSnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "SubWalletSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("coin", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SubWalletSnapshot)holder).Coin), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SubWalletSnapshot)holder).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SubWalletSnapshot)holder).Password), new global::Typedef.Core.Tags.FieldType("balance", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SubWalletSnapshot)holder).Balance), new global::Typedef.Core.Tags.FieldType("info", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SubWalletSnapshot)holder).Info) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("coin", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SubWalletSnapshot)instance).Coin), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SubWalletSnapshot)instance).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SubWalletSnapshot)instance).Password), new global::Typedef.Core.Tags.FieldType("balance", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SubWalletSnapshot)instance).Balance), new global::Typedef.Core.Tags.FieldType("info", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SubWalletSnapshot)instance).Info) },
         values => new SubWalletSnapshot((string)values[0]!, (string)values[1]!, (string)values[2]!, (double)values[3]!, (string)values[4]!));
 
     public SubWalletSnapshot(string coin, string user, string password, double balance, string info)
@@ -3643,15 +3401,12 @@ public sealed class SubWalletSnapshot
     }
 }
 
-/// <summary>
-/// Standing buy or sell offer (`BlockchainSystem.HelperOffer`).
-/// </summary>
 public sealed class OfferSnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "OfferSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("coin", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((OfferSnapshot)holder).Coin), new global::Typedef.Core.Tags.FieldType("wallet_user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((OfferSnapshot)holder).WalletUser), new global::Typedef.Core.Tags.FieldType("side", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((OfferSnapshot)holder).Side), new global::Typedef.Core.Tags.FieldType("price", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((OfferSnapshot)holder).Price), new global::Typedef.Core.Tags.FieldType("amount", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((OfferSnapshot)holder).Amount), new global::Typedef.Core.Tags.FieldType("subwallet", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((OfferSnapshot)holder).Subwallet) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("coin", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((OfferSnapshot)instance).Coin), new global::Typedef.Core.Tags.FieldType("wallet_user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((OfferSnapshot)instance).WalletUser), new global::Typedef.Core.Tags.FieldType("side", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((OfferSnapshot)instance).Side), new global::Typedef.Core.Tags.FieldType("price", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((OfferSnapshot)instance).Price), new global::Typedef.Core.Tags.FieldType("amount", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((OfferSnapshot)instance).Amount), new global::Typedef.Core.Tags.FieldType("subwallet", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((OfferSnapshot)instance).Subwallet) },
         values => new OfferSnapshot((string)values[0]!, (string)values[1]!, (string)values[2]!, (double)values[3]!, (double)values[4]!, (string)values[5]!));
 
     public OfferSnapshot(string coin, string walletUser, string side, double price, double amount, string subwallet)
@@ -3674,9 +3429,6 @@ public sealed class OfferSnapshot
 
     public double Amount { get; }
 
-    /// <summary>
-    /// Sub-wallet the offer pays into or out of (`HelperOffer.subwalletID`).
-    /// </summary>
     public string Subwallet { get; }
 
     public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
@@ -3701,15 +3453,12 @@ public sealed class OfferSnapshot
     }
 }
 
-/// <summary>
-/// Device or computer of a LAN (`NetworkLan.Device`, `LanPcInfo`).
-/// </summary>
 public sealed class LanNodeSnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "LanNodeSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("parent", typeof(uint?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LanNodeSnapshot)holder).Parent), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LanNodeSnapshot)holder).LocalIp), new global::Typedef.Core.Tags.FieldType("gateway", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LanNodeSnapshot)holder).Gateway), new global::Typedef.Core.Tags.FieldType("hidden", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LanNodeSnapshot)holder).Hidden), new global::Typedef.Core.Tags.FieldType("node", typeof(LanNodeKind), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LanNodeSnapshot)holder).Node) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("parent", typeof(uint?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LanNodeSnapshot)instance).Parent), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LanNodeSnapshot)instance).LocalIp), new global::Typedef.Core.Tags.FieldType("gateway", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LanNodeSnapshot)instance).Gateway), new global::Typedef.Core.Tags.FieldType("hidden", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LanNodeSnapshot)instance).Hidden), new global::Typedef.Core.Tags.FieldType("node", typeof(LanNodeKind), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LanNodeSnapshot)instance).Node) },
         values => new LanNodeSnapshot((uint?)values[0], (string)values[1]!, (string)values[2]!, (bool)values[3]!, (LanNodeKind)values[4]!));
 
     public LanNodeSnapshot(uint? parent, string localIp, string gateway, bool hidden, LanNodeKind node)
@@ -3722,7 +3471,7 @@ public sealed class LanNodeSnapshot
     }
 
     /// <summary>
-    /// Parent device index in the network nodes; null for the main router.
+    /// Index into network nodes; null for the main router.
     /// </summary>
     public uint? Parent { get; }
 
@@ -3732,13 +3481,10 @@ public sealed class LanNodeSnapshot
     public string LocalIp { get; }
 
     /// <summary>
-    /// Computer's gateway (`LanPcInfo.gateway`); empty for a device.
+    /// Empty for a device.
     /// </summary>
     public string Gateway { get; }
 
-    /// <summary>
-    /// True if the computer cannot be reached now (`LanPcInfo.IsHidden`).
-    /// </summary>
     public bool Hidden { get; }
 
     public LanNodeKind Node { get; }
@@ -3772,15 +3518,12 @@ public sealed class LanNodeSnapshot
     }
 }
 
-/// <summary>
-/// Kind of LAN node.
-/// </summary>
 public abstract class LanNodeKind
 {
     public static readonly global::Typedef.Core.Tags.UnionType UnionType = new global::Typedef.Core.Tags.UnionType(
         "LanNodeKind",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.VariantType[] { new global::Typedef.Core.Tags.VariantType("Router", typeof(Router), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(RouterSnapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Router)holder).Value) }), new global::Typedef.Core.Tags.VariantType("Hub", typeof(Hub), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()), new global::Typedef.Core.Tags.VariantType("Computer", typeof(Computer), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(ComputerSnapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Computer)holder).Value) }) });
+        new global::Typedef.Core.Tags.VariantType[] { new global::Typedef.Core.Tags.VariantType("Router", typeof(Router), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(RouterSnapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Router)instance).Value) }), new global::Typedef.Core.Tags.VariantType("Hub", typeof(Hub), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), global::System.Array.Empty<global::Typedef.Core.Tags.FieldType>()), new global::Typedef.Core.Tags.VariantType("Computer", typeof(Computer), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("value", typeof(ComputerSnapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((Computer)instance).Value) }) });
 
     private protected LanNodeKind() { }
 
@@ -3824,7 +3567,7 @@ public abstract class LanNodeKind
     }
 
     /// <summary>
-    /// Hub that serves only as a LAN branch (`HubNet`).
+    /// Serves only as a LAN branch.
     /// </summary>
     public sealed class Hub : LanNodeKind
     {
@@ -3864,15 +3607,12 @@ public abstract class LanNodeKind
     }
 }
 
-/// <summary>
-/// Router or switch (`Router`, `LanRouter`).
-/// </summary>
 public sealed class RouterSnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "RouterSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("kind", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RouterSnapshot)holder).Kind), new global::Typedef.Core.Tags.FieldType("bssid", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RouterSnapshot)holder).Bssid), new global::Typedef.Core.Tags.FieldType("essid", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RouterSnapshot)holder).Essid), new global::Typedef.Core.Tags.FieldType("wifi_password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RouterSnapshot)holder).WifiPassword), new global::Typedef.Core.Tags.FieldType("kernel_version", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RouterSnapshot)holder).KernelVersion), new global::Typedef.Core.Tags.FieldType("kernel_content", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RouterSnapshot)holder).KernelContent), new global::Typedef.Core.Tags.FieldType("firewall_rules", typeof(global::System.Collections.Generic.IReadOnlyList<FirewallRuleSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RouterSnapshot)holder).FirewallRules), new global::Typedef.Core.Tags.FieldType("ports", typeof(global::System.Collections.Generic.IReadOnlyList<TablePortSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RouterSnapshot)holder).Ports), new global::Typedef.Core.Tags.FieldType("users", typeof(global::System.Collections.Generic.IReadOnlyList<UserSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RouterSnapshot)holder).Users), new global::Typedef.Core.Tags.FieldType("files", typeof(global::System.Collections.Generic.IReadOnlyList<FileSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RouterSnapshot)holder).Files) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("kind", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((RouterSnapshot)instance).Kind), new global::Typedef.Core.Tags.FieldType("bssid", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((RouterSnapshot)instance).Bssid), new global::Typedef.Core.Tags.FieldType("essid", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((RouterSnapshot)instance).Essid), new global::Typedef.Core.Tags.FieldType("wifi_password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((RouterSnapshot)instance).WifiPassword), new global::Typedef.Core.Tags.FieldType("kernel_version", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((RouterSnapshot)instance).KernelVersion), new global::Typedef.Core.Tags.FieldType("kernel_content", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((RouterSnapshot)instance).KernelContent), new global::Typedef.Core.Tags.FieldType("firewall_rules", typeof(global::System.Collections.Generic.IReadOnlyList<FirewallRuleSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((RouterSnapshot)instance).FirewallRules), new global::Typedef.Core.Tags.FieldType("ports", typeof(global::System.Collections.Generic.IReadOnlyList<TablePortSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((RouterSnapshot)instance).Ports), new global::Typedef.Core.Tags.FieldType("users", typeof(global::System.Collections.Generic.IReadOnlyList<UserSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((RouterSnapshot)instance).Users), new global::Typedef.Core.Tags.FieldType("files", typeof(global::System.Collections.Generic.IReadOnlyList<FileSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((RouterSnapshot)instance).Files) },
         values => new RouterSnapshot((string)values[0]!, (string?)values[1], (string?)values[2], (string)values[3]!, (string)values[4]!, (string)values[5]!, (global::System.Collections.Generic.IReadOnlyList<FirewallRuleSnapshot>)values[6]!, (global::System.Collections.Generic.IReadOnlyList<TablePortSnapshot>)values[7]!, (global::System.Collections.Generic.IReadOnlyList<UserSnapshot>)values[8]!, (global::System.Collections.Generic.IReadOnlyList<FileSnapshot>)values[9]!));
 
     public RouterSnapshot(string kind, string? bssid, string? essid, string wifiPassword, string kernelVersion, string kernelContent, global::System.Collections.Generic.IReadOnlyList<FirewallRuleSnapshot> firewallRules, global::System.Collections.Generic.IReadOnlyList<TablePortSnapshot> ports, global::System.Collections.Generic.IReadOnlyList<UserSnapshot> users, global::System.Collections.Generic.IReadOnlyList<FileSnapshot> files)
@@ -3903,23 +3643,20 @@ public sealed class RouterSnapshot
 
     public string WifiPassword { get; }
 
-    /// <summary>
-    /// Version of its `kernel_router.so`.
-    /// </summary>
     public string KernelVersion { get; }
 
     /// <summary>
-    /// Game JSON content of its `kernel_router.so` (`Library`).
+    /// Game JSON content of `kernel_router.so`.
     /// </summary>
     public string KernelContent { get; }
 
     /// <summary>
-    /// Router firewall rules in router order.
+    /// In router order.
     /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<FirewallRuleSnapshot> FirewallRules { get; }
 
     /// <summary>
-    /// Router port table (`RouterConfigOS.puertos`) in router order: local ports and forwards.
+    /// In router order: local ports and forwards.
     /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<TablePortSnapshot> Ports { get; }
 
@@ -4030,7 +3767,7 @@ public sealed class FirewallRuleSnapshot
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "FirewallRuleSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("action", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FirewallRuleSnapshot)holder).Action), new global::Typedef.Core.Tags.FieldType("port", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FirewallRuleSnapshot)holder).Port), new global::Typedef.Core.Tags.FieldType("source", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FirewallRuleSnapshot)holder).Source), new global::Typedef.Core.Tags.FieldType("destination", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FirewallRuleSnapshot)holder).Destination) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("action", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FirewallRuleSnapshot)instance).Action), new global::Typedef.Core.Tags.FieldType("port", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FirewallRuleSnapshot)instance).Port), new global::Typedef.Core.Tags.FieldType("source", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FirewallRuleSnapshot)instance).Source), new global::Typedef.Core.Tags.FieldType("destination", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FirewallRuleSnapshot)instance).Destination) },
         values => new FirewallRuleSnapshot((string)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!));
 
     public FirewallRuleSnapshot(string action, string port, string source, string destination)
@@ -4067,16 +3804,12 @@ public sealed class FirewallRuleSnapshot
     }
 }
 
-/// <summary>
-/// Port of a router's table (`Puerto`): its public number, leading to port `port` of the device at `local_ip`, with
-/// the service and version there as `Router.GetPortVersion` names them.
-/// </summary>
 public sealed class TablePortSnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "TablePortSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("number", typeof(ushort), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TablePortSnapshot)holder).Number), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TablePortSnapshot)holder).LocalIp), new global::Typedef.Core.Tags.FieldType("port", typeof(ushort), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TablePortSnapshot)holder).Port), new global::Typedef.Core.Tags.FieldType("service", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TablePortSnapshot)holder).Service), new global::Typedef.Core.Tags.FieldType("version", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TablePortSnapshot)holder).Version), new global::Typedef.Core.Tags.FieldType("closed", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TablePortSnapshot)holder).Closed), new global::Typedef.Core.Tags.FieldType("visible", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TablePortSnapshot)holder).Visible) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("number", typeof(ushort), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TablePortSnapshot)instance).Number), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TablePortSnapshot)instance).LocalIp), new global::Typedef.Core.Tags.FieldType("port", typeof(ushort), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TablePortSnapshot)instance).Port), new global::Typedef.Core.Tags.FieldType("service", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TablePortSnapshot)instance).Service), new global::Typedef.Core.Tags.FieldType("version", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TablePortSnapshot)instance).Version), new global::Typedef.Core.Tags.FieldType("closed", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TablePortSnapshot)instance).Closed), new global::Typedef.Core.Tags.FieldType("visible", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TablePortSnapshot)instance).Visible) },
         values => new TablePortSnapshot((ushort)values[0]!, (string)values[1]!, (ushort)values[2]!, (string)values[3]!, (string)values[4]!, (bool)values[5]!, (bool)values[6]!));
 
     public TablePortSnapshot(ushort number, string localIp, ushort port, string service, string version, bool closed, bool visible)
@@ -4128,15 +3861,12 @@ public sealed class TablePortSnapshot
     }
 }
 
-/// <summary>
-/// Computer of a LAN.
-/// </summary>
 public sealed class ComputerSnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "ComputerSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("kind", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ComputerSnapshot)holder).Kind), new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ComputerSnapshot)holder).Name), new global::Typedef.Core.Tags.FieldType("player", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ComputerSnapshot)holder).Player), new global::Typedef.Core.Tags.FieldType("users", typeof(global::System.Collections.Generic.IReadOnlyList<UserSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ComputerSnapshot)holder).Users), new global::Typedef.Core.Tags.FieldType("processes", typeof(global::System.Collections.Generic.IReadOnlyList<ProcessSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ComputerSnapshot)holder).Processes), new global::Typedef.Core.Tags.FieldType("active_users", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ComputerSnapshot)holder).ActiveUsers), new global::Typedef.Core.Tags.FieldType("ports", typeof(global::System.Collections.Generic.IReadOnlyList<PortSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ComputerSnapshot)holder).Ports), new global::Typedef.Core.Tags.FieldType("files", typeof(global::System.Collections.Generic.IReadOnlyList<FileSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ComputerSnapshot)holder).Files), new global::Typedef.Core.Tags.FieldType("net_cards", typeof(global::System.Collections.Generic.IReadOnlyList<NetCardSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ComputerSnapshot)holder).NetCards), new global::Typedef.Core.Tags.FieldType("active_net_card", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ComputerSnapshot)holder).ActiveNetCard), new global::Typedef.Core.Tags.FieldType("saved_networks", typeof(global::System.Collections.Generic.IReadOnlyList<SavedNetworkSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ComputerSnapshot)holder).SavedNetworks), new global::Typedef.Core.Tags.FieldType("network_kind", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ComputerSnapshot)holder).NetworkKind), new global::Typedef.Core.Tags.FieldType("smart", typeof(SmartApplianceSnapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ComputerSnapshot)holder).Smart), new global::Typedef.Core.Tags.FieldType("disk_mb", typeof(float), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ComputerSnapshot)holder).DiskMb), new global::Typedef.Core.Tags.FieldType("rental_home_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ComputerSnapshot)holder).RentalHomeIp), new global::Typedef.Core.Tags.FieldType("rebooting", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ComputerSnapshot)holder).Rebooting), new global::Typedef.Core.Tags.FieldType("ram_mb", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ComputerSnapshot)holder).RamMb), new global::Typedef.Core.Tags.FieldType("gpu_health", typeof(float), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ComputerSnapshot)holder).GpuHealth), new global::Typedef.Core.Tags.FieldType("gpu_hashrate", typeof(float), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ComputerSnapshot)holder).GpuHashrate) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("kind", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ComputerSnapshot)instance).Kind), new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ComputerSnapshot)instance).Name), new global::Typedef.Core.Tags.FieldType("player", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ComputerSnapshot)instance).Player), new global::Typedef.Core.Tags.FieldType("users", typeof(global::System.Collections.Generic.IReadOnlyList<UserSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ComputerSnapshot)instance).Users), new global::Typedef.Core.Tags.FieldType("processes", typeof(global::System.Collections.Generic.IReadOnlyList<ProcessSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ComputerSnapshot)instance).Processes), new global::Typedef.Core.Tags.FieldType("active_users", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ComputerSnapshot)instance).ActiveUsers), new global::Typedef.Core.Tags.FieldType("ports", typeof(global::System.Collections.Generic.IReadOnlyList<PortSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ComputerSnapshot)instance).Ports), new global::Typedef.Core.Tags.FieldType("files", typeof(global::System.Collections.Generic.IReadOnlyList<FileSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ComputerSnapshot)instance).Files), new global::Typedef.Core.Tags.FieldType("net_cards", typeof(global::System.Collections.Generic.IReadOnlyList<NetCardSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ComputerSnapshot)instance).NetCards), new global::Typedef.Core.Tags.FieldType("active_net_card", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ComputerSnapshot)instance).ActiveNetCard), new global::Typedef.Core.Tags.FieldType("saved_networks", typeof(global::System.Collections.Generic.IReadOnlyList<SavedNetworkSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ComputerSnapshot)instance).SavedNetworks), new global::Typedef.Core.Tags.FieldType("network_kind", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ComputerSnapshot)instance).NetworkKind), new global::Typedef.Core.Tags.FieldType("smart", typeof(SmartApplianceSnapshot), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ComputerSnapshot)instance).Smart), new global::Typedef.Core.Tags.FieldType("disk_mb", typeof(float), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ComputerSnapshot)instance).DiskMb), new global::Typedef.Core.Tags.FieldType("rental_home_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ComputerSnapshot)instance).RentalHomeIp), new global::Typedef.Core.Tags.FieldType("rebooting", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ComputerSnapshot)instance).Rebooting), new global::Typedef.Core.Tags.FieldType("ram_mb", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ComputerSnapshot)instance).RamMb), new global::Typedef.Core.Tags.FieldType("gpu_health", typeof(float), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ComputerSnapshot)instance).GpuHealth), new global::Typedef.Core.Tags.FieldType("gpu_hashrate", typeof(float), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ComputerSnapshot)instance).GpuHashrate) },
         values => new ComputerSnapshot((string)values[0]!, (string)values[1]!, (bool)values[2]!, (global::System.Collections.Generic.IReadOnlyList<UserSnapshot>)values[3]!, (global::System.Collections.Generic.IReadOnlyList<ProcessSnapshot>)values[4]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[5]!, (global::System.Collections.Generic.IReadOnlyList<PortSnapshot>)values[6]!, (global::System.Collections.Generic.IReadOnlyList<FileSnapshot>)values[7]!, (global::System.Collections.Generic.IReadOnlyList<NetCardSnapshot>)values[8]!, (string)values[9]!, (global::System.Collections.Generic.IReadOnlyList<SavedNetworkSnapshot>)values[10]!, (string)values[11]!, (SmartApplianceSnapshot?)values[12], (float)values[13]!, (string)values[14]!, (bool)values[15]!, (uint)values[16]!, (float)values[17]!, (float)values[18]!));
 
     public ComputerSnapshot(string kind, string name, bool player, global::System.Collections.Generic.IReadOnlyList<UserSnapshot> users, global::System.Collections.Generic.IReadOnlyList<ProcessSnapshot> processes, global::System.Collections.Generic.IReadOnlyList<string> activeUsers, global::System.Collections.Generic.IReadOnlyList<PortSnapshot> ports, global::System.Collections.Generic.IReadOnlyList<FileSnapshot> files, global::System.Collections.Generic.IReadOnlyList<NetCardSnapshot> netCards, string activeNetCard, global::System.Collections.Generic.IReadOnlyList<SavedNetworkSnapshot> savedNetworks, string networkKind, SmartApplianceSnapshot? smart, float diskMb, string rentalHomeIp, bool rebooting, uint ramMb, float gpuHealth, float gpuHashrate)
@@ -4169,21 +3899,17 @@ public sealed class ComputerSnapshot
 
     public string Name { get; }
 
-    /// <summary>
-    /// True if it is the player's computer.
-    /// </summary>
     public bool Player { get; }
 
     public global::System.Collections.Generic.IReadOnlyList<UserSnapshot> Users { get; }
 
     /// <summary>
-    /// Computer processes in game order (`Computer.Proceso`).
+    /// In game order.
     /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<ProcessSnapshot> Processes { get; }
 
     /// <summary>
-    /// Logged-in users of the computer NPCs (`Computer.IsAnyActiveUser`). The network administrator counts on every
-    /// computer in the network and appears in `NetworkSnapshot.npcs`.
+    /// The network administrator counts on every computer in the network and appears in `NetworkSnapshot.npcs`.
     /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<string> ActiveUsers { get; }
 
@@ -4194,9 +3920,6 @@ public sealed class ComputerSnapshot
     /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<FileSnapshot> Files { get; }
 
-    /// <summary>
-    /// Computer network cards (`Hardware.networkDevices`).
-    /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<NetCardSnapshot> NetCards { get; }
 
     /// <summary>
@@ -4205,48 +3928,38 @@ public sealed class ComputerSnapshot
     public string ActiveNetCard { get; }
 
     /// <summary>
-    /// Wi-Fi networks it connected to, the most recent last (`ConfigOS.savedNetworks`).
+    /// Most recent last.
     /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<SavedNetworkSnapshot> SavedNetworks { get; }
 
     /// <summary>
-    /// `ServerMap.TipoRed` name of the network it was made for (`Computer.GetTipoRed`), which stays when it joins
-    /// another network.
+    /// `ServerMap.TipoRed` name of the network it was made for; stays when it joins another network.
     /// </summary>
     public string NetworkKind { get; }
 
     /// <summary>
-    /// Settings for a fridge or microwave (`SmartAppliance`).
+    /// Present for a fridge or microwave.
     /// </summary>
     public SmartApplianceSnapshot? Smart { get; }
 
-    /// <summary>
-    /// Total hard-disk capacity in MB (`Hardware.HardDisk.totalSize`).
-    /// </summary>
     public float DiskMb { get; }
 
     /// <summary>
-    /// Player home network used for Ethernet (`PlayerConfigOS.rentalHomeIP`), empty on other computers.
+    /// Empty on other computers.
     /// </summary>
     public string RentalHomeIp { get; }
 
-    /// <summary>
-    /// Whether `ConfigOS.IsRebooting` currently makes the computer unavailable.
-    /// </summary>
     public bool Rebooting { get; }
 
-    /// <summary>
-    /// Total RAM in MB (`Hardware.GetTotalMemoryRam`).
-    /// </summary>
     public uint RamMb { get; }
 
     /// <summary>
-    /// Installed GPU health, or 0 without a GPU (`Hardware.gpu.health`).
+    /// 0 without a GPU.
     /// </summary>
     public float GpuHealth { get; }
 
     /// <summary>
-    /// Installed GPU hash rate, or 0 without a GPU (`Hardware.gpu.hashrate`).
+    /// 0 without a GPU.
     /// </summary>
     public float GpuHashrate { get; }
 
@@ -4383,15 +4096,12 @@ public sealed class ComputerSnapshot
     }
 }
 
-/// <summary>
-/// Smart appliance's model and settings (`SmartAppliance.Model`, `SmartAppConfigOS`).
-/// </summary>
 public sealed class SmartApplianceSnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "SmartApplianceSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("model", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SmartApplianceSnapshot)holder).Model), new global::Typedef.Core.Tags.FieldType("required_power", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SmartApplianceSnapshot)holder).RequiredPower), new global::Typedef.Core.Tags.FieldType("required_temperature", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SmartApplianceSnapshot)holder).RequiredTemperature), new global::Typedef.Core.Tags.FieldType("power", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SmartApplianceSnapshot)holder).Power), new global::Typedef.Core.Tags.FieldType("temperature", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SmartApplianceSnapshot)holder).Temperature), new global::Typedef.Core.Tags.FieldType("alarm", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SmartApplianceSnapshot)holder).Alarm), new global::Typedef.Core.Tags.FieldType("override_enabled", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SmartApplianceSnapshot)holder).OverrideEnabled), new global::Typedef.Core.Tags.FieldType("broken_until", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SmartApplianceSnapshot)holder).BrokenUntil) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("model", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SmartApplianceSnapshot)instance).Model), new global::Typedef.Core.Tags.FieldType("required_power", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SmartApplianceSnapshot)instance).RequiredPower), new global::Typedef.Core.Tags.FieldType("required_temperature", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SmartApplianceSnapshot)instance).RequiredTemperature), new global::Typedef.Core.Tags.FieldType("power", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SmartApplianceSnapshot)instance).Power), new global::Typedef.Core.Tags.FieldType("temperature", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SmartApplianceSnapshot)instance).Temperature), new global::Typedef.Core.Tags.FieldType("alarm", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SmartApplianceSnapshot)instance).Alarm), new global::Typedef.Core.Tags.FieldType("override_enabled", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SmartApplianceSnapshot)instance).OverrideEnabled), new global::Typedef.Core.Tags.FieldType("broken_until", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SmartApplianceSnapshot)instance).BrokenUntil) },
         values => new SmartApplianceSnapshot((string)values[0]!, (int)values[1]!, (int)values[2]!, (int)values[3]!, (int)values[4]!, (bool)values[5]!, (bool)values[6]!, (string?)values[7]));
 
     public SmartApplianceSnapshot(string model, int requiredPower, int requiredTemperature, int power, int temperature, bool alarm, bool overrideEnabled, string? brokenUntil)
@@ -4421,8 +4131,7 @@ public sealed class SmartApplianceSnapshot
     public bool OverrideEnabled { get; }
 
     /// <summary>
-    /// Hardware recovery time after an accident, in `current_date` format while broken
-    /// (`SmartAppConfigOS.brokenUntil`).
+    /// In `current_date` format while broken.
     /// </summary>
     public string? BrokenUntil { get; }
 
@@ -4460,15 +4169,12 @@ public sealed class SmartApplianceSnapshot
     }
 }
 
-/// <summary>
-/// Wi-Fi network a computer connected to (`ConfigOS.SavedNetwork`).
-/// </summary>
 public sealed class SavedNetworkSnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "SavedNetworkSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("bssid", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SavedNetworkSnapshot)holder).Bssid), new global::Typedef.Core.Tags.FieldType("essid", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SavedNetworkSnapshot)holder).Essid), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SavedNetworkSnapshot)holder).Password), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SavedNetworkSnapshot)holder).PublicIp) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("bssid", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SavedNetworkSnapshot)instance).Bssid), new global::Typedef.Core.Tags.FieldType("essid", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SavedNetworkSnapshot)instance).Essid), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SavedNetworkSnapshot)instance).Password), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SavedNetworkSnapshot)instance).PublicIp) },
         values => new SavedNetworkSnapshot((string)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!));
 
     public SavedNetworkSnapshot(string bssid, string essid, string password, string publicIp)
@@ -4505,15 +4211,12 @@ public sealed class SavedNetworkSnapshot
     }
 }
 
-/// <summary>
-/// Network card (`Hardware.NetworkDevice`).
-/// </summary>
 public sealed class NetCardSnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "NetCardSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetCardSnapshot)holder).Name), new global::Typedef.Core.Tags.FieldType("wifi", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetCardSnapshot)holder).Wifi), new global::Typedef.Core.Tags.FieldType("monitor_support", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetCardSnapshot)holder).MonitorSupport), new global::Typedef.Core.Tags.FieldType("monitor_enabled", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((NetCardSnapshot)holder).MonitorEnabled) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetCardSnapshot)instance).Name), new global::Typedef.Core.Tags.FieldType("wifi", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetCardSnapshot)instance).Wifi), new global::Typedef.Core.Tags.FieldType("monitor_support", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetCardSnapshot)instance).MonitorSupport), new global::Typedef.Core.Tags.FieldType("monitor_enabled", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((NetCardSnapshot)instance).MonitorEnabled) },
         values => new NetCardSnapshot((string)values[0]!, (bool)values[1]!, (bool)values[2]!, (bool)values[3]!));
 
     public NetCardSnapshot(string name, bool wifi, bool monitorSupport, bool monitorEnabled)
@@ -4549,15 +4252,12 @@ public sealed class NetCardSnapshot
     }
 }
 
-/// <summary>
-/// Running process (`Computer.Proceso`).
-/// </summary>
 public sealed class ProcessSnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "ProcessSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ProcessSnapshot)holder).Name), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ProcessSnapshot)holder).User), new global::Typedef.Core.Tags.FieldType("terminal", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ProcessSnapshot)holder).Terminal), new global::Typedef.Core.Tags.FieldType("ram_mb", typeof(float), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ProcessSnapshot)holder).RamMb) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ProcessSnapshot)instance).Name), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ProcessSnapshot)instance).User), new global::Typedef.Core.Tags.FieldType("terminal", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ProcessSnapshot)instance).Terminal), new global::Typedef.Core.Tags.FieldType("ram_mb", typeof(float), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ProcessSnapshot)instance).RamMb) },
         values => new ProcessSnapshot((string)values[0]!, (string)values[1]!, (bool)values[2]!, (float)values[3]!));
 
     public ProcessSnapshot(string name, string user, bool terminal, float ramMb)
@@ -4573,12 +4273,12 @@ public sealed class ProcessSnapshot
     public string User { get; }
 
     /// <summary>
-    /// `Computer.Proceso.isTerminal`, counted by the 15-terminal launch guard.
+    /// Counted by the 15-terminal launch guard.
     /// </summary>
     public bool Terminal { get; }
 
     /// <summary>
-    /// `Computer.Proceso.ramUsedMb`, included in subsequent launch RAM checks.
+    /// Included in subsequent launch RAM checks.
     /// </summary>
     public float RamMb { get; }
 
@@ -4601,15 +4301,12 @@ public sealed class ProcessSnapshot
     }
 }
 
-/// <summary>
-/// User account (`Computer.User`).
-/// </summary>
 public sealed class UserSnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "UserSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((UserSnapshot)holder).Name), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((UserSnapshot)holder).Password), new global::Typedef.Core.Tags.FieldType("groups", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((UserSnapshot)holder).Groups), new global::Typedef.Core.Tags.FieldType("deletable", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((UserSnapshot)holder).Deletable) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((UserSnapshot)instance).Name), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((UserSnapshot)instance).Password), new global::Typedef.Core.Tags.FieldType("groups", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((UserSnapshot)instance).Groups), new global::Typedef.Core.Tags.FieldType("deletable", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((UserSnapshot)instance).Deletable) },
         values => new UserSnapshot((string)values[0]!, (string)values[1]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[2]!, (bool)values[3]!));
 
     public UserSnapshot(string name, string password, global::System.Collections.Generic.IReadOnlyList<string> groups, bool deletable)
@@ -4626,9 +4323,6 @@ public sealed class UserSnapshot
 
     public global::System.Collections.Generic.IReadOnlyList<string> Groups { get; }
 
-    /// <summary>
-    /// Whether `Computer.DeleteUser` may remove the account (`Computer.User.isDeletable`).
-    /// </summary>
     public bool Deletable { get; }
 
     public void Write(global::Typecast.Binary.Write.BinaryWriter writer)
@@ -4661,15 +4355,12 @@ public sealed class UserSnapshot
     }
 }
 
-/// <summary>
-/// Port a device listens on (`Puerto`), with the version of its service's library.
-/// </summary>
 public sealed class PortSnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "PortSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("number", typeof(ushort), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PortSnapshot)holder).Number), new global::Typedef.Core.Tags.FieldType("service", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PortSnapshot)holder).Service), new global::Typedef.Core.Tags.FieldType("version", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PortSnapshot)holder).Version), new global::Typedef.Core.Tags.FieldType("closed", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PortSnapshot)holder).Closed), new global::Typedef.Core.Tags.FieldType("visible", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PortSnapshot)holder).Visible) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("number", typeof(ushort), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PortSnapshot)instance).Number), new global::Typedef.Core.Tags.FieldType("service", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PortSnapshot)instance).Service), new global::Typedef.Core.Tags.FieldType("version", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PortSnapshot)instance).Version), new global::Typedef.Core.Tags.FieldType("closed", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PortSnapshot)instance).Closed), new global::Typedef.Core.Tags.FieldType("visible", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PortSnapshot)instance).Visible) },
         values => new PortSnapshot((ushort)values[0]!, (string)values[1]!, (string)values[2]!, (bool)values[3]!, (bool)values[4]!));
 
     public PortSnapshot(ushort number, string service, string version, bool closed, bool visible)
@@ -4684,7 +4375,7 @@ public sealed class PortSnapshot
     public ushort Number { get; }
 
     /// <summary>
-    /// Service name assigned by `ServicioID`.
+    /// `ServicioID` name.
     /// </summary>
     public string Service { get; }
 
@@ -4714,15 +4405,12 @@ public sealed class PortSnapshot
     }
 }
 
-/// <summary>
-/// File or folder (`FileSystem.Fichero`).
-/// </summary>
 public sealed class FileSnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "FileSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("path", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileSnapshot)holder).Path), new global::Typedef.Core.Tags.FieldType("folder", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileSnapshot)holder).Folder), new global::Typedef.Core.Tags.FieldType("owner", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileSnapshot)holder).Owner), new global::Typedef.Core.Tags.FieldType("group", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileSnapshot)holder).Group), new global::Typedef.Core.Tags.FieldType("permissions", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileSnapshot)holder).Permissions), new global::Typedef.Core.Tags.FieldType("type_file", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileSnapshot)holder).TypeFile), new global::Typedef.Core.Tags.FieldType("binary", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileSnapshot)holder).Binary), new global::Typedef.Core.Tags.FieldType("content", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileSnapshot)holder).Content), new global::Typedef.Core.Tags.FieldType("size", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileSnapshot)holder).Size), new global::Typedef.Core.Tags.FieldType("command", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileSnapshot)holder).Command), new global::Typedef.Core.Tags.FieldType("symlink", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileSnapshot)holder).Symlink), new global::Typedef.Core.Tags.FieldType("timestamp", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileSnapshot)holder).Timestamp), new global::Typedef.Core.Tags.FieldType("protected", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileSnapshot)holder).Protected), new global::Typedef.Core.Tags.FieldType("encrypt_password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FileSnapshot)holder).EncryptPassword) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("path", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FileSnapshot)instance).Path), new global::Typedef.Core.Tags.FieldType("folder", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FileSnapshot)instance).Folder), new global::Typedef.Core.Tags.FieldType("owner", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FileSnapshot)instance).Owner), new global::Typedef.Core.Tags.FieldType("group", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FileSnapshot)instance).Group), new global::Typedef.Core.Tags.FieldType("permissions", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FileSnapshot)instance).Permissions), new global::Typedef.Core.Tags.FieldType("type_file", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FileSnapshot)instance).TypeFile), new global::Typedef.Core.Tags.FieldType("binary", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FileSnapshot)instance).Binary), new global::Typedef.Core.Tags.FieldType("content", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FileSnapshot)instance).Content), new global::Typedef.Core.Tags.FieldType("size", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FileSnapshot)instance).Size), new global::Typedef.Core.Tags.FieldType("command", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FileSnapshot)instance).Command), new global::Typedef.Core.Tags.FieldType("symlink", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FileSnapshot)instance).Symlink), new global::Typedef.Core.Tags.FieldType("timestamp", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FileSnapshot)instance).Timestamp), new global::Typedef.Core.Tags.FieldType("protected", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FileSnapshot)instance).Protected), new global::Typedef.Core.Tags.FieldType("encrypt_password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FileSnapshot)instance).EncryptPassword) },
         values => new FileSnapshot((string)values[0]!, (bool)values[1]!, (string)values[2]!, (string)values[3]!, (string)values[4]!, (byte)values[5]!, (bool)values[6]!, (string)values[7]!, (ulong)values[8]!, (string)values[9]!, (string)values[10]!, (ulong)values[11]!, (bool)values[12]!, (string)values[13]!));
 
     public FileSnapshot(string path, bool folder, string owner, string group, string permissions, byte typeFile, bool binary, string content, ulong size, string command, string symlink, ulong timestamp, bool @protected, string encryptPassword)
@@ -4764,26 +4452,19 @@ public sealed class FileSnapshot
 
     public ulong Size { get; }
 
-    /// <summary>
-    /// Program launched by a binary (`Fichero.comando`).
-    /// </summary>
     public string Command { get; }
 
     public string Symlink { get; }
 
     /// <summary>
-    /// The file's date, in seconds since 1970-01-01 (`Fichero.GetTimestamp`): for the active system log, that of its
-    /// last entry.
+    /// Seconds since 1970-01-01; for the active system log, that of its last entry.
     /// </summary>
     public ulong Timestamp { get; }
 
-    /// <summary>
-    /// Whether game permission checks treat the file as protected (`Fichero.isProtected`).
-    /// </summary>
     public bool Protected { get; }
 
     /// <summary>
-    /// Password set by `Archivo.Encrypt`, empty for an unencrypted file.
+    /// Empty for an unencrypted file.
     /// </summary>
     public string EncryptPassword { get; }
 
@@ -4824,18 +4505,12 @@ public sealed class FileSnapshot
     }
 }
 
-/// <summary>
-/// A mission of the game: its group of addresses, the mission as JSON (the parts `MissionGen.GetMission` or
-/// `MissionGen.GetProceduralMission` returns with their computers' items, runtime tags and NPCs) and the networks of
-/// its group after their generation.
-/// One NPC credential and its first-player binding (`NpcDebugCredentials`).
-/// </summary>
 public sealed class ZeroDayNpcCredentialSnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "ZeroDayNpcCredentialSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayNpcCredentialSnapshot)holder).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayNpcCredentialSnapshot)holder).Password), new global::Typedef.Core.Tags.FieldType("player_id", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayNpcCredentialSnapshot)holder).PlayerId) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayNpcCredentialSnapshot)instance).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayNpcCredentialSnapshot)instance).Password), new global::Typedef.Core.Tags.FieldType("player_id", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayNpcCredentialSnapshot)instance).PlayerId) },
         values => new ZeroDayNpcCredentialSnapshot((string)values[0]!, (string)values[1]!, (string?)values[2]));
 
     public ZeroDayNpcCredentialSnapshot(string user, string password, string? playerId)
@@ -4877,15 +4552,12 @@ public sealed class ZeroDayNpcCredentialSnapshot
     }
 }
 
-/// <summary>
-/// One player's cached credential answer (`playerReqestedCreds`).
-/// </summary>
 public sealed class ZeroDayRequestedCredentialSnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "ZeroDayRequestedCredentialSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("player_id", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayRequestedCredentialSnapshot)holder).PlayerId), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayRequestedCredentialSnapshot)holder).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayRequestedCredentialSnapshot)holder).Password) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("player_id", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayRequestedCredentialSnapshot)instance).PlayerId), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayRequestedCredentialSnapshot)instance).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayRequestedCredentialSnapshot)instance).Password) },
         values => new ZeroDayRequestedCredentialSnapshot((string)values[0]!, (string)values[1]!, (string)values[2]!));
 
     public ZeroDayRequestedCredentialSnapshot(string playerId, string user, string password)
@@ -4917,15 +4589,12 @@ public sealed class ZeroDayRequestedCredentialSnapshot
     }
 }
 
-/// <summary>
-/// One persisted HackShop offer (`DebugToolsPlayerOffer`).
-/// </summary>
 public sealed class ZeroDayOfferSnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "ZeroDayOfferSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("seller", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayOfferSnapshot)holder).Seller), new global::Typedef.Core.Tags.FieldType("bank", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayOfferSnapshot)holder).Bank), new global::Typedef.Core.Tags.FieldType("price", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayOfferSnapshot)holder).Price), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayOfferSnapshot)holder).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayOfferSnapshot)holder).Password), new global::Typedef.Core.Tags.FieldType("purchased", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayOfferSnapshot)holder).Purchased) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("seller", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayOfferSnapshot)instance).Seller), new global::Typedef.Core.Tags.FieldType("bank", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayOfferSnapshot)instance).Bank), new global::Typedef.Core.Tags.FieldType("price", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayOfferSnapshot)instance).Price), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayOfferSnapshot)instance).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayOfferSnapshot)instance).Password), new global::Typedef.Core.Tags.FieldType("purchased", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayOfferSnapshot)instance).Purchased) },
         values => new ZeroDayOfferSnapshot((string)values[0]!, (string)values[1]!, (long)values[2]!, (string)values[3]!, (string)values[4]!, (bool)values[5]!));
 
     public ZeroDayOfferSnapshot(string seller, string bank, long price, string user, string password, bool purchased)
@@ -4974,14 +4643,14 @@ public sealed class ZeroDayOfferSnapshot
 }
 
 /// <summary>
-/// One network on which debug credentials were first used (`DebugToolsCreds`).
+/// A network on which debug credentials were first used.
 /// </summary>
 public sealed class ZeroDayNetworkBindingSnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "ZeroDayNetworkBindingSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayNetworkBindingSnapshot)holder).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayNetworkBindingSnapshot)holder).Password), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayNetworkBindingSnapshot)holder).PublicIp) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayNetworkBindingSnapshot)instance).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayNetworkBindingSnapshot)instance).Password), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayNetworkBindingSnapshot)instance).PublicIp) },
         values => new ZeroDayNetworkBindingSnapshot((string)values[0]!, (string)values[1]!, (string)values[2]!));
 
     public ZeroDayNetworkBindingSnapshot(string user, string password, string publicIp)
@@ -5013,15 +4682,12 @@ public sealed class ZeroDayNetworkBindingSnapshot
     }
 }
 
-/// <summary>
-/// A player's separately persisted request state (`ZeroDayPlayerInfo`).
-/// </summary>
 public sealed class ZeroDayPlayerSnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "ZeroDayPlayerSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("player_id", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayPlayerSnapshot)holder).PlayerId), new global::Typedef.Core.Tags.FieldType("requested_at", typeof(ulong?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayPlayerSnapshot)holder).RequestedAt), new global::Typedef.Core.Tags.FieldType("login_attempts", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayPlayerSnapshot)holder).LoginAttempts), new global::Typedef.Core.Tags.FieldType("solo_attempts", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayPlayerSnapshot)holder).SoloAttempts), new global::Typedef.Core.Tags.FieldType("solo_mail_received", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayPlayerSnapshot)holder).SoloMailReceived), new global::Typedef.Core.Tags.FieldType("failed_unit_testing", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayPlayerSnapshot)holder).FailedUnitTesting), new global::Typedef.Core.Tags.FieldType("network_bindings", typeof(global::System.Collections.Generic.IReadOnlyList<ZeroDayNetworkBindingSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayPlayerSnapshot)holder).NetworkBindings) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("player_id", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayPlayerSnapshot)instance).PlayerId), new global::Typedef.Core.Tags.FieldType("requested_at", typeof(ulong?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayPlayerSnapshot)instance).RequestedAt), new global::Typedef.Core.Tags.FieldType("login_attempts", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayPlayerSnapshot)instance).LoginAttempts), new global::Typedef.Core.Tags.FieldType("solo_attempts", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayPlayerSnapshot)instance).SoloAttempts), new global::Typedef.Core.Tags.FieldType("solo_mail_received", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayPlayerSnapshot)instance).SoloMailReceived), new global::Typedef.Core.Tags.FieldType("failed_unit_testing", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayPlayerSnapshot)instance).FailedUnitTesting), new global::Typedef.Core.Tags.FieldType("network_bindings", typeof(global::System.Collections.Generic.IReadOnlyList<ZeroDayNetworkBindingSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayPlayerSnapshot)instance).NetworkBindings) },
         values => new ZeroDayPlayerSnapshot((string)values[0]!, (ulong?)values[1], (uint)values[2]!, (uint)values[3]!, (bool)values[4]!, (bool)values[5]!, (global::System.Collections.Generic.IReadOnlyList<ZeroDayNetworkBindingSnapshot>)values[6]!));
 
     public ZeroDayPlayerSnapshot(string playerId, ulong? requestedAt, uint loginAttempts, uint soloAttempts, bool soloMailReceived, bool failedUnitTesting, global::System.Collections.Generic.IReadOnlyList<ZeroDayNetworkBindingSnapshot> networkBindings)
@@ -5092,15 +4758,12 @@ public sealed class ZeroDayPlayerSnapshot
     }
 }
 
-/// <summary>
-/// A rumor chat generated by NpcComputer.ConfigNpcRumors.
-/// </summary>
 public sealed class ZeroDayChatSnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "ZeroDayChatSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("computer_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayChatSnapshot)holder).ComputerIp), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayChatSnapshot)holder).User), new global::Typedef.Core.Tags.FieldType("path", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayChatSnapshot)holder).Path), new global::Typedef.Core.Tags.FieldType("content", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayChatSnapshot)holder).Content) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("computer_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayChatSnapshot)instance).ComputerIp), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayChatSnapshot)instance).User), new global::Typedef.Core.Tags.FieldType("path", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayChatSnapshot)instance).Path), new global::Typedef.Core.Tags.FieldType("content", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayChatSnapshot)instance).Content) },
         values => new ZeroDayChatSnapshot((string)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!));
 
     public ZeroDayChatSnapshot(string computerIp, string user, string path, string content)
@@ -5137,15 +4800,12 @@ public sealed class ZeroDayChatSnapshot
     }
 }
 
-/// <summary>
-/// The complete ZeroDaySystem mirror and selected first-rumor network details.
-/// </summary>
 public sealed class ZeroDayStateReply
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "ZeroDayStateReply",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("npc_passwords", typeof(global::System.Collections.Generic.IReadOnlyList<ZeroDayNpcCredentialSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayStateReply)holder).NpcPasswords), new global::Typedef.Core.Tags.FieldType("requested_credentials", typeof(global::System.Collections.Generic.IReadOnlyList<ZeroDayRequestedCredentialSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayStateReply)holder).RequestedCredentials), new global::Typedef.Core.Tags.FieldType("offers", typeof(global::System.Collections.Generic.IReadOnlyList<ZeroDayOfferSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayStateReply)holder).Offers), new global::Typedef.Core.Tags.FieldType("players", typeof(global::System.Collections.Generic.IReadOnlyList<ZeroDayPlayerSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayStateReply)holder).Players), new global::Typedef.Core.Tags.FieldType("ip_address", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayStateReply)holder).IpAddress), new global::Typedef.Core.Tags.FieldType("first_public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayStateReply)holder).FirstPublicIp), new global::Typedef.Core.Tags.FieldType("first_lan_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayStateReply)holder).FirstLanIp), new global::Typedef.Core.Tags.FieldType("chats", typeof(global::System.Collections.Generic.IReadOnlyList<ZeroDayChatSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayStateReply)holder).Chats) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("npc_passwords", typeof(global::System.Collections.Generic.IReadOnlyList<ZeroDayNpcCredentialSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayStateReply)instance).NpcPasswords), new global::Typedef.Core.Tags.FieldType("requested_credentials", typeof(global::System.Collections.Generic.IReadOnlyList<ZeroDayRequestedCredentialSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayStateReply)instance).RequestedCredentials), new global::Typedef.Core.Tags.FieldType("offers", typeof(global::System.Collections.Generic.IReadOnlyList<ZeroDayOfferSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayStateReply)instance).Offers), new global::Typedef.Core.Tags.FieldType("players", typeof(global::System.Collections.Generic.IReadOnlyList<ZeroDayPlayerSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayStateReply)instance).Players), new global::Typedef.Core.Tags.FieldType("ip_address", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayStateReply)instance).IpAddress), new global::Typedef.Core.Tags.FieldType("first_public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayStateReply)instance).FirstPublicIp), new global::Typedef.Core.Tags.FieldType("first_lan_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayStateReply)instance).FirstLanIp), new global::Typedef.Core.Tags.FieldType("chats", typeof(global::System.Collections.Generic.IReadOnlyList<ZeroDayChatSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayStateReply)instance).Chats) },
         values => new ZeroDayStateReply((global::System.Collections.Generic.IReadOnlyList<ZeroDayNpcCredentialSnapshot>)values[0]!, (global::System.Collections.Generic.IReadOnlyList<ZeroDayRequestedCredentialSnapshot>)values[1]!, (global::System.Collections.Generic.IReadOnlyList<ZeroDayOfferSnapshot>)values[2]!, (global::System.Collections.Generic.IReadOnlyList<ZeroDayPlayerSnapshot>)values[3]!, (string)values[4]!, (string)values[5]!, (string)values[6]!, (global::System.Collections.Generic.IReadOnlyList<ZeroDayChatSnapshot>)values[7]!));
 
     public ZeroDayStateReply(global::System.Collections.Generic.IReadOnlyList<ZeroDayNpcCredentialSnapshot> npcPasswords, global::System.Collections.Generic.IReadOnlyList<ZeroDayRequestedCredentialSnapshot> requestedCredentials, global::System.Collections.Generic.IReadOnlyList<ZeroDayOfferSnapshot> offers, global::System.Collections.Generic.IReadOnlyList<ZeroDayPlayerSnapshot> players, string ipAddress, string firstPublicIp, string firstLanIp, global::System.Collections.Generic.IReadOnlyList<ZeroDayChatSnapshot> chats)
@@ -5257,15 +4917,12 @@ public sealed class ZeroDayStateReply
     }
 }
 
-/// <summary>
-/// Result of the real ZeroDaySystem offer flow.
-/// </summary>
 public sealed class ZeroDayRumorReply
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "ZeroDayRumorReply",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("best_offer", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayRumorReply)holder).BestOffer), new global::Typedef.Core.Tags.FieldType("first_purchase", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayRumorReply)holder).FirstPurchase), new global::Typedef.Core.Tags.FieldType("second_purchase", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayRumorReply)holder).SecondPurchase), new global::Typedef.Core.Tags.FieldType("expired", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayRumorReply)holder).Expired) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("best_offer", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayRumorReply)instance).BestOffer), new global::Typedef.Core.Tags.FieldType("first_purchase", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayRumorReply)instance).FirstPurchase), new global::Typedef.Core.Tags.FieldType("second_purchase", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayRumorReply)instance).SecondPurchase), new global::Typedef.Core.Tags.FieldType("expired", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayRumorReply)instance).Expired) },
         values => new ZeroDayRumorReply((string)values[0]!, (string)values[1]!, (string)values[2]!, (bool)values[3]!));
 
     public ZeroDayRumorReply(string bestOffer, string firstPurchase, string secondPurchase, bool expired)
@@ -5308,7 +4965,7 @@ public sealed class MissionReply
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "MissionReply",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("group", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MissionReply)holder).Group), new global::Typedef.Core.Tags.FieldType("mission", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MissionReply)holder).Mission), new global::Typedef.Core.Tags.FieldType("networks", typeof(global::System.Collections.Generic.IReadOnlyList<MissionNetworkSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MissionReply)holder).Networks), new global::Typedef.Core.Tags.FieldType("current_date", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MissionReply)holder).CurrentDate) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("group", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((MissionReply)instance).Group), new global::Typedef.Core.Tags.FieldType("mission", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((MissionReply)instance).Mission), new global::Typedef.Core.Tags.FieldType("networks", typeof(global::System.Collections.Generic.IReadOnlyList<MissionNetworkSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((MissionReply)instance).Networks), new global::Typedef.Core.Tags.FieldType("current_date", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((MissionReply)instance).CurrentDate) },
         values => new MissionReply((global::System.Collections.Generic.IReadOnlyList<string>)values[0]!, (string)values[1]!, (global::System.Collections.Generic.IReadOnlyList<MissionNetworkSnapshot>)values[2]!, (string)values[3]!));
 
     public MissionReply(global::System.Collections.Generic.IReadOnlyList<string> group, string mission, global::System.Collections.Generic.IReadOnlyList<MissionNetworkSnapshot> networks, string currentDate)
@@ -5326,7 +4983,7 @@ public sealed class MissionReply
     public global::System.Collections.Generic.IReadOnlyList<MissionNetworkSnapshot> Networks { get; }
 
     /// <summary>
-    /// Game clock when the mission was generated, after opening the zero-day rumor when necessary.
+    /// After opening the zero-day rumor when necessary.
     /// </summary>
     public string CurrentDate { get; }
 
@@ -5370,15 +5027,12 @@ public sealed class MissionReply
     }
 }
 
-/// <summary>
-/// Network of a mission group after its generation.
-/// </summary>
 public sealed class MissionNetworkSnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "MissionNetworkSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MissionNetworkSnapshot)holder).PublicIp), new global::Typedef.Core.Tags.FieldType("computers", typeof(global::System.Collections.Generic.IReadOnlyList<MissionComputerSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MissionNetworkSnapshot)holder).Computers), new global::Typedef.Core.Tags.FieldType("firewall_rules", typeof(global::System.Collections.Generic.IReadOnlyList<FirewallRuleSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MissionNetworkSnapshot)holder).FirewallRules), new global::Typedef.Core.Tags.FieldType("ports", typeof(global::System.Collections.Generic.IReadOnlyList<TablePortSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MissionNetworkSnapshot)holder).Ports) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((MissionNetworkSnapshot)instance).PublicIp), new global::Typedef.Core.Tags.FieldType("computers", typeof(global::System.Collections.Generic.IReadOnlyList<MissionComputerSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((MissionNetworkSnapshot)instance).Computers), new global::Typedef.Core.Tags.FieldType("firewall_rules", typeof(global::System.Collections.Generic.IReadOnlyList<FirewallRuleSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((MissionNetworkSnapshot)instance).FirewallRules), new global::Typedef.Core.Tags.FieldType("ports", typeof(global::System.Collections.Generic.IReadOnlyList<TablePortSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((MissionNetworkSnapshot)instance).Ports) },
         values => new MissionNetworkSnapshot((string)values[0]!, (global::System.Collections.Generic.IReadOnlyList<MissionComputerSnapshot>)values[1]!, (global::System.Collections.Generic.IReadOnlyList<FirewallRuleSnapshot>)values[2]!, (global::System.Collections.Generic.IReadOnlyList<TablePortSnapshot>)values[3]!));
 
     public MissionNetworkSnapshot(string publicIp, global::System.Collections.Generic.IReadOnlyList<MissionComputerSnapshot> computers, global::System.Collections.Generic.IReadOnlyList<FirewallRuleSnapshot> firewallRules, global::System.Collections.Generic.IReadOnlyList<TablePortSnapshot> ports)
@@ -5394,12 +5048,12 @@ public sealed class MissionNetworkSnapshot
     public global::System.Collections.Generic.IReadOnlyList<MissionComputerSnapshot> Computers { get; }
 
     /// <summary>
-    /// Firewall rules of the main router in router order.
+    /// In router order.
     /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<FirewallRuleSnapshot> FirewallRules { get; }
 
     /// <summary>
-    /// Port table of the main router (`RouterConfigOS.puertos`) in router order.
+    /// In router order.
     /// </summary>
     public global::System.Collections.Generic.IReadOnlyList<TablePortSnapshot> Ports { get; }
 
@@ -5454,15 +5108,12 @@ public sealed class MissionNetworkSnapshot
     }
 }
 
-/// <summary>
-/// Computer of a mission network with all its files.
-/// </summary>
 public sealed class MissionComputerSnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "MissionComputerSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MissionComputerSnapshot)holder).LocalIp), new global::Typedef.Core.Tags.FieldType("files", typeof(global::System.Collections.Generic.IReadOnlyList<FileSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MissionComputerSnapshot)holder).Files) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((MissionComputerSnapshot)instance).LocalIp), new global::Typedef.Core.Tags.FieldType("files", typeof(global::System.Collections.Generic.IReadOnlyList<FileSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((MissionComputerSnapshot)instance).Files) },
         values => new MissionComputerSnapshot((string)values[0]!, (global::System.Collections.Generic.IReadOnlyList<FileSnapshot>)values[1]!));
 
     public MissionComputerSnapshot(string localIp, global::System.Collections.Generic.IReadOnlyList<FileSnapshot> files)
@@ -5500,15 +5151,12 @@ public sealed class MissionComputerSnapshot
     }
 }
 
-/// <summary>
-/// The name lists of `WordGenerator`.
-/// </summary>
 public sealed class WordListsReply
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "WordListsReply",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("lists", typeof(global::System.Collections.Generic.IReadOnlyList<WordListSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((WordListsReply)holder).Lists) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("lists", typeof(global::System.Collections.Generic.IReadOnlyList<WordListSnapshot>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((WordListsReply)instance).Lists) },
         values => new WordListsReply((global::System.Collections.Generic.IReadOnlyList<WordListSnapshot>)values[0]!));
 
     public WordListsReply(global::System.Collections.Generic.IReadOnlyList<WordListSnapshot> lists)
@@ -5541,15 +5189,12 @@ public sealed class WordListsReply
     }
 }
 
-/// <summary>
-/// A name list as the game loads it from `Resources` (`TextFiles/Names/&lt;name&gt;`).
-/// </summary>
 public sealed class WordListSnapshot
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "WordListSnapshot",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((WordListSnapshot)holder).Name), new global::Typedef.Core.Tags.FieldType("text", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((WordListSnapshot)holder).Text) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((WordListSnapshot)instance).Name), new global::Typedef.Core.Tags.FieldType("text", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((WordListSnapshot)instance).Text) },
         values => new WordListSnapshot((string)values[0]!, (string)values[1]!));
 
     public WordListSnapshot(string name, string text)
@@ -5576,15 +5221,12 @@ public sealed class WordListSnapshot
     }
 }
 
-/// <summary>
-/// Result text from the game's CTF event-rating path.
-/// </summary>
 public sealed class CtfRatedReply
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "CtfRatedReply",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("output", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CtfRatedReply)holder).Output) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("output", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CtfRatedReply)instance).Output) },
         values => new CtfRatedReply((string)values[0]!));
 
     public CtfRatedReply(string output)
@@ -5606,15 +5248,12 @@ public sealed class CtfRatedReply
     }
 }
 
-/// <summary>
-/// Requested target of a fresh fixture network.
-/// </summary>
 public sealed class FixtureTarget
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "FixtureTarget",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureTarget)holder).Name), new global::Typedef.Core.Tags.FieldType("device", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureTarget)holder).Device), new global::Typedef.Core.Tags.FieldType("location", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureTarget)holder).Location), new global::Typedef.Core.Tags.FieldType("root_password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureTarget)holder).RootPassword), new global::Typedef.Core.Tags.FieldType("library_state", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureTarget)holder).LibraryState), new global::Typedef.Core.Tags.FieldType("services", typeof(global::System.Collections.Generic.IReadOnlyList<FixtureService>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureTarget)holder).Services) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureTarget)instance).Name), new global::Typedef.Core.Tags.FieldType("device", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureTarget)instance).Device), new global::Typedef.Core.Tags.FieldType("location", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureTarget)instance).Location), new global::Typedef.Core.Tags.FieldType("root_password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureTarget)instance).RootPassword), new global::Typedef.Core.Tags.FieldType("library_state", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureTarget)instance).LibraryState), new global::Typedef.Core.Tags.FieldType("services", typeof(global::System.Collections.Generic.IReadOnlyList<FixtureService>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureTarget)instance).Services) },
         values => new FixtureTarget((string)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!, (string)values[4]!, (global::System.Collections.Generic.IReadOnlyList<FixtureService>)values[5]!));
 
     public FixtureTarget(string name, string device, string location, string rootPassword, string libraryState, global::System.Collections.Generic.IReadOnlyList<FixtureService> services)
@@ -5628,7 +5267,7 @@ public sealed class FixtureTarget
     }
 
     /// <summary>
-    /// Key used by the test and returned unchanged ("ssh", "ftp", "workstation", ...).
+    /// Returned unchanged.
     /// </summary>
     public string Name { get; }
 
@@ -5643,7 +5282,7 @@ public sealed class FixtureTarget
     public string Location { get; }
 
     /// <summary>
-    /// Empty means use the normal generated root password; otherwise set this password.
+    /// Empty uses the generated root password.
     /// </summary>
     public string RootPassword { get; }
 
@@ -5687,15 +5326,12 @@ public sealed class FixtureTarget
     }
 }
 
-/// <summary>
-/// Requested service on a fixture target.
-/// </summary>
 public sealed class FixtureService
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "FixtureService",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("service", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureService)holder).Service), new global::Typedef.Core.Tags.FieldType("internal_port", typeof(ushort), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureService)holder).InternalPort), new global::Typedef.Core.Tags.FieldType("public_port", typeof(ushort?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureService)holder).PublicPort), new global::Typedef.Core.Tags.FieldType("oldest_library", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureService)holder).OldestLibrary) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("service", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureService)instance).Service), new global::Typedef.Core.Tags.FieldType("internal_port", typeof(ushort), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureService)instance).InternalPort), new global::Typedef.Core.Tags.FieldType("public_port", typeof(ushort?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureService)instance).PublicPort), new global::Typedef.Core.Tags.FieldType("oldest_library", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureService)instance).OldestLibrary) },
         values => new FixtureService((string)values[0]!, (ushort)values[1]!, (ushort?)values[2], (bool)values[3]!));
 
     public FixtureService(string service, ushort internalPort, ushort? publicPort, bool oldestLibrary)
@@ -5707,7 +5343,7 @@ public sealed class FixtureService
     }
 
     /// <summary>
-    /// ServicioID name, case-insensitive as in NetworkFixture.ForwardService.
+    /// ServicioID name, case-insensitive.
     /// </summary>
     public string Service { get; }
 
@@ -5719,7 +5355,7 @@ public sealed class FixtureService
     public ushort? PublicPort { get; }
 
     /// <summary>
-    /// Select the first game-generated version, ensuring it predates the latest.
+    /// The first generated version, predating the latest.
     /// </summary>
     public bool OldestLibrary { get; }
 
@@ -5750,15 +5386,12 @@ public sealed class FixtureService
     }
 }
 
-/// <summary>
-/// Generated fresh fixture network and its named targets.
-/// </summary>
 public sealed class FixtureNetworkReply
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "FixtureNetworkReply",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureNetworkReply)holder).PublicIp), new global::Typedef.Core.Tags.FieldType("main_local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureNetworkReply)holder).MainLocalIp), new global::Typedef.Core.Tags.FieldType("kind", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureNetworkReply)holder).Kind), new global::Typedef.Core.Tags.FieldType("targets", typeof(global::System.Collections.Generic.IReadOnlyList<FixtureTargetReply>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureNetworkReply)holder).Targets) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureNetworkReply)instance).PublicIp), new global::Typedef.Core.Tags.FieldType("main_local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureNetworkReply)instance).MainLocalIp), new global::Typedef.Core.Tags.FieldType("kind", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureNetworkReply)instance).Kind), new global::Typedef.Core.Tags.FieldType("targets", typeof(global::System.Collections.Generic.IReadOnlyList<FixtureTargetReply>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureNetworkReply)instance).Targets) },
         values => new FixtureNetworkReply((string)values[0]!, (string)values[1]!, (string)values[2]!, (global::System.Collections.Generic.IReadOnlyList<FixtureTargetReply>)values[3]!));
 
     public FixtureNetworkReply(string publicIp, string mainLocalIp, string kind, global::System.Collections.Generic.IReadOnlyList<FixtureTargetReply> targets)
@@ -5809,15 +5442,12 @@ public sealed class FixtureNetworkReply
     }
 }
 
-/// <summary>
-/// Generated target with its game-created accounts and ports.
-/// </summary>
 public sealed class FixtureTargetReply
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "FixtureTargetReply",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureTargetReply)holder).Name), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureTargetReply)holder).LocalIp), new global::Typedef.Core.Tags.FieldType("root_password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureTargetReply)holder).RootPassword), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureTargetReply)holder).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureTargetReply)holder).Password), new global::Typedef.Core.Tags.FieldType("services", typeof(global::System.Collections.Generic.IReadOnlyList<FixtureServiceReply>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureTargetReply)holder).Services) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureTargetReply)instance).Name), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureTargetReply)instance).LocalIp), new global::Typedef.Core.Tags.FieldType("root_password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureTargetReply)instance).RootPassword), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureTargetReply)instance).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureTargetReply)instance).Password), new global::Typedef.Core.Tags.FieldType("services", typeof(global::System.Collections.Generic.IReadOnlyList<FixtureServiceReply>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureTargetReply)instance).Services) },
         values => new FixtureTargetReply((string)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!, (string)values[4]!, (global::System.Collections.Generic.IReadOnlyList<FixtureServiceReply>)values[5]!));
 
     public FixtureTargetReply(string name, string localIp, string rootPassword, string user, string password, global::System.Collections.Generic.IReadOnlyList<FixtureServiceReply> services)
@@ -5878,15 +5508,12 @@ public sealed class FixtureTargetReply
     }
 }
 
-/// <summary>
-/// Generated service and its actual LAN/public ports.
-/// </summary>
 public sealed class FixtureServiceReply
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "FixtureServiceReply",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("service", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureServiceReply)holder).Service), new global::Typedef.Core.Tags.FieldType("internal_port", typeof(ushort), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureServiceReply)holder).InternalPort), new global::Typedef.Core.Tags.FieldType("public_port", typeof(ushort?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureServiceReply)holder).PublicPort) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("service", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureServiceReply)instance).Service), new global::Typedef.Core.Tags.FieldType("internal_port", typeof(ushort), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureServiceReply)instance).InternalPort), new global::Typedef.Core.Tags.FieldType("public_port", typeof(ushort?), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureServiceReply)instance).PublicPort) },
         values => new FixtureServiceReply((string)values[0]!, (ushort)values[1]!, (ushort?)values[2]));
 
     public FixtureServiceReply(string service, ushort internalPort, ushort? publicPort)
@@ -5928,15 +5555,12 @@ public sealed class FixtureServiceReply
     }
 }
 
-/// <summary>
-/// Exact weakness coverage to generate through Library.MemoryZone.
-/// </summary>
 public sealed class FixtureWeakness
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "FixtureWeakness",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("reward", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureWeakness)holder).Reward), new global::Typedef.Core.Tags.FieldType("requirements", typeof(global::System.Collections.Generic.IReadOnlyList<byte>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureWeakness)holder).Requirements), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureWeakness)holder).User), new global::Typedef.Core.Tags.FieldType("path_exist", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureWeakness)holder).PathExist) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("reward", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureWeakness)instance).Reward), new global::Typedef.Core.Tags.FieldType("requirements", typeof(global::System.Collections.Generic.IReadOnlyList<byte>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureWeakness)instance).Requirements), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureWeakness)instance).User), new global::Typedef.Core.Tags.FieldType("path_exist", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureWeakness)instance).PathExist) },
         values => new FixtureWeakness((byte)values[0]!, (global::System.Collections.Generic.IReadOnlyList<byte>)values[1]!, (string)values[2]!, (string)values[3]!));
 
     public FixtureWeakness(byte reward, global::System.Collections.Generic.IReadOnlyList<byte> requirements, string user, string pathExist)
@@ -5958,12 +5582,12 @@ public sealed class FixtureWeakness
     public global::System.Collections.Generic.IReadOnlyList<byte> Requirements { get; }
 
     /// <summary>
-    /// "", "guest", "root" or "normal_user"; empty keeps the generated user.
+    /// "", "guest", "root" or "normal_user"; empty uses the generated user.
     /// </summary>
     public string User { get; }
 
     /// <summary>
-    /// Empty keeps the generated path; "/Public" is a valid deterministic PathExist choice.
+    /// Empty uses the generated path; "/Public" is a valid deterministic PathExist choice.
     /// </summary>
     public string PathExist { get; }
 
@@ -5996,15 +5620,12 @@ public sealed class FixtureWeakness
     }
 }
 
-/// <summary>
-/// Newly installed game-generated library and its requested weaknesses.
-/// </summary>
 public sealed class FixtureLibraryReply
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "FixtureLibraryReply",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureLibraryReply)holder).Name), new global::Typedef.Core.Tags.FieldType("version", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureLibraryReply)holder).Version), new global::Typedef.Core.Tags.FieldType("content", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureLibraryReply)holder).Content), new global::Typedef.Core.Tags.FieldType("weaknesses", typeof(global::System.Collections.Generic.IReadOnlyList<FixtureWeaknessReply>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureLibraryReply)holder).Weaknesses) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureLibraryReply)instance).Name), new global::Typedef.Core.Tags.FieldType("version", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureLibraryReply)instance).Version), new global::Typedef.Core.Tags.FieldType("content", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureLibraryReply)instance).Content), new global::Typedef.Core.Tags.FieldType("weaknesses", typeof(global::System.Collections.Generic.IReadOnlyList<FixtureWeaknessReply>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureLibraryReply)instance).Weaknesses) },
         values => new FixtureLibraryReply((string)values[0]!, (string)values[1]!, (string)values[2]!, (global::System.Collections.Generic.IReadOnlyList<FixtureWeaknessReply>)values[3]!));
 
     public FixtureLibraryReply(string name, string version, string content, global::System.Collections.Generic.IReadOnlyList<FixtureWeaknessReply> weaknesses)
@@ -6052,15 +5673,12 @@ public sealed class FixtureLibraryReply
     }
 }
 
-/// <summary>
-/// Generated weakness address, symbol, reward, requirements and user.
-/// </summary>
 public sealed class FixtureWeaknessReply
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "FixtureWeaknessReply",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zone_address", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureWeaknessReply)holder).ZoneAddress), new global::Typedef.Core.Tags.FieldType("unsec_value", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureWeaknessReply)holder).UnsecValue), new global::Typedef.Core.Tags.FieldType("reward", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureWeaknessReply)holder).Reward), new global::Typedef.Core.Tags.FieldType("requirements", typeof(global::System.Collections.Generic.IReadOnlyList<byte>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureWeaknessReply)holder).Requirements), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FixtureWeaknessReply)holder).User) },
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("zone_address", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureWeaknessReply)instance).ZoneAddress), new global::Typedef.Core.Tags.FieldType("unsec_value", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureWeaknessReply)instance).UnsecValue), new global::Typedef.Core.Tags.FieldType("reward", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureWeaknessReply)instance).Reward), new global::Typedef.Core.Tags.FieldType("requirements", typeof(global::System.Collections.Generic.IReadOnlyList<byte>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureWeaknessReply)instance).Requirements), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FixtureWeaknessReply)instance).User) },
         values => new FixtureWeaknessReply((string)values[0]!, (string)values[1]!, (byte)values[2]!, (global::System.Collections.Generic.IReadOnlyList<byte>)values[3]!, (string)values[4]!));
 
     public FixtureWeaknessReply(string zoneAddress, string unsecValue, byte reward, global::System.Collections.Generic.IReadOnlyList<byte> requirements, string user)
@@ -6124,11 +5742,11 @@ public sealed class SetupPlayerRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupPlayerRpc)holder).Request) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetupPlayerRpc)instance).Request) },
         create: values => new SetupPlayerRpc((uint)values[0]!));
 
     public SetupPlayerRpc(uint request)
@@ -6153,7 +5771,7 @@ public sealed class SetupPlayerRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Connects the fixture computer to the specified router using Wi-Fi.
+/// Connects the fixture computer to the router by Wi-Fi.
 /// </summary>
 public sealed class ConnectNetworkRpc : global::Duplex.Message
 {
@@ -6163,11 +5781,11 @@ public sealed class ConnectNetworkRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ConnectNetworkRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ConnectNetworkRpc)holder).PublicIp) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ConnectNetworkRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ConnectNetworkRpc)instance).PublicIp) },
         create: values => new ConnectNetworkRpc((uint)values[0]!, (string)values[1]!));
 
     public ConnectNetworkRpc(uint request, string publicIp)
@@ -6196,9 +5814,6 @@ public sealed class ConnectNetworkRpc : global::Duplex.Message
     }
 }
 
-/// <summary>
-/// Stores a text file on the player computer.
-/// </summary>
 public sealed class WriteFileRpc : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
@@ -6207,11 +5822,11 @@ public sealed class WriteFileRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((WriteFileRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("path", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((WriteFileRpc)holder).Path), new global::Typedef.Core.Tags.FieldType("content", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((WriteFileRpc)holder).Content) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((WriteFileRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("path", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((WriteFileRpc)instance).Path), new global::Typedef.Core.Tags.FieldType("content", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((WriteFileRpc)instance).Content) },
         create: values => new WriteFileRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!));
 
     public WriteFileRpc(uint request, string path, string content)
@@ -6245,9 +5860,6 @@ public sealed class WriteFileRpc : global::Duplex.Message
     }
 }
 
-/// <summary>
-/// Creates a public network with the game's network generator.
-/// </summary>
 public sealed class CreateNetworkRpc : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
@@ -6256,11 +5868,11 @@ public sealed class CreateNetworkRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CreateNetworkRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CreateNetworkRpc)holder).PublicIp) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CreateNetworkRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CreateNetworkRpc)instance).PublicIp) },
         create: values => new CreateNetworkRpc((uint)values[0]!, (string)values[1]!));
 
     public CreateNetworkRpc(uint request, string publicIp)
@@ -6290,7 +5902,7 @@ public sealed class CreateNetworkRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Creates a fresh mission-free network with the game's generator and requested service targets.
+/// Creates a fresh mission-free network with the requested service targets.
 /// </summary>
 public sealed class CreateFixtureNetworkRpc : global::Duplex.Message
 {
@@ -6300,11 +5912,11 @@ public sealed class CreateFixtureNetworkRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CreateFixtureNetworkRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("kind", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CreateFixtureNetworkRpc)holder).Kind), new global::Typedef.Core.Tags.FieldType("layout", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CreateFixtureNetworkRpc)holder).Layout), new global::Typedef.Core.Tags.FieldType("oldest_kernel", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CreateFixtureNetworkRpc)holder).OldestKernel), new global::Typedef.Core.Tags.FieldType("targets", typeof(global::System.Collections.Generic.IReadOnlyList<FixtureTarget>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CreateFixtureNetworkRpc)holder).Targets) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CreateFixtureNetworkRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("kind", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CreateFixtureNetworkRpc)instance).Kind), new global::Typedef.Core.Tags.FieldType("layout", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CreateFixtureNetworkRpc)instance).Layout), new global::Typedef.Core.Tags.FieldType("oldest_kernel", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CreateFixtureNetworkRpc)instance).OldestKernel), new global::Typedef.Core.Tags.FieldType("targets", typeof(global::System.Collections.Generic.IReadOnlyList<FixtureTarget>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CreateFixtureNetworkRpc)instance).Targets) },
         create: values => new CreateFixtureNetworkRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!, (bool)values[3]!, (global::System.Collections.Generic.IReadOnlyList<FixtureTarget>)values[4]!));
 
     public CreateFixtureNetworkRpc(uint request, string kind, string layout, bool oldestKernel, global::System.Collections.Generic.IReadOnlyList<FixtureTarget> targets)
@@ -6370,9 +5982,7 @@ public sealed class CreateFixtureNetworkRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Creates debug credentials through the game zero-day system and exposes the player metaxploit library as a
-/// debug challenge (`ZeroDaySystem.GetNpcPassword`, `ChallengeGenerator.GenerateChallenge`). Later scripts
-/// run as root so `MetaLibIntrinsics.debug_tools` uses its local-success path.
+/// Creates debug credentials and a metaxploit debug challenge; later scripts run as root.
 /// </summary>
 public sealed class SetupDebugRpc : global::Duplex.Message
 {
@@ -6382,11 +5992,11 @@ public sealed class SetupDebugRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupDebugRpc)holder).Request) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetupDebugRpc)instance).Request) },
         create: values => new SetupDebugRpc((uint)values[0]!));
 
     public SetupDebugRpc(uint request)
@@ -6411,8 +6021,7 @@ public sealed class SetupDebugRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// After the bank and mail fixtures, creates and accepts a CTF event with the game mission functions. Uses a
-/// fresh rental network (`MissionsHelperServer.CreateCTFServerRpc`, `CTF_Event.AddPlayer`).
+/// After the bank and mail fixtures; creates and accepts a CTF event on a fresh rental network.
 /// </summary>
 public sealed class SetupCtfRpc : global::Duplex.Message
 {
@@ -6422,11 +6031,11 @@ public sealed class SetupCtfRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupCtfRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("event_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupCtfRpc)holder).EventName) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetupCtfRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("event_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetupCtfRpc)instance).EventName) },
         create: values => new SetupCtfRpc((uint)values[0]!, (string)values[1]!));
 
     public SetupCtfRpc(uint request, string eventName)
@@ -6455,9 +6064,6 @@ public sealed class SetupCtfRpc : global::Duplex.Message
     }
 }
 
-/// <summary>
-/// Compiles and runs a script in a new game context.
-/// </summary>
 public sealed class ExecuteRpc : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
@@ -6466,11 +6072,11 @@ public sealed class ExecuteRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("source", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteRpc)holder).Source), new global::Typedef.Core.Tags.FieldType("filepath", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteRpc)holder).Filepath), new global::Typedef.Core.Tags.FieldType("basepath", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteRpc)holder).Basepath), new global::Typedef.Core.Tags.FieldType("program_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteRpc)holder).ProgramName) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExecuteRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("source", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExecuteRpc)instance).Source), new global::Typedef.Core.Tags.FieldType("filepath", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExecuteRpc)instance).Filepath), new global::Typedef.Core.Tags.FieldType("basepath", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExecuteRpc)instance).Basepath), new global::Typedef.Core.Tags.FieldType("program_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExecuteRpc)instance).ProgramName) },
         create: values => new ExecuteRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!, (string)values[4]!));
 
     public ExecuteRpc(uint request, string source, string filepath, string basepath, string programName)
@@ -6515,8 +6121,7 @@ public sealed class ExecuteRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Compiles a script and enters queued input through `GreyScriptHelperServer.InputUserServerRpc` when the
-/// game requests line/key input or enables polling, then returns its normal execution result.
+/// Feeds queued inputs when the game requests line/key input or polling, then returns the execution result.
 /// </summary>
 public sealed class ExecuteInteractiveRpc : global::Duplex.Message
 {
@@ -6526,11 +6131,11 @@ public sealed class ExecuteInteractiveRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteInteractiveRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("source", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteInteractiveRpc)holder).Source), new global::Typedef.Core.Tags.FieldType("filepath", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteInteractiveRpc)holder).Filepath), new global::Typedef.Core.Tags.FieldType("basepath", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteInteractiveRpc)holder).Basepath), new global::Typedef.Core.Tags.FieldType("program_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteInteractiveRpc)holder).ProgramName), new global::Typedef.Core.Tags.FieldType("inputs", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteInteractiveRpc)holder).Inputs) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExecuteInteractiveRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("source", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExecuteInteractiveRpc)instance).Source), new global::Typedef.Core.Tags.FieldType("filepath", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExecuteInteractiveRpc)instance).Filepath), new global::Typedef.Core.Tags.FieldType("basepath", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExecuteInteractiveRpc)instance).Basepath), new global::Typedef.Core.Tags.FieldType("program_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExecuteInteractiveRpc)instance).ProgramName), new global::Typedef.Core.Tags.FieldType("inputs", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExecuteInteractiveRpc)instance).Inputs) },
         create: values => new ExecuteInteractiveRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!, (string)values[4]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[5]!));
 
     public ExecuteInteractiveRpc(uint request, string source, string filepath, string basepath, string programName, global::System.Collections.Generic.IReadOnlyList<string> inputs)
@@ -6591,8 +6196,8 @@ public sealed class ExecuteInteractiveRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Compiles and runs a script until it requests input (`Reply.InputRequested`) or exits
-/// (`Reply.ExecutionResult`). Other requests may change the world while it waits; `TypeInputRpc` resumes it.
+/// Runs until `Reply.InputRequested` or `Reply.ExecutionResult`; other requests may change the world while it
+/// waits, and `TypeInputRpc` resumes it.
 /// </summary>
 public sealed class ExecuteUntilInputRpc : global::Duplex.Message
 {
@@ -6602,11 +6207,11 @@ public sealed class ExecuteUntilInputRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteUntilInputRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("source", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteUntilInputRpc)holder).Source), new global::Typedef.Core.Tags.FieldType("filepath", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteUntilInputRpc)holder).Filepath), new global::Typedef.Core.Tags.FieldType("basepath", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteUntilInputRpc)holder).Basepath), new global::Typedef.Core.Tags.FieldType("program_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteUntilInputRpc)holder).ProgramName) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExecuteUntilInputRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("source", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExecuteUntilInputRpc)instance).Source), new global::Typedef.Core.Tags.FieldType("filepath", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExecuteUntilInputRpc)instance).Filepath), new global::Typedef.Core.Tags.FieldType("basepath", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExecuteUntilInputRpc)instance).Basepath), new global::Typedef.Core.Tags.FieldType("program_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExecuteUntilInputRpc)instance).ProgramName) },
         create: values => new ExecuteUntilInputRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!, (string)values[4]!));
 
     public ExecuteUntilInputRpc(uint request, string source, string filepath, string basepath, string programName)
@@ -6651,8 +6256,7 @@ public sealed class ExecuteUntilInputRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Enters `input` into the script started by `ExecuteUntilInputRpc`, which is waiting for input. Replies when
-/// the script next requests input (`Reply.InputRequested`) or exits (`Reply.ExecutionResult`).
+/// Resumes the `ExecuteUntilInputRpc` script; replies at its next `input` request or exit.
 /// </summary>
 public sealed class TypeInputRpc : global::Duplex.Message
 {
@@ -6662,11 +6266,11 @@ public sealed class TypeInputRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TypeInputRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("input", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TypeInputRpc)holder).Input) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TypeInputRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("input", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TypeInputRpc)instance).Input) },
         create: values => new TypeInputRpc((uint)values[0]!, (string)values[1]!));
 
     public TypeInputRpc(uint request, string input)
@@ -6696,7 +6300,7 @@ public sealed class TypeInputRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Compiles and runs two scripts in independent game contexts and reports their results in input order.
+/// Runs two scripts in independent game contexts; results in input order.
 /// </summary>
 public sealed class ExecutePairRpc : global::Duplex.Message
 {
@@ -6706,11 +6310,11 @@ public sealed class ExecutePairRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecutePairRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("first_source", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecutePairRpc)holder).FirstSource), new global::Typedef.Core.Tags.FieldType("second_source", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecutePairRpc)holder).SecondSource), new global::Typedef.Core.Tags.FieldType("filepath", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecutePairRpc)holder).Filepath), new global::Typedef.Core.Tags.FieldType("basepath", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecutePairRpc)holder).Basepath), new global::Typedef.Core.Tags.FieldType("program_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecutePairRpc)holder).ProgramName) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExecutePairRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("first_source", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExecutePairRpc)instance).FirstSource), new global::Typedef.Core.Tags.FieldType("second_source", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExecutePairRpc)instance).SecondSource), new global::Typedef.Core.Tags.FieldType("filepath", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExecutePairRpc)instance).Filepath), new global::Typedef.Core.Tags.FieldType("basepath", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExecutePairRpc)instance).Basepath), new global::Typedef.Core.Tags.FieldType("program_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExecutePairRpc)instance).ProgramName) },
         create: values => new ExecutePairRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!, (string)values[4]!, (string)values[5]!));
 
     public ExecutePairRpc(uint request, string firstSource, string secondSource, string filepath, string basepath, string programName)
@@ -6759,9 +6363,6 @@ public sealed class ExecutePairRpc : global::Duplex.Message
     }
 }
 
-/// <summary>
-/// Gets player-computer identity and resource usage.
-/// </summary>
 public sealed class QueryPlayerRpc : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
@@ -6770,11 +6371,11 @@ public sealed class QueryPlayerRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((QueryPlayerRpc)holder).Request) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((QueryPlayerRpc)instance).Request) },
         create: values => new QueryPlayerRpc((uint)values[0]!));
 
     public QueryPlayerRpc(uint request)
@@ -6798,9 +6399,6 @@ public sealed class QueryPlayerRpc : global::Duplex.Message
     }
 }
 
-/// <summary>
-/// Gets file state from the player computer.
-/// </summary>
 public sealed class QueryFileRpc : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
@@ -6809,11 +6407,11 @@ public sealed class QueryFileRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((QueryFileRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("path", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((QueryFileRpc)holder).Path) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((QueryFileRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("path", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((QueryFileRpc)instance).Path) },
         create: values => new QueryFileRpc((uint)values[0]!, (string)values[1]!));
 
     public QueryFileRpc(uint request, string path)
@@ -6843,9 +6441,8 @@ public sealed class QueryFileRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Replaces a router kernel with a game-generated version that has a weakness with `requirement`. Replies
-/// with `Reply.KernelReplaced` containing the original. The next `SetupPlayerRpc` restores the original,
-/// including after a game restart.
+/// Replies `Reply.KernelReplaced` with the original; the next `SetupPlayerRpc` restores it, even after a game
+/// restart.
 /// </summary>
 public sealed class SetRouterKernelRequirementRpc : global::Duplex.Message
 {
@@ -6855,11 +6452,11 @@ public sealed class SetRouterKernelRequirementRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetRouterKernelRequirementRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetRouterKernelRequirementRpc)holder).LocalIp), new global::Typedef.Core.Tags.FieldType("requirement", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetRouterKernelRequirementRpc)holder).Requirement) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetRouterKernelRequirementRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetRouterKernelRequirementRpc)instance).LocalIp), new global::Typedef.Core.Tags.FieldType("requirement", typeof(byte), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetRouterKernelRequirementRpc)instance).Requirement) },
         create: values => new SetRouterKernelRequirementRpc((uint)values[0]!, (string)values[1]!, (byte)values[2]!));
 
     public SetRouterKernelRequirementRpc(uint request, string localIp, byte requirement)
@@ -6893,9 +6490,6 @@ public sealed class SetRouterKernelRequirementRpc : global::Duplex.Message
     }
 }
 
-/// <summary>
-/// Reinstates a router kernel's game JSON content.
-/// </summary>
 public sealed class WriteRouterKernelRpc : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
@@ -6904,11 +6498,11 @@ public sealed class WriteRouterKernelRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((WriteRouterKernelRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((WriteRouterKernelRpc)holder).LocalIp), new global::Typedef.Core.Tags.FieldType("content", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((WriteRouterKernelRpc)holder).Content) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((WriteRouterKernelRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((WriteRouterKernelRpc)instance).LocalIp), new global::Typedef.Core.Tags.FieldType("content", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((WriteRouterKernelRpc)instance).Content) },
         create: values => new WriteRouterKernelRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!));
 
     public WriteRouterKernelRpc(uint request, string localIp, string content)
@@ -6943,8 +6537,7 @@ public sealed class WriteRouterKernelRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Gets the player computer and its current network from game state, generating any network devices not yet
-/// generated.
+/// Also generates any network devices not yet generated.
 /// </summary>
 public sealed class QueryNetworkRpc : global::Duplex.Message
 {
@@ -6954,11 +6547,11 @@ public sealed class QueryNetworkRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((QueryNetworkRpc)holder).Request) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((QueryNetworkRpc)instance).Request) },
         create: values => new QueryNetworkRpc((uint)values[0]!));
 
     public QueryNetworkRpc(uint request)
@@ -6983,9 +6576,8 @@ public sealed class QueryNetworkRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Installs a new game-generated version of library `name` in `/lib` on the computer at `local_ip` in the player
-/// network, or the player computer when `local_ip` is empty. Generates a requirement-free weakness for each of
-/// `rewards` (`Library.Vulnerabilidad.HackResult`) through the same generator as `InstallFixtureLibraryRpc`.
+/// Installs into `/lib`; empty `local_ip` selects the player computer. Each reward gets a requirement-free
+/// weakness.
 /// </summary>
 public sealed class InstallLibraryRpc : global::Duplex.Message
 {
@@ -6995,11 +6587,11 @@ public sealed class InstallLibraryRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((InstallLibraryRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((InstallLibraryRpc)holder).LocalIp), new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((InstallLibraryRpc)holder).Name), new global::Typedef.Core.Tags.FieldType("rewards", typeof(global::System.Collections.Generic.IReadOnlyList<byte>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((InstallLibraryRpc)holder).Rewards) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((InstallLibraryRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((InstallLibraryRpc)instance).LocalIp), new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((InstallLibraryRpc)instance).Name), new global::Typedef.Core.Tags.FieldType("rewards", typeof(global::System.Collections.Generic.IReadOnlyList<byte>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((InstallLibraryRpc)instance).Rewards) },
         create: values => new InstallLibraryRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!, (global::System.Collections.Generic.IReadOnlyList<byte>)values[3]!));
 
     public InstallLibraryRpc(uint request, string localIp, string name, global::System.Collections.Generic.IReadOnlyList<byte> rewards)
@@ -7049,9 +6641,6 @@ public sealed class InstallLibraryRpc : global::Duplex.Message
     }
 }
 
-/// <summary>
-/// Installs a new game-generated library version with the requested exact weakness coverage.
-/// </summary>
 public sealed class InstallFixtureLibraryRpc : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
@@ -7060,11 +6649,11 @@ public sealed class InstallFixtureLibraryRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((InstallFixtureLibraryRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((InstallFixtureLibraryRpc)holder).LocalIp), new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((InstallFixtureLibraryRpc)holder).Name), new global::Typedef.Core.Tags.FieldType("weaknesses", typeof(global::System.Collections.Generic.IReadOnlyList<FixtureWeakness>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((InstallFixtureLibraryRpc)holder).Weaknesses), new global::Typedef.Core.Tags.FieldType("register_exploits", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((InstallFixtureLibraryRpc)holder).RegisterExploits) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((InstallFixtureLibraryRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((InstallFixtureLibraryRpc)instance).LocalIp), new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((InstallFixtureLibraryRpc)instance).Name), new global::Typedef.Core.Tags.FieldType("weaknesses", typeof(global::System.Collections.Generic.IReadOnlyList<FixtureWeakness>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((InstallFixtureLibraryRpc)instance).Weaknesses), new global::Typedef.Core.Tags.FieldType("register_exploits", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((InstallFixtureLibraryRpc)instance).RegisterExploits) },
         create: values => new InstallFixtureLibraryRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!, (global::System.Collections.Generic.IReadOnlyList<FixtureWeakness>)values[3]!, (bool)values[4]!));
 
     public InstallFixtureLibraryRpc(uint request, string localIp, string name, global::System.Collections.Generic.IReadOnlyList<FixtureWeakness> weaknesses, bool registerExploits)
@@ -7079,7 +6668,7 @@ public sealed class InstallFixtureLibraryRpc : global::Duplex.Message
     public uint Request { get; }
 
     /// <summary>
-    /// Empty means PlayerServer.GetComputer(); otherwise a LAN address in the player network.
+    /// Empty selects the player computer; otherwise a LAN address in the player network.
     /// </summary>
     public string LocalIp { get; }
 
@@ -7088,7 +6677,7 @@ public sealed class InstallFixtureLibraryRpc : global::Duplex.Message
     public global::System.Collections.Generic.IReadOnlyList<FixtureWeakness> Weaknesses { get; }
 
     /// <summary>
-    /// Generate the corresponding game exploit shelf as VersionsControl.GeneraExploit does.
+    /// Also generates the game exploit shelf.
     /// </summary>
     public bool RegisterExploits { get; }
 
@@ -7127,8 +6716,8 @@ public sealed class InstallFixtureLibraryRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Uses game economy operations to create the player bank account, a custom coin, and a funded counterparty
-/// with standing offers. The first mining round for the coin is due.
+/// Creates the player bank account, a custom coin, and a funded counterparty with standing offers; the coin's
+/// first mining round is due.
 /// </summary>
 public sealed class SetupBlockchainRpc : global::Duplex.Message
 {
@@ -7138,11 +6727,11 @@ public sealed class SetupBlockchainRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupBlockchainRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("coin_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupBlockchainRpc)holder).CoinName), new global::Typedef.Core.Tags.FieldType("wallet_user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupBlockchainRpc)holder).WalletUser) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetupBlockchainRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("coin_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetupBlockchainRpc)instance).CoinName), new global::Typedef.Core.Tags.FieldType("wallet_user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetupBlockchainRpc)instance).WalletUser) },
         create: values => new SetupBlockchainRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!));
 
     public SetupBlockchainRpc(uint request, string coinName, string walletUser)
@@ -7177,8 +6766,7 @@ public sealed class SetupBlockchainRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Registers the player mail account on the current network SMTP server using game mail registration
-/// (`Database.WaitFileMailRegister`).
+/// Registers the player mail account on the current network's SMTP server.
 /// </summary>
 public sealed class SetupMailRpc : global::Duplex.Message
 {
@@ -7188,11 +6776,11 @@ public sealed class SetupMailRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupMailRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupMailRpc)holder).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupMailRpc)holder).Password) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetupMailRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetupMailRpc)instance).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetupMailRpc)instance).Password) },
         create: values => new SetupMailRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!));
 
     public SetupMailRpc(uint request, string user, string password)
@@ -7227,8 +6815,7 @@ public sealed class SetupMailRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Uses game wallet registration (`BlockchainSystem.AddWallet`) to create a player-owned wallet whose first
-/// password reset is already available.
+/// Creates a player-owned wallet whose first password reset is already available.
 /// </summary>
 public sealed class SetupWalletRpc : global::Duplex.Message
 {
@@ -7238,11 +6825,11 @@ public sealed class SetupWalletRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupWalletRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupWalletRpc)holder).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupWalletRpc)holder).Password) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetupWalletRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetupWalletRpc)instance).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetupWalletRpc)instance).Password) },
         create: values => new SetupWalletRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!));
 
     public SetupWalletRpc(uint request, string user, string password)
@@ -7277,8 +6864,8 @@ public sealed class SetupWalletRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Applies a mail fixture. `long_body` adds a long incoming message; the other cases set recipient filters or
-/// delete an account while a script is paused.
+/// `long_body` adds a long incoming message; other cases set recipient filters or delete an account while a
+/// script is paused.
 /// </summary>
 public sealed class ConfigureMailRpc : global::Duplex.Message
 {
@@ -7288,11 +6875,11 @@ public sealed class ConfigureMailRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ConfigureMailRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("fixture", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ConfigureMailRpc)holder).Fixture), new global::Typedef.Core.Tags.FieldType("address", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ConfigureMailRpc)holder).Address), new global::Typedef.Core.Tags.FieldType("sender", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ConfigureMailRpc)holder).Sender) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ConfigureMailRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("fixture", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ConfigureMailRpc)instance).Fixture), new global::Typedef.Core.Tags.FieldType("address", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ConfigureMailRpc)instance).Address), new global::Typedef.Core.Tags.FieldType("sender", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ConfigureMailRpc)instance).Sender) },
         create: values => new ConfigureMailRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!));
 
     public ConfigureMailRpc(uint request, string fixture, string address, string sender)
@@ -7334,9 +6921,6 @@ public sealed class ConfigureMailRpc : global::Duplex.Message
     }
 }
 
-/// <summary>
-/// Deletes a CTF event after its object has been created.
-/// </summary>
 public sealed class DeleteCtfRpc : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
@@ -7345,11 +6929,11 @@ public sealed class DeleteCtfRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DeleteCtfRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("event_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DeleteCtfRpc)holder).EventName) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DeleteCtfRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("event_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DeleteCtfRpc)instance).EventName) },
         create: values => new DeleteCtfRpc((uint)values[0]!, (string)values[1]!));
 
     public DeleteCtfRpc(uint request, string eventName)
@@ -7379,7 +6963,7 @@ public sealed class DeleteCtfRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Applies an appliance fault or puts its next accident within five minutes of the current clock.
+/// Applies a fault, or puts the next accident within five minutes of the current clock.
 /// </summary>
 public sealed class ConfigureApplianceRpc : global::Duplex.Message
 {
@@ -7389,11 +6973,11 @@ public sealed class ConfigureApplianceRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ConfigureApplianceRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ConfigureApplianceRpc)holder).LocalIp), new global::Typedef.Core.Tags.FieldType("fixture", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ConfigureApplianceRpc)holder).Fixture) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ConfigureApplianceRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ConfigureApplianceRpc)instance).LocalIp), new global::Typedef.Core.Tags.FieldType("fixture", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ConfigureApplianceRpc)instance).Fixture) },
         create: values => new ConfigureApplianceRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!));
 
     public ConfigureApplianceRpc(uint request, string localIp, string fixture)
@@ -7441,11 +7025,11 @@ public sealed class SetupForeignCoinRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupForeignCoinRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("coin_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupForeignCoinRpc)holder).CoinName), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupForeignCoinRpc)holder).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupForeignCoinRpc)holder).Password) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetupForeignCoinRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("coin_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetupForeignCoinRpc)instance).CoinName), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetupForeignCoinRpc)instance).User), new global::Typedef.Core.Tags.FieldType("password", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetupForeignCoinRpc)instance).Password) },
         create: values => new SetupForeignCoinRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!));
 
     public SetupForeignCoinRpc(uint request, string coinName, string user, string password)
@@ -7485,7 +7069,6 @@ public sealed class SetupForeignCoinRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Applies an exact economy boundary state through the game's wallet, coin, database and hardware methods.
 /// `wallet` and `subwallet` identify the account where the fixture needs one.
 /// </summary>
 public sealed class ConfigureEconomyRpc : global::Duplex.Message
@@ -7496,11 +7079,11 @@ public sealed class ConfigureEconomyRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ConfigureEconomyRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("fixture", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ConfigureEconomyRpc)holder).Fixture), new global::Typedef.Core.Tags.FieldType("coin", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ConfigureEconomyRpc)holder).Coin), new global::Typedef.Core.Tags.FieldType("wallet", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ConfigureEconomyRpc)holder).Wallet), new global::Typedef.Core.Tags.FieldType("subwallet", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ConfigureEconomyRpc)holder).Subwallet) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ConfigureEconomyRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("fixture", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ConfigureEconomyRpc)instance).Fixture), new global::Typedef.Core.Tags.FieldType("coin", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ConfigureEconomyRpc)instance).Coin), new global::Typedef.Core.Tags.FieldType("wallet", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ConfigureEconomyRpc)instance).Wallet), new global::Typedef.Core.Tags.FieldType("subwallet", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ConfigureEconomyRpc)instance).Subwallet) },
         create: values => new ConfigureEconomyRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!, (string)values[4]!));
 
     public ConfigureEconomyRpc(uint request, string fixture, string coin, string wallet, string subwallet)
@@ -7547,9 +7130,6 @@ public sealed class ConfigureEconomyRpc : global::Duplex.Message
     }
 }
 
-/// <summary>
-/// Forwards a public port on the player's current main router to a LAN service using the router port table.
-/// </summary>
 public sealed class ForwardServiceRpc : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
@@ -7558,11 +7138,11 @@ public sealed class ForwardServiceRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ForwardServiceRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ForwardServiceRpc)holder).LocalIp), new global::Typedef.Core.Tags.FieldType("public_port", typeof(ushort), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ForwardServiceRpc)holder).PublicPort), new global::Typedef.Core.Tags.FieldType("internal_port", typeof(ushort), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ForwardServiceRpc)holder).InternalPort), new global::Typedef.Core.Tags.FieldType("service", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ForwardServiceRpc)holder).Service) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ForwardServiceRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ForwardServiceRpc)instance).LocalIp), new global::Typedef.Core.Tags.FieldType("public_port", typeof(ushort), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ForwardServiceRpc)instance).PublicPort), new global::Typedef.Core.Tags.FieldType("internal_port", typeof(ushort), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ForwardServiceRpc)instance).InternalPort), new global::Typedef.Core.Tags.FieldType("service", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ForwardServiceRpc)instance).Service) },
         create: values => new ForwardServiceRpc((uint)values[0]!, (string)values[1]!, (ushort)values[2]!, (ushort)values[3]!, (string)values[4]!));
 
     public ForwardServiceRpc(uint request, string localIp, ushort publicPort, ushort internalPort, string service)
@@ -7583,7 +7163,7 @@ public sealed class ForwardServiceRpc : global::Duplex.Message
     public ushort InternalPort { get; }
 
     /// <summary>
-    /// Service ID (`ServicioID`) to forward; the SMTP fixture uses `smtp`.
+    /// `ServicioID` name; the SMTP fixture uses `smtp`.
     /// </summary>
     public string Service { get; }
 
@@ -7609,10 +7189,6 @@ public sealed class ForwardServiceRpc : global::Duplex.Message
     }
 }
 
-/// <summary>
-/// Re-locks the game-generated override settings of the smart appliance at `local_ip` in the player's
-/// network.
-/// </summary>
 public sealed class LockApplianceRpc : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
@@ -7621,11 +7197,11 @@ public sealed class LockApplianceRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LockApplianceRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((LockApplianceRpc)holder).LocalIp) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LockApplianceRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LockApplianceRpc)instance).LocalIp) },
         create: values => new LockApplianceRpc((uint)values[0]!, (string)values[1]!));
 
     public LockApplianceRpc(uint request, string localIp)
@@ -7655,8 +7231,7 @@ public sealed class LockApplianceRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Initializes the target flood counter with distinct fixture origins so exactly one flood remains before the
-/// reboot threshold (`FloodSystem.AddFlood`).
+/// Sets distinct fixture origins so exactly one flood remains before the reboot threshold.
 /// </summary>
 public sealed class PrimeFloodRpc : global::Duplex.Message
 {
@@ -7666,11 +7241,11 @@ public sealed class PrimeFloodRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PrimeFloodRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PrimeFloodRpc)holder).LocalIp) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PrimeFloodRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PrimeFloodRpc)instance).LocalIp) },
         create: values => new PrimeFloodRpc((uint)values[0]!, (string)values[1]!));
 
     public PrimeFloodRpc(uint request, string localIp)
@@ -7700,8 +7275,7 @@ public sealed class PrimeFloodRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Stops the game clock at its current minute for a `current_date` comparison. The next player setup restores
-/// the normal game rate (`Clock.multTiempo`).
+/// Stops the clock at its current minute; the next player setup restores the normal rate.
 /// </summary>
 public sealed class FreezeClockRpc : global::Duplex.Message
 {
@@ -7711,11 +7285,11 @@ public sealed class FreezeClockRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FreezeClockRpc)holder).Request) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FreezeClockRpc)instance).Request) },
         create: values => new FreezeClockRpc((uint)values[0]!));
 
     public FreezeClockRpc(uint request)
@@ -7739,10 +7313,6 @@ public sealed class FreezeClockRpc : global::Duplex.Message
     }
 }
 
-/// <summary>
-/// Marks the network at `public_ip` disabled for non-payment or re-enables it (`NetworkLan.disabledNetwork`,
-/// as set by `BankSubs.DisableNetwork`).
-/// </summary>
 public sealed class DisableNetworkRpc : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
@@ -7751,11 +7321,11 @@ public sealed class DisableNetworkRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DisableNetworkRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DisableNetworkRpc)holder).PublicIp), new global::Typedef.Core.Tags.FieldType("disabled", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((DisableNetworkRpc)holder).Disabled) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DisableNetworkRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DisableNetworkRpc)instance).PublicIp), new global::Typedef.Core.Tags.FieldType("disabled", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((DisableNetworkRpc)instance).Disabled) },
         create: values => new DisableNetworkRpc((uint)values[0]!, (string)values[1]!, (bool)values[2]!));
 
     public DisableNetworkRpc(uint request, string publicIp, bool disabled)
@@ -7791,8 +7361,7 @@ public sealed class DisableNetworkRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Promotes the administrator of the network at `public_ip` to super administrator (`NpcInfo.IsSuperAdmin`)
-/// with the best intelligence, computer experience, and work performance.
+/// Promotes to super administrator with the best intelligence, computer experience, and work performance.
 /// </summary>
 public sealed class PromoteAdminRpc : global::Duplex.Message
 {
@@ -7802,11 +7371,11 @@ public sealed class PromoteAdminRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PromoteAdminRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((PromoteAdminRpc)holder).PublicIp) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PromoteAdminRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((PromoteAdminRpc)instance).PublicIp) },
         create: values => new PromoteAdminRpc((uint)values[0]!, (string)values[1]!));
 
     public PromoteAdminRpc(uint request, string publicIp)
@@ -7835,9 +7404,6 @@ public sealed class PromoteAdminRpc : global::Duplex.Message
     }
 }
 
-/// <summary>
-/// Dismisses NPC `user` of the network at `public_ip` (`NetworkLan.FireNpc`), as its company's owner does.
-/// </summary>
 public sealed class FireNpcRpc : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
@@ -7846,11 +7412,11 @@ public sealed class FireNpcRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FireNpcRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FireNpcRpc)holder).PublicIp), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((FireNpcRpc)holder).User) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FireNpcRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FireNpcRpc)instance).PublicIp), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((FireNpcRpc)instance).User) },
         create: values => new FireNpcRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!));
 
     public FireNpcRpc(uint request, string publicIp, string user)
@@ -7885,8 +7451,7 @@ public sealed class FireNpcRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Has NPC `user`'s workstation refresh its account of the NPC and save it, as the game does the next time
-/// a player connects to the workstation (`Computer.NpcActions`, `Persona.NextCita`, `Database.SyncConfigOS`).
+/// Refreshes and saves the NPC's account as the game does when a player next connects to the workstation.
 /// </summary>
 public sealed class RefreshNpcAccountRpc : global::Duplex.Message
 {
@@ -7896,11 +7461,11 @@ public sealed class RefreshNpcAccountRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RefreshNpcAccountRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RefreshNpcAccountRpc)holder).PublicIp), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RefreshNpcAccountRpc)holder).User) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((RefreshNpcAccountRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((RefreshNpcAccountRpc)instance).PublicIp), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((RefreshNpcAccountRpc)instance).User) },
         create: values => new RefreshNpcAccountRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!));
 
     public RefreshNpcAccountRpc(uint request, string publicIp, string user)
@@ -7935,8 +7500,7 @@ public sealed class RefreshNpcAccountRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Gives NPCs of the network at `public_ip` a company stance and a zero-day contact with
-/// `NetworkLan.ConfigZeroDayInfo`, as the game does when it spawns the zero-day rumor network.
+/// Gives the NPCs a company stance and a zero-day contact, as when the game spawns the zero-day rumor network.
 /// </summary>
 public sealed class ConfigZeroDayInfoRpc : global::Duplex.Message
 {
@@ -7946,11 +7510,11 @@ public sealed class ConfigZeroDayInfoRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ConfigZeroDayInfoRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ConfigZeroDayInfoRpc)holder).PublicIp) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ConfigZeroDayInfoRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ConfigZeroDayInfoRpc)instance).PublicIp) },
         create: values => new ConfigZeroDayInfoRpc((uint)values[0]!, (string)values[1]!));
 
     public ConfigZeroDayInfoRpc(uint request, string publicIp)
@@ -7979,10 +7543,6 @@ public sealed class ConfigZeroDayInfoRpc : global::Duplex.Message
     }
 }
 
-/// <summary>
-/// Updates the alarm on NPC `user`'s smartphone using the game alarm and lateness methods
-/// (`AlarmConfig.SetAlarmConfig`, `NpcInfo.SetLateToWork`).
-/// </summary>
 public sealed class SetPhoneAlarmRpc : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
@@ -7991,11 +7551,11 @@ public sealed class SetPhoneAlarmRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetPhoneAlarmRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetPhoneAlarmRpc)holder).PublicIp), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetPhoneAlarmRpc)holder).User), new global::Typedef.Core.Tags.FieldType("hour", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetPhoneAlarmRpc)holder).Hour), new global::Typedef.Core.Tags.FieldType("minute", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetPhoneAlarmRpc)holder).Minute), new global::Typedef.Core.Tags.FieldType("delete_alarm", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetPhoneAlarmRpc)holder).DeleteAlarm) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetPhoneAlarmRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetPhoneAlarmRpc)instance).PublicIp), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetPhoneAlarmRpc)instance).User), new global::Typedef.Core.Tags.FieldType("hour", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetPhoneAlarmRpc)instance).Hour), new global::Typedef.Core.Tags.FieldType("minute", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetPhoneAlarmRpc)instance).Minute), new global::Typedef.Core.Tags.FieldType("delete_alarm", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetPhoneAlarmRpc)instance).DeleteAlarm) },
         create: values => new SetPhoneAlarmRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!, (long)values[3]!, (long)values[4]!, (bool)values[5]!));
 
     public SetPhoneAlarmRpc(uint request, string publicIp, string user, long hour, long minute, bool deleteAlarm)
@@ -8046,8 +7606,7 @@ public sealed class SetPhoneAlarmRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Stops the current police network clock during the plate owner's commute and unlocks its traffic override
-/// (`NPCSchedule.GetActivityTimeStart`, `Computer.UnlockOverrideSetting`).
+/// Stops the police network clock during the plate owner's commute and unlocks its traffic override.
 /// </summary>
 public sealed class SetupTrafficRpc : global::Duplex.Message
 {
@@ -8057,11 +7616,11 @@ public sealed class SetupTrafficRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupTrafficRpc)holder).Request) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetupTrafficRpc)instance).Request) },
         create: values => new SetupTrafficRpc((uint)values[0]!));
 
     public SetupTrafficRpc(uint request)
@@ -8086,9 +7645,7 @@ public sealed class SetupTrafficRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Records the located driver with `PlayerHelperServer.SetNpcInfoCar`, then invokes its accident RPC. The
-/// synthetic context does not deliver the intrinsic's static `GreyInterpreter.Singleton` process message to
-/// the launcher.
+/// The synthetic context does not deliver the intrinsic's static process message to the launcher.
 /// </summary>
 public sealed class TrafficAccidentRpc : global::Duplex.Message
 {
@@ -8098,11 +7655,11 @@ public sealed class TrafficAccidentRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TrafficAccidentRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TrafficAccidentRpc)holder).User), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TrafficAccidentRpc)holder).PublicIp), new global::Typedef.Core.Tags.FieldType("police_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((TrafficAccidentRpc)holder).PoliceIp) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TrafficAccidentRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TrafficAccidentRpc)instance).User), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TrafficAccidentRpc)instance).PublicIp), new global::Typedef.Core.Tags.FieldType("police_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((TrafficAccidentRpc)instance).PoliceIp) },
         create: values => new TrafficAccidentRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!));
 
     public TrafficAccidentRpc(uint request, string user, string publicIp, string policeIp)
@@ -8142,8 +7699,7 @@ public sealed class TrafficAccidentRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Expires the real-time traffic cooldown and advances the game clock two days while retaining the used
-/// override and dead driver (`PlayerHelperServer.cooldownTraffic`, `Database.SyncTLCooldown`).
+/// Expires the cooldown and advances the clock two days, retaining the used override and dead driver.
 /// </summary>
 public sealed class ResetTrafficCooldownRpc : global::Duplex.Message
 {
@@ -8153,11 +7709,11 @@ public sealed class ResetTrafficCooldownRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ResetTrafficCooldownRpc)holder).Request) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ResetTrafficCooldownRpc)instance).Request) },
         create: values => new ResetTrafficCooldownRpc((uint)values[0]!));
 
     public ResetTrafficCooldownRpc(uint request)
@@ -8181,10 +7737,6 @@ public sealed class ResetTrafficCooldownRpc : global::Duplex.Message
     }
 }
 
-/// <summary>
-/// Sets every firewall rule on the router or switch at `local_ip` in the player's network to allow, matching
-/// the firewall-disable reward (`ScriptsUtil.DisableFirewall`).
-/// </summary>
 public sealed class AllowFirewallRpc : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
@@ -8193,11 +7745,11 @@ public sealed class AllowFirewallRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((AllowFirewallRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((AllowFirewallRpc)holder).LocalIp) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((AllowFirewallRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((AllowFirewallRpc)instance).LocalIp) },
         create: values => new AllowFirewallRpc((uint)values[0]!, (string)values[1]!));
 
     public AllowFirewallRpc(uint request, string localIp)
@@ -8227,8 +7779,7 @@ public sealed class AllowFirewallRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Creates a network of `kind` (`ServerMap.TipoRed`) as the game does when no address has been generated,
-/// such as for a rented server (`ServerMap.SpawnRouter`).
+/// Creates a network as the game does when no address has been generated, e.g. for a rented server.
 /// </summary>
 public sealed class SpawnNetworkRpc : global::Duplex.Message
 {
@@ -8238,11 +7789,11 @@ public sealed class SpawnNetworkRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SpawnNetworkRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("kind", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SpawnNetworkRpc)holder).Kind) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SpawnNetworkRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("kind", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SpawnNetworkRpc)instance).Kind) },
         create: values => new SpawnNetworkRpc((uint)values[0]!, (string)values[1]!));
 
     public SpawnNetworkRpc(uint request, string kind)
@@ -8272,8 +7823,7 @@ public sealed class SpawnNetworkRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Hires an administrator for the network at `public_ip` using `BankHelperServer.HireAdminRentalServerRpc`,
-/// without charging its payment.
+/// Hires an administrator without charging its payment.
 /// </summary>
 public sealed class HireRentalAdminRpc : global::Duplex.Message
 {
@@ -8283,11 +7833,11 @@ public sealed class HireRentalAdminRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((HireRentalAdminRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((HireRentalAdminRpc)holder).PublicIp) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((HireRentalAdminRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((HireRentalAdminRpc)instance).PublicIp) },
         create: values => new HireRentalAdminRpc((uint)values[0]!, (string)values[1]!));
 
     public HireRentalAdminRpc(uint request, string publicIp)
@@ -8317,8 +7867,7 @@ public sealed class HireRentalAdminRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Signs in the administrator of the network at `public_ip` for one hour, matching social-engineering mail
-/// (`Persona.ForceLogin`).
+/// Signs in the administrator for one hour.
 /// </summary>
 public sealed class ForceAdminLoginRpc : global::Duplex.Message
 {
@@ -8328,11 +7877,11 @@ public sealed class ForceAdminLoginRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ForceAdminLoginRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ForceAdminLoginRpc)holder).PublicIp) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ForceAdminLoginRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ForceAdminLoginRpc)instance).PublicIp) },
         create: values => new ForceAdminLoginRpc((uint)values[0]!, (string)values[1]!));
 
     public ForceAdminLoginRpc(uint request, string publicIp)
@@ -8362,7 +7911,7 @@ public sealed class ForceAdminLoginRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Advances the game clock `seconds` forward (`Clock.currentTime`); a frozen clock stays frozen.
+/// A frozen clock stays frozen.
 /// </summary>
 public sealed class AdvanceClockRpc : global::Duplex.Message
 {
@@ -8372,11 +7921,11 @@ public sealed class AdvanceClockRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((AdvanceClockRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("seconds", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((AdvanceClockRpc)holder).Seconds) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((AdvanceClockRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("seconds", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((AdvanceClockRpc)instance).Seconds) },
         create: values => new AdvanceClockRpc((uint)values[0]!, (ulong)values[1]!));
 
     public AdvanceClockRpc(uint request, ulong seconds)
@@ -8406,8 +7955,7 @@ public sealed class AdvanceClockRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Gets the exploits the game's exploit database holds for the library file `library` at `version`, in the
-/// order the hack shop lists them (`VersionsControl.FindExploits`). Replies with `Reply.Exploits`.
+/// In the order the hack shop lists them; replies `Reply.Exploits`.
 /// </summary>
 public sealed class QueryExploitsRpc : global::Duplex.Message
 {
@@ -8417,11 +7965,11 @@ public sealed class QueryExploitsRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((QueryExploitsRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("library", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((QueryExploitsRpc)holder).Library), new global::Typedef.Core.Tags.FieldType("version", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((QueryExploitsRpc)holder).Version) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((QueryExploitsRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("library", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((QueryExploitsRpc)instance).Library), new global::Typedef.Core.Tags.FieldType("version", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((QueryExploitsRpc)instance).Version) },
         create: values => new QueryExploitsRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!));
 
     public QueryExploitsRpc(uint request, string library, string version)
@@ -8456,9 +8004,7 @@ public sealed class QueryExploitsRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Buys exploit `exploit` into `folder` of the player computer as the hack shop's window does, then ends the
-/// download (`BankHelperServer.BuyItemServerRpc`, `DownloadsHelperServer.EndDownloadServerRpc`). The file is
-/// named `&lt;exploit&gt;.src` as source text, or `&lt;exploit&gt;` as a program when `compile` is set. Replies with
+/// The file is `&lt;exploit&gt;.src` as source text, or `&lt;exploit&gt;` as a program when `compile` is set; replies
 /// `Reply.ExploitBought`.
 /// </summary>
 public sealed class BuyExploitRpc : global::Duplex.Message
@@ -8469,11 +8015,11 @@ public sealed class BuyExploitRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((BuyExploitRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("library", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((BuyExploitRpc)holder).Library), new global::Typedef.Core.Tags.FieldType("version", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((BuyExploitRpc)holder).Version), new global::Typedef.Core.Tags.FieldType("exploit", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((BuyExploitRpc)holder).Exploit), new global::Typedef.Core.Tags.FieldType("folder", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((BuyExploitRpc)holder).Folder), new global::Typedef.Core.Tags.FieldType("compile", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((BuyExploitRpc)holder).Compile) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((BuyExploitRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("library", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((BuyExploitRpc)instance).Library), new global::Typedef.Core.Tags.FieldType("version", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((BuyExploitRpc)instance).Version), new global::Typedef.Core.Tags.FieldType("exploit", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((BuyExploitRpc)instance).Exploit), new global::Typedef.Core.Tags.FieldType("folder", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((BuyExploitRpc)instance).Folder), new global::Typedef.Core.Tags.FieldType("compile", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((BuyExploitRpc)instance).Compile) },
         create: values => new BuyExploitRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!, (string)values[4]!, (bool)values[5]!));
 
     public BuyExploitRpc(uint request, string library, string version, string exploit, string folder, bool compile)
@@ -8524,10 +8070,8 @@ public sealed class BuyExploitRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Restarts the player's computer from a terminal connected to it, as `ComputerIntrinsics.reboot` does, with
-/// the client starting it again (`Terminal.RebootingSystem`, `PlayerHelperServer.CheckIniErrorServerRpc`,
-/// `BootUp.MostrarDesktopIcons`). Replies `Reply.Applied` once the desktop has loaded, or with `safe_mode` once
-/// the server has started the safe-mode terminal.
+/// Replies `Reply.Applied` once the desktop has loaded, or with `safe_mode` once the safe-mode terminal has
+/// started.
 /// </summary>
 public sealed class RebootPlayerRpc : global::Duplex.Message
 {
@@ -8537,11 +8081,11 @@ public sealed class RebootPlayerRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RebootPlayerRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("safe_mode", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RebootPlayerRpc)holder).SafeMode) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((RebootPlayerRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("safe_mode", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((RebootPlayerRpc)instance).SafeMode) },
         create: values => new RebootPlayerRpc((uint)values[0]!, (bool)values[1]!));
 
     public RebootPlayerRpc(uint request, bool safeMode)
@@ -8572,9 +8116,7 @@ public sealed class RebootPlayerRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Has the administrator of the network at `public_ip` report the newest library file `library` as its
-/// network's update, as replying to the update-libraries mail does (`Persona.UpdateReportedNetworks`). Replies
-/// with `Reply.LibraryReported`.
+/// Reports the newest `library` file as the network's update; replies `Reply.LibraryReported`.
 /// </summary>
 public sealed class ReportLibraryUpdateRpc : global::Duplex.Message
 {
@@ -8584,11 +8126,11 @@ public sealed class ReportLibraryUpdateRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ReportLibraryUpdateRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ReportLibraryUpdateRpc)holder).PublicIp), new global::Typedef.Core.Tags.FieldType("library", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ReportLibraryUpdateRpc)holder).Library) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ReportLibraryUpdateRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ReportLibraryUpdateRpc)instance).PublicIp), new global::Typedef.Core.Tags.FieldType("library", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ReportLibraryUpdateRpc)instance).Library) },
         create: values => new ReportLibraryUpdateRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!));
 
     public ReportLibraryUpdateRpc(uint request, string publicIp, string library)
@@ -8623,11 +8165,8 @@ public sealed class ReportLibraryUpdateRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Makes the network at `public_ip` one the player rents, as renting a server does
-/// (`BankHelperServer.RentServer`): the player owns it (`NetworkLan.playerOwnerID`,
-/// `PlayerHelperServer.rentalIPs`), and the player's rental charge (`BankSubs.AddPayment` for
-/// `BankSubs.PaymentID.RENTED`) adds `amount` and lists its address. With `home`, it is the player's home
-/// network for Ethernet (`PlayerConfigOS.rentalHomeIP`). The player needs a bank account.
+/// The player owns the network and its rental charge adds `amount`; with `home` it is the player's home network
+/// for Ethernet. The player needs a bank account.
 /// </summary>
 public sealed class RentNetworkRpc : global::Duplex.Message
 {
@@ -8637,11 +8176,11 @@ public sealed class RentNetworkRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RentNetworkRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RentNetworkRpc)holder).PublicIp), new global::Typedef.Core.Tags.FieldType("amount", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RentNetworkRpc)holder).Amount), new global::Typedef.Core.Tags.FieldType("home", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RentNetworkRpc)holder).Home) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((RentNetworkRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((RentNetworkRpc)instance).PublicIp), new global::Typedef.Core.Tags.FieldType("amount", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((RentNetworkRpc)instance).Amount), new global::Typedef.Core.Tags.FieldType("home", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((RentNetworkRpc)instance).Home) },
         create: values => new RentNetworkRpc((uint)values[0]!, (string)values[1]!, (long)values[2]!, (bool)values[3]!));
 
     public RentNetworkRpc(uint request, string publicIp, long amount, bool home)
@@ -8682,9 +8221,7 @@ public sealed class RentNetworkRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Hires (`hire`) or removes the administrator of the rented network at `public_ip` through the bank's page,
-/// which pays the first month and registers the monthly charge, or takes the charge off
-/// (`BankHelperServer.HireAdminRentalServerRpc`, `BankHelperServer.FireAdminRentalServerRpc`).
+/// Hiring pays the first month and registers the monthly charge; removing takes the charge off.
 /// </summary>
 public sealed class RentalAdminServiceRpc : global::Duplex.Message
 {
@@ -8694,11 +8231,11 @@ public sealed class RentalAdminServiceRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RentalAdminServiceRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RentalAdminServiceRpc)holder).PublicIp), new global::Typedef.Core.Tags.FieldType("hire", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RentalAdminServiceRpc)holder).Hire) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((RentalAdminServiceRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((RentalAdminServiceRpc)instance).PublicIp), new global::Typedef.Core.Tags.FieldType("hire", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((RentalAdminServiceRpc)instance).Hire) },
         create: values => new RentalAdminServiceRpc((uint)values[0]!, (string)values[1]!, (bool)values[2]!));
 
     public RentalAdminServiceRpc(uint request, string publicIp, bool hire)
@@ -8734,8 +8271,7 @@ public sealed class RentalAdminServiceRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Runs each of the player's monthly payments now, bank fees first, then rentals, then admins, as the game
-/// does when a payment's date comes (`BankSubs.Payment.RunPayment`).
+/// Runs all monthly payments now: bank fees first, then rentals, then admins.
 /// </summary>
 public sealed class RunPaymentsRpc : global::Duplex.Message
 {
@@ -8745,11 +8281,11 @@ public sealed class RunPaymentsRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RunPaymentsRpc)holder).Request) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((RunPaymentsRpc)instance).Request) },
         create: values => new RunPaymentsRpc((uint)values[0]!));
 
     public RunPaymentsRpc(uint request)
@@ -8773,9 +8309,6 @@ public sealed class RunPaymentsRpc : global::Duplex.Message
     }
 }
 
-/// <summary>
-/// Sets the money of the player's bank account (`BankAccount.SetMoney`).
-/// </summary>
 public sealed class SetPlayerMoneyRpc : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
@@ -8784,11 +8317,11 @@ public sealed class SetPlayerMoneyRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetPlayerMoneyRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("money", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetPlayerMoneyRpc)holder).Money) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetPlayerMoneyRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("money", typeof(double), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetPlayerMoneyRpc)instance).Money) },
         create: values => new SetPlayerMoneyRpc((uint)values[0]!, (double)values[1]!));
 
     public SetPlayerMoneyRpc(uint request, double money)
@@ -8818,11 +8351,8 @@ public sealed class SetPlayerMoneyRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Draws a group of addresses for mission `index` of `kind`, a `TypeMission` name
-/// (`IPGroupManager.GetRandomGroupForMission`), builds its mission as the game does
-/// (`MissionGen.GetMission`, `MissionGen.GetProceduralMission`) and generates the networks of its group
-/// (`ServerMap.GetRouter`). A zero-day mission is only generated while the rumor is open, so the clock is
-/// moved to the next one when it is not (`ZeroDaySystem.IsRumorTime`). Replies with `Reply.Mission`.
+/// A zero-day mission is only generated while the rumor is open; otherwise the clock moves to the next one.
+/// Replies `Reply.Mission`.
 /// </summary>
 public sealed class MissionRpc : global::Duplex.Message
 {
@@ -8832,11 +8362,11 @@ public sealed class MissionRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MissionRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("kind", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MissionRpc)holder).Kind), new global::Typedef.Core.Tags.FieldType("index", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((MissionRpc)holder).Index) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((MissionRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("kind", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((MissionRpc)instance).Kind), new global::Typedef.Core.Tags.FieldType("index", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((MissionRpc)instance).Index) },
         create: values => new MissionRpc((uint)values[0]!, (string)values[1]!, (uint)values[2]!));
 
     public MissionRpc(uint request, string kind, uint index)
@@ -8871,7 +8401,7 @@ public sealed class MissionRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Creates a debug-tools offer through ZeroDaySystem, buys it twice, and checks its two-month expiry.
+/// Creates a debug-tools offer, buys it twice, and checks its two-month expiry.
 /// </summary>
 public sealed class ZeroDayRumorRpc : global::Duplex.Message
 {
@@ -8881,11 +8411,11 @@ public sealed class ZeroDayRumorRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayRumorRpc)holder).Request) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayRumorRpc)instance).Request) },
         create: values => new ZeroDayRumorRpc((uint)values[0]!));
 
     public ZeroDayRumorRpc(uint request)
@@ -8920,11 +8450,11 @@ public sealed class CreateZeroDayChainRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CreateZeroDayChainRpc)holder).Request) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CreateZeroDayChainRpc)instance).Request) },
         create: values => new CreateZeroDayChainRpc((uint)values[0]!));
 
     public CreateZeroDayChainRpc(uint request)
@@ -8948,9 +8478,6 @@ public sealed class CreateZeroDayChainRpc : global::Duplex.Message
     }
 }
 
-/// <summary>
-/// Builds a seeded procedural mission network.
-/// </summary>
 public sealed class CreateProceduralMissionRpc : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
@@ -8959,11 +8486,11 @@ public sealed class CreateProceduralMissionRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((CreateProceduralMissionRpc)holder).Request) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((CreateProceduralMissionRpc)instance).Request) },
         create: values => new CreateProceduralMissionRpc((uint)values[0]!));
 
     public CreateProceduralMissionRpc(uint request)
@@ -8987,9 +8514,6 @@ public sealed class CreateProceduralMissionRpc : global::Duplex.Message
     }
 }
 
-/// <summary>
-/// Unlocks a saved zero-day zone into a library on a real game computer.
-/// </summary>
 public sealed class UnlockDebugLibraryRpc : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
@@ -8998,11 +8522,11 @@ public sealed class UnlockDebugLibraryRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((UnlockDebugLibraryRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((UnlockDebugLibraryRpc)holder).PublicIp), new global::Typedef.Core.Tags.FieldType("lan_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((UnlockDebugLibraryRpc)holder).LanIp), new global::Typedef.Core.Tags.FieldType("path", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((UnlockDebugLibraryRpc)holder).Path) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((UnlockDebugLibraryRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("public_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((UnlockDebugLibraryRpc)instance).PublicIp), new global::Typedef.Core.Tags.FieldType("lan_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((UnlockDebugLibraryRpc)instance).LanIp), new global::Typedef.Core.Tags.FieldType("path", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((UnlockDebugLibraryRpc)instance).Path) },
         create: values => new UnlockDebugLibraryRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!));
 
     public UnlockDebugLibraryRpc(uint request, string publicIp, string lanIp, string path)
@@ -9042,13 +8566,8 @@ public sealed class UnlockDebugLibraryRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Makes guild `name` with the game's guild types: it holds company shares under `bank_account`, which must be
-/// a bank account of the game, has `total_exp` experience and `investment_perks` investment licences, has the
-/// player as its owner when `join` is set, and owns the company behind `company_ip` (`StocksCompany.BuyStocksCompany`,
-/// `Guild.RegisterInvestedCompany`). With `crown` it holds the Crown, as after fifteen days leading the ranking
-/// (`Guilds.EvaluateCrownRanking`). With a non-empty `shield_ip` its CrownShield protects that network
-/// (`Database.AddCrownShieldNetwork`); the network does not restart. It has `admin_restore_perks` Admin Restore
-/// perks, and with `admin_restore_off` Admin Restore is turned off for its company (`Guild.SetAdminRestoreEnabled`).
+/// `bank_account` must be a game bank account; `crown` is as after fifteen days leading the ranking; the
+/// shielded network does not restart.
 /// </summary>
 public sealed class SetupGuildRpc : global::Duplex.Message
 {
@@ -9058,11 +8577,11 @@ public sealed class SetupGuildRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupGuildRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupGuildRpc)holder).Name), new global::Typedef.Core.Tags.FieldType("bank_account", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupGuildRpc)holder).BankAccount), new global::Typedef.Core.Tags.FieldType("total_exp", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupGuildRpc)holder).TotalExp), new global::Typedef.Core.Tags.FieldType("investment_perks", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupGuildRpc)holder).InvestmentPerks), new global::Typedef.Core.Tags.FieldType("join", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupGuildRpc)holder).Join), new global::Typedef.Core.Tags.FieldType("company_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupGuildRpc)holder).CompanyIp), new global::Typedef.Core.Tags.FieldType("crown", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupGuildRpc)holder).Crown), new global::Typedef.Core.Tags.FieldType("shield_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupGuildRpc)holder).ShieldIp), new global::Typedef.Core.Tags.FieldType("admin_restore_perks", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupGuildRpc)holder).AdminRestorePerks), new global::Typedef.Core.Tags.FieldType("admin_restore_off", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SetupGuildRpc)holder).AdminRestoreOff) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetupGuildRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetupGuildRpc)instance).Name), new global::Typedef.Core.Tags.FieldType("bank_account", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetupGuildRpc)instance).BankAccount), new global::Typedef.Core.Tags.FieldType("total_exp", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetupGuildRpc)instance).TotalExp), new global::Typedef.Core.Tags.FieldType("investment_perks", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetupGuildRpc)instance).InvestmentPerks), new global::Typedef.Core.Tags.FieldType("join", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetupGuildRpc)instance).Join), new global::Typedef.Core.Tags.FieldType("company_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetupGuildRpc)instance).CompanyIp), new global::Typedef.Core.Tags.FieldType("crown", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetupGuildRpc)instance).Crown), new global::Typedef.Core.Tags.FieldType("shield_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetupGuildRpc)instance).ShieldIp), new global::Typedef.Core.Tags.FieldType("admin_restore_perks", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetupGuildRpc)instance).AdminRestorePerks), new global::Typedef.Core.Tags.FieldType("admin_restore_off", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SetupGuildRpc)instance).AdminRestoreOff) },
         create: values => new SetupGuildRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!, (uint)values[3]!, (uint)values[4]!, (bool)values[5]!, (string)values[6]!, (bool)values[7]!, (string)values[8]!, (uint)values[9]!, (bool)values[10]!));
 
     public SetupGuildRpc(uint request, string name, string bankAccount, uint totalExp, uint investmentPerks, bool join, string companyIp, bool crown, string shieldIp, uint adminRestorePerks, bool adminRestoreOff)
@@ -9135,11 +8654,6 @@ public sealed class SetupGuildRpc : global::Duplex.Message
     }
 }
 
-/// <summary>
-/// Reads the guilds of the game, the share holders and market seed of the companies behind `company_ips`, and the
-/// networks CrownShield protects (`Guilds.guilds`, `StocksCompany`, `NetworkLan.seed`,
-/// `Database.IsCrownShieldProtected`). Replies with `Reply.Guilds`.
-/// </summary>
 public sealed class QueryGuildsRpc : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
@@ -9148,11 +8662,11 @@ public sealed class QueryGuildsRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((QueryGuildsRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("company_ips", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((QueryGuildsRpc)holder).CompanyIps) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((QueryGuildsRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("company_ips", typeof(global::System.Collections.Generic.IReadOnlyList<string>), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((QueryGuildsRpc)instance).CompanyIps) },
         create: values => new QueryGuildsRpc((uint)values[0]!, (global::System.Collections.Generic.IReadOnlyList<string>)values[1]!));
 
     public QueryGuildsRpc(uint request, global::System.Collections.Generic.IReadOnlyList<string> companyIps)
@@ -9192,11 +8706,6 @@ public sealed class QueryGuildsRpc : global::Duplex.Message
     }
 }
 
-/// <summary>
-/// Reads the traces of the player: the active traces, the computers the passive trace has queued and the
-/// strikes (`ActiveTraceSystem.activeTraces`, `PassiveTrace.nextRemoteNetID`, `PlayerHelperServer.gameOverCont`).
-/// Replies with `Reply.Traces`.
-/// </summary>
 public sealed class QueryTracesRpc : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
@@ -9205,11 +8714,11 @@ public sealed class QueryTracesRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((QueryTracesRpc)holder).Request) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((QueryTracesRpc)instance).Request) },
         create: values => new QueryTracesRpc((uint)values[0]!));
 
     public QueryTracesRpc(uint request)
@@ -9234,9 +8743,7 @@ public sealed class QueryTracesRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Gets the texts of the game's name lists (`WordGenerator`: first names, surnames, usernames, corporations,
-/// passwords, library variables, exploit names), whose order decides every seeded draw from them. Replies with
-/// `Reply.WordLists`.
+/// Their order decides every seeded draw from them.
 /// </summary>
 public sealed class QueryWordListsRpc : global::Duplex.Message
 {
@@ -9246,11 +8753,11 @@ public sealed class QueryWordListsRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((QueryWordListsRpc)holder).Request) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((QueryWordListsRpc)instance).Request) },
         create: values => new QueryWordListsRpc((uint)values[0]!));
 
     public QueryWordListsRpc(uint request)
@@ -9275,13 +8782,8 @@ public sealed class QueryWordListsRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Compiles and runs a script in a new game context as typed into a terminal of the player's computer. The
-/// game passes whether the terminal process is protected as `GreyInterpreter.isSafeTerminal`
-/// (`GreyScriptHelperServer.PrepareTerminalServerRpc`), which every program the script launches shares. With
-/// `safe_terminal` the terminal is the safe-mode terminal that a restart in safe mode starts (the request fails
-/// when the computer runs none); otherwise it is a terminal process that isn't protected, added with the game's
-/// `Computer.AddProcess` and ended with the script. Replies with `Reply.ExecutionResult`. `ExecuteRpc` types
-/// into the safe-mode terminal while the computer runs one, and otherwise into an unprotected terminal.
+/// `safe_terminal` requires a running safe-mode terminal; otherwise an unprotected terminal is added and ended
+/// with the script. `ExecuteRpc` uses the safe-mode terminal while one runs.
 /// </summary>
 public sealed class ExecuteInTerminalRpc : global::Duplex.Message
 {
@@ -9291,11 +8793,11 @@ public sealed class ExecuteInTerminalRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteInTerminalRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("source", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteInTerminalRpc)holder).Source), new global::Typedef.Core.Tags.FieldType("filepath", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteInTerminalRpc)holder).Filepath), new global::Typedef.Core.Tags.FieldType("basepath", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteInTerminalRpc)holder).Basepath), new global::Typedef.Core.Tags.FieldType("program_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteInTerminalRpc)holder).ProgramName), new global::Typedef.Core.Tags.FieldType("safe_terminal", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ExecuteInTerminalRpc)holder).SafeTerminal) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExecuteInTerminalRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("source", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExecuteInTerminalRpc)instance).Source), new global::Typedef.Core.Tags.FieldType("filepath", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExecuteInTerminalRpc)instance).Filepath), new global::Typedef.Core.Tags.FieldType("basepath", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExecuteInTerminalRpc)instance).Basepath), new global::Typedef.Core.Tags.FieldType("program_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExecuteInTerminalRpc)instance).ProgramName), new global::Typedef.Core.Tags.FieldType("safe_terminal", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ExecuteInTerminalRpc)instance).SafeTerminal) },
         create: values => new ExecuteInTerminalRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!, (string)values[3]!, (string)values[4]!, (bool)values[5]!));
 
     public ExecuteInTerminalRpc(uint request, string source, string filepath, string basepath, string programName, bool safeTerminal)
@@ -9346,10 +8848,8 @@ public sealed class ExecuteInTerminalRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Gives the player strike `strikes` as the end of an active trace does: the player has `strikes - 1` strikes
-/// first (`PlayerHelperServer.gameOverCont`, `Database.GameOverStrike`), then
-/// `PlayerHelperServer.ActiveGameOver` runs for the computer at `company_ip`. The third strike ends the game
-/// (`Database.GameOver`). Replies with `Reply.GameEnded`.
+/// Sets `strikes - 1` first, then runs the strike for `company_ip`; the third strike ends the game. Replies
+/// `Reply.GameEnded`.
 /// </summary>
 public sealed class EndGameRpc : global::Duplex.Message
 {
@@ -9359,11 +8859,11 @@ public sealed class EndGameRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((EndGameRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("strikes", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((EndGameRpc)holder).Strikes), new global::Typedef.Core.Tags.FieldType("company_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((EndGameRpc)holder).CompanyIp) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((EndGameRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("strikes", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((EndGameRpc)instance).Strikes), new global::Typedef.Core.Tags.FieldType("company_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((EndGameRpc)instance).CompanyIp) },
         create: values => new EndGameRpc((uint)values[0]!, (uint)values[1]!, (string)values[2]!));
 
     public EndGameRpc(uint request, uint strikes, string companyIp)
@@ -9398,8 +8898,7 @@ public sealed class EndGameRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Runs the player's monthly payment `kind` (`BANK`, `RENTED` or `ADMIN`) now, as the game does when that
-/// payment's own date comes (`BankSubs.Payment.RunPayment`); the player's other payments wait for theirs.
+/// `kind` is `BANK`, `RENTED` or `ADMIN`; the player's other payments wait for theirs.
 /// </summary>
 public sealed class RunPaymentRpc : global::Duplex.Message
 {
@@ -9409,11 +8908,11 @@ public sealed class RunPaymentRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RunPaymentRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("kind", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RunPaymentRpc)holder).Kind) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((RunPaymentRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("kind", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((RunPaymentRpc)instance).Kind) },
         create: values => new RunPaymentRpc((uint)values[0]!, (string)values[1]!));
 
     public RunPaymentRpc(uint request, string kind)
@@ -9443,10 +8942,7 @@ public sealed class RunPaymentRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Releases the next version of the library file `library` as the game does for a world's first versions: every
-/// visible weakness of its newest version counts as used up (`VersionsControl.MarkVisibleVulnerabilitiesAsUsed`)
-/// and the check for library versions runs on it (`VersionsControl.CheckUpdatePrograms`). Replies with
-/// `Reply.LibraryReleased`.
+/// Every visible weakness of the newest version counts as used up; replies `Reply.LibraryReleased`.
 /// </summary>
 public sealed class ReleaseLibraryVersionRpc : global::Duplex.Message
 {
@@ -9456,11 +8952,11 @@ public sealed class ReleaseLibraryVersionRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ReleaseLibraryVersionRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("library", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ReleaseLibraryVersionRpc)holder).Library) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ReleaseLibraryVersionRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("library", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ReleaseLibraryVersionRpc)instance).Library) },
         create: values => new ReleaseLibraryVersionRpc((uint)values[0]!, (string)values[1]!));
 
     public ReleaseLibraryVersionRpc(uint request, string library)
@@ -9489,10 +8985,6 @@ public sealed class ReleaseLibraryVersionRpc : global::Duplex.Message
     }
 }
 
-/// <summary>
-/// Rates a CTF event through the game's event-rating path (`MissionsHelperServer.RateCTFServerRpc`,
-/// `CTF_Event.AddScore`). Replies with `Reply.CtfRated`.
-/// </summary>
 public sealed class RateCtfRpc : global::Duplex.Message
 {
     public static readonly global::Duplex.MessageType MessageType = new global::Duplex.MessageType(
@@ -9501,11 +8993,11 @@ public sealed class RateCtfRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RateCtfRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("event_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RateCtfRpc)holder).EventName), new global::Typedef.Core.Tags.FieldType("quality", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RateCtfRpc)holder).Quality), new global::Typedef.Core.Tags.FieldType("difficulty", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((RateCtfRpc)holder).Difficulty) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((RateCtfRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("event_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((RateCtfRpc)instance).EventName), new global::Typedef.Core.Tags.FieldType("quality", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((RateCtfRpc)instance).Quality), new global::Typedef.Core.Tags.FieldType("difficulty", typeof(long), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((RateCtfRpc)instance).Difficulty) },
         create: values => new RateCtfRpc((uint)values[0]!, (string)values[1]!, (long)values[2]!, (long)values[3]!));
 
     public RateCtfRpc(uint request, string eventName, long quality, long difficulty)
@@ -9545,8 +9037,7 @@ public sealed class RateCtfRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Creates a rental layout and marks it CTF before the player joins (`Router.SetTipoRed`). Replies with
-/// `Reply.NetworkCreated` for the CTF network.
+/// Creates a rental layout marked CTF before the player joins; replies `Reply.NetworkCreated`.
 /// </summary>
 public sealed class SpawnCtfNetworkRpc : global::Duplex.Message
 {
@@ -9556,11 +9047,11 @@ public sealed class SpawnCtfNetworkRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((SpawnCtfNetworkRpc)holder).Request) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((SpawnCtfNetworkRpc)instance).Request) },
         create: values => new SpawnCtfNetworkRpc((uint)values[0]!));
 
     public SpawnCtfNetworkRpc(uint request)
@@ -9585,15 +9076,13 @@ public sealed class SpawnCtfNetworkRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Configures a deterministic computer boundary or fault state through the game's own computer, filesystem,
-/// hardware and configuration methods. Empty `local_ip` selects the player computer. Supported fixtures are
-/// `permissions`, `users`, `full_folder`, `full_filesystem`, `full_disk`, `disabled_wifi`, `ethernet_home`,
-/// `missing_isp`, `deep_tree`, `low_ram`, `terminal_limit`, `rebooting`, `closed_public_service`,
-/// `missing_machine`, `missing_ssh_service`, `unreachable`, `firewall_deny`, `chat_program`, and
-/// `gui_program`, `root_only`, `startup_error`, `malformed_metaxploit`, `ssh_service`, `missing_kernel`,
-/// `invalid_kernel`, `symlink_kernel`, `closed_ports`, `home_readonly`, `crypto_files`, `distant_router`,
-/// `unsupported_monitor`,
-/// `invalid_smtp_target`, and `missing_smtp_service`.
+/// Empty `local_ip` selects the player computer. Fixtures: `permissions`, `users`, `full_folder`,
+/// `full_filesystem`, `full_disk`, `disabled_wifi`, `ethernet_home`, `missing_isp`, `deep_tree`, `low_ram`,
+/// `terminal_limit`, `rebooting`, `closed_public_service`, `missing_machine`, `missing_ssh_service`,
+/// `unreachable`, `firewall_deny`, `chat_program`, `gui_program`, `root_only`, `startup_error`,
+/// `malformed_metaxploit`, `ssh_service`, `missing_kernel`, `invalid_kernel`, `symlink_kernel`, `closed_ports`,
+/// `home_readonly`, `crypto_files`, `distant_router`, `unsupported_monitor`, `invalid_smtp_target`,
+/// `missing_smtp_service`.
 /// </summary>
 public sealed class ConfigureComputerRpc : global::Duplex.Message
 {
@@ -9603,11 +9092,11 @@ public sealed class ConfigureComputerRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ConfigureComputerRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ConfigureComputerRpc)holder).LocalIp), new global::Typedef.Core.Tags.FieldType("fixture", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ConfigureComputerRpc)holder).Fixture) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ConfigureComputerRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("local_ip", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ConfigureComputerRpc)instance).LocalIp), new global::Typedef.Core.Tags.FieldType("fixture", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ConfigureComputerRpc)instance).Fixture) },
         create: values => new ConfigureComputerRpc((uint)values[0]!, (string)values[1]!, (string)values[2]!));
 
     public ConfigureComputerRpc(uint request, string localIp, string fixture)
@@ -9642,8 +9131,7 @@ public sealed class ConfigureComputerRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Drives ZeroDaySystem.IsAvailableRumor, GenerateNetworkFirstRumor, GetNpcPassword and
-/// AddCredentialsPlayerID as selected, then mirrors the persisted system and first-rumor chats.
+/// Drives the selected zero-day operations, then mirrors the persisted system and first-rumor chats.
 /// </summary>
 public sealed class ZeroDayStateRpc : global::Duplex.Message
 {
@@ -9653,11 +9141,11 @@ public sealed class ZeroDayStateRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Client,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayStateRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("player_id", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayStateRpc)holder).PlayerId), new global::Typedef.Core.Tags.FieldType("open", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayStateRpc)holder).Open), new global::Typedef.Core.Tags.FieldType("fresh", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayStateRpc)holder).Fresh), new global::Typedef.Core.Tags.FieldType("first_rumor", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayStateRpc)holder).FirstRumor), new global::Typedef.Core.Tags.FieldType("bind_user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayStateRpc)holder).BindUser), new global::Typedef.Core.Tags.FieldType("bind_to", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ZeroDayStateRpc)holder).BindTo) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayStateRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("player_id", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayStateRpc)instance).PlayerId), new global::Typedef.Core.Tags.FieldType("open", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayStateRpc)instance).Open), new global::Typedef.Core.Tags.FieldType("fresh", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayStateRpc)instance).Fresh), new global::Typedef.Core.Tags.FieldType("first_rumor", typeof(bool), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayStateRpc)instance).FirstRumor), new global::Typedef.Core.Tags.FieldType("bind_user", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayStateRpc)instance).BindUser), new global::Typedef.Core.Tags.FieldType("bind_to", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ZeroDayStateRpc)instance).BindTo) },
         create: values => new ZeroDayStateRpc((uint)values[0]!, (string)values[1]!, (bool)values[2]!, (bool)values[3]!, (bool)values[4]!, (string)values[5]!, (string)values[6]!));
 
     public ZeroDayStateRpc(uint request, string playerId, bool open, bool fresh, bool firstRumor, string bindUser, string bindTo)
@@ -9711,9 +9199,8 @@ public sealed class ZeroDayStateRpc : global::Duplex.Message
 }
 
 /// <summary>
-/// Reply for the request with matching `request`. Each request has exactly one reply on its originating
-/// connection, except `ExecuteUntilInputRpc` and `TypeInputRpc`, which reply when the script next waits for
-/// input or exits.
+/// Exactly one reply per `request` on its originating connection, except `ExecuteUntilInputRpc` and
+/// `TypeInputRpc`, which reply at each input wait or exit.
 /// </summary>
 public sealed class ReplyRpc : global::Duplex.Message
 {
@@ -9723,11 +9210,11 @@ public sealed class ReplyRpc : global::Duplex.Message
         since: 0,
         sender: global::Duplex.Role.Provider,
         limit: 16777216,
-        responds: false,
-        streams: false,
+        hasResponse: false,
+        hasStream: false,
         read: reader => Read(reader),
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ReplyRpc)holder).Request), new global::Typedef.Core.Tags.FieldType("reply", typeof(Reply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((ReplyRpc)holder).Reply) },
+        fields: new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("request", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ReplyRpc)instance).Request), new global::Typedef.Core.Tags.FieldType("reply", typeof(Reply), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ReplyRpc)instance).Reply) },
         create: values => new ReplyRpc((uint)values[0]!, (Reply)values[1]!));
 
     public ReplyRpc(uint request, Reply reply)
@@ -9756,9 +9243,6 @@ public sealed class ReplyRpc : global::Duplex.Message
     }
 }
 
-/// <summary>
-/// Test-only operations for fixture setup, script execution, and state queries on a headless Grey Hack instance.
-/// </summary>
 public static class TestSupport
 {
     public static readonly global::Duplex.ProtocolDefinition Definition = new global::Duplex.ProtocolDefinition(
@@ -9773,232 +9257,226 @@ public static class TestSupport
         tags: global::System.Array.Empty<global::Typedef.Core.Tags.Tag>());
 }
 
-/// <summary>
-/// Routes notifications received by provider `TestSupportPlugin`. Override a message method to handle it.
-/// </summary>
 public abstract class TestSupportPluginRouter : global::Duplex.Router
 {
-    public virtual void OnSetupPlayerRpc(SetupPlayerRpc message) { }
+    public virtual void HandleSetupPlayerRpc(SetupPlayerRpc message) { }
 
-    public virtual void OnConnectNetworkRpc(ConnectNetworkRpc message) { }
+    public virtual void HandleConnectNetworkRpc(ConnectNetworkRpc message) { }
 
-    public virtual void OnWriteFileRpc(WriteFileRpc message) { }
+    public virtual void HandleWriteFileRpc(WriteFileRpc message) { }
 
-    public virtual void OnCreateNetworkRpc(CreateNetworkRpc message) { }
+    public virtual void HandleCreateNetworkRpc(CreateNetworkRpc message) { }
 
-    public virtual void OnCreateFixtureNetworkRpc(CreateFixtureNetworkRpc message) { }
+    public virtual void HandleCreateFixtureNetworkRpc(CreateFixtureNetworkRpc message) { }
 
-    public virtual void OnSetupDebugRpc(SetupDebugRpc message) { }
+    public virtual void HandleSetupDebugRpc(SetupDebugRpc message) { }
 
-    public virtual void OnSetupCtfRpc(SetupCtfRpc message) { }
+    public virtual void HandleSetupCtfRpc(SetupCtfRpc message) { }
 
-    public virtual void OnExecuteRpc(ExecuteRpc message) { }
+    public virtual void HandleExecuteRpc(ExecuteRpc message) { }
 
-    public virtual void OnExecuteInteractiveRpc(ExecuteInteractiveRpc message) { }
+    public virtual void HandleExecuteInteractiveRpc(ExecuteInteractiveRpc message) { }
 
-    public virtual void OnExecuteUntilInputRpc(ExecuteUntilInputRpc message) { }
+    public virtual void HandleExecuteUntilInputRpc(ExecuteUntilInputRpc message) { }
 
-    public virtual void OnTypeInputRpc(TypeInputRpc message) { }
+    public virtual void HandleTypeInputRpc(TypeInputRpc message) { }
 
-    public virtual void OnExecutePairRpc(ExecutePairRpc message) { }
+    public virtual void HandleExecutePairRpc(ExecutePairRpc message) { }
 
-    public virtual void OnQueryPlayerRpc(QueryPlayerRpc message) { }
+    public virtual void HandleQueryPlayerRpc(QueryPlayerRpc message) { }
 
-    public virtual void OnQueryFileRpc(QueryFileRpc message) { }
+    public virtual void HandleQueryFileRpc(QueryFileRpc message) { }
 
-    public virtual void OnSetRouterKernelRequirementRpc(SetRouterKernelRequirementRpc message) { }
+    public virtual void HandleSetRouterKernelRequirementRpc(SetRouterKernelRequirementRpc message) { }
 
-    public virtual void OnWriteRouterKernelRpc(WriteRouterKernelRpc message) { }
+    public virtual void HandleWriteRouterKernelRpc(WriteRouterKernelRpc message) { }
 
-    public virtual void OnQueryNetworkRpc(QueryNetworkRpc message) { }
+    public virtual void HandleQueryNetworkRpc(QueryNetworkRpc message) { }
 
-    public virtual void OnInstallLibraryRpc(InstallLibraryRpc message) { }
+    public virtual void HandleInstallLibraryRpc(InstallLibraryRpc message) { }
 
-    public virtual void OnInstallFixtureLibraryRpc(InstallFixtureLibraryRpc message) { }
+    public virtual void HandleInstallFixtureLibraryRpc(InstallFixtureLibraryRpc message) { }
 
-    public virtual void OnSetupBlockchainRpc(SetupBlockchainRpc message) { }
+    public virtual void HandleSetupBlockchainRpc(SetupBlockchainRpc message) { }
 
-    public virtual void OnSetupMailRpc(SetupMailRpc message) { }
+    public virtual void HandleSetupMailRpc(SetupMailRpc message) { }
 
-    public virtual void OnSetupWalletRpc(SetupWalletRpc message) { }
+    public virtual void HandleSetupWalletRpc(SetupWalletRpc message) { }
 
-    public virtual void OnConfigureMailRpc(ConfigureMailRpc message) { }
+    public virtual void HandleConfigureMailRpc(ConfigureMailRpc message) { }
 
-    public virtual void OnDeleteCtfRpc(DeleteCtfRpc message) { }
+    public virtual void HandleDeleteCtfRpc(DeleteCtfRpc message) { }
 
-    public virtual void OnConfigureApplianceRpc(ConfigureApplianceRpc message) { }
+    public virtual void HandleConfigureApplianceRpc(ConfigureApplianceRpc message) { }
 
-    public virtual void OnSetupForeignCoinRpc(SetupForeignCoinRpc message) { }
+    public virtual void HandleSetupForeignCoinRpc(SetupForeignCoinRpc message) { }
 
-    public virtual void OnConfigureEconomyRpc(ConfigureEconomyRpc message) { }
+    public virtual void HandleConfigureEconomyRpc(ConfigureEconomyRpc message) { }
 
-    public virtual void OnForwardServiceRpc(ForwardServiceRpc message) { }
+    public virtual void HandleForwardServiceRpc(ForwardServiceRpc message) { }
 
-    public virtual void OnLockApplianceRpc(LockApplianceRpc message) { }
+    public virtual void HandleLockApplianceRpc(LockApplianceRpc message) { }
 
-    public virtual void OnPrimeFloodRpc(PrimeFloodRpc message) { }
+    public virtual void HandlePrimeFloodRpc(PrimeFloodRpc message) { }
 
-    public virtual void OnFreezeClockRpc(FreezeClockRpc message) { }
+    public virtual void HandleFreezeClockRpc(FreezeClockRpc message) { }
 
-    public virtual void OnDisableNetworkRpc(DisableNetworkRpc message) { }
+    public virtual void HandleDisableNetworkRpc(DisableNetworkRpc message) { }
 
-    public virtual void OnPromoteAdminRpc(PromoteAdminRpc message) { }
+    public virtual void HandlePromoteAdminRpc(PromoteAdminRpc message) { }
 
-    public virtual void OnFireNpcRpc(FireNpcRpc message) { }
+    public virtual void HandleFireNpcRpc(FireNpcRpc message) { }
 
-    public virtual void OnRefreshNpcAccountRpc(RefreshNpcAccountRpc message) { }
+    public virtual void HandleRefreshNpcAccountRpc(RefreshNpcAccountRpc message) { }
 
-    public virtual void OnConfigZeroDayInfoRpc(ConfigZeroDayInfoRpc message) { }
+    public virtual void HandleConfigZeroDayInfoRpc(ConfigZeroDayInfoRpc message) { }
 
-    public virtual void OnSetPhoneAlarmRpc(SetPhoneAlarmRpc message) { }
+    public virtual void HandleSetPhoneAlarmRpc(SetPhoneAlarmRpc message) { }
 
-    public virtual void OnSetupTrafficRpc(SetupTrafficRpc message) { }
+    public virtual void HandleSetupTrafficRpc(SetupTrafficRpc message) { }
 
-    public virtual void OnTrafficAccidentRpc(TrafficAccidentRpc message) { }
+    public virtual void HandleTrafficAccidentRpc(TrafficAccidentRpc message) { }
 
-    public virtual void OnResetTrafficCooldownRpc(ResetTrafficCooldownRpc message) { }
+    public virtual void HandleResetTrafficCooldownRpc(ResetTrafficCooldownRpc message) { }
 
-    public virtual void OnAllowFirewallRpc(AllowFirewallRpc message) { }
+    public virtual void HandleAllowFirewallRpc(AllowFirewallRpc message) { }
 
-    public virtual void OnSpawnNetworkRpc(SpawnNetworkRpc message) { }
+    public virtual void HandleSpawnNetworkRpc(SpawnNetworkRpc message) { }
 
-    public virtual void OnHireRentalAdminRpc(HireRentalAdminRpc message) { }
+    public virtual void HandleHireRentalAdminRpc(HireRentalAdminRpc message) { }
 
-    public virtual void OnForceAdminLoginRpc(ForceAdminLoginRpc message) { }
+    public virtual void HandleForceAdminLoginRpc(ForceAdminLoginRpc message) { }
 
-    public virtual void OnAdvanceClockRpc(AdvanceClockRpc message) { }
+    public virtual void HandleAdvanceClockRpc(AdvanceClockRpc message) { }
 
-    public virtual void OnQueryExploitsRpc(QueryExploitsRpc message) { }
+    public virtual void HandleQueryExploitsRpc(QueryExploitsRpc message) { }
 
-    public virtual void OnBuyExploitRpc(BuyExploitRpc message) { }
+    public virtual void HandleBuyExploitRpc(BuyExploitRpc message) { }
 
-    public virtual void OnRebootPlayerRpc(RebootPlayerRpc message) { }
+    public virtual void HandleRebootPlayerRpc(RebootPlayerRpc message) { }
 
-    public virtual void OnReportLibraryUpdateRpc(ReportLibraryUpdateRpc message) { }
+    public virtual void HandleReportLibraryUpdateRpc(ReportLibraryUpdateRpc message) { }
 
-    public virtual void OnRentNetworkRpc(RentNetworkRpc message) { }
+    public virtual void HandleRentNetworkRpc(RentNetworkRpc message) { }
 
-    public virtual void OnRentalAdminServiceRpc(RentalAdminServiceRpc message) { }
+    public virtual void HandleRentalAdminServiceRpc(RentalAdminServiceRpc message) { }
 
-    public virtual void OnRunPaymentsRpc(RunPaymentsRpc message) { }
+    public virtual void HandleRunPaymentsRpc(RunPaymentsRpc message) { }
 
-    public virtual void OnSetPlayerMoneyRpc(SetPlayerMoneyRpc message) { }
+    public virtual void HandleSetPlayerMoneyRpc(SetPlayerMoneyRpc message) { }
 
-    public virtual void OnMissionRpc(MissionRpc message) { }
+    public virtual void HandleMissionRpc(MissionRpc message) { }
 
-    public virtual void OnZeroDayRumorRpc(ZeroDayRumorRpc message) { }
+    public virtual void HandleZeroDayRumorRpc(ZeroDayRumorRpc message) { }
 
-    public virtual void OnCreateZeroDayChainRpc(CreateZeroDayChainRpc message) { }
+    public virtual void HandleCreateZeroDayChainRpc(CreateZeroDayChainRpc message) { }
 
-    public virtual void OnCreateProceduralMissionRpc(CreateProceduralMissionRpc message) { }
+    public virtual void HandleCreateProceduralMissionRpc(CreateProceduralMissionRpc message) { }
 
-    public virtual void OnUnlockDebugLibraryRpc(UnlockDebugLibraryRpc message) { }
+    public virtual void HandleUnlockDebugLibraryRpc(UnlockDebugLibraryRpc message) { }
 
-    public virtual void OnSetupGuildRpc(SetupGuildRpc message) { }
+    public virtual void HandleSetupGuildRpc(SetupGuildRpc message) { }
 
-    public virtual void OnQueryGuildsRpc(QueryGuildsRpc message) { }
+    public virtual void HandleQueryGuildsRpc(QueryGuildsRpc message) { }
 
-    public virtual void OnQueryTracesRpc(QueryTracesRpc message) { }
+    public virtual void HandleQueryTracesRpc(QueryTracesRpc message) { }
 
-    public virtual void OnQueryWordListsRpc(QueryWordListsRpc message) { }
+    public virtual void HandleQueryWordListsRpc(QueryWordListsRpc message) { }
 
-    public virtual void OnExecuteInTerminalRpc(ExecuteInTerminalRpc message) { }
+    public virtual void HandleExecuteInTerminalRpc(ExecuteInTerminalRpc message) { }
 
-    public virtual void OnEndGameRpc(EndGameRpc message) { }
+    public virtual void HandleEndGameRpc(EndGameRpc message) { }
 
-    public virtual void OnRunPaymentRpc(RunPaymentRpc message) { }
+    public virtual void HandleRunPaymentRpc(RunPaymentRpc message) { }
 
-    public virtual void OnReleaseLibraryVersionRpc(ReleaseLibraryVersionRpc message) { }
+    public virtual void HandleReleaseLibraryVersionRpc(ReleaseLibraryVersionRpc message) { }
 
-    public virtual void OnRateCtfRpc(RateCtfRpc message) { }
+    public virtual void HandleRateCtfRpc(RateCtfRpc message) { }
 
-    public virtual void OnSpawnCtfNetworkRpc(SpawnCtfNetworkRpc message) { }
+    public virtual void HandleSpawnCtfNetworkRpc(SpawnCtfNetworkRpc message) { }
 
-    public virtual void OnConfigureComputerRpc(ConfigureComputerRpc message) { }
+    public virtual void HandleConfigureComputerRpc(ConfigureComputerRpc message) { }
 
-    public virtual void OnZeroDayStateRpc(ZeroDayStateRpc message) { }
+    public virtual void HandleZeroDayStateRpc(ZeroDayStateRpc message) { }
 
     public override void Notify(global::Duplex.Message message)
     {
         switch (message)
         {
-            case SetupPlayerRpc received: OnSetupPlayerRpc(received); return;
-            case ConnectNetworkRpc received: OnConnectNetworkRpc(received); return;
-            case WriteFileRpc received: OnWriteFileRpc(received); return;
-            case CreateNetworkRpc received: OnCreateNetworkRpc(received); return;
-            case CreateFixtureNetworkRpc received: OnCreateFixtureNetworkRpc(received); return;
-            case SetupDebugRpc received: OnSetupDebugRpc(received); return;
-            case SetupCtfRpc received: OnSetupCtfRpc(received); return;
-            case ExecuteRpc received: OnExecuteRpc(received); return;
-            case ExecuteInteractiveRpc received: OnExecuteInteractiveRpc(received); return;
-            case ExecuteUntilInputRpc received: OnExecuteUntilInputRpc(received); return;
-            case TypeInputRpc received: OnTypeInputRpc(received); return;
-            case ExecutePairRpc received: OnExecutePairRpc(received); return;
-            case QueryPlayerRpc received: OnQueryPlayerRpc(received); return;
-            case QueryFileRpc received: OnQueryFileRpc(received); return;
-            case SetRouterKernelRequirementRpc received: OnSetRouterKernelRequirementRpc(received); return;
-            case WriteRouterKernelRpc received: OnWriteRouterKernelRpc(received); return;
-            case QueryNetworkRpc received: OnQueryNetworkRpc(received); return;
-            case InstallLibraryRpc received: OnInstallLibraryRpc(received); return;
-            case InstallFixtureLibraryRpc received: OnInstallFixtureLibraryRpc(received); return;
-            case SetupBlockchainRpc received: OnSetupBlockchainRpc(received); return;
-            case SetupMailRpc received: OnSetupMailRpc(received); return;
-            case SetupWalletRpc received: OnSetupWalletRpc(received); return;
-            case ConfigureMailRpc received: OnConfigureMailRpc(received); return;
-            case DeleteCtfRpc received: OnDeleteCtfRpc(received); return;
-            case ConfigureApplianceRpc received: OnConfigureApplianceRpc(received); return;
-            case SetupForeignCoinRpc received: OnSetupForeignCoinRpc(received); return;
-            case ConfigureEconomyRpc received: OnConfigureEconomyRpc(received); return;
-            case ForwardServiceRpc received: OnForwardServiceRpc(received); return;
-            case LockApplianceRpc received: OnLockApplianceRpc(received); return;
-            case PrimeFloodRpc received: OnPrimeFloodRpc(received); return;
-            case FreezeClockRpc received: OnFreezeClockRpc(received); return;
-            case DisableNetworkRpc received: OnDisableNetworkRpc(received); return;
-            case PromoteAdminRpc received: OnPromoteAdminRpc(received); return;
-            case FireNpcRpc received: OnFireNpcRpc(received); return;
-            case RefreshNpcAccountRpc received: OnRefreshNpcAccountRpc(received); return;
-            case ConfigZeroDayInfoRpc received: OnConfigZeroDayInfoRpc(received); return;
-            case SetPhoneAlarmRpc received: OnSetPhoneAlarmRpc(received); return;
-            case SetupTrafficRpc received: OnSetupTrafficRpc(received); return;
-            case TrafficAccidentRpc received: OnTrafficAccidentRpc(received); return;
-            case ResetTrafficCooldownRpc received: OnResetTrafficCooldownRpc(received); return;
-            case AllowFirewallRpc received: OnAllowFirewallRpc(received); return;
-            case SpawnNetworkRpc received: OnSpawnNetworkRpc(received); return;
-            case HireRentalAdminRpc received: OnHireRentalAdminRpc(received); return;
-            case ForceAdminLoginRpc received: OnForceAdminLoginRpc(received); return;
-            case AdvanceClockRpc received: OnAdvanceClockRpc(received); return;
-            case QueryExploitsRpc received: OnQueryExploitsRpc(received); return;
-            case BuyExploitRpc received: OnBuyExploitRpc(received); return;
-            case RebootPlayerRpc received: OnRebootPlayerRpc(received); return;
-            case ReportLibraryUpdateRpc received: OnReportLibraryUpdateRpc(received); return;
-            case RentNetworkRpc received: OnRentNetworkRpc(received); return;
-            case RentalAdminServiceRpc received: OnRentalAdminServiceRpc(received); return;
-            case RunPaymentsRpc received: OnRunPaymentsRpc(received); return;
-            case SetPlayerMoneyRpc received: OnSetPlayerMoneyRpc(received); return;
-            case MissionRpc received: OnMissionRpc(received); return;
-            case ZeroDayRumorRpc received: OnZeroDayRumorRpc(received); return;
-            case CreateZeroDayChainRpc received: OnCreateZeroDayChainRpc(received); return;
-            case CreateProceduralMissionRpc received: OnCreateProceduralMissionRpc(received); return;
-            case UnlockDebugLibraryRpc received: OnUnlockDebugLibraryRpc(received); return;
-            case SetupGuildRpc received: OnSetupGuildRpc(received); return;
-            case QueryGuildsRpc received: OnQueryGuildsRpc(received); return;
-            case QueryTracesRpc received: OnQueryTracesRpc(received); return;
-            case QueryWordListsRpc received: OnQueryWordListsRpc(received); return;
-            case ExecuteInTerminalRpc received: OnExecuteInTerminalRpc(received); return;
-            case EndGameRpc received: OnEndGameRpc(received); return;
-            case RunPaymentRpc received: OnRunPaymentRpc(received); return;
-            case ReleaseLibraryVersionRpc received: OnReleaseLibraryVersionRpc(received); return;
-            case RateCtfRpc received: OnRateCtfRpc(received); return;
-            case SpawnCtfNetworkRpc received: OnSpawnCtfNetworkRpc(received); return;
-            case ConfigureComputerRpc received: OnConfigureComputerRpc(received); return;
-            case ZeroDayStateRpc received: OnZeroDayStateRpc(received); return;
+            case SetupPlayerRpc notification: HandleSetupPlayerRpc(notification); return;
+            case ConnectNetworkRpc notification: HandleConnectNetworkRpc(notification); return;
+            case WriteFileRpc notification: HandleWriteFileRpc(notification); return;
+            case CreateNetworkRpc notification: HandleCreateNetworkRpc(notification); return;
+            case CreateFixtureNetworkRpc notification: HandleCreateFixtureNetworkRpc(notification); return;
+            case SetupDebugRpc notification: HandleSetupDebugRpc(notification); return;
+            case SetupCtfRpc notification: HandleSetupCtfRpc(notification); return;
+            case ExecuteRpc notification: HandleExecuteRpc(notification); return;
+            case ExecuteInteractiveRpc notification: HandleExecuteInteractiveRpc(notification); return;
+            case ExecuteUntilInputRpc notification: HandleExecuteUntilInputRpc(notification); return;
+            case TypeInputRpc notification: HandleTypeInputRpc(notification); return;
+            case ExecutePairRpc notification: HandleExecutePairRpc(notification); return;
+            case QueryPlayerRpc notification: HandleQueryPlayerRpc(notification); return;
+            case QueryFileRpc notification: HandleQueryFileRpc(notification); return;
+            case SetRouterKernelRequirementRpc notification: HandleSetRouterKernelRequirementRpc(notification); return;
+            case WriteRouterKernelRpc notification: HandleWriteRouterKernelRpc(notification); return;
+            case QueryNetworkRpc notification: HandleQueryNetworkRpc(notification); return;
+            case InstallLibraryRpc notification: HandleInstallLibraryRpc(notification); return;
+            case InstallFixtureLibraryRpc notification: HandleInstallFixtureLibraryRpc(notification); return;
+            case SetupBlockchainRpc notification: HandleSetupBlockchainRpc(notification); return;
+            case SetupMailRpc notification: HandleSetupMailRpc(notification); return;
+            case SetupWalletRpc notification: HandleSetupWalletRpc(notification); return;
+            case ConfigureMailRpc notification: HandleConfigureMailRpc(notification); return;
+            case DeleteCtfRpc notification: HandleDeleteCtfRpc(notification); return;
+            case ConfigureApplianceRpc notification: HandleConfigureApplianceRpc(notification); return;
+            case SetupForeignCoinRpc notification: HandleSetupForeignCoinRpc(notification); return;
+            case ConfigureEconomyRpc notification: HandleConfigureEconomyRpc(notification); return;
+            case ForwardServiceRpc notification: HandleForwardServiceRpc(notification); return;
+            case LockApplianceRpc notification: HandleLockApplianceRpc(notification); return;
+            case PrimeFloodRpc notification: HandlePrimeFloodRpc(notification); return;
+            case FreezeClockRpc notification: HandleFreezeClockRpc(notification); return;
+            case DisableNetworkRpc notification: HandleDisableNetworkRpc(notification); return;
+            case PromoteAdminRpc notification: HandlePromoteAdminRpc(notification); return;
+            case FireNpcRpc notification: HandleFireNpcRpc(notification); return;
+            case RefreshNpcAccountRpc notification: HandleRefreshNpcAccountRpc(notification); return;
+            case ConfigZeroDayInfoRpc notification: HandleConfigZeroDayInfoRpc(notification); return;
+            case SetPhoneAlarmRpc notification: HandleSetPhoneAlarmRpc(notification); return;
+            case SetupTrafficRpc notification: HandleSetupTrafficRpc(notification); return;
+            case TrafficAccidentRpc notification: HandleTrafficAccidentRpc(notification); return;
+            case ResetTrafficCooldownRpc notification: HandleResetTrafficCooldownRpc(notification); return;
+            case AllowFirewallRpc notification: HandleAllowFirewallRpc(notification); return;
+            case SpawnNetworkRpc notification: HandleSpawnNetworkRpc(notification); return;
+            case HireRentalAdminRpc notification: HandleHireRentalAdminRpc(notification); return;
+            case ForceAdminLoginRpc notification: HandleForceAdminLoginRpc(notification); return;
+            case AdvanceClockRpc notification: HandleAdvanceClockRpc(notification); return;
+            case QueryExploitsRpc notification: HandleQueryExploitsRpc(notification); return;
+            case BuyExploitRpc notification: HandleBuyExploitRpc(notification); return;
+            case RebootPlayerRpc notification: HandleRebootPlayerRpc(notification); return;
+            case ReportLibraryUpdateRpc notification: HandleReportLibraryUpdateRpc(notification); return;
+            case RentNetworkRpc notification: HandleRentNetworkRpc(notification); return;
+            case RentalAdminServiceRpc notification: HandleRentalAdminServiceRpc(notification); return;
+            case RunPaymentsRpc notification: HandleRunPaymentsRpc(notification); return;
+            case SetPlayerMoneyRpc notification: HandleSetPlayerMoneyRpc(notification); return;
+            case MissionRpc notification: HandleMissionRpc(notification); return;
+            case ZeroDayRumorRpc notification: HandleZeroDayRumorRpc(notification); return;
+            case CreateZeroDayChainRpc notification: HandleCreateZeroDayChainRpc(notification); return;
+            case CreateProceduralMissionRpc notification: HandleCreateProceduralMissionRpc(notification); return;
+            case UnlockDebugLibraryRpc notification: HandleUnlockDebugLibraryRpc(notification); return;
+            case SetupGuildRpc notification: HandleSetupGuildRpc(notification); return;
+            case QueryGuildsRpc notification: HandleQueryGuildsRpc(notification); return;
+            case QueryTracesRpc notification: HandleQueryTracesRpc(notification); return;
+            case QueryWordListsRpc notification: HandleQueryWordListsRpc(notification); return;
+            case ExecuteInTerminalRpc notification: HandleExecuteInTerminalRpc(notification); return;
+            case EndGameRpc notification: HandleEndGameRpc(notification); return;
+            case RunPaymentRpc notification: HandleRunPaymentRpc(notification); return;
+            case ReleaseLibraryVersionRpc notification: HandleReleaseLibraryVersionRpc(notification); return;
+            case RateCtfRpc notification: HandleRateCtfRpc(notification); return;
+            case SpawnCtfNetworkRpc notification: HandleSpawnCtfNetworkRpc(notification); return;
+            case ConfigureComputerRpc notification: HandleConfigureComputerRpc(notification); return;
+            case ZeroDayStateRpc notification: HandleZeroDayStateRpc(notification); return;
         }
     }
 }
 
-/// <summary>
-/// The provider `TestSupportPlugin` for `TestSupport` listens for its client over a transport.
-/// </summary>
 public sealed class TestSupportPluginChannel : global::Duplex.ProviderChannel
 {
     public TestSupportPluginChannel(global::Duplex.Transport transport, TestSupportPluginRouter router, global::Duplex.ChannelOptions? options = null) : base(transport, TestSupport.Definition, router, options) { }

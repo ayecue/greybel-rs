@@ -1,5 +1,3 @@
-//! Tests for in-memory transport pairs using another transport's scheduler or Tokio.
-
 use std::time::Duration;
 
 use duplex_core::{Channel, ChannelOptions, Driver};
@@ -11,20 +9,19 @@ use duplex_test_support::future::poll_ready_output;
 use duplex_test_support::local::run_local;
 use scheduler::{Clock, TokioScheduler};
 
-/// Verifies message delivery over another transport's scheduler and peer disconnection when one endpoint is dropped.
 #[test]
 fn should_carry_messages_between_the_two_ends_of_a_pair_on_another_transports_scheduler() {
     let (host, _remote, queue) = Memory::create_transports();
-    let (first, second) = MemoryDriver::pair(host.driver().scheduler().clone());
+    let (first, second) = MemoryDriver::create_pair(host.driver().scheduler().clone());
     let user = Channel::<User, _>::new(&first, ChannelOptions::default());
     let calculator = Channel::<Calculator, _>::new(&second, ChannelOptions::default());
 
     Adder.attach(&calculator);
 
-    let added = user.send(&Add { a: 4, b: 5 }).expect("the request is sent");
+    let add_response = user.send(&Add { a: 4, b: 5 }).expect("the request is sent");
 
     queue.run_tasks();
-    assert_eq!(poll_ready_output(added), Ok(9));
+    assert_eq!(poll_ready_output(add_response), Ok(9));
 
     drop(user);
     drop(first);
@@ -32,11 +29,10 @@ fn should_carry_messages_between_the_two_ends_of_a_pair_on_another_transports_sc
     assert_eq!(calculator.connection(), None);
 }
 
-/// Verifies that the pair reads time from the supplied scheduler, using another transport's manually controlled clock.
 #[test]
 fn should_take_the_time_of_its_scheduler() {
     let (host, _remote, queue) = Memory::create_transports();
-    let (first, _second) = MemoryDriver::pair(host.driver().scheduler().clone());
+    let (first, _second) = MemoryDriver::create_pair(host.driver().scheduler().clone());
     let start = first.driver().scheduler().now();
 
     queue.advance(Duration::from_secs(3));
@@ -51,11 +47,10 @@ fn should_take_the_time_of_its_scheduler() {
     );
 }
 
-/// Verifies message delivery and disconnection using Tokio tasks on the current `LocalSet`.
 #[test]
 fn should_carry_messages_between_the_two_ends_of_a_pair_on_tokio() {
     run_local(async {
-        let (first, second) = MemoryDriver::pair(TokioScheduler::new());
+        let (first, second) = MemoryDriver::create_pair(TokioScheduler::new());
         let user = Channel::<User, _>::new(&first, ChannelOptions::default());
         let calculator = Channel::<Calculator, _>::new(&second, ChannelOptions::default());
 

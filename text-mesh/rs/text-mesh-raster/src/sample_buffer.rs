@@ -2,19 +2,15 @@ use text_mesh_core::Color;
 
 use crate::image::RgbaImage;
 
-/// One RGBA8 frame per multisample, like the WebGL renderer's sample texture array.
 pub(crate) struct SampleBuffer {
     width: u32,
     height: u32,
     layers: Vec<Vec<u8>>,
 }
 
-/// How a fragment's colour combines with the frame's.
 #[derive(Debug, Clone, Copy)]
 pub(crate) enum Blend {
-    /// `ONE, ONE_MINUS_SRC_ALPHA`, for the Distance Field shader's premultiplied output.
     SourceOne,
-    /// `SRC_ALPHA, ONE_MINUS_SRC_ALPHA`, for the Sprite shader's.
     SourceAlpha,
 }
 
@@ -43,7 +39,6 @@ impl SampleBuffer {
         self.height
     }
 
-    /// Blends `color` (0 to 1 per channel) into sample `layer` at pixel `x`, `y`, rounding to 8 bits.
     pub(crate) fn blend(&mut self, layer: usize, x: u32, y: u32, color: [f32; 4], blend: Blend) {
         let offset = (y as usize * self.width as usize + x as usize) * 4;
         let pixel = &mut self.layers[layer][offset..offset + 4];
@@ -61,7 +56,6 @@ impl SampleBuffer {
         }
     }
 
-    /// The average of every sample frame, opaque.
     pub(crate) fn resolve(&self) -> RgbaImage {
         let count = self.layers.len() as f32;
         let mut rgba: Vec<u8> = (0..self.layers[0].len())

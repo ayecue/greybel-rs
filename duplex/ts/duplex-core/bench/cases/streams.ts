@@ -5,19 +5,19 @@ import * as client from '../../test/calculator.client.generated.js';
 import { Phase } from '../../test/calculator.generated.js';
 import * as provider from '../../test/calculator.provider.generated.js';
 import type { BenchGroup } from '../case.js';
-import { connectedPair } from '../support/link.js';
+import { createConnectedPair } from '../support/link.js';
 
 const ITEMS = 256;
 
 class Streamer extends provider.CalculatorRouter {
-  override async onCount(message: provider.Count, stream: ResponseWriter<Phase, number>): Promise<bigint> {
+  override async handleCount(message: provider.Count, stream: ResponseWriter<Phase, number>): Promise<bigint> {
     stream.start(Phase.Active);
     for (let number = 1; number <= message.to; number++) await stream.send(number);
 
     return BigInt(message.to);
   }
 
-  override async onSum(_message: provider.Sum, terms: IncomingStream<void, bigint>): Promise<bigint> {
+  override async handleSum(_message: provider.Sum, terms: IncomingStream<void, bigint>): Promise<bigint> {
     let sum = 0n;
 
     for await (const term of terms) sum += term;
@@ -31,8 +31,8 @@ export const streams: BenchGroup = {
   cases: [
     {
       name: 'streamed response',
-      async setup() {
-        const { user } = await connectedPair(new Streamer());
+      async createIteration() {
+        const { user } = await createConnectedPair(new Streamer());
         const count = new client.Count({ to: ITEMS });
 
         return async () => {
@@ -45,8 +45,8 @@ export const streams: BenchGroup = {
     },
     {
       name: 'message stream',
-      async setup() {
-        const { user } = await connectedPair(new Streamer());
+      async createIteration() {
+        const { user } = await createConnectedPair(new Streamer());
         const sum = new client.Sum();
 
         return async () => {

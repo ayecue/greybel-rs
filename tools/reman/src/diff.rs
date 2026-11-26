@@ -1,6 +1,3 @@
-//! Packages changed since a commit: assign each file to its innermost containing package, otherwise to
-//! the packages reading a folder containing it; a lock file to the packages whose resolved dependencies it changed.
-
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -14,20 +11,14 @@ use crate::repository::Repository;
 
 #[derive(Debug, Default)]
 pub struct Diff {
-    /// Commit they are counted from.
     pub base: String,
-    /// Release-relevant changes grouped by package.
     pub release_files: BTreeMap<usize, Vec<PathBuf>>,
-    /// All changes, including tests, by package.
     pub files: BTreeMap<usize, Vec<PathBuf>>,
-    /// Modified files not owned by a package.
     pub orphans: Vec<PathBuf>,
 }
 
 impl Diff {
-    /// Commit the last release wrote the release record in, else HEAD (nothing released yet: the working
-    /// tree's changes only).
-    pub fn release_base(repository: &Repository) -> Result<String> {
+    pub fn find_release_base(repository: &Repository) -> Result<String> {
         let git = Git::open(&repository.root)?;
 
         match git.last_commit_of(&repository.changes().record_path())? {
@@ -36,12 +27,11 @@ impl Diff {
         }
     }
 
-    /// Changes since `revision` (none or empty: the last release), by package.
-    pub fn since(repository: &Repository, revision: Option<&str>) -> Result<Diff> {
+    pub fn from_revision(repository: &Repository, revision: Option<&str>) -> Result<Diff> {
         let git = Git::open(&repository.root)?;
         let base = match revision {
             Some(revision) if !revision.is_empty() => git.resolve(revision)?,
-            _ => Self::release_base(repository)?,
+            _ => Self::find_release_base(repository)?,
         };
         let changes_folder = repository.changes().path().to_path_buf();
         let locks = repository
@@ -66,7 +56,6 @@ impl Diff {
         };
 
         for file in git.changed_files(&base)? {
-            // Excludes change files, reman files, and build output from package ownership, even when tracked.
             if file.starts_with(&changes_folder)
                 || file
                     .file_name()
@@ -104,17 +93,15 @@ impl Diff {
         Ok(diff)
     }
 
-    /// Packages changed and every package depending on one (tests included): what a task run with `--since`
-    /// covers.
     pub fn impact(&self, repository: &Repository) -> BTreeSet<usize> {
-        repository.with_dependents(self.files.keys().copied(), &[Scope::Normal, Scope::Dev])
+        repository
+            .collect_dependent_closure(self.files.keys().copied(), &[Scope::Normal, Scope::Dev])
     }
 
-    /// Associates `file` with changed `node`; `released` marks the change as release-relevant.
-    fn add(&mut self, node: usize, file: &Path, released: bool) {
+    fn add(&mut self, node: usize, file: &Path, is_release_file: bool) {
         self.files.entry(node).or_default().push(file.to_owned());
 
-        if released {
+        if is_release_file {
             self.release_files
                 .entry(node)
                 .or_default()
@@ -122,7 +109,6 @@ impl Diff {
         }
     }
 
-    /// File outside every package changes the packages reading a folder containing it.
     fn add_input(&mut self, repository: &Repository, file: PathBuf) {
         let readers = repository
             .inputs
@@ -139,7 +125,6 @@ impl Diff {
         }
     }
 
-    /// Lock file changes the packages whose resolved dependencies differ from those at the base.
     fn add_lock(
         &mut self,
         repository: &Repository,

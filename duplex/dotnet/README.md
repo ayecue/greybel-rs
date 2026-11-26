@@ -22,7 +22,7 @@ Responses, streams, credit, cancellation, timeouts, migrations, handshake payloa
 A `Hub` runs a thread's transports and channels. Their work runs as hub tasks, and each task's writes form one batch per transport. Other threads submit work with `Hub.Post`.
 
 - `Hub.Start` runs the hub on its own thread.
-- `Hub.RunReady` runs due work on the calling thread; tests use it with a manual clock.
+- `Hub.RunReadyWork` runs due work on the calling thread; tests use it with a manual clock.
 
 The cross-language scheduling and batching contract is defined in [`SPEC.md`](../SPEC.md#runtime).
 
@@ -69,10 +69,13 @@ The crate that owns a protocol writes its C# from a generator test. Run the list
 
 ## Including the core in a Unity plugin
 
-Unity loads one assembly per plugin, so a plugin compiles the core sources into its own assembly, together with typedef-core's, which the generated types use. `$(DuplexDotnet)` and `$(TypedefDotnet)` are defined by `greybel/dotnet/Directory.Build.props`:
+Unity loads one assembly per plugin, so a plugin compiles the core sources into its own assembly, together with those of typecast-core, typecast-binary, typecast-stream and typedef-core, which the core and the generated types use. `$(DuplexDotnet)`, `$(TypecastDotnet)` and `$(TypedefDotnet)` are defined by `greybel/dotnet/Directory.Build.props`:
 
 ```xml
 <Compile Include="$(DuplexDotnet)duplex-core/src/**/*.cs" Exclude="$(DuplexDotnet)duplex-core/src/obj/**;$(DuplexDotnet)duplex-core/src/bin/**" LinkBase="duplex" />
+<Compile Include="$(TypecastDotnet)typecast-core/src/**/*.cs" Exclude="$(TypecastDotnet)typecast-core/src/obj/**;$(TypecastDotnet)typecast-core/src/bin/**" LinkBase="typecast" />
+<Compile Include="$(TypecastDotnet)typecast-binary/src/**/*.cs" Exclude="$(TypecastDotnet)typecast-binary/src/obj/**;$(TypecastDotnet)typecast-binary/src/bin/**" LinkBase="typecast" />
+<Compile Include="$(TypecastDotnet)typecast-stream/src/**/*.cs" Exclude="$(TypecastDotnet)typecast-stream/src/obj/**;$(TypecastDotnet)typecast-stream/src/bin/**" LinkBase="typecast" />
 <Compile Include="$(TypedefDotnet)typedef-core/src/**/*.cs" Exclude="$(TypedefDotnet)typedef-core/src/obj/**;$(TypedefDotnet)typedef-core/src/bin/**" LinkBase="typedef" />
 ```
 

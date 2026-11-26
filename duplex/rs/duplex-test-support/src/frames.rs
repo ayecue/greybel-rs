@@ -4,23 +4,23 @@ pub const CORE: u8 = 1;
 const CONTINUATION: u8 = 0x80;
 const LAST_FRAME: u8 = 0x80;
 const ROUTE_BYTES: usize = 9;
-const DEPRECATION: u8 = 1;
-const PAYLOAD: u8 = 0x7f;
+const DEPRECATION_FLAG: u8 = 1;
+const PAYLOAD_MASK: u8 = 0x7f;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Slice {
     pub core: u8,
     pub channel: u32,
-    pub from: u8,
+    pub sender: u8,
     pub connection: u32,
     pub frames: Vec<Frame>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Key {
-    Unaliased,
-    Announced(u32),
-    Aliased(u32),
+    Route,
+    Announcement(u32),
+    Alias(u32),
 }
 
 #[derive(Debug, Default)]
@@ -102,7 +102,7 @@ pub enum Frame {
         count: u32,
     },
     Fragment {
-        ends: bool,
+        is_last: bool,
         bytes: Vec<u8>,
     },
     Unknown {
@@ -136,7 +136,7 @@ impl Slice {
 
     #[must_use]
     pub fn encode(&self) -> Vec<u8> {
-        Self::encode_slices(self.core, &[(Key::Unaliased, self.clone())])
+        Self::encode_slices(self.core, &[(Key::Route, self.clone())])
     }
 
     #[must_use]
@@ -146,15 +146,15 @@ impl Slice {
         Self::write_varuint(&mut bytes, slices.len() as u64);
         for (index, (key, slice)) in slices.iter().enumerate() {
             match *key {
-                Key::Unaliased => {
+                Key::Route => {
                     bytes.push(0);
                     slice.encode_route(&mut bytes);
                 }
-                Key::Announced(alias) => {
+                Key::Announcement(alias) => {
                     Self::write_varuint(&mut bytes, u64::from(alias * 2 - 1));
                     slice.encode_route(&mut bytes);
                 }
-                Key::Aliased(alias) => Self::write_varuint(&mut bytes, u64::from(alias * 2)),
+                Key::Alias(alias) => Self::write_varuint(&mut bytes, u64::from(alias * 2)),
             }
 
             let frames = slice.encode_frames();
@@ -170,7 +170,7 @@ impl Slice {
     }
 
     fn encode_route(&self, bytes: &mut Vec<u8>) {
-        bytes.push(self.from);
+        bytes.push(self.sender);
         bytes.extend_from_slice(&self.channel.to_le_bytes());
         bytes.extend_from_slice(&self.connection.to_le_bytes());
     }
@@ -196,7 +196,7 @@ impl Slice {
 
     pub fn write_varuint(bytes: &mut Vec<u8>, mut value: u64) {
         while value >= u64::from(CONTINUATION) {
-            bytes.push((value.to_le_bytes()[0] & PAYLOAD) | CONTINUATION);
+            bytes.push((value.to_le_bytes()[0] & PAYLOAD_MASK) | CONTINUATION);
             value >>= 7;
         }
 
@@ -221,14 +221,14 @@ impl AliasTable {
             .map(|index| {
                 let key = reader.read_varuint_u32();
                 let (key, route) = match key {
-                    0 => (Key::Unaliased, reader.route()),
+                    0 => (Key::Route, reader.read_route()),
                     key if key % 2 == 1 => {
                         let alias = key.div_ceil(2);
-                        let route = reader.route();
+                        let route = reader.read_route();
 
                         self.routes.insert(alias, route);
 
-                        (Key::Announced(alias), route)
+                        (Key::Announcement(alias), route)
                     }
                     key => {
                         let alias = key / 2;
@@ -237,7 +237,7 @@ impl AliasTable {
                             .get(&alias)
                             .unwrap_or_else(|| panic!("the alias {alias} was never announced"));
 
-                        (Key::Aliased(alias), route)
+                        (Key::Alias(alias), route)
                     }
                 };
                 let length = if index + 1 == count {
@@ -249,14 +249,14 @@ impl AliasTable {
 
                 reader.position += length;
 
-                let (from, channel, connection) = route;
+                let (sender, channel, connection) = route;
 
                 (
                     key,
                     Slice {
                         core,
                         channel,
-                        from,
+                        sender,
                         connection,
                         frames,
                     },
@@ -322,7 +322,7 @@ impl Frame {
                 payload: reader.read_tail().to_vec(),
             },
             6 => {
-                let deprecated = reader.read_byte() & DEPRECATION != 0;
+                let has_deprecation = reader.read_byte() & DEPRECATION_FLAG != 0;
 
                 Self::Ack {
                     id: reader.read_fixed32(),
@@ -330,7 +330,7 @@ impl Frame {
                     core: reader.read_version(),
                     protocol: reader.read_version(),
                     fingerprint: reader.read_fixed32(),
-                    deprecation: deprecated.then(|| reader.read_text()),
+                    deprecation: has_deprecation.then(|| reader.read_text()),
                     payload: reader.read_tail().to_vec(),
                 }
             }
@@ -339,7 +339,7 @@ impl Frame {
                 reason: reader.read_varuint_u32(),
                 core: reader.read_version(),
                 protocol: reader.read_version(),
-                majors: (0..reader.write_varuint())
+                majors: (0..reader.read_varuint())
                     .map(|_| reader.read_varuint_u16())
                     .collect(),
                 payload: reader.read_tail().to_vec(),
@@ -377,7 +377,7 @@ impl Frame {
                 count: reader.read_varuint_u32(),
             },
             17 => Self::Fragment {
-                ends: reader.read_byte() == 1,
+                is_last: reader.read_byte() == 1,
                 bytes: reader.read_tail().to_vec(),
             },
             _ => Self::Unknown {
@@ -413,7 +413,7 @@ impl Frame {
 
                 0
             }
-            Self::ResponseEnd { id, body } => Self::with_body(&mut payload, *id, body, 1),
+            Self::ResponseEnd { id, body } => Self::write_body(&mut payload, *id, body, 1),
             Self::Failure { id, code, body } => {
                 Slice::write_varuint(&mut payload, u64::from(*id));
                 Slice::write_varuint(&mut payload, u64::from(*code));
@@ -426,12 +426,12 @@ impl Frame {
 
                 3
             }
-            Self::ResponseStart { id, body } => Self::with_body(&mut payload, *id, body, 11),
-            Self::ResponseItem { id, body } => Self::with_body(&mut payload, *id, body, 12),
-            Self::ResponseCredit { id, count } => Self::with_count(&mut payload, *id, *count, 13),
-            Self::MessageItem { id, body } => Self::with_body(&mut payload, *id, body, 14),
-            Self::MessageEnd { id, body } => Self::with_body(&mut payload, *id, body, 15),
-            Self::MessageCredit { id, count } => Self::with_count(&mut payload, *id, *count, 16),
+            Self::ResponseStart { id, body } => Self::write_body(&mut payload, *id, body, 11),
+            Self::ResponseItem { id, body } => Self::write_body(&mut payload, *id, body, 12),
+            Self::ResponseCredit { id, count } => Self::write_count(&mut payload, *id, *count, 13),
+            Self::MessageItem { id, body } => Self::write_body(&mut payload, *id, body, 14),
+            Self::MessageEnd { id, body } => Self::write_body(&mut payload, *id, body, 15),
+            Self::MessageCredit { id, count } => Self::write_count(&mut payload, *id, *count, 16),
             Self::Listen => 4,
             Self::Open {
                 id,
@@ -458,7 +458,7 @@ impl Frame {
                 payload: declared_payload,
             } => {
                 payload.push(if deprecation.is_some() {
-                    DEPRECATION
+                    DEPRECATION_FLAG
                 } else {
                     0
                 });
@@ -504,17 +504,17 @@ impl Frame {
 
                 10
             }
-            Self::Fragment { ends, bytes } => {
-                payload.push(u8::from(*ends));
+            Self::Fragment { is_last, bytes } => {
+                payload.push(u8::from(*is_last));
                 payload.extend_from_slice(bytes);
 
                 17
             }
             Self::Unknown {
                 kind,
-                payload: unknown,
+                payload: unknown_payload,
             } => {
-                payload.extend_from_slice(unknown);
+                payload.extend_from_slice(unknown_payload);
 
                 *kind
             }
@@ -523,14 +523,14 @@ impl Frame {
         (kind, payload)
     }
 
-    fn with_body(payload: &mut Vec<u8>, id: u32, body: &[u8], kind: u8) -> u8 {
+    fn write_body(payload: &mut Vec<u8>, id: u32, body: &[u8], kind: u8) -> u8 {
         Slice::write_varuint(payload, u64::from(id));
         payload.extend_from_slice(body);
 
         kind
     }
 
-    fn with_count(payload: &mut Vec<u8>, id: u32, count: u32, kind: u8) -> u8 {
+    fn write_count(payload: &mut Vec<u8>, id: u32, count: u32, kind: u8) -> u8 {
         Slice::write_varuint(payload, u64::from(id));
         Slice::write_varuint(payload, u64::from(count));
 
@@ -552,14 +552,14 @@ impl Reader<'_> {
         byte
     }
 
-    fn write_varuint(&mut self) -> u64 {
+    fn read_varuint(&mut self) -> u64 {
         let mut value = 0;
         let mut shift = 0;
 
         loop {
             let byte = self.read_byte();
 
-            value |= u64::from(byte & PAYLOAD) << shift;
+            value |= u64::from(byte & PAYLOAD_MASK) << shift;
             if byte & CONTINUATION == 0 {
                 return value;
             }
@@ -569,15 +569,15 @@ impl Reader<'_> {
     }
 
     fn read_varuint_u32(&mut self) -> u32 {
-        u32::try_from(self.write_varuint()).expect("the varuint fits 32 bits")
+        u32::try_from(self.read_varuint()).expect("the varuint fits 32 bits")
     }
 
     fn read_varuint_u16(&mut self) -> u16 {
-        u16::try_from(self.write_varuint()).expect("the varuint fits 16 bits")
+        u16::try_from(self.read_varuint()).expect("the varuint fits 16 bits")
     }
 
     fn read_varuint_length(&mut self) -> usize {
-        usize::try_from(self.write_varuint()).expect("the length fits the address space")
+        usize::try_from(self.read_varuint()).expect("the length fits the address space")
     }
 
     fn read_fixed32(&mut self) -> u32 {
@@ -590,15 +590,15 @@ impl Reader<'_> {
         u32::from_le_bytes(bytes)
     }
 
-    fn route(&mut self) -> (u8, u32, u32) {
+    fn read_route(&mut self) -> (u8, u32, u32) {
         let start = self.position;
-        let from = self.read_byte();
+        let sender = self.read_byte();
         let channel = self.read_fixed32();
         let connection = self.read_fixed32();
 
         debug_assert_eq!(self.position - start, ROUTE_BYTES);
 
-        (from, channel, connection)
+        (sender, channel, connection)
     }
 
     fn read_version(&mut self) -> Version {

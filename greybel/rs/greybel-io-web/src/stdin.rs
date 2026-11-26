@@ -3,12 +3,12 @@ use std::io;
 use std::rc::Rc;
 
 use duplex_core::{Channel, Driver, Error};
-use duplex_driver_web::PostMessage;
+use duplex_driver_web::PostMessageDriver;
 use greybel_io::{Echo, InputFuture, Key, ReadFailure, Stdin, Stdout};
 
 use crate::protocol::{PollKey, Program, ReadKey, ReadLine};
 
-pub struct PageStdin<D: Driver = PostMessage> {
+pub struct PageStdin<D: Driver = PostMessageDriver> {
     channel: Channel<Program, D>,
     stdout: Rc<dyn Stdout>,
 }
@@ -34,7 +34,7 @@ impl<D: Driver> Stdin for PageStdin<D> {
 
         Box::pin(async move {
             let response =
-                response.map_err(|error| io::Error::from(InputError(error.with_failure())))?;
+                response.map_err(|error| io::Error::from(InputError(error.cast_failure())))?;
 
             response
                 .await
@@ -51,7 +51,7 @@ impl<D: Driver> Stdin for PageStdin<D> {
 
         Box::pin(async move {
             let response =
-                response.map_err(|error| io::Error::from(InputError(error.with_failure())))?;
+                response.map_err(|error| io::Error::from(InputError(error.cast_failure())))?;
 
             response
                 .await
@@ -59,8 +59,7 @@ impl<D: Driver> Stdin for PageStdin<D> {
         })
     }
 
-    /// Requests the page's key for a poll: the key pressed since the previous poll, else the key still down. A page
-    /// without key polling (io 1.0) returns no key.
+    /// The page returns the key pressed since the previous poll, else the key still down; io 1.0 pages return no key.
     fn try_read_key(&self, _prompt: &str) -> InputFuture<Option<Key>> {
         let response = self.channel.send(&PollKey {});
 
@@ -76,7 +75,6 @@ impl<D: Driver> Stdin for PageStdin<D> {
 
 const CANCEL_MESSAGE: &str = "the input was cancelled";
 
-/// A failed read of the page's input.
 struct InputError(Error<ReadFailure>);
 
 impl From<InputError> for io::Error {

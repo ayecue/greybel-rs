@@ -12,7 +12,7 @@ impl Server {
         params: lsp::DefinitionParams,
     ) -> Result<Option<lsp::DefinitionResponse>> {
         let Some((document, position)) =
-            AnalyzedDocument::at(self, &params.text_document_position_params)?
+            AnalyzedDocument::resolve_with_position(self, &params.text_document_position_params)?
         else {
             return Ok(None);
         };
@@ -47,7 +47,7 @@ impl Server {
         params: lsp::TypeDefinitionParams,
     ) -> Result<Option<lsp::TypeDefinitionResponse>> {
         let Some((document, position)) =
-            AnalyzedDocument::at(self, &params.text_document_position_params)?
+            AnalyzedDocument::resolve_with_position(self, &params.text_document_position_params)?
         else {
             return Ok(None);
         };
@@ -70,7 +70,7 @@ impl Server {
         params: lsp::ReferenceParams,
     ) -> Result<Option<Vec<lsp::Location>>> {
         let Some((document, position)) =
-            AnalyzedDocument::at(self, &params.text_document_position_params)?
+            AnalyzedDocument::resolve_with_position(self, &params.text_document_position_params)?
         else {
             return Ok(None);
         };
@@ -90,7 +90,7 @@ impl Server {
         params: lsp::DocumentHighlightParams,
     ) -> Result<Option<Vec<lsp::DocumentHighlight>>> {
         let Some((document, position)) =
-            AnalyzedDocument::at(self, &params.text_document_position_params)?
+            AnalyzedDocument::resolve_with_position(self, &params.text_document_position_params)?
         else {
             return Ok(None);
         };
@@ -111,7 +111,7 @@ impl Server {
         params: lsp::PrepareRenameParams,
     ) -> Result<Option<lsp::PrepareRenameResult>> {
         let Some((document, position)) =
-            AnalyzedDocument::at(self, &params.text_document_position_params)?
+            AnalyzedDocument::resolve_with_position(self, &params.text_document_position_params)?
         else {
             return Ok(None);
         };
@@ -127,7 +127,7 @@ impl Server {
         params: lsp::RenameParams,
     ) -> Result<Option<lsp::WorkspaceEdit>> {
         let Some((document, position)) =
-            AnalyzedDocument::at(self, &params.text_document_position_params)?
+            AnalyzedDocument::resolve_with_position(self, &params.text_document_position_params)?
         else {
             return Ok(None);
         };
@@ -145,7 +145,7 @@ impl Server {
             .rename(&document.uri, position, &params.new_name)
         {
             Some(edit) => Ok(Some(edit.to_lsp())),
-            None => Err(ResponseError::request_failure(format!(
+            None => Err(ResponseError::create_request_failure(format!(
                 "\"{}\" is not a valid name.",
                 params.new_name
             ))),
@@ -157,7 +157,7 @@ impl Server {
         params: lsp::CallHierarchyPrepareParams,
     ) -> Result<Option<Vec<lsp::CallHierarchyItem>>> {
         let Some((document, position)) =
-            AnalyzedDocument::at(self, &params.text_document_position_params)?
+            AnalyzedDocument::resolve_with_position(self, &params.text_document_position_params)?
         else {
             return Ok(None);
         };
@@ -176,7 +176,7 @@ impl Server {
         params: lsp::CallHierarchyIncomingCallsParams,
     ) -> Result<Option<Vec<lsp::CallHierarchyIncomingCall>>> {
         let item = params.item;
-        let Some(document) = AnalyzedDocument::of(self, &item.uri)? else {
+        let Some(document) = AnalyzedDocument::resolve(self, &item.uri)? else {
             return Ok(None);
         };
         let position = Position::from_lsp(item.selection_range.start);
@@ -196,7 +196,7 @@ impl Server {
         params: lsp::CallHierarchyOutgoingCallsParams,
     ) -> Result<Option<Vec<lsp::CallHierarchyOutgoingCall>>> {
         let item = params.item;
-        let Some(document) = AnalyzedDocument::of(self, &item.uri)? else {
+        let Some(document) = AnalyzedDocument::resolve(self, &item.uri)? else {
             return Ok(None);
         };
         let position = Position::from_lsp(item.selection_range.start);

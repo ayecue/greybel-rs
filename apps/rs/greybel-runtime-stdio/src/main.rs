@@ -1,7 +1,3 @@
-//! The `greybel-runtime` program: serves one editor runtime over stdin/stdout using the editor terminal renderer, as a
-//! task of the daemon or for one editor. With `--world <endpoint>`, programs run in that world server, which the daemon
-//! passes a runtime task; without it, programs run in Grey Hack only.
-
 use std::process::ExitCode;
 
 use clap::Parser;

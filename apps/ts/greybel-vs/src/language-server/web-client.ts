@@ -26,7 +26,6 @@ export class LanguageServer implements LanguageServerHost, Disposable {
   #client: BaseLanguageClient | undefined;
   #configurationWatcher: Disposable | undefined;
 
-  /** Runs lsp-web of the extension at `extensionUri` in a web worker. */
   constructor(extensionUri: Uri) {
     this.#extensionUri = extensionUri;
   }
@@ -36,7 +35,6 @@ export class LanguageServer implements LanguageServerHost, Disposable {
     void this.#client?.stop();
   }
 
-  /** Starts the language server and resolves with its client when ready. */
   async start(): Promise<BaseLanguageClient> {
     this.#client = this.#createClient();
 

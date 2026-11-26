@@ -21,7 +21,6 @@ import { ShareCommand } from './commands/share';
 import { SnippetCommand } from './commands/snippets';
 import { TransformCommand } from './commands/transform';
 
-/** Features shared by the desktop and web extensions, backed by a ProgramSuite. */
 export class FeatureContainer extends Feature {
   readonly projects: ProjectReader;
   readonly builderTasks: BuilderTaskRunner;
@@ -63,9 +62,6 @@ export class FeatureContainer extends Feature {
     );
   }
 
-  /**
-   * Starts the features. `state` stores job history; `game` provides Grey Hack access for the control center.
-   */
   static create(extensionUri: Uri, programs: ProgramSuite, state: Memento, game: GameAccess): FeatureContainer {
     return new FeatureContainer(extensionUri, programs, new SettingsSync(), state, game);
   }

@@ -23,31 +23,22 @@ use crate::protocol::server::{
 };
 use crate::{
     ConnectionPolicy, Daemon, DaemonAccess, DaemonReplacement, Platform, ProgramInstance,
-    ProgramLauncher, ProgramLocation, ServiceLink, ToolchainInstallation, ToolchainProvider,
-    Unavailable, UpdateTarget,
+    ProgramLauncher, ProgramLocation, ServiceLink, ToolchainInstallMode, ToolchainProvider,
+    UnavailableFeature, UpdateTarget,
 };
 
-/// Where a machine's daemon listens, which programs it starts and when it stops.
 #[derive(Debug, Clone)]
 pub struct NativeOptions {
-    /// Loopback port, 0 for a free one, and the token file to write.
     pub access: DaemonAccess,
-    /// Time without connections and running tasks before the daemon stops; `None` runs until `Shutdown`.
     pub idle_timeout: Option<Duration>,
-    /// Folder of the programs tasks without a toolchain start.
     pub program_folder: PathBuf,
-    /// Store of the toolchain versions that tasks with a toolchain start from; `None` refuses them.
     pub toolchains: Option<ToolchainStore>,
-    /// Version of the daemon's toolchain.
     pub version: String,
 }
 
 impl NativeOptions {
-    /// The daemon of `access` that starts the programs of `program_folder`, and toolchain versions from
-    /// `toolchain_folder`, else `toolchains` in the data folder, which it installs from the release feed. `version` is
-    /// the version of the daemon's toolchain.
     #[must_use]
-    pub fn standard(
+    pub fn new(
         access: DaemonAccess,
         idle_timeout: Option<Duration>,
         program_folder: PathBuf,
@@ -61,7 +52,7 @@ impl NativeOptions {
             idle_timeout,
             program_folder,
             toolchains: toolchain_folder
-                .or_else(|| DataManager::user().map(|manager| manager.toolchains_folder()))
+                .or_else(|| DataManager::locate().map(|manager| manager.toolchains_folder()))
                 .map(|folder| ToolchainStore::new(folder, ReleaseFeed::new(), &user_agent)),
             version: version.to_owned(),
         }
@@ -86,26 +77,17 @@ pub enum ServeError {
     },
 }
 
-/// The platform of a machine's daemon: processes, the token check and the toolchain store.
 pub struct NativeDaemon {
     locator: ProgramLocator,
-    /// Token a client opens connections with.
     token: String,
     version: String,
     scheduler: TokioScheduler,
-    /// The bound port and the token file, which the daemon an update starts takes over.
     access: DaemonAccess,
     idle_timeout: Option<Duration>,
     port: PortListener,
 }
 
 impl NativeDaemon {
-    /// Listens on `options.access.port` of the loopback address, writes the token file, prints the port on the first
-    /// output line, and serves until `Shutdown` or the idle timeout. Ends every task before returning.
-    ///
-    /// # Errors
-    ///
-    /// Returns failures to bind the port, write the token file or print the port.
     pub async fn serve(options: NativeOptions) -> Result<(), ServeError> {
         let listener = TcpListener::bind(("127.0.0.1", options.access.port))
             .await
@@ -124,7 +106,7 @@ impl NativeDaemon {
             })?;
         let locator = ProgramLocator::new(options.program_folder, options.toolchains);
         // Locks the version the daemon is from against removal by other daemons while it serves.
-        let _version_lease = locator.lease(&options.version);
+        let _version_lease = locator.acquire_lease(&options.version);
         let daemon = Daemon::new(
             Self {
                 locator,
@@ -180,11 +162,11 @@ impl Platform for NativeDaemon {
         self
     }
 
-    fn toolchains(&self) -> Result<&dyn ToolchainProvider, Unavailable> {
+    fn toolchains(&self) -> Result<&dyn ToolchainProvider, UnavailableFeature> {
         Ok(self)
     }
 
-    fn replacement(&self) -> Result<&dyn DaemonReplacement, Unavailable> {
+    fn replacement(&self) -> Result<&dyn DaemonReplacement, UnavailableFeature> {
         Ok(self)
     }
 
@@ -194,7 +176,7 @@ impl Platform for NativeDaemon {
 }
 
 impl ConnectionPolicy for NativeDaemon {
-    fn admits(&self, token: &str) -> bool {
+    fn authorizes(&self, token: &str) -> bool {
         self.token == token
     }
 
@@ -225,13 +207,12 @@ impl ProgramLauncher for NativeDaemon {
                     &task.program,
                     task.toolchain.as_ref(),
                     task.program_folder.as_deref(),
-                    ToolchainInstallation::Install,
+                    ToolchainInstallMode::Install,
                 )
                 .await?)
         })
     }
 
-    /// Starts the program as a process; services are reached at the endpoints in its arguments.
     fn launch(
         &self,
         task: u64,
@@ -252,7 +233,7 @@ impl ProgramLauncher for NativeDaemon {
         let lease = program
             .toolchain_version
             .as_deref()
-            .and_then(|version| self.locator.lease(version));
+            .and_then(|version| self.locator.acquire_lease(version));
         let mut instance = ProgramProcess::start(
             &program.path,
             &description.arguments,
@@ -297,16 +278,16 @@ impl ToolchainProvider for NativeDaemon {
         Box::pin(self.locator.list())
     }
 
-    fn program_path<'a>(
+    fn resolve_program_path<'a>(
         &'a self,
         program: &'a str,
         toolchain: &'a ToolchainRequest,
-        installation: ToolchainInstallation,
+        install_mode: ToolchainInstallMode,
     ) -> LocalBoxFuture<'a, Result<ToolchainInfo, ToolchainLookupFailure>> {
         Box::pin(async move {
             let location = self
                 .locator
-                .locate(program, Some(toolchain), None, installation)
+                .locate(program, Some(toolchain), None, install_mode)
                 .await?;
 
             Ok(ToolchainInfo {
@@ -391,7 +372,7 @@ impl DaemonReplacement for NativeDaemon {
                     pid: None,
                     log,
                 }) => format!(
-                    "greybel {} exited right after it listened; see {}",
+                    "greybel {} exited immediately after listening; see {}",
                     target.version,
                     log.display()
                 ),
@@ -405,12 +386,12 @@ impl DaemonReplacement for NativeDaemon {
                 Err(error) => format!("{} can't start: {error}", target.program.display()),
             };
 
-            let rebind = match self.access.store_token(&self.token) {
+            let rebind_result = match self.access.store_token(&self.token) {
                 Ok(()) => self.port.bind().await,
                 Err(error) => Err(error),
             };
 
-            match rebind {
+            match rebind_result {
                 Ok(()) => Err(UpdateFailure::Replacement { message: failure }),
                 Err(error) => Err(UpdateFailure::Replacement {
                     message: format!("{failure}; the daemon stops: {error}"),

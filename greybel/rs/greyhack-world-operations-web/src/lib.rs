@@ -1,9 +1,3 @@
-//! Hosts a world server in a worker. The `seed` parameter selects the world seed, defaulting to `test`. Every host
-//! connection is attached, including the initial scope, with the world protocol and the world-host protocol, whose
-//! `Reset` generates the world again. As a service of the web daemon, whose parameters have a `task`, it reports
-//! `Ready` on the initial scope once the world is generated, and the daemon passes it a connection for each runtime
-//! and each client that resets it.
-
 use std::rc::Rc;
 
 use duplex_driver_web::WorkerScope;
@@ -18,7 +12,6 @@ use wasm_bindgen::prelude::wasm_bindgen;
 
 const DEFAULT_SEED: &str = "test";
 
-/// A world in memory, generated from its seed.
 struct MemoryWorldSource {
     seed: String,
 }
@@ -65,13 +58,13 @@ fn serve() {
             WebScheduler,
             Box::new(|| {}),
         );
-        let Some(first) = connections.next().await else {
+        let Some(first_connection) = connections.next().await else {
             return;
         };
-        let reporter = TaskReporter::from_parameters(&parameters, first.transport());
+        let reporter = TaskReporter::from_parameters(&parameters, first_connection.transport());
 
-        host.attach(first.transport());
-        reporter.ready(None);
+        host.attach(first_connection.transport());
+        reporter.report_ready(None);
 
         while let Some(scope) = connections.next().await {
             host.attach(scope.transport());

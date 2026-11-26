@@ -12,13 +12,11 @@ export interface ProjectServer {
   sendRequest<R>(method: string, params: unknown): Promise<R>;
 }
 
-/** The `greybel.json` of a new project. */
 export interface NewManifest {
   readonly text: string;
   readonly entries: readonly string[];
 }
 
-/** Reads the projects of documents through greybel-project, with VS Code's file system. */
 export class ProjectReader {
   readonly #server: Promise<ProjectServer>;
   readonly #settings: SettingsSync;
@@ -28,10 +26,6 @@ export class ProjectReader {
     this.#settings = settings;
   }
 
-  /**
-   * The project of `uri` with the profile of its settings; without `greybel.json`, the extension's settings, with
-   * paths relative to the workspace folder. Throws greybel-project's `ProjectError`.
-   */
   read(uri: Uri): Promise<Project> {
     return this.#open(uri, this.getProfile(uri));
   }
@@ -42,7 +36,6 @@ export class ProjectReader {
     return profile === '' ? undefined : profile;
   }
 
-  /** The files `uri` imports, directly or through other imported files, in import order. */
   async getImportedFiles(uri: Uri): Promise<Uri[]> {
     const server = await this.#server;
     const uris = await server.sendRequest<string[]>('custom/imported-files', { uri: uri.toString() });
@@ -50,10 +43,6 @@ export class ProjectReader {
     return uris.map((value) => Uri.parse(value));
   }
 
-  /**
-   * The `greybel.json` of a new project whose folder contains the files named `files`: with `entries`, or else the
-   * folder's main file or its only GreyScript file.
-   */
   getNewManifest(files: string[], entries: string[] | undefined): NewManifest {
     const entry = BaseManifest.detectEntry(files);
     const manifest = new BaseManifest(entries ?? (entry === undefined ? [] : [entry]));
@@ -66,10 +55,10 @@ export class ProjectReader {
   }
 
   #open(uri: Uri, profile: string | undefined): Promise<Project> {
-    let fallback;
+    let fallbackManifest;
 
     try {
-      fallback = this.#settings.createManifest(uri);
+      fallbackManifest = this.#settings.createManifest(uri);
     } catch (error) {
       throw new ProjectError('the greybel settings of VS Code', error as Error);
     }
@@ -79,12 +68,11 @@ export class ProjectReader {
     return Project.open(URI.from(uri), {
       folder: URI.from(folder),
       profile,
-      fallback,
+      fallback: fallbackManifest,
       read: (file) => ProjectReader.#readText(file)
     });
   }
 
-  /** The text of `uri`; none for a missing file or a scheme without a file system, such as `untitled`. */
   static async #readText(uri: URI): Promise<string | undefined> {
     if (vscode.workspace.fs.isWritableFileSystem(uri.scheme) === undefined) return undefined;
 

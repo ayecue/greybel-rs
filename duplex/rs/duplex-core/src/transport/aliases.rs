@@ -7,14 +7,14 @@ const MAX_ALIASES: u32 = MAX_ALIAS_KEY / 2;
 const _: () = assert!(MAX_ALIASES * 2 <= MAX_ALIAS_KEY);
 const FIRST_ALIAS: u32 = 1;
 
-pub(super) struct LocalAliasManager {
+pub(super) struct LocalAliasRegistry {
     by_route: Vec<(Route, u32)>,
     vacant: BTreeSet<u32>,
     next: u32,
     released_routes: Vec<Route>,
 }
 
-impl Default for LocalAliasManager {
+impl Default for LocalAliasRegistry {
     fn default() -> Self {
         Self {
             by_route: Vec::new(),
@@ -25,7 +25,7 @@ impl Default for LocalAliasManager {
     }
 }
 
-impl LocalAliasManager {
+impl LocalAliasRegistry {
     pub(super) fn assign_key(&mut self, route: Route) -> SliceKey {
         if route.connection.is_none() {
             return SliceKey::NoAlias(route);

@@ -1,7 +1,3 @@
-//! Starts a daemon process detached from the starting process, for clients that find no daemon and for a daemon that
-//! an update replaces. The daemon prints its port on its first output line: a starting daemon has no daemon it could
-//! report `Ready` to, as the programs it starts do.
-
 use std::ffi::OsString;
 use std::path::PathBuf;
 use std::process::Stdio;
@@ -12,7 +8,6 @@ use tokio::time::timeout;
 
 use crate::DaemonAccess;
 
-/// A `greybel-daemon` program with its leading arguments; `--port`, `--token-file` and `--idle-timeout` follow them.
 #[derive(Clone, Debug)]
 pub struct DaemonProcess {
     program: PathBuf,
@@ -20,21 +15,17 @@ pub struct DaemonProcess {
     idle_timeout: Duration,
 }
 
-/// A started daemon process.
 #[derive(Debug)]
 pub struct DaemonLaunch {
-    /// File of the daemon's error output.
     pub log: PathBuf,
     pub pid: Option<u32>,
-    /// The port the daemon printed once it listens; `None` when it exited or stayed silent.
     pub port: Option<u16>,
 }
 
 impl DaemonProcess {
-    /// Time a started daemon has to print its port.
     const START_TIMEOUT: Duration = Duration::from_secs(10);
 
-    /// The daemon `program` with `arguments`, stopping after `idle_timeout` without use; zero never stops it.
+    /// A zero `idle_timeout` never stops the daemon.
     #[must_use]
     pub fn new(
         program: impl Into<PathBuf>,
@@ -48,18 +39,34 @@ impl DaemonProcess {
         }
     }
 
+    /// A Windows child inherits every inheritable handle, so the daemon would own a copy of this process's
+    /// standard streams until it exits, and a reader of them would wait for the daemon instead of this process.
+    #[cfg(windows)]
+    #[allow(unsafe_code)]
+    fn disable_standard_stream_inheritance() {
+        use windows_sys::Win32::Foundation::{HANDLE_FLAG_INHERIT, SetHandleInformation};
+        use windows_sys::Win32::System::Console::{
+            GetStdHandle, STD_ERROR_HANDLE, STD_INPUT_HANDLE, STD_OUTPUT_HANDLE,
+        };
+
+        for stream in [STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, STD_ERROR_HANDLE] {
+            // SAFETY: `GetStdHandle` returns this process's handle or null, and clearing the flag only changes what
+            // children inherit.
+            unsafe {
+                let handle = GetStdHandle(stream);
+
+                if !handle.is_null() {
+                    SetHandleInformation(handle, HANDLE_FLAG_INHERIT, 0);
+                }
+            }
+        }
+    }
+
     #[must_use]
     pub fn program(&self) -> &std::path::Path {
         &self.program
     }
 
-    /// Starts the daemon of `access` in a separate process group, so it continues after this process exits, and waits
-    /// until it prints its port or exits. A daemon that can't bind the port because another one started at the same
-    /// time exits.
-    ///
-    /// # Errors
-    ///
-    /// Returns a failure to start the program.
     pub async fn start(&self, access: &DaemonAccess) -> std::io::Result<DaemonLaunch> {
         let log = std::env::temp_dir().join(format!("greybel-daemon-{}.log", access.port));
         let stderr = std::fs::File::create(&log).map_or_else(|_| Stdio::null(), Stdio::from);
@@ -85,6 +92,9 @@ impl DaemonProcess {
 
             command.creation_flags(CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW);
         }
+
+        #[cfg(windows)]
+        Self::disable_standard_stream_inheritance();
 
         let mut daemon = command.spawn()?;
         let mut line = String::new();

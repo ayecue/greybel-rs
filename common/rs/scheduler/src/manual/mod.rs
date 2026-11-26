@@ -4,38 +4,30 @@ use std::time::Duration;
 
 use crate::{Clock, Sleep};
 
-/// Test clock controlled manually. [`ManualClock::advance`] advances time and runs due timers. Clones share clock
-/// state.
 #[derive(Clone, Default)]
 pub struct ManualClock(Rc<State>);
 
 #[derive(Default)]
 struct State {
     now: Cell<Duration>,
-    due: RefCell<Vec<Due>>,
+    scheduled_tasks: RefCell<Vec<ScheduledTask>>,
     sleep_mode: SleepMode,
 }
 
-/// Configures [`Clock::sleep`] behavior.
 #[derive(Default, Clone, Copy)]
 enum SleepMode {
-    /// Waits for the clock to reach the sleep deadline.
     #[default]
     Wait,
-    /// Resolves immediately without advancing the clock.
     End,
-    /// Advances by the requested delay and resolves immediately.
     Skip,
 }
 
-struct Due {
-    at: Duration,
-    /// Records whether the associated timer was dropped.
+struct ScheduledTask {
+    deadline: Duration,
     active: Rc<Cell<bool>>,
     task: Box<dyn FnOnce()>,
 }
 
-/// One-shot [`ManualClock`] timer handle. Drop cancels the pending callback.
 pub struct ManualTimer(Rc<Cell<bool>>);
 
 impl Drop for ManualTimer {
@@ -45,43 +37,38 @@ impl Drop for ManualTimer {
 }
 
 impl ManualClock {
-    /// Creates a zero-time clock whose sleeps wait for [`ManualClock::advance`].
     #[must_use]
     pub fn new() -> Self {
         Self::default()
     }
 
-    /// Creates a zero-time clock whose sleeps resolve immediately.
     #[must_use]
-    pub fn constant() -> Self {
-        Self::with(SleepMode::End)
+    pub fn new_constant() -> Self {
+        Self::with_sleep_mode(SleepMode::End)
     }
 
-    /// Creates a zero-time clock that advances by each sleep delay and resolves sleeps immediately.
     #[must_use]
     pub fn advance_on_sleep() -> Self {
-        Self::with(SleepMode::Skip)
+        Self::with_sleep_mode(SleepMode::Skip)
     }
 
-    fn with(sleep_mode: SleepMode) -> Self {
+    fn with_sleep_mode(sleep_mode: SleepMode) -> Self {
         Self(Rc::new(State {
             sleep_mode,
             ..State::default()
         }))
     }
 
-    /// Returns a timer that never invokes a callback.
     #[must_use]
-    pub fn idle() -> ManualTimer {
+    pub fn create_idle_timer() -> ManualTimer {
         ManualTimer(Rc::new(Cell::new(false)))
     }
 
-    /// Runs `task` at the current time plus `delay` unless the returned timer is dropped first.
-    pub fn after(&self, delay: Duration, task: Box<dyn FnOnce()>) -> ManualTimer {
+    pub fn schedule_timeout(&self, delay: Duration, task: Box<dyn FnOnce()>) -> ManualTimer {
         let active = Rc::new(Cell::new(true));
 
-        self.0.due.borrow_mut().push(Due {
-            at: self.0.now.get() + delay,
+        self.0.scheduled_tasks.borrow_mut().push(ScheduledTask {
+            deadline: self.0.now.get() + delay,
             active: Rc::clone(&active),
             task,
         });
@@ -89,33 +76,32 @@ impl ManualClock {
         ManualTimer(active)
     }
 
-    /// Advances by `by` and runs due callbacks in deadline order, setting the clock to each deadline before its
-    /// callback runs.
-    pub fn advance(&self, by: Duration) {
-        let until = self.0.now.get() + by;
+    pub fn advance(&self, duration: Duration) {
+        let target_time = self.0.now.get() + duration;
 
         loop {
             let next = {
-                let mut due = self.0.due.borrow_mut();
+                let mut tasks = self.0.scheduled_tasks.borrow_mut();
 
-                due.retain(|due| due.active.get());
+                tasks.retain(|task| task.active.get());
 
-                due.iter()
+                tasks
+                    .iter()
                     .enumerate()
-                    .filter(|(_, due)| due.at <= until)
-                    .min_by_key(|(_, due)| due.at)
+                    .filter(|(_, task)| task.deadline <= target_time)
+                    .min_by_key(|(_, task)| task.deadline)
                     .map(|(index, _)| index)
-                    .map(|index| due.remove(index))
+                    .map(|index| tasks.remove(index))
             };
-            let Some(due) = next else {
+            let Some(entry) = next else {
                 break;
             };
 
-            self.0.now.set(self.0.now.get().max(due.at));
-            (due.task)();
+            self.0.now.set(self.0.now.get().max(entry.deadline));
+            (entry.task)();
         }
 
-        self.0.now.set(until);
+        self.0.now.set(target_time);
     }
 }
 
@@ -126,7 +112,7 @@ impl Clock for ManualClock {
 
     fn sleep(&self, delay: Duration) -> Sleep {
         match self.0.sleep_mode {
-            SleepMode::Wait => Sleep::until(|fire| self.after(delay, fire)),
+            SleepMode::Wait => Sleep::from_timer(|fire| self.schedule_timeout(delay, fire)),
             SleepMode::End => Sleep::ready(),
             SleepMode::Skip => {
                 self.advance(delay);

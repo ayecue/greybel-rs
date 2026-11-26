@@ -11,10 +11,6 @@ using ServicioID = ServiceConfig.ServicioID;
 
 namespace GreyHackTestSupport.Plugin.Bridge.Fixtures;
 
-/// <summary>
-/// Creates and locates networks and configures their computers, port forwards, libraries, firewalls, and flood
-/// counters. It can also disable networks.
-/// </summary>
 internal sealed class NetworkFixture(Player player, WorldRestore restore, FixtureStore store)
 {
     public Reply Create(CreateNetworkRpc request)
@@ -38,7 +34,6 @@ internal sealed class NetworkFixture(Player player, WorldRestore restore, Fixtur
         );
     }
 
-    /// <summary>Creates a valid rental layout and marks it CTF before the player's computer joins it.</summary>
     public Reply SpawnCtf(SpawnCtfNetworkRpc request)
     {
         Router router = SpawnFresh(ServerMap.TipoRed.RentServer);
@@ -50,7 +45,6 @@ internal sealed class NetworkFixture(Player player, WorldRestore restore, Fixtur
         );
     }
 
-    /// <summary>Creates one fresh network and materializes each named target through the game's LAN generator.</summary>
     public Reply CreateFixture(CreateFixtureNetworkRpc request)
     {
         ServerMap.TipoRed kind = (ServerMap.TipoRed)
@@ -117,8 +111,7 @@ internal sealed class NetworkFixture(Player player, WorldRestore restore, Fixtur
                     Enum.Parse(typeof(ServicioID), fixtureService.Service, true);
                 if (fixtureService.PublicPort is ushort publicPort)
                 {
-                    // A generated network may already forward this external port. Replace that forward as router
-                    // configuration would, retaining its generated service without public forwarding.
+                    // A generated network may already forward this external port; replace that forward.
                     router
                         .GetConfigOS()
                         .puertos.allPorts.RemoveAll(port => port.externalPort == publicPort);
@@ -318,7 +311,6 @@ internal sealed class NetworkFixture(Player player, WorldRestore restore, Fixtur
         return new Reply.Applied();
     }
 
-    /// <summary>Adds a main-router port forward to the service on the computer at <c>request.LocalIp</c>.</summary>
     public Reply ForwardService(ForwardServiceRpc request)
     {
         Computer target = player.GetLanComputer(request.LocalIp);
@@ -340,7 +332,6 @@ internal sealed class NetworkFixture(Player player, WorldRestore restore, Fixtur
         return new Reply.Applied();
     }
 
-    /// <summary>Installs requirement-free generated weaknesses for the legacy reward-only request.</summary>
     public Reply InstallLibrary(InstallLibraryRpc request)
     {
         InstallFixture(
@@ -362,7 +353,6 @@ internal sealed class NetworkFixture(Player player, WorldRestore restore, Fixtur
         return new Reply.Applied();
     }
 
-    /// <summary>Creates a new version through Library.NewVersion and adds exactly the requested generated weaknesses.</summary>
     public Reply InstallFixture(InstallFixtureLibraryRpc request)
     {
         VersionsControl versions = VersionsControl.Singleton;
@@ -394,10 +384,9 @@ internal sealed class NetworkFixture(Player player, WorldRestore restore, Fixtur
             {
                 address = "0x" + random.Next(int.MaxValue).ToString("X");
             } while (library.GetMemoryZones().ContainsKey(address));
-            // With reqNotAllowed, Vulnerabilidad.Configure adds every allowed requirement, except that a router kernel
-            // draws its reward first and drops all requirements when that draw is SHELL, RANDOM_FOLDER or
-            // FIREWALL_DISABLE (the reward is replaced below). Seed 1 draws a reward that retains them; the check below
-            // fails loudly if a game update changes that draw.
+            // A router kernel draws its reward first and drops all requirements when it is SHELL, RANDOM_FOLDER or
+            // FIREWALL_DISABLE. Seed 1 draws a reward that retains them; the check below fails loudly if a game update
+            // changes that draw.
             Random weaknessRandom =
                 idLib == VersionsControl.IdLib.KERNEL_ROUTER && requirements.Count > 0
                     ? new Random(1)
@@ -487,7 +476,6 @@ internal sealed class NetworkFixture(Player player, WorldRestore restore, Fixtur
         );
     }
 
-    /// <summary>Changes all firewall rules at <c>request.LocalIp</c> to allow; the next setup restores them.</summary>
     public Reply AllowFirewall(AllowFirewallRpc request)
     {
         Router main = player.Computer.GetMainRouter();
@@ -510,8 +498,8 @@ internal sealed class NetworkFixture(Player player, WorldRestore restore, Fixtur
     }
 
     /// <summary>
-    /// Sets the flood counter for the computer at <c>request.LocalIp</c> to one connection below the reboot threshold
-    /// that <c>NetSessionIntrinsics.flood_connection</c> passes to <c>FloodSystem</c>.
+    /// Sets the flood counter to one connection below the reboot threshold of
+    /// <c>NetSessionIntrinsics.flood_connection</c>.
     /// </summary>
     public Reply PrimeFlood(PrimeFloodRpc request)
     {

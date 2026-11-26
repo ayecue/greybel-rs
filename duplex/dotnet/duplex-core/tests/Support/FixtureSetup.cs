@@ -185,7 +185,7 @@ internal static class FixtureSetup
 
     internal static string EncodeToHex(
         Action<BinaryWriter> write,
-        ushort minor = BinaryWriter.Newest
+        ushort minor = BinaryWriter.NewestMinor
     )
     {
         var writer = new BinaryWriter { Minor = minor };
@@ -199,6 +199,6 @@ internal static class FixtureSetup
 
     internal sealed class Logger(List<string> logTexts) : CalculatorRouter
     {
-        public override void OnLog(Log message) => logTexts.Add(message.Text);
+        public override void HandleLog(Log message) => logTexts.Add(message.Text);
     }
 }

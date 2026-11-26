@@ -19,7 +19,6 @@ interface FilePattern {
   readonly exclude?: string;
 }
 
-/** Answers greybel-lsp's file read and search requests from the project. */
 export class ServerTransport extends ClientRouter implements Transport {
   readonly #channel: ClientChannel;
   readonly #files: ProjectFiles;
@@ -43,7 +42,7 @@ export class ServerTransport extends ClientRouter implements Transport {
     this.#handlers.delete(handler);
   }
 
-  override onServerMessage(message: ServerMessage): void {
+  override handleServerMessage(message: ServerMessage): void {
     const request = JSON.parse(message.json) as JsonRpcMessage;
 
     if (request.id !== undefined && request.method === 'custom/read-file') {
@@ -66,17 +65,17 @@ export class ServerTransport extends ClientRouter implements Transport {
   }
 
   #readFile({ uri }: FileQuery): string | null {
-    const path = this.#files.paths.toPath(uri);
+    const path = this.#files.paths.resolvePath(uri);
 
     return (path === undefined ? undefined : this.#files.read(path)) ?? null;
   }
 
   #findFiles({ include, exclude }: FilePattern): string[] {
-    const isIncluded = picomatch(include, { dot: true });
-    const isExcluded = exclude === undefined ? () => false : picomatch(exclude, { dot: true });
+    const matchesInclude = picomatch(include, { dot: true });
+    const matchesExclude = exclude === undefined ? () => false : picomatch(exclude, { dot: true });
 
     return this.#files.filePaths
-      .filter((path) => isIncluded(path) && !isExcluded(path))
-      .map((path) => this.#files.paths.toUri(path));
+      .filter((path) => matchesInclude(path) && !matchesExclude(path))
+      .map((path) => this.#files.paths.resolveUri(path));
   }
 }

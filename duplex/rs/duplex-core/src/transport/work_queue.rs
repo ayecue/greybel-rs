@@ -14,7 +14,7 @@ const RESUME_BELOW: usize = 1024;
 pub(super) struct WorkQueue {
     queue: RefCell<VecDeque<(EndpointId, Work)>>,
     in_hub_queue: Cell<bool>,
-    paused: Cell<bool>,
+    in_pause: Cell<bool>,
 }
 
 impl<D: Driver> TransportState<D> {
@@ -31,7 +31,7 @@ impl<D: Driver> TransportState<D> {
             queue.len()
         };
 
-        if queue_len > PAUSE_ABOVE && !self.work_queue.paused.replace(true) {
+        if queue_len > PAUSE_ABOVE && !self.work_queue.in_pause.replace(true) {
             self.driver.pause();
         }
 
@@ -63,8 +63,8 @@ impl<D: Driver> TransportState<D> {
                 current = Some((endpoint, self.resolve_endpoint(endpoint)));
             }
 
-            if let Some((_, Some(hit))) = &current {
-                hit.process(work);
+            if let Some((_, Some(resolved_endpoint))) = &current {
+                resolved_endpoint.process(work);
             }
 
             count += 1;
@@ -72,17 +72,14 @@ impl<D: Driver> TransportState<D> {
 
         let queue_len = self.work_queue.queue.borrow().len();
 
-        if queue_len < RESUME_BELOW && self.work_queue.paused.replace(false) {
+        if queue_len < RESUME_BELOW && self.work_queue.in_pause.replace(false) {
             self.driver.resume();
         }
 
-        let more = queue_len > 0;
+        let has_next = queue_len > 0;
 
-        self.work_queue.in_hub_queue.set(more);
+        self.work_queue.in_hub_queue.set(has_next);
 
-        ProcessResult {
-            count,
-            has_next: more,
-        }
+        ProcessResult { count, has_next }
     }
 }

@@ -7,8 +7,7 @@ use super::JsonCodec;
 use super::fields::JsonFieldsCodec;
 
 impl JsonCodec<'_> {
-    /// A union value is an object with one entry: the variant's text, and its value, an object of its fields, or an
-    /// empty object.
+    /// An object with one entry: the variant's text, and its value, its fields' object, or an empty object.
     pub(super) fn generate_union(
         &self,
         declaration: &TypeDeclaration,
@@ -16,7 +15,7 @@ impl JsonCodec<'_> {
     ) -> TokenStream2 {
         let name = &declaration.name;
         let ident = name.to_pascal_ident();
-        let encodes = variants.iter().map(|variant| {
+        let encode_arms = variants.iter().map(|variant| {
             let key = declaration.to_item_text(&variant.name);
             let variant_ident = variant.name.to_pascal_ident();
             let guard = Self::generate_version_guard(self.additions.resolve_variant_minor(variant));
@@ -30,13 +29,20 @@ impl JsonCodec<'_> {
                         writer.end_object();
                     }
                 },
-                Payload::Value(_) => quote! {
-                    Self::#variant_ident(value) => {
-                        #guard
-                        writer.write_key(#key);
-                        ::typecast_core::Encode::<::typecast_json::Json>::encode(value, writer)?;
+                Payload::Value(ty) => {
+                    let encode = self.import_minors.generate_write(
+                        ty,
+                        quote! { ::typecast_core::Encode::<::typecast_json::Json>::encode(value, writer)?; },
+                    );
+
+                    quote! {
+                        Self::#variant_ident(value) => {
+                            #guard
+                            writer.write_key(#key);
+                            #encode
+                        }
                     }
-                },
+                }
                 Payload::Fields(fields) => {
                     let fields: Vec<_> = fields.iter().collect();
                     let bindings =
@@ -60,7 +66,7 @@ impl JsonCodec<'_> {
             }
         });
         let mut fields_structs = Vec::new();
-        let decodes: Vec<_> = variants.iter().map(|variant| {
+        let decode_arms: Vec<_> = variants.iter().map(|variant| {
             let key = declaration.to_item_text(&variant.name);
             let variant_ident = variant.name.to_pascal_ident();
 
@@ -123,7 +129,7 @@ impl JsonCodec<'_> {
                 fn encode(&self, writer: &mut ::typecast_json::JsonWriter) -> ::std::result::Result<(), ::typecast_json::Error> {
                     writer.begin_object();
                     match self {
-                        #(#encodes)*
+                        #(#encode_arms)*
                     }
                     writer.end_object();
                     ::std::result::Result::Ok(())
@@ -141,7 +147,7 @@ impl JsonCodec<'_> {
                             return ::std::result::Result::Ok(false);
                         }
                         value = ::std::option::Option::Some(match variant {
-                            #(#decodes)*
+                            #(#decode_arms)*
                             variant => {
                                 reader.begin_value()?;
                                 return ::std::result::Result::Err(reader.fail(::typecast_json::DecodeFailure::UnknownVariant {

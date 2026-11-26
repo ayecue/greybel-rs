@@ -1,4 +1,4 @@
-//! Sets `GREYBEL_TARGET` to the Rust target this crate is built for, which names a release's archive.
+//! `GREYBEL_TARGET` names the build's archive in a release.
 
 fn main() {
     let target = std::env::var("TARGET").expect("Cargo sets TARGET");

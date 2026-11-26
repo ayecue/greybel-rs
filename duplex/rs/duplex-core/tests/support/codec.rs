@@ -9,7 +9,6 @@ use typedef_core::Validation;
 
 pub const MARKER: u8 = 0xa5;
 
-/// Binary values after a marker byte, so a test can tell which codec wrote a payload.
 pub struct MarkerCodec;
 
 impl MarkerCodec {
@@ -20,8 +19,7 @@ impl MarkerCodec {
         }
     }
 
-    /// A user and a calculator channel of this codec over one memory queue.
-    pub fn pair() -> (
+    pub fn create_pair() -> (
         Channel<User, Memory, Self>,
         Channel<Calculator, Memory, Self>,
         MemoryQueue,
@@ -35,8 +33,7 @@ impl MarkerCodec {
         )
     }
 
-    /// A user channel of this codec and a binary calculator channel over one memory queue.
-    pub fn pair_with_binary_calculator() -> (
+    pub fn create_pair_with_binary_calculator() -> (
         Channel<User, Memory, Self>,
         Channel<Calculator, Memory, Binary>,
         MemoryQueue,

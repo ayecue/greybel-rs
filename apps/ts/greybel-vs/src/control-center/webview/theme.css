@@ -1,5 +1,3 @@
-/* VS Code's side bar look from its theme colors: panes, tree rows, buttons, inputs and codicons. */
-
 body {
   margin: 0;
   padding: 0;
@@ -23,8 +21,6 @@ p {
 .codicon {
   font-size: 16px;
 }
-
-/* Panes, as the sections of a view container. */
 
 .pane-header {
   display: flex;
@@ -91,8 +87,6 @@ p {
   padding: 4px 20px;
   color: var(--vscode-descriptionForeground);
 }
-
-/* Rows, as tree items. */
 
 .rows {
   margin: 0;
@@ -201,8 +195,6 @@ button.row-content {
   }
 }
 
-/* State colors, as test results and problems show them. */
-
 .success {
   color: var(--vscode-testing-iconPassed);
 }
@@ -218,8 +210,6 @@ button.row-content {
 .muted {
   color: var(--vscode-descriptionForeground);
 }
-
-/* Buttons and inputs. */
 
 button {
   font: inherit;

@@ -1,8 +1,3 @@
-//! Reads a GreyScript project's `greybel.json`: defaulted settings ([`Manifest`]), whose types and JSON codec are
-//! generated from `schemas/greybel`, and manifest discovery ([`Project::open`]). The `builder` and `runtime` features
-//! construct its builds and runs. All front-ends use this crate, giving the CLI, MCP server, language server, and
-//! greybel-vs consistent behavior.
-
 mod manifest;
 mod project;
 
@@ -14,5 +9,5 @@ pub use manifest::{
     SyntaxSettings, VariableFile, VariableSettings,
 };
 #[cfg(feature = "runtime")]
-pub use project::Place;
+pub use project::LaunchTarget;
 pub use project::{OpenOptions, Project, ProjectError};

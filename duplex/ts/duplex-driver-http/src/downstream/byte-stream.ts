@@ -8,9 +8,9 @@ export class ByteStream extends DownstreamReader {
 
   protected override readonly path = STREAM_PATH;
 
-  async read(response: Response, onBatch: BatchListener): Promise<void> {
+  async read(response: Response, handleBatch: BatchListener): Promise<void> {
     const reader = ServerError.getBody(response).getReader();
-    const recordReader = new RecordReader(onBatch);
+    const recordReader = new RecordReader(handleBatch);
 
     for (;;) {
       const { done, value } = await reader.read();

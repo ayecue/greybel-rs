@@ -1,24 +1,22 @@
-//! Tests the code navigation tools and rename on a project folder.
-
 use serde_json::json;
 
-use crate::support::code::{LIB, path, project};
-use crate::support::{Client, options, run};
+use crate::support::code::{LIB, create_project, format_path};
+use crate::support::{Client, create_options, run};
 
 #[test]
 fn should_list_the_symbols_of_a_file_as_a_tree() {
-    let folder = project("symbols");
+    let folder = create_project("symbols");
 
     run(async {
-        let mut client = Client::connect(options()).await;
-        let (symbols, failed) = client
+        let mut client = Client::connect(create_options()).await;
+        let (symbols, is_error) = client
             .call(
                 "document_symbols",
-                json!({ "path": path(&folder, "lib.src") }),
+                json!({ "path": format_path(&folder, "lib.src") }),
             )
             .await;
 
-        assert!(!failed, "{symbols}");
+        assert!(!is_error, "{symbols}");
         assert!(symbols.starts_with("variable App"), "{symbols}");
         assert!(symbols.contains("\n  property utils"), "{symbols}");
         assert!(
@@ -30,17 +28,17 @@ fn should_list_the_symbols_of_a_file_as_a_tree() {
 
 #[test]
 fn should_find_symbols_by_part_of_their_name_path() {
-    let folder = project("find");
+    let folder = create_project("find");
 
     run(async {
-        let mut client = Client::connect(options()).await;
-        let (found, _) = client
+        let mut client = Client::connect(create_options()).await;
+        let (found_text, _) = client
             .call(
                 "find_symbol",
                 json!({ "query": "utils.form", "path": folder.display().to_string(), "include_code": true }),
             )
             .await;
-        let (none, _) = client
+        let (no_match_text, _) = client
             .call(
                 "find_symbol",
                 json!({ "query": "nothing", "path": folder.display().to_string() }),
@@ -48,26 +46,30 @@ fn should_find_symbols_by_part_of_their_name_path() {
             .await;
 
         assert!(
-            found.starts_with("function App.utils.format: function(value: string): string at "),
-            "{found}"
+            found_text
+                .starts_with("function App.utils.format: function(value: string): string at "),
+            "{found_text}"
         );
-        assert!(found.contains("lib.src:6:"), "{found}");
+        assert!(found_text.contains("lib.src:6:"), "{found_text}");
         assert!(
-            found.contains("\n  Wraps a value in brackets.\n"),
-            "{found}"
+            found_text.contains("\n  Wraps a value in brackets.\n"),
+            "{found_text}"
         );
-        assert!(found.contains("return \"[\" + value + \"]\""), "{found}");
-        assert_eq!(none, "No symbol matches \"nothing\".");
+        assert!(
+            found_text.contains("return \"[\" + value + \"]\""),
+            "{found_text}"
+        );
+        assert_eq!(no_match_text, "No symbol matches \"nothing\".");
     });
 }
 
 #[test]
 fn should_find_references_describe_and_list_calls_by_symbol_name() {
-    let folder = project("navigate");
-    let main = path(&folder, "main.src");
+    let folder = create_project("navigate");
+    let main = format_path(&folder, "main.src");
 
     run(async {
-        let mut client = Client::connect(options()).await;
+        let mut client = Client::connect(create_options()).await;
         let target = json!({ "symbol": "App.utils.format", "path": folder.display().to_string() });
         let (references, _) = client.call("find_references", target.clone()).await;
         let (description, _) = client.call("describe", target.clone()).await;
@@ -107,37 +109,40 @@ fn should_find_references_describe_and_list_calls_by_symbol_name() {
 
 #[test]
 fn should_ask_for_the_full_name_of_an_ambiguous_symbol() {
-    let folder = project("ambiguous");
+    let folder = create_project("ambiguous");
 
     run(async {
-        let mut client = Client::connect(options()).await;
-        let (error, failed) = client
+        let mut client = Client::connect(create_options()).await;
+        let (error, is_error) = client
             .call(
                 "describe",
                 json!({ "symbol": "x", "path": folder.display().to_string() }),
             )
             .await;
-        let (local, _) = client
+        let (local_description, _) = client
             .call(
                 "describe",
                 json!({ "symbol": "second.x", "path": folder.display().to_string() }),
             )
             .await;
 
-        assert!(failed, "{error}");
+        assert!(is_error, "{error}");
         assert!(error.contains("first.x at "), "{error}");
         assert!(error.contains("second.x at "), "{error}");
-        assert!(local.contains("main.src:10:"), "{local}");
+        assert!(
+            local_description.contains("main.src:10:"),
+            "{local_description}"
+        );
     });
 }
 
 #[test]
 fn should_rename_a_symbol_in_every_file() {
-    let folder = project("rename");
+    let folder = create_project("rename");
 
     run(async {
-        let mut client = Client::connect(options()).await;
-        let target = |dry_run: bool| {
+        let mut client = Client::connect(create_options()).await;
+        let create_rename_arguments = |dry_run: bool| {
             json!({
                 "symbol": "App.utils.format",
                 "path": folder.display().to_string(),
@@ -145,10 +150,10 @@ fn should_rename_a_symbol_in_every_file() {
                 "dry_run": dry_run
             })
         };
-        let (preview, _) = client.call("rename", target(true)).await;
-        let unchanged = std::fs::read_to_string(folder.join("lib.src")).expect("reads");
-        let (renamed, failed) = client.call("rename", target(false)).await;
-        let (invalid, invalid_failed) = client
+        let (preview, _) = client.call("rename", create_rename_arguments(true)).await;
+        let unchanged_text = std::fs::read_to_string(folder.join("lib.src")).expect("reads");
+        let (renamed_text, is_error) = client.call("rename", create_rename_arguments(false)).await;
+        let (error, is_invalid_name) = client
             .call(
                 "rename",
                 json!({ "symbol": "greet", "path": folder.display().to_string(), "new_name": "not a name" }),
@@ -159,8 +164,8 @@ fn should_rename_a_symbol_in_every_file() {
             preview.starts_with("Would rename 2 occurrences in 2 files:"),
             "{preview}"
         );
-        assert_eq!(unchanged, LIB);
-        assert!(!failed, "{renamed}");
+        assert_eq!(unchanged_text, LIB);
+        assert!(!is_error, "{renamed_text}");
         assert!(
             std::fs::read_to_string(folder.join("lib.src"))
                 .expect("reads")
@@ -171,19 +176,19 @@ fn should_rename_a_symbol_in_every_file() {
                 .expect("reads")
                 .contains("return App.utils.wrap(\"hi \" + name)")
         );
-        assert!(invalid_failed, "{invalid}");
+        assert!(is_invalid_name, "{error}");
     });
 }
 
 #[test]
 fn should_list_and_apply_quick_fixes() {
-    let folder = project("fixes");
-    let file = path(&folder, "main.src");
+    let folder = create_project("fixes");
+    let file = format_path(&folder, "main.src");
 
     std::fs::write(&file, "value = 1\nprint(valeu)\n").expect("writes");
 
     run(async {
-        let mut client = Client::connect(options()).await;
+        let mut client = Client::connect(create_options()).await;
 
         let (fixes, _) = client
             .call("quick_fixes", json!({ "path": file, "line": 2 }))
@@ -194,14 +199,14 @@ fn should_list_and_apply_quick_fixes() {
             .and_then(|line| line.split('.').next())
             .unwrap_or_else(|| panic!("no fix to value:\n{fixes}"))
             .to_owned();
-        let (apply_output, failed) = client
+        let (apply_output, is_error) = client
             .call(
                 "apply_fix",
                 json!({ "path": file, "line": 2, "fix": number.parse::<u32>().expect("a number") }),
             )
             .await;
 
-        assert!(!failed, "{apply_output}");
+        assert!(!is_error, "{apply_output}");
         assert_eq!(
             std::fs::read_to_string(&file).expect("reads"),
             "value = 1\nprint(value)\n",
@@ -212,7 +217,7 @@ fn should_list_and_apply_quick_fixes() {
 
 #[test]
 fn should_resolve_names_through_module_imports_and_skip_the_build_output() {
-    let folder = project("modules");
+    let folder = create_project("modules");
 
     std::fs::write(
         folder.join("main.src"),
@@ -234,21 +239,21 @@ fn should_resolve_names_through_module_imports_and_skip_the_build_output() {
     let root = folder.display().to_string();
 
     run(async {
-        let mut client = Client::connect(options()).await;
+        let mut client = Client::connect(create_options()).await;
 
-        let (found, _) = client
+        let (found_text, _) = client
             .call("find_symbol", json!({ "query": "shoot", "path": root }))
             .await;
-        let (callers, failed) = client
+        let (callers, is_error) = client
             .call(
                 "call_hierarchy",
                 json!({ "symbol": "game.shoot", "path": root, "direction": "callers" }),
             )
             .await;
 
-        assert!(!found.contains("build"), "{found}");
-        assert!(found.contains("game.src:1:8"), "{found}");
-        assert!(!failed, "{callers}");
+        assert!(!found_text.contains("build"), "{found_text}");
+        assert!(found_text.contains("game.src:1:8"), "{found_text}");
+        assert!(!is_error, "{callers}");
         assert!(
             callers.contains("Called by:\n  function update at ")
                 && callers.contains("main.src:3:8"),

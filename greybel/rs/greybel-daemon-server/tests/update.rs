@@ -7,14 +7,14 @@ use crate::support::daemon::{TestDaemon, run_local};
 #[test]
 fn should_refuse_an_update_while_a_task_runs_and_replace_the_daemon_with_force() {
     run_local(async {
-        let store = TestDaemon::toolchain_store("update", &["0.5.0"], "task-reporter");
+        let store = TestDaemon::create_toolchain_store("update", &["0.5.0"], "task-reporter");
 
         TestDaemon::add_example(&store, "0.5.0", "example-daemon", "greybel-daemon");
 
         let daemon = TestDaemon::start_with_toolchains(None, Some(store)).await;
-        let client = daemon.client().await;
+        let client = daemon.connect_client().await;
         let task = client
-            .start(&TestDaemon::start_message(
+            .start(&TestDaemon::create_start_message(
                 "task-reporter",
                 &[],
                 Stdio::Protocol,
@@ -29,9 +29,9 @@ fn should_refuse_an_update_while_a_task_runs_and_replace_the_daemon_with_force()
         let host = DaemonHostClient::connect(&daemon.access)
             .await
             .expect("connects to the daemon host");
-        let previous = host.description().clone();
-        let busy = host.update(Some("0.5.0"), None, false).await;
-        let update = host
+        let previous_info = host.description().clone();
+        let busy_result = host.update(Some("0.5.0"), None, false).await;
+        let update_result = host
             .update(Some("0.5.0"), None, true)
             .await
             .expect("updates the daemon");
@@ -41,22 +41,22 @@ fn should_refuse_an_update_while_a_task_runs_and_replace_the_daemon_with_force()
 
         assert!(
             matches!(
-                &busy,
+                &busy_result,
                 Err(RequestFailure::Refusal(UpdateFailure::Busy { tasks }))
                     if tasks.len() == 1 && tasks[0].id == task.id
             ),
-            "{busy:?}"
+            "{busy_result:?}"
         );
         assert_eq!(
             (
-                previous.tasks.len(),
-                update.version.as_str(),
-                update.is_replacement,
+                previous_info.tasks.len(),
+                update_result.version.as_str(),
+                update_result.is_replacement,
                 replacement.description().pid,
             ),
-            (1, "0.5.0", true, update.pid)
+            (1, "0.5.0", true, update_result.pid)
         );
-        assert_ne!(update.pid, previous.pid);
+        assert_ne!(update_result.pid, previous_info.pid);
 
         replacement.shutdown().await;
     });
@@ -65,7 +65,8 @@ fn should_refuse_an_update_while_a_task_runs_and_replace_the_daemon_with_force()
 #[test]
 fn should_continue_when_the_new_daemon_does_not_start() {
     run_local(async {
-        let store = TestDaemon::toolchain_store("failed-update", &["0.6.0"], "task-reporter");
+        let store =
+            TestDaemon::create_toolchain_store("failed-update", &["0.6.0"], "task-reporter");
 
         let daemon_file = store
             .folder()
@@ -94,7 +95,8 @@ fn should_continue_when_the_new_daemon_does_not_start() {
 #[test]
 fn should_respond_without_a_replacement_at_the_same_version() {
     run_local(async {
-        let store = TestDaemon::toolchain_store("current-update", &["0.0.1"], "task-reporter");
+        let store =
+            TestDaemon::create_toolchain_store("current-update", &["0.0.1"], "task-reporter");
         let daemon = TestDaemon::start_with_toolchains(None, Some(store)).await;
         let host = DaemonHostClient::connect(&daemon.access)
             .await

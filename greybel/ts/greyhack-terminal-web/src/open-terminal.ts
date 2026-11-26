@@ -5,10 +5,7 @@ import { serveWasm, type WasmSource } from 'wasm-host/worker';
 import { TerminalPage } from './terminal-page.js';
 import TerminalWorker from './worker.ts?worker&inline';
 
-/**
- * Draws the program terminal from `target` onto `canvas`. `wasm` accepts the package's
- * `greyhack-terminal-web.wasm` URL, bytes, module, or a promise for one.
- */
+/** `wasm` accepts the package's `greyhack-terminal-web.wasm` URL, bytes, module, or a promise for one. */
 export function openTerminal(
   canvas: HTMLCanvasElement,
   target: MessageTarget,

@@ -1,5 +1,3 @@
-//! .NET package: a folder of a workspace with its projects, which ship together.
-
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -9,19 +7,15 @@ use super::msbuild::MsBuildFile;
 use super::properties::FolderPropertyTable;
 use crate::language::{FileTree, Package, Scope};
 
-/// `OutputType`s of a project building a program.
 const PROGRAM_OUTPUTS: [&str; 2] = ["Exe", "WinExe"];
 
 pub struct PackageFolder {
-    /// Root-relative path.
     pub path: PathBuf,
-    /// Root-relative paths to its project files.
     projects: Vec<PathBuf>,
 }
 
 impl PackageFolder {
-    /// Folders of `workspace` (relative to `root`) with projects in or below them.
-    pub fn all(root: &Path, workspace: &Path) -> Vec<Self> {
+    pub fn find_all(root: &Path, workspace: &Path) -> Vec<Self> {
         let mut folders = BTreeMap::<PathBuf, Vec<PathBuf>>::new();
 
         for project in FileTree::new(root).files(workspace, MsBuildFile::is_project) {
@@ -45,13 +39,11 @@ impl PackageFolder {
             .collect()
     }
 
-    /// Package: its projects' references (those of test projects for tests only), whether one builds a program,
-    /// and unpublished when each of its projects is a test project or sets `<IsPackable>false</IsPackable>`.
-    pub fn package(self, root: &Path) -> Result<Package> {
+    pub fn into_package(self, root: &Path) -> Result<Package> {
         let mut dependencies = Vec::new();
         let mut references = Vec::new();
         let mut binary = false;
-        let mut unpublished = true;
+        let mut is_unpublished = true;
 
         for project in &self.projects {
             let text = MsBuildFile::read(root, project)?;
@@ -59,7 +51,7 @@ impl PackageFolder {
             let directory = project.parent().unwrap_or(Path::new(""));
             let scope = self.scope_of(project, &file);
 
-            unpublished &= scope == Scope::Dev
+            is_unpublished &= scope == Scope::Dev
                 || file
                     .values("IsPackable")
                     .any(|value| value.eq_ignore_ascii_case("false"));
@@ -68,24 +60,24 @@ impl PackageFolder {
                 .any(|value| PROGRAM_OUTPUTS.contains(&value));
             dependencies.extend(file.project_references(directory, scope));
             references.extend(
-                FolderPropertyTable::of(root, directory)?.references(&file, scope, project),
+                FolderPropertyTable::from_directory(root, directory)?
+                    .references(&file, scope, project),
             );
         }
 
         Ok(Package {
             name: self.name(root)?,
-            version: Self::version(root, &self.path)?,
+            version: Self::read_version(root, &self.path)?,
             dependencies,
             references,
-            unpublished,
+            is_unpublished,
             binary,
             library: true,
             path: self.path,
         })
     }
 
-    /// Files of the package at `folder` that may contain its version.
-    pub fn version_files(root: &Path, folder: &Path) -> Vec<PathBuf> {
+    pub fn find_version_files(root: &Path, folder: &Path) -> Vec<PathBuf> {
         FileTree::new(root).files(folder, |path| {
             MsBuildFile::is_project(path)
                 || path
@@ -94,9 +86,8 @@ impl PackageFolder {
         })
     }
 
-    /// First `<Version>` of its files.
-    fn version(root: &Path, folder: &Path) -> Result<Option<String>> {
-        for file in Self::version_files(root, folder) {
+    fn read_version(root: &Path, folder: &Path) -> Result<Option<String>> {
+        for file in Self::find_version_files(root, folder) {
             let text = MsBuildFile::read(root, &file)?;
 
             if let Some(version) = MsBuildFile::parse(&text, &file)?.values("Version").next() {
@@ -107,7 +98,6 @@ impl PackageFolder {
         Ok(None)
     }
 
-    /// Test project (below `tests/`, or `IsTestProject`) reaches only the package's tests.
     fn scope_of(&self, project: &Path, file: &MsBuildFile<'_>) -> Scope {
         let inside = project.strip_prefix(&self.path).unwrap_or(project);
         let test = inside
@@ -120,8 +110,6 @@ impl PackageFolder {
         if test { Scope::Dev } else { Scope::Normal }
     }
 
-    /// Package name from its solution (the folder's only `.slnx` or `.sln`), otherwise its only project,
-    /// or the folder.
     fn name(&self, root: &Path) -> Result<String> {
         let mut solutions = Vec::new();
 

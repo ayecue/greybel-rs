@@ -1,7 +1,3 @@
-//! Treats each workspace subfolder containing `.csproj` files as one .NET package whose solution projects
-//! ship together. Reads versions from `<Version>` in `Directory.Build.props` or projects, and dependencies
-//! from project references and inherited `Directory.Build.props` folder properties.
-
 mod msbuild;
 mod package;
 mod properties;
@@ -15,7 +11,6 @@ use package::PackageFolder;
 use super::{FIRST_VERSION, Language, Package, VersionChange};
 use crate::edits::EditTable;
 
-/// Elements a version is written into.
 const VERSION_ELEMENTS: [&str; 4] = [
     "Version",
     "AssemblyVersion",
@@ -38,7 +33,6 @@ impl Language for Dotnet {
         &["bin", "obj"]
     }
 
-    /// Finds outermost folders containing `Directory.Build.props` with projects at or below them.
     fn find_workspaces(&self, _root: &Path, files: &[PathBuf]) -> Vec<PathBuf> {
         let projects = files
             .iter()
@@ -65,18 +59,16 @@ impl Language for Dotnet {
     }
 
     fn packages(&self, root: &Path, workspace: &Path) -> Result<Vec<Package>> {
-        PackageFolder::all(root, workspace)
+        PackageFolder::find_all(root, workspace)
             .into_iter()
-            .map(|folder| folder.package(root))
+            .map(|folder| folder.into_package(root))
             .collect()
     }
 
-    /// Replaces `previous` in package-file `Version`, `AssemblyVersion`, `FileVersion`, and
-    /// `InformationalVersion` elements.
     fn write_version(&self, change: &VersionChange<'_>, edits: &mut EditTable) -> Result<()> {
-        let mut written = false;
+        let mut has_replacement = false;
 
-        for file in PackageFolder::version_files(edits.root(), &change.package.path) {
+        for file in PackageFolder::find_version_files(edits.root(), &change.package.path) {
             let Some(text) = edits.read(&file)? else {
                 continue;
             };
@@ -88,11 +80,11 @@ impl Language for Dotnet {
 
             if let Some(replacement) = replacement {
                 edits.write(&file, replacement);
-                written = true;
+                has_replacement = true;
             }
         }
 
-        if !written {
+        if !has_replacement {
             bail!(
                 "{}: no <Version>{}</Version> to replace",
                 change.package.path.display(),
@@ -103,8 +95,6 @@ impl Language for Dotnet {
         Ok(())
     }
 
-    /// `Directory.Build.props` in the package's folder with the first version, importing the one MSBuild
-    /// would otherwise find above.
     fn version_file(&self, root: &Path, package: &Package) -> Option<(PathBuf, String)> {
         if package.version.is_some() {
             return None;
@@ -113,7 +103,7 @@ impl Language for Dotnet {
         let above = package
             .path
             .parent()
-            .and_then(|parent| MsBuildFile::nearest_props(root, parent));
+            .and_then(|parent| MsBuildFile::find_nearest_props(root, parent));
         let import = if above.is_some() {
             "  <Import Project=\"$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))\" />\n"
         } else {

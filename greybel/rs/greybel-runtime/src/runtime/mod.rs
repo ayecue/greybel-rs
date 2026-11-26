@@ -1,5 +1,3 @@
-//! Runtime state, controller commands, and service loop for one active program.
-
 mod command;
 mod controller;
 mod host;
@@ -22,14 +20,12 @@ use crate::program::GameProgram;
 use crate::program::MockProgram;
 use crate::protocol::{Environment, Exit, Launch, LaunchFailure, RunUser};
 
-/// Executes one program at a time with host resources and controller commands.
 pub struct Runtime<H: Host> {
     state: Rc<RuntimeState<H>>,
     commands: CommandQueue,
 }
 
 impl<H: Host> Runtime<H> {
-    /// Creates a runtime/controller pair sharing state and a command queue for `host`.
     #[must_use]
     pub fn with_host(host: H) -> (Self, Controller<H>) {
         let (sender, commands) = mpsc::unbounded_channel();
@@ -45,8 +41,6 @@ impl<H: Host> Runtime<H> {
         )
     }
 
-    /// Sets the host event `yielder` invoked on program self-yields so messages such as pause can be processed between
-    /// program tasks.
     #[must_use]
     pub fn with_yielder(self, yielder: Yielder) -> Self {
         self.state.yielder.replace(Some(yielder));
@@ -54,13 +48,11 @@ impl<H: Host> Runtime<H> {
         self
     }
 
-    /// Returns this runtime's host.
     #[must_use]
     pub fn host(&self) -> &H {
         &self.state.host
     }
 
-    /// Processes launches until all controllers drop or the host close event completes.
     pub async fn serve(mut self) {
         let mut close_event = pin!(self.state.host.close_event());
 
@@ -81,7 +73,6 @@ impl<H: Host> Runtime<H> {
         }
     }
 
-    /// Executes the launch in its selected environment until exit.
     async fn launch(&mut self, launch: Launch<'static>) -> Result<Exit, LaunchFailure> {
         self.state.breakpoints.borrow_mut().reset_hits();
 

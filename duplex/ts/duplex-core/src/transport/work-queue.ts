@@ -11,8 +11,8 @@ export class WorkQueue implements Schedulable {
   readonly #driver: Driver;
   readonly #hub: Hub;
   readonly #queue = new Fifo<Work>();
-  #pending = false;
-  #paused = false;
+  #hasPendingTurn = false;
+  #inPause = false;
 
   constructor(driver: Driver, hub: Hub) {
     this.#driver = driver;
@@ -23,15 +23,15 @@ export class WorkQueue implements Schedulable {
     const queue = this.#queue;
 
     queue.push(work);
-    if (queue.size > PAUSE_THRESHOLD && !this.#paused) {
-      this.#paused = true;
+    if (queue.size > PAUSE_THRESHOLD && !this.#inPause) {
+      this.#inPause = true;
       this.#driver.pause();
     }
 
-    const joins = !this.#pending;
+    const joinsQueue = !this.#hasPendingTurn;
 
-    this.#pending = true;
-    this.#hub.onEnqueue(this, joins);
+    this.#hasPendingTurn = true;
+    this.#hub.handleEnqueue(this, joinsQueue);
   }
 
   clear(): void {
@@ -39,7 +39,7 @@ export class WorkQueue implements Schedulable {
   }
 
   get hasMore(): boolean {
-    return this.#pending;
+    return this.#hasPendingTurn;
   }
 
   get hasWork(): boolean {
@@ -58,12 +58,12 @@ export class WorkQueue implements Schedulable {
       processedCount++;
     }
 
-    if (this.#paused && queue.size < RESUME_THRESHOLD) {
-      this.#paused = false;
+    if (this.#inPause && queue.size < RESUME_THRESHOLD) {
+      this.#inPause = false;
       this.#driver.resume();
     }
 
-    this.#pending = queue.size > 0;
+    this.#hasPendingTurn = queue.size > 0;
 
     return processedCount;
   }
@@ -72,8 +72,8 @@ export class WorkQueue implements Schedulable {
     this.#driver.defer(task);
   }
 
-  nextTurn(task: () => void): void {
-    this.#driver.nextTurn(task);
+  scheduleNextTurn(task: () => void): void {
+    this.#driver.scheduleNextTurn(task);
   }
 
   getTime(): number {

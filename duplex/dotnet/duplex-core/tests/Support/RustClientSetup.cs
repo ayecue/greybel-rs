@@ -15,7 +15,7 @@ internal static class RustClientSetup
         Func<CalculatorChannel> channel
     ) : CalculatorRouter
     {
-        public override void OnLog(Log message)
+        public override void HandleLog(Log message)
         {
             logTexts.Add(message.Text);
             var calculator = channel();

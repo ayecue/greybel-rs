@@ -32,11 +32,8 @@ typedef-core.workspace = true
 
 [features]
 default = ["program"]
-# The world-host protocol's types and channels only, for the clients that describe and reset a world server.
 protocol = []
-# The world with its connections, platform-neutral, for world servers on a machine and in a web worker.
 host = ["protocol", "dep:greyhack-world-operations", "dep:scheduler"]
-# The world server.
 program = [
     "protocol",
     "host",
@@ -61,7 +58,6 @@ program = [
 clap.workspace = true
 tokio = { workspace = true, features = ["rt"] }
 
-# Started by the tests of the daemon's clients as their world server.
 [[example]]
 name = "world-server"
 path = "examples/world-server.rs"

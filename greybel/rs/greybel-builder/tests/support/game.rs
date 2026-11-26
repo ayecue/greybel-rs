@@ -1,6 +1,3 @@
-//! Headless Grey Hack test utilities using the message-hook player and `greybel-runtime` to verify deployed builds
-//! and imports.
-
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::pin::{Pin, pin};
@@ -19,13 +16,14 @@ use greybel_test_support::game::headless::{Game, RUN_TIME};
 use super::MAIN;
 use super::requests::EXTENSIONS;
 
-/// Client runtime protocol bindings used by editor-side game checks.
 mod runtime {
     duplex_core::include_protocol!("$PROTOCOLS/runtime", major = 1, role = client);
 }
 
-/// Starts headless Grey Hack and a player-capable plugin in `folder`, then invokes `test` with the game port.
-pub fn in_game<F: Future<Output = ()>>(folder: impl AsRef<Path>, test: impl FnOnce(u16) -> F) {
+pub fn run_game_test<F: Future<Output = ()>>(
+    folder: impl AsRef<Path>,
+    test: impl FnOnce(u16) -> F,
+) {
     run_local(async {
         let (game, client) = Game::start_with_player(folder).await;
 
@@ -34,7 +32,6 @@ pub fn in_game<F: Future<Output = ()>>(folder: impl AsRef<Path>, test: impl FnOn
     });
 }
 
-/// Runs `code` through `greybel-runtime` on the game at `port` and returns `(completed, printed_lines)`.
 pub async fn run_in_game(port: u16, code: &str) -> (bool, Vec<String>) {
     let (editor_transport, runtime_transport, queue) =
         duplex_test_support::Memory::create_transports();
@@ -70,9 +67,9 @@ pub async fn run_in_game(port: u16, code: &str) -> (bool, Vec<String>) {
 
     while std::time::Instant::now() < deadline {
         if let Poll::Ready(exit) = poll(&mut launch) {
-            let printed = terminal.print_log.borrow().clone();
+            let print_log = terminal.print_log.borrow().clone();
 
-            return (exit == Ok(runtime::Exit::Completion), printed);
+            return (exit == Ok(runtime::Exit::Completion), print_log);
         }
 
         let _ = poll(&mut serve);

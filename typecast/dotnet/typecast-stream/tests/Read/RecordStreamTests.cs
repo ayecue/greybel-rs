@@ -1,7 +1,7 @@
 using Typecast.Binary.Envelope;
 using Typecast.Core.Envelope;
 using Typecast.Stream.Read;
-using static Typecast.Stream.Tests.Support.RecordSetup;
+using static Typecast.Stream.Tests.Support.RecordStreamFixture;
 
 namespace Typecast.Stream.Tests.Read;
 
@@ -76,7 +76,7 @@ public class RecordStreamTests
             ReadRecords(new RecordStream(LengthEnvelope.Instance), [0x80, 0x80, 0x80, 0x80, 0x01])
         );
 
-        Assert.Equal("a record's header takes more than 4 bytes", error.Message);
+        Assert.Equal("a record header exceeds 4 bytes", error.Message);
     }
 
     [Fact]

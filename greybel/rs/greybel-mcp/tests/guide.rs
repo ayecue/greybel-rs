@@ -1,8 +1,6 @@
-//! Tests `guide_search` and `guide_read`.
-
 use serde_json::{Value, json};
 
-use crate::support::{Client, options, run};
+use crate::support::{Client, create_options, run};
 
 #[test]
 fn should_list_every_chapter_of_guide_json() {
@@ -26,7 +24,7 @@ fn should_list_every_chapter_of_guide_json() {
         .collect();
 
     run(async {
-        let mut client = Client::connect(options()).await;
+        let mut client = Client::connect(create_options()).await;
 
         let (contents, _) = client.call("guide_read", json!({})).await;
 
@@ -43,7 +41,7 @@ fn should_list_every_chapter_of_guide_json() {
 #[test]
 fn should_find_and_read_a_section() {
     run(async {
-        let mut client = Client::connect(options()).await;
+        let mut client = Client::connect(create_options()).await;
 
         let (search_result, _) = client
             .call("guide_search", json!({ "query": "recursive base case" }))
@@ -54,7 +52,7 @@ fn should_find_and_read_a_section() {
                 json!({ "chapter": "Functions", "section": "recursion" }),
             )
             .await;
-        let (unknown, failed) = client
+        let (error, is_error) = client
             .call("guide_read", json!({ "chapter": "nothing" }))
             .await;
 
@@ -64,6 +62,6 @@ fn should_find_and_read_a_section() {
         );
         assert!(section.starts_with("## Recursion\n"), "{section}");
         assert!(!section.contains("## Nested functions"), "{section}");
-        assert!(failed, "{unknown}");
+        assert!(is_error, "{error}");
     });
 }

@@ -1,5 +1,3 @@
-//! `Cargo.toml`, read: its package, version and path dependencies.
-
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
@@ -15,7 +13,6 @@ const DEPENDENCY_TABLES: [(&str, Scope); 3] = [
 ];
 
 pub struct CargoManifest {
-    /// Root-relative package folder.
     pub folder: PathBuf,
     table: Table,
 }
@@ -23,7 +20,6 @@ pub struct CargoManifest {
 impl CargoManifest {
     pub const FILE_NAME: &str = "Cargo.toml";
 
-    /// Manifest of `folder` (relative to `root`).
     pub fn read(root: &Path, folder: &Path) -> Result<Self> {
         let path = root.join(folder).join(Self::FILE_NAME);
         let text = std::fs::read_to_string(&path)
@@ -36,7 +32,6 @@ impl CargoManifest {
         })
     }
 
-    /// Parsed `[workspace]` table.
     pub fn workspace(&self) -> Option<&Table> {
         self.table.get("workspace").and_then(Value::as_table)
     }
@@ -45,7 +40,6 @@ impl CargoManifest {
         self.table.get("package").and_then(Value::as_table)
     }
 
-    /// Package name from `[package]`, when present.
     pub fn name(&self) -> Result<Option<&str>> {
         let Some(package) = self.package() else {
             return Ok(None);
@@ -56,7 +50,6 @@ impl CargoManifest {
             .with_context(|| format!("{}: [package] without a name", self.folder.display()))
     }
 
-    /// Package version, or `workspace_version` when `version.workspace = true`.
     pub fn version(&self, workspace_version: Option<&str>) -> Option<String> {
         match self.package()?.get("version")? {
             Value::String(version) => Some(version.clone()),
@@ -76,18 +69,14 @@ impl CargoManifest {
         )
     }
 
-    /// Checks for an executable target through `[[bin]]` or `src/main.rs` relative to `root`.
     pub fn has_binary(&self, root: &Path) -> bool {
         self.table.contains_key("bin") || root.join(&self.folder).join("src/main.rs").exists()
     }
 
-    /// Checks for a linkable library through `[lib]` or `src/lib.rs`.
     pub fn has_library(&self, root: &Path) -> bool {
         self.table.contains_key("lib") || root.join(&self.folder).join("src/lib.rs").exists()
     }
 
-    /// Path dependencies of every dependency table, `[target.*]`'s included; `{ workspace = true }` ones
-    /// through `workspace`'s `[workspace.dependencies]` (`workspace_folder` relative to the root).
     pub fn dependencies(
         &self,
         workspace_folder: &Path,

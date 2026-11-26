@@ -13,8 +13,9 @@ pub const FROZEN: [(&str, u32); 4] = [
     ("Refuse", 3_895_813_661),
 ];
 
-pub fn versions() -> typedef_schema::VersionHistory<duplex_protocol::Definition> {
-    duplex_test_support::generated::load_versions(CORE_FOLDER)
+pub fn load_versions() -> typedef_schema::VersionHistory<typedef_schema::Schema> {
+    typedef_schema::VersionHistory::load(std::path::Path::new(CORE_FOLDER))
+        .expect("the core definition loads")
 }
 
 pub type RawFrame = (u8, Vec<u8>);
@@ -38,7 +39,7 @@ pub fn slices(bytes: &[u8]) -> Vec<(SliceKey, Vec<RawFrame>)> {
 
 pub fn frames(frames: &[(FrameKind, &[u8])]) -> (Vec<u8>, usize) {
     let mut writer = BinaryWriter::new();
-    let mut encoder = FrameEncoder::new(&mut writer, BinaryWriter::NEWEST);
+    let mut encoder = FrameEncoder::new(&mut writer, BinaryWriter::NEWEST_MINOR);
 
     for (kind, payload) in frames {
         encoder
@@ -46,7 +47,7 @@ pub fn frames(frames: &[(FrameKind, &[u8])]) -> (Vec<u8>, usize) {
             .expect("the frame is written");
     }
 
-    let last = encoder.last().expect("a frame was written");
+    let last = encoder.last_frame_start().expect("a frame was written");
 
     (writer.into_bytes(), last)
 }

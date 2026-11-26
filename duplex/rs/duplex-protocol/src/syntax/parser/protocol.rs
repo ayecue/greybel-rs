@@ -3,8 +3,8 @@ use typedef_schema::{
 };
 
 use super::{
-    ACK, CLOSE_THRESHOLD, FLAVOUR, HEALTH_CHECK, INTERVAL, LEFT_OUT, LIMIT, MAX_MESSAGE, MESSAGE,
-    OFF, OPEN, REFUSE, RENAMES, RESULT, SECURITY, SIGNED_KEYWORD, STREAM, STREAM_WINDOW, TIMEOUT,
+    ACK, CLOSE_THRESHOLD, FLAVOUR, HEALTH_CHECK, INTERVAL, LIMIT, MAX_MESSAGE, MESSAGE, OFF, OPEN,
+    PLACEHOLDER, REFUSE, RESULT, SECURITY, SIGNED_KEYWORD, STREAM, STREAM_WINDOW, TIMEOUT,
     UNHEALTHY_THRESHOLD,
 };
 use crate::model::{
@@ -12,7 +12,6 @@ use crate::model::{
     Security, SecurityLevel, Stream, StreamField,
 };
 
-/// Parses the protocol of a duplex definition with the token and type methods of the schema language's parser.
 pub(super) struct ProtocolParser<'p> {
     parser: &'p mut SchemaParser,
 }
@@ -77,7 +76,7 @@ impl<'p> ProtocolParser<'p> {
                 continue;
             }
 
-            if let Some(slot) = self.handshake_slot(&mut handshake) {
+            if let Some(slot) = self.find_handshake_slot(&mut handshake) {
                 if !docs.is_empty() {
                     return Err(DefinitionError::new(
                         token.span,
@@ -178,11 +177,14 @@ impl<'p> ProtocolParser<'p> {
                     ),
                 )
             })?;
-        let signed = self.parser.consume_keyword(SIGNED_KEYWORD);
+        let has_signature = self.parser.consume_keyword(SIGNED_KEYWORD);
 
         self.parser.expect(';')?;
 
-        Ok(Security { level, signed })
+        Ok(Security {
+            level,
+            is_signed: has_signature,
+        })
     }
 
     fn parse_flavour(&mut self, span: Span) -> Result<Flavour, DefinitionError> {
@@ -198,7 +200,7 @@ impl<'p> ProtocolParser<'p> {
         while !self.parser.consume('}') {
             let setting = self.parser.peek().span;
             let name = self.parser.parse_name()?;
-            let set = match name.as_str() {
+            let duplicate = match name.as_str() {
                 HEALTH_CHECK => health_check.is_some(),
                 STREAM_WINDOW => stream_window.is_some(),
                 TIMEOUT => timeout.is_some(),
@@ -213,7 +215,7 @@ impl<'p> ProtocolParser<'p> {
                 }
             };
 
-            if set {
+            if duplicate {
                 return Err(DefinitionError::new(
                     setting,
                     format!("the flavour sets `{name}` more than once"),
@@ -304,7 +306,10 @@ impl<'p> ProtocolParser<'p> {
         })
     }
 
-    fn handshake_slot<'h>(&self, handshake: &'h mut Handshake) -> Option<&'h mut Option<TypeRef>> {
+    fn find_handshake_slot<'h>(
+        &self,
+        handshake: &'h mut Handshake,
+    ) -> Option<&'h mut Option<TypeRef>> {
         let TokenKind::Ident(keyword) = &self.parser.peek().kind else {
             return None;
         };
@@ -327,11 +332,6 @@ impl<'p> ProtocolParser<'p> {
         }
 
         let name = self.parser.parse_name()?;
-        let renames = if self.parser.consume_keyword(RENAMES) {
-            Some(self.parser.parse_name()?)
-        } else {
-            None
-        };
         let (fields, stream) = self.parse_message_fields()?;
         let response = if self.parser.peek().kind == TokenKind::Arrow {
             self.parser.advance();
@@ -385,7 +385,7 @@ impl<'p> ProtocolParser<'p> {
             docs,
             tags,
             name,
-            renames,
+            previous_name: None,
             id,
             receiver,
             fields,
@@ -425,9 +425,9 @@ impl<'p> ProtocolParser<'p> {
             }
 
             let stream_span = parser.peek().span;
-            let parsed_stream = ProtocolParser::new(parser).parse_stream()?;
+            let field_stream = ProtocolParser::new(parser).parse_stream()?;
 
-            if parsed_stream.start.is_some() {
+            if field_stream.start.is_some() {
                 return Err(DefinitionError::new(
                     stream_span,
                     "a message's stream can't declare a start value; the message's other fields serve as its start",
@@ -437,7 +437,7 @@ impl<'p> ProtocolParser<'p> {
             stream = Some(StreamField {
                 docs: head.docs,
                 name: head.name,
-                stream: parsed_stream,
+                stream: field_stream,
                 span: head.span,
             });
 
@@ -485,11 +485,11 @@ impl<'p> ProtocolParser<'p> {
         }
 
         let (start, end) = if self.parser.consume('(') {
-            let start = self.parse_left_out_or_type()?;
+            let start = self.parse_stream_boundary()?;
 
             self.parser.expect(',')?;
 
-            let end = self.parse_left_out_or_type()?;
+            let end = self.parse_stream_boundary()?;
 
             self.parser.expect(')')?;
 
@@ -510,8 +510,8 @@ impl<'p> ProtocolParser<'p> {
         })
     }
 
-    fn parse_left_out_or_type(&mut self) -> Result<Option<TypeRef>, DefinitionError> {
-        if self.parser.consume_keyword(LEFT_OUT) {
+    fn parse_stream_boundary(&mut self) -> Result<Option<TypeRef>, DefinitionError> {
+        if self.parser.consume_keyword(PLACEHOLDER) {
             return Ok(None);
         }
 

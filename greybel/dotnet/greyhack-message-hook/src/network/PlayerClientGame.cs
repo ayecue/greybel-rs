@@ -128,7 +128,7 @@ namespace GreyHackMessageHook
                     Proxy.Publish(ResponseFactory.CreateStatus());
                     break;
                 case CreateBuildRpc request:
-                    BuildManager.CreateBuild(
+                    BuildRegistry.CreateBuild(
                         request.BuildId,
                         request.Destination,
                         request.ResourceDestination,
@@ -139,7 +139,7 @@ namespace GreyHackMessageHook
                     break;
                 case AddResourceToBuildRpc request:
                 {
-                    BuildManager.BuildProcess process = BuildManager.GetBuild(request.BuildId);
+                    BuildRegistry.BuildProcess process = BuildRegistry.GetBuild(request.BuildId);
 
                     if (process == null)
                     {
@@ -156,7 +156,7 @@ namespace GreyHackMessageHook
                 }
                 case AddScriptToBuildRpc request:
                 {
-                    BuildManager.BuildProcess process = BuildManager.GetBuild(request.BuildId);
+                    BuildRegistry.BuildProcess process = BuildRegistry.GetBuild(request.BuildId);
 
                     if (process == null)
                     {
@@ -165,7 +165,7 @@ namespace GreyHackMessageHook
                     }
 
                     process.AddScript(
-                        (BuildManager.ScriptType)request.Type,
+                        (BuildRegistry.ScriptType)request.Type,
                         StringCompressor.Unzip(request.ZipContent)
                     );
                     Proxy.Publish(new AddedScriptToBuildRpc(request.BuildId));
@@ -173,14 +173,14 @@ namespace GreyHackMessageHook
                 }
                 case BuildStateServerRpc request:
                 {
-                    BuildManager.BuildProcess process = BuildManager.GetBuild(request.BuildId);
+                    BuildRegistry.BuildProcess process = BuildRegistry.GetBuild(request.BuildId);
 
                     if (process == null)
                     {
                         Proxy.Publish(
                             ResponseFactory.CreateBuildState(
                                 "",
-                                BuildManager.BuildState.Unknown,
+                                BuildRegistry.BuildState.Unknown,
                                 "Build ID not found"
                             )
                         );
@@ -199,7 +199,7 @@ namespace GreyHackMessageHook
                 }
                 case PerformBuildRpc request:
                 {
-                    BuildManager.BuildProcess process = BuildManager.GetBuild(request.BuildId);
+                    BuildRegistry.BuildProcess process = BuildRegistry.GetBuild(request.BuildId);
 
                     if (process == null)
                     {
@@ -223,7 +223,7 @@ namespace GreyHackMessageHook
                 }
                 case DisposeBuildRpc request:
                 {
-                    BuildManager.BuildProcess process = BuildManager.GetBuild(request.BuildId);
+                    BuildRegistry.BuildProcess process = BuildRegistry.GetBuild(request.BuildId);
 
                     if (process == null)
                     {
@@ -231,11 +231,11 @@ namespace GreyHackMessageHook
                         break;
                     }
 
-                    bool disposed = BuildManager.DisposeBuild(request.BuildId);
+                    bool disposeSuccess = BuildRegistry.DisposeBuild(request.BuildId);
                     Proxy.Publish(
                         ResponseFactory.CreateDisposedBuild(
                             request.BuildId,
-                            disposed,
+                            disposeSuccess,
                             process.GetState(),
                             process.GetErrorMessage(),
                             process.GetOutput()

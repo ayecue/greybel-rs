@@ -175,13 +175,13 @@ impl Inference<'_> {
     }
 
     pub(super) fn custom_map_at(&mut self, node: NodeId, init: NodeId) -> Option<(Site, MapId)> {
-        let makes_map = match self.ast().kind(init) {
+        let is_map_creation = match self.ast().kind(init) {
             NodeKind::Map(_) => true,
             NodeKind::Unary(unary) => unary.operator == UnaryOp::New,
             _ => false,
         };
 
-        if !makes_map {
+        if !is_map_creation {
             return None;
         }
 

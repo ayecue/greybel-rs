@@ -1,12 +1,9 @@
-//! Serves a program's terminal, the io protocol's page side, on a [`Stdout`] and a [`Stdin`].
-
 use std::rc::Rc;
 
 use duplex_core::{Channel, Driver};
 use greybel_io::{KeyPollResult, Output, ReadFailure, Stdin, Stdout};
 use greybel_io_web::protocol::{OutputBatch, OutputLimit, Page, PollKey, ReadKey, ReadLine};
 
-/// Shows a program's output on `stdout` and handles its input requests through `stdin`.
 pub struct TerminalServer;
 
 impl TerminalServer {
@@ -15,7 +12,7 @@ impl TerminalServer {
         stdout: &Rc<dyn Stdout>,
         stdin: Rc<dyn Stdin>,
     ) {
-        channel.on::<OutputBatch>({
+        channel.subscribe::<OutputBatch>({
             let stdout = Rc::clone(stdout);
 
             move |batch, _next| {
@@ -29,7 +26,7 @@ impl TerminalServer {
                 stdout.flush();
             }
         });
-        channel.on::<OutputLimit>({
+        channel.subscribe::<OutputLimit>({
             let stdout = Rc::clone(stdout);
 
             move |limit, _next| {

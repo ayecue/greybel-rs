@@ -4,9 +4,7 @@ use text_mesh_webgl::{Mesh, MeshMaterial, Projection, Vertex};
 
 pub const BACKGROUND: Color = Color::new(0, 0, 0, 255);
 
-/// A sprite mesh of axis-aligned quads, each `[left, top, right, bottom]` in pixels over the sheet, in
-/// TMP's corner order (bottom left, top left, top right, bottom right).
-pub fn sprite_quads(quads: &[[f32; 4]], color: Color) -> Mesh {
+pub fn create_sprite_quads(quads: &[[f32; 4]], color: Color) -> Mesh {
     let mut mesh = Mesh {
         material: MeshMaterial::Sprites,
         glyphs: Vec::new(),
@@ -32,9 +30,8 @@ pub fn sprite_quads(quads: &[[f32; 4]], color: Color) -> Mesh {
     mesh
 }
 
-/// [`sprite_quads`] sampling only the white texel of the tests' sheet.
-pub fn solid_quads(quads: &[[f32; 4]], color: Color) -> Mesh {
-    let mut mesh = sprite_quads(quads, color);
+pub fn create_solid_quads(quads: &[[f32; 4]], color: Color) -> Mesh {
+    let mut mesh = create_sprite_quads(quads, color);
 
     for vertex in &mut mesh.glyphs {
         vertex.uv = [0.75, 0.25];
@@ -43,10 +40,8 @@ pub fn solid_quads(quads: &[[f32; 4]], color: Color) -> Mesh {
     mesh
 }
 
-/// A 2 × 2 sheet: red and green on the top row, blue and white on the bottom row.
 const SHEET: [u8; 16] = [
-    255, 0, 0, 255, 0, 255, 0, 255, //
-    0, 0, 255, 255, 255, 255, 255, 255,
+    255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 255,
 ];
 
 pub fn draw(width: f32, height: f32, sample_count: u8, meshes: &[Mesh]) -> RgbaImage {

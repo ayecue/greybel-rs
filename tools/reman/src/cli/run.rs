@@ -1,5 +1,3 @@
-//! Command implementations.
-
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -28,11 +26,11 @@ impl Cli {
         } = self.command
         {
             let options = InitOptions {
-                date: Self::today(),
+                date: Self::utc_date(),
                 kinds,
                 dev,
             };
-            let outcome = Initializer::run(&Self::repository_root(&self.root)?, &options)?;
+            let outcome = Initializer::run(&Self::find_repository_root(&self.root)?, &options)?;
 
             print!("{}", outcome.report);
             outcome.edits.save(dry_run)?;
@@ -43,13 +41,11 @@ impl Cli {
         self.command.run(&Repository::find(&self.root)?)
     }
 
-    /// Returns the current UTC date.
-    fn today() -> Date {
+    fn utc_date() -> Date {
         jiff::Timestamp::now().to_zoned(TimeZone::UTC).date()
     }
 
-    /// Folder of the root `reman.toml`, or the git root when there is none yet.
-    fn repository_root(start: &Path) -> Result<PathBuf> {
+    fn find_repository_root(start: &Path) -> Result<PathBuf> {
         match Repository::find(start) {
             Ok(repository) => Ok(repository.root),
             Err(_) => Git::open(start)?.workdir(),
@@ -58,7 +54,6 @@ impl Cli {
 }
 
 impl Command {
-    /// Executes any repository command except `init`.
     fn run(self, repository: &Repository) -> Result<ExitCode> {
         match self {
             Command::Init { .. } => unreachable!("`init` runs without a repository"),
@@ -84,7 +79,7 @@ impl Command {
                 );
             }
             Command::Impact { since } => {
-                for node in Diff::since(repository, since.as_deref())?.impact(repository) {
+                for node in Diff::from_revision(repository, since.as_deref())?.impact(repository) {
                     println!("{}", repository.nodes[node].id);
                 }
             }
@@ -130,7 +125,7 @@ impl Command {
                     }
                 }
 
-                let preparation = Preparation::new(repository, date.unwrap_or_else(Cli::today))?;
+                let preparation = Preparation::new(repository, date.unwrap_or_else(Cli::utc_date))?;
 
                 print!("{}", preparation.plan.describe(repository));
                 preparation.edits.save(dry_run)?;
@@ -253,10 +248,9 @@ impl Command {
 }
 
 impl TaskOptions {
-    /// Executes `suites` tasks selected by these options.
     fn run(&self, repository: &Repository, mode: Mode, suites: &[String]) -> Result<()> {
         let coverage = match &self.since {
-            Some(since) => Some(Diff::since(repository, Some(since))?.impact(repository)),
+            Some(since) => Some(Diff::from_revision(repository, Some(since))?.impact(repository)),
             None => None,
         };
         let selection = Selection {
