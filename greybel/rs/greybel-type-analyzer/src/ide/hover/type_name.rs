@@ -12,18 +12,29 @@ impl Analyzer<'_> {
     pub(super) fn type_hover(self, uri: &Uri, position: Position) -> Option<Hover> {
         let (file, ast, offset) = self.locate(uri, position)?;
         let span = Self::type_name_at(ast, offset)?;
-        let (analysis, _) = self.entry_analysis(file)?;
-        let (text, description) = Self::describe_type(analysis, ast.slice(span))?;
+        let range = ast.lines().range(span, ColumnSettings::default());
+        let hovers = self
+            .entry_analyses(file)
+            .into_iter()
+            .filter_map(|(entry, analysis, _)| {
+                let (text, description) = Self::describe_type(analysis, ast.slice(span))?;
 
-        Some(Hover {
-            range: ast.lines().range(span, ColumnSettings::default()),
-            text,
-            kind: HoverKind::Signature,
-            documentation: description.map(|description| Documentation {
-                description: Some(description),
-                examples: Vec::new(),
-            }),
-        })
+                Some((
+                    entry,
+                    Hover {
+                        range,
+                        text,
+                        kind: HoverKind::Signature,
+                        documentation: description.map(|description| Documentation {
+                            description: Some(description),
+                            examples: Vec::new(),
+                        }),
+                    },
+                ))
+            })
+            .collect();
+
+        self.merge_hovers(hovers)
     }
 
     fn describe_type(analysis: &Analysis, name: &str) -> Option<(String, Option<String>)> {

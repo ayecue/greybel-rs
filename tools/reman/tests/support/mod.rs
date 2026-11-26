@@ -1,6 +1,7 @@
 //! Repositories built in a temporary folder: files, a git history, and the manifests of each language.
 
 pub mod check;
+pub mod dependencies;
 pub mod git;
 pub mod init;
 pub mod release;

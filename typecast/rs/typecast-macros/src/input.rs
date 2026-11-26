@@ -5,7 +5,8 @@ use syn::{Ident, LitInt, Token};
 use typecast_binary_layout::BinaryLayout;
 use typecast_rs::{BinaryCodec, BinaryTypeMapper, JsonCodec};
 use typedef_rs::{
-    DefinitionFolder, RustCodec, RustDeclarationBuilder, RustTypeMapper, RustValidation,
+    DefinitionFolder, ImportModuleTable, RustCodec, RustDeclarationBuilder, RustTypeMapper,
+    RustValidation,
 };
 use typedef_schema::{AdditionTable, RequirementTable, Schema};
 
@@ -13,11 +14,13 @@ use crate::codecs::CodecSet;
 
 const MAJOR: &str = "major";
 const CODECS: &str = "codecs";
+const IMPORTS: &str = "imports";
 
 pub struct SchemaInput {
     pub folder: DefinitionFolder,
     pub major: u16,
     pub codecs: CodecSet,
+    pub imports: ImportModuleTable,
 }
 
 impl Parse for SchemaInput {
@@ -25,13 +28,17 @@ impl Parse for SchemaInput {
         let folder = input.parse()?;
         let mut major = None;
         let mut codecs = None;
+        let mut imports = None;
 
         while input.parse::<Option<Token![,]>>()?.is_some() && !input.is_empty() {
             let key: Ident = input.parse()?;
 
             input.parse::<Token![=]>()?;
 
-            if (key == MAJOR && major.is_some()) || (key == CODECS && codecs.is_some()) {
+            if (key == MAJOR && major.is_some())
+                || (key == CODECS && codecs.is_some())
+                || (key == IMPORTS && imports.is_some())
+            {
                 return Err(syn::Error::new(
                     key.span(),
                     format!("`{key}` is given twice"),
@@ -42,10 +49,12 @@ impl Parse for SchemaInput {
                 major = Some(input.parse::<LitInt>()?.base10_parse()?);
             } else if key == CODECS {
                 codecs = Some(input.parse()?);
+            } else if key == IMPORTS {
+                imports = Some(input.parse()?);
             } else {
                 return Err(syn::Error::new(
                     key.span(),
-                    format!("expected `{MAJOR}` or `{CODECS}`"),
+                    format!("expected `{MAJOR}`, `{CODECS}` or `{IMPORTS}`"),
                 ));
             }
         }
@@ -54,6 +63,7 @@ impl Parse for SchemaInput {
 
         Ok(Self {
             folder,
+            imports: imports.unwrap_or_default(),
             major: major
                 .ok_or_else(|| required_error("the macro needs the major, such as `major = 1`"))?,
             codecs: codecs.ok_or_else(|| {
@@ -67,10 +77,14 @@ impl SchemaInput {
     pub fn expand(&self) -> syn::Result<TokenStream> {
         let folder = self.folder.load::<Schema>()?;
         let version = folder.find_major(self.major)?.latest();
+
+        self.imports
+            .verify(&version.definition, Span::call_site())?;
+
         let file_dependencies = folder.generate_file_dependencies();
         let code = if self.codecs.binary {
             let layout = BinaryLayout::of(&version.definition, &version.additions);
-            let types = BinaryTypeMapper::new(&layout, None);
+            let types = BinaryTypeMapper::new(&layout, None).with_imports(&self.imports);
             let binary = BinaryCodec::new(&types);
 
             self.generate(
@@ -81,7 +95,7 @@ impl SchemaInput {
             )
         } else {
             let requirements = RequirementTable::of(&version.definition);
-            let rust = RustTypeMapper::new(&version.definition, None);
+            let rust = RustTypeMapper::new(&version.definition, None).with_imports(&self.imports);
             let validation = RustValidation::new(&version.definition, &requirements);
 
             self.generate(&rust, &validation, &version.additions, None)

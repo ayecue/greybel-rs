@@ -47,8 +47,11 @@ function bundledPage(): Promise<string> {
   return pageScript;
 }
 
-export async function openPage(width: number, height: number): Promise<Page> {
-  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+/** A page with the terminal; without `webgl` the browser has no WebGL, as on machines whose graphics it blocklists. */
+export async function openPage(width: number, height: number, { webgl = true } = {}): Promise<Page> {
+  const browser = await chromium.launch({
+    args: webgl ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--disable-webgl', '--disable-3d-apis']
+  });
 
   onTestFinished(() => browser.close());
 

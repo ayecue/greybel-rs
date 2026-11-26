@@ -2,7 +2,7 @@ import { BODY } from 'typedef-core';
 import { JsonDecodeError, JsonReader, JsonValidationError, JsonWriter } from 'typecast-json';
 
 import { BuildSettings, Manifest } from './manifest.generated.js';
-import { ManifestError } from './manifest-error.js';
+import { ManifestError, ProfileError } from './manifest-error.js';
 import { ProfileChain } from './profile-chain.js';
 
 /** The text of a `greybel.json`, which `read` turns into its settings as greybel-project in Rust does. */
@@ -32,7 +32,13 @@ export class ManifestText {
       throw error;
     }
 
-    for (const name of Object.keys(manifest.profiles)) new ProfileChain(manifest, name).verify();
+    try {
+      for (const name of Object.keys(manifest.profiles)) new ProfileChain(manifest, name).verify();
+    } catch (error) {
+      if (error instanceof ProfileError) throw new ManifestError(error.message);
+
+      throw error;
+    }
 
     return ManifestText.normalize(manifest);
   }

@@ -324,6 +324,7 @@ impl ::typecast_core::ValidatedDecode<::typecast_json::Json> for Signal {
 pub enum Feature {
     NumberLiterals = 0u32,
     MapShorthand = 1u32,
+    StrictMode = 2u32,
 }
 impl ::std::convert::From<Feature> for u32 {
     fn from(value: Feature) -> Self {
@@ -337,6 +338,7 @@ impl ::std::convert::TryFrom<u32> for Feature {
             match value {
                 0u32 => Self::NumberLiterals,
                 1u32 => Self::MapShorthand,
+                2u32 => Self::StrictMode,
                 value => return ::std::result::Result::Err(value),
             },
         )
@@ -366,6 +368,7 @@ impl ::typedef_core::RecordKey for Feature {
         match *self {
             Self::NumberLiterals => "number-literals",
             Self::MapShorthand => "map-shorthand",
+            Self::StrictMode => "Strict",
         }
     }
 }
@@ -376,6 +379,7 @@ impl ::std::str::FromStr for Feature {
             match text {
                 "number-literals" => Self::NumberLiterals,
                 "map-shorthand" => Self::MapShorthand,
+                "Strict" => Self::StrictMode,
                 text => {
                     return ::std::result::Result::Err(
                         ::typedef_core::MemberTextError::new(text, "Feature"),
@@ -408,6 +412,21 @@ impl ::typedef_core::AsValueRef for Feature {
                     },
                 }
             }
+            Self::StrictMode => {
+                ::typedef_core::ValueRef::Member {
+                    name: "StrictMode",
+                    value: 2u32,
+                    tags: {
+                        const TAGS: &[::typedef_core::Tag] = &[
+                            ::typedef_core::Tag {
+                                name: "json_name",
+                                value: ::typedef_core::TagValue::Text("Strict"),
+                            },
+                        ];
+                        TAGS
+                    },
+                }
+            }
         }
     }
 }
@@ -421,6 +440,7 @@ impl ::typecast_core::Encode<::typecast_json::Json> for Feature {
                 match self {
                     Self::NumberLiterals => "number-literals",
                     Self::MapShorthand => "map-shorthand",
+                    Self::StrictMode => "Strict",
                 },
             );
         ::std::result::Result::Ok(())
@@ -434,6 +454,7 @@ impl ::typecast_json::JsonKey for Feature {
             match key {
                 "number-literals" => Self::NumberLiterals,
                 "map-shorthand" => Self::MapShorthand,
+                "Strict" => Self::StrictMode,
                 member => {
                     return ::std::result::Result::Err(::typecast_json::DecodeFailure::UnknownMember {
                         member: ::std::borrow::ToOwned::to_owned(member),
@@ -569,13 +590,12 @@ impl LineLimitsJsonFieldTable {
                     min: 1i128,
                     max: i128::MAX,
                 };
-                reader.read_field(&mut self.text_per_line, key, &VALIDATION)?;
+                reader.read_field(&mut self.text_per_line, &VALIDATION)?;
             }
             "tagsPerLine" => {
                 reader
                     .read_field(
                         &mut self.tags_per_line,
-                        key,
                         &::typedef_core::Validation::Any,
                     )?;
             }
@@ -985,66 +1005,37 @@ impl SettingsJsonFieldTable {
                     max: 16u32,
                     pattern: ::std::option::Option::None,
                 };
-                reader.read_field(&mut self.name, key, &VALIDATION)?;
+                reader.read_field(&mut self.name, &VALIDATION)?;
             }
             "maxChars" => {
                 const VALIDATION: ::typedef_core::Validation = ::typedef_core::Validation::Integer {
                     min: 1i128,
                     max: 160000i128,
                 };
-                reader.read_field(&mut self.max_chars, key, &VALIDATION)?;
+                reader.read_field(&mut self.max_chars, &VALIDATION)?;
             }
             "greeting" => {
-                reader
-                    .read_field(
-                        &mut self.greeting,
-                        key,
-                        &::typedef_core::Validation::Any,
-                    )?;
+                reader.read_field(&mut self.greeting, &::typedef_core::Validation::Any)?;
             }
             "level" => {
-                reader
-                    .read_field(&mut self.level, key, &::typedef_core::Validation::Any)?;
+                reader.read_field(&mut self.level, &::typedef_core::Validation::Any)?;
             }
             "signal" => {
-                reader
-                    .read_field(
-                        &mut self.signal,
-                        key,
-                        &::typedef_core::Validation::Any,
-                    )?;
+                reader.read_field(&mut self.signal, &::typedef_core::Validation::Any)?;
             }
             "extensions" => {
                 reader
-                    .read_field(
-                        &mut self.extensions,
-                        key,
-                        &::typedef_core::Validation::Any,
-                    )?;
+                    .read_field(&mut self.extensions, &::typedef_core::Validation::Any)?;
             }
             "levels" => {
-                reader
-                    .read_field(
-                        &mut self.levels,
-                        key,
-                        &::typedef_core::Validation::Any,
-                    )?;
+                reader.read_field(&mut self.levels, &::typedef_core::Validation::Any)?;
             }
             "features" => {
-                reader
-                    .read_field(
-                        &mut self.features,
-                        key,
-                        &::typedef_core::Validation::Any,
-                    )?;
+                reader.read_field(&mut self.features, &::typedef_core::Validation::Any)?;
             }
             "variables" => {
                 reader
-                    .read_field(
-                        &mut self.variables,
-                        key,
-                        &::typedef_core::Validation::Any,
-                    )?;
+                    .read_field(&mut self.variables, &::typedef_core::Validation::Any)?;
             }
             "aliases" => {
                 const VALIDATION: ::typedef_core::Validation = ::typedef_core::Validation::Entries {
@@ -1065,15 +1056,14 @@ impl SettingsJsonFieldTable {
                         },
                     },
                 };
-                reader.read_field(&mut self.aliases, key, &VALIDATION)?;
+                reader.read_field(&mut self.aliases, &VALIDATION)?;
             }
             "lineLimits" => {
                 const VALIDATION: ::typedef_core::Validation = ::typedef_core::Validation::Any;
-                reader.read_field(&mut self.line_limits, key, &VALIDATION)?;
+                reader.read_field(&mut self.line_limits, &VALIDATION)?;
             }
             "ratio" => {
-                reader
-                    .read_field(&mut self.ratio, key, &::typedef_core::Validation::Any)?;
+                reader.read_field(&mut self.ratio, &::typedef_core::Validation::Any)?;
             }
             _ => {
                 return ::std::result::Result::Ok(false);
@@ -1229,9 +1219,11 @@ impl ::typecast_core::ValidatedDecode<::typecast_json::Json> for Settings {
 }
 /// A tool with its settings.
 #[derive(::std::fmt::Debug, ::std::clone::Clone, ::std::cmp::PartialEq)]
-#[derive(::std::default::Default)]
 pub struct Tool {
+    /// Address of a description of the format, written as `$schema`.
+    pub schema: ::std::option::Option<::std::string::String>,
     pub settings: Settings,
+    pub dialect: Dialect,
 }
 impl ::typedef_core::Validatable for Tool {
     fn validate(
@@ -1241,9 +1233,18 @@ impl ::typedef_core::Validatable for Tool {
         {
             const VALIDATION: ::typedef_core::Validation = ::typedef_core::Validation::Any;
             ::typedef_core::Validatable::validate(&self.settings, &VALIDATION)
-                .map_err(|error| error.prepend_position(0usize))?;
+                .map_err(|error| error.prepend_position(1usize))?;
         }
         ::std::result::Result::Ok(())
+    }
+}
+impl ::std::default::Default for Tool {
+    fn default() -> Self {
+        Self {
+            schema: ::std::option::Option::None,
+            settings: ::std::default::Default::default(),
+            dialect: Dialect::GreyScript,
+        }
     }
 }
 impl ::typedef_core::Metadata for Tool {
@@ -1254,7 +1255,26 @@ impl ::typedef_core::Metadata for Tool {
     const FIELDS: &'static [::typedef_core::FieldTagContainer] = {
         const FIELDS: &[::typedef_core::FieldTagContainer] = &[
             ::typedef_core::FieldTagContainer {
+                name: "schema",
+                tags: {
+                    const TAGS: &[::typedef_core::Tag] = &[
+                        ::typedef_core::Tag {
+                            name: "json_name",
+                            value: ::typedef_core::TagValue::Text("$schema"),
+                        },
+                    ];
+                    TAGS
+                },
+            },
+            ::typedef_core::FieldTagContainer {
                 name: "settings",
+                tags: {
+                    const TAGS: &[::typedef_core::Tag] = &[];
+                    TAGS
+                },
+            },
+            ::typedef_core::FieldTagContainer {
+                name: "dialect",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
@@ -1273,9 +1293,19 @@ impl ::typedef_core::FieldAccess for Tool {
         name: &str,
     ) -> ::std::option::Option<::typedef_core::ValueRef<'_>> {
         match name {
+            "schema" => {
+                ::std::option::Option::Some(
+                    ::typedef_core::AsValueRef::as_value_ref(&self.schema),
+                )
+            }
             "settings" => {
                 ::std::option::Option::Some(
                     ::typedef_core::AsValueRef::as_value_ref(&self.settings),
+                )
+            }
+            "dialect" => {
+                ::std::option::Option::Some(
+                    ::typedef_core::AsValueRef::as_value_ref(&self.dialect),
                 )
             }
             _ => ::std::option::Option::None,
@@ -1290,7 +1320,9 @@ impl ::typedef_core::AsValueRef for Tool {
 #[doc(hidden)]
 #[derive(::std::default::Default)]
 pub struct ToolJsonFieldTable {
+    schema: ::std::option::Option<::std::option::Option<::std::string::String>>,
     settings: ::std::option::Option<Settings>,
+    dialect: ::std::option::Option<Dialect>,
 }
 impl ToolJsonFieldTable {
     fn decode_field(
@@ -1299,9 +1331,15 @@ impl ToolJsonFieldTable {
         reader: &mut ::typecast_json::JsonReader<'_>,
     ) -> ::std::result::Result<bool, ::typecast_json::Error> {
         match key {
+            "$schema" => {
+                reader.read_field(&mut self.schema, &::typedef_core::Validation::Any)?;
+            }
             "settings" => {
                 const VALIDATION: ::typedef_core::Validation = ::typedef_core::Validation::Any;
-                reader.read_field(&mut self.settings, key, &VALIDATION)?;
+                reader.read_field(&mut self.settings, &VALIDATION)?;
+            }
+            "dialect" => {
+                reader.read_field(&mut self.dialect, &::typedef_core::Validation::Any)?;
             }
             _ => {
                 return ::std::result::Result::Ok(false);
@@ -1316,10 +1354,14 @@ impl ::typecast_json::JsonStruct for Tool {
         &self,
         writer: &mut ::typecast_json::JsonWriter,
     ) -> ::std::result::Result<(), ::typecast_json::Error> {
+        writer.write_key("$schema");
+        ::typecast_core::Encode::<::typecast_json::Json>::encode(&self.schema, writer)?;
         writer.write_key("settings");
         ::typecast_core::Encode::<
             ::typecast_json::Json,
         >::encode(&self.settings, writer)?;
+        writer.write_key("dialect");
+        ::typecast_core::Encode::<::typecast_json::Json>::encode(&self.dialect, writer)?;
         ::std::result::Result::Ok(())
     }
     fn decode_field(
@@ -1335,9 +1377,11 @@ impl ::typecast_json::JsonStruct for Tool {
         _: ::typecast_json::JsonOffset,
     ) -> ::std::result::Result<Self, ::typecast_json::Error> {
         ::std::result::Result::Ok(Self {
+            schema: fields.schema.unwrap_or_else(|| ::std::option::Option::None),
             settings: fields
                 .settings
                 .unwrap_or_else(|| ::std::default::Default::default()),
+            dialect: fields.dialect.unwrap_or_else(|| Dialect::GreyScript),
         })
     }
 }
@@ -1382,6 +1426,157 @@ impl ::typecast_core::Decode<::typecast_json::Json> for Tool {
     }
 }
 impl ::typecast_core::ValidatedDecode<::typecast_json::Json> for Tool {
+    fn decode_with_validation(
+        reader: &mut ::typecast_json::JsonReader<'_>,
+        _: &::typedef_core::Validation,
+    ) -> ::std::result::Result<Self, ::typecast_json::Error> {
+        ::typecast_core::Decode::<::typecast_json::Json>::decode(reader)
+    }
+}
+/// Script dialects, written in lowercase.
+#[derive(
+    ::std::fmt::Debug,
+    ::std::clone::Clone,
+    ::std::cmp::PartialEq,
+    ::std::marker::Copy,
+    ::std::cmp::Eq,
+    ::std::hash::Hash
+)]
+#[derive(::std::cmp::PartialOrd, ::std::cmp::Ord)]
+#[repr(u32)]
+pub enum Dialect {
+    GreyScript = 0u32,
+    MiniScript = 1u32,
+}
+impl ::std::convert::From<Dialect> for u32 {
+    fn from(value: Dialect) -> Self {
+        value as u32
+    }
+}
+impl ::std::convert::TryFrom<u32> for Dialect {
+    type Error = u32;
+    fn try_from(value: u32) -> ::std::result::Result<Self, u32> {
+        ::std::result::Result::Ok(
+            match value {
+                0u32 => Self::GreyScript,
+                1u32 => Self::MiniScript,
+                value => return ::std::result::Result::Err(value),
+            },
+        )
+    }
+}
+impl ::typedef_core::Validatable for Dialect {
+    fn validate(
+        &self,
+        _: &::typedef_core::Validation,
+    ) -> ::std::result::Result<(), ::typedef_core::ValidationError> {
+        ::std::result::Result::Ok(())
+    }
+}
+impl ::typedef_core::Metadata for Dialect {
+    const TAGS: &'static [::typedef_core::Tag] = {
+        const TAGS: &[::typedef_core::Tag] = &[
+            ::typedef_core::Tag {
+                name: "lower_case",
+                value: ::typedef_core::TagValue::Flag,
+            },
+        ];
+        TAGS
+    };
+}
+impl ::typedef_core::RecordKey for Dialect {
+    fn as_key(&self) -> &str {
+        match *self {
+            Self::GreyScript => "greyscript",
+            Self::MiniScript => "miniscript",
+        }
+    }
+}
+impl ::std::str::FromStr for Dialect {
+    type Err = ::typedef_core::MemberTextError;
+    fn from_str(text: &str) -> ::std::result::Result<Self, Self::Err> {
+        ::std::result::Result::Ok(
+            match text {
+                "greyscript" => Self::GreyScript,
+                "miniscript" => Self::MiniScript,
+                text => {
+                    return ::std::result::Result::Err(
+                        ::typedef_core::MemberTextError::new(text, "Dialect"),
+                    );
+                }
+            },
+        )
+    }
+}
+impl ::typedef_core::AsValueRef for Dialect {
+    fn as_value_ref(&self) -> ::typedef_core::ValueRef<'_> {
+        match *self {
+            Self::GreyScript => {
+                ::typedef_core::ValueRef::Member {
+                    name: "GreyScript",
+                    value: 0u32,
+                    tags: {
+                        const TAGS: &[::typedef_core::Tag] = &[];
+                        TAGS
+                    },
+                }
+            }
+            Self::MiniScript => {
+                ::typedef_core::ValueRef::Member {
+                    name: "MiniScript",
+                    value: 1u32,
+                    tags: {
+                        const TAGS: &[::typedef_core::Tag] = &[];
+                        TAGS
+                    },
+                }
+            }
+        }
+    }
+}
+impl ::typecast_core::Encode<::typecast_json::Json> for Dialect {
+    fn encode(
+        &self,
+        writer: &mut ::typecast_json::JsonWriter,
+    ) -> ::std::result::Result<(), ::typecast_json::Error> {
+        writer
+            .write_string(
+                match self {
+                    Self::GreyScript => "greyscript",
+                    Self::MiniScript => "miniscript",
+                },
+            );
+        ::std::result::Result::Ok(())
+    }
+}
+impl ::typecast_json::JsonKey for Dialect {
+    fn decode_key(
+        key: &str,
+    ) -> ::std::result::Result<Self, ::typecast_json::DecodeFailure> {
+        ::std::result::Result::Ok(
+            match key {
+                "greyscript" => Self::GreyScript,
+                "miniscript" => Self::MiniScript,
+                member => {
+                    return ::std::result::Result::Err(::typecast_json::DecodeFailure::UnknownMember {
+                        member: ::std::borrow::ToOwned::to_owned(member),
+                        name: "Dialect",
+                    });
+                }
+            },
+        )
+    }
+}
+impl ::typecast_core::Decode<::typecast_json::Json> for Dialect {
+    fn decode(
+        reader: &mut ::typecast_json::JsonReader<'_>,
+    ) -> ::std::result::Result<Self, ::typecast_json::Error> {
+        let text = reader.read_str()?;
+        <Self as ::typecast_json::JsonKey>::decode_key(&text)
+            .map_err(|failure| reader.fail(failure))
+    }
+}
+impl ::typecast_core::ValidatedDecode<::typecast_json::Json> for Dialect {
     fn decode_with_validation(
         reader: &mut ::typecast_json::JsonReader<'_>,
         _: &::typedef_core::Validation,
@@ -1528,16 +1723,10 @@ impl OutputFileJsonFieldTable {
     ) -> ::std::result::Result<bool, ::typecast_json::Error> {
         match key {
             "path" => {
-                reader
-                    .read_field(&mut self.path, key, &::typedef_core::Validation::Any)?;
+                reader.read_field(&mut self.path, &::typedef_core::Validation::Any)?;
             }
             "append" => {
-                reader
-                    .read_field(
-                        &mut self.append,
-                        key,
-                        &::typedef_core::Validation::Any,
-                    )?;
+                reader.read_field(&mut self.append, &::typedef_core::Validation::Any)?;
             }
             _ => {
                 return ::std::result::Result::Ok(false);
@@ -1909,16 +2098,10 @@ impl ProgramJsonFieldTable {
     ) -> ::std::result::Result<bool, ::typecast_json::Error> {
         match key {
             "name" => {
-                reader
-                    .read_field(&mut self.name, key, &::typedef_core::Validation::Any)?;
+                reader.read_field(&mut self.name, &::typedef_core::Validation::Any)?;
             }
             "params" => {
-                reader
-                    .read_field(
-                        &mut self.params,
-                        key,
-                        &::typedef_core::Validation::Any,
-                    )?;
+                reader.read_field(&mut self.params, &::typedef_core::Validation::Any)?;
             }
             _ => {
                 return ::std::result::Result::Ok(false);
@@ -2119,20 +2302,13 @@ impl GameProgramJsonFieldTable {
     ) -> ::std::result::Result<bool, ::typecast_json::Error> {
         match key {
             "name" => {
-                reader
-                    .read_field(&mut self.name, key, &::typedef_core::Validation::Any)?;
+                reader.read_field(&mut self.name, &::typedef_core::Validation::Any)?;
             }
             "params" => {
-                reader
-                    .read_field(
-                        &mut self.params,
-                        key,
-                        &::typedef_core::Validation::Any,
-                    )?;
+                reader.read_field(&mut self.params, &::typedef_core::Validation::Any)?;
             }
             "user" => {
-                reader
-                    .read_field(&mut self.user, key, &::typedef_core::Validation::Any)?;
+                reader.read_field(&mut self.user, &::typedef_core::Validation::Any)?;
             }
             _ => {
                 return ::std::result::Result::Ok(false);
@@ -2350,24 +2526,16 @@ impl ScheduledProgramJsonFieldTable {
     ) -> ::std::result::Result<bool, ::typecast_json::Error> {
         match key {
             "name" => {
-                reader
-                    .read_field(&mut self.name, key, &::typedef_core::Validation::Any)?;
+                reader.read_field(&mut self.name, &::typedef_core::Validation::Any)?;
             }
             "params" => {
-                reader
-                    .read_field(
-                        &mut self.params,
-                        key,
-                        &::typedef_core::Validation::Any,
-                    )?;
+                reader.read_field(&mut self.params, &::typedef_core::Validation::Any)?;
             }
             "user" => {
-                reader
-                    .read_field(&mut self.user, key, &::typedef_core::Validation::Any)?;
+                reader.read_field(&mut self.user, &::typedef_core::Validation::Any)?;
             }
             "delay" => {
-                reader
-                    .read_field(&mut self.delay, key, &::typedef_core::Validation::Any)?;
+                reader.read_field(&mut self.delay, &::typedef_core::Validation::Any)?;
             }
             _ => {
                 return ::std::result::Result::Ok(false);
@@ -2594,24 +2762,14 @@ impl ProfileJsonFieldTable {
     ) -> ::std::result::Result<bool, ::typecast_json::Error> {
         match key {
             "extends" => {
-                reader
-                    .read_field(
-                        &mut self.extends,
-                        key,
-                        &::typedef_core::Validation::Any,
-                    )?;
+                reader.read_field(&mut self.extends, &::typedef_core::Validation::Any)?;
             }
             "settings" => {
                 const VALIDATION: ::typedef_core::Validation = ::typedef_core::Validation::Any;
-                reader.read_field(&mut self.settings, key, &VALIDATION)?;
+                reader.read_field(&mut self.settings, &VALIDATION)?;
             }
             "program" => {
-                reader
-                    .read_field(
-                        &mut self.program,
-                        key,
-                        &::typedef_core::Validation::Any,
-                    )?;
+                reader.read_field(&mut self.program, &::typedef_core::Validation::Any)?;
             }
             _ => {
                 return ::std::result::Result::Ok(false);
@@ -2836,13 +2994,12 @@ impl LineLimitsOverlayJsonFieldTable {
                     min: 1i128,
                     max: i128::MAX,
                 };
-                reader.read_field(&mut self.text_per_line, key, &VALIDATION)?;
+                reader.read_field(&mut self.text_per_line, &VALIDATION)?;
             }
             "tagsPerLine" => {
                 reader
                     .read_field(
                         &mut self.tags_per_line,
-                        key,
                         &::typedef_core::Validation::Any,
                     )?;
             }
@@ -3286,66 +3443,37 @@ impl SettingsOverlayJsonFieldTable {
                     max: 16u32,
                     pattern: ::std::option::Option::None,
                 };
-                reader.read_field(&mut self.name, key, &VALIDATION)?;
+                reader.read_field(&mut self.name, &VALIDATION)?;
             }
             "maxChars" => {
                 const VALIDATION: ::typedef_core::Validation = ::typedef_core::Validation::Integer {
                     min: 1i128,
                     max: 160000i128,
                 };
-                reader.read_field(&mut self.max_chars, key, &VALIDATION)?;
+                reader.read_field(&mut self.max_chars, &VALIDATION)?;
             }
             "greeting" => {
-                reader
-                    .read_field(
-                        &mut self.greeting,
-                        key,
-                        &::typedef_core::Validation::Any,
-                    )?;
+                reader.read_field(&mut self.greeting, &::typedef_core::Validation::Any)?;
             }
             "level" => {
-                reader
-                    .read_field(&mut self.level, key, &::typedef_core::Validation::Any)?;
+                reader.read_field(&mut self.level, &::typedef_core::Validation::Any)?;
             }
             "signal" => {
-                reader
-                    .read_field(
-                        &mut self.signal,
-                        key,
-                        &::typedef_core::Validation::Any,
-                    )?;
+                reader.read_field(&mut self.signal, &::typedef_core::Validation::Any)?;
             }
             "extensions" => {
                 reader
-                    .read_field(
-                        &mut self.extensions,
-                        key,
-                        &::typedef_core::Validation::Any,
-                    )?;
+                    .read_field(&mut self.extensions, &::typedef_core::Validation::Any)?;
             }
             "levels" => {
-                reader
-                    .read_field(
-                        &mut self.levels,
-                        key,
-                        &::typedef_core::Validation::Any,
-                    )?;
+                reader.read_field(&mut self.levels, &::typedef_core::Validation::Any)?;
             }
             "features" => {
-                reader
-                    .read_field(
-                        &mut self.features,
-                        key,
-                        &::typedef_core::Validation::Any,
-                    )?;
+                reader.read_field(&mut self.features, &::typedef_core::Validation::Any)?;
             }
             "variables" => {
                 reader
-                    .read_field(
-                        &mut self.variables,
-                        key,
-                        &::typedef_core::Validation::Any,
-                    )?;
+                    .read_field(&mut self.variables, &::typedef_core::Validation::Any)?;
             }
             "aliases" => {
                 const VALIDATION: ::typedef_core::Validation = ::typedef_core::Validation::Entries {
@@ -3366,15 +3494,14 @@ impl SettingsOverlayJsonFieldTable {
                         },
                     },
                 };
-                reader.read_field(&mut self.aliases, key, &VALIDATION)?;
+                reader.read_field(&mut self.aliases, &VALIDATION)?;
             }
             "lineLimits" => {
                 const VALIDATION: ::typedef_core::Validation = ::typedef_core::Validation::Any;
-                reader.read_field(&mut self.line_limits, key, &VALIDATION)?;
+                reader.read_field(&mut self.line_limits, &VALIDATION)?;
             }
             "ratio" => {
-                reader
-                    .read_field(&mut self.ratio, key, &::typedef_core::Validation::Any)?;
+                reader.read_field(&mut self.ratio, &::typedef_core::Validation::Any)?;
             }
             _ => {
                 return ::std::result::Result::Ok(false);
@@ -3615,16 +3742,10 @@ impl ProgramOverlayJsonFieldTable {
     ) -> ::std::result::Result<bool, ::typecast_json::Error> {
         match key {
             "name" => {
-                reader
-                    .read_field(&mut self.name, key, &::typedef_core::Validation::Any)?;
+                reader.read_field(&mut self.name, &::typedef_core::Validation::Any)?;
             }
             "params" => {
-                reader
-                    .read_field(
-                        &mut self.params,
-                        key,
-                        &::typedef_core::Validation::Any,
-                    )?;
+                reader.read_field(&mut self.params, &::typedef_core::Validation::Any)?;
             }
             _ => {
                 return ::std::result::Result::Ok(false);
@@ -3831,20 +3952,13 @@ impl GameProgramOverlayJsonFieldTable {
     ) -> ::std::result::Result<bool, ::typecast_json::Error> {
         match key {
             "name" => {
-                reader
-                    .read_field(&mut self.name, key, &::typedef_core::Validation::Any)?;
+                reader.read_field(&mut self.name, &::typedef_core::Validation::Any)?;
             }
             "params" => {
-                reader
-                    .read_field(
-                        &mut self.params,
-                        key,
-                        &::typedef_core::Validation::Any,
-                    )?;
+                reader.read_field(&mut self.params, &::typedef_core::Validation::Any)?;
             }
             "user" => {
-                reader
-                    .read_field(&mut self.user, key, &::typedef_core::Validation::Any)?;
+                reader.read_field(&mut self.user, &::typedef_core::Validation::Any)?;
             }
             _ => {
                 return ::std::result::Result::Ok(false);

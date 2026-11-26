@@ -260,7 +260,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Replaces the breakpoints of a `debug` session; each has a `line` and optionally a `path`, `condition` and `hit_condition`, as for `debug`."
+        description = "Replaces the breakpoints of a `debug` session; each has a `line` and optionally a `path`, `condition` and `hit_condition`, as for `run`."
     )]
     async fn session_breakpoints(
         &self,

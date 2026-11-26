@@ -2,9 +2,7 @@ mod fields;
 mod values;
 
 use typedef_cs::{CsCode, CsCodec, CsDeclarationBuilder, CsText, CsType};
-use typedef_schema::{
-    AdditionTable, KEBAB_CASE_TAG, Member, Payload, Schema, TypeDeclaration, TypeKind, Variant,
-};
+use typedef_schema::{AdditionTable, Member, Payload, Schema, TypeDeclaration, TypeKind, Variant};
 
 use crate::requirements::CsRequirementBuilder;
 
@@ -113,7 +111,7 @@ impl CsCodec for JsonCodec<'_> {
                     format!("while ({READER}.ReadNextKey(ref scope, out var key))"),
                     |code| {
                         code.write_block("if (value != null)", |code| {
-                            code.write_line(format!("{READER}.SkipEntry(ref scope, key);"));
+                            code.write_line(format!("{READER}.Skip();"));
                             code.write_line("continue;");
                         });
                         code.write_block("switch (key)", |code| {
@@ -240,7 +238,7 @@ impl CsCodec for JsonCodec<'_> {
             ));
         }
 
-        if declaration.tags.has(KEBAB_CASE_TAG) {
+        if declaration.has_item_case() {
             let texts: Vec<String> = Member::resolve_values(members)
                 .map(|(value, member)| {
                     format!(

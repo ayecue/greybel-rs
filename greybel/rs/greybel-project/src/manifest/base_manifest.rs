@@ -20,7 +20,7 @@ impl BaseManifest {
     /// file with one. `None` when neither exists.
     #[must_use]
     pub fn detect_entry<'a>(files: impl IntoIterator<Item = &'a str>) -> Option<String> {
-        let extensions = Manifest::default().extensions;
+        let extensions = Manifest::default().source.extensions;
         let sources: Vec<&str> = files
             .into_iter()
             .filter(|file| {

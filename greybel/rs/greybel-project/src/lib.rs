@@ -10,8 +10,8 @@ pub use manifest::{
     BaseManifest, BuildMode, BuildSettings, BuildSettingsOverlay, DeploySettings, DiagnosticCode,
     DiagnosticLevel, DiagnosticSettings, Format, Indentation, InstallerSettings, LineLimits,
     ListFormat, Manifest, ManifestOverlay, MultilineStringStyle, Profile, ProfileError,
-    RunSettings, RunSettingsOverlay, RunUser, SyntaxFeature, SyntaxSettings, VariableFile,
-    VariableSettings,
+    RunSettings, RunSettingsOverlay, RunUser, SourceSettings, SourceSettingsOverlay, SyntaxFeature,
+    SyntaxSettings, VariableFile, VariableSettings,
 };
 #[cfg(feature = "runtime")]
 pub use project::Place;

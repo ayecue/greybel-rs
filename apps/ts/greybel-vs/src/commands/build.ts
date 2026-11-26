@@ -39,7 +39,7 @@ export class BuildCommand extends Feature {
     await vscode.workspace.saveAll(false);
 
     const config = new Configuration();
-    const deploy = config.get('createIngame.active');
+    const deploy = config.getSettings().createIngame.active;
 
     try {
       const project = await this.#projects.read(target);
@@ -47,7 +47,7 @@ export class BuildCommand extends Feature {
       const ingameDirectory = (await picker.get(project.manifest.build.ingameDirectory)).path;
       const message = project.createBuild([URI.from(target)], {
         ingameDirectory,
-        deployPort: deploy ? config.get('createIngame.port') : undefined
+        deployPort: deploy ? config.getSettings().createIngame.port : undefined
       });
       const name = vscode.workspace.asRelativePath(target);
       const result = await this.#jobs.run(

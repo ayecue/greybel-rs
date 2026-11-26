@@ -21,7 +21,7 @@ fn should_require_the_major_and_reject_other_options() {
         errors,
         [
             Some("the macro needs the major, such as `major = 1`".to_owned()),
-            Some("expected `major`".to_owned())
+            Some("expected `major` or `imports`".to_owned())
         ]
     );
 }
@@ -34,5 +34,19 @@ fn should_reject_a_major_the_folder_has_no_versions_of() {
     assert_eq!(
         input.expand().err().map(|error| error.to_string()),
         Some("the folder has no versions of 3.x".to_owned())
+    );
+}
+
+#[test]
+fn should_require_the_module_of_each_imported_schema() {
+    let input =
+        syn::parse_str::<SchemaInput>(r#""$TYPEDEF/fixtures/screen", major = 1"#).expect("parses");
+
+    assert_eq!(
+        input.expand().err().map(|error| error.to_string()),
+        Some(
+            "the schema imports `limits`; name the module declaring its types, such as `imports = { limits = my_crate::limits }`"
+                .to_owned()
+        )
     );
 }

@@ -7,7 +7,7 @@ use std::str::FromStr;
 use anyhow::Result;
 use cargo_lock::Lockfile;
 
-use crate::language::LockChange;
+use crate::language::{LockChange, LockedPackage};
 
 /// `Cargo.lock`'s text.
 pub struct CargoLock<'a> {
@@ -73,6 +73,88 @@ impl<'a> CargoLock<'a> {
         }
 
         Ok(found.then(|| document.to_string()))
+    }
+
+    /// Packages from a registry, such as crates.io, with their versions.
+    pub fn registry_packages(&self) -> Result<Vec<LockedPackage>> {
+        let lockfile = Lockfile::from_str(self.text)?;
+
+        Ok(lockfile
+            .packages
+            .iter()
+            .filter(|package| {
+                package
+                    .source
+                    .as_ref()
+                    .is_some_and(cargo_lock::SourceId::is_registry)
+            })
+            .map(|package| LockedPackage {
+                name: package.name.to_string(),
+                version: package.version.clone(),
+            })
+            .collect())
+    }
+
+    /// The registry packages `packages` and the registry packages that depend on them through at most `depth - 1`
+    /// others: 0 adds none, 1 the direct dependents.
+    pub fn with_registry_dependents(
+        &self,
+        packages: &[(&str, String)],
+        depth: usize,
+    ) -> Result<Vec<LockedPackage>> {
+        let lockfile = Lockfile::from_str(self.text)?;
+        let is_registry = |package: &cargo_lock::Package| {
+            package
+                .source
+                .as_ref()
+                .is_some_and(cargo_lock::SourceId::is_registry)
+        };
+        let mut selection: BTreeSet<(String, String)> = packages
+            .iter()
+            .map(|(name, version)| ((*name).to_owned(), version.clone()))
+            .collect();
+
+        for _ in 0..depth {
+            let dependents: Vec<(String, String)> = lockfile
+                .packages
+                .iter()
+                .filter(|package| is_registry(package))
+                .map(|package| (package.name.to_string(), package.version.to_string()))
+                .filter(|key| !selection.contains(key))
+                .filter(|(name, version)| {
+                    lockfile
+                        .packages
+                        .iter()
+                        .find(|package| {
+                            package.name.as_str() == name && package.version.to_string() == *version
+                        })
+                        .is_some_and(|package| {
+                            package.dependencies.iter().any(|dependency| {
+                                selection.contains(&(
+                                    dependency.name.to_string(),
+                                    dependency.version.to_string(),
+                                ))
+                            })
+                        })
+                })
+                .collect();
+
+            if dependents.is_empty() {
+                break;
+            }
+
+            selection.extend(dependents);
+        }
+
+        selection
+            .into_iter()
+            .map(|(name, version)| {
+                Ok(LockedPackage {
+                    name,
+                    version: semver::Version::parse(&version)?,
+                })
+            })
+            .collect()
     }
 
     /// Finds path packages with transitively changed external dependencies in the later lockfile `after`.

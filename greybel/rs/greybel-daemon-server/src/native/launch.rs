@@ -87,7 +87,6 @@ impl DaemonProcess {
         }
 
         let mut daemon = command.spawn()?;
-        let pid = daemon.id();
         let mut line = String::new();
 
         if let Some(stdout) = daemon.stdout.take() {
@@ -97,6 +96,11 @@ impl DaemonProcess {
             )
             .await;
         }
+
+        let pid = match daemon.try_wait() {
+            Ok(None) => daemon.id(),
+            Ok(Some(_)) | Err(_) => None,
+        };
 
         Ok(DaemonLaunch {
             log,

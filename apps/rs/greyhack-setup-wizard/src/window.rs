@@ -750,8 +750,7 @@ impl SetupWindow {
                     Self::note(
                         ui,
                         format!(
-                            "{} crashes Grey Hack under BepInEx, because Steam's library is then found twice.",
-                            path.display()
+                            "{path} crashes Grey Hack under BepInEx, because Steam's library is then found twice."
                         ),
                     );
                 },

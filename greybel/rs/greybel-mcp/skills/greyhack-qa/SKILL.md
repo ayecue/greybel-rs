@@ -15,7 +15,7 @@ Confirm in the real game what the simulated world can't: the game's own compiler
 2. **Test in the simulation first** (`greyscript-qa`): it is faster, repeatable and can't damage a save. Keep the cases you ran there.
 3. **Run the same cases in the game** with `run` and `in_game: true`, with the same `params` and `input`, and compare the terminal text of both runs.
 4. **Compare** the results case by case. For each difference, find the smallest program that shows it and run it both ways; the cause is usually an API detail the simulation models differently, a permission, or state of the save (files, users, network).
-5. **Debug a difference in the game** with `debug` and `in_game: true`, or a session of kind `debug` or `repl` with `in_game: true` to stop, step and evaluate in the game's own interpreter. A session also answers the game's prompts one at a time.
+5. **Debug a difference in the game** with `run`, `breakpoints` and `in_game: true`, or a session of kind `debug` or `repl` with `in_game: true` to stop, step and evaluate in the game's own interpreter. A session also answers the game's prompts one at a time.
 6. **Test a build as players get it**: `build` with `output`, `import_into_game` the output folder, and have the user compile and run it in the game when the import path matters, such as for `import_code` files.
 7. **Report** what was confirmed in the game, each difference with its smallest reproduction (useful as a Greybel bug report when the simulation is wrong), and what changed in the save.
 

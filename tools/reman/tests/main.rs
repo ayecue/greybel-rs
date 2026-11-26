@@ -1,5 +1,6 @@
 mod changes;
 mod check;
+mod dependencies;
 mod git;
 mod init;
 mod release;

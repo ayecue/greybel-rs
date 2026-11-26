@@ -105,7 +105,7 @@ export class Watcher implements vscode.Disposable {
   }
 
   #applySetting(): void {
-    if (!new Configuration().get('transpiler.watch')) {
+    if (!new Configuration().getSettings().transpiler.watch) {
       this.#stop();
 
       return;

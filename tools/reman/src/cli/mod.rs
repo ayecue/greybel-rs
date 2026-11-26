@@ -81,12 +81,28 @@ pub enum Command {
     },
     /// Executes the `generate` and `build` suites: rewrites generated files, then rebuilds what reads them.
     Generate(TaskOptions),
+    /// Registry packages the lock files of one language resolve to different semver-compatible versions.
+    #[command(subcommand)]
+    Dependencies(DependenciesCommand),
     /// Executes tasks from arbitrary suites.
     Run {
         #[arg(required = true)]
         suites: Vec<String>,
         #[command(flatten)]
         args: TaskOptions,
+    },
+}
+
+#[derive(Subcommand)]
+pub enum DependenciesCommand {
+    /// Fails when a registry package has several semver-compatible versions across lock files.
+    Check,
+    /// Moves every lock file to the newest compatible version another lock file has.
+    Update {
+        /// The packages to move (default: every package with several versions).
+        names: Vec<String>,
+        #[arg(long)]
+        dry_run: bool,
     },
 }
 

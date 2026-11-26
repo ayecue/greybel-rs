@@ -20,6 +20,12 @@ pub fn typescript(package: &'static str) -> GeneratedFolder {
     GeneratedFolder::create_typescript(Path::new(env!("GREYBEL_TS")).join(package), package)
 }
 
+/// Creates a generated-folder checker for `apps/ts/<app>`, owned by crate `package`.
+#[must_use]
+pub fn app_typescript(app: &str, package: &'static str) -> GeneratedFolder {
+    GeneratedFolder::create_typescript(Path::new(env!("APPS_TS")).join(app), package)
+}
+
 /// Creates a generated-folder checker for `greybel/dotnet/<folder>`, owned by crate `package`.
 #[must_use]
 pub fn csharp(folder: &str, package: &'static str) -> GeneratedFolder {

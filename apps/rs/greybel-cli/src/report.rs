@@ -135,7 +135,7 @@ impl Failure {
             _ => None,
         };
 
-        Self::new("Build error", Self::with_place(failure, location))
+        Self::new("Build error", Self::format_with_place(failure, location))
     }
 
     /// Program that couldn't start, at its location if it has one.
@@ -153,11 +153,11 @@ impl Failure {
             LaunchFailure::Busy => ("Runtime error", None),
         };
 
-        Self::new(label, Self::with_place(failure, location))
+        Self::new(label, Self::format_with_place(failure, location))
     }
 
     /// `failure`, followed by ` at ` and the place when there is one.
-    fn with_place(failure: impl Display, place: Option<SourcePlace<'_>>) -> String {
+    fn format_with_place(failure: impl Display, place: Option<SourcePlace<'_>>) -> String {
         match place {
             Some(place) => format!("{failure} at {place}"),
             None => failure.to_string(),

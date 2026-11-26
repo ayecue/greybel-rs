@@ -2,7 +2,7 @@ use std::io::{self, BufRead, Write};
 
 use tokio::sync::oneshot;
 
-/// A line of this process's terminal that `prompt` asks for. An awaited read runs on a thread of its own, so the
+/// A line of this process's terminal that `prompt` requests. An awaited read runs on a thread of its own, so the
 /// protocol connections to the runtime run on while the user types.
 pub struct TerminalLine {
     prompt: String,

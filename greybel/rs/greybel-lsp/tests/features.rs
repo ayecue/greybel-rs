@@ -195,7 +195,7 @@ fn should_send_inlay_hints() {
 
 #[test]
 fn should_leave_out_inlay_hints_the_settings_turn_off() {
-    let settings = json!({ "typeAnalyzer": { "inlayHints": { "variableTypes": false } } });
+    let settings = json!({ "inlayHints": { "variableTypes": false } });
     let mut client =
         Client::with_settings(&[("lib/greet.src", LIBRARY), ("main.src", MAIN)], settings);
 
@@ -337,7 +337,7 @@ fn should_offer_quick_fixes_including_the_defining_file() {
 fn should_format_with_the_beautify_settings() {
     let mut client = Client::with_settings(
         &[],
-        json!({ "transpiler": { "beautify": { "indentation": "Whitespace", "indentationSpaces": 2 } } }),
+        json!({ "source": { "format": { "indentation": "Whitespace", "indentationSpaces": 2 } } }),
     );
 
     client.open("main.src", "if true then\nprint 1\nend if");

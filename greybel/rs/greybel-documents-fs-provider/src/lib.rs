@@ -8,7 +8,6 @@ use std::sync::Arc;
 use greybel_documents::{
     AsyncResourceProvider, FilePattern, PathResolution, ResourceProvider, Uri,
 };
-
 pub use server::DocumentServer;
 
 #[derive(Debug, Clone, Default)]

@@ -16,7 +16,7 @@ impl Server {
             let Some(document) = self.documents.get(&uri) else {
                 continue;
             };
-            let diagnostics: Vec<lsp::Diagnostic> = if self.settings.diagnostic {
+            let diagnostics: Vec<lsp::Diagnostic> = if self.settings.features.diagnostics {
                 options
                     .apply(self.analyzer().all_diagnostics(&uri))
                     .iter()

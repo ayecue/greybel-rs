@@ -5,7 +5,9 @@ use std::time::Duration;
 
 use duplex_test_support::local::run_local;
 
-use crate::support::store::{READ, WRITE, change_formats, databases, files_with_suffix};
+use crate::support::store::{
+    READ, WRITE, change_formats, databases, files_with_suffix, write_released_index,
+};
 use crate::support::{GameServerProcess, connect, run, shared_world, worlds_folder};
 
 #[test]
@@ -33,6 +35,35 @@ fn should_keep_the_world_of_a_seed_for_the_next_server() {
     let index = std::fs::read_to_string(folder.join("worlds.json")).expect("the index is written");
 
     assert!(index.contains("\"kept seed\""), "{index}");
+    assert_eq!(databases(&folder).len(), 1);
+}
+
+#[test]
+fn should_open_a_saved_world_of_a_released_index() {
+    let folder = worlds_folder("released index");
+    let arguments = [
+        "--seed",
+        "released",
+        "--worlds",
+        folder.to_str().expect("a path"),
+    ];
+    let first = GameServerProcess::start_with(&arguments, Stdio::inherit());
+
+    run_local(async {
+        run(&first.connect().await, WRITE).await;
+    });
+    first.stop();
+    write_released_index(&folder);
+
+    let second = GameServerProcess::start_with(&arguments, Stdio::inherit());
+
+    run_local(async {
+        assert_eq!(run(&second.connect().await, READ).await, "1");
+    });
+
+    let index = std::fs::read_to_string(folder.join("worlds.json")).expect("the index is written");
+
+    assert!(index.contains("\"format\""), "{index}");
     assert_eq!(databases(&folder).len(), 1);
 }
 

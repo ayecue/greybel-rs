@@ -96,17 +96,22 @@ impl<'w> Analyzer<'w> {
         Some((file, ast, offset))
     }
 
-    pub(crate) fn ide_context(self, uri: &Uri, position: Position) -> Option<Context<'w>> {
-        let (file, ast, offset) = self.locate(uri, position)?;
-        let (analysis, document) = self.entry_analysis(file)?;
+    /// The context at `position` in each program `uri` is part of, with the program's entry file.
+    pub(crate) fn ide_contexts(
+        self,
+        uri: &Uri,
+        position: Position,
+    ) -> Vec<(SourceFile, Context<'w>)> {
+        let Some((file, ast, offset)) = self.locate(uri, position) else {
+            return Vec::new();
+        };
 
-        Some(Context::new(ast, analysis, document, offset))
-    }
-
-    pub(crate) fn entry_analysis(self, file: SourceFile) -> Option<(&'w Analysis, DocumentIndex)> {
-        let (_, analysis, document) = self.entry_analyses(file).into_iter().next()?;
-
-        Some((analysis, document))
+        self.entry_analyses(file)
+            .into_iter()
+            .map(|(entry, analysis, document)| {
+                (entry, Context::new(ast, analysis, document, offset))
+            })
+            .collect()
     }
 
     pub(crate) fn analyses_of(self, file: SourceFile) -> Vec<(&'w Analysis, DocumentIndex)> {

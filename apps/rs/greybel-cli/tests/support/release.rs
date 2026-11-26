@@ -1,11 +1,12 @@
 //! A release feed on a local HTTP server, and copies of `greybel` to update.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use greybel_toolchain::{ReleaseAsset, ReleaseManifest};
 use sha2::{Digest, Sha256};
 
 use super::Project;
@@ -33,15 +34,21 @@ impl ReleaseFeedServer {
             },
             str::to_owned,
         );
-        let latest = serde_json::json!({
-            "version": version,
-            "tag": format!("greybel/v{version}"),
-            "assets": {
-                target: { "url": archive_url, "sha256": sha256, "size": archive.len() }
-            }
-        });
+        let latest = ReleaseManifest {
+            version: version.to_owned(),
+            tag: format!("greybel/v{version}"),
+            assets: BTreeMap::from([(
+                target.to_owned(),
+                ReleaseAsset {
+                    url: archive_url,
+                    sha256,
+                    size: u32::try_from(archive.len()).expect("a small archive"),
+                },
+            )]),
+            daemons: BTreeMap::new(),
+        };
         let files: HashMap<String, Vec<u8>> = HashMap::from([
-            ("/latest.json".to_owned(), latest.to_string().into_bytes()),
+            ("/latest.json".to_owned(), latest.to_json().into_bytes()),
             (format!("/{version}/{name}"), archive),
         ]);
 

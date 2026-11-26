@@ -12,7 +12,7 @@ use super::super::platform::ProgramEnd;
 use super::super::{Daemon, Platform};
 use super::{TaskEntry, TaskReport};
 use crate::protocol::host::TaskSummary;
-use crate::protocol::server::{AttachFailure, TaskEnd, TaskFailure, TaskInfo};
+use crate::protocol::server::{AttachFailure, TaskEnd, TaskFailure, TaskInfo, TaskOverview};
 use crate::protocol::supervisor;
 
 /// The tasks of the daemon by id: the running ones and the [`TaskTable::HISTORY`] most recent ended ones.
@@ -65,13 +65,13 @@ impl<D: Driver> TaskTable<D> {
     }
 
     /// Running tasks, then ended ones, newest first.
-    pub(in crate::daemon) fn list(&self) -> Vec<TaskInfo> {
+    pub(in crate::daemon) fn list(&self) -> Vec<TaskOverview> {
         let entries = self.entries.borrow();
-        let mut tasks: Vec<TaskInfo> = entries
+        let mut tasks: Vec<TaskOverview> = entries
             .values()
             .rev()
             .filter(|entry| entry.info.end.is_none())
-            .map(|entry| entry.info.clone())
+            .map(|entry| entry.info.to_overview())
             .collect();
 
         tasks.extend(
@@ -79,7 +79,7 @@ impl<D: Driver> TaskTable<D> {
                 .values()
                 .rev()
                 .filter(|entry| entry.info.end.is_some())
-                .map(|entry| entry.info.clone()),
+                .map(|entry| entry.info.to_overview()),
         );
 
         tasks
@@ -326,9 +326,9 @@ impl<D: Driver> TaskTable<D> {
                 entry.output.push(text);
                 entry.info.output = Some(entry.output.text());
             }
-            TaskReport::Ready(address) => {
+            TaskReport::Ready(endpoint) => {
                 if let Some(ready) = entry.ready.take() {
-                    let _ = ready.send(address);
+                    let _ = ready.send(endpoint);
                 }
             }
         }
@@ -363,7 +363,7 @@ impl<D: Driver> TaskTable<D> {
         }
     }
 
-    /// The address task `id`'s program reports as the service `key` with `Ready`; fails when the program ends first.
+    /// The endpoint task `id`'s program reports as the service `key` with `Ready`; fails when the program ends first.
     pub(in crate::daemon) fn ready_receiver(
         &self,
         id: u64,

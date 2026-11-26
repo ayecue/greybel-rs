@@ -1,20 +1,21 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use proc_macro2::{Span, TokenStream};
 use quote::quote;
 use syn::LitStr;
 use syn::parse::{Parse, ParseStream};
-use typedef_schema::{MinorVersionTable, VersionHistory, VersionedDefinition};
+use typedef_schema::{MinorVersionTable, SchemaLibrary, VersionHistory, VersionedDefinition};
 
 const MANIFEST_DIR: &str = "CARGO_MANIFEST_DIR";
 
 /// The folder of versioned definitions a macro names: relative to `CARGO_MANIFEST_DIR`, or to the environment variable
-/// a leading `$NAME/` names.
+/// a leading `$NAME/` names. Imports resolve in the folder's parent folder, as `use greybel 1.0;` in
+/// `$SCHEMAS/language-server` reads `$SCHEMAS/greybel`.
 pub struct DefinitionFolder {
     path: LitStr,
 }
 
-/// The versions of a [`DefinitionFolder`] and the files they were read from.
+/// The versions of a [`DefinitionFolder`] and the files they and their imports were read from.
 pub struct FolderHistory<D: VersionedDefinition> {
     history: VersionHistory<D>,
     files: Vec<PathBuf>,
@@ -33,13 +34,20 @@ impl DefinitionFolder {
     pub fn load<D: VersionedDefinition>(&self) -> syn::Result<FolderHistory<D>> {
         let folder = self.resolve()?;
         let error = |message: String| syn::Error::new(self.path.span(), message);
-        let history =
-            VersionHistory::<D>::load(&folder).map_err(|failure| error(failure.to_string()))?;
-        let mut files: Vec<PathBuf> = std::fs::read_dir(&folder)
-            .map_err(|failure| error(format!("{}: {failure}", folder.display())))?
-            .filter_map(|entry| entry.ok().map(|entry| entry.path()))
-            .filter(|path| path.is_file())
-            .collect();
+        let mut library = SchemaLibrary::new(folder.parent().map(Path::to_owned));
+        let history = library
+            .load::<D>(&folder)
+            .map_err(|failure| error(failure.to_string()))?;
+        let mut files = Vec::new();
+
+        for source_folder in std::iter::once(folder.as_path()).chain(library.folders()) {
+            files.extend(
+                std::fs::read_dir(source_folder)
+                    .map_err(|failure| error(format!("{}: {failure}", source_folder.display())))?
+                    .filter_map(|entry| entry.ok().map(|entry| entry.path()))
+                    .filter(|path| path.is_file()),
+            );
+        }
 
         files.sort();
 

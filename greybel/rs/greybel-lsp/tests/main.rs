@@ -5,4 +5,5 @@ mod highlight;
 mod import_search;
 mod lifecycle;
 mod support;
+mod ts;
 mod workspace;

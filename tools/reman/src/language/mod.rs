@@ -15,7 +15,9 @@ use std::path::{Path, PathBuf};
 
 use anyhow::Result;
 pub use files::FileTree;
-pub use package::{Dependency, LockChange, Package, Reference, Scope, Target, VersionChange};
+pub use package::{
+    Dependency, LockChange, LockedPackage, Package, Reference, Scope, Target, VersionChange,
+};
 pub use registry::LanguageRegistry;
 
 use crate::edits::EditTable;
@@ -67,6 +69,23 @@ pub trait Language: Sync {
     /// Packages whose resolved external dependencies differ between two versions of the lock file `lock`.
     fn lock_changes(&self, _lock: &Path, _before: &str, _after: &str) -> Result<Vec<LockChange>> {
         Ok(Vec::new())
+    }
+
+    /// Registry packages of the lock file text `text`, with the versions it resolves them to.
+    fn locked_packages(&self, _text: &str) -> Result<Vec<LockedPackage>> {
+        Ok(Vec::new())
+    }
+
+    /// Command, run in the workspace folder, that moves each registry package `(name, version)` of the lock file
+    /// text `lock` to the newest semver-compatible version of the registry, together with the registry packages that
+    /// depend on them through at most `depth - 1` others, for packages that require each other's exact versions.
+    fn update_command(
+        &self,
+        _lock: &str,
+        _packages: &[(&str, String)],
+        _depth: usize,
+    ) -> Result<Option<Vec<String>>> {
+        Ok(None)
     }
 
     /// File giving a package without a version its first one, for `reman init`.

@@ -57,6 +57,10 @@ impl<'s> RustDeclarationBuilder<'_, 's> {
         };
         let base = quote!(::std::option::Option::unwrap_or_default(#original));
 
+        if field.flatten {
+            return quote!(self.#ident.apply(&original.#ident));
+        }
+
         match (
             schema.resolve_overlay_change(field),
             field.optional,

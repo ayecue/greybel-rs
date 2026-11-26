@@ -1,7 +1,7 @@
 ---
-rs/greybel-builder: minor
+rs/greybel-builder: major
 rs/greybel-documents-fs-provider: minor
-rs/greybel-mcp: minor
+rs/greybel-mcp: major
 rs/greybel-io-terminal: none
 rs/greybel-io-web: none
 rs/greyhack-message-hook-client: none

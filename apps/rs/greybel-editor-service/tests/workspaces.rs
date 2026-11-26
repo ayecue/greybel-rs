@@ -56,15 +56,19 @@ fn should_reject_invalid_workspaces() {
         let cases = [
             (
                 json!({ "entry": "main.src", "files": {} }),
-                "A workspace needs at least one file.",
+                "`files` at line 1, column 29: fewer bytes, items or entries than the 1 required",
             ),
             (
-                json!({ "entry": "main.src", "files": { "main.src": "", "../x.src": "" } }),
-                "\"../x.src\" is not a valid path",
+                json!({ "entry": "main.src", "files": { "../x.src": "", "main.src": "" } }),
+                "`files[\"../x.src\"]` at line 1, column 30: doesn't match the pattern",
             ),
             (
                 json!({ "entry": "main.src", "files": { "/main.src": "" } }),
-                "\"/main.src\" is not a valid path",
+                "`files[\"/main.src\"]` at line 1, column 30: doesn't match the pattern",
+            ),
+            (
+                json!({ "entry": "main.src", "files": { "a\\b.src": "", "main.src": "" } }),
+                "`files[\"a\\\\b.src\"]` at line 1, column 30: doesn't match the pattern",
             ),
             (
                 json!({ "entry": "lib.src", "files": { "main.src": "" } }),
@@ -114,5 +118,35 @@ fn should_answer_404_for_an_unknown_or_malformed_id() {
             "There is no workspace with this id."
         );
         assert_eq!(malformed.status, StatusCode::NOT_FOUND);
+    });
+}
+
+#[test]
+fn should_take_paths_with_dots_and_non_ascii_folders_but_not_dot_folders() {
+    run(async {
+        let service = TestService::new(MemoryStore::default(), 100);
+        let accepted = json!({
+            "entry": "main.src",
+            "files": { "main.src": "", "..x.src": "", ".config/a.src": "", "über/ö.src": "", "a/.../b.src": "" }
+        });
+        let saved = service.post("/workspaces", &accepted).await;
+
+        assert_eq!(saved.status, StatusCode::OK, "{}", saved.body);
+
+        for path in ["a/./b.src", "a//b.src", "a/", ".", ".."] {
+            let body = json!({ "entry": "main.src", "files": { "main.src": "", path: "" } });
+            let response = service.post("/workspaces", &body).await;
+
+            assert_eq!(response.status, StatusCode::BAD_REQUEST, "{path}");
+        }
+
+        let files: serde_json::Map<String, serde_json::Value> = (0..501)
+            .map(|index| (format!("{index}.src"), json!("")))
+            .collect();
+        let many = service
+            .post("/workspaces", &json!({ "entry": "0.src", "files": files }))
+            .await;
+
+        assert_eq!(many.status, StatusCode::BAD_REQUEST);
     });
 }

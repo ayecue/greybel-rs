@@ -12,7 +12,7 @@ export class IngameDirectoryPicker {
 
   /** Prompts when configured to prompt, otherwise uses `directory`. */
   async get(directory: string): Promise<Uri> {
-    if (this.#config.get('transpiler.ingameDirectoryPrompt')) {
+    if (this.#config.getSettings().transpiler.ingameDirectoryPrompt) {
       const customDirectory = await vscode.window.showInputBox({
         title: 'Enter the in-game directory',
         value: directory,

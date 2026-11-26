@@ -188,7 +188,7 @@ impl<'a> MarkdownReader<'a> {
 
     fn end_code(&mut self) {
         if let Some(code) = self.code.take() {
-            self.blocks.push(code.block(self.highlighter));
+            self.blocks.push(code.into_block(self.highlighter));
         }
     }
 

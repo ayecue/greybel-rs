@@ -60,7 +60,7 @@ fn should_leave_out_the_folders_excluded_by_default() {
 fn should_find_the_files_of_folders_no_longer_excluded() {
     let mut session = session_with_main_open(env!("CARGO_BIN_EXE_greybel-lsp"));
 
-    session.configure(json!({ "typeAnalyzer": { "exclude": "**/.config/**" } }));
+    session.configure(json!({ "source": { "exclude": "**/.config/**" } }));
 
     let vendored = session.workspace_symbols("vendored");
     let hidden = session.workspace_symbols("hidden");

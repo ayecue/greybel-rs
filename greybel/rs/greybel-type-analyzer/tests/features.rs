@@ -99,6 +99,8 @@ fn should_follow_the_arguments_in_signature_help() {
     let help = |position| {
         Analyzer::new(&workspace)
             .signature_help(&uri(PATH), position)
+            .into_iter()
+            .next()
             .expect("in a call")
     };
 

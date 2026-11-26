@@ -6,7 +6,7 @@ use greybel_daemon_client::{
     ConnectFailure, DaemonClient, DaemonHostClient, RequestFailure, UpdateRefusal,
 };
 use greybel_daemon_server::DaemonAccess;
-use greybel_daemon_server::protocol::client::{TaskEnd, TaskInfo};
+use greybel_daemon_server::protocol::client::{TaskEnd, TaskOverview};
 
 use super::CommandRuntime;
 use crate::report::Failure;
@@ -136,7 +136,7 @@ impl TaskListCommand {
                 .list()
                 .await
                 .map_err(|failure| Failure::new("Daemon error", failure.to_string()))?;
-            let tasks: Vec<&TaskInfo> = tasks
+            let tasks: Vec<&TaskOverview> = tasks
                 .iter()
                 .filter(|task| self.all || task.end.is_none())
                 .collect();
@@ -160,9 +160,9 @@ impl TaskListCommand {
                 println!(
                     "{:>5}  {:<8}  {:<22}  {}",
                     task.id,
-                    task.description.kind,
+                    task.kind,
                     TaskRow(task).state(),
-                    task.description.title
+                    task.title
                 );
 
                 if let Some(progress) = &task.progress {
@@ -200,7 +200,7 @@ impl TaskStopCommand {
 }
 
 /// A task's state column.
-struct TaskRow<'a>(&'a TaskInfo);
+struct TaskRow<'a>(&'a TaskOverview);
 
 impl TaskRow<'_> {
     fn state(&self) -> String {
@@ -208,7 +208,7 @@ impl TaskRow<'_> {
 
         match &task.end {
             None if task.has_controller => "running".to_owned(),
-            None if task.description.detached => "running, detached".to_owned(),
+            None if task.detached => "running, detached".to_owned(),
             None => "running, no client".to_owned(),
             Some(TaskEnd::Exit { code: Some(code) }) => format!("exited with {code}"),
             Some(TaskEnd::Exit { code: None }) => "exited".to_owned(),

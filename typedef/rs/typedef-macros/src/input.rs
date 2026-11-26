@@ -2,41 +2,55 @@ use proc_macro2::{Span, TokenStream};
 use quote::quote;
 use syn::parse::{Parse, ParseStream};
 use syn::{Ident, LitInt, Token};
-use typedef_rs::{DefinitionFolder, RustDeclarationBuilder, RustTypeMapper, RustValidation};
+use typedef_rs::{
+    DefinitionFolder, ImportModuleTable, RustDeclarationBuilder, RustTypeMapper, RustValidation,
+};
 use typedef_schema::{RequirementTable, Schema};
 
 const MAJOR: &str = "major";
+const IMPORTS: &str = "imports";
 
 pub struct SchemaInput {
     pub folder: DefinitionFolder,
     pub major: u16,
+    pub imports: ImportModuleTable,
 }
 
 impl Parse for SchemaInput {
     fn parse(input: ParseStream<'_>) -> syn::Result<Self> {
         let folder = input.parse()?;
         let mut major = None;
+        let mut imports = None;
 
         while input.parse::<Option<Token![,]>>()?.is_some() && !input.is_empty() {
             let key: Ident = input.parse()?;
 
-            if key != MAJOR {
-                return Err(syn::Error::new(key.span(), format!("expected `{MAJOR}`")));
-            }
-
-            if major.is_some() {
+            if key != MAJOR && key != IMPORTS {
                 return Err(syn::Error::new(
                     key.span(),
-                    format!("`{MAJOR}` is given twice"),
+                    format!("expected `{MAJOR}` or `{IMPORTS}`"),
+                ));
+            }
+
+            if (key == MAJOR && major.is_some()) || (key == IMPORTS && imports.is_some()) {
+                return Err(syn::Error::new(
+                    key.span(),
+                    format!("`{key}` is given twice"),
                 ));
             }
 
             input.parse::<Token![=]>()?;
-            major = Some(input.parse::<LitInt>()?.base10_parse()?);
+
+            if key == MAJOR {
+                major = Some(input.parse::<LitInt>()?.base10_parse()?);
+            } else {
+                imports = Some(input.parse()?);
+            }
         }
 
         Ok(Self {
             folder,
+            imports: imports.unwrap_or_default(),
             major: major.ok_or_else(|| {
                 syn::Error::new(
                     Span::call_site(),
@@ -51,8 +65,11 @@ impl SchemaInput {
     pub fn expand(&self) -> syn::Result<TokenStream> {
         let folder = self.folder.load::<Schema>()?;
         let schema = &folder.find_major(self.major)?.latest().definition;
+
+        self.imports.verify(schema, Span::call_site())?;
+
         let requirements = RequirementTable::of(schema);
-        let rust = RustTypeMapper::new(schema, None);
+        let rust = RustTypeMapper::new(schema, None).with_imports(&self.imports);
         let validation = RustValidation::new(schema, &requirements);
         let file_dependencies = folder.generate_file_dependencies();
         let patterns = validation.generate_pattern_tables();

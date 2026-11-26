@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using BepInEx;
 using GreyHackMessageHook.Greybel;
+using GreyHackMessageHook.Payloads;
 using GreyHackMessageHook.Protocol;
 #if BEPINEX6
 using BepInEx.Unity.Mono;
@@ -69,7 +70,7 @@ namespace GreyHackMessageHook
             public Computer Computer;
             public string ContextId;
             public bool DebugMode;
-            public List<RuntimeMetadata.Breakpoint> Breakpoints;
+            public List<Breakpoint> Breakpoints;
             public GreyInterpreter.HelperConfigInterpreter HelperConfigInterpreter;
             public AppController AppController;
 
@@ -103,7 +104,7 @@ namespace GreyHackMessageHook
                 bool strictMode,
                 List<string> parameters,
                 Computer computer,
-                List<RuntimeMetadata.Breakpoint> breakpoints,
+                List<Breakpoint> breakpoints,
                 string activeUser = RootUser,
                 bool printsCallStack = true,
                 bool safeTerminal = false
@@ -341,7 +342,7 @@ namespace GreyHackMessageHook
             bool strictMode,
             List<string> parameters,
             Computer computer,
-            List<RuntimeMetadata.Breakpoint> breakpoints,
+            List<Breakpoint> breakpoints,
             string activeUser = RootUser,
             bool printsCallStack = true,
             bool safeTerminal = false

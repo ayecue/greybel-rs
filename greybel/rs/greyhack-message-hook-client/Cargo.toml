@@ -9,6 +9,9 @@ repository.workspace = true
 autotests = false
 
 [features]
+default = ["client"]
+# `Client`, which connects to the plugin; without it, the crate has the protocol and its payloads only.
+client = ["dep:duplex-driver-stdio", "dep:futures-core", "dep:tokio"]
 # Provider-side protocol bindings used by mock plugin servers.
 provider = []
 # Proxy integration tests using greyhack-test-support; requires the .NET SDK.
@@ -18,16 +21,16 @@ game = []
 
 [dependencies]
 duplex-core.workspace = true
-duplex-driver-stdio.workspace = true
-greybel-source-map = { workspace = true, features = ["serde"] }
-serde.workspace = true
-serde_json.workspace = true
+duplex-driver-stdio = { workspace = true, optional = true }
+greybel-source-map = { workspace = true, features = ["json"] }
 thiserror.workspace = true
 flate2.workspace = true
-futures-core.workspace = true
-tokio = { workspace = true, features = ["net", "io-util", "sync", "time", "rt", "macros"] }
+futures-core = { workspace = true, optional = true }
+tokio = { workspace = true, optional = true, features = ["net", "io-util", "sync", "time", "rt", "macros"] }
 typecast-binary.workspace = true
 typecast-core.workspace = true
+typecast-json.workspace = true
+typecast-macros.workspace = true
 typedef-core.workspace = true
 
 [dev-dependencies]
@@ -38,7 +41,11 @@ duplex-driver-stdio.workspace = true
 duplex-test-support = { workspace = true, features = ["tokio"] }
 greybel-test-support = { workspace = true, features = ["game", "message-hook"] }
 greyhack-message-hook-client = { path = ".", features = ["provider"] }
+serde_json.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread"] }
+typecast-cs.workspace = true
+typedef-cs.workspace = true
+typedef-schema.workspace = true
 
 [[test]]
 name = "main"

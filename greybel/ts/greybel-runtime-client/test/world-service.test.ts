@@ -35,8 +35,8 @@ describe('the world services', () => {
       });
       const service =
         fixture.scope === 'task'
-          ? description.privateServiceUseOf(fixture.seed)
-          : description.serviceUseOf(fixture.seed);
+          ? description.createPrivateServiceUse(fixture.seed)
+          : description.createServiceUse(fixture.seed);
 
       expect({
         key: service.key,

@@ -1,5 +1,5 @@
 ---
-rs/greybel-runtime: minor
+rs/greybel-runtime: major
 rs/greybel-builder: minor
 rs/greybel-io: minor
 rs/greybel-io-web: minor

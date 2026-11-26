@@ -197,7 +197,7 @@ fn should_register_a_watcher_for_the_file_pattern_and_replace_it_when_it_changes
     client.initialize();
     client.notify_value(
         "workspace/didChangeConfiguration",
-        json!({ "settings": { "greybel": { "fileExtensions": "src" } } }),
+        json!({ "settings": { "greybel": { "source": { "extensions": ["src"] } } } }),
     );
 
     let watcher = json!({

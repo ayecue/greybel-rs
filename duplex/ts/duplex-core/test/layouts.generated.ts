@@ -443,6 +443,12 @@ export class PrintLayout {
   get replace(): boolean {
     return this[BODY].replace;
   }
+  get options(): Options {
+    return new Options({
+      newLine: this[BODY].newLine,
+      replace: this[BODY].replace
+    });
+  }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
     writer.writeString(body.text);

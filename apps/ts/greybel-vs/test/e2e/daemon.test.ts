@@ -1,6 +1,6 @@
 import * as assert from 'assert';
 import * as vscode from 'vscode';
-import { DaemonAccess, DaemonConnection, List } from 'greybel-daemon-client';
+import { DaemonAccess, DaemonConnection, Describe, List } from 'greybel-daemon-client';
 
 import { ENTRY, OUTPUT, waitForFiles } from './support/build';
 import { RUNS_WEB_ASSEMBLY } from './support/programs';
@@ -20,14 +20,17 @@ describe("the machine's daemon", function () {
     await waitForFiles(fixture(OUTPUT), 3);
 
     const port = vscode.workspace.getConfiguration('greybel').get<number>('daemon.port')!;
-    const connection = await DaemonConnection.open(DaemonAccess.onPort(port));
+    const connection = await DaemonConnection.open(DaemonAccess.createForPort(port));
 
     try {
       const tasks = await connection.channel.send(new List());
       const builds = tasks.filter((task) => task.kind === 'build');
 
       assert.ok(builds.length > 0, JSON.stringify(tasks.map((task) => task.title)));
-      assert.deepStrictEqual([builds[0]!.program, builds[0]!.arguments], ['greybel-builder', []]);
+
+      const build = await connection.channel.send(new Describe({ task: builds[0]!.id }));
+
+      assert.deepStrictEqual([build.program, build.arguments], ['greybel-builder', []]);
     } finally {
       connection.close();
     }

@@ -1,5 +1,4 @@
 import type { SetupForm } from './plan';
-import type { StatusReport } from './tool';
 
 /** File kind selected by a setup-page button. */
 export type FileTarget = 'bepinexZip' | 'hookAssembly';
@@ -16,7 +15,8 @@ export type PageRequest =
 
 /** The game's status for the page; `resetsForm` replaces the page's choices with the ones that complete the setup. */
 export interface SetupState {
-  readonly report: StatusReport | null;
+  /** The status report as `StatusReportText` writes it. */
+  readonly reportText: string | null;
   readonly locateFailure: string | null;
   /** `greybel.createIngame.port`. */
   readonly settingPort: number;

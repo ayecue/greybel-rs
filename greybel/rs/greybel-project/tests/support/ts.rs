@@ -46,6 +46,11 @@ impl ProjectCase {
             Self::new("without greybel.json", &[], None),
             Self::new("empty", &[("greybel.json", "{}")], None),
             Self::new(
+                "with a schema address",
+                &[("greybel.json", r#"{ "$schema": "./greybel.schema.json" }"#)],
+                None,
+            ),
+            Self::new(
                 "normalized extensions and output name",
                 &[(
                     "greybel.json",

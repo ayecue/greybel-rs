@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Duplex;
 using GreyHackMessageHook.Game;
+using GreyHackMessageHook.Payloads;
 using GreyHackMessageHook.Protocol;
 using Miniscript;
 using Newtonsoft.Json;
@@ -45,8 +46,8 @@ namespace GreyHackMessageHook
         {
             return new ContextRuntimeStateClientRpc(
                 id,
-                StringCompressor.Zip(OutputHelper.ToValMapsJson(states)),
-                StringCompressor.Zip(JsonConvert.SerializeObject(stackTrace))
+                StringCompressor.Zip(ContextPayloads.States.Write(VariableStates.Of(states))),
+                StringCompressor.Zip(ContextPayloads.StackTrace.Write(stackTrace))
             );
         }
 
@@ -54,8 +55,8 @@ namespace GreyHackMessageHook
             string id,
             string filePath,
             int line,
-            List<Greybel.RuntimeMetadata.DebugFrame> frames,
-            List<DebugValueTree.Entry> globals,
+            List<DebugFrame> frames,
+            List<DebugEntry> globals,
             bool breakpoint
         )
         {
@@ -63,8 +64,8 @@ namespace GreyHackMessageHook
                 id,
                 filePath,
                 line,
-                StringCompressor.Zip(JsonConvert.SerializeObject(frames)),
-                StringCompressor.Zip(JsonConvert.SerializeObject(globals)),
+                StringCompressor.Zip(ContextPayloads.Frames.Write(frames)),
+                StringCompressor.Zip(ContextPayloads.Entries.Write(globals)),
                 breakpoint
             );
         }

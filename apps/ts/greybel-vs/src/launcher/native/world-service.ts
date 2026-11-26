@@ -50,7 +50,7 @@ export class NativeWorldService implements WorldHost {
     this.#world = { description, seed };
     this.#description = { kind: 'shared', seed, port };
 
-    return description.serviceUseOf(seed);
+    return description.createServiceUse(seed);
   }
 
   describe(): WorldDescription | undefined {

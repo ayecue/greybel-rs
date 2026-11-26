@@ -13,7 +13,7 @@ impl Server {
     pub(in crate::server) fn find_files(&mut self) {
         self.watch_files();
 
-        let exclude = &self.settings.type_analyzer.exclude;
+        let exclude = &self.settings.source.exclude;
         let params = FindFilesRequest {
             include: self.settings.file_pattern(),
             exclude: (!exclude.is_empty()).then(|| exclude.clone()),
@@ -160,7 +160,7 @@ impl Server {
 
     /// The file pattern and the exclude glob of the settings; `None` when the file pattern isn't a valid glob.
     fn file_pattern(&self) -> Option<FilePattern> {
-        let exclude = &self.settings.type_analyzer.exclude;
+        let exclude = &self.settings.source.exclude;
 
         FilePattern::new(
             &self.settings.file_pattern(),
@@ -168,9 +168,15 @@ impl Server {
         )
     }
 
-    /// Searches the files of the file pattern below `folder`; a path that isn't a folder has none.
     /// Whether `uri` is a folder of the server's file system, such as a folder named like a script; files the client
     /// reads are taken for what their name says.
+    #[cfg_attr(
+        target_family = "wasm",
+        expect(
+            unused_variables,
+            reason = "a WebAssembly server reads files through the client only"
+        )
+    )]
     fn is_local_folder(&self, uri: &Uri) -> bool {
         match &self.access {
             FileAccess::Client(_) => false,
@@ -179,8 +185,9 @@ impl Server {
         }
     }
 
+    /// Searches the files of the file pattern below `folder`; a path that isn't a folder has none.
     fn search_folder(&mut self, pattern: &FilePattern, folder: &Uri) {
-        let exclude = &self.settings.type_analyzer.exclude;
+        let exclude = &self.settings.source.exclude;
         let exclude = (!exclude.is_empty()).then(|| exclude.clone());
 
         match &self.access {

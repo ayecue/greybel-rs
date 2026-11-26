@@ -38,13 +38,14 @@ impl CodeProject {
             .unwrap_or(if is_in_current { current } else { folder });
         let manifest = &project.manifest;
         let provider = FsProvider::new(
-            PathResolution::new(manifest.extensions.clone()).with_folders([root.clone()]),
+            PathResolution::new(manifest.source.extensions.clone()).with_folders([root.clone()]),
         );
-        let pattern = match manifest.extensions.as_slice() {
+        let pattern = match manifest.source.extensions.as_slice() {
             [extension] => format!("**/*.{extension}"),
             extensions => format!("**/*.{{{}}}", extensions.join(",")),
         };
-        let exclude = (!manifest.exclude.is_empty()).then_some(manifest.exclude.as_str());
+        let exclude =
+            (!manifest.source.exclude.is_empty()).then_some(manifest.source.exclude.as_str());
         let output = Self::output_prefix(&root, &manifest.build.output);
         let files: Vec<Uri> = provider
             .find(&pattern, exclude)
@@ -57,8 +58,8 @@ impl CodeProject {
             .collect();
         let mut options = Analyzer::document_options(Dialect::GreyScript);
 
-        options.parser.strict_mode = manifest.strict_mode;
-        options.parser.syntax_features = manifest.syntax_settings().features();
+        options.parser.strict_mode = manifest.source.strict_mode;
+        options.parser.syntax_features = manifest.source.syntax_settings().features();
 
         let mut workspace = Workspace::with_database(Database::default(), options);
 

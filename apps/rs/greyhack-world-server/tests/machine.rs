@@ -1,12 +1,13 @@
 //! Tests the world servers that the daemon of a machine runs, one per seed, for the runtimes of the machine.
 
-use std::time::Duration;
+use std::time::Instant;
 
 use duplex_test_support::local::run_local;
-use tokio::net::TcpStream;
 use tokio::time::{sleep, timeout};
 
-use crate::support::{IDLE, connect, run, shared_world, worlds_folder};
+use crate::support::{
+    EVENT_LIMIT, IDLE, connect, run, shared_world, wait_for_shutdown, worlds_folder,
+};
 
 #[test]
 fn should_start_the_shared_server_once_and_share_its_world() {
@@ -83,7 +84,6 @@ fn should_shut_down_only_after_the_idle_timeout_and_start_again_on_request() {
             ),
         )
         .await;
-        let address = world.endpoint("test").await.expect("the server starts");
         let connection = connect(&world, "test").await.expect("the server runs");
 
         sleep(IDLE * 2).await;
@@ -93,11 +93,16 @@ fn should_shut_down_only_after_the_idle_timeout_and_start_again_on_request() {
             "a connected server keeps running"
         );
 
+        let release = Instant::now();
+
         drop(connection);
-        sleep(IDLE * 2).await;
+        timeout(EVENT_LIMIT, wait_for_shutdown(&world))
+            .await
+            .expect("the server shuts down when idle");
         assert!(
-            TcpStream::connect(&address).await.is_err(),
-            "the server shuts down when idle"
+            release.elapsed() >= IDLE,
+            "the server shuts down after {:?}, before the idle timeout",
+            release.elapsed()
         );
 
         let again = connect(&world, "test")
@@ -128,9 +133,7 @@ fn should_interrupt_its_connections_and_generate_the_world_again_on_reset() {
 
         world.reset("test").await.expect("the world resets");
         assert!(
-            timeout(Duration::from_secs(5), before.on_disconnect())
-                .await
-                .is_ok(),
+            timeout(EVENT_LIMIT, before.on_disconnect()).await.is_ok(),
             "the reset closes earlier connections"
         );
 

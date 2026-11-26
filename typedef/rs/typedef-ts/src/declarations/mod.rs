@@ -49,17 +49,22 @@ impl<'r, 't, 'a> TsDeclarationBuilder<'r, 't, 'a> {
         self
     }
 
-    /// The schema's constants, then its types.
+    /// The schema's constants, then its types, without those it imports.
     #[must_use]
     pub fn generate_declarations(&self) -> Vec<Statement<'a>> {
         let schema = self.schema;
         let mut statements: Vec<Statement<'a>> = schema
             .constants()
             .iter()
+            .filter(|constant| constant.origin.is_none())
             .map(|constant| self.generate_constant(constant))
             .collect();
 
-        for declaration in schema.types() {
+        for declaration in schema
+            .types()
+            .iter()
+            .filter(|declaration| declaration.origin.is_none())
+        {
             statements.extend(self.generate_declaration(declaration));
         }
 

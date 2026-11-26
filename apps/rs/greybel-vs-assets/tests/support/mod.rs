@@ -1,40 +1,13 @@
 //! Paths and package metadata used by the asset tests.
 
 pub mod package_json;
-pub mod settings;
+pub mod ts;
 pub mod vscode_settings;
 
 use std::path::{Path, PathBuf};
 
-use serde_json::Value;
-
 pub fn greybel_vs() -> PathBuf {
     Path::new(env!("APPS_TS")).join("greybel-vs")
-}
-
-pub fn package() -> Value {
-    let path = greybel_vs().join("package.json");
-    let text = std::fs::read_to_string(&path)
-        .unwrap_or_else(|error| panic!("{}: {error}", path.display()));
-
-    serde_json::from_str(&text).expect("package.json is JSON")
-}
-
-/// The settings `package.json` declares, as its groups of them have them.
-pub fn declared_settings() -> Vec<(String, Value)> {
-    package()["contributes"]["configuration"]
-        .as_array()
-        .expect("groups of settings")
-        .iter()
-        .flat_map(|group| {
-            group["properties"]
-                .as_object()
-                .expect("a group's settings")
-                .iter()
-                .map(|(key, setting)| (key.clone(), setting.clone()))
-                .collect::<Vec<_>>()
-        })
-        .collect()
 }
 
 /// Writes `text` to `path` with `UPDATE_TS=1`, then requires `path` to contain it.

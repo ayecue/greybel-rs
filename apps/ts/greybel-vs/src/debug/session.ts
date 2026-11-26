@@ -45,7 +45,7 @@ import type { PreviewSource } from '../preview/source-list';
 import type { ProjectReader, Project } from '../project';
 import { RuntimeConnection } from '../runtime/connection';
 import { ErrorReporter } from '../runtime/error-message';
-import { Configuration } from '../settings';
+import { Configuration, Environment } from '../settings';
 import type { HookVersionWarning } from '../setup/hook-version-warning';
 import { GameSetupOffer } from '../setup/offer';
 
@@ -150,7 +150,9 @@ export class RuntimeDebugSession extends LoggingDebugSession {
 
     const params = await this.#getParams(config, project);
     const environment = project.createEnvironment(
-      config.get('interpreter.environmentType') === 'In-Game' ? config.get('interpreter.port') : undefined
+      config.getSettings().interpreter.environmentType === Environment.InGame
+        ? config.getSettings().interpreter.port
+        : undefined
     );
 
     const name = vscode.workspace.asRelativePath(entry);
@@ -432,7 +434,7 @@ export class RuntimeDebugSession extends LoggingDebugSession {
 
   /** Returns project run parameters when defaults are active; otherwise, returns space-separated user input. */
   async #getParams(config: Configuration, project: Project): Promise<readonly string[]> {
-    if (config.get('interpreter.useDefaultArgs')) return project.manifest.run.params;
+    if (config.getSettings().interpreter.useDefaultArgs) return project.manifest.run.params;
 
     const text = await vscode.window.showInputBox({ title: 'Enter program arguments', ignoreFocusOut: true });
 
@@ -445,7 +447,7 @@ export class RuntimeDebugSession extends LoggingDebugSession {
     const stack = exit.stack.map((location) => `  at ${this.#errors.describeLocation(location)}`).join('\n');
 
     this.#connection.page.printError(`Runtime error: ${exit.message}${stack ? `\n${stack}` : ''}`);
-    if (config.get('interpreter.silenceErrorPopups')) return;
+    if (config.getSettings().interpreter.silenceErrorPopups) return;
     this.#errors.show(exit.message, exit.stack[0]);
   }
 
@@ -469,7 +471,7 @@ export class RuntimeDebugSession extends LoggingDebugSession {
     }
 
     this.#connection.page.printError(`Could not start the program: ${message}`);
-    if (config.get('interpreter.silenceErrorPopups')) return message;
+    if (config.getSettings().interpreter.silenceErrorPopups) return message;
     if (failure instanceof LaunchFailure.Unreachable) {
       void GameSetupOffer.show(message);
 

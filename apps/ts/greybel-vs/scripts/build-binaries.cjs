@@ -47,8 +47,9 @@ function runningDaemons() {
           .map(([, pid, commandLine]) => ({ pid: Number(pid), commandLine }));
 
   return processes
-    .filter(({ commandLine }) => commandLine.replaceAll('"', '').startsWith(daemon))
-    .map(({ pid, commandLine }) => ({ pid, arguments: commandLine.replaceAll('"', '').slice(daemon.length) }));
+    .map(({ pid, commandLine }) => ({ pid, commandLine: commandLine.replaceAll('"', '') }))
+    .filter(({ commandLine }) => commandLine === daemon || commandLine.startsWith(`${daemon} `))
+    .map(({ pid, commandLine }) => ({ pid, arguments: commandLine.slice(daemon.length) }));
 }
 
 /**
@@ -67,24 +68,28 @@ async function stopRunningDaemons() {
     const value = (name) => daemonArguments.match(new RegExp(` ${name} (.+?)(?= --|$)`))?.[1];
     const port = Number(value('--port') ?? DaemonAccess.DEFAULT_PORT);
     const tokenFile = value('--token-file');
-    const access = tokenFile === undefined ? DaemonAccess.onPort(port) : new DaemonAccess(port, tokenFile);
+    const access = tokenFile === undefined ? DaemonAccess.createForPort(port) : new DaemonAccess(port, tokenFile);
 
     try {
       const host = await DaemonHost.open(access);
       let timer;
 
       host.shutdown();
-      await Promise.race([
-        host.channel.closeEvent,
+      const isClosed = await Promise.race([
+        host.channel.closeEvent.then(() => true),
         new Promise((resolve) => {
-          timer = setTimeout(resolve, SHUTDOWN_TIMEOUT);
+          timer = setTimeout(() => resolve(false), SHUTDOWN_TIMEOUT);
         })
       ]);
       clearTimeout(timer);
       host.close();
+
+      if (!isClosed) throw new Error(`it didn't close the connection within ${SHUTDOWN_TIMEOUT} ms`);
+
       console.log(`Shut down the daemon ${pid} on port ${port}, which ran from dist/bin.`);
     } catch (error) {
-      console.warn(`The daemon ${pid} on port ${port} couldn't be shut down: ${error.message}`);
+      console.warn(`The daemon ${pid} on port ${port} couldn't be shut down (${error.message}); terminating it.`);
+      process.kill(pid);
     }
   }
 }

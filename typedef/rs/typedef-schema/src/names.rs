@@ -75,6 +75,11 @@ impl Name {
         self.0.join("-")
     }
 
+    #[must_use]
+    pub fn to_lower(&self) -> String {
+        self.0.concat()
+    }
+
     fn capitalize(word: &str) -> String {
         let mut chars = word.chars();
 

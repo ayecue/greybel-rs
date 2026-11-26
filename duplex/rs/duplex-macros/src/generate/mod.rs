@@ -38,7 +38,18 @@ impl<'a> Generator<'a> {
     ) -> proc_macro::TokenStream {
         folder
             .load::<Definition>()
-            .and_then(|folder| generate(Generator::new(&folder, folder.find_major(major)?)))
+            .and_then(|folder| {
+                let table = folder.find_major(major)?;
+
+                if table.latest().definition.has_imported_types() {
+                    return Err(syn::Error::new(
+                        proc_macro2::Span::call_site(),
+                        "the protocol imports a schema; the generators don't generate the imports of protocols yet",
+                    ));
+                }
+
+                generate(Generator::new(&folder, table))
+            })
             .unwrap_or_else(syn::Error::into_compile_error)
             .into()
     }

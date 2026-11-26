@@ -44,17 +44,19 @@ impl<'r, 's> RustDeclarationBuilder<'r, 's> {
         self
     }
 
-    /// The schema's constants, then its types.
+    /// The schema's constants, then its types, without those it imports.
     #[must_use]
     pub fn generate_declarations(&self) -> TokenStream {
         let schema = self.types.schema();
         let constants = schema
             .constants()
             .iter()
+            .filter(|constant| constant.origin.is_none())
             .map(|constant| self.generate_constant(constant));
         let declarations = schema
             .types()
             .iter()
+            .filter(|declaration| declaration.origin.is_none())
             .map(|declaration| self.generate_declaration(declaration));
 
         quote! {

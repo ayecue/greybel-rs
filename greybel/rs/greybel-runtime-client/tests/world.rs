@@ -10,6 +10,10 @@ fn should_use_a_distinct_service_key_for_each_seed_and_worlds_folder() {
 
     assert_eq!(
         keys,
-        [r#"world:["a@/tmp/w"]"#, r#"world:["a","/tmp/w"]"#, r#"world:["a"]"#]
+        [
+            r#"world:["a@/tmp/w"]"#,
+            r#"world:["a","/tmp/w"]"#,
+            r#"world:["a"]"#
+        ]
     );
 }

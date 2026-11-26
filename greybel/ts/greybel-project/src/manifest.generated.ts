@@ -41,6 +41,16 @@ export class Manifest {
   static readonly tags: ReadonlyArray<Tag> = [{ name: "overlay" }];
   static readonly fields: ReadonlyArray<FieldTagContainer> = [
     {
+      name: "schema",
+      property: "schema",
+      type: { kind: "string" },
+      docs: "Address of a description of the format that an editor may read; Greybel ignores it.",
+      tags: [{
+        name: "json_name",
+        value: "$schema"
+      }]
+    },
+    {
       name: "entries",
       property: "entries",
       type: {
@@ -192,6 +202,10 @@ export class Manifest {
       profiles: body.profiles ?? {}
     };
   }
+  /** Address of a description of the format that an editor may read; Greybel ignores it. */
+  get schema(): string | undefined {
+    return this[BODY].schema;
+  }
   /** Entry files for builds and runs, relative to the project folder. */
   get entries(): string[] {
     return this[BODY].entries;
@@ -239,34 +253,30 @@ export class Manifest {
   get profiles(): Record<string, Profile> {
     return this[BODY].profiles;
   }
+  /** The settings of the source files, which greybel-lsp also takes as its `source` settings. */
+  get source(): SourceSettings {
+    return new SourceSettings({
+      extensions: this[BODY].extensions,
+      exclude: this[BODY].exclude,
+      strictMode: this[BODY].strictMode,
+      syntax: this[BODY].syntax,
+      diagnostics: this[BODY].diagnostics,
+      format: this[BODY].format
+    });
+  }
   static readonly jsonFields: ReadonlyArray<JsonFieldEntry> = [
+    {
+      property: "schema",
+      key: "$schema",
+      codec: JsonValue.string
+    },
     {
       property: "entries",
       codec: JsonValue.createList(JsonValue.string)
     },
     {
-      property: "extensions",
-      codec: JsonValue.createList(JsonValue.string)
-    },
-    {
-      property: "exclude",
-      codec: JsonValue.string
-    },
-    {
-      property: "strictMode",
-      codec: JsonValue.bool
-    },
-    {
-      property: "syntax",
-      codec: JsonValue.createMap(JsonValue.createEnumeration("SyntaxFeature", () => SyntaxFeature), JsonValue.bool)
-    },
-    {
-      property: "diagnostics",
-      codec: JsonValue.createMap(JsonValue.createEnumeration("DiagnosticCode", () => DiagnosticCode), JsonValue.createEnumeration("DiagnosticLevel", () => DiagnosticLevel))
-    },
-    {
-      property: "format",
-      codec: JsonValue.createDeclared(() => Format)
+      property: "source",
+      flatten: () => SourceSettings
     },
     {
       property: "build",
@@ -291,6 +301,7 @@ export class Manifest {
 }
 export namespace Manifest {
   export interface Fields {
+    schema?: string;
     entries: string[];
     extensions: string[];
     exclude: string;
@@ -303,6 +314,7 @@ export namespace Manifest {
     profiles: Record<string, Profile>;
   }
   export interface Init {
+    schema?: string;
     entries?: string[];
     extensions?: string[];
     exclude?: string;
@@ -313,6 +325,197 @@ export namespace Manifest {
     build?: BuildSettings;
     run?: RunSettings;
     profiles?: Record<string, Profile>;
+  }
+}
+/**
+* How Greybel reads source files: their import extensions, the files the type analyzer skips, the syntax and the
+* diagnostics, and how they are formatted. `greybel.json` has these fields at its top level; greybel-lsp takes them as
+* its `source` settings.
+*/
+export class SourceSettings {
+  static readonly docs: string = "How Greybel reads source files: their import extensions, the files the type analyzer skips, the syntax and the\ndiagnostics, and how they are formatted. `greybel.json` has these fields at its top level; greybel-lsp takes them as\nits `source` settings.";
+  static readonly tags: ReadonlyArray<Tag> = [];
+  static readonly fields: ReadonlyArray<FieldTagContainer> = [
+    {
+      name: "extensions",
+      property: "extensions",
+      type: {
+        kind: "list",
+        item: { kind: "string" }
+      },
+      docs: "Optional import extensions in resolution order; leading dots are removed.",
+      tags: [{
+        name: "vscode_setting",
+        value: "greybel.fileExtensions"
+      }, {
+        name: "vscode_format",
+        value: 0
+      }]
+    },
+    {
+      name: "exclude",
+      property: "exclude",
+      type: { kind: "string" },
+      docs: "Project-relative glob for files excluded from type analysis.",
+      tags: [{
+        name: "vscode_setting",
+        value: "greybel.typeAnalyzer.exclude"
+      }]
+    },
+    {
+      name: "strict_mode",
+      property: "strictMode",
+      type: { kind: "bool" },
+      docs: "Restricts syntax to Grey Hack's compiler (MiniScript 1.6.2 for MiniScript files), excluding Greybel extensions\nsuch as `#include`, `&`, and `+=`.",
+      tags: [{
+        name: "vscode_setting",
+        value: "greybel.strictMode"
+      }]
+    },
+    {
+      name: "syntax",
+      property: "syntax",
+      type: {
+        kind: "record",
+        key: {
+          kind: "enumeration",
+          of: () => SyntaxFeature
+        },
+        value: { kind: "bool" }
+      },
+      docs: "Greybel syntax features turned on or off by name, e.g. `{\"ternary\": false}`; a feature not listed is on.\nStrict mode turns all of them off.",
+      tags: [{
+        name: "vscode_setting",
+        value: "greybel.syntax"
+      }]
+    },
+    {
+      name: "diagnostics",
+      property: "diagnostics",
+      type: {
+        kind: "record",
+        key: {
+          kind: "enumeration",
+          of: () => DiagnosticCode
+        },
+        value: {
+          kind: "enumeration",
+          of: () => DiagnosticLevel
+        }
+      },
+      docs: "Diagnostic levels by diagnostic code: `off` drops a diagnostic, a severity replaces its default.",
+      tags: [{
+        name: "vscode_setting",
+        value: "greybel.typeAnalyzer.diagnostics"
+      }]
+    },
+    {
+      name: "format",
+      property: "format",
+      type: {
+        kind: "struct",
+        of: () => Format
+      },
+      docs: "Formatting used by the editor and beautified builds.",
+      tags: []
+    }
+  ];
+  protected readonly [BODY]: SourceSettings.Fields;
+  constructor(body: SourceSettings.Init) {
+    this[BODY] = {
+      ...body,
+      extensions: body.extensions ?? [
+        "src",
+        "gs",
+        "ms"
+      ],
+      exclude: body.exclude ?? "**/{node_modules,.*}/**",
+      strictMode: body.strictMode ?? false,
+      syntax: body.syntax ?? new Map([]),
+      diagnostics: body.diagnostics ?? new Map([]),
+      format: body.format ?? new Format({})
+    };
+  }
+  /** Optional import extensions in resolution order; leading dots are removed. */
+  get extensions(): string[] {
+    return this[BODY].extensions;
+  }
+  /** Project-relative glob for files excluded from type analysis. */
+  get exclude(): string {
+    return this[BODY].exclude;
+  }
+  /**
+  * Restricts syntax to Grey Hack's compiler (MiniScript 1.6.2 for MiniScript files), excluding Greybel extensions
+  * such as `#include`, `&`, and `+=`.
+  */
+  get strictMode(): boolean {
+    return this[BODY].strictMode;
+  }
+  /**
+  * Greybel syntax features turned on or off by name, e.g. `{"ternary": false}`; a feature not listed is on.
+  * Strict mode turns all of them off.
+  */
+  get syntax(): ReadonlyMap<SyntaxFeature, boolean> {
+    return this[BODY].syntax;
+  }
+  /** Diagnostic levels by diagnostic code: `off` drops a diagnostic, a severity replaces its default. */
+  get diagnostics(): ReadonlyMap<DiagnosticCode, DiagnosticLevel> {
+    return this[BODY].diagnostics;
+  }
+  /** Formatting used by the editor and beautified builds. */
+  get format(): Format {
+    return this[BODY].format;
+  }
+  static readonly jsonFields: ReadonlyArray<JsonFieldEntry> = [
+    {
+      property: "extensions",
+      codec: JsonValue.createList(JsonValue.string)
+    },
+    {
+      property: "exclude",
+      codec: JsonValue.string
+    },
+    {
+      property: "strictMode",
+      codec: JsonValue.bool
+    },
+    {
+      property: "syntax",
+      codec: JsonValue.createMap(JsonValue.createEnumeration("SyntaxFeature", () => SyntaxFeature), JsonValue.bool)
+    },
+    {
+      property: "diagnostics",
+      codec: JsonValue.createMap(JsonValue.createEnumeration("DiagnosticCode", () => DiagnosticCode), JsonValue.createEnumeration("DiagnosticLevel", () => DiagnosticLevel))
+    },
+    {
+      property: "format",
+      codec: JsonValue.createDeclared(() => Format)
+    }
+  ];
+  static readonly jsonStruct: JsonStruct<SourceSettings> = new JsonStruct(this, "SourceSettings");
+  writeJson(writer: JsonWriter): void {
+    SourceSettings.jsonStruct.write(writer, this[BODY]);
+  }
+  static readJson(reader: JsonReader): SourceSettings {
+    return SourceSettings.jsonStruct.read(reader);
+  }
+}
+export namespace SourceSettings {
+  export interface Fields {
+    extensions: string[];
+    exclude: string;
+    strictMode: boolean;
+    syntax: ReadonlyMap<SyntaxFeature, boolean>;
+    diagnostics: ReadonlyMap<DiagnosticCode, DiagnosticLevel>;
+    format: Format;
+  }
+  export interface Init {
+    extensions?: string[];
+    exclude?: string;
+    strictMode?: boolean;
+    syntax?: ReadonlyMap<SyntaxFeature, boolean>;
+    diagnostics?: ReadonlyMap<DiagnosticCode, DiagnosticLevel>;
+    format?: Format;
   }
 }
 /**
@@ -1356,7 +1559,7 @@ export class Format {
     },
     {
       property: "indentationSpaces",
-      codec: JsonValue.u32
+      codec: JsonValue.createRangeCheck(JsonValue.u32, 1, 16)
     },
     {
       property: "retainParentheses",
@@ -1851,6 +2054,16 @@ export class ManifestOverlay {
   static readonly tags: ReadonlyArray<Tag> = [];
   static readonly fields: ReadonlyArray<FieldTagContainer> = [
     {
+      name: "schema",
+      property: "schema",
+      type: { kind: "string" },
+      docs: "Address of a description of the format that an editor may read; Greybel ignores it.",
+      tags: [{
+        name: "json_name",
+        value: "$schema"
+      }]
+    },
+    {
       name: "entries",
       property: "entries",
       type: {
@@ -1986,6 +2199,10 @@ export class ManifestOverlay {
   constructor(body: ManifestOverlay.Fields) {
     this[BODY] = body;
   }
+  /** Address of a description of the format that an editor may read; Greybel ignores it. */
+  get schema(): string | undefined {
+    return this[BODY].schema;
+  }
   /** Entry files for builds and runs, relative to the project folder. */
   get entries(): string[] | undefined {
     return this[BODY].entries;
@@ -2033,9 +2250,21 @@ export class ManifestOverlay {
   get profiles(): Record<string, Profile> | undefined {
     return this[BODY].profiles;
   }
+  /** The settings of the source files, which greybel-lsp also takes as its `source` settings. */
+  get source(): SourceSettingsOverlay {
+    return new SourceSettingsOverlay({
+      extensions: this[BODY].extensions,
+      exclude: this[BODY].exclude,
+      strictMode: this[BODY].strictMode,
+      syntax: this[BODY].syntax,
+      diagnostics: this[BODY].diagnostics,
+      format: this[BODY].format
+    });
+  }
   /** `original` with the changes of the `ManifestOverlay`. */
   apply(original: Manifest): Manifest {
     return new Manifest({
+      schema: this.schema === undefined ? original.schema : this.schema,
       entries: this.entries === undefined ? original.entries : this.entries,
       extensions: this.extensions === undefined ? original.extensions : this.extensions,
       exclude: this.exclude === undefined ? original.exclude : this.exclude,
@@ -2053,32 +2282,17 @@ export class ManifestOverlay {
   }
   static readonly jsonFields: ReadonlyArray<JsonFieldEntry> = [
     {
+      property: "schema",
+      key: "$schema",
+      codec: JsonValue.string
+    },
+    {
       property: "entries",
       codec: JsonValue.createList(JsonValue.string)
     },
     {
-      property: "extensions",
-      codec: JsonValue.createList(JsonValue.string)
-    },
-    {
-      property: "exclude",
-      codec: JsonValue.string
-    },
-    {
-      property: "strictMode",
-      codec: JsonValue.bool
-    },
-    {
-      property: "syntax",
-      codec: JsonValue.createMap(JsonValue.createEnumeration("SyntaxFeature", () => SyntaxFeature), JsonValue.bool)
-    },
-    {
-      property: "diagnostics",
-      codec: JsonValue.createMap(JsonValue.createEnumeration("DiagnosticCode", () => DiagnosticCode), JsonValue.createEnumeration("DiagnosticLevel", () => DiagnosticLevel))
-    },
-    {
-      property: "format",
-      codec: JsonValue.createDeclared(() => FormatOverlay)
+      property: "source",
+      flatten: () => SourceSettingsOverlay
     },
     {
       property: "build",
@@ -2103,6 +2317,7 @@ export class ManifestOverlay {
 }
 export namespace ManifestOverlay {
   export interface Fields {
+    schema?: string;
     entries?: string[];
     extensions?: string[];
     exclude?: string;
@@ -2113,6 +2328,184 @@ export namespace ManifestOverlay {
     build?: BuildSettingsOverlay;
     run?: RunSettingsOverlay;
     profiles?: Record<string, Profile>;
+  }
+}
+/** Changes to `SourceSettings`: each field present replaces the value of the field, or changes it for a struct. */
+export class SourceSettingsOverlay {
+  static readonly docs: string = "Changes to `SourceSettings`: each field present replaces the value of the field, or changes it for a struct.";
+  static readonly tags: ReadonlyArray<Tag> = [];
+  static readonly fields: ReadonlyArray<FieldTagContainer> = [
+    {
+      name: "extensions",
+      property: "extensions",
+      type: {
+        kind: "list",
+        item: { kind: "string" }
+      },
+      docs: "Optional import extensions in resolution order; leading dots are removed.",
+      tags: [{
+        name: "vscode_setting",
+        value: "greybel.fileExtensions"
+      }, {
+        name: "vscode_format",
+        value: 0
+      }]
+    },
+    {
+      name: "exclude",
+      property: "exclude",
+      type: { kind: "string" },
+      docs: "Project-relative glob for files excluded from type analysis.",
+      tags: [{
+        name: "vscode_setting",
+        value: "greybel.typeAnalyzer.exclude"
+      }]
+    },
+    {
+      name: "strict_mode",
+      property: "strictMode",
+      type: { kind: "bool" },
+      docs: "Restricts syntax to Grey Hack's compiler (MiniScript 1.6.2 for MiniScript files), excluding Greybel extensions\nsuch as `#include`, `&`, and `+=`.",
+      tags: [{
+        name: "vscode_setting",
+        value: "greybel.strictMode"
+      }]
+    },
+    {
+      name: "syntax",
+      property: "syntax",
+      type: {
+        kind: "record",
+        key: {
+          kind: "enumeration",
+          of: () => SyntaxFeature
+        },
+        value: { kind: "bool" }
+      },
+      docs: "Greybel syntax features turned on or off by name, e.g. `{\"ternary\": false}`; a feature not listed is on.\nStrict mode turns all of them off.",
+      tags: [{
+        name: "vscode_setting",
+        value: "greybel.syntax"
+      }]
+    },
+    {
+      name: "diagnostics",
+      property: "diagnostics",
+      type: {
+        kind: "record",
+        key: {
+          kind: "enumeration",
+          of: () => DiagnosticCode
+        },
+        value: {
+          kind: "enumeration",
+          of: () => DiagnosticLevel
+        }
+      },
+      docs: "Diagnostic levels by diagnostic code: `off` drops a diagnostic, a severity replaces its default.",
+      tags: [{
+        name: "vscode_setting",
+        value: "greybel.typeAnalyzer.diagnostics"
+      }]
+    },
+    {
+      name: "format",
+      property: "format",
+      type: {
+        kind: "struct",
+        of: () => FormatOverlay
+      },
+      docs: "Formatting used by the editor and beautified builds.",
+      tags: []
+    }
+  ];
+  protected readonly [BODY]: SourceSettingsOverlay.Fields;
+  constructor(body: SourceSettingsOverlay.Fields) {
+    this[BODY] = body;
+  }
+  /** Optional import extensions in resolution order; leading dots are removed. */
+  get extensions(): string[] | undefined {
+    return this[BODY].extensions;
+  }
+  /** Project-relative glob for files excluded from type analysis. */
+  get exclude(): string | undefined {
+    return this[BODY].exclude;
+  }
+  /**
+  * Restricts syntax to Grey Hack's compiler (MiniScript 1.6.2 for MiniScript files), excluding Greybel extensions
+  * such as `#include`, `&`, and `+=`.
+  */
+  get strictMode(): boolean | undefined {
+    return this[BODY].strictMode;
+  }
+  /**
+  * Greybel syntax features turned on or off by name, e.g. `{"ternary": false}`; a feature not listed is on.
+  * Strict mode turns all of them off.
+  */
+  get syntax(): ReadonlyMap<SyntaxFeature, boolean> | undefined {
+    return this[BODY].syntax;
+  }
+  /** Diagnostic levels by diagnostic code: `off` drops a diagnostic, a severity replaces its default. */
+  get diagnostics(): ReadonlyMap<DiagnosticCode, DiagnosticLevel> | undefined {
+    return this[BODY].diagnostics;
+  }
+  /** Formatting used by the editor and beautified builds. */
+  get format(): FormatOverlay | undefined {
+    return this[BODY].format;
+  }
+  /** `original` with the changes of the `SourceSettingsOverlay`. */
+  apply(original: SourceSettings): SourceSettings {
+    return new SourceSettings({
+      extensions: this.extensions === undefined ? original.extensions : this.extensions,
+      exclude: this.exclude === undefined ? original.exclude : this.exclude,
+      strictMode: this.strictMode === undefined ? original.strictMode : this.strictMode,
+      syntax: this.syntax === undefined ? original.syntax : new Map([...original.syntax, ...this.syntax]),
+      diagnostics: this.diagnostics === undefined ? original.diagnostics : new Map([...original.diagnostics, ...this.diagnostics]),
+      format: this.format === undefined ? original.format : this.format.apply(original.format)
+    });
+  }
+  static readonly jsonFields: ReadonlyArray<JsonFieldEntry> = [
+    {
+      property: "extensions",
+      codec: JsonValue.createList(JsonValue.string)
+    },
+    {
+      property: "exclude",
+      codec: JsonValue.string
+    },
+    {
+      property: "strictMode",
+      codec: JsonValue.bool
+    },
+    {
+      property: "syntax",
+      codec: JsonValue.createMap(JsonValue.createEnumeration("SyntaxFeature", () => SyntaxFeature), JsonValue.bool)
+    },
+    {
+      property: "diagnostics",
+      codec: JsonValue.createMap(JsonValue.createEnumeration("DiagnosticCode", () => DiagnosticCode), JsonValue.createEnumeration("DiagnosticLevel", () => DiagnosticLevel))
+    },
+    {
+      property: "format",
+      codec: JsonValue.createDeclared(() => FormatOverlay)
+    }
+  ];
+  static readonly jsonStruct: JsonStruct<SourceSettingsOverlay> = new JsonStruct(this, "SourceSettings");
+  writeJson(writer: JsonWriter): void {
+    SourceSettingsOverlay.jsonStruct.write(writer, this[BODY]);
+  }
+  static readJson(reader: JsonReader): SourceSettingsOverlay {
+    return SourceSettingsOverlay.jsonStruct.read(reader);
+  }
+}
+export namespace SourceSettingsOverlay {
+  export interface Fields {
+    extensions?: string[];
+    exclude?: string;
+    strictMode?: boolean;
+    syntax?: ReadonlyMap<SyntaxFeature, boolean>;
+    diagnostics?: ReadonlyMap<DiagnosticCode, DiagnosticLevel>;
+    format?: FormatOverlay;
   }
 }
 /** Changes to `BuildSettings`: each field present replaces the value of the field, or changes it for a struct. */
@@ -2947,7 +3340,7 @@ export class FormatOverlay {
     },
     {
       property: "indentationSpaces",
-      codec: JsonValue.u32
+      codec: JsonValue.createRangeCheck(JsonValue.u32, 1, 16)
     },
     {
       property: "retainParentheses",

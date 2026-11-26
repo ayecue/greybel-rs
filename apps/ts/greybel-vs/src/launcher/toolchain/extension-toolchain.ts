@@ -5,8 +5,8 @@ import {
   DataManager,
   FindToolchain,
   ProgramPath,
-  StartFailure,
-  type ToolchainInfo
+  type ToolchainInfo,
+  ToolchainLookupFailure
 } from 'greybel-daemon-client';
 
 import { Configuration } from '../../settings';
@@ -24,14 +24,13 @@ export class ExtensionToolchain {
   readonly folder: string;
   readonly #feed: ReleaseFeed;
   readonly #bootstrap: DaemonBootstrap;
-  /** The installation in progress. */
   #installation: Promise<GreybelProgram> | undefined;
 
   /** The store in `folder` installing from `feed`, of the daemon `access` gives, `greybel.daemon.port` by default. */
   constructor(
-    folder = DataManager.user().toolchainsFolder,
+    folder = DataManager.createForCurrentUser().toolchainsFolder,
     feed = new ReleaseFeed(),
-    access: () => DaemonAccess = () => DaemonAccess.onPort(new Configuration().get('daemon.port'))
+    access: () => DaemonAccess = () => DaemonAccess.createForPort(new Configuration().getSettings().daemon.port)
   ) {
     this.folder = folder;
     this.#feed = feed;
@@ -39,8 +38,8 @@ export class ExtensionToolchain {
   }
 
   /** The command that starts the daemon `program` with this store. */
-  daemonCommand(program: string): DaemonCommand {
-    return this.#bootstrap.daemonCommand(program);
+  createDaemonCommand(program: string): DaemonCommand {
+    return this.#bootstrap.createDaemonCommand(program);
   }
 
   /**
@@ -57,7 +56,7 @@ export class ExtensionToolchain {
         await daemon.channel.send(new FindToolchain({ toolchain: ToolchainVersion.request, program: 'greybel' }))
       );
     } catch (error) {
-      if (error instanceof ChannelError && error.failure instanceof StartFailure.Toolchain) return undefined;
+      if (error instanceof ChannelError && error.failure instanceof ToolchainLookupFailure.Toolchain) return undefined;
 
       throw error;
     } finally {
@@ -66,8 +65,8 @@ export class ExtensionToolchain {
   }
 
   /** The size of the downloads an installation may need for this system, in bytes. */
-  downloadSize(): Promise<number> {
-    return this.#feed.downloadSize();
+  getDownloadSize(): Promise<number> {
+    return this.#feed.getDownloadSize();
   }
 
   /**
@@ -94,7 +93,7 @@ export class ExtensionToolchain {
         await daemon.channel.send(new ProgramPath({ toolchain: ToolchainVersion.request, program: 'greybel' }))
       );
     } catch (error) {
-      if (error instanceof ChannelError && error.failure instanceof StartFailure.Toolchain) {
+      if (error instanceof ChannelError && error.failure instanceof ToolchainLookupFailure.Toolchain) {
         throw new Error(error.failure.message);
       }
 
@@ -105,6 +104,6 @@ export class ExtensionToolchain {
   }
 
   #program(toolchain: ToolchainInfo): GreybelProgram {
-    return new GreybelProgram(toolchain.program, toolchain.version, this);
+    return new GreybelProgram(toolchain.programPath, toolchain.version, this);
   }
 }

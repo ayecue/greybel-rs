@@ -19,8 +19,9 @@ use protocol::admin::{Admin, Reset, ResetFailure, WorldHost};
 use protocol::world::World;
 use tokio::time::timeout;
 
-/// Idle time without connections before a world server stops.
-pub const DEFAULT_IDLE_TIMEOUT: Duration = Duration::from_secs(600);
+/// Idle time without connections before a world server stops: the world protocol's `DEFAULT_IDLE_TIMEOUT_SECONDS`.
+pub const DEFAULT_IDLE_TIMEOUT: Duration =
+    Duration::from_secs(protocol::world::DEFAULT_IDLE_TIMEOUT_SECONDS as u64);
 /// Time a world server has to respond.
 const RESPONSE_TIMEOUT: Duration = Duration::from_secs(60);
 /// Argument a runtime takes the endpoint of its world server with.
@@ -193,7 +194,11 @@ impl WorldService {
     pub async fn reset(&self, seed: &str) -> Result<(), WorldServiceFailure> {
         let client = DaemonClient::connect_or_start(&self.access, &self.daemon).await?;
 
-        let address = self.start(&client, seed).await?.endpoint.unwrap_or_default();
+        let address = self
+            .start(&client, seed)
+            .await?
+            .endpoint
+            .unwrap_or_default();
 
         client
             .connect_service(
@@ -261,7 +266,9 @@ impl WorldService {
             "--seed".to_owned(),
             seed.to_owned(),
             "--idle-timeout".to_owned(),
-            idle_timeout.map_or(0, |timeout| timeout.as_secs()).to_string(),
+            idle_timeout
+                .map_or(0, |timeout| timeout.as_secs())
+                .to_string(),
         ]);
 
         if is_private {

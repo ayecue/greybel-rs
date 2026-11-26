@@ -4,5 +4,6 @@ mod game;
 #[cfg(feature = "game")]
 mod message_hook;
 mod progress;
+mod source_map_index;
 mod support;
 mod ts;

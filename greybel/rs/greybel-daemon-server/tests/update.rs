@@ -31,7 +31,7 @@ fn should_refuse_an_update_while_a_task_runs_and_replace_the_daemon_with_force()
             .expect("connects to the daemon host");
         let previous = host.description().clone();
         let busy = host.update(Some("0.5.0"), None, false).await;
-        let updated = host
+        let update = host
             .update(Some("0.5.0"), None, true)
             .await
             .expect("updates the daemon");
@@ -50,13 +50,13 @@ fn should_refuse_an_update_while_a_task_runs_and_replace_the_daemon_with_force()
         assert_eq!(
             (
                 previous.tasks.len(),
-                updated.version.as_str(),
-                updated.is_replacement,
+                update.version.as_str(),
+                update.is_replacement,
                 replacement.description().pid,
             ),
-            (1, "0.5.0", true, updated.pid)
+            (1, "0.5.0", true, update.pid)
         );
-        assert_ne!(updated.pid, previous.pid);
+        assert_ne!(update.pid, previous.pid);
 
         replacement.shutdown().await;
     });

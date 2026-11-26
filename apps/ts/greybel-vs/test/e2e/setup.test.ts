@@ -41,11 +41,8 @@ describe('setting up Grey Hack', function () {
     try {
       await recorder.session.receive({ type: 'ready' });
 
-      assert.strictEqual(recorder.state.report?.status.hook, 'GreyHackMessageHook5');
-      assert.strictEqual(
-        recorder.state.report?.readinessText,
-        'Setup is done. The message hook connects on port 7777.'
-      );
+      assert.strictEqual(recorder.report?.status.hook, 'GreyHackMessageHook5');
+      assert.strictEqual(recorder.report?.readinessText, 'Setup is done. The message hook connects on port 7777.');
 
       await recorder.session.receive({
         type: 'apply',
@@ -57,7 +54,7 @@ describe('setting up Grey Hack', function () {
         recorder.getEvents('completion')[0]?.message.startsWith("Not ready: the message hook isn't installed."),
         JSON.stringify(recorder.events)
       );
-      assert.strictEqual(recorder.state.report?.status.hook, null);
+      assert.strictEqual(recorder.report?.status.hook, null);
       assert.ok(!existsSync(game.path('BepInEx/plugins/GreyHackMessageHook5.dll')));
     } finally {
       game.remove();
@@ -79,7 +76,7 @@ describe('setting up Grey Hack', function () {
       });
 
       assert.deepStrictEqual(recorder.getEvents('failure'), []);
-      assert.strictEqual(recorder.state.report?.status.port, 7788);
+      assert.strictEqual(recorder.report?.status.port, 7788);
       assert.strictEqual(config().get('createIngame.port'), 7788);
       assert.strictEqual(recorder.state.settingPort, 7788);
     } finally {

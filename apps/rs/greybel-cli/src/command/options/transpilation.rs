@@ -57,7 +57,7 @@ pub enum Indentation {
 impl Transpilation {
     pub fn apply(&self, manifest: &mut Manifest) {
         let build = &mut manifest.build;
-        let format = &mut manifest.format;
+        let format = &mut manifest.source.format;
 
         if self.uglify {
             build.mode = BuildMode::Uglify;

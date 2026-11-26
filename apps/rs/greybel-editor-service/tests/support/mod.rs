@@ -1,5 +1,6 @@
 //! An in-process service and its requests.
 
+pub mod bindings;
 pub mod logs;
 
 use std::time::Duration;

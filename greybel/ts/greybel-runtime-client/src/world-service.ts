@@ -55,24 +55,24 @@ export class WorldServiceDescription {
    * The service key of the world server of `seed`: `world:` and the JSON array of the seed, with the worlds folder when
    * there is one, so a server saving elsewhere isn't shared and no seed or folder text can produce another's key.
    */
-  keyOf(seed: string): string {
+  getKey(seed: string): string {
     const { worlds } = this.#options;
 
     return `world:${JSON.stringify(worlds === undefined ? [seed] : [seed, worlds])}`;
   }
 
   /** The service of the world server of `seed` for a runtime task, which connects to it with `--world`. */
-  serviceUseOf(seed: string): ServiceUse {
+  createServiceUse(seed: string): ServiceUse {
     return this.#serviceUse(seed, ServiceScope.Shared);
   }
 
   /** A world server of `seed` in memory for one task alone, which the daemon stops when the task ends. */
-  privateServiceUseOf(seed: string): ServiceUse {
+  createPrivateServiceUse(seed: string): ServiceUse {
     return this.#serviceUse(seed, ServiceScope.Task);
   }
 
   /** The world server task of `seed`, which the daemon starts as a service. */
-  taskOf(seed: string): TaskDescription {
+  createTask(seed: string): TaskDescription {
     return new TaskDescription(this.#taskFields(seed, false));
   }
 
@@ -81,7 +81,7 @@ export class WorldServiceDescription {
    * the programs running in it; rejects with a [`WorldResetFailure`].
    */
   async reset(session: DaemonSession, seed: string): Promise<void> {
-    const key = this.keyOf(seed);
+    const key = this.getKey(seed);
 
     try {
       await session.channel.send(new Service({ key, ...this.#taskFields(seed, false) }));
@@ -119,7 +119,7 @@ export class WorldServiceDescription {
   /** Stops the world server of `seed` on the daemon of `session` when it runs; the next runtime starts it again. */
   async stop(session: DaemonSession, seed: string): Promise<void> {
     try {
-      await session.channel.send(new StopService({ key: this.keyOf(seed) }));
+      await session.channel.send(new StopService({ key: this.getKey(seed) }));
     } catch (error) {
       if (!(error instanceof ChannelError) || !(error.failure instanceof ServiceStopFailure.UnknownService))
         throw error;
@@ -128,7 +128,7 @@ export class WorldServiceDescription {
 
   #serviceUse(seed: string, scope: ServiceScope): ServiceUse {
     return new ServiceUse({
-      key: this.keyOf(seed),
+      key: this.getKey(seed),
       task: new TaskDescription(this.#taskFields(seed, scope === ServiceScope.Task)),
       channel: channelIdOf(WORLD),
       endpointArgument: ENDPOINT_ARGUMENT,

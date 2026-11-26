@@ -49,7 +49,7 @@ export class ImportCommand extends Feature {
         root: root.toString(),
         files: files.map((file) => file.toString()),
         ingameDirectory,
-        port: config.get('createIngame.port')
+        port: config.getSettings().createIngame.port
       });
       const count = await this.#jobs.run(
         {

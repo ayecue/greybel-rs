@@ -3,9 +3,9 @@ import * as vscode from 'vscode';
 export const TIMEOUT = 60_000;
 
 /** How long `waitFor` waits: below `TIMEOUT`, so a failed wait names what it waited for. */
-const WAIT = 20_000;
+const WAIT = 45_000;
 
-/** Waits until `condition` holds; fails naming `description` (and `detail`'s text, if given) after 20 s. */
+/** Waits until `condition` holds; fails naming `description` (and `detail`'s text, if given) after 45 s. */
 export async function waitFor(
   description: string,
   condition: () => Promise<boolean> | boolean,

@@ -1,6 +1,5 @@
-import type { SetupState } from '../messages';
 import { SetupPlan, type BepInExChoice, type HookChoice, type SetupForm } from '../plan';
-import type { StatusReport } from '../tool';
+import { BepInExMajor, type StatusReport } from '../setup.generated';
 import { Note, Option, Pane, PathLabel } from './controls';
 import type { SetupChannel } from './setup-channel';
 
@@ -38,13 +37,13 @@ export function BepInExCard({
         <Option
           key={release.major}
           group="bepinex"
-          label={`Install BepInEx ${release.major} (${release.version}, ${release.major === 5 ? 'recommended' : 'beta'})`}
+          label={`Install BepInEx ${release.major} (${release.version}, ${release.major === BepInExMajor.Stable ? 'recommended' : 'beta'})`}
           isSelected={form.bepinex.kind === 'install' && form.bepinex.major === release.major}
           isDisabled={isDisabled}
-          onSelect={() => select({ kind: 'install', major: release.major as 5 | 6 })}
+          onSelect={() => select({ kind: 'install', major: release.major })}
         />
       ))}
-      {form.bepinex.kind === 'install' && form.bepinex.major === 6 && platform === 'darwin' ? (
+      {form.bepinex.kind === 'install' && form.bepinex.major === BepInExMajor.Beta && platform === 'darwin' ? (
         <Note>On Apple Silicon Macs, Grey Hack then runs under Rosetta: BepInEx 6 for macOS supports Intel only.</Note>
       ) : null}
       <Option
@@ -151,13 +150,8 @@ export function HookCard({
   );
 }
 
-export function SteamLibraryCard({
-  state,
-  form,
-  isDisabled,
-  onChange
-}: Omit<ChoiceCardInput, 'report'> & { state: SetupState }) {
-  const file = state.report?.status.duplicateSteamApi;
+export function SteamLibraryCard({ report, form, isDisabled, onChange }: ChoiceCardInput) {
+  const file = report.status.duplicateSteamApi;
 
   if (file == null) return null;
 
@@ -183,5 +177,5 @@ export function getPortToCheck(report: StatusReport | null, form: SetupForm | nu
 
   const port = SetupPlan.parsePort(form.port);
 
-  return port !== null && port !== (report.status.port ?? SetupPlan.DEFAULT_PORT) ? port : null;
+  return port !== null && port !== (report.status.port ?? report.defaultPort) ? port : null;
 }

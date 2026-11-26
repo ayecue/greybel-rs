@@ -67,6 +67,20 @@ impl Definition {
         &self.schema
     }
 
+    /// Whether the definition declares types or constants of an imported schema, as `use name M.m;` does.
+    #[must_use]
+    pub fn has_imported_types(&self) -> bool {
+        self.schema
+            .types()
+            .iter()
+            .any(|declaration| declaration.origin.is_some())
+            || self
+                .schema
+                .constants()
+                .iter()
+                .any(|constant| constant.origin.is_some())
+    }
+
     #[must_use]
     pub fn fingerprint(&self) -> u32 {
         Fingerprint::of(self, &ProtocolAdditionTable::default())

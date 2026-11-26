@@ -208,7 +208,6 @@ export class Project {
     return this.manifest.entries.map((entry) => this.resolve(entry));
   }
 
-  /** The folder builds write to. */
   getOutputFolder(): URI {
     return this.resolve(this.manifest.build.output);
   }

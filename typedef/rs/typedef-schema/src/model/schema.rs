@@ -109,20 +109,32 @@ impl Schema {
     }
 
     /// The fields of every struct and union variant, without those they extend.
+    /// The fields of the structs and union variants the schema declares itself, without the imported ones.
+    pub(crate) fn list_own_fields(&self) -> impl Iterator<Item = &Field> {
+        self.types
+            .iter()
+            .filter(|declaration| declaration.origin.is_none())
+            .flat_map(|declaration| Self::list_declaration_fields(declaration))
+    }
+
+    fn list_declaration_fields(declaration: &TypeDeclaration) -> Vec<&Field> {
+        match &declaration.kind {
+            TypeKind::Struct { fields, .. } => fields.iter().collect(),
+            TypeKind::Union(variants) => variants
+                .iter()
+                .flat_map(|variant| match &variant.payload {
+                    Payload::Fields(fields) => fields.iter().collect(),
+                    _ => Vec::new(),
+                })
+                .collect(),
+            TypeKind::Enumeration(_) => Vec::new(),
+        }
+    }
+
     pub(crate) fn list_fields(&self) -> impl Iterator<Item = &Field> {
         self.types
             .iter()
-            .flat_map(|declaration| match &declaration.kind {
-                TypeKind::Struct { fields, .. } => fields.iter().collect(),
-                TypeKind::Union(variants) => variants
-                    .iter()
-                    .flat_map(|variant| match &variant.payload {
-                        Payload::Fields(fields) => fields.iter().collect(),
-                        _ => Vec::new(),
-                    })
-                    .collect::<Vec<_>>(),
-                TypeKind::Enumeration(_) => Vec::new(),
-            })
+            .flat_map(|declaration| Self::list_declaration_fields(declaration))
     }
 
     /// The struct `declaration` extends.

@@ -1,10 +1,19 @@
 import type { SetupState } from '../messages';
-import { SetupPlan } from '../plan';
+import { Readiness, type StatusReport } from '../setup.generated';
 import { Icon, IconButton, Pane, PathLabel } from './controls';
 import type { SetupChannel } from './setup-channel';
 
-export function GameCard({ state, channel }: { state: SetupState; channel: SetupChannel }) {
-  const status = state.report?.status;
+export function GameCard({
+  state,
+  report,
+  channel
+}: {
+  state: SetupState;
+  report: StatusReport | null;
+  channel: SetupChannel;
+}) {
+  const status = report?.status;
+  const port = report === null ? null : (report.status.port ?? `${report.defaultPort} (default)`);
   const actions = (
     <>
       <IconButton icon="search" label="Search for Grey Hack again" onClick={() => channel.post({ type: 'locate' })} />
@@ -36,15 +45,15 @@ export function GameCard({ state, channel }: { state: SetupState; channel: Setup
                 : `${status.hook}${status.hookVersion === null ? '' : ` ${status.hookVersion}`}`}
             </dd>
             <dt>Port</dt>
-            <dd>{status.port ?? `${SetupPlan.DEFAULT_PORT} (default)`}</dd>
+            <dd>{port}</dd>
           </>
         )}
       </dl>
       {state.locateFailure === null ? null : <p class="failure">{state.locateFailure}</p>}
-      {state.report === null ? null : (
+      {report === null ? null : (
         <p class="readiness">
-          {status?.readiness.kind === 'ready' ? <Icon name="pass-filled" /> : <Icon name="warning" />}
-          {state.report.readinessText}
+          {status?.readiness instanceof Readiness.Ready ? <Icon name="pass-filled" /> : <Icon name="warning" />}
+          {report.readinessText}
         </p>
       )}
       {status?.launchOption == null ? null : (

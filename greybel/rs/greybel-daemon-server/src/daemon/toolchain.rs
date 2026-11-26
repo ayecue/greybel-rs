@@ -1,6 +1,8 @@
 use super::platform::{ToolchainInstallation, ToolchainProvider, Unavailable};
 use super::{Daemon, Platform};
-use crate::protocol::server::{StartFailure, ToolchainFailure, ToolchainInfo, ToolchainRequest};
+use crate::protocol::server::{
+    StartFailure, ToolchainFailure, ToolchainInfo, ToolchainLookupFailure, ToolchainRequest,
+};
 
 /// The daemon's requests for toolchain versions, over the platform's toolchain store.
 pub(super) struct ToolchainService<'a, P: Platform> {
@@ -27,12 +29,12 @@ impl<'a, P: Platform> ToolchainService<'a, P> {
         program: &str,
         toolchain: &ToolchainRequest,
         installation: ToolchainInstallation,
-    ) -> Result<ToolchainInfo, StartFailure> {
-        let provider = self
-            .provider()
-            .map_err(|unavailable| StartFailure::Toolchain {
-                message: unavailable.message,
-            })?;
+    ) -> Result<ToolchainInfo, ToolchainLookupFailure> {
+        let provider =
+            self.provider()
+                .map_err(|unavailable| ToolchainLookupFailure::Toolchain {
+                    message: unavailable.message,
+                })?;
         let info = provider
             .program_path(program, toolchain, installation)
             .await?;
@@ -81,5 +83,20 @@ impl<'a, P: Platform> ToolchainService<'a, P> {
 
     fn provider(&self) -> Result<&'a dyn ToolchainProvider, Unavailable> {
         self.daemon.platform.toolchains()
+    }
+}
+
+impl From<ToolchainLookupFailure> for StartFailure {
+    fn from(failure: ToolchainLookupFailure) -> Self {
+        match failure {
+            ToolchainLookupFailure::UnknownProgram {
+                program,
+                program_folder,
+            } => Self::UnknownProgram {
+                program,
+                program_folder,
+            },
+            ToolchainLookupFailure::Toolchain { message } => Self::Toolchain { message },
+        }
     }
 }

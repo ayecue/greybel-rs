@@ -6,6 +6,7 @@ using BepInEx;
 using Duplex;
 using GreyHackMessageHook.Game;
 using GreyHackMessageHook.Greybel;
+using GreyHackMessageHook.Payloads;
 using GreyHackMessageHook.Protocol;
 using HarmonyLib;
 using Miniscript;
@@ -155,16 +156,23 @@ namespace GreyHackMessageHook
                     case CreateContextRpc request:
                     {
                         string source = StringCompressor.Unzip(request.Source);
-                        List<RuntimeMetadata.Breakpoint> breakpoints =
-                            JsonConvert.DeserializeObject<List<RuntimeMetadata.Breakpoint>>(
-                                StringCompressor.Unzip(request.Breakpoints)
-                            );
-                        List<string> parameters =
-                            JsonConvert.DeserializeObject<List<string>>(
-                                StringCompressor.Unzip(request.Params)
-                            ) ?? new List<string>();
-                        SourceMap sourceMap = SourceMap.FromJson(
-                            StringCompressor.Unzip(request.SourceMap)
+                        List<Breakpoint> breakpoints = new List<Breakpoint>(
+                            ContextPayloads.Breakpoints.Read(
+                                StringCompressor.Unzip(request.Breakpoints),
+                                new List<Breakpoint>()
+                            )
+                        );
+                        List<string> parameters = new List<string>(
+                            ContextPayloads.Parameters.Read(
+                                StringCompressor.Unzip(request.Params),
+                                new List<string>()
+                            )
+                        );
+                        SourceMap sourceMap = SourceMap.FromLineMap(
+                            ContextPayloads.SourceMap.Read(
+                                StringCompressor.Unzip(request.SourceMap),
+                                new SourceMaps.LineMap()
+                            )
                         );
                         PlayerComputer computer = server.GetComputer();
                         ContextManager.CreateContext(
@@ -347,10 +355,12 @@ namespace GreyHackMessageHook
 
                         if (process != null)
                         {
-                            List<RuntimeMetadata.Breakpoint> breakpoints =
-                                JsonConvert.DeserializeObject<List<RuntimeMetadata.Breakpoint>>(
-                                    StringCompressor.Unzip(request.Breakpoints)
-                                ) ?? new List<RuntimeMetadata.Breakpoint>();
+                            List<Breakpoint> breakpoints = new List<Breakpoint>(
+                                ContextPayloads.Breakpoints.Read(
+                                    StringCompressor.Unzip(request.Breakpoints),
+                                    new List<Breakpoint>()
+                                )
+                            );
 
                             process.Post(() => process.Breakpoints = breakpoints);
                         }

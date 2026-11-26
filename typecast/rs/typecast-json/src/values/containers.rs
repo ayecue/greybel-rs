@@ -85,7 +85,9 @@ impl<K: JsonKey + Ord, V: Decode<Json>> Decode<Json> for BTreeMap<K, V> {
         let mut entries = Self::new();
 
         reader.read_object(|reader, text| {
-            let key = reader.read_record_key(&entries, text)?;
+            let Some(key) = reader.read_record_key(text)? else {
+                return Ok(true);
+            };
             let value = V::decode(reader)?;
 
             entries.insert(key, value);

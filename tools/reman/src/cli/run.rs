@@ -7,6 +7,7 @@ use anyhow::{Result, bail};
 use jiff::civil::Date;
 use jiff::tz::TimeZone;
 use reman::check::{Check, Report};
+use reman::dependencies::{DependencyUpdate, DependencyVersionTable, LockUpdate};
 use reman::diff::Diff;
 use reman::git::Git;
 use reman::init::{InitOptions, Initializer};
@@ -16,7 +17,7 @@ use reman::repository::Repository;
 use reman::show::{GraphFormat, GraphView, ProjectView};
 use reman::tasks::{self, Mode, RunOptions, Selection};
 
-use super::{Cli, Command, ReleaseCommand, TaskOptions};
+use super::{Cli, Command, DependenciesCommand, ReleaseCommand, TaskOptions};
 
 impl Cli {
     pub fn run(self) -> Result<ExitCode> {
@@ -171,6 +172,70 @@ impl Command {
                 options.run(repository, Mode::Run, &tasks::GENERATE.map(str::to_owned))?;
             }
             Command::Run { suites, args } => args.run(repository, Mode::Run, &suites)?,
+            Command::Dependencies(command) => return Self::run_dependencies(repository, command),
+        }
+
+        Ok(ExitCode::SUCCESS)
+    }
+
+    fn run_dependencies(repository: &Repository, command: DependenciesCommand) -> Result<ExitCode> {
+        match command {
+            DependenciesCommand::Check => {
+                let versions = DependencyVersionTable::read(repository)?;
+
+                for drift in versions.drifts() {
+                    println!(
+                        "error: the {} lock files have {} at {}",
+                        drift.language.name(),
+                        drift.name,
+                        drift.describe_versions()
+                    );
+                }
+
+                if !versions.drifts().is_empty() {
+                    println!(
+                        "`cargo reman dependencies update` moves every lock file to the newest of them"
+                    );
+
+                    return Ok(ExitCode::FAILURE);
+                }
+
+                println!("ok");
+            }
+            DependenciesCommand::Update { names, dry_run } => {
+                let root = repository.root.clone();
+                let mut execute = |update: &LockUpdate| -> Result<bool> {
+                    Ok(std::process::Command::new(&update.arguments[0])
+                        .args(&update.arguments[1..])
+                        .current_dir(root.join(&update.workspace))
+                        .status()?
+                        .success())
+                };
+                let mut report = |update: &LockUpdate| {
+                    println!(
+                        "{}: {}",
+                        update.workspace.display(),
+                        update.arguments.join(" ")
+                    );
+                };
+
+                DependencyUpdate::new(repository, names)
+                    .run(if dry_run { None } else { Some(&mut execute) }, &mut report)?;
+
+                let drifts = DependencyVersionTable::read(repository)?;
+
+                if !dry_run && !drifts.drifts().is_empty() {
+                    for drift in drifts.drifts() {
+                        println!(
+                            "error: {} stays at {}",
+                            drift.name,
+                            drift.describe_versions()
+                        );
+                    }
+
+                    return Ok(ExitCode::FAILURE);
+                }
+            }
         }
 
         Ok(ExitCode::SUCCESS)

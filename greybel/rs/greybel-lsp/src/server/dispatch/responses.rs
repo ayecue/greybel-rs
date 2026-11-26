@@ -23,7 +23,7 @@ impl Server {
                     .and_then(|values| values.into_iter().next())
                     .filter(|value| !value.is_null());
 
-                self.apply_settings(section);
+                self.apply_settings(section.as_ref());
                 self.find_files();
             }
             Expectation::FileSearch => {

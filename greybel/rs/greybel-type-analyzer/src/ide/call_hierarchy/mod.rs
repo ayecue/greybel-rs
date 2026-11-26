@@ -19,10 +19,17 @@ struct Caller {
 impl<'w> Analyzer<'w> {
     #[must_use]
     pub fn prepare_call_hierarchy(&self, uri: &Uri, position: Position) -> Vec<CallHierarchyItem> {
-        self.function_at(uri, position)
-            .and_then(|(analysis, site)| self.item(analysis, Caller::function(site)))
-            .into_iter()
-            .collect()
+        let mut items: Vec<CallHierarchyItem> = Vec::new();
+
+        for (analysis, site) in self.functions_at(uri, position) {
+            if let Some(item) = self.item(analysis, Caller::function(site))
+                && !items.contains(&item)
+            {
+                items.push(item);
+            }
+        }
+
+        items
     }
 
     /// Callers of the function at `position`, merged over every program the file is part of.
@@ -228,13 +235,6 @@ impl<'w> Analyzer<'w> {
                 Self::function_in(ast, analysis, document, offset)
             })
             .collect()
-    }
-
-    fn function_at(self, uri: &Uri, position: Position) -> Option<(&'w Analysis, Site)> {
-        let (file, ast, offset) = self.locate(uri, position)?;
-        let (analysis, document) = self.entry_analysis(file)?;
-
-        Self::function_in(ast, analysis, document, offset)
     }
 
     /// The function `offset` names in `document` of `analysis`: the function assigned to the variable there, or the

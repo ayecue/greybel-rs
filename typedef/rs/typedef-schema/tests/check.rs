@@ -287,6 +287,23 @@ fn should_write_the_members_and_variants_of_a_kebab_case_declaration_in_kebab_ca
 }
 
 #[test]
+fn should_write_a_member_or_variant_with_a_json_name_as_its_text() {
+    let schema = Schema::parse(
+        "use typedef 1.0;\n@kebab_case\nenum E { NumberLiterals, @json_name(\"In-Game\") InGame }\nunion U { @json_name(\"set\") SetName(string) }",
+    )
+    .unwrap();
+    let declaration = |name: &str| schema.find_declaration(name).unwrap();
+
+    assert_eq!(declaration("E").to_item_text("InGame"), "In-Game");
+    assert_eq!(
+        declaration("E").to_item_text("NumberLiterals"),
+        "number-literals"
+    );
+    assert_eq!(declaration("U").to_item_text("SetName"), "set");
+    assert!(declaration("U").has_item_case());
+}
+
+#[test]
 fn should_reject_struct_defaults_of_a_struct_with_a_required_field() {
     assert_eq!(
         error_message(Schema::parse("struct A { a: u8 }\nstruct B { a: A = {} }")),

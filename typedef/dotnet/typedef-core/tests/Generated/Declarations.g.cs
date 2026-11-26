@@ -57,6 +57,7 @@ public enum Feature : uint
 {
     NumberLiterals = 0,
     MapShorthand = 1,
+    StrictMode = 2,
 }
 
 /// <summary>
@@ -67,7 +68,7 @@ public static class FeatureCodec
     public static readonly global::Typedef.Core.Tags.EnumType EnumType = new global::Typedef.Core.Tags.EnumType(
         "Feature",
         new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("kebab_case") },
-        new global::Typedef.Core.Tags.MemberType[] { new global::Typedef.Core.Tags.MemberType("NumberLiterals", 0u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("MapShorthand", 1u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()) });
+        new global::Typedef.Core.Tags.MemberType[] { new global::Typedef.Core.Tags.MemberType("NumberLiterals", 0u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("MapShorthand", 1u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("StrictMode", 2u, new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("json_name", "Strict") }) });
 }
 
 /// <summary>
@@ -155,15 +156,44 @@ public sealed class Tool
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "Tool",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("settings", typeof(Settings), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Tool)holder).Settings) },
-        values => new Tool((Settings)values[0]!));
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("schema", typeof(string), new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("json_name", "$schema") }, holder => ((Tool)holder).Schema), new global::Typedef.Core.Tags.FieldType("settings", typeof(Settings), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Tool)holder).Settings), new global::Typedef.Core.Tags.FieldType("dialect", typeof(Dialect), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), holder => ((Tool)holder).Dialect) },
+        values => new Tool((string?)values[0], (Settings)values[1]!, (Dialect)values[2]!));
 
-    public Tool(Settings? settings = null)
+    public Tool(string? schema = null, Settings? settings = null, Dialect dialect = Dialect.GreyScript)
     {
+        Schema = schema;
         Settings = settings ?? new Settings();
+        Dialect = dialect;
     }
 
+    /// <summary>
+    /// Address of a description of the format, written as `$schema`.
+    /// </summary>
+    public string? Schema { get; }
+
     public Settings Settings { get; }
+
+    public Dialect Dialect { get; }
+}
+
+/// <summary>
+/// Script dialects, written in lowercase.
+/// </summary>
+public enum Dialect : uint
+{
+    GreyScript = 0,
+    MiniScript = 1,
+}
+
+/// <summary>
+/// Serializes and deserializes `Dialect`.
+/// </summary>
+public static class DialectCodec
+{
+    public static readonly global::Typedef.Core.Tags.EnumType EnumType = new global::Typedef.Core.Tags.EnumType(
+        "Dialect",
+        new global::Typedef.Core.Tags.Tag[] { new global::Typedef.Core.Tags.Tag("lower_case") },
+        new global::Typedef.Core.Tags.MemberType[] { new global::Typedef.Core.Tags.MemberType("GreyScript", 0u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()), new global::Typedef.Core.Tags.MemberType("MiniScript", 1u, global::System.Array.Empty<global::Typedef.Core.Tags.Tag>()) });
 }
 
 public abstract class Output

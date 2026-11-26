@@ -1,4 +1,3 @@
-use std::collections::BTreeMap;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -7,8 +6,8 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use greyhack_setup::{Downloader, SetupError};
 use semver::{Version, VersionReq};
-use serde::{Deserialize, Serialize};
 
+use crate::index::{ToolchainIndex, ToolchainRecord};
 use crate::release::{ReleaseArchive, ReleaseFeed, ReleaseVersion};
 
 #[derive(Debug, thiserror::Error)]
@@ -26,6 +25,8 @@ pub enum ToolchainError {
     },
     #[error("greybel {version} is not installed")]
     Absent { version: String },
+    #[error("greybel {version} is in use by a running program")]
+    InUse { version: String },
     #[error("{}: {source}", path.display())]
     Io {
         path: PathBuf,
@@ -40,9 +41,43 @@ pub struct Toolchain {
     pub version: String,
     /// The `greybel` program.
     pub program: PathBuf,
-    /// Last use in milliseconds since the Unix epoch, as [`ToolchainStore::record_use`] records it; the install
-    /// time before the first use, or the folder's modification time for a version `toolchains.json` doesn't list.
+    /// Last use in seconds since the Unix epoch, as [`ToolchainStore::record_use`] records it; the install time
+    /// before the first use, or the folder's modification time for a version `toolchains.json` doesn't list.
     pub last_use: u64,
+}
+
+/// A shared lock on an installed version while a program of it runs, so no process removes the version meanwhile.
+/// Dropping it releases the lock; so does the end of the process.
+#[derive(Debug)]
+pub struct ToolchainLease {
+    file: std::fs::File,
+}
+
+impl Drop for ToolchainLease {
+    fn drop(&mut self) {
+        let _ = self.file.unlock();
+    }
+}
+
+impl ToolchainLease {
+    /// The version's lock file, opened for locking.
+    fn open_lock(path: &Path) -> Result<std::fs::File, ToolchainError> {
+        let io_failure = |source| ToolchainError::Io {
+            path: path.to_owned(),
+            source,
+        };
+
+        if let Some(folder) = path.parent() {
+            std::fs::create_dir_all(folder).map_err(io_failure)?;
+        }
+
+        std::fs::OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .write(true)
+            .open(path)
+            .map_err(io_failure)
+    }
 }
 
 /// Versions of the `greybel` program side by side, one folder each, with `toolchains.json` recording their archives'
@@ -54,20 +89,6 @@ pub struct ToolchainStore {
     user_agent: String,
 }
 
-#[derive(Debug, Default, Serialize, Deserialize)]
-struct ToolchainIndex {
-    #[serde(default)]
-    toolchains: BTreeMap<String, ToolchainRecord>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-struct ToolchainRecord {
-    /// SHA-256 of the archive the version was installed from; absent for a version another program installed.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    sha256: Option<String>,
-    last_use: u64,
-}
-
 /// Installs of this process, one at a time, so a second install of a version finds the first one's.
 static INSTALLS: Mutex<()> = Mutex::new(());
 /// Numbers the temporary files and folders of this process, so concurrent writes never share one.
@@ -77,6 +98,8 @@ impl ToolchainStore {
     /// Folder of downloaded archives, removed after each install.
     const DOWNLOADS: &'static str = ".downloads";
     const INDEX: &'static str = "toolchains.json";
+    /// Folder of the versions' lock files, outside the versions' folders so a version's folder can be removed.
+    const LOCKS: &'static str = ".locks";
     /// Uses of a version less than this apart are recorded once.
     const USE_PRECISION: Duration = Duration::from_hours(1);
 
@@ -111,7 +134,7 @@ impl ToolchainStore {
                 (Version::parse(&version).is_ok() && program.is_file()).then(|| Toolchain {
                     last_use: index.toolchains.get(&version).map_or_else(
                         || Self::modification_time(&entry.path()),
-                        |record| record.last_use,
+                        |record| u64::from(record.last_use),
                     ),
                     version,
                     program,
@@ -174,7 +197,7 @@ impl ToolchainStore {
     /// # Errors
     ///
     /// Returns failures to read the feed.
-    pub fn newest_release(&self) -> Result<String, ToolchainError> {
+    pub fn fetch_newest_release(&self) -> Result<String, ToolchainError> {
         let folder = self
             .folder
             .join(Self::DOWNLOADS)
@@ -247,7 +270,7 @@ impl ToolchainStore {
                 version.to_owned(),
                 ToolchainRecord {
                     sha256: Some(asset.sha256.clone()),
-                    last_use: Self::now(),
+                    last_use: Self::to_index_time(Self::now()),
                 },
             );
         })?;
@@ -255,11 +278,36 @@ impl ToolchainStore {
         Ok(toolchain)
     }
 
-    /// Removes the installed `version`.
+    /// Locks the installed `version` against removal while a program of it runs.
     ///
     /// # Errors
     ///
-    /// Returns a version that isn't installed, and failures to remove its folder.
+    /// Returns a version that isn't installed or that a process removes, and failures to open its lock file.
+    pub fn lease(&self, version: &str) -> Result<ToolchainLease, ToolchainError> {
+        let absent = || ToolchainError::Absent {
+            version: version.to_owned(),
+        };
+
+        if Version::parse(version).is_err() {
+            return Err(absent());
+        }
+
+        let file = ToolchainLease::open_lock(&self.lock_path(version))?;
+
+        file.try_lock_shared().map_err(|_| absent())?;
+
+        if !self.folder.join(version).is_dir() {
+            return Err(absent());
+        }
+
+        Ok(ToolchainLease { file })
+    }
+
+    /// Removes the installed `version` unless a process has a [`ToolchainLease`] on it.
+    ///
+    /// # Errors
+    ///
+    /// Returns a version that isn't installed or is in use, and failures to remove its folder.
     pub fn remove(&self, version: &str) -> Result<(), ToolchainError> {
         let folder = self.folder.join(version);
 
@@ -269,6 +317,11 @@ impl ToolchainStore {
             });
         }
 
+        let lock = ToolchainLease::open_lock(&self.lock_path(version))?;
+
+        lock.try_lock().map_err(|_| ToolchainError::InUse {
+            version: version.to_owned(),
+        })?;
         std::fs::remove_dir_all(&folder).map_err(|source| ToolchainError::Io {
             path: folder,
             source,
@@ -288,12 +341,13 @@ impl ToolchainStore {
     /// Returns failures to write `toolchains.json`.
     pub fn record_use(&self, version: &str) -> Result<(), ToolchainError> {
         let now = Self::now();
-        let precision = u64::try_from(Self::USE_PRECISION.as_millis()).unwrap_or(u64::MAX);
         let is_recent = self
             .read_index()
             .toolchains
             .get(version)
-            .is_some_and(|record| now.saturating_sub(record.last_use) < precision);
+            .is_some_and(|record| {
+                now.saturating_sub(u64::from(record.last_use)) < Self::USE_PRECISION.as_secs()
+            });
 
         if is_recent {
             return Ok(());
@@ -303,19 +357,18 @@ impl ToolchainStore {
             index
                 .toolchains
                 .entry(version.to_owned())
-                .and_modify(|record| record.last_use = now)
+                .and_modify(|record| record.last_use = Self::to_index_time(now))
                 .or_insert_with(|| ToolchainRecord {
                     sha256: None,
-                    last_use: now,
+                    last_use: Self::to_index_time(now),
                 });
         })
     }
 
-    /// Removes the versions without a use for `idle_limit`, except the newest and those of `exceptions`; returns the
-    /// removed versions.
+    /// Removes the versions without a use for `idle_limit`, except the newest, those of `exceptions` and those a process
+    /// has a [`ToolchainLease`] on; returns the removed versions.
     pub fn prune(&self, idle_limit: Duration, exceptions: &[String]) -> Vec<String> {
-        let limit =
-            Self::now().saturating_sub(u64::try_from(idle_limit.as_millis()).unwrap_or(u64::MAX));
+        let limit = Self::now().saturating_sub(idle_limit.as_secs());
         let toolchains = self.list();
         let removable: Vec<String> = toolchains
             .iter()
@@ -330,6 +383,12 @@ impl ToolchainStore {
             .into_iter()
             .filter(|version| self.remove(version).is_ok())
             .collect()
+    }
+
+    fn lock_path(&self, version: &str) -> PathBuf {
+        self.folder
+            .join(Self::LOCKS)
+            .join(format!("{version}.lock"))
     }
 
     /// Extracts the programs of `archive` into a temporary folder in `downloads`, then moves it to `version`'s folder;
@@ -376,7 +435,7 @@ impl ToolchainStore {
     fn read_index(&self) -> ToolchainIndex {
         std::fs::read_to_string(self.folder.join(Self::INDEX))
             .ok()
-            .and_then(|text| serde_json::from_str(&text).ok())
+            .and_then(|text| ToolchainIndex::read(&text))
             .unwrap_or_default()
     }
 
@@ -386,7 +445,7 @@ impl ToolchainStore {
 
         change(&mut index);
 
-        let text = serde_json::to_string_pretty(&index).expect("the index serializes");
+        let text = index.to_json();
         let temporary = self
             .folder
             .join(format!("{}.{}", Self::INDEX, Self::temporary_suffix()));
@@ -415,22 +474,23 @@ impl ToolchainStore {
         )
     }
 
-    /// When `path` was modified, in milliseconds since the Unix epoch; for a version `toolchains.json` doesn't list.
+    /// When `path` was modified, in seconds since the Unix epoch; for a version `toolchains.json` doesn't list.
     fn modification_time(path: &Path) -> u64 {
         std::fs::metadata(path)
             .and_then(|metadata| metadata.modified())
             .ok()
             .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
-            .map_or(0, |time| {
-                u64::try_from(time.as_millis()).unwrap_or(u64::MAX)
-            })
+            .map_or(0, |time| time.as_secs())
     }
 
     fn now() -> u64 {
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
-            .map_or(0, |time| {
-                u64::try_from(time.as_millis()).unwrap_or(u64::MAX)
-            })
+            .map_or(0, |time| time.as_secs())
+    }
+
+    /// `time` as `toolchains.json` writes it, a u32 until 2106.
+    fn to_index_time(time: u64) -> u32 {
+        u32::try_from(time).unwrap_or(u32::MAX)
     }
 }

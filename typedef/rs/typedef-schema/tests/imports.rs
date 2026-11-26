@@ -74,6 +74,29 @@ fn should_qualify_the_items_of_an_import_with_its_alias() {
 }
 
 #[test]
+fn should_read_a_snake_case_import_from_its_kebab_case_folder() {
+    let root = SchemaRoot::new(
+        "imports-kebab",
+        &[("line-limits", "1.0", "struct Limit { max: u32 = 1 }")],
+    );
+    let schema = Schema::parse_in(
+        "use line_limits 1.0;\nstruct S { limit: Limit }",
+        &mut root.library(),
+    )
+    .expect("the import to resolve");
+
+    assert_eq!(
+        schema
+            .find_declaration("Limit")
+            .and_then(|limit| limit.origin.clone()),
+        Some(TypeOrigin {
+            schema: "line_limits".to_owned(),
+            version: Version::new(1, 0),
+        })
+    );
+}
+
+#[test]
 fn should_declare_a_schema_imported_through_two_imports_once() {
     let root = SchemaRoot::new(
         "imports-shared",

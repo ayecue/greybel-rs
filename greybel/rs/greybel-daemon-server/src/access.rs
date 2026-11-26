@@ -12,8 +12,8 @@ pub struct DaemonAccess {
 }
 
 impl DaemonAccess {
-    /// Port the daemon of a machine listens on.
-    pub const DEFAULT_PORT: u16 = 41741;
+    /// Port the daemon of a machine listens on: the daemon protocol's `DEFAULT_PORT`.
+    pub const DEFAULT_PORT: u16 = crate::protocol::client::DEFAULT_PORT;
 
     /// The daemon on `port` with its token file `<port>.token` in [`DataManager::daemon_folder`] of the user's data
     /// folder, else of the system's temporary folder.
@@ -54,6 +54,18 @@ impl DaemonAccess {
                 text
             });
 
+        self.store_token(&token)?;
+
+        Ok(token)
+    }
+
+    #[cfg(all(feature = "program", not(target_family = "wasm")))]
+    /// Replaces the token file with `token`, readable only by the daemon's user.
+    ///
+    /// # Errors
+    ///
+    /// Returns failures to create the folder or write the file.
+    pub fn store_token(&self, token: &str) -> io::Result<()> {
         if let Some(folder) = self.token_file.parent() {
             std::fs::create_dir_all(folder)?;
         }
@@ -62,10 +74,9 @@ impl DaemonAccess {
             .token_file
             .with_extension(format!("token.{}", std::process::id()));
 
-        Self::write_private(&temporary, &token)?;
-        std::fs::rename(&temporary, &self.token_file)?;
+        Self::write_private(&temporary, token)?;
 
-        Ok(token)
+        std::fs::rename(&temporary, &self.token_file)
     }
 
     #[cfg(all(feature = "program", unix))]

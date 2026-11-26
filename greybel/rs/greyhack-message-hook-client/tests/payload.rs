@@ -25,7 +25,7 @@ fn should_use_the_games_raw_and_gzip_modes() {
 
 #[test]
 fn should_round_trip_json() {
-    let payload = Bytes::from_json(&[1, 2, 3]);
+    let payload = Bytes::from_json(&[1, 2, 3][..]);
     let json = payload.json::<Vec<i32>>();
 
     assert_eq!(json, Some(vec![1, 2, 3]));
@@ -42,7 +42,7 @@ fn should_read_a_broken_payload_as_empty_text() {
 #[test]
 fn should_read_an_empty_payload_as_no_json() {
     let payload = Bytes::default();
-    let json = payload.json::<serde_json::Value>();
+    let json = payload.json::<Vec<i32>>();
 
     assert_eq!(json, None);
 }

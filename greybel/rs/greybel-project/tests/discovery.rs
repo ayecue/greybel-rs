@@ -39,8 +39,8 @@ fn should_take_the_nearest_greybel_json() {
         project.root.map(|root| root.fs_path()).as_deref(),
         Some("/work/game")
     );
-    assert!(project.manifest.strict_mode);
-    assert_eq!(project.manifest.extensions, ["src", "gs", "ms"]);
+    assert!(project.manifest.source.strict_mode);
+    assert_eq!(project.manifest.source.extensions, ["src", "gs", "ms"]);
 }
 
 #[test]

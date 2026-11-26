@@ -61,7 +61,13 @@ fn should_save_legacy_content_as_a_workspace() {
             json!({ "main.src": "print 1" })
         );
         assert_eq!(project_workspace.body["entry"], "a.src");
-        assert_eq!(project_content.body["content"], document);
-        assert_eq!(missing.status, StatusCode::UNPROCESSABLE_ENTITY);
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(
+                project_content.body["content"].as_str().expect("content")
+            )
+            .expect("a project document"),
+            serde_json::from_str::<serde_json::Value>(document).expect("JSON")
+        );
+        assert_eq!(missing.status, StatusCode::BAD_REQUEST);
     });
 }

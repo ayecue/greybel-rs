@@ -1,4 +1,4 @@
-import { Manifest, ManifestText, VsCodeSettingTable } from 'greybel-project';
+import { Manifest, ManifestText } from 'greybel-project';
 import { render } from 'preact';
 
 import { EditorRoot } from './components/editor-root.js';
@@ -8,7 +8,6 @@ import { FolderStore } from './files/folder-store.js';
 import { LocalFolder } from './files/local-folder.js';
 import { TooltipHighlighter } from './editor/tooltip/highlighter.js';
 import { Layout } from './layout.js';
-import { LanguageServerSettings } from './project/language-server-settings.js';
 import { ProjectContent } from './project/content.js';
 import { PathResolver } from './project/paths.js';
 import { ProjectStorage } from './project/storage.js';
@@ -25,14 +24,13 @@ const paths = new PathResolver();
 const wasm = new WasmLoader();
 const services: ServiceContainer = {
   paths,
-  storage: new ProjectStorage(location, localStorage, import.meta.env.EDITOR_SERVICE_URL || undefined, paths),
+  storage: new ProjectStorage(location, localStorage, import.meta.env.EDITOR_SERVICE_URL || undefined),
   folders: new FolderStore(),
   wasm,
   daemon: new PageDaemon(wasm),
   layout: new Layout(document.documentElement, localStorage),
   highlighter: new TooltipHighlighter(),
   manifestHelp: new ManifestHelp(Manifest, JSON.parse(ManifestText.write(new Manifest({})))),
-  languageServerSettings: new LanguageServerSettings(new VsCodeSettingTable()),
   watches: new WatchList(localStorage)
 };
 
@@ -61,6 +59,7 @@ const folderProject = await restoreFolder().catch((error: unknown) => {
 });
 
 services.layout.restore();
+root.replaceChildren();
 render(
   <ServiceContext.Provider value={services}>
     <EditorRoot

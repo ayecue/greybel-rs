@@ -101,7 +101,9 @@ impl<K: JsonKey + Ord + Validatable, V: ValidatedDecode<Json>> ValidatedDecode<J
         let mut entries = Self::new();
 
         reader.read_object(|reader, text| {
-            let key = reader.read_record_key(&entries, text)?;
+            let Some(key): Option<K> = reader.read_record_key(text)? else {
+                return Ok(true);
+            };
 
             key.validate(key_validation).map_err(|error| {
                 reader.fail_validation(reader.key_offset(), error, key_validation)

@@ -4,7 +4,7 @@ Rules every Greybel MCP tool follows.
 
 ## Source: `code`, `path` or `project`
 
-Tools that take a program (`check`, `build`, `run`, `run_tests`, `debug`, `session_start`, each program of `run_programs`) take exactly one of:
+Tools that take a program (`check`, `build`, `run`, `run_tests`, `session_start`, each of the `programs` of `run`) take exactly one of:
 
 - `code`: GreyScript source as text. It runs as the file `code.src` in the folder the MCP server was started in, so its imports resolve from that folder.
 - `path`: a file on disk. Its imports resolve from the file, and its project is found from it.
@@ -28,7 +28,7 @@ A file's project is the folder of the nearest `greybel.json` at or above it; cod
 
 ## Simulated world
 
-`run`, `run_tests`, `run_programs`, `debug`, `session_start` and `world` use a simulated Grey Hack world. The same `seed` gives the same world; the default is the project's `run.seed`, `test`. Worlds persist per seed between runs, so files a program writes stay for the next run with that seed. Programs that run at the same time with one seed, such as sessions or the programs of `run_programs`, share its world and see each other's files and services. `get_shell("root", "test")` is the root shell of the player's computer. `run.user` in `greybel.json` (`"Root"` or `"User"`, the default) sets the user a program runs as.
+`run`, `run_tests`, `session_start` and `world` use a simulated Grey Hack world. The same `seed` gives the same world; the default is the project's `run.seed`, `test`. Worlds persist per seed between runs, so files a program writes stay for the next run with that seed. Programs that run at the same time with one seed, such as sessions or the `programs` of one `run`, share its world and see each other's files and services. `get_shell("root", "test")` is the root shell of the player's computer. `run.user` in `greybel.json` (`"Root"` or `"User"`, the default) sets the user a program runs as.
 
 Runs time out after `timeout_seconds`: 10 by default, at most 120.
 

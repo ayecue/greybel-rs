@@ -11,7 +11,7 @@ describe("the project's greybel.json", () => {
     expect(await entry.getAttribute('class')).toContain('template');
     await editor.openFile('greybel.json');
     expect(await editor.getShownFile()).toBe('greybel.json');
-    expect(await page.locator('.cm-content').textContent()).toContain('"mode": "Uglify"');
+    expect(await page.locator('.cm-content').textContent()).toContain('"entries": [    "main.src"  ]');
     await editor.typeCode('{ "build": { "mode": "Beautify" } }');
 
     await expect.poll(() => entry.getAttribute('class')).not.toContain('template');

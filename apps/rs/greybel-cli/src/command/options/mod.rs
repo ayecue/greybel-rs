@@ -36,10 +36,10 @@ pub struct SourceOptions {
 impl SourceOptions {
     pub fn apply(&self, manifest: &mut Manifest) {
         if let Some(extensions) = &self.extensions {
-            manifest.extensions.clone_from(extensions);
+            manifest.source.extensions.clone_from(extensions);
         }
 
-        manifest.strict_mode |= self.strict_mode;
+        manifest.source.strict_mode |= self.strict_mode;
     }
 }
 

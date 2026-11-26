@@ -29,7 +29,33 @@ impl<'a> SchemaCheck<'a> {
             NameCase::Snake,
         )?;
 
-        self.verify_struct_field_list(declaration, &mut HashSet::new(), &mut Vec::new())
+        self.verify_struct_field_list(declaration, &mut HashSet::new(), &mut Vec::new())?;
+
+        Self::verify_json_keys(declaration, &self.schema.resolve_struct_fields(declaration))
+    }
+
+    /// Checks that no two fields of `declaration` have the same JSON key.
+    fn verify_json_keys(
+        declaration: &TypeDeclaration,
+        fields: &[&Field],
+    ) -> Result<(), DefinitionError> {
+        let mut keys = HashSet::new();
+
+        for field in fields.iter().filter(|field| !field.flatten) {
+            let key = field.to_json_key();
+
+            if !keys.insert(key.clone()) {
+                return Err(DefinitionError::new(
+                    field.span,
+                    format!(
+                        "two fields of `{}` have the JSON key `{key}`; give one another `@json_name`",
+                        declaration.name
+                    ),
+                ));
+            }
+        }
+
+        Ok(())
     }
 
     fn verify_struct_field_list(

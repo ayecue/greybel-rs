@@ -73,13 +73,13 @@ fn should_check_the_game_again_over_the_same_connection() {
 
 #[test]
 fn should_report_a_hook_that_stopped_responding_since_the_last_check() {
-    let hook = MockMessageHook::with_status("1.2.3", true, Some(1));
+    let mut hook = MockMessageHook::with_status("1.2.3", true, Some(1));
     let mut harness = Harness::new(&[]);
 
     let sessions = run_local(async {
         let first = harness.request_on_io(&CheckGame { port: hook.port }).await;
 
-        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+        hook.close_event().await;
 
         let second = harness.request_on_io(&CheckGame { port: hook.port }).await;
 

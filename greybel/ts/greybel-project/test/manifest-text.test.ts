@@ -70,6 +70,6 @@ describe('ManifestText', () => {
     );
     expect(() =>
       new ManifestText('{ "profiles": { "a": { "extends": "b" }, "b": { "extends": "a" } } }').read()
-    ).toThrow('the profiles extend each other in a cycle: a -> b -> a');
+    ).toThrow(new ManifestError('the profiles extend each other in a cycle: a -> b -> a'));
   });
 });

@@ -31,15 +31,20 @@ impl Project {
         Launch {
             entry: entry.to_string().into(),
             root: self.root.as_ref().map(|root| root.to_string().into()),
-            extensions: self.manifest.extensions.clone().into(),
+            extensions: self.manifest.source.extensions.clone().into(),
             environment,
             debug,
             stop_on_entry: false,
             params: run.params.clone().into(),
             variables: self.run_variables.clone(),
-            strict_mode: self.manifest.strict_mode,
+            strict_mode: self.manifest.source.strict_mode,
             program_name: run.program_name.clone().into(),
-            disabled_syntax: self.manifest.syntax_settings().off_names().map(Into::into),
+            disabled_syntax: self
+                .manifest
+                .source
+                .syntax_settings()
+                .off_names()
+                .map(Into::into),
             multiline_strings: Some(match self.manifest.build.multiline_strings {
                 MultilineStringStyle::Replace => LaunchedStyle::Replace,
                 MultilineStringStyle::Concatenation => LaunchedStyle::Concatenation,

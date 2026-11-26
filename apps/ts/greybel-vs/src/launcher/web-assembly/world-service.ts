@@ -20,7 +20,7 @@ export class WebAssemblyWorldService implements WorldHost {
   serviceOf(seed: string): ServiceUse {
     this.#seed = seed;
 
-    return this.#description.serviceUseOf(seed);
+    return this.#description.createServiceUse(seed);
   }
 
   describe(): WorldDescription | undefined {

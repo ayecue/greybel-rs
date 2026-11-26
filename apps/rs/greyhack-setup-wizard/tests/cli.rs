@@ -9,7 +9,9 @@ fn should_install_bepinex_from_a_zip_without_a_version() {
 
     assert_eq!(output.status.code(), Some(1), "{output:?}");
     assert!(
-        stdout.starts_with(r#"{"message":""#) && stdout.contains("BepInEx.zip"),
+        stdout.starts_with(r#"{"progress":{"message":""#)
+            && stdout.contains(r#"{"error":{"message":""#)
+            && stdout.contains("BepInEx.zip"),
         "{stdout}"
     );
 }

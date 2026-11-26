@@ -13,12 +13,15 @@ autotests = false
 doctest = false
 
 [dev-dependencies]
-greybel-lsp.workspace = true
+greybel-test-support.workspace = true
 greyhack-world-assets.workspace = true
 indexmap = { version = "2", features = ["serde"] }
+oxc_allocator.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+typecast-ts.workspace = true
 typedef-schema.workspace = true
+typedef-ts.workspace = true
 
 [[test]]
 name = "main"

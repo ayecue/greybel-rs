@@ -17,7 +17,7 @@ export class ManifestProblem {
   }
 
   /** The problem greybel-project's `ProjectError` describes; another error is placed on line 1 of `greybel.json`. */
-  static of(error: unknown, paths: PathResolver): ManifestProblem {
+  static create(error: unknown, paths: PathResolver): ManifestProblem {
     if (!(error instanceof ProjectError)) {
       return new ManifestProblem(MANIFEST_PATH, error instanceof Error ? error.message : String(error), 1, 1);
     }

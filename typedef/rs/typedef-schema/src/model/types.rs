@@ -1,6 +1,6 @@
 use super::{
-    DocumentationRef, FieldId, KEBAB_CASE_TAG, Length, Literal, MemberId, Range, Span,
-    StringRequirementContainer, TagList, TypeOrigin, VariantId,
+    DocumentationRef, FieldId, JSON_NAME_TAG, KEBAB_CASE_TAG, LOWER_CASE_TAG, Length, Literal,
+    MemberId, Range, Span, StringRequirementContainer, TagList, TypeOrigin, VariantId,
 };
 use crate::Name;
 
@@ -28,15 +28,58 @@ impl TypeDeclaration {
         self.overlay.as_deref().unwrap_or(&self.name)
     }
 
-    /// The text a member or variant `name` of the declaration is written as: its name, or its name in kebab-case when
-    /// the declaration is tagged `@kebab_case`.
+    /// The text a member or variant `name` of the declaration is written as: the text of its `@json_name`, else its
+    /// name, or its name in kebab-case or lowercase when the declaration is tagged `@kebab_case` or `@lower_case`.
     #[must_use]
     pub fn to_item_text(&self, name: &str) -> String {
-        if self.tags.has(KEBAB_CASE_TAG) {
+        if let Some(text) = self.find_item_json_name(name) {
+            text.to_owned()
+        } else if self.tags.has(KEBAB_CASE_TAG) {
             Name::of_pascal(name).to_kebab()
+        } else if self.tags.has(LOWER_CASE_TAG) {
+            Name::of_pascal(name).to_lower()
         } else {
             name.to_owned()
         }
+    }
+
+    /// Whether the members or variants are written in another case than their names, as `@kebab_case` and
+    /// `@lower_case` write them.
+    #[must_use]
+    pub fn has_item_case(&self) -> bool {
+        self.tags.has(KEBAB_CASE_TAG)
+            || self.tags.has(LOWER_CASE_TAG)
+            || self.item_tags().any(|tags| tags.has(JSON_NAME_TAG))
+    }
+
+    fn find_item_json_name(&self, name: &str) -> Option<&str> {
+        let tags = match &self.kind {
+            TypeKind::Enumeration(members) => {
+                &members.iter().find(|member| member.name == name)?.tags
+            }
+            TypeKind::Union(variants) => {
+                &variants.iter().find(|variant| variant.name == name)?.tags
+            }
+            TypeKind::Struct { .. } => return None,
+        };
+
+        match tags.find_all(JSON_NAME_TAG).next().map(|tag| &tag.value) {
+            Some(Some(Literal::Text(text))) => Some(text),
+            _ => None,
+        }
+    }
+
+    fn item_tags(&self) -> impl Iterator<Item = &TagList> {
+        let (members, variants) = match &self.kind {
+            TypeKind::Enumeration(members) => (members.as_slice(), [].as_slice()),
+            TypeKind::Union(variants) => ([].as_slice(), variants.as_slice()),
+            TypeKind::Struct { .. } => ([].as_slice(), [].as_slice()),
+        };
+
+        members
+            .iter()
+            .map(|member| &member.tags)
+            .chain(variants.iter().map(|variant| &variant.tags))
     }
 }
 
@@ -71,6 +114,22 @@ pub struct Field {
     /// Default used when an older minor version omits this field.
     pub default: Option<Literal>,
     pub(crate) span: Span,
+}
+
+impl Field {
+    /// The field's JSON key: the text of its `@json_name` tag, else its name in camelCase.
+    #[must_use]
+    pub fn to_json_key(&self) -> String {
+        match self
+            .tags
+            .find_all(JSON_NAME_TAG)
+            .next()
+            .map(|tag| &tag.value)
+        {
+            Some(Some(Literal::Text(key))) => key.clone(),
+            _ => Name::of_snake(&self.name).to_camel(),
+        }
+    }
 }
 
 /// Union variant declaration.

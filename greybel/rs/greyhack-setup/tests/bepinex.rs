@@ -186,9 +186,12 @@ fn should_escape_the_build_metadata_of_the_beta_address() {
 
 #[test]
 fn should_reject_a_bepinex_version_other_than_5_or_6() {
-    assert_eq!("5".parse::<BepInExMajor>(), Ok(BepInExMajor::Stable));
-    assert_eq!("6".parse::<BepInExMajor>(), Ok(BepInExMajor::Beta));
-    assert!("7".parse::<BepInExMajor>().is_err());
+    assert_eq!(BepInExMajor::parse_number("5"), Ok(BepInExMajor::Stable));
+    assert_eq!(BepInExMajor::parse_number("6"), Ok(BepInExMajor::Beta));
+    assert_eq!(
+        BepInExMajor::parse_number("7"),
+        Err("must be 5 or 6".to_owned())
+    );
 }
 
 #[test]

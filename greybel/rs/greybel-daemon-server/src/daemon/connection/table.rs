@@ -108,7 +108,7 @@ impl<P: Platform> ConnectionTable<P> {
     }
 
     pub(in crate::daemon) fn is_empty(&self) -> bool {
-        self.entries.borrow().is_empty()
+        self.entries.borrow().is_empty() && self.hosts.borrow().is_empty()
     }
 
     pub(in crate::daemon) fn transport(&self, id: u64) -> Option<Transport<P::Driver>> {

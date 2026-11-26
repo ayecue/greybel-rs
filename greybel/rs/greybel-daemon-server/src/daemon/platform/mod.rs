@@ -9,6 +9,7 @@ mod toolchain;
 
 pub use connection_policy::ConnectionPolicy;
 use duplex_core::Driver;
+use futures_util::future::LocalBoxFuture;
 pub use launcher::{
     ProgramEnd, ProgramInstance, ProgramLauncher, ProgramLocation, ServiceLink, TextLine,
     TextStream,
@@ -60,5 +61,10 @@ pub trait Platform: 'static {
     /// Returns why the daemon can't replace itself.
     fn replacement(&self) -> Result<&dyn DaemonReplacement, Unavailable> {
         Err(Unavailable::new("this daemon can't replace itself"))
+    }
+
+    /// Stops accepting connections; the accepted ones stay open.
+    fn close_listener(&self) -> LocalBoxFuture<'_, ()> {
+        Box::pin(std::future::ready(()))
     }
 }

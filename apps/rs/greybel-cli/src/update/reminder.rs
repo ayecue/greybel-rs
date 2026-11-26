@@ -4,22 +4,14 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use greybel_toolchain::{ReleaseFeed, ReleaseVersion};
 use greyhack_setup::{Downloader, Platform};
-use serde::{Deserialize, Serialize};
 
 use super::UpdateCheck;
+use super::check_record::UpdateCheckRecord;
 
 /// Displays a daily update notice in terminals. Reads the cached release version and refreshes it on a background
 /// thread when the previous check is older than one day.
 pub struct UpdateReminder {
     file: PathBuf,
-}
-
-/// The reminder's file: when the newest version was last checked, and that version.
-#[derive(Debug, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct CheckRecord {
-    last_check: u64,
-    version: Option<String>,
 }
 
 impl UpdateReminder {
@@ -47,7 +39,7 @@ impl UpdateReminder {
         let record = self.read();
         let now = Self::now();
 
-        if now.saturating_sub(record.last_check) < Self::INTERVAL.as_secs() {
+        if now.saturating_sub(u64::from(record.last_check)) < Self::INTERVAL.as_secs() {
             return;
         }
 
@@ -60,16 +52,15 @@ impl UpdateReminder {
                 .latest(&downloader)
                 .ok()
                 .map(|release| release.version);
-            let record = CheckRecord {
-                last_check: now,
+            let record = UpdateCheckRecord {
+                last_check: u32::try_from(now).unwrap_or(u32::MAX),
                 version,
             };
 
             if let Some(folder) = file.parent()
                 && std::fs::create_dir_all(folder).is_ok()
-                && let Ok(text) = serde_json::to_string(&record)
             {
-                let _ = std::fs::write(&file, text);
+                let _ = std::fs::write(&file, record.to_json());
             }
         });
     }
@@ -87,10 +78,10 @@ impl UpdateReminder {
             })
     }
 
-    fn read(&self) -> CheckRecord {
+    fn read(&self) -> UpdateCheckRecord {
         std::fs::read_to_string(&self.file)
             .ok()
-            .and_then(|text| serde_json::from_str(&text).ok())
+            .and_then(|text| UpdateCheckRecord::read(&text))
             .unwrap_or_default()
     }
 

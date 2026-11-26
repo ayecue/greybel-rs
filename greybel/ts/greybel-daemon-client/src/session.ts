@@ -9,7 +9,10 @@ const RESPONSE_TIMEOUT = 10_000;
 export class DaemonFailure extends Error {
   constructor(
     message: string,
-    /** No process listens on the daemon's port; starting the daemon may resolve the failure. */
+    /**
+     * No daemon serves the port: nothing listens on it, or the daemon there closed the connection because it stops;
+     * starting the daemon may resolve the failure.
+     */
     readonly isAbsent = false,
     /** The daemon refused the token, which a daemon that started meanwhile may have replaced. */
     readonly isDenial = false,
@@ -81,6 +84,9 @@ export class DaemonSession {
     switch (reason) {
       case ErrorCode.Denial:
         return new DaemonFailure(`${name} refused the token; it may be another user's daemon`, false, true);
+      case ErrorCode.ClosedChannel:
+      case ErrorCode.ConnectionLoss:
+        return new DaemonFailure(`${name} closed the connection while it stopped`, true);
       case ErrorCode.VersionMismatch:
       case ErrorCode.UnsupportedVersion:
         return new DaemonFailure(

@@ -38,11 +38,11 @@ export class DaemonUpdate extends Feature {
 
   /** Updates the daemon to this window's toolchain version; with `force`, the daemon stops its runs and builds. */
   async update(force: boolean): Promise<void> {
-    const port = new Configuration().get('daemon.port');
+    const port = new Configuration().getSettings().daemon.port;
     let host: DaemonHost;
 
     try {
-      host = await DaemonHost.open(DaemonAccess.onPort(port));
+      host = await DaemonHost.open(DaemonAccess.createForPort(port));
     } catch (error) {
       void vscode.window.showErrorMessage(`The Greybel daemon can't be updated: ${String(error)}`);
 

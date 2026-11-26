@@ -15,6 +15,8 @@ pub struct TsFieldMemberBuilder<'r, 't, 'a> {
     schema: &'t Schema,
     /// The base class's properties, then the class's own.
     properties: Vec<&'t Field>,
+    /// The class's own `flatten` fields, whose struct a getter creates from the class's properties.
+    flatten_fields: Vec<&'t Field>,
     own_start: usize,
     parent: Option<String>,
     class: String,
@@ -34,6 +36,7 @@ impl<'r, 't, 'a> TsFieldMemberBuilder<'r, 't, 'a> {
             types,
             schema,
             properties: schema.flatten_fields(fields),
+            flatten_fields: fields.iter().filter(|field| field.flatten).collect(),
             own_start: 0,
             parent: None,
             class,
@@ -176,10 +179,48 @@ impl<'r, 't, 'a> TsFieldMemberBuilder<'r, 't, 'a> {
         ]
     }
 
-    /// A getter for each of the class's own fields.
+    /// A getter for each of the class's own fields, and for each of its `flatten` fields one that creates the field's
+    /// struct from the class's properties.
     #[must_use]
     pub fn generate_getters(&self) -> Vec<ClassElement<'a>> {
         let ts = self.ts;
+        let flatten_getters = self.flatten_fields.iter().filter_map(|field| {
+            let TypeShape::Struct(name) = self.schema.resolve_shape(&field.ty) else {
+                return None;
+            };
+            let structure = self.schema.find_declaration(name)?;
+            let properties: Vec<String> = self
+                .schema
+                .resolve_struct_properties(structure)
+                .iter()
+                .map(|property| property.name.to_property_name())
+                .collect();
+            let values = properties
+                .iter()
+                .map(|property| {
+                    (
+                        property.as_str(),
+                        ts.create_member(
+                            ts.create_index(ts.create_this(), ts.create_id(BODY_KEY)),
+                            property,
+                        ),
+                    )
+                })
+                .collect();
+            let class = self.types.map_declared_name(name);
+
+            Some(
+                ts.create_getter(
+                    ts.attach_docs(&field.docs),
+                    &field.name.to_property_name(),
+                    self.types
+                        .map_field_type(field, &self.schema.resolve_shape(&field.ty)),
+                    vec![ts.create_return(Some(
+                        ts.create_new(ts.create_path(&class), vec![ts.create_object(values)]),
+                    ))],
+                ),
+            )
+        });
 
         self.own_properties()
             .iter()
@@ -197,6 +238,7 @@ impl<'r, 't, 'a> TsFieldMemberBuilder<'r, 't, 'a> {
                     )))],
                 )
             })
+            .chain(flatten_getters)
             .collect()
     }
 

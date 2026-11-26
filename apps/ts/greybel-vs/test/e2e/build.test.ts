@@ -1,4 +1,6 @@
 import * as assert from 'assert';
+import { SourceMapIndex } from 'greybel-builder';
+import { JsonReader } from 'typecast-json';
 import * as vscode from 'vscode';
 
 import { editorWith, ENTRY, OUTPUT, waitForFiles } from './support/build';
@@ -49,14 +51,14 @@ describe('building and transforming in the builder', function () {
     const read = async (name: string) =>
       new TextDecoder().decode(await vscode.workspace.fs.readFile(vscode.Uri.joinPath(output, name)));
     const main = await read('entry.src');
-    const sourceMaps = JSON.parse(await read('.greybel-source-maps.json')) as {
-      files: Record<string, { sources: string[] }>;
-    };
+    const sourceMaps = SourceMapIndex.readJson(
+      JsonReader.parse(await read('.greybel-source-maps.json'), { validates: true })
+    );
 
     assert.deepStrictEqual(entries.sort(), ['.greybel-source-maps.json', 'entry.src', 'installer0.src', 'lib.src']);
     assert.deepStrictEqual(Object.keys(sourceMaps.files).sort(), ['entry.src', 'lib.src']);
     assert.ok(
-      sourceMaps.files['lib.src'].sources.some((source) => source.endsWith('/lib.src')),
+      sourceMaps.files['lib.src']!.sources.some((source) => source.endsWith('/lib.src')),
       JSON.stringify(sourceMaps.files['lib.src'])
     );
 

@@ -61,6 +61,13 @@ pub struct VersionChange<'a> {
     pub workspaces: &'a [PathBuf],
 }
 
+/// A registry package of a lock file at the version the lock resolves it to.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct LockedPackage {
+    pub name: String,
+    pub version: semver::Version,
+}
+
 /// Package whose resolved external dependencies differ between two versions of a lock file.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum LockChange {

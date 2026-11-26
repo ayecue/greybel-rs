@@ -4,7 +4,9 @@ import vscode from 'vscode';
 import { Configuration, SECTION } from '../settings';
 import type { FileTarget, PageRequest, PanelEvent } from './messages';
 import { SetupPlan, type SetupForm } from './plan';
-import type { SetupTool, StatusReport } from './tool';
+import { StatusReportText } from './report-text';
+import type { StatusReport } from './setup.generated';
+import type { SetupTool } from './tool';
 
 const FILE_DIALOGS: Record<FileTarget, vscode.OpenDialogOptions> = {
   bepinexZip: { title: 'Choose a BepInEx zip file', filters: { 'Zip files': ['zip'] } },
@@ -62,7 +64,7 @@ export class SetupSession {
   }
 
   static #getSettingPort(): number {
-    return new Configuration().get('createIngame.port');
+    return new Configuration().getSettings().createIngame.port;
   }
 
   /** Reads the game's status and sends it to the page. */
@@ -79,7 +81,7 @@ export class SetupSession {
     this.#post({
       type: 'state',
       state: {
-        report: this.#report,
+        reportText: this.#report === null ? null : StatusReportText.write(this.#report),
         locateFailure,
         settingPort: SetupSession.#getSettingPort(),
         platform: process.platform,

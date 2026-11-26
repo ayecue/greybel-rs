@@ -1,12 +1,12 @@
-import { BODY } from 'typedef-core';
-
-import type { JsonObject, JsonReader } from '../read/reader.js';
+import type { JsonReader } from '../read/reader.js';
 import type { JsonWriter } from '../write/writer.js';
 import type { JsonValueCodec } from './codec.js';
 
-/** A field of a struct or union variant: its property, also its key, and how its value is written and read. */
+/** A field of a struct or union variant: its property, its key, and how its value is written and read. */
 export interface JsonField {
   readonly property: string;
+  /** The key of the field's entry when it isn't `property`, such as `$schema`. */
+  readonly key?: string;
   readonly codec: JsonValueCodec<unknown>;
   /** Whether a read fails when the object has no entry for the field: it is neither optional nor defaulted. */
   readonly required?: boolean;
@@ -14,7 +14,10 @@ export interface JsonField {
   readonly since?: number;
 }
 
-/** A `flatten` field, whose struct's fields are entries of the containing object. */
+/**
+ * A `flatten` field, whose struct's fields are entries of the containing object and, as the generated class declares
+ * them, properties of the containing body.
+ */
 export interface JsonFlattenField {
   readonly property: string;
   readonly flatten: () => JsonStructType<object>;
@@ -30,12 +33,6 @@ export interface JsonStructType<T> {
   new (body: never): T;
 }
 
-/** A field of a struct and the struct it belongs to: the struct itself, or the struct of a `flatten` field. */
-interface JsonFieldOwner {
-  readonly field: JsonField;
-  readonly owner: JsonStruct<unknown>;
-}
-
 /**
  * The object of a generated struct `name`: the entries of its fields, written from and read into the body of the
  * struct in one pass over the object's entries.
@@ -43,7 +40,7 @@ interface JsonFieldOwner {
 export class JsonStruct<T> {
   readonly name: string;
   readonly #type: JsonStructType<T>;
-  #fieldTable: Map<string, JsonFieldOwner> | undefined;
+  #fieldTable: Map<string, JsonField> | undefined;
 
   constructor(type: JsonStructType<T>, name: string) {
     this.#type = type;
@@ -65,9 +62,9 @@ export class JsonStruct<T> {
       const value = (body as Readonly<Record<string, unknown>>)[field.property];
 
       if ('flatten' in field) {
-        field.flatten().jsonStruct.writeFields(writer, (value as { [BODY]: object })[BODY]);
+        field.flatten().jsonStruct.writeFields(writer, body);
       } else if (value !== undefined) {
-        writer.writeKey(field.property);
+        writer.writeKey(field.key ?? field.property);
         field.codec.write(writer, value);
       }
     }
@@ -76,60 +73,45 @@ export class JsonStruct<T> {
   read(reader: JsonReader): T {
     const object = reader.readObject();
     const fields = this.#getFieldTable();
-    const bodies = new Map<JsonStruct<unknown>, Record<string, unknown>>();
+    const body: Record<string, unknown> = {};
 
     for (const [key, value] of object.getEntries()) {
       const text = key.readString();
-      const entry = fields.get(text);
+      const field = fields.get(text);
 
-      if (entry === undefined) {
+      if (field === undefined) {
         if (reader.rejectsUnknownFields) throw key.fail(`\`${text}\` isn't a field of \`${this.name}\``);
 
         continue;
       }
 
-      let body = bodies.get(entry.owner);
-
-      if (body === undefined) {
-        body = {};
-        bodies.set(entry.owner, body);
-      }
-
-      body[entry.field.property] = entry.field.codec.read(value);
+      body[field.property] = field.codec.read(value);
     }
 
-    return this.#createStruct(object, bodies);
+    for (const field of fields.values()) {
+      if (field.required === true && !(field.property in body))
+        throw object.fail(`the field \`${field.key ?? field.property}\` is missing`);
+    }
+
+    return new this.#type(body as never);
   }
 
-  /** The field of each key, with those of the structs of `flatten` fields, and the struct it belongs to. */
-  #getFieldTable(): Map<string, JsonFieldOwner> {
+  /** The field of each key, with those of the structs of `flatten` fields. */
+  #getFieldTable(): Map<string, JsonField> {
     if (this.#fieldTable !== undefined) return this.#fieldTable;
 
-    const table = new Map<string, JsonFieldOwner>();
+    const table = new Map<string, JsonField>();
 
     for (const field of this.#type.jsonFields) {
       if ('flatten' in field) {
         for (const [key, entry] of field.flatten().jsonStruct.#getFieldTable()) table.set(key, entry);
       } else {
-        table.set(field.property, { field, owner: this });
+        table.set(field.key ?? field.property, field);
       }
     }
 
     this.#fieldTable = table;
 
     return table;
-  }
-
-  /** The struct of the fields `bodies` read, with the defaults of absent fields and its `flatten` structs. */
-  #createStruct(object: JsonObject, bodies: ReadonlyMap<JsonStruct<unknown>, Record<string, unknown>>): T {
-    const body = bodies.get(this) ?? {};
-
-    for (const field of this.#type.jsonFields) {
-      if ('flatten' in field) body[field.property] = field.flatten().jsonStruct.#createStruct(object, bodies);
-      else if (field.required === true && !(field.property in body))
-        throw object.fail(`the field \`${field.property}\` is missing`);
-    }
-
-    return new this.#type(body as never);
   }
 }

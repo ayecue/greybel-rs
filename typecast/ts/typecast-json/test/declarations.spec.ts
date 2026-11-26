@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { JsonDecodeError, JsonLocation, JsonReader, JsonValidationError } from '../src/index.js';
 import {
   Change,
+  Dialect,
   Feature,
   GameProgram,
   LineLimits,
@@ -10,7 +11,8 @@ import {
   Profile,
   ScheduledProgram,
   Settings,
-  SettingsOverlay
+  SettingsOverlay,
+  Tool
 } from './declarations.generated.js';
 import { createSettings, readValidated, writeText } from './support/values.js';
 
@@ -33,8 +35,28 @@ describe('declarations', () => {
     );
   });
 
+  it('should write and read the members of an enumeration tagged lower_case in lowercase', () => {
+    const tool = new Tool({ dialect: Dialect.MiniScript });
+
+    expect(writeText(tool).endsWith('"dialect":"miniscript"}')).toBe(true);
+    expect(Tool.readJson(JsonReader.parse('{"dialect":"miniscript"}')).dialect).toBe(Dialect.MiniScript);
+  });
+
   it('should read the defaults of absent fields', () => {
     expect(Settings.readJson(JsonReader.parse('{}'))).toEqual(new Settings({}));
+  });
+
+  it('should write and read a field by its JSON name', () => {
+    const tool = new Tool({ schema: './tool.json' });
+
+    expect(writeText(tool)).toMatch(/^\{"\$schema":"\.\/tool\.json",/);
+    expect(Tool.readJson(JsonReader.parse('{"$schema":"./tool.json"}'))).toEqual(tool);
+  });
+
+  it('should read an integer written with a fraction or an exponent as JSON.parse does', () => {
+    expect(LineLimits.readJson(JsonReader.parse('{"textPerLine":1.0,"tagsPerLine":1e2}'))).toEqual(
+      new LineLimits({ textPerLine: 1, tagsPerLine: 100 })
+    );
   });
 
   it('should read fields in any order and skip unknown ones', () => {
@@ -80,6 +102,9 @@ describe('declarations', () => {
       new Map([[Feature.MapShorthand, true]])
     );
     expect(() => Settings.readJson(JsonReader.parse('{"features":{"MapShorthand":true}}'))).toThrow(JsonDecodeError);
+    expect(Settings.readJson(JsonReader.parse('{"features":{"Strict":true}}')).features).toEqual(
+      new Map([[Feature.StrictMode, true]])
+    );
     for (const [change, text] of changes) {
       expect(writeText(change)).toBe(text);
       expect(Change.readJson(JsonReader.parse(text))).toEqual(change);

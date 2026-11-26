@@ -52,6 +52,11 @@ impl<'a> Module<'a> {
             .unwrap_or_else(|| panic!("{} declares a protocol", latest.version));
 
         assert!(
+            !latest.definition.has_imported_types(),
+            "{} imports a schema; the generators don't generate the imports of protocols yet",
+            latest.version
+        );
+        assert!(
             *latest.definition.status() != Status::Unavailable,
             "{} is supported",
             latest.version

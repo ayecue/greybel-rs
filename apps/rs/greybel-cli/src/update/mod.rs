@@ -1,5 +1,6 @@
 //! Updates `greybel` from its releases on DigitalOcean Spaces, and reminds of newer versions.
 
+mod check_record;
 mod install;
 mod reminder;
 

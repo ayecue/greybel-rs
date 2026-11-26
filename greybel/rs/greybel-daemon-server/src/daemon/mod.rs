@@ -45,6 +45,16 @@ enum DaemonEvent {
     Shutdown,
 }
 
+/// Why the daemon stops serving.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum DaemonEnd {
+    /// No connection and no task for the idle timeout: the daemon stops once the connections it accepted meanwhile
+    /// close and their tasks end.
+    Idle,
+    /// `Shutdown` or an update: the daemon stops its tasks and stops.
+    Shutdown,
+}
+
 /// The daemon's state, shared by its connection and task handlers.
 pub struct Daemon<P: Platform> {
     this: Weak<Self>,
@@ -81,7 +91,8 @@ impl<P: Platform> Daemon<P> {
         &self.platform
     }
 
-    /// Serves until `Shutdown` or the idle timeout, then ends every task.
+    /// Serves until `Shutdown` or the idle timeout, then stops accepting connections, serves the connections accepted
+    /// until they close after an idle timeout, stops every task and ends.
     ///
     /// # Panics
     ///
@@ -92,7 +103,20 @@ impl<P: Platform> Daemon<P> {
             .borrow_mut()
             .take()
             .expect("the daemon runs once");
+        let end = self.serve(&mut events).await;
 
+        self.platform.close_listener().await;
+
+        if end == DaemonEnd::Idle {
+            self.drain(&mut events).await;
+        }
+
+        self.stop_tasks().await;
+        self.tasks.kill_all();
+    }
+
+    /// Handles events until the idle timeout or `Shutdown`.
+    async fn serve(&self, events: &mut UnboundedReceiver<DaemonEvent>) -> DaemonEnd {
         loop {
             let is_idle = self.connections.is_empty() && !self.tasks.has_active_tasks();
             let event = match self.idle_timeout.filter(|_| is_idle) {
@@ -101,7 +125,7 @@ impl<P: Platform> Daemon<P> {
 
                     match select(events.next(), pin!(sleep)).await {
                         Either::Left((event, _)) => event,
-                        Either::Right(_) => break,
+                        Either::Right(_) => return DaemonEnd::Idle,
                     }
                 }
                 None => events.next().await,
@@ -109,11 +133,32 @@ impl<P: Platform> Daemon<P> {
 
             match event {
                 Some(DaemonEvent::Activity) => {}
-                Some(DaemonEvent::Shutdown) | None => break,
+                Some(DaemonEvent::Shutdown) | None => return DaemonEnd::Shutdown,
             }
         }
+    }
 
-        self.tasks.kill_all();
+    /// Waits until no connection is open and no task runs, or until `Shutdown`.
+    async fn drain(&self, events: &mut UnboundedReceiver<DaemonEvent>) {
+        while !self.connections.is_empty() || self.tasks.has_active_tasks() {
+            match events.next().await {
+                Some(DaemonEvent::Activity) => {}
+                Some(DaemonEvent::Shutdown) | None => return,
+            }
+        }
+    }
+
+    /// Requests every running task to stop, as `Stop` does, and waits until they ended.
+    async fn stop_tasks(&self) {
+        let Some(daemon) = self.this.upgrade() else {
+            return;
+        };
+
+        for id in self.tasks.active_ids() {
+            let _ = self.tasks.stop(&daemon, id, "the daemon stopped");
+        }
+
+        let _ = self.tasks.all_ends().await;
     }
 
     /// Attaches the daemon-protocol and daemon-host channels to a new client connection's `transport`.
@@ -130,6 +175,7 @@ impl<P: Platform> Daemon<P> {
             move |_| {
                 if let Some(daemon) = daemon.upgrade() {
                     daemon.connections.remove_host(id);
+                    daemon.notify_activity();
                 }
             }
         });
@@ -223,12 +269,14 @@ impl<P: Platform> Daemon<P> {
 
     /// Sends the current state of `task` to every watching connection.
     fn publish(&self, task: u64) {
-        let Some(info) = self.tasks.info(task) else {
+        let Some(overview) = self.tasks.info(task).map(|info| info.to_overview()) else {
             return;
         };
 
         for watcher in self.connections.watchers() {
-            let _ = watcher.send(&TaskChange { task: info.clone() });
+            let _ = watcher.send(&TaskChange {
+                task: overview.clone(),
+            });
         }
     }
 

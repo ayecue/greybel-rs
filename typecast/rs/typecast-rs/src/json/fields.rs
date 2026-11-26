@@ -85,7 +85,7 @@ impl<'c, 'a> JsonFieldsCodec<'c, 'a> {
                 quote! {
                     #key => {
                         #constant
-                        reader.read_field(&mut self.#name, key, #validation)?;
+                        reader.read_field(&mut self.#name, #validation)?;
                     }
                 }
             });
@@ -191,6 +191,6 @@ impl<'c, 'a> JsonFieldsCodec<'c, 'a> {
     }
 
     fn to_key(field: &Field) -> String {
-        Name::of_snake(&field.name).to_camel()
+        field.to_json_key()
     }
 }

@@ -645,7 +645,11 @@
               "Mock",
               "In-Game"
             ],
-            "description": "Interpreter environment type."
+            "description": "Interpreter environment type.",
+            "markdownEnumDescriptions": [
+              "In the simulated world of the machine's daemon.",
+              "In the running game, through the message hook."
+            ]
           },
           "greybel.interpreter.programName": {
             "type": "string",
@@ -657,7 +661,9 @@
             "type": "number",
             "default": 7777,
             "description": "Message-hook port for the in-game interpreter.",
-            "scope": "resource"
+            "scope": "resource",
+            "minimum": 0,
+            "maximum": 65535
           },
           "greybel.interpreter.memoryLimit": {
             "scope": "resource",
@@ -900,7 +906,8 @@
             "type": "number",
             "default": 2,
             "description": "Spaces per indentation level when Whitespace is selected.",
-            "minimum": 0
+            "minimum": 1,
+            "maximum": 16
           }
         }
       },
@@ -911,7 +918,9 @@
             "type": "number",
             "default": 7777,
             "description": "Message-hook port for file upload.",
-            "scope": "resource"
+            "scope": "resource",
+            "minimum": 0,
+            "maximum": 65535
           },
           "greybel.createIngame.active": {
             "type": "boolean",
@@ -1014,6 +1023,7 @@
     "greybel-daemon-client": "^0.1.0",
     "greybel-daemon-web": "^0.1.0",
     "greybel-documents-host-provider": "^0.1.0",
+    "greybel-editor-service-client": "^0.1.0",
     "greybel-io-web": "^0.1.0",
     "greybel-lsp-web": "^0.1.0",
     "greybel-project": "^0.1.0",
@@ -1025,6 +1035,8 @@
     "greyhack-world-operations": "^0.1.0",
     "greyhack-world-operations-web": "^0.1.0",
     "greyscript-textmate": "^3.0.0",
+    "typecast-json": "^0.1.0",
+    "typedef-core": "^0.1.0",
     "vscode-languageclient": "^9.0.1",
     "vscode-uri": "^3.2.0"
   },

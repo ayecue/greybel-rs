@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using Duplex;
+using GreyHackMessageHook.Payloads;
 using HarmonyLib;
 using Miniscript;
 using Newtonsoft.Json;
@@ -131,14 +132,14 @@ namespace GreyHackMessageHook.Greybel
                         return false;
                     }
 
-                    List<RuntimeMetadata.Breakpoint> breakpoints = contextProcess.Breakpoints;
+                    List<Breakpoint> breakpoints = contextProcess.Breakpoints;
                     bool atBreakpoint =
                         breakpoints != null
                         && breakpoints.Exists(
                             (breakpoint) =>
                                 breakpoint != null
-                                && __instance.location.context == breakpoint.FilePath
-                                && breakpoint.lineNum == __instance.location.lineNum
+                                && __instance.location.context == breakpoint.Filepath
+                                && breakpoint.LineNum == __instance.location.lineNum
                         );
                     bool stepEnds =
                         metadata.stopDepth.HasValue

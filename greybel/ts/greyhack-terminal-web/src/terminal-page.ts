@@ -3,27 +3,27 @@ import type { Transport } from 'duplex-core';
 import { Io, IoPeer } from 'greybel-io-web';
 
 import {
-  Draw,
   LineLimits,
   PageChannel,
   PageRouter,
   Scroll,
   SetLineLimits,
-  Textures,
+  type Image,
   type Redraw,
   type Scene
 } from './page.generated.js';
+import { CanvasPainter } from './painter/canvas.js';
+import type { TerminalPainter } from './painter/terminal.js';
+import { WebGlPainter } from './painter/webgl.js';
 import { RenderError } from './webgl/render-error.js';
-import { WebGlRenderer } from './webgl/renderer.js';
 
 export class TerminalPage {
   readonly #canvas: HTMLCanvasElement;
-  readonly #renderer: WebGlRenderer;
+  readonly #painter: TerminalPainter;
   readonly #host: WorkerHost<{ view: PageChannel }>;
-  readonly #textures: Promise<void>;
   readonly #resizeObserver: ResizeObserver;
 
-  #drawListeners: ((scene: Scene) => void)[] = [];
+  #drawListeners: ((frame: Scene | Image) => void)[] = [];
 
   #frame: number | undefined;
   #isDrawing = false;
@@ -37,18 +37,28 @@ export class TerminalPage {
     this.#requestDraw();
   };
 
+  /**
+   * Draws with WebGL2 like the game, or with the image the worker draws in software when the canvas has no WebGL2
+   * context.
+   *
+   * @throws {RenderError} The canvas has neither a WebGL2 nor a 2D context.
+   */
   constructor(canvas: HTMLCanvasElement, worker: WorkerLike, program: Transport) {
-    const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, premultipliedAlpha: false });
-
-    if (gl === null) throw new RenderError('the canvas has no WebGL2 context');
     this.#canvas = canvas;
-    this.#renderer = new WebGlRenderer(gl);
     this.#host = new WorkerHost(
       worker,
       { view: { channelClass: PageChannel, routers: [new RedrawRouter(() => this.#requestDraw())] } },
       { relays: [{ transport: program, protocol: Io, peer: IoPeer.Page }] }
     );
-    this.#textures = this.#loadTextures();
+
+    const painter = WebGlPainter.create(canvas, this.#host.channels.view) ?? CanvasPainter.create(canvas);
+
+    if (painter === undefined) {
+      this.#host.close();
+      throw new RenderError('the canvas has neither a WebGL2 nor a 2D context');
+    }
+
+    this.#painter = painter;
     this.#resizeObserver = new ResizeObserver(() => this.#requestDraw());
     this.#resizeObserver.observe(canvas);
     canvas.addEventListener('wheel', this.#onWheel, { passive: false });
@@ -62,7 +72,8 @@ export class TerminalPage {
     );
   }
 
-  nextDraw(): Promise<Scene> {
+  /** The next scene drawn with WebGL2, or the next image drawn in software. */
+  nextDraw(): Promise<Scene | Image> {
     return new Promise((resolve) => this.#drawListeners.push(resolve));
   }
 
@@ -73,17 +84,7 @@ export class TerminalPage {
     this.#resizeObserver.disconnect();
     this.#canvas.removeEventListener('wheel', this.#onWheel);
     this.#host.close();
-    this.#renderer.delete();
-  }
-
-  async #loadTextures(): Promise<void> {
-    const { atlases, spriteSheet } = await this.#host.channels.view.send(new Textures());
-
-    for (const { font, index, width, height, alpha } of atlases) {
-      this.#renderer.setAtlas(font, index, { width, height, data: alpha });
-    }
-
-    this.#renderer.setSpriteSheet({ width: spriteSheet.width, height: spriteSheet.height, data: spriteSheet.rgba });
+    this.#painter.delete();
   }
 
   #requestDraw(): void {
@@ -103,24 +104,18 @@ export class TerminalPage {
   async #draw(): Promise<void> {
     this.#isDrawing = true;
     try {
-      const scene = await this.#host.channels.view.send(
-        new Draw({
-          width: Math.max(this.#canvas.clientWidth, 1),
-          height: Math.max(this.#canvas.clientHeight, 1),
-          pixelRatio: devicePixelRatio
-        })
-      );
+      const frame = await this.#painter.paint(this.#host.channels.view, {
+        width: Math.max(this.#canvas.clientWidth, 1),
+        height: Math.max(this.#canvas.clientHeight, 1),
+        pixelRatio: devicePixelRatio
+      });
 
-      await this.#textures;
       if (this.#isClosed) return;
-      this.#canvas.width = scene.frame.width;
-      this.#canvas.height = scene.frame.height;
-      this.#renderer.draw(scene);
 
       const listeners = this.#drawListeners;
 
       this.#drawListeners = [];
-      for (const listener of listeners) listener(scene);
+      for (const listener of listeners) listener(frame);
     } catch (error) {
       if (this.#isClosed) return;
       console.error('greyhack-terminal-web:', error);

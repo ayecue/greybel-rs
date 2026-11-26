@@ -16,11 +16,11 @@ pub use error::DefinitionError;
 pub use library::SchemaLibrary;
 pub use migration::{Direction, FieldAlignment, Rewrite, TypeConversion, TypeMigration};
 pub use model::{
-    Constant, DocumentationRef, ExtensionPlace, Field, FieldId, Import, KEBAB_CASE_TAG, Length,
-    Literal, LiteralError, Member, MemberId, NumberKind, OVERLAY_SUFFIX, OVERLAY_TAG,
-    OverlayChange, Payload, Range, Renamable, RequirementTable, Schema, Span,
-    StringRequirementContainer, Tag, TagDeclaration, TagList, TagPlace, TypeDeclaration, TypeKind,
-    TypeOrigin, TypeRef, TypeShape, Value, Variant, VariantId,
+    Constant, DocumentationRef, ExtensionPlace, Field, FieldId, Import, JSON_NAME_TAG,
+    KEBAB_CASE_TAG, LOWER_CASE_TAG, Length, Literal, LiteralError, Member, MemberId, NumberKind,
+    OVERLAY_SUFFIX, OVERLAY_TAG, OverlayChange, Payload, Range, Renamable, RequirementTable,
+    Schema, Span, StringRequirementContainer, Tag, TagDeclaration, TagList, TagPlace,
+    TypeDeclaration, TypeKind, TypeOrigin, TypeRef, TypeShape, Value, Variant, VariantId,
 };
 pub use names::Name;
 pub use pattern::{PatternError, PatternTable};

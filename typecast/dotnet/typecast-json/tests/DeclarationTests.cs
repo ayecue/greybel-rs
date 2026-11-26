@@ -18,6 +18,30 @@ public class DeclarationTests
     }
 
     [Fact]
+    public void ShouldWriteAndReadAFieldByItsJsonName()
+    {
+        var tool = new Tool("./tool.json");
+
+        Assert.StartsWith("{\"$schema\":\"./tool.json\",", JsonText.Write(tool.WriteJson));
+        Assert.Equal(
+            "./tool.json",
+            Tool.ReadJson(JsonReader.Parse("{\"$schema\":\"./tool.json\"}")).Schema
+        );
+    }
+
+    [Fact]
+    public void ShouldWriteAndReadTheMembersOfAnEnumerationTaggedLowerCaseInLowercase()
+    {
+        var tool = new Tool(dialect: Dialect.MiniScript);
+
+        Assert.EndsWith("\"dialect\":\"miniscript\"}", JsonText.Write(tool.WriteJson));
+        Assert.Equal(
+            Dialect.MiniScript,
+            Tool.ReadJson(JsonReader.Parse("{\"dialect\":\"miniscript\"}")).Dialect
+        );
+    }
+
+    [Fact]
     public void ShouldReadAStructBackAsItWasWritten()
     {
         var read = Settings.ReadJson(JsonReader.Parse(DeclarationSupport.SettingsText));
@@ -136,6 +160,11 @@ public class DeclarationTests
         var read = Settings.ReadJson(JsonReader.Parse("{\"features\":{\"map-shorthand\":true}}"));
 
         Assert.True(read.Features[Feature.MapShorthand]);
+        Assert.True(
+            Settings.ReadJson(JsonReader.Parse("{\"features\":{\"Strict\":true}}")).Features[
+                Feature.StrictMode
+            ]
+        );
         Assert.ThrowsAny<Exception>(() =>
             Settings.ReadJson(JsonReader.Parse("{\"features\":{\"MapShorthand\":true}}"))
         );
@@ -247,25 +276,40 @@ public class DeclarationTests
         );
     }
 
-    [Theory]
-    [InlineData(
-        "{\"name\":\"a\",\"name\":\"b\"}",
-        "`name` at line 1, column 13: the key `name` appears more than once"
-    )]
-    [InlineData(
-        "{\"levels\":{\"Info\":\"Hang\",\"Info\":\"Kill\"}}",
-        "`levels.Info` at line 1, column 26: the key `Info` appears more than once"
-    )]
-    [InlineData(
-        "{\"other\":1,\"other\":2}",
-        "`other` at line 1, column 12: the key `other` appears more than once"
-    )]
-    public void ShouldRejectAKeyThatAppearsTwice(string text, string message)
+    [Fact]
+    public void ShouldReadTheLastEntryOfAKeyThatAppearsTwiceAsJsonParseDoes()
     {
         Assert.Equal(
-            message,
+            "b",
+            Settings.ReadJson(JsonReader.Parse("{\"name\":\"a\",\"name\":\"b\"}")).Name
+        );
+        Assert.Equal(
+            Signal.Kill,
+            Settings
+                .ReadJson(JsonReader.Parse("{\"levels\":{\"Info\":\"Hang\",\"Info\":\"Kill\"}}"))
+                .Levels[Level.Info]
+        );
+        Assert.Equal(
+            256u,
+            LineLimits.ReadJson(JsonReader.Parse("{\"other\":1,\"other\":2}")).TextPerLine
+        );
+    }
+
+    [Fact]
+    public void ShouldReadAnIntegerWrittenWithAFractionOrAnExponentAsJsonParseDoes()
+    {
+        var limits = LineLimits.ReadJson(
+            JsonReader.Parse("{\"textPerLine\":1.0,\"tagsPerLine\":1e2}")
+        );
+
+        Assert.Equal(1u, limits.TextPerLine);
+        Assert.Equal(100u, limits.TagsPerLine);
+        Assert.Equal(
+            "`textPerLine` at line 1, column 16: expected an integer, not a fraction",
             Assert
-                .Throws<JsonDecodeException>(() => Settings.ReadJson(JsonReader.Parse(text)))
+                .Throws<JsonDecodeException>(() =>
+                    LineLimits.ReadJson(JsonReader.Parse("{\"textPerLine\":1.5}"))
+                )
                 .Message
         );
     }

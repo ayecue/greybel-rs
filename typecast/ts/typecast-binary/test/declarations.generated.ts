@@ -72,7 +72,8 @@ export namespace Signal {
 /** Syntax features, written in kebab-case. */
 export enum Feature {
   NumberLiterals = 0,
-  MapShorthand = 1
+  MapShorthand = 1,
+  StrictMode = 2
 }
 export namespace Feature {
   export function write(writer: BinaryWriter, value: Feature): void {
@@ -80,22 +81,33 @@ export namespace Feature {
   }
   export function read(reader: BinaryReader): Feature {
     const value = reader.readU32();
-    if (value >= 2) {
+    if (value >= 3) {
       throw new RangeError(`no member ${value} of \`Feature\``);
     }
     return value;
   }
   export const docs: string = "Syntax features, written in kebab-case.";
   export const tags: ReadonlyArray<Tag> = [{ name: "kebab_case" }];
-  export const members: ReadonlyArray<MemberTagContainer> = [{
-    name: "NumberLiterals",
-    value: 0,
-    tags: []
-  }, {
-    name: "MapShorthand",
-    value: 1,
-    tags: []
-  }];
+  export const members: ReadonlyArray<MemberTagContainer> = [
+    {
+      name: "NumberLiterals",
+      value: 0,
+      tags: []
+    },
+    {
+      name: "MapShorthand",
+      value: 1,
+      tags: []
+    },
+    {
+      name: "StrictMode",
+      value: 2,
+      tags: [{
+        name: "json_name",
+        value: "Strict"
+      }]
+    }
+  ];
 }
 /** Limits of terminal lines. */
 export class LineLimits {
@@ -511,45 +523,122 @@ export namespace Settings {
 export class Tool {
   static readonly docs: string = "A tool with its settings.";
   static readonly tags: ReadonlyArray<Tag> = [];
-  static readonly fields: ReadonlyArray<FieldTagContainer> = [{
-    name: "settings",
-    property: "settings",
-    type: {
-      kind: "struct",
-      of: () => Settings
+  static readonly fields: ReadonlyArray<FieldTagContainer> = [
+    {
+      name: "schema",
+      property: "schema",
+      type: {
+        kind: "nullable",
+        value: { kind: "string" }
+      },
+      docs: "Address of a description of the format, written as `$schema`.",
+      tags: [{
+        name: "json_name",
+        value: "$schema"
+      }]
     },
-    tags: []
-  }];
+    {
+      name: "settings",
+      property: "settings",
+      type: {
+        kind: "struct",
+        of: () => Settings
+      },
+      tags: []
+    },
+    {
+      name: "dialect",
+      property: "dialect",
+      type: {
+        kind: "enumeration",
+        of: () => Dialect
+      },
+      tags: []
+    }
+  ];
   protected readonly [BODY]: Tool.Fields;
   constructor(body: Tool.Init) {
     this[BODY] = {
       ...body,
-      settings: body.settings ?? new Settings({})
+      schema: body.schema === undefined ? null : body.schema,
+      settings: body.settings ?? new Settings({}),
+      dialect: body.dialect ?? Dialect.GreyScript
     };
+  }
+  /** Address of a description of the format, written as `$schema`. */
+  get schema(): string | null {
+    return this[BODY].schema;
   }
   get settings(): Settings {
     return this[BODY].settings;
   }
+  get dialect(): Dialect {
+    return this[BODY].dialect;
+  }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
-    writer.enter(0);
+    writer.writeByte(body.schema !== null ? 1 : 0);
+    if (body.schema !== null) {
+      writer.writeString(body.schema);
+    }
+    writer.enter(1);
     body.settings.write(writer);
     writer.exit();
+    Dialect.write(writer, body.dialect);
   }
   static read(reader: BinaryReader): Tool {
-    reader.enter(0);
+    const flags0 = reader.readFlags(1);
+    const fieldSchema = (flags0 & 1) !== 0 ? reader.readString() : null;
+    reader.enter(1);
     const fieldSettings = Settings.read(reader);
     reader.exit();
-    return new Tool({ settings: fieldSettings });
+    const fieldDialect = Dialect.read(reader);
+    return new Tool({
+      schema: fieldSchema,
+      settings: fieldSettings,
+      dialect: fieldDialect
+    });
   }
 }
 export namespace Tool {
   export interface Fields {
+    schema: string | null;
     settings: Settings;
+    dialect: Dialect;
   }
   export interface Init {
+    schema?: string | null;
     settings?: Settings;
+    dialect?: Dialect;
   }
+}
+/** Script dialects, written in lowercase. */
+export enum Dialect {
+  GreyScript = 0,
+  MiniScript = 1
+}
+export namespace Dialect {
+  export function write(writer: BinaryWriter, value: Dialect): void {
+    writer.writeU32(value);
+  }
+  export function read(reader: BinaryReader): Dialect {
+    const value = reader.readU32();
+    if (value >= 2) {
+      throw new RangeError(`no member ${value} of \`Dialect\``);
+    }
+    return value;
+  }
+  export const docs: string = "Script dialects, written in lowercase.";
+  export const tags: ReadonlyArray<Tag> = [{ name: "lower_case" }];
+  export const members: ReadonlyArray<MemberTagContainer> = [{
+    name: "GreyScript",
+    value: 0,
+    tags: []
+  }, {
+    name: "MiniScript",
+    value: 1,
+    tags: []
+  }];
 }
 export abstract class Output {
   static readonly tags: ReadonlyArray<Tag> = [];

@@ -153,7 +153,12 @@ describe('the editor', () => {
   });
 
   it('should transform the code', async () => {
-    const editor = await EditorPage.open('value = 1 // a comment\nprint(value)');
+    const editor = await EditorPage.open(
+      EditorPage.encodeProject('main.src', {
+        'main.src': 'value = 1 // a comment\nprint(value)',
+        'greybel.json': '{ "build": { "mode": "Uglify" } }'
+      })
+    );
     const { page } = editor;
 
     await expect.poll(() => page.locator('.transform-mode').textContent()).toBe('Uglify');

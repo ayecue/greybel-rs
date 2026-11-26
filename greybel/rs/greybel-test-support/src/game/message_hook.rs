@@ -10,6 +10,7 @@ use greyhack_message_hook_client::protocol::provider::{
 };
 use tokio::net::TcpListener;
 use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
+use tokio::sync::oneshot;
 
 /// Closure that sends a mock-plugin message on the provider channel.
 pub type Reply = Box<dyn FnOnce(&Channel<MessageHook, StreamDriver>)>;
@@ -22,6 +23,7 @@ pub type Handler = Arc<dyn Fn(&MessageHookNotification) -> Vec<Reply> + Send + S
 pub struct MockMessageHook {
     pub port: u16,
     pub messages: UnboundedReceiver<MessageHookNotification>,
+    close: Option<oneshot::Receiver<()>>,
 }
 
 impl MockMessageHook {
@@ -45,6 +47,7 @@ impl MockMessageHook {
 
         let port = listener.local_addr().unwrap().port();
         let (sender, messages) = unbounded_channel();
+        let (close_notifier, close) = oneshot::channel();
 
         std::thread::spawn(move || {
             run_local(async move {
@@ -80,9 +83,22 @@ impl MockMessageHook {
                     _ = channel.close_event() => {}
                 }
             });
+
+            let _ = close_notifier.send(());
         });
 
-        Self { port, messages }
+        Self {
+            port,
+            messages,
+            close: Some(close),
+        }
+    }
+
+    /// Completes once the plugin closed its connection and its socket.
+    pub async fn close_event(&mut self) {
+        if let Some(close) = self.close.take() {
+            let _ = close.await;
+        }
     }
 
     /// Starts a mock plugin that responds to health checks with `plugin_version` and `is_single_player`, and to

@@ -1,0 +1,51 @@
+// The JSON the message hook and greyhack-message-hook-client exchange in the compressed `bytes` fields of greybel's
+// context messages (protocols/greyhack); the names are those of the released hook. The Rust
+// greyhack-message-hook-client and the C# message hook types are generated from this file. Plain values have no
+// declaration: `CreateContextRpc.params` is a list of strings, `ContextRuntimeStateClientRpc.states` a record of each
+// variable's code form, and `CreateContextRpc.source_map` a `LineMap`.
+
+use source_map 1.0;
+
+/// A line the debugger stops at, in `CreateContextRpc.breakpoints` and `ContextSetBreakpointsRpc.breakpoints`.
+struct Breakpoint {
+    filepath: string,
+    line_num: i32,
+}
+
+/// A call of `ContextRuntimeStateClientRpc.stacktrace`.
+struct StackItem {
+    name: string = "",
+    filepath: string = "",
+    line_num: i32 = 0,
+    is_external: bool = false,
+}
+
+/// A stack frame of `ContextBreakpointRpc.frames`, the innermost first.
+struct DebugFrame {
+    /// `function <file>:<line>` for a function, the file name for a program.
+    name: string = "",
+    filepath: string = "",
+    line_num: i32 = 0,
+    locals: list<DebugEntry> = [],
+}
+
+/// A variable, list item or map entry: a local of a frame, a global of `ContextBreakpointRpc.globals`, or a child
+/// of a value.
+struct DebugEntry {
+    name: string = "",
+    /// The GreyScript accessor of a list item or map entry, such as `[0]` or `["key"]`.
+    accessor: string? = null,
+    value: DebugValue = {},
+}
+
+/// A value the debugger shows, also the `value` of `ContextEvaluatedRpc`.
+struct DebugValue {
+    /// The type of a primitive or function, or the class of a game object.
+    type_name: string = "",
+    /// The value's text, shortened.
+    text: string = "",
+    /// The items of a list or the entries of a map.
+    children: list<DebugEntry> = [],
+    /// Whether the game's transmission depth left children out.
+    truncated: bool = false,
+}

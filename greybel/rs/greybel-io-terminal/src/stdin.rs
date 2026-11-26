@@ -84,7 +84,7 @@ impl TerminalReader {
     }
 
     /// Reads a line in cooked mode, without its line break.
-    fn cooked_line() -> io::Result<String> {
+    fn read_cooked_line() -> io::Result<String> {
         let mut line = String::new();
 
         io::stdin().lock().read_line(&mut line)?;
@@ -102,13 +102,13 @@ impl TerminalReader {
             Echo::Masked | Echo::Hidden if io::stdin().is_terminal() => {
                 self.unechoed_line(echo).map(|line| (line, true))
             }
-            _ => Self::cooked_line().map(|line| (line, false)),
+            _ => Self::read_cooked_line().map(|line| (line, false)),
         }
     }
 
     fn key(&self) -> io::Result<Key> {
         if !io::stdin().is_terminal() {
-            return Ok(Self::cooked_line()?
+            return Ok(Self::read_cooked_line()?
                 .chars()
                 .next()
                 .map_or(Key::Enter, Key::Char));

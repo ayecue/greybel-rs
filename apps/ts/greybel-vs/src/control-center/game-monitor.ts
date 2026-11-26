@@ -3,6 +3,7 @@ import vscode from 'vscode';
 import { BuildFailureReporter } from '../builder/error-message';
 import type { BuilderTaskRunner } from '../builder/task-runner';
 import { Configuration } from '../settings';
+import { StatusReportText } from '../setup/report-text';
 import type { SetupTool } from '../setup/tool';
 import type { GameSession, GameState } from './messages';
 
@@ -23,11 +24,11 @@ export class GameMonitor implements vscode.Disposable {
     this.#tool = tool;
     this.#tasks = tasks;
     this.#state = {
-      install: null,
+      installText: null,
       installFailure: null,
       session: null,
       sessionFailure: null,
-      port: new Configuration().get('createIngame.port'),
+      port: new Configuration().getSettings().createIngame.port,
       isCheckActive: false
     };
   }
@@ -74,14 +75,14 @@ export class GameMonitor implements vscode.Disposable {
     const [install] = await Promise.allSettled([this.#tool.status(), this.refreshSession()]);
 
     this.#update({
-      install: install.status === 'fulfilled' ? install.value : null,
+      installText: install.status === 'fulfilled' ? StatusReportText.write(install.value) : null,
       installFailure: install.status === 'rejected' ? GameMonitor.#describe(install.reason) : null,
       isCheckActive: false
     });
   }
 
   async #readSession(): Promise<void> {
-    const port = new Configuration().get('createIngame.port');
+    const port = new Configuration().getSettings().createIngame.port;
     const [session] = await Promise.allSettled([this.#tasks.checkGame(port)]);
     const sessionState: Partial<GameState> = {
       port,

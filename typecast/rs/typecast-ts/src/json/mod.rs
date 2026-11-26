@@ -3,9 +3,7 @@ mod values;
 
 use oxc_ast::ast::{ClassElement, Expression, Statement};
 use oxc_span::SPAN;
-use typedef_schema::{
-    AdditionTable, KEBAB_CASE_TAG, Member, Payload, Schema, TypeDeclaration, TypeKind, Variant,
-};
+use typedef_schema::{AdditionTable, Member, Payload, Schema, TypeDeclaration, TypeKind, Variant};
 use typedef_ts::{BODY_KEY, ModifierContainer, Parameter, Ts, TsCodec, VALUE_PROPERTY};
 
 use crate::requirements::TsRequirementBuilder;
@@ -28,7 +26,7 @@ const PAYLOAD: &str = "payload";
 
 /// The JSON codec of declared types, for typecast-json: `writeJson` and static `readJson` members of classes with the
 /// `jsonFields` of structs, the `jsonAdditions` of enumerations with members added after the first minor, and the
-/// `jsonTexts` of enumerations tagged `@kebab_case`.
+/// `jsonTexts` of enumerations tagged `@kebab_case` or `@lower_case`.
 pub struct JsonCodec<'t, 'a> {
     ts: &'t Ts<'a>,
     schema: &'t Schema,
@@ -310,8 +308,9 @@ impl<'a> TsCodec<'a> for JsonCodec<'_, 'a> {
                 SPAN,
                 JSON_UNION_PROPERTY,
                 Some(ts.create_type(JSON_UNION, vec![ts.create_type(name, Vec::new())])),
-                Some(ts.create_new(
+                Some(ts.create_generic_new(
                     ts.create_id(JSON_UNION),
+                    vec![ts.create_type(name, Vec::new())],
                     vec![
                         ts.create_string_literal(name),
                         ts.create_thunk(ts.create_text_keyed_object(readers)),
@@ -383,7 +382,7 @@ impl<'a> TsCodec<'a> for JsonCodec<'_, 'a> {
             ));
         }
 
-        if declaration.tags.has(KEBAB_CASE_TAG) {
+        if declaration.has_item_case() {
             let texts = Member::resolve_values(members)
                 .map(|(value, member)| {
                     ts.create_array_literal(vec![

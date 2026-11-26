@@ -3,14 +3,14 @@
 #![allow(dead_code)]
 
 pub mod highlight;
+pub mod ts;
 
 use std::collections::{BTreeMap, HashMap, VecDeque};
 
 use greybel_documents::{FilePattern, Uri};
 use greybel_lsp::types::{self as lsp, Notification as _, Request as _};
 use greybel_lsp::{
-    FileSearch, InitializationOptions, Message, Notification, ReadFile, Request, RequestId,
-    Response, Server,
+    FileSearch, Message, Notification, ReadFile, Request, RequestId, Response, Server,
 };
 use greybel_test_support::editor::lsp::{did_open_params, initialize_params};
 use serde_json::{Value, json};
@@ -27,7 +27,8 @@ pub struct Client {
     pub root: String,
     pub files: BTreeMap<String, String>,
     pub settings: Value,
-    pub options: InitializationOptions,
+    /// The `initializationOptions` of `initialize`.
+    pub options: Value,
     /// Whether `initialize` reports `textDocument.definition.linkSupport`.
     pub definition_links: bool,
     /// Whether `initialize` reports `workspace.didChangeWatchedFiles.dynamicRegistration`.
@@ -42,6 +43,8 @@ pub struct Client {
     pub requests: Vec<String>,
     pub diagnostics: HashMap<String, Vec<lsp::Diagnostic>>,
     pub published: Vec<String>,
+    /// The text of each `window/showMessage` notification.
+    pub messages: Vec<String>,
     responses: HashMap<RequestId, Response>,
     next_id: i64,
 }
@@ -56,7 +59,8 @@ impl Client {
                 .map(|(path, text)| (uri(path), (*text).to_owned()))
                 .collect(),
             settings: json!({}),
-            options: InitializationOptions::default(),
+            options: json!({}),
+            messages: Vec::new(),
             definition_links: false,
             watcher_registration: false,
             registrations: Vec::new(),
@@ -104,7 +108,7 @@ impl Client {
     pub fn in_dialect(files: &[(&str, &str)], dialect: &str) -> Self {
         let mut client = Self::new(files);
 
-        client.options.dialect = Some(dialect.to_owned());
+        client.options = json!({ "dialect": dialect });
         client.initialize();
 
         client
@@ -132,7 +136,7 @@ impl Client {
             }),
         );
 
-        params["initializationOptions"] = json!(self.options);
+        params["initializationOptions"] = self.options.clone();
 
         let result = self.request_value(lsp::InitializeRequest::METHOD.as_str(), params)?;
 
@@ -180,6 +184,11 @@ impl Client {
 
                     self.published.push(params.uri.0.clone());
                     self.diagnostics.insert(params.uri.0, params.diagnostics);
+                } else if notification.method == lsp::ShowMessageNotification::METHOD.as_str() {
+                    let params: lsp::ShowMessageParams =
+                        serde_json::from_value(notification.params).expect("a message");
+
+                    self.messages.push(params.message);
                 }
 
                 None
@@ -558,7 +567,10 @@ pub fn project_with_main_open() -> Client {
 pub fn client_with_features_off() -> Client {
     Client::with_settings(
         &[],
-        json!({ "hoverdocs": false, "diagnostic": false, "fileExtensions": "src" }),
+        json!({
+            "features": { "hoverDocumentation": false, "diagnostics": false },
+            "source": { "extensions": ["src"] }
+        }),
     )
 }
 

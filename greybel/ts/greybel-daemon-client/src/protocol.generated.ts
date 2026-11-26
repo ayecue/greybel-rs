@@ -3,6 +3,10 @@ import { Message, type ValueResponse, Capabilities } from "duplex-core";
 import { BinaryReader, BinaryWriter } from "typecast-binary";
 import { Pattern, type Tag, BODY, type FieldTagContainer, type MemberTagContainer } from "typedef-core";
 const PATTERN_0 = Pattern.decode("AQAFAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAgMDAwMDAwMDAwMEBAQEBAQEBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUGBgYGBwgJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoAAAAAAAAAAAoAAAAAAAAAFQAAAAAAAAAAAAIAAAACAAAAAAAAAAIAAwAEAAMABAADAAQAAwAEAAMABAADAAMABAADAAQAAwAEAAMABAADAAQAAwAAAAAAAAABAAAAAQAAAAAAAAABAAIAAgACAAIAAgACAAIAAgACAAIAAgAEAAQABAAEAAQABAAEAAQABAAEAAQAAAABAAE=");
+/** The loopback port a client connects to the daemon on when none is set. */
+export const DEFAULT_PORT = 41741;
+/** The seconds a daemon without connections and tasks runs before it stops, when none is set. */
+export const DEFAULT_IDLE_TIMEOUT_SECONDS = 600;
 /** What a client opens a connection with. */
 export class DaemonCredentials {
   static readonly docs: string = "What a client opens a connection with.";
@@ -542,17 +546,17 @@ export class ToolchainInfo {
       tags: []
     },
     {
-      name: "program",
-      property: "program",
+      name: "program_path",
+      property: "programPath",
       type: { kind: "string" },
-      docs: "The requested program of the version, or the greybel program.",
+      docs: "Path of the requested program of the version, or of the greybel program.",
       tags: []
     },
     {
       name: "last_use",
       property: "lastUse",
       type: { kind: "number" },
-      docs: "Last use in milliseconds since the Unix epoch.",
+      docs: "Last use in seconds since the Unix epoch.",
       tags: []
     }
   ];
@@ -563,27 +567,27 @@ export class ToolchainInfo {
   get version(): string {
     return this[BODY].version;
   }
-  /** The requested program of the version, or the greybel program. */
-  get program(): string {
-    return this[BODY].program;
+  /** Path of the requested program of the version, or of the greybel program. */
+  get programPath(): string {
+    return this[BODY].programPath;
   }
-  /** Last use in milliseconds since the Unix epoch. */
+  /** Last use in seconds since the Unix epoch. */
   get lastUse(): bigint {
     return this[BODY].lastUse;
   }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
     writer.writeString(body.version);
-    writer.writeString(body.program);
+    writer.writeString(body.programPath);
     writer.writeU64(body.lastUse);
   }
   static read(reader: BinaryReader): ToolchainInfo {
     const fieldVersion = reader.readString();
-    const fieldProgram = reader.readString();
+    const fieldProgramPath = reader.readString();
     const fieldLastUse = reader.readU64();
     return new ToolchainInfo({
       version: fieldVersion,
-      program: fieldProgram,
+      programPath: fieldProgramPath,
       lastUse: fieldLastUse
     });
   }
@@ -591,7 +595,7 @@ export class ToolchainInfo {
 export namespace ToolchainInfo {
   export interface Fields {
     version: string;
-    program: string;
+    programPath: string;
     lastUse: bigint;
   }
 }
@@ -1091,6 +1095,20 @@ export class TaskInfo {
   get log(): string[] {
     return this[BODY].log;
   }
+  get description(): TaskDescription {
+    return new TaskDescription({
+      program: this[BODY].program,
+      toolchain: this[BODY].toolchain,
+      programFolder: this[BODY].programFolder,
+      arguments: this[BODY].arguments,
+      folder: this[BODY].folder,
+      kind: this[BODY].kind,
+      title: this[BODY].title,
+      group: this[BODY].group,
+      stdio: this[BODY].stdio,
+      detached: this[BODY].detached
+    });
+  }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
     writer.writeByte((body.endTime !== undefined ? 1 : 0) | (body.end !== undefined ? 2 : 0) | (body.pid !== undefined ? 4 : 0) | (body.toolchainVersion !== undefined ? 8 : 0) | (body.service !== undefined ? 16 : 0) | (body.hasController ? 32 : 0) | (body.progress !== undefined ? 64 : 0) | (body.state !== undefined ? 128 : 0));
@@ -1273,6 +1291,247 @@ export namespace TaskInfo {
     state?: string;
     output?: string;
     log: string[];
+  }
+}
+/** A task as task lists show it: [`TaskInfo`] without the program's arguments, folders, log and output. */
+export class TaskOverview {
+  static readonly docs: string = "A task as task lists show it: [`TaskInfo`] without the program's arguments, folders, log and output.";
+  static readonly tags: ReadonlyArray<Tag> = [];
+  static readonly fields: ReadonlyArray<FieldTagContainer> = [
+    {
+      name: "id",
+      property: "id",
+      type: { kind: "number" },
+      tags: []
+    },
+    {
+      name: "program",
+      property: "program",
+      type: { kind: "string" },
+      tags: []
+    },
+    {
+      name: "kind",
+      property: "kind",
+      type: { kind: "string" },
+      tags: []
+    },
+    {
+      name: "title",
+      property: "title",
+      type: { kind: "string" },
+      tags: []
+    },
+    {
+      name: "group",
+      property: "group",
+      type: { kind: "string" },
+      tags: []
+    },
+    {
+      name: "detached",
+      property: "detached",
+      type: { kind: "bool" },
+      tags: []
+    },
+    {
+      name: "start_time",
+      property: "startTime",
+      type: { kind: "number" },
+      tags: []
+    },
+    {
+      name: "end_time",
+      property: "endTime",
+      type: { kind: "number" },
+      tags: []
+    },
+    {
+      name: "end",
+      property: "end",
+      type: {
+        kind: "union",
+        of: () => TaskEnd
+      },
+      tags: []
+    },
+    {
+      name: "pid",
+      property: "pid",
+      type: { kind: "number" },
+      tags: []
+    },
+    {
+      name: "toolchain_version",
+      property: "toolchainVersion",
+      type: { kind: "string" },
+      tags: []
+    },
+    {
+      name: "service",
+      property: "service",
+      type: { kind: "string" },
+      tags: []
+    },
+    {
+      name: "has_controller",
+      property: "hasController",
+      type: { kind: "bool" },
+      tags: []
+    },
+    {
+      name: "progress",
+      property: "progress",
+      type: {
+        kind: "struct",
+        of: () => TaskProgress
+      },
+      tags: []
+    },
+    {
+      name: "state",
+      property: "state",
+      type: { kind: "string" },
+      tags: []
+    }
+  ];
+  protected readonly [BODY]: TaskOverview.Fields;
+  constructor(body: TaskOverview.Fields) {
+    this[BODY] = body;
+  }
+  get id(): bigint {
+    return this[BODY].id;
+  }
+  get program(): string {
+    return this[BODY].program;
+  }
+  get kind(): string {
+    return this[BODY].kind;
+  }
+  get title(): string {
+    return this[BODY].title;
+  }
+  get group(): string | undefined {
+    return this[BODY].group;
+  }
+  get detached(): boolean {
+    return this[BODY].detached;
+  }
+  get startTime(): bigint {
+    return this[BODY].startTime;
+  }
+  get endTime(): bigint | undefined {
+    return this[BODY].endTime;
+  }
+  get end(): TaskEnd | undefined {
+    return this[BODY].end;
+  }
+  get pid(): number | undefined {
+    return this[BODY].pid;
+  }
+  get toolchainVersion(): string | undefined {
+    return this[BODY].toolchainVersion;
+  }
+  get service(): string | undefined {
+    return this[BODY].service;
+  }
+  get hasController(): boolean {
+    return this[BODY].hasController;
+  }
+  get progress(): TaskProgress | undefined {
+    return this[BODY].progress;
+  }
+  get state(): string | undefined {
+    return this[BODY].state;
+  }
+  write(writer: BinaryWriter): void {
+    const body = this[BODY];
+    writer.writeByte((body.group !== undefined ? 1 : 0) | (body.detached ? 2 : 0) | (body.endTime !== undefined ? 4 : 0) | (body.end !== undefined ? 8 : 0) | (body.pid !== undefined ? 16 : 0) | (body.toolchainVersion !== undefined ? 32 : 0) | (body.service !== undefined ? 64 : 0) | (body.hasController ? 128 : 0));
+    writer.writeByte((body.progress !== undefined ? 1 : 0) | (body.state !== undefined ? 2 : 0));
+    writer.writeU64(body.id);
+    writer.writeString(body.program);
+    writer.writeString(body.kind);
+    writer.writeString(body.title);
+    if (body.group !== undefined) {
+      writer.writeString(body.group);
+    }
+    writer.writeU64(body.startTime);
+    if (body.endTime !== undefined) {
+      writer.writeU64(body.endTime);
+    }
+    if (body.end !== undefined) {
+      body.end.write(writer);
+    }
+    if (body.pid !== undefined) {
+      writer.writeU32(body.pid);
+    }
+    if (body.toolchainVersion !== undefined) {
+      writer.writeString(body.toolchainVersion);
+    }
+    if (body.service !== undefined) {
+      writer.writeString(body.service);
+    }
+    if (body.progress !== undefined) {
+      body.progress.write(writer);
+    }
+    if (body.state !== undefined) {
+      writer.writeString(body.state);
+    }
+  }
+  static read(reader: BinaryReader): TaskOverview {
+    const flags0 = reader.readFlags(255);
+    const flags1 = reader.readFlags(3);
+    const fieldId = reader.readU64();
+    const fieldProgram = reader.readString();
+    const fieldKind = reader.readString();
+    const fieldTitle = reader.readString();
+    const fieldGroup = (flags0 & 1) !== 0 ? reader.readString() : undefined;
+    const fieldDetached = (flags0 & 2) !== 0;
+    const fieldStartTime = reader.readU64();
+    const fieldEndTime = (flags0 & 4) !== 0 ? reader.readU64() : undefined;
+    const fieldEnd = (flags0 & 8) !== 0 ? TaskEnd.read(reader) : undefined;
+    const fieldPid = (flags0 & 16) !== 0 ? reader.readU32() : undefined;
+    const fieldToolchainVersion = (flags0 & 32) !== 0 ? reader.readString() : undefined;
+    const fieldService = (flags0 & 64) !== 0 ? reader.readString() : undefined;
+    const fieldHasController = (flags0 & 128) !== 0;
+    const fieldProgress = (flags1 & 1) !== 0 ? TaskProgress.read(reader) : undefined;
+    const fieldState = (flags1 & 2) !== 0 ? reader.readString() : undefined;
+    return new TaskOverview({
+      id: fieldId,
+      program: fieldProgram,
+      kind: fieldKind,
+      title: fieldTitle,
+      group: fieldGroup,
+      detached: fieldDetached,
+      startTime: fieldStartTime,
+      endTime: fieldEndTime,
+      end: fieldEnd,
+      pid: fieldPid,
+      toolchainVersion: fieldToolchainVersion,
+      service: fieldService,
+      hasController: fieldHasController,
+      progress: fieldProgress,
+      state: fieldState
+    });
+  }
+}
+export namespace TaskOverview {
+  export interface Fields {
+    id: bigint;
+    program: string;
+    kind: string;
+    title: string;
+    group?: string;
+    detached: boolean;
+    startTime: bigint;
+    endTime?: bigint;
+    end?: TaskEnd;
+    pid?: number;
+    toolchainVersion?: string;
+    service?: string;
+    hasController: boolean;
+    progress?: TaskProgress;
+    state?: string;
   }
 }
 /** Progress of a task, with the complete items of the stage when it has items. */
@@ -1838,6 +2097,127 @@ export namespace ToolchainFailure {
     }
   }
 }
+/** Why the daemon found no program of a toolchain version. */
+export abstract class ToolchainLookupFailure {
+  static readonly docs: string = "Why the daemon found no program of a toolchain version.";
+  static readonly tags: ReadonlyArray<Tag> = [];
+  abstract write(writer: BinaryWriter): void;
+  static read(reader: BinaryReader): ToolchainLookupFailure {
+    const index = reader.readU32();
+    switch (index) {
+      case 0: return ToolchainLookupFailure.UnknownProgram.read(reader);
+      case 1: return ToolchainLookupFailure.Toolchain.read(reader);
+      default: throw new RangeError(`no variant ${index} of \`ToolchainLookupFailure\``);
+    }
+  }
+}
+export namespace ToolchainLookupFailure {
+  /** The version has no such program. */
+  export class UnknownProgram extends ToolchainLookupFailure {
+    static readonly docs: string = "The version has no such program.";
+    static readonly tags: ReadonlyArray<Tag> = [];
+    static readonly fields: ReadonlyArray<FieldTagContainer> = [{
+      name: "program",
+      property: "program",
+      type: { kind: "string" },
+      tags: []
+    }, {
+      name: "program_folder",
+      property: "programFolder",
+      type: { kind: "string" },
+      tags: []
+    }];
+    protected readonly [BODY]: ToolchainLookupFailure.UnknownProgram.Fields;
+    constructor(body: ToolchainLookupFailure.UnknownProgram.Fields) {
+      super();
+      this[BODY] = body;
+    }
+    get program(): string {
+      return this[BODY].program;
+    }
+    get programFolder(): string {
+      return this[BODY].programFolder;
+    }
+    override write(writer: BinaryWriter): void {
+      writer.writeU32(0);
+      const body = this[BODY];
+      writer.writeString(body.program);
+      writer.writeString(body.programFolder);
+    }
+    static read(reader: BinaryReader): ToolchainLookupFailure.UnknownProgram {
+      const fieldProgram = reader.readString();
+      const fieldProgramFolder = reader.readString();
+      return new ToolchainLookupFailure.UnknownProgram({
+        program: fieldProgram,
+        programFolder: fieldProgramFolder
+      });
+    }
+  }
+  export namespace UnknownProgram {
+    export interface Fields {
+      program: string;
+      programFolder: string;
+    }
+  }
+  /** No version of the toolchain could be found or installed, or the daemon installs none. */
+  export class Toolchain extends ToolchainLookupFailure {
+    static readonly docs: string = "No version of the toolchain could be found or installed, or the daemon installs none.";
+    static readonly tags: ReadonlyArray<Tag> = [];
+    static readonly fields: ReadonlyArray<FieldTagContainer> = [{
+      name: "message",
+      property: "message",
+      type: { kind: "string" },
+      tags: []
+    }];
+    protected readonly [BODY]: ToolchainLookupFailure.Toolchain.Fields;
+    constructor(body: ToolchainLookupFailure.Toolchain.Fields) {
+      super();
+      this[BODY] = body;
+    }
+    get message(): string {
+      return this[BODY].message;
+    }
+    override write(writer: BinaryWriter): void {
+      writer.writeU32(1);
+      const body = this[BODY];
+      writer.writeString(body.message);
+    }
+    static read(reader: BinaryReader): ToolchainLookupFailure.Toolchain {
+      const fieldMessage = reader.readString();
+      return new ToolchainLookupFailure.Toolchain({ message: fieldMessage });
+    }
+  }
+  export namespace Toolchain {
+    export interface Fields {
+      message: string;
+    }
+  }
+}
+export abstract class TaskLookupFailure {
+  static readonly tags: ReadonlyArray<Tag> = [];
+  abstract write(writer: BinaryWriter): void;
+  static read(reader: BinaryReader): TaskLookupFailure {
+    const index = reader.readU32();
+    switch (index) {
+      case 0: return TaskLookupFailure.UnknownTask.read(reader);
+      default: throw new RangeError(`no variant ${index} of \`TaskLookupFailure\``);
+    }
+  }
+}
+export namespace TaskLookupFailure {
+  /** No task has the id. */
+  export class UnknownTask extends TaskLookupFailure {
+    static readonly docs: string = "No task has the id.";
+    static readonly tags: ReadonlyArray<Tag> = [];
+    static readonly fields: ReadonlyArray<FieldTagContainer> = [];
+    override write(writer: BinaryWriter): void {
+      writer.writeU32(0);
+    }
+    static read(reader: BinaryReader): TaskLookupFailure.UnknownTask {
+      return new TaskLookupFailure.UnknownTask();
+    }
+  }
+}
 export abstract class ServiceConnectionFailure {
   static readonly tags: ReadonlyArray<Tag> = [];
   abstract write(writer: BinaryWriter): void;
@@ -1846,6 +2226,7 @@ export abstract class ServiceConnectionFailure {
     switch (index) {
       case 0: return ServiceConnectionFailure.UnknownService.read(reader);
       case 1: return ServiceConnectionFailure.Connection.read(reader);
+      case 2: return ServiceConnectionFailure.ReservedChannel.read(reader);
       default: throw new RangeError(`no variant ${index} of \`ServiceConnectionFailure\``);
     }
   }
@@ -1894,6 +2275,18 @@ export namespace ServiceConnectionFailure {
   export namespace Connection {
     export interface Fields {
       message: string;
+    }
+  }
+  /** A relay channel is the daemon protocol's or the task protocol's own, or listed twice. */
+  export class ReservedChannel extends ServiceConnectionFailure {
+    static readonly docs: string = "A relay channel is the daemon protocol's or the task protocol's own, or listed twice.";
+    static readonly tags: ReadonlyArray<Tag> = [];
+    static readonly fields: ReadonlyArray<FieldTagContainer> = [];
+    override write(writer: BinaryWriter): void {
+      writer.writeU32(2);
+    }
+    static read(reader: BinaryReader): ServiceConnectionFailure.ReservedChannel {
+      return new ServiceConnectionFailure.ReservedChannel();
     }
   }
 }
@@ -2312,6 +2705,20 @@ export class Start extends Message<DaemonPeer.Client, Start.Fields, ValueRespons
   get relays(): RelayChannel[] {
     return this[BODY].relays;
   }
+  get task(): TaskDescription {
+    return new TaskDescription({
+      program: this[BODY].program,
+      toolchain: this[BODY].toolchain,
+      programFolder: this[BODY].programFolder,
+      arguments: this[BODY].arguments,
+      folder: this[BODY].folder,
+      kind: this[BODY].kind,
+      title: this[BODY].title,
+      group: this[BODY].group,
+      stdio: this[BODY].stdio,
+      detached: this[BODY].detached
+    });
+  }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
     writer.enter(0);
@@ -2618,6 +3025,20 @@ export class Service extends Message<DaemonPeer.Client, Service.Fields, ValueRes
   /** Keeps the task running when its controlling connection closes. */
   get detached(): boolean {
     return this[BODY].detached;
+  }
+  get task(): TaskDescription {
+    return new TaskDescription({
+      program: this[BODY].program,
+      toolchain: this[BODY].toolchain,
+      programFolder: this[BODY].programFolder,
+      arguments: this[BODY].arguments,
+      folder: this[BODY].folder,
+      kind: this[BODY].kind,
+      title: this[BODY].title,
+      group: this[BODY].group,
+      stdio: this[BODY].stdio,
+      detached: this[BODY].detached
+    });
   }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
@@ -3046,7 +3467,7 @@ export namespace Stop {
   }
 }
 /** Running tasks, then the most recent ended ones, newest first. */
-export class List extends Message<DaemonPeer.Client, object, ValueResponse<TaskInfo[]>> {
+export class List extends Message<DaemonPeer.Client, object, ValueResponse<TaskOverview[]>> {
   static readonly id = 7;
   static readonly since = 0;
   static readonly sender = DaemonPeer.Client;
@@ -3062,30 +3483,73 @@ export class List extends Message<DaemonPeer.Client, object, ValueResponse<TaskI
     return new List();
   }
   static override readonly responds = true;
-  static writeResponseEnd(writer: BinaryWriter, value: TaskInfo[]): void {
+  static writeResponseEnd(writer: BinaryWriter, value: TaskOverview[]): void {
     const items0 = value;
     writer.writeLength(items0.length);
-    writer.enter(-1);
     for (const item1 of items0) {
-      writer.advance();
       item1.write(writer);
     }
-    writer.exit();
   }
-  static readResponseEnd(reader: BinaryReader): TaskInfo[] {
-    const value: TaskInfo[] = [];
-    reader.enter(-1);
+  static readResponseEnd(reader: BinaryReader): TaskOverview[] {
+    const value: TaskOverview[] = [];
     for (let count0 = reader.readLength(); count0 > 0; count0--) {
-      reader.advance();
-      value.push(TaskInfo.read(reader));
+      value.push(TaskOverview.read(reader));
     }
-    reader.exit();
     return value;
+  }
+}
+/** A task with its arguments, log and output. */
+export class Describe extends Message<DaemonPeer.Client, Describe.Fields, ValueResponse<TaskInfo, TaskLookupFailure>> {
+  static readonly id = 8;
+  static readonly since = 0;
+  static readonly sender = DaemonPeer.Client;
+  constructor(body: Describe.Fields) {
+    super(body);
+  }
+  static override readonly limit = 1048576;
+  static override readonly docs: string = "A task with its arguments, log and output.";
+  static override readonly tags: ReadonlyArray<Tag> = [];
+  static override readonly fields: ReadonlyArray<FieldTagContainer> = [{
+    name: "task",
+    property: "task",
+    type: { kind: "number" },
+    tags: []
+  }];
+  get task(): bigint {
+    return this[BODY].task;
+  }
+  write(writer: BinaryWriter): void {
+    const body = this[BODY];
+    writer.writeU64(body.task);
+  }
+  static read(reader: BinaryReader): Describe {
+    const fieldTask = reader.readU64();
+    return new Describe({ task: fieldTask });
+  }
+  static override readonly responds = true;
+  static writeResponseEnd(writer: BinaryWriter, value: TaskInfo): void {
+    value.write(writer);
+  }
+  static readResponseEnd(reader: BinaryReader): TaskInfo {
+    const value = TaskInfo.read(reader);
+    return value;
+  }
+  static writeFailure(writer: BinaryWriter, value: TaskLookupFailure): void {
+    value.write(writer);
+  }
+  static readFailure(reader: BinaryReader): TaskLookupFailure {
+    const value = TaskLookupFailure.read(reader);
+    return value;
+  }
+}
+export namespace Describe {
+  export interface Fields {
+    task: bigint;
   }
 }
 /** Sends `TaskChange` for every change of a task while this connection is open. */
 export class Watch extends Message<DaemonPeer.Client, object> {
-  static readonly id = 8;
+  static readonly id = 9;
   static readonly since = 0;
   static readonly sender = DaemonPeer.Client;
   constructor() {
@@ -3102,7 +3566,7 @@ export class Watch extends Message<DaemonPeer.Client, object> {
 }
 /** Lists `folder` among the workspaces while this connection is open. */
 export class OpenWorkspace extends Message<DaemonPeer.Client, OpenWorkspace.Fields> {
-  static readonly id = 9;
+  static readonly id = 10;
   static readonly since = 0;
   static readonly sender = DaemonPeer.Client;
   constructor(body: OpenWorkspace.Fields) {
@@ -3143,6 +3607,13 @@ export class OpenWorkspace extends Message<DaemonPeer.Client, OpenWorkspace.Fiel
   /** App that has it open, such as `VS Code` or `greybel mcp`. */
   get client(): string {
     return this[BODY].client;
+  }
+  get workspace(): Workspace {
+    return new Workspace({
+      folder: this[BODY].folder,
+      name: this[BODY].name,
+      client: this[BODY].client
+    });
   }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
@@ -3186,7 +3657,7 @@ export namespace OpenWorkspace {
 }
 /** Workspaces of the open connections. */
 export class Workspaces extends Message<DaemonPeer.Client, object, ValueResponse<Workspace[]>> {
-  static readonly id = 10;
+  static readonly id = 11;
   static readonly since = 0;
   static readonly sender = DaemonPeer.Client;
   constructor() {
@@ -3224,7 +3695,7 @@ export class Workspaces extends Message<DaemonPeer.Client, object, ValueResponse
 }
 /** The installed versions of the greybel program, newest first. */
 export class Toolchains extends Message<DaemonPeer.Client, object, ValueResponse<ToolchainInfo[]>> {
-  static readonly id = 11;
+  static readonly id = 12;
   static readonly since = 0;
   static readonly sender = DaemonPeer.Client;
   constructor() {
@@ -3258,8 +3729,8 @@ export class Toolchains extends Message<DaemonPeer.Client, object, ValueResponse
 * The path of `program` in the version of `toolchain`, which the daemon installs when no installed version
 * fits, for a program an app starts itself, such as the language server.
 */
-export class ProgramPath extends Message<DaemonPeer.Client, ProgramPath.Fields, ValueResponse<ToolchainInfo, StartFailure>> {
-  static readonly id = 12;
+export class ProgramPath extends Message<DaemonPeer.Client, ProgramPath.Fields, ValueResponse<ToolchainInfo, ToolchainLookupFailure>> {
+  static readonly id = 13;
   static readonly since = 0;
   static readonly sender = DaemonPeer.Client;
   constructor(body: ProgramPath.Fields) {
@@ -3317,11 +3788,11 @@ export class ProgramPath extends Message<DaemonPeer.Client, ProgramPath.Fields, 
     const value = ToolchainInfo.read(reader);
     return value;
   }
-  static writeFailure(writer: BinaryWriter, value: StartFailure): void {
+  static writeFailure(writer: BinaryWriter, value: ToolchainLookupFailure): void {
     value.write(writer);
   }
-  static readFailure(reader: BinaryReader): StartFailure {
-    const value = StartFailure.read(reader);
+  static readFailure(reader: BinaryReader): ToolchainLookupFailure {
+    const value = ToolchainLookupFailure.read(reader);
     return value;
   }
 }
@@ -3335,8 +3806,8 @@ export namespace ProgramPath {
 * The path of `program` in the installed version of `toolchain`, like `ProgramPath` but without installing:
 * `Toolchain` fails when no installed version fits.
 */
-export class FindToolchain extends Message<DaemonPeer.Client, FindToolchain.Fields, ValueResponse<ToolchainInfo, StartFailure>> {
-  static readonly id = 13;
+export class FindToolchain extends Message<DaemonPeer.Client, FindToolchain.Fields, ValueResponse<ToolchainInfo, ToolchainLookupFailure>> {
+  static readonly id = 14;
   static readonly since = 0;
   static readonly sender = DaemonPeer.Client;
   constructor(body: FindToolchain.Fields) {
@@ -3394,11 +3865,11 @@ export class FindToolchain extends Message<DaemonPeer.Client, FindToolchain.Fiel
     const value = ToolchainInfo.read(reader);
     return value;
   }
-  static writeFailure(writer: BinaryWriter, value: StartFailure): void {
+  static writeFailure(writer: BinaryWriter, value: ToolchainLookupFailure): void {
     value.write(writer);
   }
-  static readFailure(reader: BinaryReader): StartFailure {
-    const value = StartFailure.read(reader);
+  static readFailure(reader: BinaryReader): ToolchainLookupFailure {
+    const value = ToolchainLookupFailure.read(reader);
     return value;
   }
 }
@@ -3413,7 +3884,7 @@ export namespace FindToolchain {
 * the daemon's own.
 */
 export class RemoveToolchain extends Message<DaemonPeer.Client, RemoveToolchain.Fields, ValueResponse<ToolchainInfo, ToolchainFailure>> {
-  static readonly id = 14;
+  static readonly id = 15;
   static readonly since = 0;
   static readonly sender = DaemonPeer.Client;
   constructor(body: RemoveToolchain.Fields) {
@@ -3480,29 +3951,25 @@ export class TaskChange extends Message<DaemonPeer.Server, TaskChange.Fields> {
     property: "task",
     type: {
       kind: "struct",
-      of: () => TaskInfo
+      of: () => TaskOverview
     },
     tags: []
   }];
-  get task(): TaskInfo {
+  get task(): TaskOverview {
     return this[BODY].task;
   }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
-    writer.enter(0);
     body.task.write(writer);
-    writer.exit();
   }
   static read(reader: BinaryReader): TaskChange {
-    reader.enter(0);
-    const fieldTask = TaskInfo.read(reader);
-    reader.exit();
+    const fieldTask = TaskOverview.read(reader);
     return new TaskChange({ task: fieldTask });
   }
 }
 export namespace TaskChange {
   export interface Fields {
-    task: TaskInfo;
+    task: TaskOverview;
   }
 }
 /** Serializes and deserializes `Daemon` handshake payloads. */
@@ -3545,7 +4012,7 @@ export const Daemon = {
     major: 1,
     minor: 0
   },
-  versions: [{ fingerprint: 4232275591 }],
+  versions: [{ fingerprint: 2559639084 }],
   peers: [DaemonPeer.Client, DaemonPeer.Server],
   messages: [[TaskChange], [
     Start,
@@ -3556,6 +4023,7 @@ export const Daemon = {
     Detach,
     Stop,
     List,
+    Describe,
     Watch,
     OpenWorkspace,
     Workspaces,

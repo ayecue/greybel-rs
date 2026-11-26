@@ -7,6 +7,7 @@ pub(crate) use link::ImportLink;
 
 use crate::error::DefinitionError;
 use crate::model::{Import, Schema};
+use crate::names::Name;
 use crate::versions::{Version, VersionHistory, VersionedDefinition, VersionsError};
 
 /// The schema folders imports resolve in: `<root>/<name>/<M.m>.schema` of the first root with a folder `name`. Loads
@@ -64,7 +65,8 @@ impl SchemaLibrary {
         VersionHistory::of_sources_in(name, sources, self)
     }
 
-    /// The imported schema version, with its own imports linked.
+    /// The imported schema version, with its own imports linked: `use source_map 1.0;` reads the folder
+    /// `source-map`.
     ///
     /// # Errors
     ///
@@ -72,15 +74,15 @@ impl SchemaLibrary {
     /// import.
     pub fn resolve(&mut self, import: &Import) -> Result<Schema, DefinitionError> {
         let error = |message: String| DefinitionError::new(import.span, message);
+        let folder_name = Name::of_snake(&import.name).to_kebab();
         let Some(folder) = self
             .roots
             .iter()
-            .map(|root| root.join(&import.name))
+            .map(|root| root.join(&folder_name))
             .find(|folder| folder.is_dir())
         else {
             return Err(error(format!(
-                "no schema folder `{}` in {}",
-                import.name,
+                "no schema folder `{folder_name}` in {}",
                 self.describe_roots()
             )));
         };
@@ -116,6 +118,11 @@ impl SchemaLibrary {
                     import.name, import.version
                 ))
             })
+    }
+
+    /// The folders of the schemas the library loaded for imports.
+    pub fn folders(&self) -> impl Iterator<Item = &Path> {
+        self.histories.keys().map(PathBuf::as_path)
     }
 
     fn describe_roots(&self) -> String {

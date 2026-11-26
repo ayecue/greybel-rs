@@ -3,12 +3,12 @@ use duplex_core::{Peer, Protocol};
 use crate::protocol::server::{RelayChannel, Server, Start, StartFailure, Stdio};
 use crate::protocol::supervisor::Supervisor;
 
-/// The channels a task's start asks the daemon to relay.
+/// The channels a task's start requests the daemon to relay.
 pub(in crate::daemon) struct RelayRequest<'a>(pub &'a Start<'a>);
 
 impl RelayRequest<'_> {
     /// Whether `relays` name distinct channels, none of them the daemon protocol's or the task protocol's.
-    fn has_distinct_channels(relays: &[RelayChannel]) -> bool {
+    pub(in crate::daemon) fn has_distinct_channels(relays: &[RelayChannel]) -> bool {
         let own_channels = [
             <<Server as Peer>::Protocol as Protocol>::CHANNEL_ID,
             <<Supervisor as Peer>::Protocol as Protocol>::CHANNEL_ID,

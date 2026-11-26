@@ -222,6 +222,7 @@ impl ::typedef_core::AsValueRef for Signal {
 pub enum Feature {
     NumberLiterals = 0u32,
     MapShorthand = 1u32,
+    StrictMode = 2u32,
 }
 impl ::std::convert::From<Feature> for u32 {
     fn from(value: Feature) -> Self {
@@ -235,6 +236,7 @@ impl ::std::convert::TryFrom<u32> for Feature {
             match value {
                 0u32 => Self::NumberLiterals,
                 1u32 => Self::MapShorthand,
+                2u32 => Self::StrictMode,
                 value => return ::std::result::Result::Err(value),
             },
         )
@@ -264,6 +266,7 @@ impl ::typedef_core::RecordKey for Feature {
         match *self {
             Self::NumberLiterals => "number-literals",
             Self::MapShorthand => "map-shorthand",
+            Self::StrictMode => "Strict",
         }
     }
 }
@@ -274,6 +277,7 @@ impl ::std::str::FromStr for Feature {
             match text {
                 "number-literals" => Self::NumberLiterals,
                 "map-shorthand" => Self::MapShorthand,
+                "Strict" => Self::StrictMode,
                 text => {
                     return ::std::result::Result::Err(
                         ::typedef_core::MemberTextError::new(text, "Feature"),
@@ -302,6 +306,21 @@ impl ::typedef_core::AsValueRef for Feature {
                     value: 1u32,
                     tags: {
                         const TAGS: &[::typedef_core::Tag] = &[];
+                        TAGS
+                    },
+                }
+            }
+            Self::StrictMode => {
+                ::typedef_core::ValueRef::Member {
+                    name: "StrictMode",
+                    value: 2u32,
+                    tags: {
+                        const TAGS: &[::typedef_core::Tag] = &[
+                            ::typedef_core::Tag {
+                                name: "json_name",
+                                value: ::typedef_core::TagValue::Text("Strict"),
+                            },
+                        ];
                         TAGS
                     },
                 }
@@ -680,9 +699,11 @@ impl ::typedef_core::AsValueRef for Settings {
 }
 /// A tool with its settings.
 #[derive(::std::fmt::Debug, ::std::clone::Clone, ::std::cmp::PartialEq)]
-#[derive(::std::default::Default)]
 pub struct Tool {
+    /// Address of a description of the format, written as `$schema`.
+    pub schema: ::std::option::Option<::std::string::String>,
     pub settings: Settings,
+    pub dialect: Dialect,
 }
 impl ::typedef_core::Validatable for Tool {
     fn validate(
@@ -692,9 +713,18 @@ impl ::typedef_core::Validatable for Tool {
         {
             const VALIDATION: ::typedef_core::Validation = ::typedef_core::Validation::Any;
             ::typedef_core::Validatable::validate(&self.settings, &VALIDATION)
-                .map_err(|error| error.prepend_position(0usize))?;
+                .map_err(|error| error.prepend_position(1usize))?;
         }
         ::std::result::Result::Ok(())
+    }
+}
+impl ::std::default::Default for Tool {
+    fn default() -> Self {
+        Self {
+            schema: ::std::option::Option::None,
+            settings: ::std::default::Default::default(),
+            dialect: Dialect::GreyScript,
+        }
     }
 }
 impl ::typedef_core::Metadata for Tool {
@@ -705,7 +735,26 @@ impl ::typedef_core::Metadata for Tool {
     const FIELDS: &'static [::typedef_core::FieldTagContainer] = {
         const FIELDS: &[::typedef_core::FieldTagContainer] = &[
             ::typedef_core::FieldTagContainer {
+                name: "schema",
+                tags: {
+                    const TAGS: &[::typedef_core::Tag] = &[
+                        ::typedef_core::Tag {
+                            name: "json_name",
+                            value: ::typedef_core::TagValue::Text("$schema"),
+                        },
+                    ];
+                    TAGS
+                },
+            },
+            ::typedef_core::FieldTagContainer {
                 name: "settings",
+                tags: {
+                    const TAGS: &[::typedef_core::Tag] = &[];
+                    TAGS
+                },
+            },
+            ::typedef_core::FieldTagContainer {
+                name: "dialect",
                 tags: {
                     const TAGS: &[::typedef_core::Tag] = &[];
                     TAGS
@@ -724,9 +773,19 @@ impl ::typedef_core::FieldAccess for Tool {
         name: &str,
     ) -> ::std::option::Option<::typedef_core::ValueRef<'_>> {
         match name {
+            "schema" => {
+                ::std::option::Option::Some(
+                    ::typedef_core::AsValueRef::as_value_ref(&self.schema),
+                )
+            }
             "settings" => {
                 ::std::option::Option::Some(
                     ::typedef_core::AsValueRef::as_value_ref(&self.settings),
+                )
+            }
+            "dialect" => {
+                ::std::option::Option::Some(
+                    ::typedef_core::AsValueRef::as_value_ref(&self.dialect),
                 )
             }
             _ => ::std::option::Option::None,
@@ -736,6 +795,107 @@ impl ::typedef_core::FieldAccess for Tool {
 impl ::typedef_core::AsValueRef for Tool {
     fn as_value_ref(&self) -> ::typedef_core::ValueRef<'_> {
         ::typedef_core::ValueRef::Struct(self)
+    }
+}
+/// Script dialects, written in lowercase.
+#[derive(
+    ::std::fmt::Debug,
+    ::std::clone::Clone,
+    ::std::cmp::PartialEq,
+    ::std::marker::Copy,
+    ::std::cmp::Eq,
+    ::std::hash::Hash
+)]
+#[derive(::std::cmp::PartialOrd, ::std::cmp::Ord)]
+#[repr(u32)]
+pub enum Dialect {
+    GreyScript = 0u32,
+    MiniScript = 1u32,
+}
+impl ::std::convert::From<Dialect> for u32 {
+    fn from(value: Dialect) -> Self {
+        value as u32
+    }
+}
+impl ::std::convert::TryFrom<u32> for Dialect {
+    type Error = u32;
+    fn try_from(value: u32) -> ::std::result::Result<Self, u32> {
+        ::std::result::Result::Ok(
+            match value {
+                0u32 => Self::GreyScript,
+                1u32 => Self::MiniScript,
+                value => return ::std::result::Result::Err(value),
+            },
+        )
+    }
+}
+impl ::typedef_core::Validatable for Dialect {
+    fn validate(
+        &self,
+        _: &::typedef_core::Validation,
+    ) -> ::std::result::Result<(), ::typedef_core::ValidationError> {
+        ::std::result::Result::Ok(())
+    }
+}
+impl ::typedef_core::Metadata for Dialect {
+    const TAGS: &'static [::typedef_core::Tag] = {
+        const TAGS: &[::typedef_core::Tag] = &[
+            ::typedef_core::Tag {
+                name: "lower_case",
+                value: ::typedef_core::TagValue::Flag,
+            },
+        ];
+        TAGS
+    };
+}
+impl ::typedef_core::RecordKey for Dialect {
+    fn as_key(&self) -> &str {
+        match *self {
+            Self::GreyScript => "greyscript",
+            Self::MiniScript => "miniscript",
+        }
+    }
+}
+impl ::std::str::FromStr for Dialect {
+    type Err = ::typedef_core::MemberTextError;
+    fn from_str(text: &str) -> ::std::result::Result<Self, Self::Err> {
+        ::std::result::Result::Ok(
+            match text {
+                "greyscript" => Self::GreyScript,
+                "miniscript" => Self::MiniScript,
+                text => {
+                    return ::std::result::Result::Err(
+                        ::typedef_core::MemberTextError::new(text, "Dialect"),
+                    );
+                }
+            },
+        )
+    }
+}
+impl ::typedef_core::AsValueRef for Dialect {
+    fn as_value_ref(&self) -> ::typedef_core::ValueRef<'_> {
+        match *self {
+            Self::GreyScript => {
+                ::typedef_core::ValueRef::Member {
+                    name: "GreyScript",
+                    value: 0u32,
+                    tags: {
+                        const TAGS: &[::typedef_core::Tag] = &[];
+                        TAGS
+                    },
+                }
+            }
+            Self::MiniScript => {
+                ::typedef_core::ValueRef::Member {
+                    name: "MiniScript",
+                    value: 1u32,
+                    tags: {
+                        const TAGS: &[::typedef_core::Tag] = &[];
+                        TAGS
+                    },
+                }
+            }
+        }
     }
 }
 #[derive(

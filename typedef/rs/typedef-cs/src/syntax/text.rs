@@ -108,7 +108,8 @@ const ENUMERATION_CLASS_SUFFIX: &str = "Codec";
 
 /// A declared name as C# names and literals.
 pub trait CsText {
-    /// A protocol, peer, message, type, variant or member name in `PascalCase`.
+    /// A protocol, peer, message, type, variant or member name in `PascalCase`, with the alias of an imported name, such
+    /// as `L.Limits` of `l.Limits`.
     fn to_pascal_name(&self) -> String;
 
     /// The static class an enumeration's metadata and codec functions are declared in.
@@ -122,7 +123,14 @@ pub trait CsText {
 
 impl CsText for str {
     fn to_pascal_name(&self) -> String {
-        Name::of_pascal(self).to_pascal()
+        match self.split_once('.') {
+            Some((alias, name)) => format!(
+                "{}.{}",
+                Name::of_snake(alias).to_pascal(),
+                Name::of_pascal(name).to_pascal()
+            ),
+            None => Name::of_pascal(self).to_pascal(),
+        }
     }
 
     fn to_enumeration_class_name(&self) -> String {

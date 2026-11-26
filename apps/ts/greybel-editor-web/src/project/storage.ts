@@ -1,5 +1,6 @@
+import { EditorService, Workspace } from 'greybel-editor-service-client';
+
 import { ProjectContent } from './content.js';
-import type { PathResolver } from './paths.js';
 
 /** greybel-js storage key; read when no project is stored. */
 const LEGACY_STORAGE_KEY = 'ide-content';
@@ -9,29 +10,20 @@ const CODE_PARAMETER = 'c';
 const ID_PARAMETER = 'id';
 const DEFAULT_CODE = 'print("Hello world")';
 
-/** A workspace of greybel-editor-service: `GET /workspaces/{id}` and `POST /workspaces`. */
-interface WorkspaceRecord {
-  readonly id: string;
-  readonly entry: string;
-  readonly files: Readonly<Record<string, string>>;
-}
-
 /** Stores projects in local storage, in share links, and in greybel-editor-service when `serviceUrl` is set. */
 export class ProjectStorage {
   readonly #location: Location;
   readonly #storage: Storage;
-  readonly #serviceUrl: string | undefined;
-  readonly #paths: PathResolver;
+  readonly #service: EditorService | undefined;
 
-  constructor(location: Location, storage: Storage, serviceUrl: string | undefined, paths: PathResolver) {
+  constructor(location: Location, storage: Storage, serviceUrl: string | undefined) {
     this.#location = location;
     this.#storage = storage;
-    this.#serviceUrl = serviceUrl;
-    this.#paths = paths;
+    this.#service = serviceUrl === undefined ? undefined : new EditorService(serviceUrl);
   }
 
   get canSave(): boolean {
-    return this.#serviceUrl !== undefined;
+    return this.#service !== undefined;
   }
 
   /** The project of the page's link, else the last stored one. */
@@ -39,9 +31,9 @@ export class ProjectStorage {
     const parameters = new URLSearchParams(this.#location.search);
     const id = parameters.get(ID_PARAMETER);
 
-    if (id !== null && this.#serviceUrl !== undefined) {
+    if (id !== null && this.#service !== undefined) {
       try {
-        const content = await this.#loadWorkspace(id);
+        const content = await this.#loadWorkspace(this.#service, id);
 
         if (content !== undefined) return content;
       } catch (error) {
@@ -55,7 +47,7 @@ export class ProjectStorage {
       this.#storage.getItem(LEGACY_STORAGE_KEY) ??
       DEFAULT_CODE;
 
-    return ProjectContent.decode(text, this.#paths);
+    return ProjectContent.decode(text);
   }
 
   /** A project too large for local storage isn't stored; a local folder's project is also in `FolderStore`. */
@@ -95,49 +87,32 @@ export class ProjectStorage {
 
   /** Also sets the saved id in the page's URL. */
   async save(content: ProjectContent): Promise<string> {
-    if (this.#serviceUrl === undefined) throw new Error('The page has no editor service to save code to.');
+    if (this.#service === undefined) throw new Error('The page has no editor service to save code to.');
 
-    const response = await fetch(`${this.#serviceUrl}/workspaces`, {
-      method: 'POST',
-      body: JSON.stringify({ entry: content.entry, files: Object.fromEntries(content.files) }),
-      headers: { 'Content-Type': 'application/json' }
-    });
+    const workspace = new Workspace({ entry: content.entry, files: Object.fromEntries(content.files) });
+    let id: string;
 
-    if (!response.ok) {
-      throw new Error(`The editor service didn't save the project: ${await this.#getServiceMessage(response)}`);
+    try {
+      id = (await this.#service.saveWorkspace(workspace)).id;
+    } catch (error) {
+      throw new Error(`The editor service didn't save the project: ${error instanceof Error ? error.message : error}`);
     }
 
-    const record = (await response.json()) as WorkspaceRecord;
     const url = new URL(this.#location.href);
 
     url.search = '';
-    url.searchParams.set(ID_PARAMETER, record.id);
+    url.searchParams.set(ID_PARAMETER, id);
     history.replaceState(null, '', url);
 
     return url.toString();
   }
 
-  async #loadWorkspace(id: string): Promise<ProjectContent | undefined> {
-    const response = await fetch(`${this.#serviceUrl}/workspaces/${encodeURIComponent(id)}`);
+  /** The workspace `id`; `undefined` when its entry isn't one of its files. */
+  async #loadWorkspace(service: EditorService, id: string): Promise<ProjectContent | undefined> {
+    const workspace = await service.findWorkspace(id);
+    const files = new Map(Object.entries(workspace.files));
 
-    if (!response.ok) throw new Error(await this.#getServiceMessage(response));
-
-    const record = (await response.json()) as WorkspaceRecord;
-    const files = Object.entries(record.files);
-    const isValid = files.every(
-      ([path, code]) => typeof code === 'string' && this.#paths.findProblem(path) === undefined
-    );
-
-    if (!isValid || !files.some(([path]) => path === record.entry)) return undefined;
-
-    return new ProjectContent(record.entry, new Map(files));
-  }
-
-  /** The service's `{"message"}`, or the status when the body has none. */
-  async #getServiceMessage(response: Response): Promise<string> {
-    const body = (await response.json().catch(() => undefined)) as { message?: unknown } | undefined;
-
-    return typeof body?.message === 'string' ? body.message : `status ${response.status}`;
+    return files.has(workspace.entry) ? new ProjectContent(workspace.entry, files) : undefined;
   }
 
   #readSharedText(parameters: URLSearchParams): string | undefined {

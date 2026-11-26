@@ -21,6 +21,8 @@ enum Signal {
 enum Feature {
     NumberLiterals,
     MapShorthand,
+    @json_name("Strict")
+    StrictMode,
 }
 
 const MAX_CHARS: u32 = 160000;
@@ -54,7 +56,18 @@ struct Settings {
 
 /// A tool with its settings.
 struct Tool {
+    /// Address of a description of the format, written as `$schema`.
+    @json_name("$schema")
+    schema: string? = null,
     settings: Settings = {},
+    dialect: Dialect = GreyScript,
+}
+
+/// Script dialects, written in lowercase.
+@lower_case
+enum Dialect {
+    GreyScript,
+    MiniScript,
 }
 
 union Output {

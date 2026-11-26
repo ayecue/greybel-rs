@@ -218,6 +218,19 @@ to `select.each` for each covered package below the task's working directory.
 `{name}` is replaced inside `select.each`. Tasks with no covered packages are
 skipped. `after` puts every step of the named tasks before this task.
 
+## Dependency versions
+
+`cargo reman dependencies check` fails when the lock files of one language resolve a registry package to several
+semver-compatible versions, such as tokio 1.53.2 in one workspace and 1.54.1 in another (versions with another major,
+or another minor of a `0.x`, are separate). Each workspace's binaries use only its own lock file, so a drift isn't a
+bug, but a library is then tested with versions the programs using it don't ship with.
+
+`cargo reman dependencies update [NAME...]` moves the older versions of every lock file (or only of the packages
+`NAME`) to the newest compatible version of the registry, at least the newest any lock file has, and repeats until
+the lock files agree. When a package stays at its version because another one requires that exact version, as the
+`wasm-bindgen` crates do, the next round moves the packages that depend on it too. `--dry-run` prints the first
+round's commands. Rust uses `cargo update --package NAME@VERSION`.
+
 ## Inspection and initialization commands
 
 | Command | Purpose |

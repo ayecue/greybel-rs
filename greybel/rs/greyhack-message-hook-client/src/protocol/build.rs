@@ -1,5 +1,3 @@
-use serde::Serialize;
-
 use super::greyhack::BuildProgressRpc;
 
 /// Progress the message hook reports while it runs a build: the stage, and for file creation the files created.
@@ -25,8 +23,7 @@ impl From<&BuildProgressRpc<'_>> for BuildProgress {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize)]
-#[serde(into = "i32")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum BuildState {
     #[default]
     Initial,
@@ -75,8 +72,7 @@ impl From<BuildState> for i32 {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize)]
-#[serde(into = "i32")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum ScriptType {
     #[default]
     Pre,

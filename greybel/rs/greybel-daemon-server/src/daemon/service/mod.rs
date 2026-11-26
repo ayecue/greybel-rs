@@ -15,7 +15,7 @@ use table::{ServiceClaim, ServiceTable};
 
 use super::bridge::ChannelBridge;
 use super::platform::ServiceLink;
-use super::task::TaskStart;
+use super::task::{RelayRequest, TaskStart};
 use super::{Daemon, Platform};
 use crate::protocol::server::{
     RelayChannel, ServiceConnectionFailure, ServiceInfo, ServiceScope, ServiceStopFailure, Start,
@@ -163,6 +163,10 @@ impl ServiceRegistry {
         key: &str,
         relays: &[RelayChannel],
     ) -> Result<ServiceInfo, ServiceConnectionFailure> {
+        if !RelayRequest::has_distinct_channels(relays) {
+            return Err(ServiceConnectionFailure::ReservedChannel);
+        }
+
         let info = self
             .table
             .active(key)

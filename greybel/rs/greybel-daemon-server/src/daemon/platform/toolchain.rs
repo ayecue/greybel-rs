@@ -1,6 +1,8 @@
 use futures_util::future::LocalBoxFuture;
 
-use crate::protocol::server::{StartFailure, ToolchainFailure, ToolchainInfo, ToolchainRequest};
+use crate::protocol::server::{
+    ToolchainFailure, ToolchainInfo, ToolchainLookupFailure, ToolchainRequest,
+};
 
 /// The installed versions of the toolchain, which tasks start programs from.
 pub trait ToolchainProvider {
@@ -14,7 +16,7 @@ pub trait ToolchainProvider {
         program: &'a str,
         toolchain: &'a ToolchainRequest,
         installation: ToolchainInstallation,
-    ) -> LocalBoxFuture<'a, Result<ToolchainInfo, StartFailure>>;
+    ) -> LocalBoxFuture<'a, Result<ToolchainInfo, ToolchainLookupFailure>>;
 
     /// Removes the installed `version`.
     fn remove<'a>(

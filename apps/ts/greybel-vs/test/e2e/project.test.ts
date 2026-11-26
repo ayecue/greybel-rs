@@ -2,7 +2,7 @@ import * as assert from 'assert';
 import * as vscode from 'vscode';
 
 import { ENTRY, waitForFiles } from './support/build';
-import { obfuscation, readManifest, removeManifest, writeManifest } from './support/project';
+import { isSyntaxOff, obfuscation, readManifest, removeManifest, writeManifest } from './support/project';
 import { TIMEOUT, fixture, waitFor } from './support/workspace';
 
 describe("the project's greybel.json", function () {
@@ -40,6 +40,16 @@ describe("the project's greybel.json", function () {
       'build.obfuscation to leave greybel.json',
       async () => obfuscation(await readManifest()) === undefined
     );
+  });
+
+  it('should write the booleans of greybel.syntax as booleans', async () => {
+    await settings().update('syntax', { ternary: false }, vscode.ConfigurationTarget.Workspace);
+
+    try {
+      await waitFor('syntax.ternary: false in greybel.json', async () => isSyntaxOff(await readManifest(), 'ternary'));
+    } finally {
+      await settings().update('syntax', undefined, vscode.ConfigurationTarget.Workspace);
+    }
   });
 
   it('should give its settings to the workspace, and take them away with them', async () => {

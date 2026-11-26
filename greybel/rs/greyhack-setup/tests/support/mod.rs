@@ -1,5 +1,6 @@
 //! Temporary folders, fake games, zip archives and a download server.
 
+pub mod bindings;
 pub mod download;
 
 use std::io::Write;

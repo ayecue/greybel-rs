@@ -15,7 +15,7 @@ import {
 describe('generated declarations', () => {
   it('should describe types and fields with their doc comments and value types', () => {
     const name = Settings.fields.find((field) => field.property === 'name');
-    const settings = Tool.fields[0]?.type;
+    const settings = Tool.fields.find((field) => field.property === 'settings')?.type;
     const levels = Settings.fields.find((field) => field.property === 'levels')?.type;
 
     expect([Settings.docs, Level.docs, name?.docs, name?.type]).toEqual([

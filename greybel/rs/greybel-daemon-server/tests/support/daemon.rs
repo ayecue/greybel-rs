@@ -76,7 +76,7 @@ impl TestDaemon {
             .expect("connects to the daemon")
     }
 
-    /// Waits until the client's list shows task `id` passing `condition`.
+    /// Waits until task `id` passes `condition`.
     pub async fn wait_for(
         client: &DaemonClient,
         id: u64,
@@ -85,11 +85,9 @@ impl TestDaemon {
         let deadline = tokio::time::Instant::now() + Self::WAIT;
 
         loop {
-            let tasks = client.list().await.expect("lists the tasks");
+            let task = client.describe(id).await.expect("describes the task");
 
-            if let Some(task) = tasks.into_iter().find(|task| task.id == id)
-                && condition(&task)
-            {
+            if condition(&task) {
                 return task;
             }
 

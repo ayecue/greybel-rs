@@ -1,0 +1,86 @@
+// The JSON lines of `greybel setup --json` and `greyhack-setup --json`, and the status the setup wizard, greybel-vs
+// and the MCP show. The Rust greyhack-setup, the TypeScript greybel-vs and the C# test support types are generated from
+// this file.
+
+use typedef 1.0;
+
+/// A line `setup --json` writes.
+@lower_case
+union SetupEvent {
+    /// A step of the command.
+    Progress { message: string },
+    /// The failure that ends the command.
+    Error { message: string },
+    /// The game's setup, which `status` writes.
+    Status(StatusReport),
+    /// The game's setup after a change, the last line of a command that changes it.
+    Done(StatusReport),
+}
+
+/// A game's setup and the BepInEx and message hook releases this build installs.
+struct StatusReport {
+    status: GameStatus,
+    /// One sentence on whether the setup is done.
+    readiness_text: string,
+    /// The BepInEx release of each major for the game's platform.
+    bepinex_releases: list<BepInExReleaseLink>,
+    /// The tag of the message hook release this build installs.
+    hook_release: string,
+    /// The port the message hook listens on without a configured one: the greyhack protocol's `DEFAULT_PORT`.
+    default_port: u16,
+}
+
+/// Status of a game's message hook setup.
+struct GameStatus {
+    /// The game's folder.
+    folder: string,
+    /// The game's program: `Grey Hack.app`, `Grey Hack.exe` or the `*.x86_64` program.
+    executable: string,
+    bepinex: BepInExInstallation? = null,
+    /// The assemblies in `BepInEx/plugins`.
+    plugins: list<string> = [],
+    /// The installed message hook build.
+    hook: string? = null,
+    /// The installed message hook's version, when its assembly has one.
+    hook_version: string? = null,
+    /// The configured port; the hook uses its default port without one.
+    port: u16? = null,
+    /// The Steam launch option macOS and Linux need to start the game with BepInEx.
+    launch_option: string? = null,
+    /// A `libsteam_api.dylib` in the game's folder on macOS, which crashes the game under BepInEx because Steam's
+    /// library is found twice.
+    duplicate_steam_api: string? = null,
+    readiness: Readiness,
+}
+
+/// A BepInEx installation detected from the assemblies in `BepInEx/core`.
+struct BepInExInstallation {
+    major: BepInExMajor,
+    /// The product version of its core assembly, without build metadata; empty when unreadable.
+    version: string,
+}
+
+/// The BepInEx line, numbered by its major version: 5 is the stable release, 6 a beta build.
+enum BepInExMajor {
+    Stable = 5,
+    Beta = 6,
+}
+
+/// A BepInEx release this build installs.
+struct BepInExReleaseLink {
+    major: BepInExMajor,
+    version: string,
+    /// The address of its archive.
+    url: string,
+}
+
+/// Whether the message hook can connect, and what is missing when not.
+union Readiness {
+    NoBepInEx,
+    NoHook,
+    /// `hook` is the build for the other BepInEx; BepInEx `major` needs the build `assembly_name`.
+    InvalidHook { hook: string, major: BepInExMajor, assembly_name: string },
+    Ready { port: u16 },
+    /// The hook connects, but it is `version` while this build installs `target_version`; programs still run.
+    OtherHookVersion { version: string, target_version: string, port: u16 },
+}

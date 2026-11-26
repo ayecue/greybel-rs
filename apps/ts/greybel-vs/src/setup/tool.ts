@@ -1,45 +1,10 @@
 import { spawn } from 'child_process';
 import { createInterface } from 'readline';
 
+import { JsonReader } from 'typecast-json';
+
 import type { GreybelProgram } from '../launcher/greybel-program';
-
-/** A game's BepInEx installation: major version 5 or 6 and product version. */
-export interface BepInExInstallation {
-  readonly major: number;
-  readonly version: string;
-}
-
-/** greyhack-setup's status of a game. */
-export interface GameStatus {
-  readonly folder: string;
-  readonly bepinex: BepInExInstallation | null;
-  readonly hook: string | null;
-  readonly hookVersion: string | null;
-  readonly port: number | null;
-  readonly launchOption: string | null;
-  readonly duplicateSteamApi: string | null;
-  readonly readiness: { readonly kind: 'noBepInEx' | 'noHook' | 'wrongHook' | 'ready' | 'otherHookVersion' };
-}
-
-/** A BepInEx release greyhack-setup installs. */
-export interface BepInExRelease {
-  readonly major: number;
-  readonly version: string;
-  readonly url: string;
-}
-
-/** greyhack-setup's `status` or `done` event. */
-export interface StatusReport {
-  readonly status: GameStatus;
-  readonly readinessText: string;
-  readonly bepinexReleases: readonly BepInExRelease[];
-  readonly hookRelease: string;
-}
-
-interface SetupEvent extends Partial<StatusReport> {
-  readonly type: 'progress' | 'status' | 'done' | 'error';
-  readonly message?: string;
-}
+import { SetupEvent, type StatusReport } from './setup.generated';
 
 /** Runs `greybel setup` with `--json`. */
 export class SetupTool {
@@ -76,18 +41,11 @@ export class SetupTool {
         return;
       }
 
-      const event = JSON.parse(line) as SetupEvent;
+      const event = SetupEvent.readJson(JsonReader.parse(line));
 
-      switch (event.type) {
-        case 'progress':
-          progress(event.message ?? '');
-          break;
-        case 'error':
-          failure = event.message;
-          break;
-        default:
-          report = event as StatusReport;
-      }
+      if (event instanceof SetupEvent.Progress) progress(event.message);
+      else if (event instanceof SetupEvent.Error) failure = event.message;
+      else if (event instanceof SetupEvent.Status || event instanceof SetupEvent.Done) report = event.value;
     });
 
     return new Promise((resolve, reject) => {

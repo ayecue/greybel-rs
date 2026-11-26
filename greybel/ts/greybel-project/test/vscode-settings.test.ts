@@ -6,21 +6,33 @@ describe('the greybel-vs settings that mirror greybel.json', () => {
   const settings = new VsCodeSettingTable().getSettings();
 
   it('should name each setting and the greybel.json value it mirrors', () => {
-    expect(settings).toContainEqual({ key: 'rootFile', path: ['entries'], format: ListFormat.First });
-    expect(settings).toContainEqual({ key: 'transpiler.buildType', path: ['build', 'mode'], format: undefined });
-    expect(settings).toContainEqual({
-      key: 'transpiler.installer.maxChars',
-      path: ['build', 'installer', 'maxChars'],
-      format: undefined
-    });
+    expect(settings).toContainEqual(
+      expect.objectContaining({ key: 'rootFile', path: ['entries'], format: ListFormat.First })
+    );
+    expect(settings).toContainEqual(
+      expect.objectContaining({ key: 'transpiler.buildType', path: ['build', 'mode'], format: undefined })
+    );
+    expect(settings).toContainEqual(
+      expect.objectContaining({
+        key: 'transpiler.installer.maxChars',
+        path: ['build', 'installer', 'maxChars'],
+        format: undefined
+      })
+    );
   });
 
   it('should place the settings of a struct below the section of the field holding it', () => {
-    expect(settings).toContainEqual({
-      key: 'interpreter.lineLimits.textPerLine',
-      path: ['run', 'lineLimits', 'textPerLine'],
-      format: undefined
-    });
+    expect(settings).toContainEqual(
+      expect.objectContaining({
+        key: 'interpreter.lineLimits.textPerLine',
+        path: ['run', 'lineLimits', 'textPerLine'],
+        format: undefined
+      })
+    );
+  });
+
+  it('should carry the type of each value', () => {
+    expect(settings.find((setting) => setting.key === 'syntax')?.type.kind).toBe('record');
   });
 
   it('should name every setting once', () => {

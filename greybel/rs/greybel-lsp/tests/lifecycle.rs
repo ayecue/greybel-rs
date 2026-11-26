@@ -25,13 +25,16 @@ fn should_refuse_requests_before_initialize() {
 fn should_refuse_to_initialize_in_an_unknown_dialect() {
     let mut client = Client::new(&[]);
 
-    client.options.dialect = Some("lua".to_owned());
+    client.options = json!({ "dialect": "lua" });
 
     let refused = client.try_initialize().expect_err("an unknown dialect");
 
     assert_eq!(
         (refused.code, refused.message.as_str()),
-        (ErrorCodes::InvalidParams, "Unknown dialect: \"lua\"")
+        (
+            ErrorCodes::InvalidParams,
+            "Invalid initialization options: `dialect` at line 1, column 12: `lua` isn't a member of `Dialect`"
+        )
     );
 }
 

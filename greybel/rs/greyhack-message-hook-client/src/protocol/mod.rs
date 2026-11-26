@@ -7,7 +7,7 @@ mod recipient;
 mod window;
 
 pub use build::{BuildProgress, BuildState, ScriptType};
-pub use context::{ContextBreakpoint, DebugEntry, DebugFrame, DebugValue, StackItem, StepMode};
+pub use context::{Breakpoint, DebugEntry, DebugFrame, DebugValue, StackItem, StepMode};
 pub use payload::Payload;
 use typedef_core::{Metadata, Tag};
 pub use window::WindowPidKind;
@@ -23,10 +23,8 @@ pub mod provider {
     duplex_core::include_protocol!("$PROTOCOLS/greyhack", major = 1, role = provider);
 }
 
-pub use greyhack::GreybelNotification;
+pub use greyhack::{DEFAULT_PORT, GreybelNotification};
 
-/// Default port from the plugin's `Port` setting.
-pub const DEFAULT_PORT: u16 = 7777;
 pub const DEFAULT_HOST: &str = "127.0.0.1";
 
 /// Message-hook version implemented by this client.

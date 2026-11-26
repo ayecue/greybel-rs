@@ -1,10 +1,9 @@
 use gen_lsp_types as lsp;
-use serde::Deserialize;
 use serde_json::Value;
 
 use crate::server::Server;
 use crate::server::state::Expectation;
-use crate::settings::Settings;
+use crate::settings::LanguageServerSettings;
 
 impl Server {
     pub(in crate::server) fn request_configuration(&mut self) {
@@ -12,19 +11,34 @@ impl Server {
             lsp::ConfigurationParams {
                 items: vec![lsp::ConfigurationItem {
                     scope_uri: None,
-                    section: Some(Settings::SECTION.to_owned()),
+                    section: Some(LanguageServerSettings::SECTION.to_owned()),
                 }],
             },
             Expectation::Configuration,
         );
     }
 
-    pub(in crate::server) fn apply_settings(&mut self, value: Option<Value>) -> bool {
-        let settings = value
-            .and_then(|value| Settings::deserialize(&value).ok())
-            .unwrap_or_default();
-        let rescan = settings.file_extensions != self.settings.file_extensions
-            || settings.type_analyzer != self.settings.type_analyzer;
+    /// Applies the settings of `value`, the defaults without a value; returns whether the files to analyze change. The
+    /// server reports settings it can't read to the user and retains those it has.
+    pub(in crate::server) fn apply_settings(&mut self, value: Option<&Value>) -> bool {
+        let settings = match value.map(LanguageServerSettings::read) {
+            None => LanguageServerSettings::default(),
+            Some(Ok(settings)) => settings,
+            Some(Err(error)) => {
+                self.outbound
+                    .notify::<lsp::ShowMessageNotification>(lsp::ShowMessageParams {
+                        kind: lsp::MessageType::Warning,
+                        message: format!(
+                            "greybel-lsp ignores the `{}` settings: {error}",
+                            LanguageServerSettings::SECTION
+                        ),
+                    });
+
+                return false;
+            }
+        };
+        let rescan = settings.source.extensions != self.settings.source.extensions
+            || settings.source.exclude != self.settings.source.exclude;
 
         self.settings = settings;
         self.access
@@ -43,7 +57,7 @@ impl Server {
         &mut self,
         params: lsp::DidChangeConfigurationParams,
     ) {
-        let section = params.settings.get(Settings::SECTION).cloned();
+        let section = params.settings.get(LanguageServerSettings::SECTION);
 
         match section {
             Some(section) => {

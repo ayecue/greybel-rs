@@ -210,7 +210,9 @@ fn should_show_optional_parameters_in_signature_help() {
 
     let help = Analyzer::new(&workspace).signature_help(&uri(PATH), Position::new(4, 3));
 
-    let help = help.expect("inside a call");
+    let [help] = help.as_slice() else {
+        panic!("one signature inside a call: {help:?}");
+    };
 
     assert_eq!(help.label, "f(count: number?): null");
     assert_eq!(

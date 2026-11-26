@@ -95,11 +95,6 @@ impl JsonCodec<'_> {
                         code.write_block(
                             format!("case {}:", Self::to_key(property).to_string_literal()),
                             |code| {
-                                code.write_block(format!("if (has{local})"), |code| {
-                                    code.write_line(format!(
-                                        "throw {READER}.FailDuplicateKey(key);"
-                                    ));
-                                });
                                 code.write_line(format!(
                                     "{local} = {};",
                                     Self::read_property(property)
@@ -117,7 +112,7 @@ impl JsonCodec<'_> {
                                 name.to_string_literal()
                             ));
                         });
-                        code.write_line(format!("{READER}.SkipEntry(ref {SCOPE}, key);"));
+                        code.write_line(format!("{READER}.Skip();"));
                         code.write_line("break;");
                     });
                 });
@@ -177,6 +172,6 @@ impl JsonCodec<'_> {
     }
 
     fn to_key(property: &CsProperty<'_>) -> String {
-        Name::of_snake(&property.field.name).to_camel()
+        property.field.to_json_key()
     }
 }

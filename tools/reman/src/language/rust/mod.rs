@@ -14,7 +14,7 @@ use lock::CargoLock;
 use manifest::CargoManifest;
 use workspace::CargoWorkspace;
 
-use super::{Language, LockChange, Package, VersionChange};
+use super::{Language, LockChange, LockedPackage, Package, VersionChange};
 use crate::edits::EditTable;
 
 pub struct Rust;
@@ -86,5 +86,25 @@ impl Language for Rust {
 
     fn lock_changes(&self, _lock: &Path, before: &str, after: &str) -> Result<Vec<LockChange>> {
         CargoLock::new(before).changes_to(&CargoLock::new(after))
+    }
+
+    fn locked_packages(&self, text: &str) -> Result<Vec<LockedPackage>> {
+        CargoLock::new(text).registry_packages()
+    }
+
+    fn update_command(
+        &self,
+        lock: &str,
+        packages: &[(&str, String)],
+        depth: usize,
+    ) -> Result<Option<Vec<String>>> {
+        let mut arguments = vec!["cargo".to_owned(), "update".to_owned()];
+
+        for package in CargoLock::new(lock).with_registry_dependents(packages, depth)? {
+            arguments.push("--package".to_owned());
+            arguments.push(format!("{}@{}", package.name, package.version));
+        }
+
+        Ok(Some(arguments))
     }
 }

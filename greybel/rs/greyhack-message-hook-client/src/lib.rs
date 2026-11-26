@@ -1,7 +1,7 @@
 //! Asynchronous client for Grey Hack's message-hook plugin.
 //!
-//! [`protocol`] contains game messages and plugin duplex bindings. [`Client`] sends messages, matches responses,
-//! and manages notification subscriptions.
+//! [`protocol`] contains game messages and plugin duplex bindings. [`Client`] (feature `client`, the default) sends
+//! messages, matches responses, and manages notification subscriptions.
 //!
 //! ```no_run
 //! # async fn run() -> Result<(), greyhack_message_hook_client::ClientError> {
@@ -17,13 +17,15 @@
 
 pub mod protocol;
 
+#[cfg(feature = "client")]
 mod client;
 
+#[cfg(feature = "client")]
 pub use client::{
     Build, BuildOutcome, Client, ClientError, ClientOptions, Context, ContextOptions, Evaluation,
     Filter, RuntimeState, Subscription,
 };
 pub use protocol::{
-    BuildProgress, BuildState, ContextBreakpoint, DebugEntry, DebugFrame, DebugValue,
-    GreybelNotification, Payload, ScriptType, StackItem, StepMode,
+    Breakpoint, BuildProgress, BuildState, DebugEntry, DebugFrame, DebugValue, GreybelNotification,
+    Payload, ScriptType, StackItem, StepMode,
 };

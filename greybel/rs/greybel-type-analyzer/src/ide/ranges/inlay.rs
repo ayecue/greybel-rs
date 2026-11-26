@@ -13,6 +13,87 @@ pub struct InlayHint {
     pub kind: InlayHintKind,
 }
 
+impl InlayHint {
+    /// One hint per position and kind from the hints of each program of a file; type hints whose types differ
+    /// between the programs show the union of the types.
+    pub(super) fn merge(programs: Vec<Vec<Self>>) -> Vec<Self> {
+        let mut hints: Vec<Self> = Vec::new();
+
+        for hint in programs.into_iter().flatten() {
+            match hints
+                .iter_mut()
+                .find(|other| other.position == hint.position && other.kind == hint.kind)
+            {
+                Some(other) if other.kind == InlayHintKind::Type => other.add_type(&hint.label),
+                Some(_) => {}
+                None => hints.push(hint),
+            }
+        }
+
+        hints.sort_by_key(|hint| hint.position);
+
+        hints
+    }
+
+    /// Adds the variants of the type of `label` that the type of this hint lacks.
+    fn add_type(&mut self, label: &str) {
+        let mut variants = Self::split_union(self.label.trim_start_matches(": "));
+
+        for variant in Self::split_union(label.trim_start_matches(": ")) {
+            if !variants.contains(&variant) {
+                variants.push(variant);
+            }
+        }
+
+        self.label = Self::truncate(format!(": {}", variants.join(" or ")));
+    }
+
+    /// The variants of a displayed union type, split at its top-level ` or `.
+    fn split_union(text: &str) -> Vec<&str> {
+        let mut variants = Vec::new();
+        let mut depth = 0_i32;
+        let mut start = 0;
+        let bytes = text.as_bytes();
+        let mut index = 0;
+
+        while index < bytes.len() {
+            match bytes[index] {
+                b'<' | b'(' | b'[' | b'{' => depth += 1,
+                b'>' | b')' | b']' | b'}' => depth -= 1,
+                b' ' if depth == 0 && text[index..].starts_with(" or ") => {
+                    variants.push(&text[start..index]);
+                    index += 4;
+                    start = index;
+
+                    continue;
+                }
+                _ => {}
+            }
+
+            index += 1;
+        }
+
+        variants.push(&text[start..]);
+
+        variants
+    }
+
+    /// `label`, cut to [`MAX_LABEL`] bytes ending in `...` when it is longer.
+    fn truncate(mut label: String) -> String {
+        if label.len() > MAX_LABEL {
+            let cut = (0..=MAX_LABEL - 3)
+                .rev()
+                .find(|&index| label.is_char_boundary(index))
+                .unwrap_or(0);
+
+            label.truncate(cut);
+            label.push_str("...");
+        }
+
+        label
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum InlayHintKind {
     Type,
@@ -283,20 +364,10 @@ impl<'a> InlayHintCollector<'a> {
     }
 
     fn push_label(&mut self, offset: u32, ty: TypeId) {
-        let mut label = format!(
+        let label = InlayHint::truncate(format!(
             ": {}",
             self.analysis.notation_in(self.analysis.types()).display(ty)
-        );
-
-        if label.len() > MAX_LABEL {
-            let cut = (0..=MAX_LABEL - 3)
-                .rev()
-                .find(|&index| label.is_char_boundary(index))
-                .unwrap_or(0);
-
-            label.truncate(cut);
-            label.push_str("...");
-        }
+        ));
 
         self.hints.push(InlayHint {
             position: self.position(offset),

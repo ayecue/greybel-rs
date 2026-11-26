@@ -5,6 +5,8 @@ import * as vscode from 'vscode';
 
 import { GreybelProgram } from '../../../src/launcher/greybel-program';
 import type { PanelEvent, SetupState } from '../../../src/setup/messages';
+import { StatusReportText } from '../../../src/setup/report-text';
+import type { StatusReport } from '../../../src/setup/setup.generated';
 import { SetupSession } from '../../../src/setup/session';
 import { SetupTool } from '../../../src/setup/tool';
 import { extensionUnderTest } from './webview';
@@ -78,5 +80,12 @@ export class SessionRecorder {
     if (state === undefined) throw new Error('the session has sent no state');
 
     return state;
+  }
+
+  /** The status report of the latest state. */
+  get report(): StatusReport | null {
+    const { reportText } = this.state;
+
+    return reportText === null ? null : StatusReportText.read(reportText);
   }
 }

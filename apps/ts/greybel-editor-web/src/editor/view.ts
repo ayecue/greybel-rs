@@ -7,7 +7,6 @@ import { basicSetup } from 'codemirror';
 
 import type { ProjectFiles } from '../project-files.js';
 import { MANIFEST_PATH } from '../project/content.js';
-import { MANIFEST_TEMPLATE } from '../project/manifest.js';
 import type { ManifestProblem } from '../project/manifest-problem.js';
 import type { PathResolver } from '../project/paths.js';
 import { BreakpointGutter } from './breakpoints.js';
@@ -254,7 +253,7 @@ export class ProjectEditor {
 
     if (this.#paths.isManifest(path)) {
       return EditorState.create({
-        doc: files.read(path) ?? MANIFEST_TEMPLATE,
+        doc: files.read(path) ?? files.createManifestText(),
         extensions: [
           basicSetup,
           keymap.of([indentWithTab]),

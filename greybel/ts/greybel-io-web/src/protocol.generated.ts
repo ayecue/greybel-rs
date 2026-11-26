@@ -123,6 +123,12 @@ export namespace Output {
     get replace(): boolean {
       return this[BODY].replace;
     }
+    get options(): PrintOptions {
+      return new PrintOptions({
+        newLine: this[BODY].newLine,
+        replace: this[BODY].replace
+      });
+    }
     override write(writer: BinaryWriter): void {
       writer.writeU32(0);
       const body = this[BODY];

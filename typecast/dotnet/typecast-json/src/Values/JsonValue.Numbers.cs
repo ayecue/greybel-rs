@@ -79,7 +79,7 @@ public static partial class JsonValue
         where T : IConvertible =>
         new JsonCodec<T>(
             (writer, value) => writer.WriteInteger(value.ToInt64(CultureInfo.InvariantCulture)),
-            reader => convert((long)ReadInteger(reader, reader.ReadNumber(), min, max))
+            reader => convert((long)ReadIntegralNumber(reader, reader.ReadNumber(), min, max))
         );
 
     private static IJsonCodec<T> CreateWideInteger<T>(
@@ -93,6 +93,44 @@ public static partial class JsonValue
                 writer.WriteString(value.ToString(null, CultureInfo.InvariantCulture)),
             reader => convert(ReadInteger(reader, reader.ReadString(), min, max))
         );
+
+    /// <summary>
+    /// The integer of a number; a number written with a fraction or an exponent is read when its value is an integer,
+    /// as <c>JSON.parse</c> reads it: <c>1.0</c> and <c>1e2</c> are 1 and 100.
+    /// </summary>
+    private static BigInteger ReadIntegralNumber(
+        JsonReader reader,
+        string text,
+        BigInteger min,
+        BigInteger max
+    )
+    {
+        if (text.IndexOfAny(['.', 'e', 'E']) < 0)
+        {
+            return ReadInteger(reader, text, min, max);
+        }
+
+        var number = double.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture);
+
+        if (double.IsInfinity(number))
+        {
+            throw reader.Fail("the number is out of range");
+        }
+
+        if (Math.Floor(number) != number)
+        {
+            throw reader.Fail("expected an integer, not a fraction");
+        }
+
+        var value = new BigInteger(number);
+
+        if (value < min || value > max)
+        {
+            throw reader.Fail("the number is out of range");
+        }
+
+        return value;
+    }
 
     private static BigInteger ReadInteger(
         JsonReader reader,

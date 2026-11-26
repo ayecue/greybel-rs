@@ -4,6 +4,7 @@
 pub mod changes;
 pub mod check;
 pub mod config;
+pub mod dependencies;
 pub mod diff;
 pub mod edits;
 pub mod git;

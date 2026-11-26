@@ -16,6 +16,31 @@ describe('language client', function () {
     );
   });
 
+  it('should send the server its settings again when an extension setting changes', async () => {
+    const document = await openFixture('main.src');
+    const configuration = () => vscode.workspace.getConfiguration('greybel');
+    const count = () => vscode.languages.getDiagnostics(document.uri).length;
+
+    await diagnosticsOf(document.uri);
+    await configuration().update('diagnostic', false, vscode.ConfigurationTarget.Workspace);
+
+    try {
+      await waitFor(
+        'no diagnostics once they are off',
+        () => count() === 0,
+        () => String(count())
+      );
+    } finally {
+      await configuration().update('diagnostic', undefined, vscode.ConfigurationTarget.Workspace);
+    }
+
+    await waitFor(
+      'the diagnostics once they are on',
+      () => count() === 1,
+      () => String(count())
+    );
+  });
+
   it('should show the signature of a function from an include', async () => {
     const document = await openFixture('main.src');
 

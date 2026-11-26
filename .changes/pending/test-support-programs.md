@@ -23,4 +23,4 @@ rs/meta-utils: none
 rs/miniscript-meta: none
 ---
 
-Their test support gained the daemon's programs and an in-process world for runtimes under test.
+The test support of these packages gained the daemon's programs and an in-process world for runtimes under test.

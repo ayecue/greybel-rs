@@ -1,5 +1,7 @@
 use greybel_daemon_client::RequestFailure;
-use greybel_daemon_server::protocol::client::{StartFailure, Stdio, TaskEnd, ToolchainFailure};
+use greybel_daemon_server::protocol::client::{
+    StartFailure, Stdio, TaskEnd, ToolchainFailure, ToolchainLookupFailure,
+};
 
 use crate::support::daemon::{TestDaemon, run_local};
 use crate::support::toolchain::request;
@@ -51,7 +53,7 @@ fn should_return_the_program_path_of_an_installed_version() {
         assert_eq!(
             (
                 path.version.as_str(),
-                std::path::PathBuf::from(&path.program).starts_with(folder.join("0.4.1")),
+                std::path::PathBuf::from(&path.program_path).starts_with(folder.join("0.4.1")),
                 listed.len()
             ),
             ("0.4.1", true, 1)
@@ -93,7 +95,9 @@ fn should_refuse_a_toolchain_without_a_store() {
         assert!(
             matches!(
                 refusal,
-                Err(RequestFailure::Refusal(StartFailure::Toolchain { .. }))
+                Err(RequestFailure::Refusal(
+                    ToolchainLookupFailure::Toolchain { .. }
+                ))
             ),
             "{refusal:?}"
         );
@@ -140,6 +144,36 @@ fn should_remove_only_a_version_no_running_task_uses() {
 }
 
 #[test]
+fn should_remove_no_version_a_task_of_another_daemon_uses() {
+    run_local(async {
+        let toolchains =
+            TestDaemon::toolchain_store("shared", &["0.4.1", "0.5.0"], "task-reporter");
+        let folder = toolchains.folder().to_owned();
+        let running = TestDaemon::start_with_toolchains(None, Some(toolchains.clone())).await;
+        let other = TestDaemon::start_with_toolchains(None, Some(toolchains)).await;
+        let client = running.client().await;
+        let mut start =
+            TestDaemon::start_message("greybel", &[], Stdio::Protocol, Vec::new(), true);
+
+        start.task.toolchain = Some(request("0.4.1", None));
+
+        let task = client.start(&start).await.expect("starts the task");
+        let refusal = other.client().await.remove_toolchain("0.4.1").await;
+
+        client.stop(task.id).await.expect("stops the task");
+
+        assert!(
+            matches!(
+                refusal,
+                Err(RequestFailure::Refusal(ToolchainFailure::InUse { ref version })) if version == "0.4.1"
+            ),
+            "{refusal:?}"
+        );
+        assert!(folder.join("0.4.1").is_dir());
+    });
+}
+
+#[test]
 fn should_find_an_installed_version_without_installing_another() {
     run_local(async {
         let toolchains = TestDaemon::toolchain_store("find", &["0.4.1"], "task-reporter");
@@ -157,7 +191,7 @@ fn should_find_an_installed_version_without_installing_another() {
         assert!(
             matches!(
                 &absent,
-                Err(RequestFailure::Refusal(StartFailure::Toolchain { message }))
+                Err(RequestFailure::Refusal(ToolchainLookupFailure::Toolchain { message }))
                     if message == "greybel 0.5.0 is not installed"
             ),
             "{absent:?}"

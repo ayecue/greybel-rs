@@ -1,7 +1,7 @@
 //! A daemon in a web worker: clients connect with ports the worker's host opens, and programs run as web workers that
 //! the host starts for the daemon from its program table (`greybel-runtime`, `greybel-builder`,
 //! `greyhack-world-server`, …). A service, such as a world server, accepts the connections the daemon passes it, so
-//! it has no address.
+//! it has no endpoint.
 
 mod launcher;
 

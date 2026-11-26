@@ -4,7 +4,6 @@ mod api;
 mod build;
 mod check;
 mod code;
-mod debug;
 mod guide;
 mod import;
 mod run;

@@ -32,7 +32,7 @@ impl Server {
     ) -> Result<Option<Vec<lsp::TextEdit>>> {
         let uri = Self::requested_uri(&params.text_document.uri)?;
 
-        if !self.settings.formatter {
+        if !self.settings.features.formatting {
             return Ok(None);
         }
 
@@ -47,7 +47,7 @@ impl Server {
             dialect: self.dialect,
             mode: BuildMode::Beautify(self.settings.beautify_options()),
             dev_mode: true,
-            strict_mode: self.settings.strict_mode,
+            strict_mode: self.settings.source.strict_mode,
             retain_multiline_strings: true,
             ..TranspileOptions::default()
         };

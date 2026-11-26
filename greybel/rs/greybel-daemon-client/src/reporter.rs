@@ -114,11 +114,11 @@ impl<D: Driver> TaskReporter<D> {
         self.send(&Log { text: text.into() });
     }
 
-    /// Reports that the program's service accepts connections at `address`, or through daemon-provided connections
-    /// when `address` is `None`.
-    pub fn ready(&self, address: Option<&str>) {
+    /// Reports that the program's service accepts connections at `endpoint`, or through daemon-provided connections
+    /// when `endpoint` is `None`.
+    pub fn ready(&self, endpoint: Option<&str>) {
         self.send(&Ready {
-            address: address.map(Into::into),
+            endpoint: endpoint.map(Into::into),
         });
     }
 

@@ -1,7 +1,6 @@
 mod client_requests;
 mod error;
 mod from_lsp;
-mod initialization;
 mod message;
 mod semantic_tokens;
 mod server;
@@ -14,9 +13,8 @@ pub use client_requests::{
 pub use error::{ResponseError, Result};
 pub use gen_lsp_types as types;
 pub use greybel_documents::Uri;
-pub use initialization::InitializationOptions;
 pub use message::{Message, Notification, Request, RequestId, Response};
 pub use server::Server;
 pub use settings::{
-    BeautifySettings, IndentationKind, Settings, TranspilerSettings, TypeAnalyzerSettings,
+    Dialect, FeatureSwitches, InitializationOptions, InlayHintSwitches, LanguageServerSettings,
 };

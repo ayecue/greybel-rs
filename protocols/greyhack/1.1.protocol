@@ -3149,6 +3149,9 @@ protocol GreyHack = "greyhack" {
     }
 }
 
+/// The port the message hook listens on when its `Port` setting isn't changed.
+const DEFAULT_PORT: u16 = 7777;
+
 /// Game identifier `Database+TypeWebSearch`.
 enum TypeWebSearch {
     /// Game identifier `NORMAL`.

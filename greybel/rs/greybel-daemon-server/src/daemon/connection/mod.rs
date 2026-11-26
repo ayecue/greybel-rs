@@ -10,10 +10,11 @@ pub(super) use table::ConnectionTable;
 use super::{Daemon, Platform, ToolchainInstallation};
 use crate::protocol::server::{
     AccessRefusal, Attach, AttachFailure, ConnectService, Daemon as DaemonProtocol,
-    DaemonCredentials, Detach, FindToolchain, List, OpenWorkspace, OpenWorkspaceRef, ProgramPath,
-    RemoveToolchain, ServerRouter, Service, ServiceConnectionFailure, ServiceInfo,
+    DaemonCredentials, Describe, Detach, FindToolchain, List, OpenWorkspace, OpenWorkspaceRef,
+    ProgramPath, RemoveToolchain, ServerRouter, Service, ServiceConnectionFailure, ServiceInfo,
     ServiceStopFailure, Start, StartFailure, Stop, StopService, TaskFailure, TaskInfo,
-    ToolchainFailure, ToolchainInfo, Toolchains, Watch, Workspace, Workspaces,
+    TaskLookupFailure, TaskOverview, ToolchainFailure, ToolchainInfo, ToolchainLookupFailure,
+    Toolchains, Watch, Workspace, Workspaces,
 };
 
 /// Handles the daemon-protocol messages of one connection.
@@ -156,11 +157,25 @@ impl<P: Platform> ServerRouter for ConnectionHandler<P> {
     fn on_list(
         &self,
         _message: List,
-        responder: Responder<Vec<TaskInfo>, Infallible>,
+        responder: Responder<Vec<TaskOverview>, Infallible>,
         _next: NextMessage<List>,
     ) {
         if let Some(daemon) = self.daemon.upgrade() {
             responder.respond(daemon.tasks.list());
+        }
+    }
+
+    fn on_describe(
+        &self,
+        message: Describe,
+        responder: Responder<TaskInfo, TaskLookupFailure>,
+        _next: NextMessage<Describe>,
+    ) {
+        if let Some(daemon) = self.daemon.upgrade() {
+            match daemon.tasks.info(message.task) {
+                Some(info) => responder.respond(info),
+                None => responder.fail(TaskLookupFailure::UnknownTask),
+            }
         }
     }
 
@@ -214,7 +229,7 @@ impl<P: Platform> ServerRouter for ConnectionHandler<P> {
     fn on_program_path(
         &self,
         message: ProgramPath,
-        responder: Responder<ToolchainInfo, StartFailure>,
+        responder: Responder<ToolchainInfo, ToolchainLookupFailure>,
         _next: NextMessage<ProgramPath>,
     ) {
         if let Some(daemon) = self.daemon.upgrade() {
@@ -261,7 +276,7 @@ impl<P: Platform> ServerRouter for ConnectionHandler<P> {
     fn on_find_toolchain(
         &self,
         message: FindToolchain,
-        responder: Responder<ToolchainInfo, StartFailure>,
+        responder: Responder<ToolchainInfo, ToolchainLookupFailure>,
         _next: NextMessage<FindToolchain>,
     ) {
         if let Some(daemon) = self.daemon.upgrade() {

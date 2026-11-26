@@ -21,7 +21,7 @@ export class WorldService {
 
   /** The world server of the seed for a runtime task, which connects to it on the world channel. */
   createServiceUse(): ServiceUse {
-    return this.#description.serviceUseOf(this.#seed);
+    return this.#description.createServiceUse(this.#seed);
   }
 
   /**
@@ -31,10 +31,9 @@ export class WorldService {
   async reset(seed: string): Promise<void> {
     const previous = this.#seed;
 
-    this.#seed = seed;
-
     if (seed !== previous) {
       await this.#stop(previous);
+      this.#seed = seed;
 
       return;
     }

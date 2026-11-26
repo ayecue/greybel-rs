@@ -2,10 +2,10 @@ use gen_lsp_types as lsp;
 use greybel_documents::Uri;
 
 use super::ClientSupport;
-use crate::error::Result;
+use crate::error::{ResponseError, Result};
 use crate::from_lsp::TryFromLsp;
-use crate::initialization::InitializationOptions;
 use crate::server::{Server, State};
+use crate::settings::InitializationOptions;
 
 impl Server {
     #[expect(
@@ -16,9 +16,13 @@ impl Server {
         &mut self,
         params: lsp::InitializeParams,
     ) -> Result<lsp::InitializeResult> {
-        let options = InitializationOptions::of(params.initialization_options.clone())?;
+        let options = InitializationOptions::read(params.initialization_options.as_ref()).map_err(
+            |error| {
+                ResponseError::invalid_params(format!("Invalid initialization options: {error}"))
+            },
+        )?;
 
-        self.dialect = options.dialect()?;
+        self.dialect = options.to_dialect();
         self.workspace
             .set_options(self.settings.document_options(self.dialect));
         self.client = ClientSupport::of(&params.capabilities);

@@ -1,7 +1,7 @@
 import { spawn } from 'child_process';
 import { dirname, join } from 'path';
 import { Uri, workspace } from 'vscode';
-import type { DaemonCommand } from 'greybel-daemon-client';
+import { type DaemonCommand, DEFAULT_IDLE_TIMEOUT_SECONDS } from 'greybel-daemon-client';
 import type { ToolchainRequest } from 'greybel-daemon-client/web';
 
 import { Configuration } from '../settings';
@@ -48,13 +48,13 @@ export class GreybelProgram {
 
   /** The command that starts the daemon of this toolchain. */
   get daemonCommand(): DaemonCommand {
-    if (this.toolchain !== undefined) return this.toolchain.daemonCommand(this.programPath('greybel-daemon'));
+    if (this.toolchain !== undefined) return this.toolchain.createDaemonCommand(this.programPath('greybel-daemon'));
 
     return {
       program: this.programPath('greybel-daemon'),
       args: [],
-      idleTimeout: ToolchainVersion.DAEMON_IDLE_TIMEOUT,
-      automaticUpdate: new Configuration().get('daemon.autoUpdate') ? ToolchainVersion.VERSION : undefined
+      idleTimeout: DEFAULT_IDLE_TIMEOUT_SECONDS,
+      automaticUpdate: new Configuration().getSettings().daemon.autoUpdate ? ToolchainVersion.VERSION : undefined
     };
   }
 

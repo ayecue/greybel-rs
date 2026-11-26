@@ -1,5 +1,5 @@
 use greybel_io::{Output, TextScreen};
-use greyhack_terminal_text::TerminalView;
+use greyhack_terminal_text::{TerminalImage, TerminalView};
 use greyhack_text_mesh_assets::{AtlasFile, TERMINAL_TEXT, TERMINAL_THEME};
 use text_mesh_core::LineSplitRule;
 use text_mesh_webgl::{MeshMaterial, Projection, SamplePattern, SdfUniforms};
@@ -104,6 +104,20 @@ impl Terminal {
             .collect();
 
         Scene { frame, meshes }
+    }
+
+    /// Draws the view for `viewport` in software, relayouting after width changes.
+    pub fn paint(&mut self, viewport: &Viewport) -> Image {
+        self.view
+            .resize(viewport.width.max(1.0), viewport.height.max(1.0));
+
+        let image = TerminalImage::draw(&self.view, viewport.pixel_ratio);
+
+        Image {
+            width: image.width,
+            height: image.height,
+            rgba: Bytes(image.rgba),
+        }
     }
 
     /// Returns font atlases in setup order, then the game's sprite sheet.

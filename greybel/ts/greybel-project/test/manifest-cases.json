@@ -139,6 +139,77 @@
   },
   {
     "files": {
+      "greybel.json": "{ \"$schema\": \"./greybel.schema.json\" }"
+    },
+    "name": "with a schema address",
+    "profile": null,
+    "result": {
+      "buildVariables": {},
+      "manifest": {
+        "$schema": "./greybel.schema.json",
+        "build": {
+          "autoCompile": true,
+          "deploy": {
+            "allowImport": false
+          },
+          "disableLiteralsOptimization": false,
+          "disableNamespacesOptimization": false,
+          "excludedNamespaces": [],
+          "ingameDirectory": "/root/",
+          "installer": {
+            "active": true,
+            "allowImport": false,
+            "maxChars": 160000
+          },
+          "mode": "Default",
+          "multilineStrings": "Replace",
+          "obfuscation": false,
+          "output": "build",
+          "outputName": null,
+          "variables": {
+            "files": [
+              ".env"
+            ],
+            "values": {}
+          }
+        },
+        "diagnostics": {},
+        "entries": [],
+        "exclude": "**/{node_modules,.*}/**",
+        "extensions": [
+          "src",
+          "gs",
+          "ms"
+        ],
+        "format": {
+          "indentation": "Tab",
+          "indentationSpaces": 2,
+          "retainParentheses": false
+        },
+        "profiles": {},
+        "run": {
+          "lineLimits": null,
+          "memoryLimit": 1024,
+          "params": [],
+          "programName": "myprogram",
+          "seed": "test",
+          "user": "User",
+          "variables": {
+            "files": [
+              ".env"
+            ],
+            "values": {}
+          }
+        },
+        "strictMode": false,
+        "syntax": {}
+      },
+      "root": "file:///project",
+      "runVariables": {}
+    }
+  },
+  {
+    "files": {
       "greybel.json": "{ \"extensions\": [\".src\", \" gs \", \"\"], \"build\": { \"outputName\": \" \" } }"
     },
     "name": "normalized extensions and output name",

@@ -1,4 +1,4 @@
-use super::{DocumentationRef, Literal, Span, TypeRef};
+use super::{DocumentationRef, Literal, Span, StringRequirementContainer, TypeRef};
 
 /// The tag of a field whose struct contains only the settings it changes, or of a struct that has an overlay:
 /// `use typedef 1.0;` declares it.
@@ -7,6 +7,12 @@ pub const OVERLAY_TAG: &str = "overlay";
 /// The tag of an enumeration or union whose members or variants are written in kebab-case: `use typedef 1.0;` declares
 /// it.
 pub const KEBAB_CASE_TAG: &str = "kebab_case";
+pub const LOWER_CASE_TAG: &str = "lower_case";
+
+/// The tag of a field whose JSON key is the tag's text instead of the field's name in camelCase, such as `$schema`, or
+/// of a member or variant written as the tag's text, such as `In-Game`:
+/// `use typedef 1.0;` declares it.
+pub const JSON_NAME_TAG: &str = "json_name";
 
 /// Generator metadata declaration. Tags do not affect binary layout, fingerprints, or migrations.
 #[derive(Debug, Clone, PartialEq)]
@@ -105,7 +111,7 @@ impl TagList {
 
 impl TagDeclaration {
     /// The generator tags `use typedef 1.0;` declares at `span`.
-    pub(crate) fn create_typedef_tags(span: Span) -> [Self; 2] {
+    pub(crate) fn create_typedef_tags(span: Span) -> [Self; 4] {
         [Self {
             docs: DocumentationRef::from_lines(vec![
                 "On a field: the field contains only the settings it changes, the overlay of its struct. On a struct: the struct has an overlay."
@@ -125,6 +131,26 @@ impl TagDeclaration {
             name: KEBAB_CASE_TAG.to_owned(),
             ty: None,
             places: vec![TagPlace::Enumeration, TagPlace::Union],
+            repeatable: false,
+            span,
+        },
+        Self {
+            docs: DocumentationRef::from_lines(vec![
+                "The members or variants are written in lowercase, such as `greyscript` for `GreyScript`.".to_owned(),
+            ]),
+            name: LOWER_CASE_TAG.to_owned(),
+            ty: None,
+            places: vec![TagPlace::Enumeration, TagPlace::Union],
+            repeatable: false,
+            span,
+        },
+        Self {
+            docs: DocumentationRef::from_lines(vec![
+                "The JSON key of a field, such as `$schema`, instead of its name in camelCase; the JSON text of a member or variant, such as `In-Game`, instead of its name.".to_owned(),
+            ]),
+            name: JSON_NAME_TAG.to_owned(),
+            ty: Some(TypeRef::String(StringRequirementContainer::default())),
+            places: vec![TagPlace::Field, TagPlace::Member, TagPlace::Variant],
             repeatable: false,
             span,
         }]

@@ -17,6 +17,7 @@ pub mod inlay;
 pub mod instances;
 pub mod keywords;
 pub mod narrowing;
+pub mod programs;
 pub mod ranges;
 pub mod type_definition;
 pub mod type_expr;

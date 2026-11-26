@@ -79,6 +79,11 @@ impl<'a> Module<'a> {
             "{} is supported",
             latest.version
         );
+        assert!(
+            !latest.definition.has_imported_types(),
+            "{} imports a schema; the generators don't generate the imports of protocols yet",
+            latest.version
+        );
 
         Self::new(major, content)
     }

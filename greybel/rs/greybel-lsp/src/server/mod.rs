@@ -16,7 +16,7 @@ use self::documents::{ClientFileTable, DocumentTable, FileWatcher};
 use self::session::ClientSupport;
 use self::state::{FetchHandle, FileAccess, Outbound};
 use crate::message::Message;
-use crate::settings::Settings;
+use crate::settings::LanguageServerSettings;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum State {
@@ -28,7 +28,7 @@ enum State {
 
 pub struct Server {
     state: State,
-    settings: Settings,
+    settings: LanguageServerSettings,
     client: ClientSupport,
     folders: Vec<Uri>,
     access: FileAccess,
@@ -53,7 +53,7 @@ impl Server {
 
     #[must_use]
     pub fn new() -> Self {
-        let settings = Settings::default();
+        let settings = LanguageServerSettings::default();
         let dialect = Dialect::GreyScript;
 
         Self {
@@ -87,7 +87,7 @@ impl Server {
     }
 
     #[must_use]
-    pub fn settings(&self) -> &Settings {
+    pub fn settings(&self) -> &LanguageServerSettings {
         &self.settings
     }
 

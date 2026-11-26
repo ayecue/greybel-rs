@@ -21,6 +21,7 @@ overrides:
   greybel-daemon-client: link:../../greybel/ts/greybel-daemon-client
   greybel-runtime-client: link:../../greybel/ts/greybel-runtime-client
   greybel-daemon-web: link:../../greybel/ts/greybel-daemon-web
+  greybel-editor-service-client: link:../../greybel/ts/greybel-editor-service-client
   greybel-project: link:../../greybel/ts/greybel-project
   greybel-runtime: link:../../greybel/ts/greybel-runtime
   greybel-runtime-web: link:../../greybel/ts/greybel-runtime-web
@@ -133,6 +134,9 @@ importers:
       greybel-documents-host-provider:
         specifier: link:../../../greybel/ts/greybel-documents-host-provider
         version: link:../../../greybel/ts/greybel-documents-host-provider
+      greybel-editor-service-client:
+        specifier: link:../../../greybel/ts/greybel-editor-service-client
+        version: link:../../../greybel/ts/greybel-editor-service-client
       greybel-io-web:
         specifier: link:../../../greybel/ts/greybel-io-web
         version: link:../../../greybel/ts/greybel-io-web
@@ -240,6 +244,9 @@ importers:
       greybel-documents-host-provider:
         specifier: link:../../../greybel/ts/greybel-documents-host-provider
         version: link:../../../greybel/ts/greybel-documents-host-provider
+      greybel-editor-service-client:
+        specifier: link:../../../greybel/ts/greybel-editor-service-client
+        version: link:../../../greybel/ts/greybel-editor-service-client
       greybel-io-web:
         specifier: link:../../../greybel/ts/greybel-io-web
         version: link:../../../greybel/ts/greybel-io-web
@@ -273,6 +280,12 @@ importers:
       greyscript-textmate:
         specifier: link:../../../greybel/ts/greyscript-textmate
         version: link:../../../greybel/ts/greyscript-textmate
+      typecast-json:
+        specifier: link:../../../typecast/ts/typecast-json
+        version: link:../../../typecast/ts/typecast-json
+      typedef-core:
+        specifier: link:../../../typedef/ts/typedef-core
+        version: link:../../../typedef/ts/typedef-core
       vscode-languageclient:
         specifier: ^9.0.1
         version: 9.0.1

@@ -3,8 +3,8 @@ use typecast_json::{DecodeFailure, Error, JsonReader, Location};
 use typedef_core::{Requirement, ValidationError};
 
 use crate::support::declarations::{
-    Change, Feature, GameProgram, LineLimits, Output, Profile, ScheduledProgram, Settings,
-    SettingsOverlay, Tool,
+    Change, Dialect, Feature, GameProgram, Level, LineLimits, Output, Profile, ScheduledProgram,
+    Settings, SettingsOverlay, Signal, Tool,
 };
 use crate::support::values::{decode, decode_with_validation, settings, text};
 
@@ -40,9 +40,38 @@ fn should_read_the_defaults_of_an_absent_struct_field() {
     assert_eq!(
         decode::<Tool>("{}"),
         Ok(Tool {
-            settings: Settings::default()
+            schema: None,
+            settings: Settings::default(),
+            dialect: Dialect::GreyScript,
         })
     );
+}
+
+#[test]
+fn should_write_and_read_a_field_by_its_json_name() {
+    let tool = Tool {
+        schema: Some("./tool.json".to_owned()),
+        settings: Settings::default(),
+        dialect: Dialect::GreyScript,
+    };
+
+    assert!(text(&tool).starts_with(r#"{"$schema":"./tool.json","#));
+    assert_eq!(decode::<Tool>(r#"{"$schema":"./tool.json"}"#), Ok(tool));
+}
+
+#[test]
+fn should_write_and_read_the_members_of_an_enumeration_tagged_lower_case_in_lowercase() {
+    let tool = Tool {
+        dialect: Dialect::MiniScript,
+        ..Tool::default()
+    };
+
+    assert!(
+        text(&tool).ends_with(r#""dialect":"miniscript"}"#),
+        "{}",
+        text(&tool)
+    );
+    assert_eq!(decode::<Tool>(r#"{"dialect":"miniscript"}"#), Ok(tool));
 }
 
 #[test]
@@ -128,6 +157,8 @@ fn should_write_kebab_case_members_variants_and_record_keys() {
         Ok(Feature::MapShorthand)
     );
     assert!(decode::<Feature>(r#""MapShorthand""#).is_err());
+    assert_eq!(text(&Feature::StrictMode), r#""Strict""#);
+    assert_eq!(decode::<Feature>(r#""Strict""#), Ok(Feature::StrictMode));
     assert!(text(&Settings::default()).contains(r#""features":{"number-literals":false}"#));
     for (change, expected) in changes {
         assert_eq!(text(&change), expected);
@@ -243,24 +274,36 @@ fn should_reject_an_unknown_variant_or_member() {
 }
 
 #[test]
-fn should_reject_a_key_that_appears_twice() {
+fn should_read_the_last_entry_of_a_key_that_appears_twice_as_json_parse_does() {
     assert_eq!(
-        decode::<Settings>(r#"{"name":"a","name":"b"}"#)
-            .unwrap_err()
-            .to_string(),
-        "`name` at line 1, column 13: the key `name` appears more than once"
+        decode::<Settings>(r#"{"name":"a","name":"b"}"#).map(|settings| settings.name),
+        Ok("b".to_owned())
     );
     assert_eq!(
         decode::<Settings>(r#"{"levels":{"Info":"Hang","Info":"Kill"}}"#)
-            .unwrap_err()
-            .to_string(),
-        "`levels.Info` at line 1, column 26: the key `Info` appears more than once"
+            .map(|settings| settings.levels.get(&Level::Info).copied()),
+        Ok(Some(Signal::Kill))
     );
     assert_eq!(
-        decode::<LineLimits>(r#"{"other":1,"other":2}"#)
+        decode::<LineLimits>(r#"{"other":1,"other":2}"#),
+        Ok(LineLimits::default())
+    );
+}
+
+#[test]
+fn should_read_an_integer_written_with_a_fraction_or_an_exponent_as_json_parse_does() {
+    assert_eq!(
+        decode::<LineLimits>(r#"{"textPerLine":1.0,"tagsPerLine":1e2}"#),
+        Ok(LineLimits {
+            text_per_line: 1,
+            tags_per_line: Some(100),
+        })
+    );
+    assert_eq!(
+        decode::<LineLimits>(r#"{"textPerLine":1.5}"#)
             .unwrap_err()
             .to_string(),
-        "`other` at line 1, column 12: the key `other` appears more than once"
+        "`textPerLine` at line 1, column 16: expected an integer, not a fraction"
     );
 }
 
@@ -271,5 +314,28 @@ fn should_report_a_syntax_error_before_the_values_before_it() {
             .unwrap_err()
             .to_string(),
         "line 1, column 20: expected a key"
+    );
+}
+
+#[test]
+fn should_skip_a_record_entry_whose_key_is_not_a_member_only_when_the_reader_skips_unknown_record_keys()
+ {
+    let text = r#"{"levels":{"Fatal":"Kill","Info":"Hang"}}"#;
+    let skipping = {
+        let mut reader = JsonReader::new(text.as_bytes()).with_unknown_record_key_skip(true);
+
+        Settings::decode(&mut reader).map(|settings| settings.levels)
+    };
+
+    assert_eq!(
+        skipping,
+        Ok(std::collections::BTreeMap::from([(
+            Level::Info,
+            Signal::Hang
+        )]))
+    );
+    assert_eq!(
+        decode::<Settings>(text).map_err(|error| error.to_string()),
+        Err("`levels.Fatal` at line 1, column 12: `Fatal` isn't a member of `Level`".to_owned())
     );
 }

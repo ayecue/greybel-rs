@@ -93,7 +93,7 @@ impl PostgresStore {
 
         Ok(Some(WorkspaceRecord {
             id,
-            workspace: LegacyContent::decode(&content),
+            workspace: LegacyContent::read_legacy(&content),
             creation_time: creation_time.and_utc(),
         }))
     }

@@ -11,7 +11,7 @@ fn should_read_an_empty_greybel_json_as_the_defaults() {
     let manifest = Manifest::parse("{}").expect("a manifest");
 
     assert_eq!(manifest, Manifest::default());
-    assert_eq!(manifest.extensions, ["src", "gs", "ms"]);
+    assert_eq!(manifest.source.extensions, ["src", "gs", "ms"]);
     assert_eq!(manifest.build.ingame_directory, "/root/");
     assert_eq!(manifest.build.installer.max_chars, 160_000);
     assert!(manifest.build.installer.active && manifest.build.auto_compile);
@@ -30,8 +30,8 @@ fn should_keep_the_defaults_a_greybel_json_leaves_out() {
     )
     .expect("a manifest");
 
-    assert_eq!(manifest.format.indentation, Indentation::Whitespace);
-    assert_eq!(manifest.format.indentation_spaces, 2);
+    assert_eq!(manifest.source.format.indentation, Indentation::Whitespace);
+    assert_eq!(manifest.source.format.indentation_spaces, 2);
     assert_eq!(manifest.build.mode, BuildMode::Beautify);
     assert!(!manifest.build.installer.active);
     assert_eq!(manifest.build.installer.max_chars, 160_000);
@@ -49,11 +49,19 @@ fn should_refuse_a_setting_it_doesnt_have() {
 }
 
 #[test]
+fn should_accept_a_schema_address_that_editors_read() {
+    let manifest =
+        Manifest::parse(r#"{ "$schema": "./greybel.schema.json" }"#).expect("a manifest");
+
+    assert_eq!(manifest.schema.as_deref(), Some("./greybel.schema.json"));
+}
+
+#[test]
 fn should_read_extensions_without_their_dots() {
     let manifest =
         Manifest::parse(r#"{ "extensions": [".src", " gs ", ""] }"#).expect("a manifest");
 
-    assert_eq!(manifest.extensions, ["src", "gs"]);
+    assert_eq!(manifest.source.extensions, ["src", "gs"]);
 }
 
 #[test]
@@ -76,8 +84,8 @@ fn should_turn_diagnostic_levels_into_the_analyzers_options() {
     )
     .expect("a manifest");
 
-    let options = manifest.diagnostic_options();
-    let defaults = Manifest::default().diagnostic_options();
+    let options = manifest.source.diagnostic_options();
+    let defaults = Manifest::default().source.diagnostic_options();
 
     assert_eq!(
         options.disabled_kinds,
@@ -101,15 +109,18 @@ fn should_read_syntax_features_turned_off() {
     let manifest = Manifest::parse(r#"{ "syntax": { "ternary": false, "classes": true } }"#)
         .expect("a manifest");
 
-    let features = manifest.syntax_settings().features();
+    let features = manifest.source.syntax_settings().features();
 
     assert!(!features.contains(SyntaxFeatures::TERNARY));
     assert!(features.contains(SyntaxFeatures::CLASSES));
     assert_eq!(
-        manifest.syntax_settings().off_names(),
+        manifest.source.syntax_settings().off_names(),
         Some(vec!["ternary".to_owned()])
     );
-    assert_eq!(Manifest::default().syntax_settings().off_names(), None);
+    assert_eq!(
+        Manifest::default().source.syntax_settings().off_names(),
+        None
+    );
 }
 
 #[test]
@@ -128,14 +139,14 @@ fn should_reject_what_the_schema_rejects_beyond_the_types() {
             error(
                 r#"{ "profiles": { "a": { "build": { "installer": { "maxChars": 200000 } } } } }"#
             ),
-            error(r#"{ "$schema": "./greybel.schema.json" }"#),
+            error(r#"{ "format": { "indentationSpaces": 0 } }"#),
         ],
         [
             "`diagnostics.not-a-code` at line 1, column 20: `not-a-code` isn't a member of `DiagnosticCode`",
             "`syntax.not-a-feature` at line 1, column 15: `not-a-feature` isn't a member of `SyntaxFeature`",
             "`build.installer.maxChars` at line 1, column 41: below the minimum of 1000",
             "`profiles.a.build.installer.maxChars` at line 1, column 62: above the maximum of 160000",
-            r#"`["$schema"]` at line 1, column 3: `$schema` isn't a field of `Manifest`"#,
+            "`format.indentationSpaces` at line 1, column 36: below the minimum of 1",
         ]
     );
 }

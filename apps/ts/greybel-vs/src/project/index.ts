@@ -2,6 +2,7 @@ import { BaseManifest, Project, ProjectError } from 'greybel-project';
 import vscode, { Uri } from 'vscode';
 import { URI } from 'vscode-uri';
 
+import { Configuration } from '../settings';
 import type { SettingsSync } from './settings';
 
 export { BuildMode } from 'greybel-project';
@@ -36,7 +37,7 @@ export class ProjectReader {
   }
 
   getProfile(uri: Uri): string | undefined {
-    const profile = vscode.workspace.getConfiguration('greybel', uri).get<string>('profile') ?? '';
+    const { profile } = new Configuration(uri).getSettings();
 
     return profile === '' ? undefined : profile;
   }
@@ -83,11 +84,16 @@ export class ProjectReader {
     });
   }
 
+  /** The text of `uri`; none for a missing file or a scheme without a file system, such as `untitled`. */
   static async #readText(uri: URI): Promise<string | undefined> {
+    if (vscode.workspace.fs.isWritableFileSystem(uri.scheme) === undefined) return undefined;
+
     try {
       return new TextDecoder().decode(await vscode.workspace.fs.readFile(Uri.from(uri)));
-    } catch {
-      return undefined;
+    } catch (error) {
+      if (error instanceof vscode.FileSystemError && error.code === 'FileNotFound') return undefined;
+
+      throw error;
     }
   }
 }

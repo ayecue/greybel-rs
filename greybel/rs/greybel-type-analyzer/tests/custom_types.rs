@@ -251,7 +251,9 @@ fn should_help_with_the_signature_of_declared_functions() {
 
     let help = Analyzer::new(&workspace).signature_help(&uri(PATH), positions[1]);
 
-    let help = help.expect("inside a call");
+    let [help] = help.as_slice() else {
+        panic!("one signature inside a call: {help:?}");
+    };
 
     assert_eq!(help.label, "greet(name: string): string");
     assert_eq!(
@@ -260,6 +262,7 @@ fn should_help_with_the_signature_of_declared_functions() {
     );
     assert_eq!(
         help.documentation
+            .clone()
             .and_then(|doc| doc.description)
             .as_deref(),
         Some("Says hello.")

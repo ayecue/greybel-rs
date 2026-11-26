@@ -1,12 +1,14 @@
 //! A release feed on a local HTTP server, with an archive for this build's target per version.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write as _;
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpListener;
 use std::path::PathBuf;
 
-use greybel_toolchain::{ReleaseArchive, ReleaseFeed, ToolchainStore};
+use greybel_toolchain::{
+    ReleaseArchive, ReleaseAsset, ReleaseFeed, ReleaseManifest, ToolchainStore,
+};
 use sha2::{Digest, Sha256};
 
 /// Serves `latest.json`, and for each release `<version>/release.json` and its archive, until the test ends.
@@ -26,15 +28,15 @@ pub struct FeedRelease<'a> {
 }
 
 impl FeedRelease<'static> {
-    pub const OLD: Self = Self {
-        version: "0.3.0",
-        program: "greybel 0.3.0",
-        has_manifest: true,
-        sha256: None,
-    };
     pub const NEW: Self = Self {
         version: "0.4.1",
         program: "greybel 0.4.1",
+        has_manifest: true,
+        sha256: None,
+    };
+    pub const OLD: Self = Self {
+        version: "0.3.0",
+        program: "greybel 0.3.0",
         has_manifest: true,
         sha256: None,
     };
@@ -53,18 +55,20 @@ impl FeedServer {
             let sha256 = release
                 .sha256
                 .map_or_else(|| Self::sha256(&archive), str::to_owned);
-            let manifest = serde_json::json!({
-                "version": release.version,
-                "tag": format!("greybel/v{}", release.version),
-                "assets": {
-                    ReleaseFeed::TARGET: {
-                        "url": format!("{url}/{}/{name}", release.version),
-                        "sha256": sha256,
-                        "size": archive.len(),
-                    }
-                }
-            })
-            .to_string()
+            let manifest = ReleaseManifest {
+                version: release.version.to_owned(),
+                tag: format!("greybel/v{}", release.version),
+                assets: BTreeMap::from([(
+                    ReleaseFeed::TARGET.to_owned(),
+                    ReleaseAsset {
+                        url: format!("{url}/{}/{name}", release.version),
+                        sha256,
+                        size: u32::try_from(archive.len()).expect("a small archive"),
+                    },
+                )]),
+                daemons: BTreeMap::new(),
+            }
+            .to_json()
             .into_bytes();
 
             if release.has_manifest {

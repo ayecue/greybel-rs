@@ -22,11 +22,15 @@ impl UnderscoreRename {
     fn action(context: &FixContext<'_>, diagnostic: &Diagnostic) -> Option<CodeAction> {
         let name = Analyzer::text_in(context.ast, diagnostic.range)?;
         let new_name = format!("_{name}");
-        let ide_context = context
+        let contexts = context
             .analyzer
-            .ide_context(context.uri, diagnostic.range.start)?;
+            .ide_contexts(context.uri, diagnostic.range.start);
 
-        if ide_context.is_visible(&new_name) {
+        if contexts.is_empty()
+            || contexts
+                .iter()
+                .any(|(_, ide_context)| ide_context.is_visible(&new_name))
+        {
             return None;
         }
 

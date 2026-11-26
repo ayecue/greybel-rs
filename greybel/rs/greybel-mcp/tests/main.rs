@@ -1,8 +1,8 @@
 mod api;
+mod breakpoints;
 mod build;
 mod check;
 mod code;
-mod debug;
 mod guide;
 mod import;
 mod project;

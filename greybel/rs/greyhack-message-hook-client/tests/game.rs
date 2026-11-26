@@ -6,8 +6,8 @@ use greybel_source_map::{Location, SourceMap};
 use greybel_test_support::game::headless::Game;
 use greyhack_message_hook_client::protocol::game_version;
 use greyhack_message_hook_client::{
-    BuildOutcome, BuildState, ContextBreakpoint, DebugEntry, DebugFrame, Evaluation,
-    GreybelNotification, Payload, ScriptType, StepMode,
+    Breakpoint, BuildOutcome, BuildState, DebugEntry, DebugFrame, Evaluation, GreybelNotification,
+    Payload, ScriptType, StepMode,
 };
 
 use crate::support::game::{
@@ -112,9 +112,10 @@ async fn should_stop_at_a_breakpoint_with_the_scripts_variables() {
     client.shutdown().await;
     assert_eq!(breakpoint.line_num, 2);
     assert_eq!(breakpoint.filepath, FILEPATH);
-    assert!(
-        state.variables.to_string().contains("41"),
-        "variables {}",
+    assert_eq!(
+        state.variables.get("x").map(String::as_str),
+        Some("41"),
+        "variables {:?}",
         state.variables
     );
     assert_eq!(run.output(), "42");
@@ -343,7 +344,7 @@ async fn should_stop_at_a_breakpoint_set_while_the_program_runs() {
     let mut events = context.events();
 
     context
-        .set_breakpoints(&[ContextBreakpoint {
+        .set_breakpoints(&[Breakpoint {
             filepath: FILEPATH.to_owned(),
             line_num: 3,
         }])

@@ -16,7 +16,7 @@ pub use types::{
     BuildMode, BuildSettings, BuildSettingsOverlay, DeploySettings, DiagnosticCode,
     DiagnosticLevel, Format, Indentation, InstallerSettings, LineLimits, ListFormat, Manifest,
     ManifestOverlay, MultilineStringStyle, Profile, RunSettings, RunSettingsOverlay, RunUser,
-    SyntaxFeature, VariableSettings,
+    SourceSettings, SourceSettingsOverlay, SyntaxFeature, VariableSettings,
 };
 pub use variables::VariableFile;
 
@@ -42,17 +42,24 @@ impl Manifest {
 
     /// Normalizes the values a `greybel.json` may write loosely, as [`Self::parse`] describes.
     pub fn normalize(&mut self) {
+        self.source.normalize();
+        self.build.output_name = self
+            .build
+            .output_name
+            .take()
+            .filter(|name| !name.trim().is_empty());
+    }
+}
+
+impl SourceSettings {
+    /// Removes the surrounding whitespace and leading dots of the import extensions, and the empty ones.
+    pub fn normalize(&mut self) {
         self.extensions = self
             .extensions
             .iter()
             .map(|extension| extension.trim().trim_start_matches('.').to_owned())
             .filter(|extension| !extension.is_empty())
             .collect();
-        self.build.output_name = self
-            .build
-            .output_name
-            .take()
-            .filter(|name| !name.trim().is_empty());
     }
 
     #[must_use]

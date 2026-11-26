@@ -6,13 +6,13 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use clap::{Args, Subcommand};
-use serde_json::{Value, json};
 
 use crate::bepinex::BepInExMajor;
 use crate::game::GameLocator;
 use crate::hook::{HookRelease, MessageHook};
 use crate::{
-    BepInExSource, Downloader, GameStatus, HookSource, Platform, Setup, SetupError, SetupResult,
+    BepInExSource, Downloader, GameStatus, HookSource, Platform, Setup, SetupError, SetupEvent,
+    SetupResult,
 };
 
 #[derive(Debug, Args)]
@@ -60,7 +60,7 @@ pub enum BepInExCommand {
     #[group(required = true, multiple = false, args = ["bepinex", "zip"])]
     Install {
         /// BepInEx version to download: 5 (stable, recommended) or 6 (beta)
-        #[arg(long)]
+        #[arg(long, value_parser = BepInExMajor::parse_number)]
         bepinex: Option<BepInExMajor>,
         /// Install from this BepInEx zip file instead of downloading
         #[arg(long, value_name = "FILE")]
@@ -81,7 +81,7 @@ pub enum HookCommand {
         #[arg(long, value_name = "TAG")]
         release: Option<String>,
         /// Install the build for this BepInEx version (default: the installed one)
-        #[arg(long)]
+        #[arg(long, value_parser = BepInExMajor::parse_number)]
         bepinex: Option<BepInExMajor>,
         /// GitHub repository to download releases from
         #[arg(long, value_name = "OWNER/REPO", default_value = MessageHook::DEFAULT_REPOSITORY)]
@@ -229,12 +229,20 @@ struct Output {
 
 impl Output {
     fn progress(&self, message: &str) {
-        self.write(&json!({ "type": "progress", "message": message }), message);
+        let event = SetupEvent::Progress {
+            message: message.to_owned(),
+        };
+
+        self.write(&event, message);
     }
 
     fn error(&self, message: &str) {
         if self.json {
-            println!("{}", json!({ "type": "error", "message": message }));
+            let event = SetupEvent::Error {
+                message: message.to_owned(),
+            };
+
+            println!("{}", event.to_line());
         } else {
             eprintln!("Error: {message}");
         }
@@ -242,40 +250,30 @@ impl Output {
 
     fn status(&self, status: &GameStatus, platform: Platform) {
         self.write(
-            &Self::status_event("status", status, platform),
+            &SetupEvent::Status(status.create_report(platform)),
             &Self::status_text(status),
         );
     }
 
     fn finish(&self, status: &GameStatus, platform: Platform) {
-        if self.json {
-            println!("{}", Self::status_event("done", status, platform));
-        } else {
-            println!("{}", status.readiness_text());
-        }
+        self.write(
+            &SetupEvent::Done(status.create_report(platform)),
+            &status.readiness_text(),
+        );
     }
 
-    fn write(&self, event: &Value, text: &str) {
+    fn write(&self, event: &SetupEvent, text: &str) {
         if self.json {
-            println!("{event}");
+            println!("{}", event.to_line());
         } else {
             println!("{text}");
         }
     }
 
-    /// [`GameStatus::report`] as the event `kind`.
-    fn status_event(kind: &str, status: &GameStatus, platform: Platform) -> Value {
-        let mut event = status.report(platform);
-
-        event["type"] = kind.into();
-
-        event
-    }
-
     fn status_text(status: &GameStatus) -> String {
         let absent = || "not installed".to_owned();
         let mut lines = vec![
-            format!("Game:    {}", status.folder.display()),
+            format!("Game:    {}", status.folder),
             format!(
                 "BepInEx: {}",
                 status
@@ -309,8 +307,7 @@ impl Output {
 
         if let Some(path) = &status.duplicate_steam_api {
             lines.push(format!(
-                "{} crashes Grey Hack under BepInEx; remove it with remove-duplicate-steam-api.",
-                path.display()
+                "{path} crashes Grey Hack under BepInEx; remove it with remove-duplicate-steam-api."
             ));
         }
 

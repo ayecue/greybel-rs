@@ -74,7 +74,7 @@ export function App({ content, folder, onOpen }: AppConfiguration) {
       onBreakpointsChange: (file, lines) => breakpointChanges.current?.(file, lines),
       onTabsChange: () => refresh(undefined)
     });
-    const projectReader = new ProjectReader(server.client, files, services.languageServerSettings);
+    const projectReader = new ProjectReader(server.client, files);
     const unsubscribeProjects = projectReader.subscribe(() => projectEditor.showProblem(projectReader.problem));
     const unsubscribe = files.subscribe((event) => {
       storage.store(files.content);

@@ -28,6 +28,12 @@ impl Import {
         }
     }
 
+    /// The name an imported item has in its own schema: `Limit` of `l.Limit`; other names unchanged.
+    #[must_use]
+    pub fn strip_alias(name: &str) -> &str {
+        name.rsplit_once('.').map_or(name, |(_, local)| local)
+    }
+
     #[must_use]
     pub fn origin(&self) -> TypeOrigin {
         TypeOrigin {

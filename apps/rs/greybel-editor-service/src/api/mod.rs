@@ -1,5 +1,6 @@
 mod client;
 mod error;
+mod json_body;
 mod legacy;
 mod rate_limit;
 mod request_log;
@@ -13,6 +14,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 pub use client::ClientAddress;
 pub use error::ApiError;
+pub use json_body::{JsonBody, JsonResponse};
 pub use rate_limit::RateLimiter;
 pub use request_log::{RequestSpan, ResponseLog};
 use tower_http::cors::{AllowOrigin, CorsLayer};

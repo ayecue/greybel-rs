@@ -1,39 +1,80 @@
-//! The greybel-vs settings that mirror `greybel.json` values, from the `vscode_*` tags of `schemas/greybel`.
+//! The greybel-vs settings a schema's `vscode_*` tags name: those that mirror `greybel.json` (`schemas/greybel`) and
+//! greybel-lsp's settings (`schemas/language-server`), and the extension's own (`schemas/greybel-vs`).
 
 use std::path::Path;
 
 use serde_json::{Map, Value as Json, json};
 use typedef_schema::{
-    Field, Literal, Member, Name, NumberKind, Schema, TypeDeclaration, TypeKind, TypeShape, Value,
-    VersionHistory,
+    Field, Literal, Member, Name, NumberKind, Schema, SchemaLibrary, TypeDeclaration, TypeKind,
+    TypeShape, Value,
 };
 
 const SETTING_TAG: &str = "vscode_setting";
 const SECTION_TAG: &str = "vscode_section";
 const FORMAT_TAG: &str = "vscode_format";
 
-/// The newest version of `schemas/greybel`, whose fields name the settings that mirror them.
+/// The newest version of a schema, whose fields from its root struct on name the settings that mirror them.
 pub struct VsCodeSettingTable {
     schema: Schema,
+    root: &'static str,
 }
 
 impl VsCodeSettingTable {
-    pub fn load() -> Self {
-        let folder = Path::new(env!("SCHEMAS")).join("greybel");
-        let history = VersionHistory::<Schema>::load(&folder).expect("schemas/greybel loads");
-        let version = history.all().last().expect("schemas/greybel has a version");
+    /// The settings of `schemas/greybel`, `schemas/language-server` and `schemas/greybel-vs`.
+    pub fn load_all() -> [Self; 3] {
+        [
+            Self::load("greybel", "Manifest"),
+            Self::load("language-server", "LanguageServerSettings"),
+            Self::load("greybel-vs", "ExtensionSettings"),
+        ]
+    }
+
+    /// The settings of the struct `root` of the newest version of `schemas/<name>`.
+    pub fn load(name: &str, root: &'static str) -> Self {
+        let schemas = Path::new(env!("SCHEMAS"));
+        let history = SchemaLibrary::new([schemas.to_owned()])
+            .load::<Schema>(&schemas.join(name))
+            .unwrap_or_else(|error| panic!("schemas/{name} loads: {error}"));
+        let version = history.latest().expect("the schema has a version");
 
         Self {
             schema: version.definition.clone(),
+            root,
         }
+    }
+
+    /// The default of the field `path` (JSON keys) below the root struct.
+    pub fn find_default(&self, path: &[&str]) -> Value {
+        let mut declaration = self.find_root();
+        let mut default = Value::Null;
+
+        for key in path {
+            let field = self
+                .schema
+                .resolve_struct_fields(declaration)
+                .into_iter()
+                .find(|field| field.to_json_key() == *key)
+                .unwrap_or_else(|| panic!("no field `{key}`"));
+
+            default = self.schema.resolve_default(field).unwrap_or(Value::Null);
+
+            if let Some(inner) = self.schema.resolve_struct(&field.ty) {
+                declaration = inner;
+            }
+        }
+
+        default
+    }
+
+    fn find_root(&self) -> &TypeDeclaration {
+        self.schema
+            .find_declaration(self.root)
+            .unwrap_or_else(|| panic!("the schema declares {}", self.root))
     }
 
     /// Each mirrored setting: its key and the parts of its `package.json` declaration the schema decides.
     pub fn to_json(&self) -> Json {
-        let manifest = self
-            .schema
-            .find_declaration("Manifest")
-            .expect("schemas/greybel declares Manifest");
+        let manifest = self.find_root();
         let mut settings = Vec::new();
 
         self.collect(manifest, None, &Value::StructDefaults, &mut settings);
@@ -53,6 +94,7 @@ impl VsCodeSettingTable {
         for field in self.schema.resolve_struct_fields(declaration) {
             let value = match default {
                 Value::Null => Value::Null,
+                _ if field.flatten => Value::StructDefaults,
                 _ => self.schema.resolve_default(field).unwrap_or(Value::Null),
             };
 
@@ -154,7 +196,13 @@ impl VsCodeSettingTable {
             setting.insert("minimum".to_owned(), json!(minimum));
         }
 
-        if let Some(maximum) = parse(&range.max) {
+        let type_maximum = match kind {
+            NumberKind::U8 => Some(i64::from(u8::MAX)),
+            NumberKind::U16 => Some(i64::from(u16::MAX)),
+            _ => None,
+        };
+
+        if let Some(maximum) = parse(&range.max).or(type_maximum) {
             setting.insert("maximum".to_owned(), json!(maximum));
         }
     }

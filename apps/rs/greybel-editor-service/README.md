@@ -17,10 +17,12 @@ It is its own Cargo workspace, outside `apps/rs`, so a deployment builds only th
 
 `content` is plain code for a single `main.src`, otherwise the web editor's project document
 `{"greybel": "project", "version": 1, "entry", "files"}`. Errors are `{"message"}` with status `400`, `404`, `413`,
-`422` or `429`.
+`415` or `429`; a body that isn't a workspace gets `400` with the path, line and column of the first wrong value.
 
-A workspace has at most 500 files and 1,200,000 characters; paths are relative, use `/`, and have no empty, `.` or
-`..` folders.
+The bodies are declared in the typedef schema [`schemas/editor-service/1.0.schema`](../../../schemas/editor-service/1.0.schema),
+which the service's types and TypeScript's `greybel-editor-service-client` are generated from. A workspace has 1 to
+500 files; paths are relative, use `/`, have no empty, `.` or `..` folders, and are at most 255 bytes long. The service
+also requires the entry to be one of the files and at most 1,200,000 characters in all files.
 
 ## Settings
 
@@ -65,5 +67,6 @@ TEST_DATABASE_URL=postgres://... cargo test   # also runs the Postgres test
 
 ## Deploy
 
-`Dockerfile` builds from this folder. `deploy/app.yaml` is a DigitalOcean App Platform spec for it: apply it to the
+`Dockerfile` builds from the repository root, which has the schema and the typedef and typecast crates:
+`docker build -f apps/rs/greybel-editor-service/Dockerfile .`. `deploy/app.yaml` is a DigitalOcean App Platform spec for it: apply it to the
 existing app to keep its address, and set `DATABASE_URL` as an encrypted variable.

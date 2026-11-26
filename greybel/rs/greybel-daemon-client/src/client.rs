@@ -6,11 +6,12 @@ use duplex_core::{Channel, ChannelOptions, ErrorCode, Transport};
 use duplex_driver_stdio::StreamDriver;
 use greybel_daemon_server::DaemonAccess;
 use greybel_daemon_server::protocol::client::{
-    Attach, AttachFailure, Client, ConnectService, DaemonCredentials, DaemonInfo, Detach,
+    Attach, AttachFailure, Client, ConnectService, DaemonCredentials, DaemonInfo, Describe, Detach,
     FindToolchain, List, OpenWorkspace, ProgramPath, RelayChannel, RemoveToolchain, Service,
     ServiceConnectionFailure, ServiceInfo, ServiceStopFailure, Start, StartFailure, Stop,
-    StopService, TaskDescription, TaskFailure, TaskInfo, ToolchainFailure, ToolchainInfo,
-    ToolchainRequest, Toolchains, Watch, Workspace, Workspaces,
+    StopService, TaskDescription, TaskFailure, TaskInfo, TaskLookupFailure, TaskOverview,
+    ToolchainFailure, ToolchainInfo, ToolchainLookupFailure, ToolchainRequest, Toolchains, Watch,
+    Workspace, Workspaces,
 };
 use tokio::net::TcpStream;
 use tokio::time::timeout;
@@ -34,6 +35,9 @@ pub enum ConnectFailure {
     UpdateRefusal(UpdateRefusal),
     #[error("port {port} is used by a program other than the Greybel daemon")]
     NotDaemon { port: u16 },
+    /// The connection closed before the daemon acknowledged it, as when the daemon stops listening to stop.
+    #[error("the daemon on port {port} closed the connection while it stopped")]
+    Shutdown { port: u16 },
     #[error("the daemon on port {port} refused the token of {}; another user's daemon may run there", token_file.display())]
     Denial {
         port: u16,
@@ -71,7 +75,7 @@ pub struct DaemonClient {
 }
 
 impl DaemonClient {
-    /// Gives the address of the service `key`, starting it with `task` unless it runs.
+    /// Gives the endpoint of the service `key`, starting it with `task` unless it runs.
     ///
     /// # Errors
     ///
@@ -173,6 +177,10 @@ impl DaemonClient {
                 }));
             }
             Ok(Err(OpenFailure {
+                code: ErrorCode::ClosedChannel | ErrorCode::ConnectionLoss,
+                ..
+            })) => return Err(ConnectFailure::Shutdown { port }),
+            Ok(Err(OpenFailure {
                 code: ErrorCode::Denial,
                 ..
             })) => {
@@ -187,7 +195,8 @@ impl DaemonClient {
         Ok(Self { channel, info })
     }
 
-    /// Connects to the daemon of `access`, starting it with `command` when none runs there. A daemon older than this
+    /// Connects to the daemon of `access`, starting it with `command` when none runs there or the daemon there closed the
+    /// connection because it stops. A daemon older than this
     /// client is updated to `command`'s version when its update is automatic.
     ///
     /// # Errors
@@ -198,7 +207,7 @@ impl DaemonClient {
         command: &DaemonCommand,
     ) -> Result<Self, ConnectFailure> {
         match Self::connect(access).await {
-            Err(ConnectFailure::Absent { .. }) => {}
+            Err(ConnectFailure::Absent { .. } | ConnectFailure::Shutdown { .. }) => {}
             Err(ConnectFailure::Incompatible(incompatibility)) => {
                 return Self::update_and_connect(access, command, incompatibility).await;
             }
@@ -308,8 +317,19 @@ impl DaemonClient {
     /// # Errors
     ///
     /// Returns a closed connection.
-    pub async fn list(&self) -> Result<Vec<TaskInfo>, RequestFailure<std::convert::Infallible>> {
+    pub async fn list(
+        &self,
+    ) -> Result<Vec<TaskOverview>, RequestFailure<std::convert::Infallible>> {
         Self::response(self.channel.send(&List {})).await
+    }
+
+    /// Task `task` with its arguments, log and output.
+    ///
+    /// # Errors
+    ///
+    /// Returns `UnknownTask` or a closed connection.
+    pub async fn describe(&self, task: u64) -> Result<TaskInfo, RequestFailure<TaskLookupFailure>> {
+        Self::response(self.channel.send(&Describe { task })).await
     }
 
     /// Requests `TaskChange` notifications; handle them with `ClientRouter` on [`Self::channel`].
@@ -353,7 +373,7 @@ impl DaemonClient {
         &self,
         toolchain: &ToolchainRequest,
         program: &str,
-    ) -> Result<ToolchainInfo, RequestFailure<StartFailure>> {
+    ) -> Result<ToolchainInfo, RequestFailure<ToolchainLookupFailure>> {
         Self::response(self.channel.send(&ProgramPath {
             toolchain: toolchain.clone(),
             program: program.into(),
@@ -370,7 +390,7 @@ impl DaemonClient {
         &self,
         toolchain: &ToolchainRequest,
         program: &str,
-    ) -> Result<ToolchainInfo, RequestFailure<StartFailure>> {
+    ) -> Result<ToolchainInfo, RequestFailure<ToolchainLookupFailure>> {
         Self::response(self.channel.send(&FindToolchain {
             toolchain: toolchain.clone(),
             program: program.into(),

@@ -1,6 +1,4 @@
-import type { StatusReport } from './tool';
-
-export type BepInExMajor = 5 | 6;
+import { BepInExMajor, Readiness, type StatusReport } from './setup.generated';
 
 export type BepInExChoice =
   | { readonly kind: 'retain' }
@@ -42,7 +40,6 @@ export type SetupPlanResult =
 
 /** Derives the changes of a setup form for one game status, in the order greyhack-setup's window runs them. */
 export class SetupPlan {
-  static readonly DEFAULT_PORT = 7777;
   static readonly REPOSITORY = 'ayecue/greybel-rs';
 
   readonly #report: StatusReport;
@@ -56,7 +53,7 @@ export class SetupPlan {
 
   /** The plugin file name, without `.dll`, of the message hook for BepInEx `major`. */
   static getAssemblyName(major: BepInExMajor): string {
-    return major === 5 ? 'GreyHackMessageHook5' : 'GreyHackMessageHook';
+    return major === BepInExMajor.Stable ? 'GreyHackMessageHook5' : 'GreyHackMessageHook';
   }
 
   /** greyhack-setup's arguments for `change`. */
@@ -85,7 +82,7 @@ export class SetupPlan {
 
   /** The game's port, the hook's default without a configured one. */
   get gamePort(): number {
-    return this.#report.status.port ?? SetupPlan.DEFAULT_PORT;
+    return this.#report.status.port ?? this.#report.defaultPort;
   }
 
   /** The choices that complete the setup, on the port the extension connects to. */
@@ -93,8 +90,8 @@ export class SetupPlan {
     const { status } = this.#report;
 
     return {
-      bepinex: status.bepinex === null ? { kind: 'install', major: 5 } : { kind: 'retain' },
-      hook: status.readiness.kind === 'ready' ? { kind: 'retain' } : { kind: 'release' },
+      bepinex: status.bepinex === null ? { kind: 'install', major: BepInExMajor.Stable } : { kind: 'retain' },
+      hook: status.readiness instanceof Readiness.Ready ? { kind: 'retain' } : { kind: 'release' },
       port: String(this.#settingPort),
       removeSteamApi: status.duplicateSteamApi !== null
     };
@@ -211,7 +208,7 @@ export class SetupPlan {
       case 'install':
         return choice.major;
       case 'retain':
-        return (this.#report.status.bepinex?.major as BepInExMajor | undefined) ?? null;
+        return this.#report.status.bepinex?.major ?? null;
       default:
         return null;
     }

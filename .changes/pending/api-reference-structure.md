@@ -1,5 +1,5 @@
 ---
-rs/greybel-api-reference: minor
+rs/greybel-api-reference: major
 rs/greybel-mcp: patch
 ---
 

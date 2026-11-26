@@ -31,3 +31,8 @@ export async function removeManifest(): Promise<void> {
 export function obfuscation(manifest: unknown): unknown {
   return (manifest as { build?: { obfuscation?: unknown } } | undefined)?.build?.obfuscation;
 }
+
+/** Whether the syntax feature `name` of a greybel.json's `manifest` is the boolean `false`. */
+export function isSyntaxOff(manifest: unknown, name: string): boolean {
+  return (manifest as { syntax?: Record<string, unknown> } | undefined)?.syntax?.[name] === false;
+}

@@ -1,8 +1,8 @@
+use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicI32, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use greybel_source_map::SourceMap;
-use serde_json::Value;
+use greybel_source_map::{LineMap, SourceMap};
 use typedef_core::Bytes;
 
 use super::{Client, ClientError, Subscription};
@@ -11,9 +11,7 @@ use crate::protocol::greyhack::{
     ContextRuntimeStateServerRpc, ContextSetBreakpointsRpc, ContextStepRpc, CreateContextRpc,
     DisposeContextRpc, InputUserServerRpc,
 };
-use crate::protocol::{
-    ContextBreakpoint, DebugValue, GreybelNotification, Payload, StackItem, StepMode,
-};
+use crate::protocol::{Breakpoint, DebugValue, GreybelNotification, Payload, StackItem, StepMode};
 
 /// Placeholder terminal PID before `CreatedContext`; actual game PIDs are positive.
 const UNKNOWN_PID: i32 = i32::MIN;
@@ -33,7 +31,7 @@ pub struct ContextOptions {
     pub basepath: String,
     pub program_name: String,
     pub debug_mode: bool,
-    pub breakpoints: Vec<ContextBreakpoint>,
+    pub breakpoints: Vec<Breakpoint>,
 }
 
 impl ContextOptions {
@@ -68,9 +66,10 @@ pub enum Evaluation {
     Failure(String),
 }
 
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct RuntimeState {
-    pub variables: Value,
+    /// The code form of each variable, by its name.
+    pub variables: BTreeMap<String, String>,
     pub stacktrace: Vec<StackItem>,
 }
 
@@ -106,7 +105,7 @@ impl Context {
             program_name: options.program_name.into(),
             source: Bytes::from_text(&options.source),
             params: Bytes::from_json(&options.params),
-            source_map: Bytes::from_json(&options.source_map),
+            source_map: Bytes::from_json(&LineMap::of(&options.source_map)),
             strict_mode: options.strict_mode,
             debug_mode: options.debug_mode,
             breakpoints: Bytes::from_json(&options.breakpoints),
@@ -218,10 +217,7 @@ impl Context {
     }
 
     /// Replaces the running context's breakpoints.
-    pub async fn set_breakpoints(
-        &self,
-        breakpoints: &[ContextBreakpoint],
-    ) -> Result<(), ClientError> {
+    pub async fn set_breakpoints(&self, breakpoints: &[Breakpoint]) -> Result<(), ClientError> {
         self.client
             .send(&ContextSetBreakpointsRpc {
                 context_id: self.id.clone().into(),
@@ -289,7 +285,7 @@ impl Context {
         }
     }
 
-    pub async fn variables(&self) -> Result<Value, ClientError> {
+    pub async fn variables(&self) -> Result<BTreeMap<String, String>, ClientError> {
         self.runtime_state().await.map(|state| state.variables)
     }
 

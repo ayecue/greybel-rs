@@ -10,6 +10,12 @@ import type { WasmLoader } from '../wasm.js';
 import { ServerTransport } from './server-transport.js';
 import type { TooltipHighlighter } from './tooltip/highlighter.js';
 
+/**
+ * Time a language-server request may take, instead of the LSP client's 3 s default, which the first requests of a
+ * project exceed while the worker analyses it on a busy machine.
+ */
+const REQUEST_TIMEOUT = 30_000;
+
 const FILE_CHANGE_TYPES: Readonly<Record<FileChange['kind'], number>> = { creation: 1, deletion: 3 };
 
 /** greybel-lsp-web in a worker. Sends file creations and deletions as `workspace/didChangeWatchedFiles`. */
@@ -24,6 +30,7 @@ export class LanguageServer {
   constructor(files: ProjectFiles, wasm: WasmLoader, highlighter: TooltipHighlighter) {
     this.client = new LSPClient({
       rootUri: files.paths.rootUri,
+      timeout: REQUEST_TIMEOUT,
       initializationOptions: { dialect: 'greyscript' },
       extensions: languageServerExtensions(),
       highlightLanguage: (name) => highlighter.findLanguage(name)

@@ -120,6 +120,8 @@ jobs:
           node: 'true'
           dotnet: 'true'
       - name: Unit and integration tests
+        env:
+          NEXTEST_FAILURE_OUTPUT: immediate-final
         run: >-
           cargo reman test unit integration --language rust --no-fail-fast
           ${{ github.event_name != 'workflow_dispatch' && format('--since {0}', needs.changes.outputs.base) || '' }}

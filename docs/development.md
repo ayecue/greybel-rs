@@ -16,7 +16,7 @@ Install the tools required by the workspaces you modify:
 rustup toolchain install nightly --component rustfmt
 rustup target add wasm32-unknown-unknown
 cargo install --locked cargo-nextest cargo-insta
-cargo install --locked wasm-bindgen-cli --version 0.2.129
+cargo install --locked wasm-bindgen-cli --version 0.2.130
 make install
 ```
 

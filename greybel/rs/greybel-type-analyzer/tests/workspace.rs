@@ -203,7 +203,9 @@ fn should_help_with_the_signature_of_another_files_function() {
 
     let help = Analyzer::new(&workspace).signature_help(&uri(MAIN), inside);
 
-    let help = help.expect("signature help");
+    let [help] = help.as_slice() else {
+        panic!("one signature: {help:?}");
+    };
 
     assert!(help.label.contains("value: number"), "{}", help.label);
     assert_eq!(help.active_parameter, 0);

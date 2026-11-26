@@ -3,6 +3,7 @@ use std::time::Duration;
 use greybel_toolchain::ToolchainError;
 
 use crate::support::feed::{FeedRelease, FeedServer};
+use crate::support::index::ToolchainIndexFile;
 
 #[test]
 fn should_install_versions_side_by_side_and_list_them_newest_first() {
@@ -101,9 +102,9 @@ fn should_prune_idle_versions_except_the_newest_and_the_exceptions() {
         store.install(version).expect("installs the version");
     }
 
-    std::thread::sleep(Duration::from_millis(20));
+    ToolchainIndexFile::of(&store).write_hour_old(&["0.3.0", "0.3.5", "0.4.1"]);
 
-    let removed = store.prune(Duration::from_millis(10), &["0.3.5".to_owned()]);
+    let removals = store.prune(Duration::from_secs(60), &["0.3.5".to_owned()]);
     let versions: Vec<String> = store
         .list()
         .into_iter()
@@ -111,11 +112,39 @@ fn should_prune_idle_versions_except_the_newest_and_the_exceptions() {
         .collect();
 
     assert_eq!(
-        (removed, versions),
+        (removals, versions),
         (
             vec!["0.3.0".to_owned()],
             vec!["0.4.1".to_owned(), "0.3.5".to_owned()]
         )
+    );
+}
+
+#[test]
+fn should_remove_no_version_a_program_of_it_runs_from() {
+    let feed = FeedServer::start(&[FeedRelease::OLD, FeedRelease::NEW]);
+    let store = feed.store("unused");
+
+    for version in ["0.3.0", "0.4.1"] {
+        store.install(version).expect("installs the version");
+    }
+
+    ToolchainIndexFile::of(&store).write_hour_old(&["0.3.0", "0.4.1"]);
+
+    let lease = store.lease("0.3.0").expect("leases the version");
+    let pruned_in_use = store.prune(Duration::from_secs(60), &[]);
+    let removal = store.remove("0.3.0");
+
+    drop(lease);
+
+    assert!(pruned_in_use.is_empty(), "{pruned_in_use:?}");
+    assert!(
+        matches!(removal, Err(ToolchainError::InUse { .. })),
+        "{removal:?}"
+    );
+    assert_eq!(
+        store.prune(Duration::from_secs(60), &[]),
+        vec!["0.3.0".to_owned()]
     );
 }
 
@@ -170,24 +199,21 @@ fn should_record_the_use_of_a_version_another_program_installed() {
         .and_then(|metadata| metadata.modified())
         .expect("the folder's date");
 
-    std::thread::sleep(Duration::from_millis(20));
+    std::thread::sleep(Duration::from_millis(1100));
     store.record_use("0.3.0").expect("records the use");
 
-    let removed = store.prune(Duration::from_millis(10), &[]);
+    let removals = store.prune(Duration::from_millis(500), &[]);
     let last_use = store
         .list()
         .into_iter()
         .find(|toolchain| toolchain.version == "0.3.0")
         .map(|toolchain| toolchain.last_use);
-    let folder_date = u64::try_from(
-        before
-            .duration_since(std::time::UNIX_EPOCH)
-            .expect("after the epoch")
-            .as_millis(),
-    )
-    .expect("fits");
+    let folder_date = before
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("after the epoch")
+        .as_secs();
 
-    assert!(removed.is_empty(), "{removed:?}");
+    assert!(removals.is_empty(), "{removals:?}");
     assert!(
         last_use.is_some_and(|last_use| last_use > folder_date),
         "{last_use:?}"

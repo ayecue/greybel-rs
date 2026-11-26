@@ -54,8 +54,8 @@
     <PackageReference Include="MonoMod" Version="22.7.31.1" />
   </ItemGroup>
 
-  <!-- The proxy, the duplex core, typecast's core, binary encoding and streams, and the typedef core, compiled into the
-       plugin (Unity loads one assembly per plugin). -->
+  <!-- The proxy, the duplex core, typecast's core, binary and JSON encoding and streams, and the typedef core, compiled
+       into the plugin (Unity loads one assembly per plugin). -->
   <ItemGroup>
     <Compile
       Include="$(GreybelDotnet)greyhack-message-hook-proxy/src/**/*.cs"
@@ -75,6 +75,11 @@
     <Compile
       Include="$(TypecastDotnet)typecast-core/src/**/*.cs"
       Exclude="$(TypecastDotnet)typecast-core/src/obj/**;$(TypecastDotnet)typecast-core/src/bin/**"
+      LinkBase="typecast"
+    />
+    <Compile
+      Include="$(TypecastDotnet)typecast-json/src/**/*.cs"
+      Exclude="$(TypecastDotnet)typecast-json/src/obj/**;$(TypecastDotnet)typecast-json/src/bin/**"
       LinkBase="typecast"
     />
     <Compile

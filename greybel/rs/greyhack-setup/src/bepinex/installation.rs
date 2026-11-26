@@ -1,16 +1,6 @@
-use serde::Serialize;
-
-use super::BepInExMajor;
+use super::{BepInExInstallation, BepInExMajor};
 use crate::assembly::Assembly;
 use crate::game::GameLayout;
-
-/// A BepInEx installation detected from the assemblies in `BepInEx/core`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct BepInExInstallation {
-    pub major: BepInExMajor,
-    /// The product version of its core assembly, without build metadata; empty when unreadable.
-    pub version: String,
-}
 
 impl BepInExInstallation {
     #[must_use]

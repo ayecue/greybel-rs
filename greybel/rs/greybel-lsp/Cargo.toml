@@ -21,6 +21,10 @@ greybel-transpiler.workspace = true
 gen-lsp-types.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+typecast-core.workspace = true
+typecast-json.workspace = true
+typecast-macros.workspace = true
+typedef-core.workspace = true
 rustc-hash.workspace = true
 thiserror.workspace = true
 
@@ -29,6 +33,10 @@ greybel-documents-fs-provider.workspace = true
 
 [dev-dependencies]
 greybel-test-support = { workspace = true, features = ["lsp"] }
+oxc_allocator.workspace = true
+typecast-ts.workspace = true
+typedef-schema.workspace = true
+typedef-ts.workspace = true
 
 [lints]
 workspace = true

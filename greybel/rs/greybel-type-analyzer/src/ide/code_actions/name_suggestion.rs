@@ -22,21 +22,20 @@ impl QuickFix for NameSuggestion {
         let Some(name) = Analyzer::text_in(context.ast, diagnostic.range) else {
             return Vec::new();
         };
-        let Some(ide_context) = context
+        let contexts = context
             .analyzer
-            .ide_context(context.uri, diagnostic.range.end)
-        else {
-            return Vec::new();
-        };
+            .ide_contexts(context.uri, diagnostic.range.end);
         let mut replacements: Vec<String> = Vec::new();
 
         if diagnostic.kind == DiagnosticKind::UnresolvedReference {
-            replacements.extend(
-                ide_context
-                    .receiver_members(name)
-                    .into_iter()
-                    .map(|member| format!("self.{member}")),
-            );
+            for (_, ide_context) in &contexts {
+                replacements.extend(
+                    ide_context
+                        .receiver_members(name)
+                        .into_iter()
+                        .map(|member| format!("self.{member}")),
+                );
+            }
         }
 
         let source = context.ast.source();
@@ -54,9 +53,19 @@ impl QuickFix for NameSuggestion {
             &[]
         };
 
-        replacements.extend(ide_context.closest_completions(name, keywords));
+        for (_, ide_context) in &contexts {
+            replacements.extend(ide_context.closest_completions(name, keywords));
+        }
 
-        replacements
+        let mut unique: Vec<String> = Vec::new();
+
+        for replacement in replacements {
+            if !unique.contains(&replacement) {
+                unique.push(replacement);
+            }
+        }
+
+        unique
             .into_iter()
             .map(|replacement| {
                 let edit = TextEdit {

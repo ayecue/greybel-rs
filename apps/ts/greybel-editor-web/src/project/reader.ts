@@ -1,12 +1,10 @@
 import type { LSPClient } from '@codemirror/lsp-client';
-import { ManifestText, Project } from 'greybel-project';
+import { LanguageServerSection, LanguageServerSettings, Manifest, Project } from 'greybel-project';
 import { URI } from 'vscode-uri';
 
 import type { ProjectFiles } from '../project-files.js';
 import { MANIFEST_PATH } from './content.js';
 import type { ProjectEvent } from './event.js';
-import type { LanguageServerSettings } from './language-server-settings.js';
-import { MANIFEST_TEMPLATE } from './manifest.js';
 import { ManifestProblem } from './manifest-problem.js';
 
 const DELAY = 300;
@@ -22,7 +20,6 @@ export class ProjectReader {
 
   readonly #client: LSPClient;
   readonly #files: ProjectFiles;
-  readonly #languageServerSettings: LanguageServerSettings;
   readonly #listeners = new Set<() => void>();
   readonly #unsubscribe: () => void;
   readonly #reads = new Map<string, Promise<Project>>();
@@ -33,10 +30,9 @@ export class ProjectReader {
   /** Discards the results of older refreshes. */
   #refreshes = 0;
 
-  constructor(client: LSPClient, files: ProjectFiles, languageServerSettings: LanguageServerSettings) {
+  constructor(client: LSPClient, files: ProjectFiles) {
     this.#client = client;
     this.#files = files;
-    this.#languageServerSettings = languageServerSettings;
     this.#unsubscribe = files.subscribe((event) => {
       const paths = ProjectReader.#getChangedPaths(event);
 
@@ -68,7 +64,7 @@ export class ProjectReader {
     try {
       return await this.#request(path, profile);
     } catch (error) {
-      throw new Error(ManifestProblem.of(error, this.#files.paths).toString());
+      throw new Error(ManifestProblem.create(error, this.#files.paths).toString());
     }
   }
 
@@ -114,7 +110,7 @@ export class ProjectReader {
     return Project.open(URI.parse(paths.toUri(path)), {
       folder: URI.parse(paths.rootUri),
       profile,
-      fallback: new ManifestText(MANIFEST_TEMPLATE).read(),
+      fallback: new Manifest({}),
       read
     });
   }
@@ -129,11 +125,15 @@ export class ProjectReader {
       this.#current = project;
       this.#problem = undefined;
       this.#client.notification('workspace/didChangeConfiguration', {
-        settings: { greybel: this.#languageServerSettings.createSettings(project.manifest) }
+        settings: {
+          [LanguageServerSection.NAME]: LanguageServerSection.createValue(
+            new LanguageServerSettings({ source: project.manifest.source })
+          )
+        }
       });
     } catch (error) {
       if (refresh !== this.#refreshes) return;
-      this.#problem = ManifestProblem.of(error, this.#files.paths);
+      this.#problem = ManifestProblem.create(error, this.#files.paths);
     }
 
     for (const listener of this.#listeners) listener();

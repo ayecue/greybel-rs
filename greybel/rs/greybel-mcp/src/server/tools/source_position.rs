@@ -59,7 +59,7 @@ struct OutputFolder {
 #[tool_router(router = source_position_router, vis = "pub(in crate::server)")]
 impl Server {
     #[tool(
-        description = "Translates a line of a built file back to the source file and line it came from, with the source map `build` writes into its `output` folder. Use it for positions the game reports in built or imported programs, such as `error at line 1234` of `/root/main.src`; positions of `run`, `debug` and sessions already name source lines. The map is per line, so a line of uglified code names the source line its first statement came from."
+        description = "Translates a line of a built file back to the source file and line it came from, with the source map `build` writes into its `output` folder. Use it for positions the game reports in built or imported programs, such as `error at line 1234` of `/root/main.src`; positions of `run` and sessions already name source lines. The map is per line, so a line of uglified code names the source line its first statement came from."
     )]
     async fn source_position(
         &self,
@@ -68,7 +68,8 @@ impl Server {
         let output = OutputFolder::find(&params.file, params.output.as_deref())?;
         let file = output.file_path(&params.file)?;
 
-        let Some(location) = output.index.locate(&file, params.line) else {
+        let source_map = output.index.find_source_map(&file);
+        let Some(location) = source_map.as_ref().and_then(|map| map.locate(params.line)) else {
             return Ok(format!(
                 "Line {} of {file} has no source line: Greybel generated it, such as an import header or a \
                  lowered syntax feature, or the file has fewer lines.",

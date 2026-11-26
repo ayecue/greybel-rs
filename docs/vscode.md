@@ -76,7 +76,7 @@ The editor's **Greybel: Transform** submenu contains **Transform**, **Uglify**, 
 
 ## Project configuration
 
-The CLI, MCP server, language server, and VS Code extension read the same optional `greybel.json`. Put it in the workspace folder root so VS Code can synchronize it with workspace settings. Paths are relative to the project folder.
+The CLI, MCP server, VS Code extension and web editor read the same optional `greybel.json`; the language server gets its settings from the editor. Put it in the workspace folder root so VS Code can synchronize it with workspace settings. Paths are relative to the project folder.
 
 ```json
 {

@@ -51,20 +51,32 @@ export namespace Signal {
 /** Syntax features, written in kebab-case. */
 export enum Feature {
   NumberLiterals = 0,
-  MapShorthand = 1
+  MapShorthand = 1,
+  StrictMode = 2
 }
 export namespace Feature {
   export const docs: string = "Syntax features, written in kebab-case.";
   export const tags: ReadonlyArray<Tag> = [{ name: "kebab_case" }];
-  export const members: ReadonlyArray<MemberTagContainer> = [{
-    name: "NumberLiterals",
-    value: 0,
-    tags: []
-  }, {
-    name: "MapShorthand",
-    value: 1,
-    tags: []
-  }];
+  export const members: ReadonlyArray<MemberTagContainer> = [
+    {
+      name: "NumberLiterals",
+      value: 0,
+      tags: []
+    },
+    {
+      name: "MapShorthand",
+      value: 1,
+      tags: []
+    },
+    {
+      name: "StrictMode",
+      value: 2,
+      tags: [{
+        name: "json_name",
+        value: "Strict"
+      }]
+    }
+  ];
 }
 /** Limits of terminal lines. */
 export class LineLimits {
@@ -322,33 +334,88 @@ export namespace Settings {
 export class Tool {
   static readonly docs: string = "A tool with its settings.";
   static readonly tags: ReadonlyArray<Tag> = [];
-  static readonly fields: ReadonlyArray<FieldTagContainer> = [{
-    name: "settings",
-    property: "settings",
-    type: {
-      kind: "struct",
-      of: () => Settings
+  static readonly fields: ReadonlyArray<FieldTagContainer> = [
+    {
+      name: "schema",
+      property: "schema",
+      type: {
+        kind: "nullable",
+        value: { kind: "string" }
+      },
+      docs: "Address of a description of the format, written as `$schema`.",
+      tags: [{
+        name: "json_name",
+        value: "$schema"
+      }]
     },
-    tags: []
-  }];
+    {
+      name: "settings",
+      property: "settings",
+      type: {
+        kind: "struct",
+        of: () => Settings
+      },
+      tags: []
+    },
+    {
+      name: "dialect",
+      property: "dialect",
+      type: {
+        kind: "enumeration",
+        of: () => Dialect
+      },
+      tags: []
+    }
+  ];
   protected readonly [BODY]: Tool.Fields;
   constructor(body: Tool.Init) {
     this[BODY] = {
       ...body,
-      settings: body.settings ?? new Settings({})
+      schema: body.schema === undefined ? null : body.schema,
+      settings: body.settings ?? new Settings({}),
+      dialect: body.dialect ?? Dialect.GreyScript
     };
+  }
+  /** Address of a description of the format, written as `$schema`. */
+  get schema(): string | null {
+    return this[BODY].schema;
   }
   get settings(): Settings {
     return this[BODY].settings;
   }
+  get dialect(): Dialect {
+    return this[BODY].dialect;
+  }
 }
 export namespace Tool {
   export interface Fields {
+    schema: string | null;
     settings: Settings;
+    dialect: Dialect;
   }
   export interface Init {
+    schema?: string | null;
     settings?: Settings;
+    dialect?: Dialect;
   }
+}
+/** Script dialects, written in lowercase. */
+export enum Dialect {
+  GreyScript = 0,
+  MiniScript = 1
+}
+export namespace Dialect {
+  export const docs: string = "Script dialects, written in lowercase.";
+  export const tags: ReadonlyArray<Tag> = [{ name: "lower_case" }];
+  export const members: ReadonlyArray<MemberTagContainer> = [{
+    name: "GreyScript",
+    value: 0,
+    tags: []
+  }, {
+    name: "MiniScript",
+    value: 1,
+    tags: []
+  }];
 }
 export abstract class Output {
   static readonly tags: ReadonlyArray<Tag> = [];

@@ -1,22 +1,16 @@
+import { EditorService, Workspace } from 'greybel-editor-service-client';
 import vscode, { Uri } from 'vscode';
 
 import { Feature } from '../../feature';
-import { JsonRequest } from './json-request';
 import type { ProjectReader } from '../../project';
 
 const MANIFEST_NAME = 'greybel.json';
 const OPEN_LINK = 'Open link';
 
-/** A workspace of greybel-editor-service: its entry and files by relative path. */
-interface SharedWorkspace {
-  readonly entry: string;
-  readonly files: Record<string, string>;
-}
-
 /** Shares a file with every file it imports, and the project's `greybel.json`, as a web editor link. */
 export class ShareCommand extends Feature {
   readonly #projects: ProjectReader;
-  readonly #request = new JsonRequest();
+  readonly #service = new EditorService(process.env.EDITOR_SERVICE_URL ?? '');
 
   constructor(projects: ProjectReader) {
     super();
@@ -29,10 +23,7 @@ export class ShareCommand extends Feature {
 
     try {
       const workspace = await this.#createWorkspace(documentUri);
-      const response = await this.#request.post<{ id: string }>(
-        `${process.env.EDITOR_SERVICE_URL}/workspaces`,
-        workspace
-      );
+      const response = await this.#service.saveWorkspace(workspace);
       const link = `${process.env.GREYBEL_EDITOR_URL}?id=${response.id}`;
       const count = Object.keys(workspace.files).length;
 
@@ -53,7 +44,7 @@ export class ShareCommand extends Feature {
   }
 
   /** The document, its imports and `greybel.json`, with paths relative to the project folder. */
-  async #createWorkspace(document: Uri): Promise<SharedWorkspace> {
+  async #createWorkspace(document: Uri): Promise<Workspace> {
     const project = await this.#projects.read(document);
     const scripts = [document, ...(await this.#projects.getImportedFiles(document))];
     const manifest = project.root === undefined ? undefined : Uri.joinPath(Uri.from(project.root), MANIFEST_NAME);
@@ -70,7 +61,7 @@ export class ShareCommand extends Feature {
       );
     }
 
-    return { entry: this.#toRelativePath(base, document), files };
+    return new Workspace({ entry: this.#toRelativePath(base, document), files });
   }
 
   /** `folder` when it contains every file, otherwise the longest common folder of the files. */

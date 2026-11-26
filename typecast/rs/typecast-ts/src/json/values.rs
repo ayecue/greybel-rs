@@ -1,5 +1,5 @@
 use oxc_ast::ast::Expression;
-use typedef_schema::{NumberKind, TypeShape};
+use typedef_schema::{Import, NumberKind, TypeShape};
 
 use super::JsonCodec;
 
@@ -78,7 +78,7 @@ impl<'a> JsonCodec<'_, 'a> {
             TypeShape::Enumeration(name) => call(
                 "createEnumeration",
                 vec![
-                    ts.create_string_literal(name),
+                    ts.create_string_literal(Import::strip_alias(name)),
                     ts.create_thunk(ts.create_path(name)),
                 ],
             ),

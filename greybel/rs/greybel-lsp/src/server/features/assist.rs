@@ -24,7 +24,7 @@ impl Server {
             return Ok(None);
         };
 
-        if !self.settings.hoverdocs {
+        if !self.settings.features.hover_documentation {
             return Ok(None);
         }
 
@@ -42,7 +42,7 @@ impl Server {
             return Ok(None);
         };
 
-        if !self.settings.autocomplete {
+        if !self.settings.features.completion {
             return Ok(None);
         }
 
@@ -103,6 +103,6 @@ impl Server {
         };
         let help = document.analyzer.signature_help(&document.uri, position);
 
-        Ok(help.map(|help| document.markup.signature_help(&help)))
+        Ok(document.markup.signature_help(&help))
     }
 }

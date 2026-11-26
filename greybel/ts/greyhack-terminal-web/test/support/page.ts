@@ -3,7 +3,7 @@ const PIXEL_LIMIT = 8;
 import { MessageTargetDriver } from 'duplex-driver-worker';
 import { Output, OutputBatch, ProgramChannel } from 'greybel-io-web/program';
 
-import type { LineLimits, Scene, TerminalPage } from '../../src/index.js';
+import type { Image, LineLimits, Scene, TerminalPage } from '../../src/index.js';
 
 export interface Difference {
   readonly mean: number;
@@ -27,11 +27,24 @@ function connection(): NonNullable<typeof openedConnection> {
 
 let lastScene: Scene | undefined;
 
-async function nextDrawWithMeshes(): Promise<Scene> {
-  for (;;) {
-    const scene = await connection().terminal.nextDraw();
+/** Whether `drawing` shows text: a scene with meshes, or an image with a pixel of another color than its first. */
+function showsText(drawing: Scene | Image): boolean {
+  if ('meshes' in drawing) return drawing.meshes.length > 0;
 
-    if (scene.meshes.length > 0) return scene;
+  const { rgba } = drawing;
+
+  for (let index = 4; index < rgba.length; index += 4) {
+    if (rgba[index] !== rgba[0] || rgba[index + 1] !== rgba[1] || rgba[index + 2] !== rgba[2]) return true;
+  }
+
+  return false;
+}
+
+async function nextDrawWithText(): Promise<Scene | Image> {
+  for (;;) {
+    const drawing = await connection().terminal.nextDraw();
+
+    if (showsText(drawing)) return drawing;
   }
 }
 
@@ -56,8 +69,8 @@ export async function open(wasm: string): Promise<void> {
 
   const page = greyhackTerminalWeb.openTerminal(document.getElementById('terminal') as HTMLCanvasElement, port1, bytes);
   const recordDraws = (): void => {
-    void page.nextDraw().then((scene) => {
-      lastScene = scene;
+    void page.nextDraw().then((drawing) => {
+      if ('meshes' in drawing) lastScene = drawing;
       recordDraws();
     });
   };
@@ -71,7 +84,7 @@ export async function open(wasm: string): Promise<void> {
 }
 
 export async function print(text: string): Promise<void> {
-  const nextDraw = nextDrawWithMeshes();
+  const nextDraw = nextDrawWithText();
 
   await connection().program.send(
     new OutputBatch({ entries: [new Output.Print({ text, newLine: false, replace: false })] })
@@ -81,7 +94,7 @@ export async function print(text: string): Promise<void> {
 }
 
 async function pixels(image: string): Promise<Uint8ClampedArray> {
-  const decoded = new Image();
+  const decoded = document.createElement('img');
 
   decoded.src = `data:image/png;base64,${image}`;
   await decoded.decode();

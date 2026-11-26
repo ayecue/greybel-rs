@@ -1,10 +1,10 @@
 import type { Completion, CompletionContext, CompletionResult } from '@codemirror/autocomplete';
 import { json } from '@codemirror/lang-json';
-import { syntaxTree } from '@codemirror/language';
+import { ensureSyntaxTree, syntaxTree } from '@codemirror/language';
 import { setDiagnostics, type Diagnostic } from '@codemirror/lint';
 import type { EditorState, Extension, TransactionSpec } from '@codemirror/state';
 import { hoverTooltip, type Tooltip } from '@codemirror/view';
-import type { SyntaxNode } from '@lezer/common';
+import type { SyntaxNode, Tree } from '@lezer/common';
 import { JsonEnumerationCodec } from 'typecast-json';
 import type {
   EnumerationMetadata,
@@ -15,6 +15,8 @@ import type {
 } from 'typedef-core';
 
 import type { ManifestProblem } from '../project/manifest-problem.js';
+
+const PARSE_TIMEOUT = 200;
 
 /** A setting at a place: its value type, and the field naming it, when there is one. */
 interface Setting {
@@ -30,7 +32,6 @@ interface Place {
   readonly names: readonly string[];
 }
 
-/** The JSON of a value. */
 type Json = null | boolean | number | string | readonly Json[] | { readonly [key: string]: Json };
 
 /**
@@ -130,7 +131,7 @@ export class ManifestHelp {
   }
 
   #createHover(state: EditorState, pos: number): Tooltip | null {
-    const node = syntaxTree(state).resolveInner(pos, 1);
+    const node = this.#parseTree(state, pos).resolveInner(pos, 1);
     const target = node.name === 'PropertyName' || node.name === 'String' ? node : undefined;
 
     if (target === undefined) return null;
@@ -192,9 +193,17 @@ export class ManifestHelp {
     return [JSON.stringify(text), member.docs.replaceAll('\n', ' ')];
   }
 
+  /**
+   * The syntax tree up to `pos`. The editor parses in time slices, so on a busy machine its tree can end before `pos`;
+   * completions and hovers then parse the remainder for up to `PARSE_TIMEOUT`.
+   */
+  #parseTree(state: EditorState, pos: number): Tree {
+    return ensureSyntaxTree(state, pos, PARSE_TIMEOUT) ?? syntaxTree(state);
+  }
+
   /** Undefined outside the top-level object. */
   #findPlace(state: EditorState, pos: number): Place | undefined {
-    const inner = syntaxTree(state).resolveInner(pos, -1);
+    const inner = this.#parseTree(state, pos).resolveInner(pos, -1);
 
     if ((inner.name === '}' || inner.name === ']') && pos >= inner.to) return undefined;
 

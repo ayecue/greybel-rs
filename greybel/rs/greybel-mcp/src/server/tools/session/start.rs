@@ -57,13 +57,13 @@ impl SessionStart<'_> {
         .with_keys(KeyInput::key_presses(&request.keys)?)
         .with_interactive_input();
         let split_rule = program.split_rule;
-        let started_runtime = program
+        let program_runtime = program
             .start_runtime(runtime)
             .await
             .map_err(|failure| SessionError::Launch { failure })?;
         let notes =
-            ProgramSession::apply_breakpoints(started_runtime.runtime(), &breakpoints).await;
-        let program_run = started_runtime.launch(&program.launch);
+            ProgramSession::apply_breakpoints(program_runtime.runtime(), &breakpoints).await;
+        let program_run = program_runtime.launch(&program.launch);
         let info = SessionInfo {
             kind: self.kind,
             group: self.group,

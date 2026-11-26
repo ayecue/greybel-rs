@@ -24,12 +24,14 @@ impl Diagnosis {
     pub fn new(source: SourceDocument) -> Result<Self, RequestError> {
         let (entry, memory) = source.documents();
         let project = RequestProject::open(&entry, None)?;
-        let provider = FsProvider::new(PathResolution::new(project.manifest.extensions.clone()))
-            .with_memory(Arc::new(memory));
+        let provider = FsProvider::new(PathResolution::new(
+            project.manifest.source.extensions.clone(),
+        ))
+        .with_memory(Arc::new(memory));
         let mut options = Analyzer::document_options(Dialect::GreyScript);
 
-        options.parser.strict_mode = project.manifest.strict_mode;
-        options.parser.syntax_features = project.manifest.syntax_settings().features();
+        options.parser.strict_mode = project.manifest.source.strict_mode;
+        options.parser.syntax_features = project.manifest.source.syntax_settings().features();
 
         let mut workspace = Workspace::with_database(Database::default(), options);
 
@@ -47,7 +49,7 @@ impl Diagnosis {
         Ok(Self {
             workspace,
             files,
-            options: project.manifest.diagnostic_options(),
+            options: project.manifest.source.diagnostic_options(),
         })
     }
 

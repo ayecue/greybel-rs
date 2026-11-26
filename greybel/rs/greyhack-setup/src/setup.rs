@@ -169,8 +169,8 @@ impl<'a> Setup<'a> {
     /// Removes the `libsteam_api.dylib` [`GameStatus::duplicate_steam_api`] names.
     pub fn remove_duplicate_steam_api(&self, progress: &mut dyn FnMut(String)) -> SetupResult<()> {
         if let Some(path) = self.status().duplicate_steam_api {
-            std::fs::remove_file(&path).map_err(SetupError::io(&path))?;
-            progress(format!("Removed {}", path.display()));
+            std::fs::remove_file(&path).map_err(SetupError::io(Path::new(&path)))?;
+            progress(format!("Removed {path}"));
         }
 
         Ok(())

@@ -1,6 +1,6 @@
 use greyhack_setup::hook::MessageHook;
 use greyhack_setup::{
-    BepInExSource, Downloader, GameStatus, HookSource, Platform, Readiness, Setup,
+    BepInExSource, Downloader, GameStatus, HookSource, Platform, Readiness, Setup, SetupEvent,
 };
 
 use crate::support::TemporaryFolder;
@@ -61,7 +61,7 @@ fn should_report_a_hook_of_another_version_as_connecting() {
         status.readiness,
         Readiness::OtherHookVersion {
             version: "1.2.6".to_owned(),
-            target_version: MessageHook::VERSION,
+            target_version: MessageHook::VERSION.to_owned(),
             port: 7777
         }
     );
@@ -118,7 +118,7 @@ fn should_find_the_duplicate_steam_library_that_crashes_bepinex_on_macos() {
 
     assert_eq!(
         setup.status().duplicate_steam_api,
-        Some(folder.join("libsteam_api.dylib"))
+        Some(folder.join("libsteam_api.dylib").display().to_string())
     );
 
     setup
@@ -148,15 +148,33 @@ fn should_reject_a_port_outside_1_to_65535() {
 }
 
 #[test]
-fn should_describe_the_status_as_json() {
+fn should_write_each_status_line_as_the_schema_declares_it() {
     let folder = TemporaryFolder::new();
     let game = folder.game();
 
     folder.write("BepInEx/core/BepInEx.dll", "");
 
-    let json = serde_json::to_value(GameStatus::read(&game, Platform::Windows)).expect("JSON");
+    let status = GameStatus::read(&game, Platform::Windows);
+    let line = SetupEvent::Status(status.create_report(Platform::Windows)).to_line();
+    let json: serde_json::Value = serde_json::from_str(&line).expect("JSON");
+    let report = &json["status"];
 
-    assert_eq!(json["bepinex"]["major"], 5);
-    assert_eq!(json["readiness"]["kind"], "noHook");
-    assert_eq!(json["duplicateSteamApi"], serde_json::Value::Null);
+    assert_eq!(report["status"]["bepinex"]["major"], "Stable");
+    assert_eq!(
+        report["status"]["readiness"],
+        serde_json::json!({ "NoHook": {} })
+    );
+    assert_eq!(
+        report["status"]["duplicateSteamApi"],
+        serde_json::Value::Null
+    );
+    assert_eq!(report["readinessText"], status.readiness_text());
+    assert_eq!(report["bepinexReleases"][1]["major"], "Beta");
+    assert_eq!(
+        SetupEvent::Progress {
+            message: "Removed a".to_owned()
+        }
+        .to_line(),
+        r#"{"progress":{"message":"Removed a"}}"#
+    );
 }

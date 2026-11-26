@@ -22,7 +22,8 @@ pub use requirements::{Length, Range, StringRequirementContainer};
 pub use schema::Schema;
 pub use shape::TypeShape;
 pub use tags::{
-    ExtensionPlace, KEBAB_CASE_TAG, OVERLAY_TAG, Tag, TagDeclaration, TagList, TagPlace,
+    ExtensionPlace, JSON_NAME_TAG, KEBAB_CASE_TAG, LOWER_CASE_TAG, OVERLAY_TAG, Tag,
+    TagDeclaration, TagList, TagPlace,
 };
 pub use types::{Field, Member, NumberKind, Payload, TypeDeclaration, TypeKind, TypeRef, Variant};
 

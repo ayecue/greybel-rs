@@ -279,7 +279,7 @@ internal sealed class ScriptRunner(MainThread main, Player player)
                 true,
                 new List<string>(),
                 host,
-                new List<RuntimeMetadata.Breakpoint>(),
+                new List<GreyHackMessageHook.Payloads.Breakpoint>(),
                 player.User,
                 printsCallStack: false,
                 safeTerminal: IsProtectedTerminal(host, terminalPid)

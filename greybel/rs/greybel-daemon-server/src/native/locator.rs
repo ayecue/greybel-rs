@@ -2,10 +2,12 @@ use std::cell::Cell;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use greybel_toolchain::{ReleaseArchive, ToolchainStore};
+use greybel_toolchain::{ReleaseArchive, ToolchainLease, ToolchainStore};
 
 use crate::protocol::host::UpdateFailure;
-use crate::protocol::server::{StartFailure, ToolchainFailure, ToolchainInfo, ToolchainRequest};
+use crate::protocol::server::{
+    ToolchainFailure, ToolchainInfo, ToolchainLookupFailure, ToolchainRequest,
+};
 use crate::{ProgramLocation, ToolchainInstallation, UpdateTarget};
 
 /// Finds the programs tasks start: in the daemon's program folder, or in an installed version of the greybel
@@ -35,6 +37,12 @@ impl ProgramLocator {
         &self.program_folder
     }
 
+    /// Locks `version` against removal by any daemon while a program of it runs; `None` without a toolchain store or
+    /// for a version it can't lock.
+    pub(super) fn lease(&self, version: &str) -> Option<ToolchainLease> {
+        self.toolchains.as_ref()?.lease(version).ok()
+    }
+
     pub(super) fn toolchain_folder(&self) -> Option<&Path> {
         self.toolchains.as_ref().map(ToolchainStore::folder)
     }
@@ -48,7 +56,7 @@ impl ProgramLocator {
         toolchain: Option<&ToolchainRequest>,
         program_folder: Option<&str>,
         installation: ToolchainInstallation,
-    ) -> Result<ProgramLocation, StartFailure> {
+    ) -> Result<ProgramLocation, ToolchainLookupFailure> {
         let Some(request) = toolchain else {
             let folder = program_folder.map_or_else(|| self.program_folder.clone(), PathBuf::from);
 
@@ -57,7 +65,7 @@ impl ProgramLocator {
                     path,
                     toolchain_version: None,
                 })
-                .ok_or_else(|| StartFailure::UnknownProgram {
+                .ok_or_else(|| ToolchainLookupFailure::UnknownProgram {
                     program: name.to_owned(),
                     program_folder: folder.display().to_string(),
                 });
@@ -65,7 +73,7 @@ impl ProgramLocator {
         let store = self
             .toolchains
             .clone()
-            .ok_or_else(|| StartFailure::Toolchain {
+            .ok_or_else(|| ToolchainLookupFailure::Toolchain {
                 message: "the daemon installs no versions of greybel".to_owned(),
             })?;
         let version = request.version.clone();
@@ -90,10 +98,10 @@ impl ProgramLocator {
             Ok::<_, greybel_toolchain::ToolchainError>(toolchain)
         })
         .await
-        .map_err(|error| StartFailure::Toolchain {
+        .map_err(|error| ToolchainLookupFailure::Toolchain {
             message: error.to_string(),
         })?
-        .map_err(|error| StartFailure::Toolchain {
+        .map_err(|error| ToolchainLookupFailure::Toolchain {
             message: error.to_string(),
         })?;
         let folder = toolchain
@@ -107,7 +115,7 @@ impl ProgramLocator {
                 path,
                 toolchain_version: Some(toolchain.version.clone()),
             })
-            .ok_or_else(|| StartFailure::UnknownProgram {
+            .ok_or_else(|| ToolchainLookupFailure::UnknownProgram {
                 program: name.to_owned(),
                 program_folder: folder.display().to_string(),
             })
@@ -115,7 +123,7 @@ impl ProgramLocator {
 
     /// The version an update installs: the newest release that meets `requirement`, else `version`, else the newest
     /// release.
-    pub(super) async fn update_version(
+    pub(super) async fn resolve_update_version(
         &self,
         version: Option<&str>,
         requirement: Option<&str>,
@@ -130,7 +138,7 @@ impl ProgramLocator {
         let requirement = requirement.map(str::to_owned);
 
         tokio::task::spawn_blocking(move || {
-            let newest = store.newest_release();
+            let newest = store.fetch_newest_release();
 
             match (newest, version, requirement) {
                 (Ok(newest), _, Some(requirement))
@@ -205,7 +213,7 @@ impl ProgramLocator {
                 .into_iter()
                 .map(|toolchain| ToolchainInfo {
                     version: toolchain.version,
-                    program: toolchain.program.display().to_string(),
+                    program_path: toolchain.program.display().to_string(),
                     last_use: toolchain.last_use,
                 })
                 .collect()
@@ -233,15 +241,18 @@ impl ProgramLocator {
                     version: version.clone(),
                 })?;
 
-            store
-                .remove(&version)
-                .map_err(|error| ToolchainFailure::Unavailable {
+            store.remove(&version).map_err(|error| match error {
+                greybel_toolchain::ToolchainError::InUse { version } => {
+                    ToolchainFailure::InUse { version }
+                }
+                error => ToolchainFailure::Unavailable {
                     message: error.to_string(),
-                })?;
+                },
+            })?;
 
             Ok(ToolchainInfo {
                 version: toolchain.version,
-                program: toolchain.program.display().to_string(),
+                program_path: toolchain.program.display().to_string(),
                 last_use: toolchain.last_use,
             })
         })

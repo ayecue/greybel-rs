@@ -37,7 +37,7 @@ namespace GreyHackMessageHook
             Port = Config.Bind(
                 "General",
                 "Port",
-                7777,
+                (int)GreyHackMessageHook.Protocol.Constants.DEFAULT_PORT,
                 "Port of the listener speaking duplex (protocols/greyhack)"
             );
 

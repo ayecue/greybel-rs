@@ -44,7 +44,9 @@ fn should_log_saves_rejections_and_responses_without_file_contents() {
     );
     assert_eq!(rejections.len(), 1, "{text}");
     assert!(
-        rejections[0].contains("reason=A workspace needs at least one file."),
+        rejections[0].contains(
+            "reason=`files` at line 1, column 29: fewer bytes, items or entries than the 1 required"
+        ),
         "{}",
         rejections[0]
     );

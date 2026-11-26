@@ -3,8 +3,8 @@ use std::io::{Read as _, Write as _};
 use flate2::Compression;
 use flate2::read::GzDecoder;
 use flate2::write::GzEncoder;
-use serde::Serialize;
-use serde::de::DeserializeOwned;
+use typecast_core::{Codec, Decode, Encode};
+use typecast_json::{Json, JsonReader};
 use typedef_core::Bytes;
 
 /// Encodes and decodes game fields named `zip*` that carry text or JSON in protocol `bytes`.
@@ -18,8 +18,8 @@ pub trait Payload: Sized {
     }
 
     #[must_use]
-    fn from_json<T: Serialize + ?Sized>(value: &T) -> Self {
-        Self::compress(serde_json::to_string(value).unwrap_or_default().as_bytes())
+    fn from_json<T: Encode<Json> + ?Sized>(value: &T) -> Self {
+        Self::compress(&Json::to_bytes(value).unwrap_or_default())
     }
 
     /// Decompresses the raw or gzip data following a mode byte.
@@ -37,10 +37,14 @@ pub trait Payload: Sized {
             .unwrap_or_default()
     }
 
-    /// Deserializes dearchive JSON into `T`; invalid payloads and JSON return `None`.
+    /// Decodes dearchive JSON into `T`; invalid payloads and JSON return `None`.
     #[must_use]
-    fn json<T: DeserializeOwned>(&self) -> Option<T> {
-        serde_json::from_str(&self.text()).ok()
+    fn json<T: Decode<Json>>(&self) -> Option<T> {
+        let data = self.decompress().ok()?;
+        let mut reader = JsonReader::new(&data);
+        let value = T::decode(&mut reader).ok()?;
+
+        reader.verify_end().ok().map(|()| value)
     }
 }
 
@@ -85,7 +89,7 @@ fn base64_len(bytes: usize) -> usize {
     bytes.div_ceil(3) * 4
 }
 
-pub(crate) fn decompress(bytes: &[u8]) -> std::io::Result<Vec<u8>> {
+fn decompress(bytes: &[u8]) -> std::io::Result<Vec<u8>> {
     let Some((mode, payload)) = bytes.split_first() else {
         return Ok(Vec::new());
     };

@@ -3,20 +3,20 @@ use greybel_daemon_client::{ConnectFailure, DaemonClient, RequestFailure};
 use greybel_daemon_server::DaemonAccess;
 use greybel_daemon_server::protocol::client::{
     ChannelRole, Client, DaemonCredentials, RelayChannel, ServiceConnectionFailure, ServiceScope,
-    ServiceStopFailure, ServiceUse, StartFailure, Stdio, TaskInfo,
+    ServiceStopFailure, ServiceUse, StartFailure, Stdio, TaskOverview,
 };
 use tokio::net::TcpStream;
 
 use crate::support::daemon::{TestDaemon, run_local};
 
 #[test]
-fn should_start_a_service_once_for_concurrent_requests_and_give_the_address_it_reports() {
+fn should_start_a_service_once_for_concurrent_requests_and_give_the_endpoint_it_reports() {
     run_local(async {
         let daemon = TestDaemon::start(None).await;
         let first = daemon.client().await;
         let second = daemon.client().await;
         let task =
-            TestDaemon::start_message("address-service", &[], Stdio::Text, Vec::new(), false).task;
+            TestDaemon::start_message("endpoint-service", &[], Stdio::Text, Vec::new(), false).task;
         let (first_info, second_info) = tokio::join!(
             first.service("world:test", task.clone()),
             second.service("world:test", task.clone())
@@ -30,7 +30,7 @@ fn should_start_a_service_once_for_concurrent_requests_and_give_the_address_it_r
             first_info
                 .endpoint
                 .as_deref()
-                .is_some_and(|address| address.starts_with("127.0.0.1:")),
+                .is_some_and(|endpoint| endpoint.starts_with("127.0.0.1:")),
             "{:?}",
             first_info.endpoint
         );
@@ -45,13 +45,13 @@ fn should_start_a_service_once_for_concurrent_requests_and_give_the_address_it_r
             .expect("stops the service");
         TestDaemon::wait_for(&first, first_info.task, |task| task.end.is_some()).await;
 
-        let restarted = first
+        let restart = first
             .service("world:test", task)
             .await
             .expect("starts it again");
 
-        assert_ne!(restarted.task, first_info.task);
-        first.stop(restarted.task).await.expect("stops the service");
+        assert_ne!(restart.task, first_info.task);
+        first.stop(restart.task).await.expect("stops the service");
     });
 }
 
@@ -61,12 +61,12 @@ fn should_stop_a_service_by_key_and_start_it_again_on_the_next_request() {
         let daemon = TestDaemon::start(None).await;
         let client = daemon.client().await;
         let task =
-            TestDaemon::start_message("address-service", &[], Stdio::Text, Vec::new(), false).task;
+            TestDaemon::start_message("endpoint-service", &[], Stdio::Text, Vec::new(), false).task;
         let first = client
             .service("world:stop", task.clone())
             .await
             .expect("starts the service");
-        let stopped = client
+        let stop = client
             .stop_service("world:stop")
             .await
             .expect("stops the service");
@@ -74,12 +74,12 @@ fn should_stop_a_service_by_key_and_start_it_again_on_the_next_request() {
         TestDaemon::wait_for(&client, first.task, |task| task.end.is_some()).await;
 
         let unknown = client.stop_service("world:stop").await;
-        let restarted = client
+        let restart = client
             .service("world:stop", task)
             .await
             .expect("starts it again");
 
-        assert_eq!(stopped.id, first.task);
+        assert_eq!(stop.id, first.task);
         assert!(
             matches!(
                 unknown,
@@ -87,7 +87,7 @@ fn should_stop_a_service_by_key_and_start_it_again_on_the_next_request() {
             ),
             "{unknown:?}"
         );
-        assert_ne!(restarted.task, first.task);
+        assert_ne!(restart.task, first.task);
         client
             .stop_service("world:stop")
             .await
@@ -100,9 +100,14 @@ fn should_report_a_service_that_ends_before_it_is_ready() {
     run_local(async {
         let daemon = TestDaemon::start(None).await;
         let client = daemon.client().await;
-        let task =
-            TestDaemon::start_message("address-service", &["quit"], Stdio::Text, Vec::new(), false)
-                .task;
+        let task = TestDaemon::start_message(
+            "endpoint-service",
+            &["quit"],
+            Stdio::Text,
+            Vec::new(),
+            false,
+        )
+        .task;
         let failure = client.service("world:quit", task).await;
 
         assert!(
@@ -154,9 +159,14 @@ fn should_start_the_services_of_a_task_first_and_pass_their_endpoints() {
         let daemon = TestDaemon::start(None).await;
         let client = daemon.client().await;
         let service =
-            TestDaemon::start_message("address-service", &[], Stdio::Text, Vec::new(), false).task;
-        let mut start =
-            TestDaemon::start_message("address-service", &["task"], Stdio::Text, Vec::new(), false);
+            TestDaemon::start_message("endpoint-service", &[], Stdio::Text, Vec::new(), false).task;
+        let mut start = TestDaemon::start_message(
+            "endpoint-service",
+            &["task"],
+            Stdio::Text,
+            Vec::new(),
+            false,
+        );
 
         start.services = vec![ServiceUse {
             key: "world:test".to_owned(),
@@ -187,9 +197,14 @@ fn should_stop_a_service_of_a_task_alone_when_the_task_ends() {
         let daemon = TestDaemon::start(None).await;
         let client = daemon.client().await;
         let service =
-            TestDaemon::start_message("address-service", &[], Stdio::Text, Vec::new(), false).task;
-        let mut start =
-            TestDaemon::start_message("address-service", &["task"], Stdio::Text, Vec::new(), false);
+            TestDaemon::start_message("endpoint-service", &[], Stdio::Text, Vec::new(), false).task;
+        let mut start = TestDaemon::start_message(
+            "endpoint-service",
+            &["task"],
+            Stdio::Text,
+            Vec::new(),
+            false,
+        );
 
         start.services = vec![ServiceUse {
             key: "world:private".to_owned(),
@@ -201,31 +216,20 @@ fn should_stop_a_service_of_a_task_alone_when_the_task_ends() {
         .into();
 
         let task = client.start(&start).await.expect("starts the task");
-        let services = |tasks: &[TaskInfo]| {
-            tasks
-                .iter()
-                .filter(|info| info.id != task.id && info.description.program == "address-service")
-                .map(|info| info.end.is_some())
-                .collect::<Vec<_>>()
-        };
-        let running = services(&client.list().await.expect("lists the tasks"));
+        let services: Vec<TaskOverview> = client
+            .list()
+            .await
+            .expect("lists the tasks")
+            .into_iter()
+            .filter(|info| info.id != task.id && info.program == "endpoint-service")
+            .collect();
+
+        assert_eq!(services.len(), 1, "{services:?}");
+        assert!(services[0].end.is_none());
 
         client.stop(task.id).await.expect("stops the task");
-        TestDaemon::wait_for(&client, task.id, |info| info.end.is_some()).await;
+        TestDaemon::wait_for(&client, services[0].id, |info| info.end.is_some()).await;
 
-        let mut ended = Vec::new();
-
-        for _ in 0..100 {
-            ended = services(&client.list().await.expect("lists the tasks"));
-
-            if ended.iter().all(|is_ended| *is_ended) {
-                break;
-            }
-
-            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
-        }
-
-        assert_eq!((running, ended), (vec![false], vec![true]));
         assert!(
             matches!(
                 client

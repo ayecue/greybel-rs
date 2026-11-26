@@ -2,16 +2,18 @@ import { Disposable, Uri } from 'vscode';
 import { LanguageClient, LanguageClientOptions, ServerOptions, TransportKind } from 'vscode-languageclient/node';
 
 import type { LanguageServerHost } from '../launcher';
+import { LanguageServerConfiguration } from './configuration';
 import { LanguageServerWorker } from './worker';
 import { GreybelProgram } from '../launcher/greybel-program';
 
 import { WorkerLauncher, type WorkerFactory } from '../launcher/web-assembly/worker';
-import { SECTION } from '../settings';
 
 export class LanguageServer implements LanguageServerHost, Disposable {
   readonly #extensionUri: Uri;
   readonly #server: GreybelProgram | WorkerFactory;
+  readonly #configuration = new LanguageServerConfiguration();
   #client: LanguageClient | undefined;
+  #configurationWatcher: Disposable | undefined;
 
   /**
    * Runs `greybel lsp` of a [`GreybelProgram`] as the window's child, or the WebAssembly build of the extension at
@@ -23,6 +25,7 @@ export class LanguageServer implements LanguageServerHost, Disposable {
   }
 
   dispose(): void {
+    this.#configurationWatcher?.dispose();
     void this.#client?.stop();
   }
 
@@ -39,13 +42,11 @@ export class LanguageServer implements LanguageServerHost, Disposable {
 
     const clientOptions: LanguageClientOptions = {
       documentSelector: [{ scheme: 'file', language: 'greyscript' }],
-      synchronize: {
-        configurationSection: SECTION
-      },
       diagnosticCollectionName: 'greyscript',
       // The server validates all documents in this dialect (greybel-lsp's InitializationOptions).
       initializationOptions: { dialect: 'greyscript' },
       middleware: {
+        ...this.#configuration.createMiddleware(),
         provideDocumentSemanticTokens: () => {
           return undefined;
         },
@@ -65,6 +66,7 @@ export class LanguageServer implements LanguageServerHost, Disposable {
     if (!(server instanceof GreybelProgram)) LanguageServerWorker.serveFiles(this.#client);
     this.#client.registerProposedFeatures();
     await this.#client.start();
+    this.#configurationWatcher = this.#configuration.watch(this.#client);
 
     return this.#client;
   }

@@ -89,6 +89,30 @@ impl Drop for GameServerProcess {
 /// Idle timeout of the shared world servers the tests start.
 pub const IDLE: Duration = Duration::from_secs(2);
 
+/// Upper bound of a test's wait for an event of a server, which a loaded machine delays.
+pub const EVENT_LIMIT: Duration = Duration::from_secs(60);
+
+/// Waits until the daemon of `world` lists no running world server; queries the daemon rather than the server, since a
+/// connection to the server restarts its idle timeout.
+pub async fn wait_for_shutdown(world: &WorldService) {
+    let client = DaemonClient::connect(world.daemon().0)
+        .await
+        .expect("connects to the daemon");
+
+    loop {
+        let tasks = client.list().await.expect("lists the daemon's tasks");
+
+        if !tasks
+            .iter()
+            .any(|task| task.service.is_some() && task.end.is_none())
+        {
+            return;
+        }
+
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+}
+
 /// Unused port of the loopback address.
 pub fn unused_port() -> u16 {
     std::net::TcpListener::bind(("127.0.0.1", 0))

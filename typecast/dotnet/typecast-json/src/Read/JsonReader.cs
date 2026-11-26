@@ -244,7 +244,7 @@ public sealed class JsonReader
 
     /// <summary>
     /// Moves to the value of the next entry of <paramref name="scope"/> and returns whether there is one, with its key.
-    /// An entry that isn't read is skipped with <see cref="SkipEntry"/>.
+    /// An entry that isn't read is skipped with <see cref="Skip"/>; a key that appears again replaces the earlier entry, as <c>JSON.parse</c> does.
     /// </summary>
     public bool ReadNextKey(ref JsonObjectScope scope, out string key)
     {
@@ -277,26 +277,14 @@ public sealed class JsonReader
         return true;
     }
 
-    /// <summary>Skips the value of the entry <paramref name="key"/>, which isn't read; a key skipped twice fails.</summary>
-    public void SkipEntry(ref JsonObjectScope scope, string key)
-    {
-        if (scope.SkipKeys?.Contains(key) == true)
-        {
-            throw FailDuplicateKey(key);
-        }
-
-        (scope.SkipKeys ??= new List<string>()).Add(key);
-        Skip();
-    }
-
     /// <summary>Skips the entries of the object at the reader.</summary>
     public void SkipObject()
     {
         var scope = BeginObject();
 
-        while (ReadNextKey(ref scope, out var key))
+        while (ReadNextKey(ref scope, out _))
         {
-            SkipEntry(ref scope, key);
+            Skip();
         }
     }
 
@@ -316,10 +304,6 @@ public sealed class JsonReader
 
     /// <summary>The exception of the key of the entry being read.</summary>
     public JsonDecodeException FailKey(string failure) => FailAt(keyStart, failure);
-
-    /// <summary>The exception of a key that appears more than once.</summary>
-    public JsonDecodeException FailDuplicateKey(string key) =>
-        FailKey($"the key `{key}` appears more than once");
 
     /// <summary>The exception of the field <paramref name="key"/>, which an object starting at <paramref name="offset"/> requires.</summary>
     public JsonDecodeException FailMissingField(int offset, string key) =>

@@ -103,14 +103,7 @@ public static partial class JsonValue
 
                 while (reader.ReadNextKey(ref scope, out var text))
                 {
-                    var entryKey = key.ReadKey(reader, text);
-
-                    if (entries.ContainsKey(entryKey))
-                    {
-                        throw reader.FailDuplicateKey(text);
-                    }
-
-                    entries[entryKey] = value.Read(reader);
+                    entries[key.ReadKey(reader, text)] = value.Read(reader);
                 }
 
                 return entries;

@@ -18,19 +18,19 @@ impl Project {
                 disable_namespaces_optimization: build.disable_namespaces_optimization,
             },
             BuildMode::Beautify => TranspileMode::Beautify {
-                retain_parentheses: manifest.format.retain_parentheses,
-                indentation_spaces: (manifest.format.indentation == Indentation::Whitespace)
-                    .then_some(manifest.format.indentation_spaces),
+                retain_parentheses: manifest.source.format.retain_parentheses,
+                indentation_spaces: (manifest.source.format.indentation == Indentation::Whitespace)
+                    .then_some(manifest.source.format.indentation_spaces),
             },
         };
 
         TranspileSettings {
             mode,
             obfuscation: build.obfuscation,
-            strict_mode: manifest.strict_mode,
+            strict_mode: manifest.source.strict_mode,
             variables: self.build_variables.clone(),
             excluded_names: build.excluded_namespaces.clone(),
-            disabled_syntax: manifest.syntax_settings().off_names(),
+            disabled_syntax: manifest.source.syntax_settings().off_names(),
             multiline_strings: Some(match build.multiline_strings {
                 MultilineStringStyle::Replace => BuiltStyle::Replace,
                 MultilineStringStyle::Concatenation => BuiltStyle::Concatenation,
@@ -55,7 +55,7 @@ impl Project {
                 .collect::<Vec<_>>()
                 .into(),
             root: self.root.as_ref().map(|root| root.to_string().into()),
-            extensions: self.manifest.extensions.clone().into(),
+            extensions: self.manifest.source.extensions.clone().into(),
             transpile: self.transpile_settings(),
             ingame_directory: build.ingame_directory.clone().into(),
             output_name: build.output_name.clone().map(Into::into),

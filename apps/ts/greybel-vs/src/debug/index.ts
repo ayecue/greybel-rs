@@ -5,7 +5,7 @@ import type { JobList } from '../jobs/job-list';
 import type { RuntimeLauncher, WorldHost } from '../launcher';
 import type { Preview } from '../preview';
 import type { ProjectReader } from '../project';
-import { Configuration } from '../settings';
+import { Configuration, Environment } from '../settings';
 import type { HookVersionWarning } from '../setup/hook-version-warning';
 import { RuntimeDebugSession, toUri } from './session';
 
@@ -149,7 +149,7 @@ class InlineDebugAdapterFactory implements vscode.DebugAdapterDescriptorFactory 
     const document = program === undefined ? session.workspaceFolder?.uri : toUri(program);
     let seed: string | undefined;
 
-    if (new Configuration().get('interpreter.environmentType') === 'Mock' && document !== undefined) {
+    if (new Configuration().getSettings().interpreter.environmentType === Environment.Mock && document !== undefined) {
       seed = (await this.#projects.read(document)).manifest.run.seed;
     }
 

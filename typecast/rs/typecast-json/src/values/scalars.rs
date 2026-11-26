@@ -38,6 +38,33 @@ impl JsonReader<'_> {
     }
 }
 
+impl JsonReader<'_> {
+    /// Parses a number as an integer of type `T`. A number written with a fraction or an exponent is read when its
+    /// value is an integer, as `JSON.parse` reads it: `1.0` and `1e2` are 1 and 100.
+    fn parse_integral_number<T: FromStr + TryFrom<u64>>(&self, text: &str) -> Result<T, Error> {
+        if !text.contains(['.', 'e', 'E']) {
+            return self.parse_integer(text);
+        }
+
+        let value: f64 = text
+            .parse()
+            .map_err(|_| self.fail(DecodeFailure::NumberRange))?;
+
+        if !value.is_finite() {
+            return Err(self.fail(DecodeFailure::NumberRange));
+        }
+
+        if value.fract() != 0.0 {
+            return Err(self.fail(DecodeFailure::TypeMismatch {
+                target: "an integer",
+                actual: "a fraction",
+            }));
+        }
+
+        self.parse_integer(&format!("{value:.0}"))
+    }
+}
+
 macro_rules! number {
     ($($ty:ty),*) => {
         $(
@@ -53,7 +80,7 @@ macro_rules! number {
                 fn decode(reader: &mut JsonReader<'_>) -> Result<Self, Error> {
                     let text = reader.read_number()?;
 
-                    reader.parse_integer(text)
+                    reader.parse_integral_number(text)
                 }
             }
         )*

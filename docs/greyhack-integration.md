@@ -54,7 +54,10 @@ continue with a warning (in VS Code with a **Set up Grey Hack** button, once
 per window); installing the message hook again updates it.
 Each download is confirmed in the terminal; `--yes` downloads without
 confirmation, and without a terminal nothing is downloaded. `--json` writes one
-JSON object per line (`progress`, then `status` or `done`, or `error`).
+JSON object per line, named after the event: `{"progress":{"message":…}}`, then
+`{"status":{…}}` or `{"done":{…}}` with the status report, or
+`{"error":{"message":…}}`. The format is the typedef schema
+[schemas/greyhack-setup/1.0.schema](../schemas/greyhack-setup/1.0.schema).
 `greybel setup remove-duplicate-steam-api` removes a `libsteam_api.dylib` in the
 macOS game folder, which crashes the game under BepInEx.
 

@@ -184,7 +184,7 @@ fn should_run_programs_in_one_world() {
 
         let (text, failed) = client
             .call(
-                "run_programs",
+                "run",
                 json!({
                     "programs": [
                         { "name": "writer", "code": "computer = get_shell.host_computer\ncomputer.touch(home_dir, \"note.txt\")\ncomputer.File(home_dir + \"/note.txt\").set_content(\"hello\")" },
@@ -199,6 +199,58 @@ fn should_run_programs_in_one_world() {
             text,
             "Program 1 \"writer\": The program completed.\nTerminal:\n\n\nProgram 2 \"reader\": The program completed.\nTerminal:\nhello\n"
         );
+    });
+}
+
+#[test]
+fn should_refuse_fields_of_one_program_with_programs() {
+    run(async {
+        let mut client = Client::connect(options()).await;
+        let programs = json!([{ "code": "print(1)" }, { "code": "print(2)" }]);
+        let mut replies = Vec::new();
+
+        for extra in [
+            json!({ "code": "print(3)" }),
+            json!({ "input": ["a"] }),
+            json!({ "breakpoints": [{ "line": 1 }] }),
+            json!({}),
+        ] {
+            let mut request = json!({ "programs": programs });
+
+            request
+                .as_object_mut()
+                .unwrap()
+                .extend(extra.as_object().unwrap().clone());
+            replies.push(client.call("run", request).await);
+        }
+
+        let one = client
+            .call("run", json!({ "programs": [{ "code": "print(1)" }] }))
+            .await;
+
+        assert_eq!(
+            replies[0],
+            (
+                "Give either one program (`code`, `path` or `project`) or `programs`.".to_owned(),
+                true
+            )
+        );
+        assert_eq!(
+            replies[1],
+            (
+                "`input` belongs to each of `programs`; give it there.".to_owned(),
+                true
+            )
+        );
+        assert_eq!(
+            replies[2],
+            (
+                "`breakpoints` takes one program, not `programs`.".to_owned(),
+                true
+            )
+        );
+        assert!(!replies[3].1, "{}", replies[3].0);
+        assert_eq!(one, ("Provide from 2 to 8 `programs`.".to_owned(), true));
     });
 }
 

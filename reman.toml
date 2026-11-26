@@ -26,6 +26,12 @@ language = "rust"
 fix = "cargo run --quiet --manifest-path \"${OP_LINT_ROOT:-../op-lint}/Cargo.toml\" -p op-lint -- padding --fix"
 after = ["rustfmt"]
 
+# Registry packages at several semver-compatible versions across the lock files; `cargo reman dependencies update`
+# moves them to the newest.
+[tasks.dependency-versions]
+suite = "lint"
+run = "cargo reman dependencies check"
+
 # CSharpier, for every C# file but .csharpierignore's.
 [tasks.csharpier]
 suite = "lint"

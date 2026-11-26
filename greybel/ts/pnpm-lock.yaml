@@ -86,6 +86,9 @@ importers:
       typecast-binary:
         specifier: link:../../../typecast/ts/typecast-binary
         version: link:../../../typecast/ts/typecast-binary
+      typecast-json:
+        specifier: link:../../../typecast/ts/typecast-json
+        version: link:../../../typecast/ts/typecast-json
       typedef-core:
         specifier: link:../../../typedef/ts/typedef-core
         version: link:../../../typedef/ts/typedef-core
@@ -144,6 +147,19 @@ importers:
       duplex-driver-worker:
         specifier: link:../../../duplex/ts/duplex-driver-worker
         version: link:../../../duplex/ts/duplex-driver-worker
+
+  greybel-editor-service-client:
+    dependencies:
+      typecast-json:
+        specifier: link:../../../typecast/ts/typecast-json
+        version: link:../../../typecast/ts/typecast-json
+      typedef-core:
+        specifier: link:../../../typedef/ts/typedef-core
+        version: link:../../../typedef/ts/typedef-core
+    devDependencies:
+      '@types/node':
+        specifier: ^24.19.2
+        version: 24.19.2
 
   greybel-io-web:
     dependencies:

@@ -18,7 +18,8 @@ use super::port_listener::PortListener;
 use super::process::ProgramProcess;
 use crate::protocol::host::UpdateFailure;
 use crate::protocol::server::{
-    DaemonInfo, StartFailure, TaskDescription, ToolchainFailure, ToolchainInfo, ToolchainRequest,
+    DaemonInfo, StartFailure, TaskDescription, ToolchainFailure, ToolchainInfo,
+    ToolchainLookupFailure, ToolchainRequest,
 };
 use crate::{
     ConnectionPolicy, Daemon, DaemonAccess, DaemonReplacement, Platform, ProgramInstance,
@@ -121,9 +122,12 @@ impl NativeDaemon {
                 path: options.access.token_file.clone(),
                 source,
             })?;
+        let locator = ProgramLocator::new(options.program_folder, options.toolchains);
+        // Locks the version the daemon is from against removal by other daemons while it serves.
+        let _version_lease = locator.lease(&options.version);
         let daemon = Daemon::new(
             Self {
-                locator: ProgramLocator::new(options.program_folder, options.toolchains),
+                locator,
                 token,
                 version: options.version.clone(),
                 scheduler: TokioScheduler::new(),
@@ -183,6 +187,10 @@ impl Platform for NativeDaemon {
     fn replacement(&self) -> Result<&dyn DaemonReplacement, Unavailable> {
         Ok(self)
     }
+
+    fn close_listener(&self) -> LocalBoxFuture<'_, ()> {
+        Box::pin(self.port.release())
+    }
 }
 
 impl ConnectionPolicy for NativeDaemon {
@@ -210,12 +218,17 @@ impl ProgramLauncher for NativeDaemon {
         &'a self,
         task: &'a TaskDescription,
     ) -> LocalBoxFuture<'a, Result<ProgramLocation, StartFailure>> {
-        Box::pin(self.locator.locate(
-            &task.program,
-            task.toolchain.as_ref(),
-            task.program_folder.as_deref(),
-            ToolchainInstallation::Install,
-        ))
+        Box::pin(async move {
+            Ok(self
+                .locator
+                .locate(
+                    &task.program,
+                    task.toolchain.as_ref(),
+                    task.program_folder.as_deref(),
+                    ToolchainInstallation::Install,
+                )
+                .await?)
+        })
     }
 
     /// Starts the program as a process; services are reached at the endpoints in its arguments.
@@ -236,7 +249,11 @@ impl ProgramLauncher for NativeDaemon {
             });
         }
 
-        ProgramProcess::start(
+        let lease = program
+            .toolchain_version
+            .as_deref()
+            .and_then(|version| self.locator.lease(version));
+        let mut instance = ProgramProcess::start(
             &program.path,
             &description.arguments,
             folder,
@@ -245,7 +262,18 @@ impl ProgramLauncher for NativeDaemon {
         )
         .map_err(|error| StartFailure::Spawn {
             message: error.to_string(),
-        })
+        })?;
+        let end = instance.end;
+
+        instance.end = Box::pin(async move {
+            let end = end.await;
+
+            drop(lease);
+
+            end
+        });
+
+        Ok(instance)
     }
 
     fn connect_service<'a>(
@@ -274,7 +302,7 @@ impl ToolchainProvider for NativeDaemon {
         program: &'a str,
         toolchain: &'a ToolchainRequest,
         installation: ToolchainInstallation,
-    ) -> LocalBoxFuture<'a, Result<ToolchainInfo, StartFailure>> {
+    ) -> LocalBoxFuture<'a, Result<ToolchainInfo, ToolchainLookupFailure>> {
         Box::pin(async move {
             let location = self
                 .locator
@@ -283,7 +311,7 @@ impl ToolchainProvider for NativeDaemon {
 
             Ok(ToolchainInfo {
                 version: location.toolchain_version.unwrap_or_default(),
-                program: location.path.display().to_string(),
+                program_path: location.path.display().to_string(),
                 last_use: 0,
             })
         })
@@ -308,7 +336,10 @@ impl DaemonReplacement for NativeDaemon {
         requirement: Option<&'a str>,
     ) -> LocalBoxFuture<'a, Result<UpdateTarget, UpdateFailure>> {
         Box::pin(async move {
-            let target_version = self.locator.update_version(version, requirement).await?;
+            let target_version = self
+                .locator
+                .resolve_update_version(version, requirement)
+                .await?;
 
             if target_version == self.version {
                 let program =
@@ -374,7 +405,12 @@ impl DaemonReplacement for NativeDaemon {
                 Err(error) => format!("{} can't start: {error}", target.program.display()),
             };
 
-            match self.port.bind().await {
+            let rebind = match self.access.store_token(&self.token) {
+                Ok(()) => self.port.bind().await,
+                Err(error) => Err(error),
+            };
+
+            match rebind {
                 Ok(()) => Err(UpdateFailure::Replacement { message: failure }),
                 Err(error) => Err(UpdateFailure::Replacement {
                     message: format!("{failure}; the daemon stops: {error}"),

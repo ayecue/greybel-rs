@@ -1,7 +1,6 @@
 import type { JobRecord } from '../jobs/job';
 import type { WorldDescription } from '../launcher';
 import type { PageRequest, PanelEvent } from '../setup/messages';
-import type { StatusReport } from '../setup/tool';
 
 /** The game the message hook reports: its versions, and whether a player is in a single-player or online session. */
 export interface GameSession {
@@ -14,7 +13,8 @@ export interface GameSession {
 
 /** Grey Hack's installation and the running game, or why either is unknown. */
 export interface GameState {
-  readonly install: StatusReport | null;
+  /** The installation's status report as `StatusReportText` writes it. */
+  readonly installText: string | null;
   readonly installFailure: string | null;
   /** The running game; null when the message hook doesn't respond on `port`. */
   readonly session: GameSession | null;

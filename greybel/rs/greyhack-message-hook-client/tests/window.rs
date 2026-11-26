@@ -4,7 +4,7 @@ use typedef_core::Bytes;
 
 #[test]
 fn should_decode_the_pids_of_a_payload() {
-    let payload = Bytes::from_json(&[3, 5]);
+    let payload = Bytes::from_json(&[3, 5][..]);
     let pids = WindowPidKind::Payload(&payload.0);
     let [listed, unlisted] = [5, 4].map(|pid| pids.contains(pid));
 
@@ -14,7 +14,7 @@ fn should_decode_the_pids_of_a_payload() {
 
 #[test]
 fn should_list_the_pids_of_a_payload() {
-    let payload = Bytes::from_json(&[3, 5]);
+    let payload = Bytes::from_json(&[3, 5][..]);
     let pids = WindowPidKind::Payload(&payload.0);
     let listed = pids.to_vec();
 
@@ -55,7 +55,7 @@ fn should_read_the_windows_of_a_message_from_its_tagged_payload() {
     let size = GreybelNotification::SendFileSizeClientRpc(SendFileSizeClientRpc {
         size: 1,
         mult_speed_disk: 1,
-        pid_running: Bytes::from_json(&[7, 8]),
+        pid_running: Bytes::from_json(&[7, 8][..]),
         window_pid: 3,
     });
     let pids = size.window_pids().to_vec();

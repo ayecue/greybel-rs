@@ -21,7 +21,7 @@ pub enum OverlayChange<'s> {
 
 impl Schema {
     /// The structs tagged `@overlay` and those that fields tagged `@overlay` overlay, and the structs of their struct
-    /// fields, recursively, in declaration order.
+    /// fields, recursively, in declaration order; without the imported ones, whose schema declares their overlays.
     #[must_use]
     pub fn resolve_overlaid_structs(&self) -> Vec<&TypeDeclaration> {
         let mut names = BTreeSet::new();
@@ -29,13 +29,13 @@ impl Schema {
         for declaration in self
             .types
             .iter()
-            .filter(|declaration| declaration.tags.has(OVERLAY_TAG))
+            .filter(|declaration| declaration.origin.is_none() && declaration.tags.has(OVERLAY_TAG))
         {
             self.add_overlaid(declaration, &mut names);
         }
 
         for field in self
-            .list_fields()
+            .list_own_fields()
             .filter(|field| field.tags.has(OVERLAY_TAG))
         {
             if let Some(declaration) = self.resolve_struct(&field.ty) {
@@ -45,7 +45,9 @@ impl Schema {
 
         self.types
             .iter()
-            .filter(|declaration| names.contains(declaration.name.as_str()))
+            .filter(|declaration| {
+                declaration.origin.is_none() && names.contains(declaration.name.as_str())
+            })
             .collect()
     }
 
@@ -94,7 +96,11 @@ impl Schema {
             .map(|declaration| self.create_overlay(declaration, &overlay_target_names))
             .collect();
 
-        for declaration in &mut self.types {
+        for declaration in self
+            .types
+            .iter_mut()
+            .filter(|declaration| declaration.origin.is_none())
+        {
             let fields: Vec<&mut Field> = match &mut declaration.kind {
                 TypeKind::Struct { fields, .. } => fields.iter_mut().collect(),
                 TypeKind::Union(variants) => variants
@@ -131,7 +137,8 @@ impl Schema {
     }
 
     /// The overlay of `declaration`: each of its fields, with those it extends, optional and without a default, and
-    /// its struct fields' types their structs' overlays.
+    /// its struct fields' types their structs' overlays. A `flatten` field stays required, since the overlay of its
+    /// struct has only optional fields.
     fn create_overlay(
         &self,
         declaration: &TypeDeclaration,
@@ -141,7 +148,7 @@ impl Schema {
             .resolve_struct_fields(declaration)
             .into_iter()
             .map(|field| Field {
-                optional: true,
+                optional: !field.flatten,
                 ty: Self::map_overlay_type(&field.ty, overlay_target_names),
                 default: None,
                 ..field.clone()

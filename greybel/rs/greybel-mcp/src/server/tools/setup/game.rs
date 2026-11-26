@@ -6,6 +6,8 @@ use greyhack_setup::hook::{HookRelease, MessageHook};
 use greyhack_setup::{
     BepInExSource, Downloader, GameStatus, HookSource, Platform, Setup, SetupError,
 };
+use typecast_core::Codec;
+use typecast_json::Json;
 
 use super::{GameSetupRequest, SetupAction, SetupToolError};
 
@@ -28,8 +30,9 @@ impl GameTarget {
     /// The status as JSON; without game access, `mcpGameAccessText` says that this server runs no programs in the
     /// game.
     pub fn report(&self, has_game_access: bool) -> String {
-        let report = GameStatus::read(&self.layout, self.platform).report(self.platform);
-        let mut value = serde_json::to_value(report).unwrap_or_default();
+        let report = GameStatus::read(&self.layout, self.platform).create_report(self.platform);
+        let text = Json::to_bytes(&report).unwrap_or_default();
+        let mut value: serde_json::Value = serde_json::from_slice(&text).unwrap_or_default();
 
         if !has_game_access && let Some(fields) = value.as_object_mut() {
             fields.insert("mcpGameAccessText".to_owned(), Self::NO_GAME_ACCESS.into());

@@ -1,5 +1,5 @@
 ---
-rs/greybel-bundler: minor
+rs/greybel-bundler: major
 rs/greybel-builder: patch
 ---
 

@@ -1,7 +1,7 @@
 use proc_macro2::TokenStream;
 use quote::quote;
 use syn::Ident;
-use typedef_schema::{DocumentationRef, Field, TagList, Value};
+use typedef_schema::{DocumentationRef, Field, TagList, TypeShape, Value};
 
 use super::RustDeclarationBuilder;
 use crate::type_mapper::RustTypeMapper;
@@ -94,17 +94,44 @@ impl<'s> RustDeclarationBuilder<'_, 's> {
         }
     }
 
-    /// Whether every field of a struct defaults to `None`, so the struct derives `Default`.
+    /// Whether every field of a struct defaults to `None` or the `Default` of its type, so the struct derives
+    /// `Default`.
     fn is_default_derivable(&self, fields: &[&'s Field]) -> bool {
         let schema = self.types.schema();
 
         fields.iter().all(|field| {
-            !field.flatten
-                && match schema.resolve_default(field) {
-                    Some(default) => matches!(default, Value::Null | Value::StructDefaults),
-                    None => field.optional,
-                }
+            if field.flatten {
+                return self.has_flatten_default(field);
+            }
+
+            match schema.resolve_default(field) {
+                Some(default) => matches!(default, Value::Null | Value::StructDefaults),
+                None => field.optional,
+            }
         })
+    }
+
+    /// Whether the struct of the `flatten` field `field` has a `Default`: every one of its fields is optional, has a
+    /// default or is a `flatten` field with a `Default`.
+    fn has_flatten_default(&self, field: &Field) -> bool {
+        let schema = self.types.schema();
+        let TypeShape::Struct(name) = schema.resolve_shape(&field.ty) else {
+            return false;
+        };
+        let Some(declaration) = schema.find_declaration(name) else {
+            return false;
+        };
+
+        schema
+            .resolve_struct_fields(declaration)
+            .into_iter()
+            .all(|field| {
+                if field.flatten {
+                    self.has_flatten_default(field)
+                } else {
+                    field.optional || field.default.is_some()
+                }
+            })
     }
 
     /// `Default` for a struct whose every field is optional or has a default, unless it derives `Default`.
@@ -122,9 +149,15 @@ impl<'s> RustDeclarationBuilder<'_, 's> {
         let values: Vec<TokenStream> = fields
             .iter()
             .map(|field| {
-                let default = (!field.flatten)
-                    .then(|| schema.resolve_default(field))
-                    .flatten();
+                if field.flatten {
+                    let name = field.name.to_snake_ident();
+
+                    return self
+                        .has_flatten_default(field)
+                        .then(|| quote!(#name: ::std::default::Default::default()));
+                }
+
+                let default = schema.resolve_default(field);
                 let value = match (default, field.optional) {
                     (Some(default), _) => self
                         .types

@@ -23,8 +23,11 @@ fn should_report_the_setup_of_a_game_without_changing_it() {
         let report: Value = serde_json::from_str(&text).expect("JSON");
 
         assert!(!is_error, "{text}");
-        assert_eq!(report["status"]["bepinex"]["major"], 5);
-        assert_eq!(report["status"]["readiness"]["kind"], "noHook");
+        assert_eq!(report["status"]["bepinex"]["major"], "Stable");
+        assert_eq!(
+            report["status"]["readiness"],
+            serde_json::json!({ "NoHook": {} })
+        );
         assert_eq!(
             report["readinessText"],
             "Not ready: the message hook isn't installed."
@@ -72,7 +75,7 @@ fn should_set_the_port_and_remove_the_hook_of_a_game() {
         assert!(!port_error, "{port}");
         assert!(port.contains("\"port\": 7788"), "{port}");
         assert!(!removal_error, "{removal}");
-        assert!(removal.contains("\"kind\": \"noHook\""), "{removal}");
+        assert!(removal.contains("\"NoHook\": {}"), "{removal}");
         assert!(
             !game
                 .path()

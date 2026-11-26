@@ -1,5 +1,5 @@
-using System.Text.Json;
 using GreyHackTestSupport.Platform;
+using Typecast.Json.Read;
 
 namespace GreyHackTestSupport.Setup;
 
@@ -20,18 +20,11 @@ internal static class SetupTool
     /// </summary>
     public static void EnsureBepInEx(GameLayout game, BepInExMajor major, string downloads)
     {
-        JsonElement status = Run(["status", "--game", game.Folder]);
-        JsonElement release = status
-            .GetProperty("bepinexReleases")
-            .EnumerateArray()
-            .Single(release => release.GetProperty("major").GetInt32() == (int)major);
-        JsonElement installation = status.GetProperty("status").GetProperty("bepinex");
-        if (
-            installation.ValueKind == JsonValueKind.Object
-            && installation.GetProperty("major").GetInt32() == (int)major
-            && installation.GetProperty("version").GetString()
-                == release.GetProperty("version").GetString()
-        )
+        StatusReport report = Run(["status", "--game", game.Folder]);
+        BepInExReleaseLink release = report.BepinexReleases.Single(release => release.Major == major);
+        if (report.Status.Bepinex is { } installation
+            && installation.Major == major
+            && installation.Version == release.Version)
         {
             return;
         }
@@ -64,8 +57,10 @@ internal static class SetupTool
     public static void SetPort(GameLayout game, int port) =>
         Run(["configure", "--port", port.ToString(), "--game", game.Folder]);
 
-    /// <summary>Runs greyhack-setup with <c>--json</c>; returns its last event, or throws its error.</summary>
-    private static JsonElement Run(IEnumerable<string> arguments)
+    /// <summary>
+    /// Runs greyhack-setup with <c>--json</c>; returns the report of its last status or done line, or throws its error.
+    /// </summary>
+    private static StatusReport Run(IEnumerable<string> arguments)
     {
         ExternalProcess run = ExternalProcess.Run(
             "cargo",
@@ -82,33 +77,30 @@ internal static class SetupTool
                 "--json",
             ]
         );
-        JsonElement? last = null;
+        StatusReport? last = null;
         foreach (string line in run.Output.Split('\n'))
         {
             if (!line.StartsWith('{'))
             {
                 continue;
             }
-            JsonElement element = JsonDocument.Parse(line).RootElement.Clone();
-            if (element.GetProperty("type").GetString() == "error")
+            switch (JsonReader.Parse(line).ReadDocument(SetupEvent.ReadJson))
             {
-                throw new TestSupportException(
-                    $"greyhack-setup: {element.GetProperty("message").GetString()}"
-                );
+                case SetupEvent.Error error:
+                    throw new TestSupportException($"greyhack-setup: {error.Message}");
+                case SetupEvent.Status status:
+                    last = status.Value;
+                    break;
+                case SetupEvent.Done done:
+                    last = done.Value;
+                    break;
             }
-            last = element;
         }
-        return run.Succeeded && last is { } result
-            ? result
+        return run.Succeeded && last is { } report
+            ? report
             : throw new TestSupportException($"greyhack-setup failed:\n{run.Output}");
     }
 
-    private static GameLayout ReadGame(JsonElement status)
-    {
-        JsonElement game = status.GetProperty("status");
-        return new GameLayout(
-            game.GetProperty("folder").GetString()!,
-            game.GetProperty("executable").GetString()!
-        );
-    }
+    private static GameLayout ReadGame(StatusReport report) =>
+        new(report.Status.Folder, report.Status.Executable);
 }

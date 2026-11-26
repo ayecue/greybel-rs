@@ -29,8 +29,22 @@ impl Markup {
         }
     }
 
+    /// The signatures of a call; `None` without any.
     #[must_use]
-    pub fn signature_help(&self, help: &SignatureHelp) -> lsp::SignatureHelp {
+    pub fn signature_help(&self, signatures: &[SignatureHelp]) -> Option<lsp::SignatureHelp> {
+        let first = signatures.first()?;
+
+        Some(lsp::SignatureHelp {
+            signatures: signatures
+                .iter()
+                .map(|signature| self.signature(signature))
+                .collect(),
+            active_signature: Some(0),
+            active_parameter: Some(lsp::ActiveParameter::Int(Self::active_parameter(first))),
+        })
+    }
+
+    fn signature(&self, help: &SignatureHelp) -> lsp::SignatureInformation {
         let parameters = help
             .parameters
             .iter()
@@ -42,21 +56,20 @@ impl Markup {
                     .map(|text| lsp::Documentation::MarkupContent(self.content(text.clone()))),
             })
             .collect();
-        let active = u32::try_from(help.active_parameter).unwrap_or(u32::MAX);
 
-        lsp::SignatureHelp {
-            signatures: vec![lsp::SignatureInformation {
-                label: help.label.clone(),
-                documentation: help
-                    .documentation
-                    .as_ref()
-                    .map(|documentation| self.documentation(documentation)),
-                parameters: Some(parameters),
-                active_parameter: None,
-            }],
-            active_signature: Some(0),
-            active_parameter: Some(lsp::ActiveParameter::Int(active)),
+        lsp::SignatureInformation {
+            label: help.label.clone(),
+            documentation: help
+                .documentation
+                .as_ref()
+                .map(|documentation| self.documentation(documentation)),
+            parameters: Some(parameters),
+            active_parameter: Some(lsp::ActiveParameter::Int(Self::active_parameter(help))),
         }
+    }
+
+    fn active_parameter(help: &SignatureHelp) -> u32 {
+        u32::try_from(help.active_parameter).unwrap_or(u32::MAX)
     }
 
     #[must_use]

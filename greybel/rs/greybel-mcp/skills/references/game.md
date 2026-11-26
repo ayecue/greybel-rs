@@ -13,7 +13,7 @@ Ask the user before installing or removing anything: it changes their game folde
 ## Running and importing
 
 - `run` with `in_game: true` builds the program and runs it in the game's single-player terminal, with the same `params` and `input` as a simulated run, and returns its ending and terminal text. The game must be running with a single-player save loaded.
-- `debug` and `session_start` take `in_game: true` as well: breakpoints, stepping and `repl` sessions then work in the game's own interpreter, and a session answers the game's `user_input` prompts as they come.
+- `run` with `breakpoints` and `session_start` take `in_game: true` as well: breakpoints, stepping and `repl` sessions then work in the game's own interpreter, and a session answers the game's `user_input` prompts as they come.
 - `import_into_game` copies a file or folder unchanged into the game's file system under `ingame_directory` (default `/root/`). To put a built program into the game, `build` it with `output` first and import that folder.
 
 Both need `--allow-game`. A result notes when the installed hook's version differs from the one this Greybel targets; running `game_setup` with `install_hook` updates it.

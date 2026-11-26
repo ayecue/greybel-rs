@@ -3,7 +3,9 @@
 
 use clap::{Args, Subcommand};
 use greybel_daemon_client::{DaemonClient, RequestFailure};
-use greybel_daemon_server::protocol::client::{StartFailure, ToolchainFailure, ToolchainRequest};
+use greybel_daemon_server::protocol::client::{
+    ToolchainFailure, ToolchainLookupFailure, ToolchainRequest,
+};
 
 use super::CommandRuntime;
 use super::options::DaemonOptions;
@@ -53,7 +55,7 @@ impl ToolchainCommand {
                 ToolchainAction::Path {
                     version,
                     requirement,
-                } => Self::path(&client, &version, requirement.as_deref()).await,
+                } => Self::print_path(&client, &version, requirement.as_deref()).await,
             }
         })
     }
@@ -76,7 +78,7 @@ impl ToolchainCommand {
         }
 
         for toolchain in toolchains {
-            println!("{}  {}", toolchain.version, toolchain.program);
+            println!("{}  {}", toolchain.version, toolchain.program_path);
         }
 
         Ok(())
@@ -98,7 +100,7 @@ impl ToolchainCommand {
             )
             .await
             .map_err(|failure| match failure {
-                RequestFailure::Refusal(StartFailure::Toolchain { message }) => {
+                RequestFailure::Refusal(ToolchainLookupFailure::Toolchain { message }) => {
                     Self::failure(message)
                 }
                 failure => Self::failure(failure.to_string()),
@@ -106,7 +108,7 @@ impl ToolchainCommand {
 
         println!(
             "greybel {} is installed: {}",
-            toolchain.version, toolchain.program
+            toolchain.version, toolchain.program_path
         );
 
         Ok(())
@@ -134,7 +136,7 @@ impl ToolchainCommand {
     }
 
     /// Looks the version up without installing it.
-    async fn path(
+    async fn print_path(
         client: &DaemonClient,
         version: &str,
         requirement: Option<&str>,
@@ -149,13 +151,13 @@ impl ToolchainCommand {
             )
             .await
             .map_err(|failure| match failure {
-                RequestFailure::Refusal(StartFailure::Toolchain { message }) => {
+                RequestFailure::Refusal(ToolchainLookupFailure::Toolchain { message }) => {
                     Self::failure(message)
                 }
                 failure => Self::failure(failure.to_string()),
             })?;
 
-        println!("{}", toolchain.program);
+        println!("{}", toolchain.program_path);
 
         Ok(())
     }

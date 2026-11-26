@@ -15,7 +15,14 @@ rust-version = "1.93"
 repository = "https://github.com/ayecue/greybel-rs"
 
 [workspace.dependencies]
+oxc_allocator = "0.155"
+typecast-core = { path = "../../typecast/rs/typecast-core" }
+typecast-json = { path = "../../typecast/rs/typecast-json" }
+typecast-macros = { path = "../../typecast/rs/typecast-macros" }
+typedef-core = { path = "../../typedef/rs/typedef-core" }
 typedef-schema = { path = "../../typedef/rs/typedef-schema" }
+typedef-ts = { path = "../../typedef/rs/typedef-ts" }
+typecast-ts = { path = "../../typecast/rs/typecast-ts" }
 greybel-builder = { path = "../../greybel/rs/greybel-builder", default-features = false }
 greybel-core = { path = "../../greybel/rs/greybel-core" }
 greybel-documents = { path = "../../greybel/rs/greybel-documents" }

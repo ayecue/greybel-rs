@@ -48,8 +48,8 @@ impl ReplCommand {
         let launch = project.launch(&entry, Place::Simulation, true);
         let split_rule = RichTextScreen::split_rule_of(project.manifest.run.line_limits.as_ref());
         let input = ReplInput::new(ParserOptions {
-            strict_mode: project.manifest.strict_mode,
-            syntax_features: project.manifest.syntax_settings().features(),
+            strict_mode: project.manifest.source.strict_mode,
+            syntax_features: project.manifest.source.syntax_settings().features(),
             ..ParserOptions::new(Dialect::GreyScript)
         });
 

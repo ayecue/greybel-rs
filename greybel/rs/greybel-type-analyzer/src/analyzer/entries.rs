@@ -87,6 +87,14 @@ impl<'w> Analyzer<'w> {
         analyses
     }
 
+    /// `(when run from a.src, b.src)` for the programs of `entries`, for a result that only those programs have.
+    pub(crate) fn describe_programs(self, entries: &[SourceFile]) -> String {
+        let db = self.workspace.db();
+        let labels: Vec<String> = entries.iter().map(|entry| entry.uri(db).label()).collect();
+
+        format!("(when run from {})", labels.join(", "))
+    }
+
     pub(super) fn entry_diagnostics(self, file: SourceFile) -> Vec<Diagnostic> {
         let entries = self.entry_analyses(file);
         let mut grouped_diagnostics: Vec<(Diagnostic, Vec<SourceFile>)> = Vec::new();
@@ -103,20 +111,14 @@ impl<'w> Analyzer<'w> {
             }
         }
 
-        let db = self.workspace.db();
         let mut diagnostics: Vec<Diagnostic> = grouped_diagnostics
             .into_iter()
             .map(|(mut diagnostic, reporters)| {
                 if reporters.len() < entries.len() {
-                    let labels: Vec<String> = reporters
-                        .iter()
-                        .map(|entry| entry.uri(db).label())
-                        .collect();
-
                     diagnostic.message = format!(
-                        "{} (when run from {})",
+                        "{} {}",
                         diagnostic.message,
-                        labels.join(", ")
+                        self.describe_programs(&reporters)
                     );
                 }
 

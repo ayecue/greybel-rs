@@ -1,20 +1,7 @@
+import { JsonReader } from 'typecast-json';
+
+import { ReleaseManifest, type ReleaseAsset } from './release.generated';
 import { ToolchainVersion } from './version';
-
-/** A file of a release for one Rust target, as `release.json` lists it. */
-export interface ReleaseAsset {
-  readonly url: string;
-  readonly sha256: string;
-  readonly size: number;
-}
-
-/** A version's `release.json`, or `latest.json`. */
-interface ReleaseManifest {
-  readonly version: string;
-  /** The archives of the toolchain, which the daemon installs. */
-  readonly assets: Readonly<Record<string, ReleaseAsset>>;
-  /** The standalone `greybel-daemon` program, which the extension starts when no daemon runs. */
-  readonly daemons?: Readonly<Record<string, ReleaseAsset>>;
-}
 
 /** The release feed of greybel, with the manifest of [`ToolchainVersion.VERSION`] for this system's target. */
 export class ReleaseFeed {
@@ -28,7 +15,7 @@ export class ReleaseFeed {
   }
 
   /** The Rust target of this system, which names its files in a release. */
-  static target(): string {
+  static getTarget(): string {
     const architecture = process.arch === 'arm64' ? 'aarch64' : 'x86_64';
 
     switch (process.platform) {
@@ -45,17 +32,17 @@ export class ReleaseFeed {
   }
 
   /** The size of the toolchain's archive and the standalone daemon for this system, in bytes. */
-  async downloadSize(): Promise<number> {
+  async getDownloadSize(): Promise<number> {
     const manifest = await this.#manifest();
-    const target = ReleaseFeed.target();
+    const target = ReleaseFeed.getTarget();
 
-    return (manifest.assets[target]?.size ?? 0) + (manifest.daemons?.[target]?.size ?? 0);
+    return (manifest.assets[target]?.size ?? 0) + (manifest.daemons[target]?.size ?? 0);
   }
 
   /** The standalone `greybel-daemon` of [`ToolchainVersion.VERSION`] for this system. */
-  async daemon(): Promise<ReleaseAsset> {
-    const target = ReleaseFeed.target();
-    const asset = (await this.#manifest()).daemons?.[target];
+  async getDaemonAsset(): Promise<ReleaseAsset> {
+    const target = ReleaseFeed.getTarget();
+    const asset = (await this.#manifest()).daemons[target];
 
     if (asset === undefined) throw new Error(`greybel ${ToolchainVersion.VERSION} has no greybel-daemon for ${target}`);
 
@@ -66,16 +53,21 @@ export class ReleaseFeed {
   async #manifest(): Promise<ReleaseManifest> {
     const response = await fetch(`${this.#url}/${ToolchainVersion.VERSION}/release.json`);
 
-    if (response.ok) return (await response.json()) as ReleaseManifest;
+    if (response.ok) return ReleaseFeed.#readManifest(await response.text());
 
     const latest = await fetch(`${this.#url}/latest.json`);
 
     if (latest.ok) {
-      const manifest = (await latest.json()) as ReleaseManifest;
+      const manifest = ReleaseFeed.#readManifest(await latest.text());
 
       if (manifest.version === ToolchainVersion.VERSION) return manifest;
     }
 
     throw new Error(`the release feed has no greybel ${ToolchainVersion.VERSION}`);
+  }
+
+  /** The manifest of `text`, checked against the schema's requirements. */
+  static #readManifest(text: string): ReleaseManifest {
+    return ReleaseManifest.readJson(JsonReader.parse(text, { validates: true }));
   }
 }

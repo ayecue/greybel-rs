@@ -8,7 +8,7 @@ use proc_macro2::TokenStream as TokenStream2;
 use quote::quote;
 use syn::Path;
 use typecast_binary_layout::{BinaryLayout, FieldPlan};
-use typedef_rs::{RustTypeMapper, RustValidation};
+use typedef_rs::{ImportModuleTable, RustTypeMapper, RustValidation};
 use typedef_schema::TypeShape;
 
 use crate::binary::ref_ident::RefIdent;
@@ -45,6 +45,14 @@ impl<'a> BinaryTypeMapper<'a> {
         }
     }
 
+    /// References the types the schema imports in the modules of `imports`.
+    #[must_use]
+    pub fn with_imports(mut self, imports: &'a ImportModuleTable) -> Self {
+        self.rust = self.rust.with_imports(imports);
+
+        self
+    }
+
     pub fn layout(&self) -> &'a BinaryLayout<'a> {
         self.layout
     }
@@ -58,7 +66,7 @@ impl<'a> BinaryTypeMapper<'a> {
     }
 
     pub fn map_declared_ref(&self, name: &str) -> TokenStream2 {
-        let ty = self.rust.map_sibling_type(&name.to_ref_ident());
+        let ty = self.rust.map_sibling_type(name, &name.to_ref_ident());
 
         quote!(#ty<'a>)
     }

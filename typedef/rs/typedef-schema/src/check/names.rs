@@ -3,7 +3,7 @@ use std::fmt::{self, Display, Formatter};
 
 use super::SchemaCheck;
 use crate::error::DefinitionError;
-use crate::model::Span;
+use crate::model::{Import, Span};
 
 /// The way a declared name is written.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -30,7 +30,7 @@ impl NameCase {
     /// Whether `name`, without the alias of its import, is written in this case.
     #[must_use]
     pub fn matches(self, name: &str) -> bool {
-        let name = name.rsplit_once('.').map_or(name, |(_, name)| name);
+        let name = Import::strip_alias(name);
 
         match self {
             Self::Pascal => {

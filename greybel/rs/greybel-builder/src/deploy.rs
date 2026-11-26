@@ -62,6 +62,13 @@ pub(crate) struct GameDeployment<'a> {
 impl GameDeployment<'_> {
     /// Deploys `output`; returns `Unavailable` without the `game` feature. A file the game can't save fails before
     /// anything is written into the game.
+    #[cfg_attr(
+        not(feature = "game"),
+        expect(
+            clippy::unused_async,
+            reason = "awaits the message hook with the feature `game`"
+        )
+    )]
     pub(crate) async fn deploy(&self, output: &BuildOutput) -> Result<(), BuildFailure> {
         if let Some(message) = output.files.iter().find_map(OutputFile::size_violation) {
             return Err(BuildFailure::invalid(message));
@@ -185,6 +192,13 @@ pub struct GameProbe {
 impl GameProbe {
     /// The running game on the message hook at `port`: `Unavailable` without the `game` feature, `Unreachable` when
     /// the hook doesn't respond.
+    #[cfg_attr(
+        not(feature = "game"),
+        expect(
+            clippy::unused_async,
+            reason = "awaits the message hook with the feature `game`"
+        )
+    )]
     pub async fn check(&mut self, port: u16) -> Result<GameSession, BuildFailure> {
         #[cfg(feature = "game")]
         {

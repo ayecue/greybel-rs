@@ -1,7 +1,7 @@
 //! File and folder rows keyed by computer and full path. Folder children are ordered folders first,
 //! then files, preserving insertion order within each group.
 
-use greybel_source_map::SourceMap;
+use greybel_source_map::{LineMap, SourceMap};
 use greyhack_behaviour::path::ROOT;
 use greyhack_behaviour::{Command, FileData, FileKind, PermissionSet, path};
 use greyhack_world_storage::sql::{
@@ -77,13 +77,12 @@ impl FromRow for Node {
 fn source_map_column(data: Option<&FileData>) -> Option<String> {
     let source_map = &data?.source_map;
 
-    (!source_map.is_empty())
-        .then(|| serde_json::to_string(source_map).expect("source maps serialize"))
+    (!source_map.is_empty()).then(|| LineMap::of(source_map).to_json())
 }
 
 /// Parses a `source_map` column. Invalid values produce an empty map.
 fn read_source_map(column: &str) -> SourceMap {
-    serde_json::from_str(column).unwrap_or_default()
+    LineMap::read(column).map_or_else(|_| SourceMap::default(), |map| map.to_source_map())
 }
 
 /// Returns the `kind` column for node `data`; folders have no kind value.

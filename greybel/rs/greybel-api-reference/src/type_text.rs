@@ -25,7 +25,7 @@ impl TypeText {
     }
 
     /// Joins union alternatives as `a | b`; an empty type list becomes `null`.
-    pub(crate) fn union_text(types: &[Self]) -> String {
+    pub(crate) fn format_union(types: &[Self]) -> String {
         if types.is_empty() {
             return "null".to_owned();
         }

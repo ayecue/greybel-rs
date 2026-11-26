@@ -13,9 +13,7 @@ doctest = false
 
 [dependencies]
 duplex-core.workspace = true
-greybel-source-map = { workspace = true, features = ["serde"] }
-serde.workspace = true
-serde_json.workspace = true
+greybel-source-map = { workspace = true, features = ["json"] }
 greybel-bundler = { workspace = true, optional = true }
 greybel-core = { workspace = true, optional = true }
 greybel-documents = { workspace = true, optional = true }
@@ -28,6 +26,8 @@ tokio = { workspace = true, optional = true, features = ["sync"] }
 greyhack-message-hook-client = { workspace = true, optional = true }
 typecast-binary.workspace = true
 typecast-core.workspace = true
+typecast-json.workspace = true
+typecast-macros.workspace = true
 typedef-core.workspace = true
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
@@ -72,7 +72,11 @@ duplex-ts.workspace = true
 greybel-io-web = { workspace = true, features = ["program"] }
 greybel-runtime = { workspace = true, features = ["game"] }
 greybel-test-support = { workspace = true, features = ["file-editor", "game", "message-hook", "terminal"] }
+oxc_allocator.workspace = true
 tokio = { workspace = true, features = ["rt", "time", "macros"] }
+typecast-ts.workspace = true
+typedef-schema.workspace = true
+typedef-ts.workspace = true
 
 [[test]]
 name = "main"

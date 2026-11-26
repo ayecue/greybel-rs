@@ -1,11 +1,13 @@
-//! Implements `run` in a simulated Grey Hack world or in-game when enabled, `run_tests` for checking a program's
-//! output over several cases, and `run_programs` for programs that share one world.
+//! Implements `run` in a simulated Grey Hack world or in-game when enabled, also with breakpoints or for several
+//! programs that share one world, and `run_tests` for checking a program's output over several cases.
 
+mod debugger;
 mod program_group;
 mod test_case;
 
 use std::collections::BTreeMap;
 
+use debugger::DebugRun;
 use greybel_project::Place;
 use greybel_runtime::protocol::LaunchFailure;
 use program_group::ProgramGroup;
@@ -19,8 +21,8 @@ use test_case::TestCase;
 use crate::server::Server;
 use crate::server::program::{Program, TerminalInspection};
 use crate::server::request::{
-    KeyInput, LaunchFailureText, OptionalText, ProgramSelection, RequestError, RequestProject,
-    into_tool_contents,
+    BreakpointRequest, KeyInput, LaunchFailureText, OptionalText, ProgramSelection, RequestError,
+    RequestProject, into_tool_contents,
 };
 
 #[derive(Debug, thiserror::Error)]
@@ -31,11 +33,14 @@ enum RunError {
     Launch { failure: LaunchFailure },
     #[error("Provide from 1 to {} cases.", TestRunRequest::CASE_LIMIT)]
     CaseCount,
-    #[error(
-        "Provide from 2 to {} programs.",
-        ProgramGroupRunRequest::PROGRAM_LIMIT
-    )]
+    #[error("Provide from 2 to {} `programs`.", RunRequest::PROGRAM_LIMIT)]
     ProgramCount,
+    #[error("Give either one program (`code`, `path` or `project`) or `programs`.")]
+    ProgramsWithSource,
+    #[error("`{field}` belongs to each of `programs`; give it there.")]
+    ProgramField { field: &'static str },
+    #[error("`{field}` takes one program, not `programs`.")]
+    SingleProgramField { field: &'static str },
 }
 
 into_tool_contents!(RunError);
@@ -45,6 +50,20 @@ pub struct RunRequest {
     /// The program: `code`, `path`, or `project` with `entry`.
     #[serde(flatten)]
     pub source: ProgramSelection,
+    /// Instead of one program, 2 to 8 programs started together in one simulated world, such as a server and its
+    /// client, so one can find what another writes, such as files or services. Each has its own `params`, input and
+    /// start delay; the result lists each program's ending and terminal.
+    #[serde(default)]
+    pub programs: Vec<GroupProgram>,
+    /// Where to stop. With `breakpoints`, `watch` or `max_stops` the run also stops at `debugger` statements and
+    /// reports each stop's location, call stack, variables and `watch` values, then continues.
+    #[serde(default)]
+    pub breakpoints: Vec<BreakpointRequest>,
+    /// Expressions evaluated at every stop, such as `count + 1` or `items.len`.
+    #[serde(default)]
+    pub watch: Vec<String>,
+    /// Maximum number of stops to report: default 20, range 1–100. Breakpoints are removed after the last.
+    pub max_stops: Option<u32>,
     /// Program `params`; defaults to the project values.
     pub params: Option<Vec<String>>,
     /// Ordered program input lines. Exhausted input returns empty lines, matching cancelled game input.
@@ -60,7 +79,8 @@ pub struct RunRequest {
     /// Named `#envar` values that override project values.
     #[serde(default)]
     pub variables: BTreeMap<String, String>,
-    /// Execution timeout in seconds before termination: default 10, maximum 120.
+    /// Execution timeout in seconds before termination, not counting the time stopped; for `programs` from the start
+    /// of the first: default 10, maximum 120.
     pub timeout_seconds: Option<f64>,
     /// Uses Grey Hack single-player instead of simulation when the server permits game access.
     #[serde(default)]
@@ -104,26 +124,7 @@ pub struct TestRunRequest {
     pub profile: Option<String>,
 }
 
-#[derive(Debug, Deserialize, JsonSchema)]
-pub struct ProgramGroupRunRequest {
-    /// The programs, from 2 to 8, started together in one simulated world, so one can find what another writes,
-    /// such as files or services.
-    pub programs: Vec<GroupProgram>,
-    /// Simulated-world seed text; defaults to the project setting, `test`.
-    #[serde(default, deserialize_with = "OptionalText::deserialize")]
-    pub seed: Option<String>,
-    /// Named `#envar` values that override project values.
-    #[serde(default)]
-    pub variables: BTreeMap<String, String>,
-    /// Timeout in seconds, from the start of the first program, before every program still running is
-    /// terminated: default 10, maximum 120.
-    pub timeout_seconds: Option<f64>,
-    /// Project `greybel.json` profile for build and run settings; defaults to base settings.
-    #[serde(default, deserialize_with = "OptionalText::deserialize")]
-    pub profile: Option<String>,
-}
-
-/// One program of `run_programs`.
+/// One of the `programs` of `run`.
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct GroupProgram {
     /// Name shown in the results; defaults to its number.
@@ -149,21 +150,71 @@ impl TestRunRequest {
     const CASE_LIMIT: usize = 50;
 }
 
-impl ProgramGroupRunRequest {
+impl RunRequest {
     const PROGRAM_LIMIT: usize = 8;
+
+    /// Whether the run reports stops at breakpoints and `debugger` statements.
+    fn is_debug(&self) -> bool {
+        !self.breakpoints.is_empty() || !self.watch.is_empty() || self.max_stops.is_some()
+    }
+
+    /// Checks that a run of `programs` gives no field that belongs to each program or to one program.
+    fn verify_programs(&self) -> Result<(), RunError> {
+        if !(2..=Self::PROGRAM_LIMIT).contains(&self.programs.len()) {
+            return Err(RunError::ProgramCount);
+        }
+
+        if !self.source.is_empty() {
+            return Err(RunError::ProgramsWithSource);
+        }
+
+        let program_fields = [
+            ("params", self.params.is_some()),
+            ("input", !self.input.is_empty()),
+            ("keys", !self.keys.is_empty()),
+        ];
+        let single_fields = [
+            ("in_game", self.in_game),
+            ("breakpoints", !self.breakpoints.is_empty()),
+            ("watch", !self.watch.is_empty()),
+            ("max_stops", self.max_stops.is_some()),
+            ("report", self.report),
+            ("screenshot", self.screenshot),
+        ];
+
+        if let Some((field, _)) = program_fields.into_iter().find(|(_, is_given)| *is_given) {
+            return Err(RunError::ProgramField { field });
+        }
+
+        if let Some((field, _)) = single_fields.into_iter().find(|(_, is_given)| *is_given) {
+            return Err(RunError::SingleProgramField { field });
+        }
+
+        Ok(())
+    }
 }
 
 #[tool_router(router = run_router, vis = "pub(in crate::server)")]
 impl Server {
     #[tool(
-        description = "Runs GreyScript code or a file in a simulated Grey Hack world. Uses preset `params`, preset input, and the project's `greybel.json` settings. Returns the final terminal text and exit status, and notes on rich-text tags Grey Hack shows as text. `report` adds each line's styles and layout notes; `screenshot` adds a PNG of the terminal window. `get_shell(\"root\", \"test\")` is the local root shell."
+        description = "Runs GreyScript code or a file in a simulated Grey Hack world, or the game with `in_game`. Uses preset `params`, preset input, and the project's `greybel.json` settings. Returns the final terminal text and exit status, and notes on rich-text tags Grey Hack shows as text. `breakpoints` and `watch` report each stop's variables; `programs` runs several programs in one world; `report` adds each line's styles and layout notes; `screenshot` adds a PNG of the terminal window. `get_shell(\"root\", \"test\")` is the local root shell."
     )]
     async fn run(
         &self,
         Parameters(params): Parameters<RunRequest>,
     ) -> Result<CallToolResult, RunError> {
+        if !params.programs.is_empty() {
+            params.verify_programs()?;
+
+            return Ok(CallToolResult::success(vec![ContentBlock::text(
+                self.run_group(params).await?,
+            )]));
+        }
+
+        let is_debug = params.is_debug();
         let source = params.source.source()?.documents();
-        let mut project = RequestProject::open(&source.0, params.profile.as_deref())?;
+        let entry = source.0.clone();
+        let mut project = RequestProject::open(&entry, params.profile.as_deref())?;
         let place = self.place(params.in_game)?;
 
         project.set_run(params.seed, params.params);
@@ -175,7 +226,7 @@ impl Server {
             place,
             params.variables,
             params.input,
-            false,
+            is_debug,
         )
         .with_keys(KeyInput::key_presses(&params.keys)?);
         let split_rule = program.split_rule;
@@ -187,7 +238,17 @@ impl Server {
             width,
             height,
         };
-        let outcome = program.run(&self.runtime, timeout).await;
+        let (stops, outcome) = if is_debug {
+            let breakpoints = BreakpointRequest::by_file(params.breakpoints, &entry)?;
+            let (stops, outcome) = DebugRun::new(breakpoints, params.watch, params.max_stops)
+                .run(&program, &self.runtime, timeout)
+                .await
+                .map_err(|failure| RunError::Launch { failure })?;
+
+            (format!("{stops}\n\n"), outcome)
+        } else {
+            (String::new(), program.run(&self.runtime, timeout).await)
+        };
         let summary = outcome
             .summary(timeout)
             .map_err(|failure| RunError::Launch {
@@ -196,7 +257,7 @@ impl Server {
         let (sections, image) =
             inspection.contents(&outcome.rich_lines, split_rule, outcome.excess_units);
         let mut contents = vec![ContentBlock::text(format!(
-            "{summary}\n\nTerminal:\n{}{sections}",
+            "{stops}{summary}\n\nTerminal:\n{}{sections}",
             outcome.screen
         ))];
 
@@ -245,20 +306,11 @@ impl Server {
 
         Ok(TestCase::summary(&results))
     }
+}
 
-    #[tool(
-        description = "Runs from 2 to 8 GreyScript programs at once in one simulated Grey Hack world, such as a server and its client, each with its own `params`, input and start delay. Returns each program's exit status and final terminal text."
-    )]
-    async fn run_programs(
-        &self,
-        Parameters(params): Parameters<ProgramGroupRunRequest>,
-    ) -> Result<String, RunError> {
-        if params.programs.len() < 2
-            || params.programs.len() > ProgramGroupRunRequest::PROGRAM_LIMIT
-        {
-            return Err(RunError::ProgramCount);
-        }
-
+impl Server {
+    /// Runs the `programs` of `params` in one simulated world.
+    async fn run_group(&self, params: RunRequest) -> Result<String, RunError> {
         let mut group = ProgramGroup::default();
 
         for program in params.programs {

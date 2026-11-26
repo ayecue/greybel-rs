@@ -6,6 +6,7 @@ pub mod editor;
 #[cfg(feature = "game-tests")]
 pub mod game;
 pub mod requests;
+pub mod ts;
 
 use std::cell::RefCell;
 use std::future::Future;

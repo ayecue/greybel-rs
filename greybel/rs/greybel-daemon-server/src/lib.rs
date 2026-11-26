@@ -30,8 +30,10 @@ pub use native::{DaemonProgram, NativeDaemon, NativeOptions, ServeError};
 #[cfg(all(feature = "web", target_family = "wasm"))]
 pub use web::WebDaemon;
 
-/// Time without connections and running tasks before a daemon stops, unless it is started with another.
-pub const DAEMON_IDLE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(600);
+/// Time without connections and running tasks before a daemon stops, unless it is started with another: the daemon
+/// protocol's `DEFAULT_IDLE_TIMEOUT_SECONDS`.
+pub const DAEMON_IDLE_TIMEOUT: std::time::Duration =
+    std::time::Duration::from_secs(protocol::client::DEFAULT_IDLE_TIMEOUT_SECONDS as u64);
 
 /// Environment variable that marks a program the daemon supervises: its value is the task id, and the program's
 /// standard input and output carry the task protocol.

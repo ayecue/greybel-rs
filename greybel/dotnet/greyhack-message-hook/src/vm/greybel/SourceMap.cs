@@ -1,5 +1,6 @@
 using System.Collections.Generic;
-using Newtonsoft.Json;
+using System.Linq;
+using GreyHackMessageHook.SourceMaps;
 
 namespace GreyHackMessageHook.Greybel
 {
@@ -10,23 +11,25 @@ namespace GreyHackMessageHook.Greybel
     /// </summary>
     public class SourceMap
     {
-        [JsonProperty("sources")]
-        public List<string> Sources = new List<string>();
+        public readonly List<string> Sources;
 
-        [JsonProperty("mappings")]
-        public List<int[]> Mappings = new List<int[]>();
+        public readonly List<int[]> Mappings;
 
-        /// <summary>Parses the map in <paramref name="json"/>, or returns null if none exists.</summary>
-        public static SourceMap FromJson(string json)
+        private SourceMap(LineMap map)
         {
-            if (string.IsNullOrEmpty(json))
-            {
-                return null;
-            }
+            Sources = new List<string>(map.Sources);
+            Mappings = map
+                .Mappings.Where(mapping => mapping.Count == 4)
+                .Select(mapping => mapping.Select(number => (int)number).ToArray())
+                .ToList();
+        }
 
-            SourceMap map = JsonConvert.DeserializeObject<SourceMap>(json);
+        /// <summary>The source map of <paramref name="map"/>, or null for a map without mappings.</summary>
+        public static SourceMap FromLineMap(LineMap map)
+        {
+            SourceMap sourceMap = new SourceMap(map);
 
-            return map == null || map.Mappings.Count == 0 ? null : map;
+            return sourceMap.Mappings.Count == 0 ? null : sourceMap;
         }
 
         /// <summary>Gets the original file and line for built line <paramref name="line"/> when mapped.</summary>

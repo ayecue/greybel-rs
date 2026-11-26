@@ -28,7 +28,7 @@ fn should_switch_hover_off_by_a_setting() {
 fn should_take_the_file_extensions_from_the_settings() {
     let client = client_with_features_off();
 
-    let extensions = &client.server.settings().file_extensions;
+    let extensions = &client.server.settings().source.extensions;
 
     assert_eq!(*extensions, ["src"]);
 }
@@ -41,7 +41,7 @@ fn should_switch_diagnostics_on_by_a_configuration_change() {
     client.request::<lsp::HoverRequest>(Client::position("main.src", 0, 7));
     client.notify_value(
         "workspace/didChangeConfiguration",
-        json!({ "settings": { "greybel": { "diagnostic": true } } }),
+        json!({ "settings": { "greybel": { "features": { "diagnostics": true } } } }),
     );
     assert_eq!(client.codes("main.src"), ["unresolved-reference"]);
 }
@@ -51,7 +51,7 @@ fn should_set_each_diagnostics_level_by_its_code() {
     let mut client = Client::with_settings(
         &[],
         json!({
-            "typeAnalyzer": {
+            "source": {
                 "diagnostics": { "unresolved-reference": "off", "native-override": "error" }
             }
         }),
@@ -66,4 +66,33 @@ fn should_set_each_diagnostics_level_by_its_code() {
 
     assert_eq!(client.codes("main.src"), ["native-override"]);
     assert_eq!(severities, [Some(lsp::DiagnosticSeverity::Error)]);
+}
+
+#[test]
+fn should_report_settings_it_cannot_read_and_keep_the_settings_it_has() {
+    let mut client = client_with_features_off();
+
+    client.notify_value(
+        "workspace/didChangeConfiguration",
+        json!({ "settings": { "greybel": { "source": { "extensions": "src" } } } }),
+    );
+
+    assert_eq!(
+        client.messages,
+        [
+            "greybel-lsp ignores the `greybel` settings: `source.extensions` at line 1, column 25: expected an array, not a string"
+        ]
+    );
+    assert_eq!(client.server.settings().source.extensions, ["src"]);
+}
+
+#[test]
+fn should_skip_a_diagnostic_code_it_does_not_know() {
+    let client = Client::with_settings(
+        &[],
+        json!({ "source": { "diagnostics": { "a-newer-code": "off", "shadowing": "error" } } }),
+    );
+
+    assert!(client.messages.is_empty(), "{:?}", client.messages);
+    assert_eq!(client.server.settings().source.diagnostics.len(), 1);
 }

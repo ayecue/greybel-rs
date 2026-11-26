@@ -6,7 +6,7 @@ export class VariableFile {
     this.#text = text;
   }
 
-  *assignments(): Generator<[name: string, value: string]> {
+  *getAssignments(): Generator<[name: string, value: string]> {
     for (const raw of this.#text.split(/\r?\n/)) {
       const line = raw.trim();
 
@@ -25,6 +25,6 @@ export class VariableFile {
   }
 
   insertInto(values: Map<string, string>): void {
-    for (const [name, value] of this.assignments()) values.set(name, value);
+    for (const [name, value] of this.getAssignments()) values.set(name, value);
   }
 }

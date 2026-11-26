@@ -1,0 +1,89 @@
+// The greybel-vs settings that mirror neither `greybel.json` nor greybel-lsp's settings. greybel-vs's
+// `src/settings.generated.ts` is generated from this file, and the defaults, values and bounds of the settings its
+// `vscode_*` tags name in greybel-vs's `package.json`.
+
+use typedef 1.0;
+use greybel 1.0;
+
+/// The extension's own settings, read from the `greybel` configuration section.
+struct ExtensionSettings {
+    /// The `greybel.json` profile of builds, runs and imports; empty uses the base settings.
+    @vscode_setting("greybel.profile")
+    profile: string = "",
+    @vscode_section("greybel.interpreter")
+    interpreter: InterpreterSettings = {},
+    @vscode_section("greybel.transpiler")
+    transpiler: TranspilerSettings = {},
+    @vscode_section("greybel.createIngame")
+    create_ingame: CreateIngameSettings = {},
+    @vscode_section("greybel.daemon")
+    daemon: DaemonSettings = {},
+    @vscode_section("greybel.world")
+    world: WorldSettings = {},
+}
+
+/// How debug sessions run programs.
+struct InterpreterSettings {
+    /// Where programs run.
+    @vscode_setting("environmentType")
+    environment_type: Environment = Mock,
+    /// The message hook port of the game programs run in: the greyhack protocol's `DEFAULT_PORT`.
+    @vscode_setting("port")
+    port: u16 = 7777,
+    /// Runs programs with the project's default arguments instead of prompting for them.
+    @vscode_setting("useDefaultArgs")
+    use_default_args: bool = false,
+    /// Shows runtime errors in the debug console only.
+    @vscode_setting("silenceErrorPopups")
+    silence_error_popups: bool = false,
+}
+
+/// Where debug sessions run programs.
+enum Environment {
+    /// In the simulated world of the machine's daemon.
+    Mock,
+    /// In the running game, through the message hook.
+    @json_name("In-Game")
+    InGame,
+}
+
+/// How the extension builds.
+struct TranspilerSettings {
+    /// Builds the project whenever a file changes.
+    @vscode_setting("watch")
+    watch: bool = false,
+    /// Prompts for the in-game folder of each import.
+    @vscode_setting("ingameDirectoryPrompt")
+    ingame_directory_prompt: bool = false,
+}
+
+/// How builds write their files into the game.
+struct CreateIngameSettings {
+    /// The message hook port of the game builds are written into: the greyhack protocol's `DEFAULT_PORT`.
+    @vscode_setting("port")
+    port: u16 = 7777,
+    /// Writes each build into the game.
+    @vscode_setting("active")
+    active: bool = false,
+}
+
+/// The machine's daemon the extension starts programs through.
+struct DaemonSettings {
+    /// The daemon's loopback port: the daemon protocol's `DEFAULT_PORT`.
+    @vscode_setting("port")
+    port: u16 = 41741,
+    /// Updates an older daemon to the extension's version once no task uses it.
+    @vscode_setting("autoUpdate")
+    auto_update: bool = false,
+}
+
+/// The world servers the daemon starts for this window.
+struct WorldSettings {
+    /// Seconds without connections before a world server stops; 0 never stops it. The world protocol's
+    /// `DEFAULT_IDLE_TIMEOUT_SECONDS`.
+    @vscode_setting("idleTimeout")
+    idle_timeout: u32 = 600,
+    /// The folder world servers save the world of each seed in; empty for `greybel/worlds` in the user's data folder.
+    @vscode_setting("folder")
+    folder: string = "",
+}

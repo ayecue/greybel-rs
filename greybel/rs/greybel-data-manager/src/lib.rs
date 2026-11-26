@@ -22,7 +22,9 @@ impl DataManager {
         let data = if cfg!(target_os = "macos") {
             home().map(|home| home.join("Library/Application Support"))
         } else if cfg!(windows) {
-            std::env::var_os("APPDATA").map(PathBuf::from)
+            std::env::var_os("APPDATA")
+                .filter(|folder| !folder.is_empty())
+                .map(PathBuf::from)
         } else {
             std::env::var_os("XDG_DATA_HOME")
                 .filter(|folder| !folder.is_empty())

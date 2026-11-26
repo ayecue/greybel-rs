@@ -7,7 +7,8 @@ import {
   type DaemonCommand,
   DaemonConnection,
   DaemonFailure,
-  type DaemonSession
+  type DaemonSession,
+  DEFAULT_IDLE_TIMEOUT_SECONDS
 } from 'greybel-daemon-client';
 
 import { Configuration } from '../../settings';
@@ -49,12 +50,12 @@ export class DaemonBootstrap {
    * The command that starts the daemon `program` with the toolchain store, and updates an older daemon to
    * [`ToolchainVersion.VERSION`] with `greybel.daemon.autoUpdate`.
    */
-  daemonCommand(program: string): DaemonCommand {
+  createDaemonCommand(program: string): DaemonCommand {
     return {
       program,
       args: ['--toolchains', this.#folder],
-      idleTimeout: ToolchainVersion.DAEMON_IDLE_TIMEOUT,
-      automaticUpdate: new Configuration().get('daemon.autoUpdate') ? ToolchainVersion.VERSION : undefined
+      idleTimeout: DEFAULT_IDLE_TIMEOUT_SECONDS,
+      automaticUpdate: new Configuration().getSettings().daemon.autoUpdate ? ToolchainVersion.VERSION : undefined
     };
   }
 
@@ -78,12 +79,12 @@ export class DaemonBootstrap {
       await this.#download();
     }
 
-    return DaemonConnection.openOrStart(access, this.daemonCommand(this.program));
+    return DaemonConnection.openOrStart(access, this.createDaemonCommand(this.program));
   }
 
   /** Downloads the standalone daemon for this system and checks its SHA-256. */
   async #download(): Promise<void> {
-    const asset = await this.#feed.daemon();
+    const asset = await this.#feed.getDaemonAsset();
     const response = await fetch(asset.url);
 
     if (!response.ok) throw new Error(`${asset.url} responded with ${response.status}`);

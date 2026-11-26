@@ -6,24 +6,29 @@ const SETTING_TAG = 'vscode_setting';
 const SECTION_TAG = 'vscode_section';
 const FORMAT_TAG = 'vscode_format';
 
-/** A greybel-vs setting and the `greybel.json` value it mirrors, from the `vscode_*` tags of schemas/greybel. */
+/** A greybel-vs setting and the value it mirrors, from the `vscode_*` tags of a schema such as schemas/greybel. */
 export interface VsCodeSetting {
   /** The key below the `greybel` section. */
   readonly key: string;
-  /** The JSON keys of the value in `greybel.json`. */
+  /** The JSON keys of the value below the root struct, such as `greybel.json`'s. */
   readonly path: readonly string[];
-  /** How the setting writes a list; absent when it writes the value as `greybel.json` does. */
+  /** How the setting writes a list; absent when it writes the value as the JSON does. */
   readonly format?: ListFormat;
+  /** The type of the value in the JSON. */
+  readonly type: ValueType;
 }
 
-/** The greybel-vs settings that mirror `greybel.json` values, read from `Manifest`'s field metadata. */
+/**
+ * The greybel-vs settings the `vscode_*` tags of a struct's fields name, read from its field metadata: by default
+ * `Manifest`'s, which mirror `greybel.json` values.
+ */
 export class VsCodeSettingTable {
   static readonly SECTION = 'greybel';
 
   readonly #settings: readonly VsCodeSetting[];
 
-  constructor() {
-    this.#settings = this.#collect(Manifest, [], undefined);
+  constructor(root: StructMetadata = Manifest) {
+    this.#settings = this.#collect(root, [], undefined);
   }
 
   getSettings(): readonly VsCodeSetting[] {
@@ -39,7 +44,7 @@ export class VsCodeSettingTable {
         const key = section === undefined ? setting : `${section}.${setting}`;
         const format = Tag.find(field.tags, FORMAT_TAG)?.value as ListFormat | undefined;
 
-        return [{ key: this.#removeSection(key), path: fieldPath, format }];
+        return [{ key: this.#removeSection(key), path: fieldPath, format, type: field.type }];
       }
 
       const inner = this.#findStruct(field.type);

@@ -17,16 +17,27 @@ cli = ["dep:clap"]
 
 [dependencies]
 clap = { workspace = true, optional = true }
+greyhack-message-hook-client = { workspace = true, default-features = false }
 pelite.workspace = true
-serde.workspace = true
 serde_json.workspace = true
 sha2 = { workspace = true, features = ["std"] }
 thiserror.workspace = true
+typecast-core.workspace = true
+typecast-json.workspace = true
+typecast-macros.workspace = true
+typedef-core.workspace = true
 ureq.workspace = true
 zip.workspace = true
 
 [dev-dependencies]
+greybel-test-support.workspace = true
+oxc_allocator.workspace = true
 serde_json.workspace = true
+typecast-cs.workspace = true
+typecast-ts.workspace = true
+typedef-cs.workspace = true
+typedef-schema.workspace = true
+typedef-ts.workspace = true
 zip.workspace = true
 
 [[test]]

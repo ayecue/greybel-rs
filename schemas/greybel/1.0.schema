@@ -24,9 +24,25 @@ enum ListFormat {
 /// A project's `greybel.json`; omitted settings use defaults.
 @overlay
 struct Manifest {
+    /// Address of a description of the format that an editor may read; Greybel ignores it.
+    @json_name("$schema")
+    schema?: string,
     /// Entry files for builds and runs, relative to the project folder.
     @vscode_setting("greybel.rootFile") @vscode_format(First)
     entries: list<string> = [],
+    /// The settings of the source files, which greybel-lsp also takes as its `source` settings.
+    flatten source: SourceSettings,
+    build: BuildSettings = {},
+    run: RunSettings = {},
+    /// Named `build` and `run` overrides selected by CLI `--profile`, MCP tool `profile`, or greybel-vs
+    /// `greybel.profile`.
+    profiles: record<string, Profile> = {},
+}
+
+/// How Greybel reads source files: their import extensions, the files the type analyzer skips, the syntax and the
+/// diagnostics, and how they are formatted. `greybel.json` has these fields at its top level; greybel-lsp takes them as
+/// its `source` settings.
+struct SourceSettings {
     /// Optional import extensions in resolution order; leading dots are removed.
     @vscode_setting("greybel.fileExtensions") @vscode_format(CommaList)
     extensions: list<string> = ["src", "gs", "ms"],
@@ -46,11 +62,6 @@ struct Manifest {
     diagnostics: record<DiagnosticCode, DiagnosticLevel> = {},
     /// Formatting used by the editor and beautified builds.
     format: Format = {},
-    build: BuildSettings = {},
-    run: RunSettings = {},
-    /// Named `build` and `run` overrides selected by CLI `--profile`, MCP tool `profile`, or greybel-vs
-    /// `greybel.profile`.
-    profiles: record<string, Profile> = {},
 }
 
 /// Named overrides for project `build` and `run` settings. Objects merge by key; all other values, including lists,
@@ -202,7 +213,7 @@ struct Format {
     indentation: Indentation = Tab,
     /// Spaces per indentation level when using `Whitespace`.
     @vscode_setting("greybel.transpiler.beautify.indentationSpaces")
-    indentation_spaces: u32 = 2,
+    indentation_spaces: u32(1..=16) = 2,
     /// Preserves all source parentheses.
     @vscode_setting("greybel.transpiler.beautify.keepParentheses")
     retain_parentheses: bool = false,

@@ -7,10 +7,12 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import * as vscode from 'vscode';
 import { DaemonAccess, DaemonConnection, DaemonHost, Start, Stdio } from 'greybel-daemon-client';
+import { JsonWriter } from 'typecast-json';
 
 import { GreybelProgram } from '../../src/launcher/greybel-program';
 import { ExtensionToolchain } from '../../src/launcher/toolchain/extension-toolchain';
 import { ReleaseFeed } from '../../src/launcher/toolchain/release-feed';
+import { ReleaseAsset, ReleaseManifest } from '../../src/launcher/toolchain/release.generated';
 import { ToolchainVersion } from '../../src/launcher/toolchain/version';
 import { RUNS_WEB_ASSEMBLY } from './support/programs';
 import { freePort } from './support/toolchain';
@@ -30,7 +32,7 @@ describe('the toolchain', function () {
     if (RUNS_WEB_ASSEMBLY) this.skip();
 
     const release = join(folder, 'release');
-    const archiveName = `greybel-${ToolchainVersion.VERSION}-${ReleaseFeed.target()}`;
+    const archiveName = `greybel-${ToolchainVersion.VERSION}-${ReleaseFeed.getTarget()}`;
     const files: Record<string, Buffer> = {};
 
     mkdirSync(join(release, archiveName), { recursive: true });
@@ -59,19 +61,22 @@ describe('the toolchain', function () {
 
     feedUrl = `http://127.0.0.1:${typeof address === 'object' && address !== null ? address.port : 0}`;
 
-    const asset = (path: string) => ({
-      url: `${feedUrl}${path}`,
-      sha256: createHash('sha256').update(files[path]!).digest('hex'),
-      size: files[path]!.length
-    });
-    const manifest = {
+    const asset = (path: string) =>
+      new ReleaseAsset({
+        url: `${feedUrl}${path}`,
+        sha256: createHash('sha256').update(files[path]!).digest('hex'),
+        size: files[path]!.length
+      });
+    const manifest = new ReleaseManifest({
       version: ToolchainVersion.VERSION,
       tag: `greybel/v${ToolchainVersion.VERSION}`,
-      assets: { [ReleaseFeed.target()]: asset(`/${ToolchainVersion.VERSION}/${archiveName}.tar.gz`) },
-      daemons: { [ReleaseFeed.target()]: asset(`/${ToolchainVersion.VERSION}/greybel-daemon`) }
-    };
+      assets: { [ReleaseFeed.getTarget()]: asset(`/${ToolchainVersion.VERSION}/${archiveName}.tar.gz`) },
+      daemons: { [ReleaseFeed.getTarget()]: asset(`/${ToolchainVersion.VERSION}/greybel-daemon`) }
+    });
+    const writer = new JsonWriter();
 
-    files[`/${ToolchainVersion.VERSION}/release.json`] = Buffer.from(JSON.stringify(manifest));
+    manifest.writeJson(writer);
+    files[`/${ToolchainVersion.VERSION}/release.json`] = Buffer.from(writer.getText());
     process.env.GREYBEL_UPDATE_URL = feedUrl;
     access = new DaemonAccess(await freePort(), join(folder, 'daemon.token'));
   });

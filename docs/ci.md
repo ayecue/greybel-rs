@@ -11,7 +11,7 @@ Runs on pull requests, on pushes to `main` and manually.
 |---|---|
 | `changes` | `cargo reman check --since <base>` and `cargo reman impact --since <base>` |
 | `lint` | `cargo reman lint --task rustfmt --task clippy --task format --task generated --task csharpier`: `generated` runs each TypeScript package's `generate` script with `--check`, failing when a generated file such as greybel-vs's `package.json` settings is stale; op-lint is not part of CI |
-| `rust` | `cargo reman test unit integration --language rust` |
+| `rust` | `cargo reman test unit integration --language rust`, with `NEXTEST_FAILURE_OUTPUT=immediate-final` so each workspace's run repeats the output of its failed tests at its end |
 | `dotnet` | `cargo reman test unit --language dotnet` |
 | `typescript` | `cargo reman run build --language typescript`, the TypeScript unit tests, greybel-vs in VS Code (desktop and web, under xvfb), and the production builds of the sites as the `sites` artifact |
 | `deploy` | `deploy.yml`, once the jobs above passed |
@@ -20,6 +20,10 @@ Runs on pull requests, on pushes to `main` and manually.
 of a failed or cancelled run are tested and deployed again by the next push. Pull requests and pushes run only the jobs and
 tasks of the projects their changes reach; running CI manually runs everything. Tests against the installed game (`cargo reman
 test game`) are not part of CI.
+
+A test that fails only under load can be repeated locally with nextest's stress options, for example
+`cargo nextest run -p greybel-cli --stress-count 10` (every test of the package, ten times) or with `-E 'test(name)'` for
+one test; running a CPU load beside it (such as a second suite) reproduces a busy CI machine.
 
 ## Deploy (`deploy.yml`)
 

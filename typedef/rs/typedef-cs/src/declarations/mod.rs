@@ -41,14 +41,21 @@ impl<'r, 's> CsDeclarationBuilder<'r, 's> {
         self
     }
 
-    /// The `Constants` class of the schema's constants, when it has any.
+    /// The `Constants` class of the schema's constants, when it declares any.
     pub fn write_constants(&self, code: &mut CsCode) {
-        if self.schema.constants().is_empty() {
+        let constants: Vec<_> = self
+            .schema
+            .constants()
+            .iter()
+            .filter(|constant| constant.origin.is_none())
+            .collect();
+
+        if constants.is_empty() {
             return;
         }
 
         code.write_block("public static partial class Constants", |code| {
-            for constant in self.schema.constants() {
+            for constant in constants {
                 code.write_docs(constant.docs.lines());
 
                 let shape = self.schema.resolve_shape(&constant.ty);
@@ -78,9 +85,14 @@ impl<'r, 's> CsDeclarationBuilder<'r, 's> {
         });
     }
 
-    /// Each of the schema's types, preceded by an empty line.
+    /// Each of the types the schema declares, without those it imports, preceded by an empty line.
     pub fn write_types(&self, code: &mut CsCode) {
-        for declaration in self.schema.types() {
+        for declaration in self
+            .schema
+            .types()
+            .iter()
+            .filter(|declaration| declaration.origin.is_none())
+        {
             code.write_line("");
             self.write_type(code, declaration);
         }

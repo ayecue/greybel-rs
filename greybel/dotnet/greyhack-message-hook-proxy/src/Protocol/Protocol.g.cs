@@ -3,6 +3,13 @@
 
 namespace GreyHackMessageHook.Protocol;
 
+public static partial class Constants
+{
+    /// <summary>
+    /// The port the message hook listens on when its `Port` setting isn't changed.
+    /// </summary>
+    public const ushort DEFAULT_PORT = 7777;
+}
 
 /// <summary>
 /// Game identifier `Database+TypeWebSearch`.

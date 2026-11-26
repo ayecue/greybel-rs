@@ -52,6 +52,8 @@ describe('the parts of the page', () => {
     const { page } = editor;
 
     expect(await page.locator('.toolbar h1').textContent()).toBe('Greybel Editor');
+    expect(await page.locator('.page-summary').count()).toBe(0);
+    expect(await page.locator('meta[name="description"]').getAttribute('content')).toContain('GreyScript');
     expect(await page.locator('.toolbar h1 img.logo').getAttribute('src')).toBe(
       'https://greybel-assets.fra1.digitaloceanspaces.com/brand/greybel-logo.png'
     );

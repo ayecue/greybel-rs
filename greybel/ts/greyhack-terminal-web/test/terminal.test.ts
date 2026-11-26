@@ -20,6 +20,23 @@ describe('the terminal', () => {
     expect(difference.overLimit, JSON.stringify(difference)).toBeLessThan(OVER_LIMIT);
   });
 
+  it('should draw a recorded case in software the way Unity draws it when the browser has no WebGL', async () => {
+    const record = recordedCase(0);
+    const page = await openPage(WIDTH, record.height, { webgl: false });
+
+    expect(await page.evaluate(() => document.createElement('canvas').getContext('webgl2'))).toBeNull();
+    await page.evaluate((source) => terminalPage.print(source), record.source);
+
+    const shot = await screenshot(page);
+    const difference = await page.evaluate(({ shot, capture }) => terminalPage.compare(shot, capture), {
+      shot,
+      capture: record.capture
+    });
+
+    expect(difference.mean, JSON.stringify(difference)).toBeLessThan(MEAN);
+    expect(difference.overLimit, JSON.stringify(difference)).toBeLessThan(OVER_LIMIT);
+  });
+
   it('should cut long lines by the line limits set', async () => {
     const page = await openPage(800, 400);
     const line = '<color=#ff0000>x</color>'.repeat(250);

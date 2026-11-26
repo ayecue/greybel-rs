@@ -32,7 +32,12 @@ impl<'a> JsonCodec<'_, 'a> {
     fn generate_json_field(&self, field: &Field) -> Expression<'a> {
         let ts = self.ts;
         let property = field.name.to_property_name();
+        let key = field.to_json_key();
         let mut entries = vec![("property", ts.create_string_literal(&property))];
+
+        if key != property {
+            entries.push(("key", ts.create_string_literal(&key)));
+        }
 
         match (&field.ty, field.flatten) {
             (TypeRef::Declared(name), true)

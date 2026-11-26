@@ -1,3 +1,7 @@
+import { useMemo } from 'preact/hooks';
+
+import { StatusReportText } from '../../setup/report-text';
+import { Readiness } from '../../setup/setup.generated';
 import { IconButton, Pane } from '../../setup/webview/controls';
 import type { GameSession, GameState } from '../messages';
 import type { ControlCenterChannel } from './channel';
@@ -51,7 +55,10 @@ function ActiveSessionRow({ session, port }: { session: GameSession; port: numbe
 }
 
 function InstallRows({ game }: { game: GameState }) {
-  const { install } = game;
+  const install = useMemo(
+    () => (game.installText === null ? null : StatusReportText.read(game.installText)),
+    [game.installText]
+  );
 
   if (install === null) {
     return (
@@ -65,7 +72,7 @@ function InstallRows({ game }: { game: GameState }) {
   }
 
   const { status } = install;
-  const isReady = status.readiness.kind === 'ready';
+  const isReady = status.readiness instanceof Readiness.Ready;
 
   return (
     <>

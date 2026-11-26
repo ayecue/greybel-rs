@@ -28,10 +28,10 @@ protocol Task = "greybel-task" {
         message Log {
             text: string(..=4KiB),
         }
-        /// Reports that the service the program is accepts connections: at `address`, such as `127.0.0.1:41800`, or,
+        /// Reports that the service the program is accepts connections: at `endpoint`, such as `127.0.0.1:41800`, or,
         /// without it, through the connections the daemon passes it.
         message Ready {
-            address?: string(..=256),
+            endpoint?: string(..=256),
         }
     }
 

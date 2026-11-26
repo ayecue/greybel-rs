@@ -9,7 +9,7 @@ impl Section {
     /// `language`.
     #[must_use]
     pub fn markdown(&self, language: &str) -> String {
-        MarkdownWriter::new(language).section(self)
+        MarkdownWriter::new(language).write_section(self)
     }
 }
 
@@ -31,7 +31,7 @@ impl Member {
                 format!(
                     "{}({arguments}): {}",
                     self.name,
-                    TypeText::union_text(returns)
+                    TypeText::format_union(returns)
                 )
             }
             MemberKind::Value { r#type } => format!("{}: {}", self.name, r#type.to_text()),
@@ -42,7 +42,7 @@ impl Member {
     /// using `language` for the example fence.
     #[must_use]
     pub fn markdown(&self, owner: &str, language: &str) -> String {
-        MarkdownWriter::new(language).member(owner, self)
+        MarkdownWriter::new(language).write_member(owner, self)
     }
 }
 
@@ -55,7 +55,7 @@ impl Argument {
         }
 
         if !self.types.is_empty() {
-            let _ = write!(text, ": {}", TypeText::union_text(&self.types));
+            let _ = write!(text, ": {}", TypeText::format_union(&self.types));
         }
 
         if let Some(default) = &self.default {
@@ -80,14 +80,14 @@ impl<'a> MarkdownWriter<'a> {
         }
     }
 
-    fn section(mut self, section: &Section) -> String {
+    fn write_section(mut self, section: &Section) -> String {
         let _ = writeln!(self.text, "# {}", section.name);
 
         if let Some(extends) = &section.extends {
             let _ = writeln!(self.text, "\nExtends `{extends}`.");
         }
 
-        self.description(&section.description, &section.example);
+        self.write_description(&section.description, &section.example);
 
         for member in &section.members {
             self.text.push('\n');
@@ -98,7 +98,7 @@ impl<'a> MarkdownWriter<'a> {
         self.text
     }
 
-    fn member(mut self, owner: &str, member: &Member) -> String {
+    fn write_member(mut self, owner: &str, member: &Member) -> String {
         let _ = writeln!(self.text, "## `{owner}.{}`", member.signature());
 
         if let MemberKind::Function {
@@ -119,16 +119,16 @@ impl<'a> MarkdownWriter<'a> {
             let _ = writeln!(self.text, "\nTags: {}.", member.tags.join(", "));
         }
 
-        self.description(&member.description, &member.example);
+        self.write_description(&member.description, &member.example);
 
         self.text
     }
 
     /// Appends description blocks, then the example in a fence of `language`.
-    fn description(&mut self, description: &[Block], example: &[Token]) {
+    fn write_description(&mut self, description: &[Block], example: &[Token]) {
         for block in description {
             self.text.push('\n');
-            self.block(block);
+            self.write_block(block);
         }
 
         if !example.is_empty() {
@@ -136,62 +136,66 @@ impl<'a> MarkdownWriter<'a> {
                 self.text,
                 "\n```{}\n{}\n```",
                 self.language,
-                Self::code(example)
+                Self::format_code(example)
             );
         }
     }
 
-    fn block(&mut self, block: &Block) {
+    fn write_block(&mut self, block: &Block) {
         match block {
             Block::Paragraph { spans } => {
-                let _ = writeln!(self.text, "{}", Self::spans(spans));
+                let _ = writeln!(self.text, "{}", Self::format_spans(spans));
             }
             Block::List { items } => {
                 for item in items {
-                    let _ = writeln!(self.text, "- {}", Self::spans(&item.spans));
+                    let _ = writeln!(self.text, "- {}", Self::format_spans(&item.spans));
                 }
             }
             Block::Heading { level, spans } => {
                 let marks = "#".repeat(usize::from(*level));
 
-                let _ = writeln!(self.text, "{marks} {}", Self::spans(spans));
+                let _ = writeln!(self.text, "{marks} {}", Self::format_spans(spans));
             }
             Block::Table { head, rows } => {
-                let _ = writeln!(self.text, "{}", Self::table_row(head));
+                let _ = writeln!(self.text, "{}", Self::format_table_row(head));
                 let _ = writeln!(self.text, "|{}", " --- |".repeat(head.len()));
 
                 for row in rows {
-                    let _ = writeln!(self.text, "{}", Self::table_row(&row.cells));
+                    let _ = writeln!(self.text, "{}", Self::format_table_row(&row.cells));
                 }
             }
             Block::Code { tokens, language } => {
                 let fence = language.as_deref().unwrap_or(self.language);
 
-                let _ = writeln!(self.text, "```{fence}\n{}\n```", Self::code(tokens));
+                let _ = writeln!(self.text, "```{fence}\n{}\n```", Self::format_code(tokens));
             }
         }
     }
 
     /// A Markdown table row of `cells`, with pipes escaped.
-    fn table_row(cells: &[TableCell]) -> String {
+    fn format_table_row(cells: &[TableCell]) -> String {
         cells.iter().fold("|".to_owned(), |mut text, cell| {
-            let _ = write!(text, " {} |", Self::spans(&cell.spans).replace('|', "\\|"));
+            let _ = write!(
+                text,
+                " {} |",
+                Self::format_spans(&cell.spans).replace('|', "\\|")
+            );
 
             text
         })
     }
 
-    fn code(tokens: &[Token]) -> String {
+    fn format_code(tokens: &[Token]) -> String {
         let code: String = tokens.iter().map(|token| token.text.as_str()).collect();
 
         code.trim_end().to_owned()
     }
 
-    fn spans(spans: &[Span]) -> String {
-        spans.iter().map(Self::span).collect()
+    fn format_spans(spans: &[Span]) -> String {
+        spans.iter().map(Self::format_span).collect()
     }
 
-    fn span(span: &Span) -> String {
+    fn format_span(span: &Span) -> String {
         let text = match span.style {
             Style::Plain => span.text.clone(),
             Style::Emphasis => format!("*{}*", span.text),

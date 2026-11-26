@@ -44,8 +44,16 @@ impl Analyzer<'_> {
             return items;
         }
 
-        self.ide_context(uri, position)
-            .map(|context| context.completions())
-            .unwrap_or_default()
+        let mut items: Vec<CompletionItem> = Vec::new();
+
+        for (_, context) in self.ide_contexts(uri, position) {
+            for item in context.completions() {
+                if !items.iter().any(|other| other.label == item.label) {
+                    items.push(item);
+                }
+            }
+        }
+
+        items
     }
 }

@@ -14,7 +14,7 @@ use greybel_documents::Uri;
 use greybel_io::{Echo, Io, Key, PrintOptions};
 use greyhack_message_hook_client::protocol::PLUGIN_VERSION;
 use greyhack_message_hook_client::{
-    Client, ClientOptions, Context, ContextBreakpoint, ContextOptions, GreybelNotification, Payload,
+    Breakpoint, Client, ClientOptions, Context, ContextOptions, GreybelNotification, Payload,
 };
 use inspection::GameInspection;
 use keys::GameKey as _;
@@ -137,13 +137,13 @@ impl<'r, H: Host> GameProgram<'r, H> {
     }
 
     /// Converts editor breakpoint URIs into game paths and lines.
-    fn breakpoints(&self) -> Vec<ContextBreakpoint> {
+    fn breakpoints(&self) -> Vec<Breakpoint> {
         let breakpoints = self.state.breakpoints.borrow();
 
         breakpoints
             .all_lines()
             .filter_map(|(uri, line)| {
-                Some(ContextBreakpoint {
+                Some(Breakpoint {
                     filepath: Uri::parse(uri).ok()?.game_path(),
                     line_num: i32::try_from(line).unwrap_or(i32::MAX),
                 })

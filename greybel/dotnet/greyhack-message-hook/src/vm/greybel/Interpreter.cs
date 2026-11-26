@@ -1,35 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using GreyHackMessageHook.Payloads;
 using GreyHackMessageHook.Protocol;
 using HarmonyLib;
 using Miniscript;
 using NetworkMessages;
-using Newtonsoft.Json;
 using static HelperScript;
 
 namespace GreyHackMessageHook.Greybel
 {
     public class RuntimeMetadata
     {
-        public class StackItem
-        {
-            public readonly string name;
-
-            [JsonProperty("filepath")]
-            public readonly string FilePath;
-            public readonly int lineNum;
-            public readonly bool isExternal;
-
-            public StackItem(string name, string filePath, int lineNum, bool isExternal)
-            {
-                this.name = name;
-                this.FilePath = filePath;
-                this.lineNum = lineNum;
-                this.isExternal = isExternal;
-            }
-        }
-
         public class MachineInfo
         {
             public readonly RuntimeMetadata metadata;
@@ -105,13 +87,6 @@ namespace GreyHackMessageHook.Greybel
             }
         }
 
-        public class Breakpoint
-        {
-            [JsonProperty("filepath")]
-            public string FilePath;
-            public int lineNum;
-        }
-
         public int tempNumOffset = 0;
         public readonly Miniscript.Interpreter Interpreter;
         public readonly string ContextId;
@@ -132,16 +107,6 @@ namespace GreyHackMessageHook.Greybel
             public bool expression;
         }
 
-        public class DebugFrame
-        {
-            public string name;
-
-            [JsonProperty("filepath")]
-            public string FilePath;
-            public int lineNum;
-            public List<DebugValueTree.Entry> locals;
-        }
-
         public List<DebugFrame> GetFrames(TAC.Context context)
         {
             var frames = new List<DebugFrame>();
@@ -160,16 +125,14 @@ namespace GreyHackMessageHook.Greybel
                 bool isFile = index == contexts.Length - 1 || ContextHelper.IsFork(frame);
                 SourceLoc start = frame.code.Count > 0 ? frame.code[0].location : null;
                 frames.Add(
-                    new DebugFrame
-                    {
-                        name =
-                            isFile || start == null
-                                ? GetFileName(location.context)
-                                : "function " + GetFileName(start.context) + ":" + start.lineNum,
-                        FilePath = location.context,
-                        lineNum = location.lineNum,
-                        locals = DebugValueTree.ToEntries(frame.variables),
-                    }
+                    new DebugFrame(
+                        isFile || start == null
+                            ? GetFileName(location.context)
+                            : "function " + GetFileName(start.context) + ":" + start.lineNum,
+                        location.context,
+                        location.lineNum,
+                        DebugValueTree.ToEntries(frame.variables)
+                    )
                 );
             }
             return frames;
@@ -234,7 +197,7 @@ namespace GreyHackMessageHook.Greybel
             {
                 variables.map.Remove(key);
                 value = GreyHackMessageHook.Game.StringCompressor.Zip(
-                    Newtonsoft.Json.JsonConvert.SerializeObject(DebugValueTree.ToNode(result))
+                    ContextPayloads.Value.Write(DebugValueTree.ToNode(result))
                 );
                 hasValue = true;
             }

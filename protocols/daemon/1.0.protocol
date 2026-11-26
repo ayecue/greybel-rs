@@ -54,7 +54,11 @@ protocol Daemon = "greybel-daemon" {
             task: u64,
         } -> Result<TaskInfo, TaskFailure>
         /// Running tasks, then the most recent ended ones, newest first.
-        message List {} -> list<TaskInfo>
+        message List {} -> list<TaskOverview>
+        /// A task with its arguments, log and output.
+        message Describe {
+            task: u64,
+        } -> Result<TaskInfo, TaskLookupFailure>
         /// Sends `TaskChange` for every change of a task while this connection is open.
         message Watch {}
         /// Lists `folder` among the workspaces while this connection is open.
@@ -70,13 +74,13 @@ protocol Daemon = "greybel-daemon" {
         message ProgramPath {
             toolchain: ToolchainRequest,
             program: string(1..=64, match "[A-Za-z0-9][A-Za-z0-9._-]*"),
-        } -> Result<ToolchainInfo, StartFailure>
+        } -> Result<ToolchainInfo, ToolchainLookupFailure>
         /// The path of `program` in the installed version of `toolchain`, like `ProgramPath` but without installing:
         /// `Toolchain` fails when no installed version fits.
         message FindToolchain {
             toolchain: ToolchainRequest,
             program: string(1..=64, match "[A-Za-z0-9][A-Za-z0-9._-]*"),
-        } -> Result<ToolchainInfo, StartFailure>
+        } -> Result<ToolchainInfo, ToolchainLookupFailure>
         /// Removes an installed version of the greybel program that no running task's program is from and that isn't
         /// the daemon's own.
         message RemoveToolchain {
@@ -88,10 +92,15 @@ protocol Daemon = "greybel-daemon" {
     client Client {
         /// Reports a task's new state to a connection that sent `Watch`.
         message TaskChange {
-            task: TaskInfo,
+            task: TaskOverview,
         }
     }
 }
+
+/// The loopback port a client connects to the daemon on when none is set.
+const DEFAULT_PORT: u16 = 41741;
+/// The seconds a daemon without connections and tasks runs before it stops, when none is set.
+const DEFAULT_IDLE_TIMEOUT_SECONDS: u32 = 600;
 
 /// What a client opens a connection with.
 struct DaemonCredentials {
@@ -129,7 +138,7 @@ struct TaskDescription {
     /// File name of a program in the daemon's program folder, or with `toolchain` in that version's folder, without
     /// the platform's executable suffix.
     program: string(1..=64, match "[A-Za-z0-9][A-Za-z0-9._-]*"),
-        /// Version of the greybel program to start `program` from.
+    /// Version of the greybel program to start `program` from.
     toolchain?: ToolchainRequest,
     /// Folder to start `program` from instead of the program folder, such as an app's own programs.
     program_folder?: string(..=4KiB),
@@ -166,9 +175,9 @@ struct ToolchainRequest {
 /// An installed version of the greybel program.
 struct ToolchainInfo {
     version: string,
-    /// The requested program of the version, or the greybel program.
-    program: string,
-    /// Last use in milliseconds since the Unix epoch.
+    /// Path of the requested program of the version, or of the greybel program.
+    program_path: string,
+    /// Last use in seconds since the Unix epoch.
     last_use: u64,
 }
 
@@ -233,6 +242,25 @@ struct TaskInfo {
     output?: string,
     /// Most recent log lines of the program, oldest first.
     log: list<string>,
+}
+
+/// A task as task lists show it: [`TaskInfo`] without the program's arguments, folders, log and output.
+struct TaskOverview {
+    id: u64,
+    program: string,
+    kind: string,
+    title: string,
+    group?: string,
+    detached: bool,
+    start_time: u64,
+    end_time?: u64,
+    end?: TaskEnd,
+    pid?: u32,
+    toolchain_version?: string,
+    service?: string,
+    has_controller: bool,
+    progress?: TaskProgress,
+    state?: string,
 }
 
 /// Progress of a task, with the complete items of the stage when it has items.
@@ -306,6 +334,24 @@ union ToolchainFailure {
     },
 }
 
+/// Why the daemon found no program of a toolchain version.
+union ToolchainLookupFailure {
+    /// The version has no such program.
+    UnknownProgram {
+        program: string,
+        program_folder: string,
+    },
+    /// No version of the toolchain could be found or installed, or the daemon installs none.
+    Toolchain {
+        message: string,
+    },
+}
+
+union TaskLookupFailure {
+    /// No task has the id.
+    UnknownTask,
+}
+
 union ServiceConnectionFailure {
     /// No service `key` runs.
     UnknownService,
@@ -313,6 +359,8 @@ union ServiceConnectionFailure {
     Connection {
         message: string,
     },
+    /// A relay channel is the daemon protocol's or the task protocol's own, or listed twice.
+    ReservedChannel,
 }
 
 union ServiceStopFailure {

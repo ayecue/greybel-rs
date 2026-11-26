@@ -1,0 +1,12 @@
+// The stored form of a source map: the `.greybel-source-maps.json` of a build, the source map the message hook
+// receives with a program, and the world's `source_map` column. The Rust greybel-source-map, the TypeScript
+// greybel-builder and the C# message hook types are generated from this file.
+
+/// The lines of a built file mapped to source files and lines.
+struct LineMap {
+    /// The source files, which `mappings` refer to by index.
+    sources: list<string> = [],
+    /// `[first, last, source, line]`: the built lines `first` to `last` come from the lines of source `source` that
+    /// start at `line`. Lines count from 1.
+    mappings: list<list<u32>(4..=4)> = [],
+}

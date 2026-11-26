@@ -1,5 +1,4 @@
 use std::borrow::Cow;
-use std::collections::{BTreeMap, HashSet};
 
 use typedef_core::{Validation, ValidationError};
 
@@ -21,6 +20,7 @@ pub struct JsonReader<'de> {
     minor: u16,
     validates: bool,
     rejects_unknown_fields: bool,
+    skips_unknown_record_keys: bool,
 }
 
 /// The byte offset where a value starts, for an error reported after the value was read.
@@ -47,6 +47,7 @@ impl<'de> JsonReader<'de> {
             minor: typecast_core::NEWEST_MINOR,
             validates: false,
             rejects_unknown_fields: false,
+            skips_unknown_record_keys: false,
         }
     }
 
@@ -69,6 +70,15 @@ impl<'de> JsonReader<'de> {
     #[must_use]
     pub fn with_unknown_field_rejection(mut self, rejects: bool) -> Self {
         self.rejects_unknown_fields = rejects;
+
+        self
+    }
+
+    /// Skips a record entry whose key isn't a member of the record's key enumeration, such as a member of a newer
+    /// version of the enumeration, instead of failing.
+    #[must_use]
+    pub fn with_unknown_record_key_skip(mut self, skips: bool) -> Self {
+        self.skips_unknown_record_keys = skips;
 
         self
     }
@@ -261,7 +271,6 @@ impl<'de> JsonReader<'de> {
             return Ok(0);
         }
 
-        let mut unread_keys: HashSet<Cow<'de, str>> = HashSet::new();
         let mut count = 0;
 
         loop {
@@ -275,12 +284,7 @@ impl<'de> JsonReader<'de> {
             self.path.push(PathSegment::Key(key.clone()));
 
             if !read_entry(self, &key)? {
-                if unread_keys.contains(&key) {
-                    return Err(self.fail_key(DecodeFailure::DuplicateKey(key.into_owned())));
-                }
-
                 self.skip()?;
-                unread_keys.insert(key);
             }
 
             self.path.pop();
@@ -292,44 +296,38 @@ impl<'de> JsonReader<'de> {
         }
     }
 
-    /// Reads the value of the entry `key` into `slot`, the field of `key`.
+    /// Reads the value of an entry into `slot`, the field of its key; an earlier entry with the key is replaced, as
+    /// `JSON.parse` does.
     ///
     /// # Errors
     ///
-    /// Returns an error when `slot` already has a value of an earlier entry `key`, or for a value that isn't a `T` or
-    /// doesn't meet `validation`.
+    /// Returns an error for a value that isn't a `T` or doesn't meet `validation`.
     pub fn read_field<T: typecast_core::ValidatedDecode<crate::Json>>(
         &mut self,
         slot: &mut Option<T>,
-        key: &str,
         validation: &Validation,
     ) -> Result<(), Error> {
-        if slot.is_some() {
-            return Err(self.fail_key(DecodeFailure::DuplicateKey(key.to_owned())));
-        }
-
         *slot = Some(T::decode_with_validation(self, validation)?);
 
         Ok(())
     }
 
-    /// The key of the entry `text` of a record whose entries read so far are `entries`.
+    /// The key of the record entry `text`, or `None` after skipping the entry's value when the text isn't a `K` and
+    /// the reader skips unknown record keys.
     ///
     /// # Errors
     ///
-    /// Returns an error at the key for a text that isn't a `K` or a key of an earlier entry.
-    pub fn read_record_key<K: JsonKey + Ord, V>(
-        &self,
-        entries: &BTreeMap<K, V>,
-        text: &str,
-    ) -> Result<K, Error> {
-        let key = K::decode_key(text).map_err(|failure| self.fail_key(failure))?;
+    /// Returns an error at the key for a text that isn't a `K`, unless the reader skips unknown record keys.
+    pub fn read_record_key<K: JsonKey>(&mut self, text: &str) -> Result<Option<K>, Error> {
+        match K::decode_key(text) {
+            Ok(key) => Ok(Some(key)),
+            Err(_) if self.skips_unknown_record_keys => {
+                self.skip()?;
 
-        if entries.contains_key(&key) {
-            return Err(self.fail_key(DecodeFailure::DuplicateKey(text.to_owned())));
+                Ok(None)
+            }
+            Err(failure) => Err(self.fail_key(failure)),
         }
-
-        Ok(key)
     }
 
     /// Skips the value at the reader after checking it.

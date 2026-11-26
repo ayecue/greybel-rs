@@ -1,14 +1,14 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { DaemonAccess, DaemonConnection, DaemonFailure, DaemonHost, List, Service } from '../src/index.js';
-import { BUILD_TIMEOUT, SERVICE, buildExamples, daemonCommand, freeAccess, shutdown } from './support/daemon.js';
+import { BUILD_TIMEOUT, SERVICE, buildExamples, createDaemonCommand, freeAccess, shutdown } from './support/daemon.js';
 
 beforeAll(buildExamples, BUILD_TIMEOUT);
 
 describe('the connection to the daemon', () => {
   it('should start the daemon when none runs and share a service', async () => {
     const access = await freeAccess();
-    const first = await DaemonConnection.openOrStart(access, daemonCommand());
+    const first = await DaemonConnection.openOrStart(access, createDaemonCommand());
     const second = await DaemonConnection.open(access);
 
     try {
@@ -30,7 +30,7 @@ describe('the connection to the daemon', () => {
 
   it('should report a daemon that refuses the token', async () => {
     const access = await freeAccess();
-    const connection = await DaemonConnection.openOrStart(access, daemonCommand());
+    const connection = await DaemonConnection.openOrStart(access, createDaemonCommand());
     const failure = await DaemonConnection.open(new DaemonAccess(access.port, `${access.tokenFile}.other`)).catch(
       (error: unknown) => error
     );
@@ -44,7 +44,7 @@ describe('the connection to the daemon', () => {
 
   it('should describe the daemon over the daemon host and update it to its own version without a replacement', async () => {
     const access = await freeAccess();
-    const connection = await DaemonConnection.openOrStart(access, daemonCommand());
+    const connection = await DaemonConnection.openOrStart(access, createDaemonCommand());
     const host = await DaemonHost.open(access);
 
     try {

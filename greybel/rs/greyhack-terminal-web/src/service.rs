@@ -7,8 +7,8 @@ use text_mesh_core::LineSplitRule;
 
 use crate::protocol::io::{self, OutputBatch, OutputBatchRef, PageRouter};
 use crate::protocol::terminal::{
-    Draw, Redraw, Scene, Scroll, SetLineLimits, TextureFailure, TextureSet, Textures, View,
-    ViewRouter,
+    Draw, Image, Paint, Redraw, Scene, Scroll, SetLineLimits, TextureFailure, TextureSet, Textures,
+    View, ViewRouter,
 };
 use crate::terminal::Terminal;
 
@@ -49,6 +49,10 @@ impl<D: Driver> ViewRouter for ViewHandler<D> {
 
     fn on_draw(&self, message: Draw, responder: Responder<Scene>, _next: NextMessage<Draw>) {
         responder.respond(self.0.terminal.borrow_mut().draw(&message.viewport));
+    }
+
+    fn on_paint(&self, message: Paint, responder: Responder<Image>, _next: NextMessage<Paint>) {
+        responder.respond(self.0.terminal.borrow_mut().paint(&message.viewport));
     }
 
     fn on_scroll(&self, message: Scroll, _next: NextNotification<Scroll>) {

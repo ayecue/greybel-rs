@@ -32,8 +32,8 @@ look up the API (api_search, api_reference) and the scripting guide with Greybel
 guide_read), check code for errors (check) and fix them (quick_fixes, apply_fix), navigate a project's code by symbol \
 name (document_symbols, find_symbol, find_references, describe, call_hierarchy), rename symbols (rename), transform \
 code (transform), build projects with what they import (build) and translate lines of built files back to their source \
-(source_position), run programs in a simulated Grey Hack world (run, \
-run_tests for several cases, run_programs for programs that share a world), debug them at breakpoints (debug), drive \
+(source_position), run programs in a simulated Grey Hack world (run, also at breakpoints and for programs \
+that share a world; run_tests for several cases), drive \
 programs interactively in sessions that answer input as it is asked for, pause, step and evaluate code (session_start \
 with kind run, debug or repl, then session_input, session_wait, session_evaluate and session_end), look at the simulated world's networks and computers (world) \
 and read Grey Hack's setup for Greybel (game_setup_status). In the simulated world, `get_shell(\"root\", \"test\")` is \
@@ -75,7 +75,6 @@ impl Server {
             + Self::build_router()
             + Self::source_position_router()
             + Self::run_router()
-            + Self::debug_router()
             + Self::session_router()
             + Self::guide_router()
             + Self::world_router()

@@ -3,9 +3,9 @@ import { Disposable, Uri } from 'vscode';
 import { BaseLanguageClient, LanguageClientOptions, MessageTransports } from 'vscode-languageclient/lib/browser/main';
 
 import type { LanguageServerHost } from '../launcher';
+import { LanguageServerConfiguration } from './configuration';
 import { LanguageServerWorker } from './worker';
 import { BrowserWorkerFactory, WorkerLauncher } from '../launcher/web-assembly/worker';
-import { SECTION } from '../settings';
 
 class WorkerLanguageClient extends BaseLanguageClient {
   readonly #startWorker: () => WorkerLike;
@@ -22,7 +22,9 @@ class WorkerLanguageClient extends BaseLanguageClient {
 
 export class LanguageServer implements LanguageServerHost, Disposable {
   readonly #extensionUri: Uri;
+  readonly #configuration = new LanguageServerConfiguration();
   #client: BaseLanguageClient | undefined;
+  #configurationWatcher: Disposable | undefined;
 
   /** Runs lsp-web of the extension at `extensionUri` in a web worker. */
   constructor(extensionUri: Uri) {
@@ -30,6 +32,7 @@ export class LanguageServer implements LanguageServerHost, Disposable {
   }
 
   dispose(): void {
+    this.#configurationWatcher?.dispose();
     void this.#client?.stop();
   }
 
@@ -39,6 +42,7 @@ export class LanguageServer implements LanguageServerHost, Disposable {
 
     this.#client.registerProposedFeatures();
     await this.#client.start();
+    this.#configurationWatcher = this.#configuration.watch(this.#client);
 
     return this.#client;
   }
@@ -46,13 +50,11 @@ export class LanguageServer implements LanguageServerHost, Disposable {
   #createClient(): BaseLanguageClient {
     const clientOptions: LanguageClientOptions = {
       documentSelector: [{ language: 'greyscript' }],
-      synchronize: {
-        configurationSection: SECTION
-      },
       diagnosticCollectionName: 'greyscript',
       // The server validates all documents in this dialect (greybel-lsp's InitializationOptions).
       initializationOptions: { dialect: 'greyscript' },
       middleware: {
+        ...this.#configuration.createMiddleware(),
         provideDocumentSemanticTokens: () => {
           return undefined;
         },

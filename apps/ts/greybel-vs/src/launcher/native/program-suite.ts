@@ -38,7 +38,7 @@ export class NativeProgramSuite implements ProgramSuite {
     const connect = async () => {
       try {
         return await DaemonConnection.openOrStart(
-          DaemonAccess.onPort(new Configuration().get('daemon.port')),
+          DaemonAccess.createForPort(new Configuration().getSettings().daemon.port),
           program.daemonCommand
         );
       } catch (error) {
@@ -58,9 +58,9 @@ export class NativeProgramSuite implements ProgramSuite {
         const configuration = new Configuration();
 
         return {
-          port: configuration.get('daemon.port'),
-          idleTimeout: configuration.get('world.idleTimeout'),
-          folder: configuration.get('world.folder')
+          port: configuration.getSettings().daemon.port,
+          idleTimeout: configuration.getSettings().world.idleTimeout,
+          folder: configuration.getSettings().world.folder
         };
       },
       connect

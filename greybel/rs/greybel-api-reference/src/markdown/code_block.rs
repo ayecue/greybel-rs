@@ -28,7 +28,7 @@ impl CodeBlock {
     }
 
     /// The code block: highlighted GreyScript, or plain text in another language.
-    pub(super) fn block(self, highlighter: &CodeHighlighter) -> Block {
+    pub(super) fn into_block(self, highlighter: &CodeHighlighter) -> Block {
         let text = self.text.trim_end_matches('\n');
         let tokens = match &self.language {
             None => highlighter.code(text),

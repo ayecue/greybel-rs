@@ -15,7 +15,7 @@ doctest = false
 [dependencies]
 duplex-core.workspace = true
 greybel-io.workspace = true
-greyhack-terminal-text.workspace = true
+greyhack-terminal-text = { workspace = true, features = ["image"] }
 greyhack-text-mesh-assets.workspace = true
 text-mesh-core.workspace = true
 text-mesh-webgl.workspace = true

@@ -92,10 +92,9 @@ pub fn backticked_words(text: &str) -> BTreeSet<String> {
         .collect()
 }
 
-/// The property names and string constants of a JSON schema, at any depth.
 /// The keys and values `greybel.json` has: the fields of `schemas/greybel`'s structs and the texts of its members and
 /// variants.
-pub fn manifest_words(words: &mut BTreeSet<String>) {
+pub fn collect_manifest_words(words: &mut BTreeSet<String>) {
     let folder = Path::new(env!("SCHEMAS")).join("greybel");
     let history = VersionHistory::<Schema>::load(&folder).expect("schemas/greybel loads");
     let schema = &history.latest().expect("a version").definition;

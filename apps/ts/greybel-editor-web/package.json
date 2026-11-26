@@ -36,6 +36,7 @@
     "greybel-documents-host-provider": "^0.1.0",
     "greybel-io-web": "^0.1.0",
     "greybel-lsp-web": "^0.1.0",
+    "greybel-editor-service-client": "^0.1.0",
     "greybel-project": "^0.1.0",
     "greybel-runtime": "^0.1.0",
     "greybel-runtime-web": "^0.1.0",

@@ -21,7 +21,7 @@ Review GreyScript code and report findings with evidence: a file and line, the t
    - output that can exceed the terminal's limits,
    - source files near 160,000 characters,
    - Greybel syntax in code that must compile in the game unchanged.
-5. **Confirm suspicions** by running the code: `run`, `run_tests` for the edge case, or `debug` to see the values. Mark findings you couldn't confirm as such.
+5. **Confirm suspicions** by running the code: `run`, `run_tests` for the edge case, or `run` with breakpoints to see the values. Mark findings you couldn't confirm as such.
 6. **Report** findings ordered by impact, each with location, evidence, impact and a concrete fix.
 
 `find_references` before calling something unused; it covers the whole project. A clean `check` isn't proof of correctness.
@@ -32,4 +32,4 @@ Review GreyScript code and report findings with evidence: a file and line, the t
 - [API reference and scripting guide](references/api-and-guide.md): looking things up, Greybel syntax versus Grey Hack
 - [Checking and fixing code](references/diagnostics.md): `check`, quick fixes, `@ignore`, strict mode
 - [Navigating and refactoring a project](references/navigation.md): symbols, references, call hierarchy, rename
-- [Testing and debugging](references/testing.md): `run_tests`, `debug`, REPL sessions, `world`
+- [Testing and debugging](references/testing.md): `run_tests`, breakpoints, REPL sessions, `world`

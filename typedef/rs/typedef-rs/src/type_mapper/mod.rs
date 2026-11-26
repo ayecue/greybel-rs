@@ -8,8 +8,9 @@ pub use derive_set::DeriveSet;
 use proc_macro2::{Literal, TokenStream};
 use quote::{format_ident, quote};
 use syn::Path;
-use typedef_schema::{Field, NumberKind, Schema, TypeShape, Value};
+use typedef_schema::{Field, Import, NumberKind, Schema, TypeShape, Value};
 
+use crate::input::imports::ImportModuleTable;
 use crate::type_mapper::names::RustIdent;
 
 /// The owned Rust types of a schema's type references, and the Rust expressions of its values.
@@ -17,6 +18,7 @@ pub struct RustTypeMapper<'s> {
     schema: &'s Schema,
     /// The module declaring the schema's types, when the generated code is in another one.
     types: Option<&'s Path>,
+    imports: Option<&'s ImportModuleTable>,
     path_names: RefCell<HashSet<&'s str>>,
 }
 
@@ -26,8 +28,17 @@ impl<'s> RustTypeMapper<'s> {
         Self {
             schema,
             types,
+            imports: None,
             path_names: RefCell::default(),
         }
+    }
+
+    /// References the types the schema imports in the modules of `imports`.
+    #[must_use]
+    pub fn with_imports(mut self, imports: &'s ImportModuleTable) -> Self {
+        self.imports = Some(imports);
+
+        self
     }
 
     #[must_use]
@@ -42,20 +53,38 @@ impl<'s> RustTypeMapper<'s> {
 
     #[must_use]
     pub fn map_declared_type(&self, name: &str) -> TokenStream {
-        let ident = name.to_ident();
+        self.map_sibling_type(name, &Import::strip_alias(name).to_ident())
+    }
 
-        match self.types {
-            Some(types) => quote!(#types::#ident),
+    /// The path of a type `ident` declared beside the declared type `name`, such as a codec's borrowed form: in the
+    /// module of the schema that declares `name`.
+    #[must_use]
+    pub fn map_sibling_type(&self, name: &str, ident: &syn::Ident) -> TokenStream {
+        match self.resolve_module(name) {
+            Some(module) => quote!(#module::#ident),
             None => quote!(#ident),
         }
     }
 
-    /// The path of a type `ident` declared beside the schema's types, such as a codec's borrowed form.
+    /// Whether the declaration `name` comes from an imported schema, whose module declares it.
     #[must_use]
-    pub fn map_sibling_type(&self, ident: &syn::Ident) -> TokenStream {
-        match self.types {
-            Some(types) => quote!(#types::#ident),
-            None => quote!(#ident),
+    pub fn is_imported(&self, name: &str) -> bool {
+        self.schema
+            .find_declaration(name)
+            .is_some_and(|declaration| declaration.origin.is_some())
+    }
+
+    fn resolve_module(&self, name: &str) -> Option<&'s Path> {
+        let origin = self
+            .schema
+            .find_declaration(name)
+            .and_then(|declaration| declaration.origin.as_ref());
+
+        match origin {
+            Some(origin) => self
+                .imports
+                .and_then(|imports| imports.find(&origin.schema)),
+            None => self.types,
         }
     }
 

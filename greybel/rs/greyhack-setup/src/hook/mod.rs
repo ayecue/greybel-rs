@@ -13,7 +13,7 @@ use crate::bepinex::BepInExMajor;
 pub struct MessageHook;
 
 impl MessageHook {
-    pub const DEFAULT_PORT: u16 = 7777;
+    pub const DEFAULT_PORT: u16 = greyhack_message_hook_client::protocol::DEFAULT_PORT;
     pub const DEFAULT_REPOSITORY: &'static str = "ayecue/greybel-rs";
     pub const GUID: &'static str = "GreyHackMessageHook";
     /// The message hook release version whose game message protocol matches this build.

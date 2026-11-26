@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 
 import type { PanelEvent, SetupState } from '../messages';
 import { SetupPlan, type SetupForm } from '../plan';
+import { StatusReportText } from '../report-text';
 import { ActionBar, ReviewDialog, type LogLine } from './action-bar';
 import { BepInExCard, HookCard, SteamLibraryCard, getPortToCheck } from './choice-cards';
 import { IconButton } from './controls';
@@ -21,7 +22,8 @@ export function SetupPage({ channel, onClose }: { channel: SetupChannel; onClose
   const [isInProgress, setIsInProgress] = useState(false);
   const [isReviewOpen, setIsReviewOpen] = useState(false);
   const [portUsage, setPortUsage] = useState<PortUsage | null>(null);
-  const report = state?.report ?? null;
+  const reportText = state?.reportText ?? null;
+  const report = useMemo(() => (reportText === null ? null : StatusReportText.read(reportText)), [reportText]);
   const plan = useMemo(
     () => (report === null || state === null ? null : new SetupPlan(report, state.settingPort)),
     [report, state?.settingPort]
@@ -34,11 +36,11 @@ export function SetupPage({ channel, onClose }: { channel: SetupChannel; onClose
       channel.listen((event: PanelEvent) => {
         switch (event.type) {
           case 'state': {
-            const { report: next, settingPort, resetsForm } = event.state;
+            const { reportText: next, settingPort, resetsForm } = event.state;
 
             setState(event.state);
             if (next === null) setForm(null);
-            else if (resetsForm) setForm(new SetupPlan(next, settingPort).createForm());
+            else if (resetsForm) setForm(new SetupPlan(StatusReportText.read(next), settingPort).createForm());
             break;
           }
 
@@ -94,7 +96,11 @@ export function SetupPage({ channel, onClose }: { channel: SetupChannel; onClose
       </header>
       <p class="note intro">Installs the message hook, the BepInEx plugin that connects Greybel to Grey Hack.</p>
       <main>
-        {state === null ? <p class="note">Searching for Grey Hack…</p> : <GameCard state={state} channel={channel} />}
+        {state === null ? (
+          <p class="note">Searching for Grey Hack…</p>
+        ) : (
+          <GameCard state={state} report={report} channel={channel} />
+        )}
         {state === null || report === null || form === null ? null : (
           <>
             <BepInExCard
@@ -113,7 +119,7 @@ export function SetupPage({ channel, onClose }: { channel: SetupChannel; onClose
               isPortInUse={portToCheck !== null && portUsage?.port === portToCheck && portUsage.isInUse}
               channel={channel}
             />
-            <SteamLibraryCard state={state} form={form} isDisabled={isInProgress} onChange={setForm} />
+            <SteamLibraryCard report={report} form={form} isDisabled={isInProgress} onChange={setForm} />
           </>
         )}
       </main>

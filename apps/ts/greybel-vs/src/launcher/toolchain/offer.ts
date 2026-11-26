@@ -30,7 +30,7 @@ export class ToolchainOffer extends Feature {
 
     await this.#state.update(ToolchainOffer.#KEY, true);
 
-    const size = await this.#toolchain.downloadSize().catch(() => undefined);
+    const size = await this.#toolchain.getDownloadSize().catch(() => undefined);
     const download = `Download${size === undefined ? '' : ` (${Math.round(size / 1_000_000)} MB)`}`;
     const choice = await vscode.window.showInformationMessage(
       `Greybel runs its WebAssembly programs. Its native program greybel ${ToolchainVersion.VERSION} adds importing into and ` +

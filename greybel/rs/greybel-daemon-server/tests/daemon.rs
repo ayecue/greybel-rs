@@ -1,9 +1,11 @@
 use std::time::Duration;
 
-use greybel_daemon_client::{DaemonClient, RequestFailure};
+use greybel_daemon_client::{DaemonClient, DaemonCommand, RequestFailure};
+use greybel_daemon_server::DaemonAccess;
 use greybel_daemon_server::protocol::client::{
     StartFailure, Stdio, TaskEnd, TaskProgress, Workspace,
 };
+use tokio::net::TcpListener;
 
 use crate::support::daemon::{TestDaemon, run_local};
 
@@ -156,6 +158,43 @@ fn should_list_the_workspaces_of_open_connections() {
         let closed = other.workspaces().await.expect("lists the workspaces");
 
         assert_eq!((open, closed), (vec![workspace], Vec::new()));
+    });
+}
+
+#[test]
+fn should_start_a_daemon_when_the_daemon_on_its_port_closes_the_connection_while_it_stops() {
+    run_local(async {
+        let listener = TcpListener::bind(("127.0.0.1", 0))
+            .await
+            .expect("binds a port");
+        let port = listener.local_addr().expect("the bound port").port();
+        let access = DaemonAccess {
+            port,
+            token_file: std::env::temp_dir().join(format!(
+                "greybel-daemon-{}-{port}.token",
+                std::process::id()
+            )),
+        };
+
+        std::fs::write(&access.token_file, "previous").expect("writes the previous daemon's token");
+        tokio::task::spawn_local(async move {
+            let (connection, _) = listener.accept().await.expect("accepts the client");
+
+            drop(listener);
+            drop(connection);
+        });
+
+        let command = DaemonCommand::new(
+            TestDaemon::examples_folder()
+                .join(format!("example-daemon{}", std::env::consts::EXE_SUFFIX)),
+            Vec::<String>::new(),
+            Duration::from_secs(5),
+        );
+        let client = DaemonClient::connect_or_start(&access, &command)
+            .await
+            .expect("starts a daemon");
+
+        assert_eq!(client.info().version, "0.0.1");
     });
 }
 

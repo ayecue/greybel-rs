@@ -270,9 +270,10 @@ pub fn context_replies<I: Incoming, O: Outgoing>(request: &I) -> Vec<O> {
             breakpoint: true,
         }),
         O::message(RoutersCercanosClientRpc {
-            zip_helper_routers: Bytes::from_json(&serde_json::json!([
-                { "bssid": "AA", "essid": "net", "distancia": 0.1 }
-            ])),
+            zip_helper_routers: Bytes::from_text(
+                &serde_json::json!([{ "bssid": "AA", "essid": "net", "distancia": 0.1 }])
+                    .to_string(),
+            ),
             terminal_pid: PID,
             is_lan: false,
             orig_public_ip: "".into(),

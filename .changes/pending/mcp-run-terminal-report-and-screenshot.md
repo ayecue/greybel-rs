@@ -2,7 +2,7 @@
 rs/text-mesh-core: minor
 rs/text-mesh-raster: minor
 rs/greyhack-terminal-text: minor
-rs/greyhack-terminal-web: patch
+rs/greyhack-terminal-web: major
 rs/greybel-mcp: minor
 rs/greybel-io: minor
 rs/greyscript-intrinsics: patch

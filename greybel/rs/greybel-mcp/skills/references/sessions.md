@@ -1,6 +1,6 @@
 # Interactive sessions
 
-A session is a program that keeps running between tool calls, so input can be given when the program asks for it instead of all at once. `run`, `run_tests` and `debug` take their `input` and `keys` up front; use a session when the input depends on what the program printed, when the user should answer, or to explore step by step.
+A session is a program that keeps running between tool calls, so input can be given when the program asks for it instead of all at once. `run` and `run_tests` take their `input` and `keys` up front; use a session when the input depends on what the program printed, when the user should answer, or to explore step by step.
 
 ## Starting
 

@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { connect, type Socket } from 'node:net';
-import { homedir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
 import { createInterface } from 'node:readline';
@@ -9,6 +9,7 @@ import { Transport } from 'duplex-core';
 import { StreamDriver } from 'duplex-driver-stdio';
 
 import { DaemonHost } from './host.js';
+import { DEFAULT_PORT } from './protocol.generated.js';
 import { DaemonFailure, DaemonSession } from './session.js';
 import { TokenHandshake } from './token-handshake.js';
 
@@ -20,7 +21,8 @@ const RESPONSE_TIMEOUT = 10_000;
  * `greybel_daemon_server::DaemonAccess`.
  */
 export class DaemonAccess {
-  static readonly DEFAULT_PORT = 41741;
+  /** The daemon protocol's `DEFAULT_PORT`. */
+  static readonly DEFAULT_PORT = DEFAULT_PORT;
 
   constructor(
     readonly port: number,
@@ -28,8 +30,8 @@ export class DaemonAccess {
   ) {}
 
   /** The daemon on `port` with its token file `<port>.token` in the daemon folder of the user's data folder. */
-  static onPort(port: number): DaemonAccess {
-    return new DaemonAccess(port, join(DataManager.user().daemonFolder, `${port}.token`));
+  static createForPort(port: number): DaemonAccess {
+    return new DaemonAccess(port, join(DataManager.createForCurrentUser().daemonFolder, `${port}.token`));
   }
 
   /** A connection to the daemon's loopback port; rejects with an absent [`DaemonFailure`] when nothing listens there. */
@@ -53,13 +55,17 @@ export class DataManager {
 
   constructor(readonly root: string) {}
 
-  /** `greybel` in `~/Library/Application Support` on macOS, `%APPDATA%` on Windows, `$XDG_DATA_HOME` or `~/.local/share` elsewhere. */
-  static user(): DataManager {
+  /**
+   * `greybel` in `~/Library/Application Support` on macOS, `%APPDATA%` on Windows, `$XDG_DATA_HOME` or
+   * `~/.local/share` elsewhere; in the system's temporary folder on Windows without `APPDATA`, as greybel-data-manager
+   * in Rust, so both find the daemon's token in the same folder.
+   */
+  static createForCurrentUser(): DataManager {
     switch (process.platform) {
       case 'darwin':
         return new DataManager(join(homedir(), 'Library', 'Application Support', 'greybel'));
       case 'win32':
-        return new DataManager(join(process.env.APPDATA ?? join(homedir(), 'AppData', 'Roaming'), 'greybel'));
+        return new DataManager(join(process.env.APPDATA || tmpdir(), 'greybel'));
       default:
         return new DataManager(join(process.env.XDG_DATA_HOME || join(homedir(), '.local', 'share'), 'greybel'));
     }
@@ -115,7 +121,7 @@ export class DaemonConnection {
   }
 
   /**
-   * Connects to the daemon of `access`, starting it with `command` when nothing listens on its port, and updating it
+   * Connects to the daemon of `access`, starting it with `command` when no daemon serves its port, and updating it
    * when it is older than this client and `command` updates automatically.
    */
   static async openOrStart(access: DaemonAccess, command: DaemonCommand): Promise<DaemonSession> {

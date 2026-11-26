@@ -75,7 +75,7 @@ impl WorkspaceStore for MemoryStore {
 
         Ok(table.legacy.get(&id).map(|content| WorkspaceRecord {
             id,
-            workspace: LegacyContent::decode(content),
+            workspace: LegacyContent::read_legacy(content),
             creation_time: Utc::now(),
         }))
     }

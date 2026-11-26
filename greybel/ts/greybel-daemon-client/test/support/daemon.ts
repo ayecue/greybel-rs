@@ -10,11 +10,11 @@ import { DaemonAccess, type DaemonCommand, DaemonHost, Stdio, type TaskDescripti
 
 export const BUILD_TIMEOUT = 600_000;
 
-export const EXAMPLES = ['example-daemon', 'address-service'];
+export const EXAMPLES = ['example-daemon', 'endpoint-service'];
 
-/** The example program that prints its address as a service. */
+/** The example program that reports its endpoint as a service. */
 export const SERVICE: TaskDescription.Fields = {
-  program: 'address-service',
+  program: 'endpoint-service',
   arguments: [],
   kind: 'test',
   title: 'Address service',
@@ -37,7 +37,7 @@ export function buildExamples(): void {
 }
 
 /** The command that serves the example daemon, which stops after 30 seconds without use. */
-export function daemonCommand(): DaemonCommand {
+export function createDaemonCommand(): DaemonCommand {
   return {
     program: join(examplesFolder(), 'example-daemon'),
     args: ['--toolchains', join(tmpdir(), `greybel-daemon-client-toolchains-${process.pid}`)],

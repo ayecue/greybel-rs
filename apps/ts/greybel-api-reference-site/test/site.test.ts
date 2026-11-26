@@ -5,7 +5,8 @@ import { openSite } from './support/browser.js';
 it('should show the GreyScript reference first', async () => {
   const page = await openSite();
 
-  expect(await page.title()).toBe('GreyScript API');
+  expect(await page.title()).toBe('GreyScript API Reference – Grey Hack Scripting Documentation');
+  expect(await page.locator('.page-summary').count()).toBe(0);
   expect(await page.locator('.overview h1').textContent()).toBe('GreyScript API – Unofficial Documentation');
   expect(await page.locator('.tab[aria-selected="true"]').textContent()).toBe('API reference');
   expect(await page.locator('.overview h1 img.logo').getAttribute('src')).toBe(
@@ -25,6 +26,8 @@ it('should keep the selected tab in the address', async () => {
   await page.locator('section.chapter').first().waitFor();
 
   expect(await page.locator('.tab[aria-selected="true"]').textContent()).toBe('Guide');
+  expect(await page.title()).toBe('GreyScript Scripting Guide – Grey Hack Scripting Documentation');
+  expect(await page.locator('link[rel="canonical"]').getAttribute('href')).toMatch(/\/\?tab=guide$/);
   await expect.poll(() => page.locator('section.chapter:visible').count()).toBe(15);
 });
 

@@ -1,6 +1,6 @@
 import { DEFAULT_PATH, MANIFEST_PATH, ProjectContent } from './project/content.js';
 import type { ProjectEvent } from './project/event.js';
-import { MANIFEST_TEMPLATE } from './project/manifest.js';
+import { BaseManifest } from 'greybel-project';
 import type { PathResolver } from './project/paths.js';
 
 export class ProjectFiles {
@@ -59,8 +59,13 @@ export class ProjectFiles {
     this.#notify({ kind: 'edit', path });
   }
 
-  /** Uses the template for `greybel.json` when `code` is omitted. Returns an error message on failure. */
-  create(path: string, code = path === MANIFEST_PATH ? MANIFEST_TEMPLATE : ''): string | undefined {
+  /** The `greybel.json` a project starts with, greybel-project's `BaseManifest` with the project's entry. */
+  createManifestText(): string {
+    return new BaseManifest([this.#entry]).getText();
+  }
+
+  /** Uses `createManifestText` for `greybel.json` when `code` is omitted. Returns an error message on failure. */
+  create(path: string, code = path === MANIFEST_PATH ? this.createManifestText() : ''): string | undefined {
     const problem = this.#findNewPathProblem(path);
 
     if (problem !== undefined) return problem;

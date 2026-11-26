@@ -172,6 +172,22 @@ impl<'a> Ts<'a> {
         Expression::new_new_expression(SPAN, class, None, self.call_arguments(arguments), self)
     }
 
+    /// `new class<types>(arguments)`.
+    pub fn create_generic_new(
+        &self,
+        class: Expression<'a>,
+        types: Vec<TSType<'a>>,
+        arguments: Vec<Expression<'a>>,
+    ) -> Expression<'a> {
+        Expression::new_new_expression(
+            SPAN,
+            class,
+            self.create_type_arguments(types),
+            self.call_arguments(arguments),
+            self,
+        )
+    }
+
     fn call_arguments(
         &self,
         arguments: Vec<Expression<'a>>,

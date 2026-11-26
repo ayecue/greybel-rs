@@ -5,7 +5,7 @@ use greyhack_message_hook_client::protocol::greyhack::{
     ContextBreakpointRpc, DisposedContextRpc, FinishedContextRpc,
 };
 use greyhack_message_hook_client::{
-    Client, Context, ContextBreakpoint, ContextOptions, GreybelNotification, Payload, Subscription,
+    Breakpoint, Client, Context, ContextOptions, GreybelNotification, Payload, Subscription,
 };
 
 /// Host-side project root for script files, independent of paths on the game's computer.
@@ -25,7 +25,7 @@ pub fn stopping(source: &str, line: i32) -> ContextOptions {
     let mut options = script(source);
 
     options.debug_mode = true;
-    options.breakpoints = vec![ContextBreakpoint {
+    options.breakpoints = vec![Breakpoint {
         filepath: FILEPATH.to_owned(),
         line_num: line,
     }];

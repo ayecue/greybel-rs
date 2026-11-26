@@ -38,8 +38,6 @@ pub enum DecodeFailure {
     UnknownVariant { variant: String, name: &'static str },
     #[error("`{member}` isn't a member of `{name}`")]
     UnknownMember { member: String, name: &'static str },
-    #[error("the key `{0}` appears more than once")]
-    DuplicateKey(String),
     #[error("`{field}` isn't a field of `{name}`")]
     UnknownField { field: String, name: &'static str },
     #[error("a value of a type without values")]

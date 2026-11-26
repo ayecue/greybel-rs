@@ -52,7 +52,7 @@ impl<P: Platform> SupervisorRouter for TaskReportHandler<P> {
 
     fn on_ready(&self, message: ReadyRef<'_>, _next: NextNotification<Ready<'static>>) {
         self.record(TaskReport::Ready(
-            message.address.as_ref().map(ToString::to_string),
+            message.endpoint.as_ref().map(ToString::to_string),
         ));
     }
 }

@@ -34,7 +34,7 @@ impl<'a> SectionWriter<'a> {
             .collect()
     }
 
-    fn blocks(&self, text: &str) -> Vec<Block> {
+    fn parse_blocks(&self, text: &str) -> Vec<Block> {
         MarkdownReader::new(self.links, self.highlighter).read(text)
     }
 
@@ -50,7 +50,7 @@ impl<'a> SectionWriter<'a> {
             name: signature.type_name().to_owned(),
             extends: signature.extends().map(str::to_owned),
             description: type_description
-                .map(|description| self.blocks(description.text()))
+                .map(|description| self.parse_blocks(description.text()))
                 .unwrap_or_default(),
             example: type_description
                 .and_then(|description| description.example())
@@ -100,7 +100,7 @@ impl<'a> SectionWriter<'a> {
             kind,
             description: member
                 .description()
-                .map(|text| self.blocks(text))
+                .map(|text| self.parse_blocks(text))
                 .unwrap_or_default(),
             example: member
                 .example()
