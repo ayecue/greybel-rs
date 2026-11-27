@@ -2,12 +2,13 @@ use std::fmt::Write as _;
 use std::time::Duration;
 
 use greybel_io::Echo;
+use greyhack_terminal_video::FrameSelection;
 use rmcp::model::ContentBlock;
 
 use super::super::command::SessionReply;
 use super::{ProgramSession, ProgramState};
 use crate::server::program::{
-    InputKind, InputRequest, ScreenCapture, StopReport, TerminalInspection,
+    FrameSheet, InputKind, InputRequest, ScreenCapture, StopReport, TerminalInspection,
 };
 use crate::server::request::{LaunchFailureText, Location};
 
@@ -111,23 +112,56 @@ impl ProgramSession {
         }
     }
 
-    pub(super) fn report_screen(&self, inspection: &TerminalInspection) -> SessionReply {
-        let screen = self.program_run.screen();
-        let (sections, image) =
-            inspection.create_contents(screen.rich.lines(), self.split_rule, screen.excess_units);
-        let offset = match screen.line_offset {
-            0 => String::new(),
-            count => format!(
-                " (the latest {} lines; {count} earlier lines were removed)",
-                ScreenCapture::LINE_LIMIT
-            ),
+    pub(super) async fn report_screen(
+        &mut self,
+        inspection: &TerminalInspection,
+        frames: Option<(FrameSelection, bool)>,
+    ) -> SessionReply {
+        let (text, image, choice) = {
+            let screen = self.program_run.screen();
+            let (sections, image) = inspection.create_contents(
+                screen.rich.lines(),
+                self.split_rule,
+                screen.excess_units,
+            );
+            let offset = match screen.line_offset {
+                0 => String::new(),
+                count => format!(
+                    " (the latest {} lines; {count} earlier lines were removed)",
+                    ScreenCapture::LINE_LIMIT
+                ),
+            };
+            let choice = frames
+                .zip(screen.frames())
+                .map(|((selection, is_separate), log)| {
+                    let sheet = FrameSheet::new(
+                        selection,
+                        is_separate,
+                        self.split_rule,
+                        inspection.width,
+                        inspection.height,
+                    );
+                    let choice = sheet.select(&log.list_from(self.next_frame));
+
+                    self.next_frame = log.next_number();
+
+                    (sheet, choice)
+                });
+
+            (
+                format!("Terminal{offset}:\n{}{sections}", screen.plain.text()),
+                image,
+                choice,
+            )
         };
-        let mut contents = vec![ContentBlock::text(format!(
-            "Terminal{offset}:\n{}{sections}",
-            screen.plain.text()
-        ))];
+        let (frame_text, frame_images) = match choice {
+            Some((sheet, choice)) => sheet.create_contents(choice).await,
+            None => (String::new(), Vec::new()),
+        };
+        let mut contents = vec![ContentBlock::text(format!("{text}{frame_text}"))];
 
         contents.extend(image);
+        contents.extend(frame_images);
 
         SessionReply {
             contents,

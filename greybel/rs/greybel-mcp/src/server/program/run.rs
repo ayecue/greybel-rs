@@ -5,13 +5,14 @@ use std::rc::Rc;
 
 use greybel_runtime::protocol::{Exit, Launch, LaunchFailure, StopNotice};
 use greybel_runtime_client::RuntimeClient;
+use greyhack_terminal_video::FrameFeed;
 use tokio::sync::mpsc::UnboundedReceiver;
 use tokio::time::Instant;
 
 use super::input::{InputRequest, ProgramInput};
+use super::notices::NoticeContainer;
 use super::outcome::Outcome;
 use super::screen::ScreenCapture;
-use crate::server::request::HookVersionWarning;
 
 type ExitFuture = Pin<Box<dyn Future<Output = Result<Exit, LaunchFailure>>>>;
 
@@ -21,10 +22,14 @@ pub struct ProgramRuntime {
     pub(super) screen: Rc<RefCell<ScreenCapture>>,
     pub(super) input: Rc<ProgramInput>,
     pub(super) input_requests: Option<UnboundedReceiver<InputRequest>>,
-    pub(super) hook_version_warning: Rc<RefCell<Option<HookVersionWarning>>>,
+    pub(super) notices: Rc<RefCell<NoticeContainer>>,
 }
 
 impl ProgramRuntime {
+    pub fn attach_frame_feed(&self, feed: FrameFeed) {
+        self.screen.borrow_mut().attach_feed(feed);
+    }
+
     pub const fn runtime(&self) -> &RuntimeClient {
         &self.runtime
     }
@@ -39,7 +44,7 @@ impl ProgramRuntime {
             screen: self.screen,
             input: self.input,
             input_requests: self.input_requests,
-            hook_version_warning: self.hook_version_warning,
+            notices: self.notices,
         }
     }
 }
@@ -51,7 +56,7 @@ pub struct ProgramRun {
     pub(super) screen: Rc<RefCell<ScreenCapture>>,
     pub(super) input: Rc<ProgramInput>,
     pub(super) input_requests: Option<UnboundedReceiver<InputRequest>>,
-    pub(super) hook_version_warning: Rc<RefCell<Option<HookVersionWarning>>>,
+    pub(super) notices: Rc<RefCell<NoticeContainer>>,
 }
 
 pub enum ProgramEvent {
@@ -91,16 +96,30 @@ impl ProgramRun {
     pub async fn finish(mut self, deadline: Instant) -> Outcome {
         loop {
             match self.next_event(deadline).await {
-                ProgramEvent::Exit(exit) => return self.create_outcome(exit, false),
+                ProgramEvent::Exit(exit) => return self.create_run_outcome(exit, false),
                 ProgramEvent::Stop(_) => self.runtime.resume(),
                 ProgramEvent::Input(request) => request.cancel(),
                 ProgramEvent::Deadline => {
                     let exit = self.terminate().await;
 
-                    return self.create_outcome(exit, true);
+                    return self.create_run_outcome(exit, true);
                 }
             }
         }
+    }
+
+    /// The outcome of a run that ends with this call, with the recorded frames.
+    pub fn create_run_outcome(
+        &self,
+        exit: Result<Exit, LaunchFailure>,
+        is_timeout: bool,
+    ) -> Outcome {
+        let mut outcome = self.create_outcome(exit, is_timeout);
+
+        outcome.frames = self.screen.borrow_mut().take_frames();
+        outcome.function_profile = self.notices.borrow_mut().function_profile.take();
+
+        outcome
     }
 
     pub fn screen(&self) -> std::cell::Ref<'_, ScreenCapture> {
@@ -116,6 +135,8 @@ impl ProgramRun {
     }
 
     pub fn create_outcome(&self, exit: Result<Exit, LaunchFailure>, is_timeout: bool) -> Outcome {
+        self.screen.borrow_mut().detach_feed();
+
         let screen = self.screen.borrow();
 
         Outcome {
@@ -124,7 +145,9 @@ impl ProgramRun {
             excess_units: screen.excess_units,
             exit,
             is_timeout,
-            hook_version_warning: self.hook_version_warning.borrow_mut().take(),
+            hook_version_warning: self.notices.borrow_mut().hook_version_warning.take(),
+            frames: None,
+            function_profile: None,
         }
     }
 }

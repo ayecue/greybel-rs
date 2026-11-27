@@ -23,7 +23,7 @@ use start::SessionStart;
 pub use table::SessionTable;
 
 use crate::server::Server;
-use crate::server::program::{Program, TerminalInspection};
+use crate::server::program::Program;
 use crate::server::request::{
     KeyInput, LaunchFailureText, RequestError, RequestProject, SourceDocument, into_tool_contents,
 };
@@ -43,6 +43,12 @@ enum SessionError {
     AllEntriesSource,
     #[error("{0}")]
     Session(String),
+    #[error(
+        "`stream_port` is for one session; leave it out with `all_entries` to give each a free port."
+    )]
+    StreamPort,
+    #[error("The stream can't start: {message}")]
+    Stream { message: String },
 }
 
 into_tool_contents!(SessionError);
@@ -50,7 +56,7 @@ into_tool_contents!(SessionError);
 #[tool_router(router = session_router, vis = "pub(in crate::server)")]
 impl Server {
     #[tool(
-        description = "Starts an interactive session: a GreyScript program in the simulated world, or the game with `in_game`, that the client drives call by call. Kinds: `run` takes input when the program requests it (session_input); `debug` also stops at breakpoints and `debugger` statements and can be paused, stepped and inspected; `repl` runs the code to its end and evaluates code there (session_evaluate). With `group`, sessions are waited for, paused and ended together; `all_entries` starts every entry of a `project` in one group. Sessions of one seed share its world, so their programs see each other's files and services. Returns the session id, its state (running, waiting for input with the prompt, stopped with the location and variables, or ended) and the output. With `prompt_user`, the client prompts its user for the program's input."
+        description = "Starts an interactive session: a GreyScript program in the simulated world, or the game with `in_game`, that the client drives call by call. Kinds: `run` takes input when the program requests it (session_input); `debug` also stops at breakpoints and `debugger` statements and can be paused, stepped and inspected; `repl` runs the code to its end and evaluates code there (session_evaluate). With `group`, sessions are waited for, paused and ended together; `all_entries` starts every entry of a `project` in one group. Sessions of one seed share its world, so their programs see each other's files and services. Returns the session id, its state (running, waiting for input with the prompt, stopped with the location and variables, or ended) and the output. With `prompt_user`, the client prompts its user for the program's input; with `stream`, the terminal streams live over HTTP for players such as VLC or a browser."
     )]
     async fn session_start(
         &self,
@@ -86,6 +92,10 @@ impl Server {
         } else {
             vec![std::mem::take(&mut params.source).into_source()?]
         };
+
+        if params.stream_port.is_some() && sources.len() > 1 {
+            return Err(SessionError::StreamPort);
+        }
 
         if !self.sessions.has_capacity(sources.len()) {
             return Err(SessionError::SessionCount);
@@ -273,23 +283,28 @@ impl Server {
     }
 
     #[tool(
-        description = "Returns a session's terminal as it is now, with `report` (each line's styles and layout notes) and `screenshot` (a PNG of the terminal window) as for `run`, without letting the program run."
+        description = "Returns a session's terminal as it is now, with `report`, `screenshot` and `screenshot_path` as for `run`, and with `frames` images of the frames since the previous call, without letting the program run."
     )]
     async fn session_screen(
         &self,
         Parameters(params): Parameters<SessionScreenRequest>,
     ) -> Result<CallToolResult, SessionError> {
-        let (width, height) =
-            TerminalInspection::compute_window_size(params.window_width, params.window_height);
-        let inspection = TerminalInspection {
-            report: params.report,
-            screenshot: params.screenshot,
-            width,
-            height,
-        };
+        let frames = params
+            .frames
+            .as_ref()
+            .map(|frames| {
+                frames
+                    .resolve_selection()
+                    .map(|selection| (selection, frames.separate))
+            })
+            .transpose()?;
+        let inspection = params.inspection.into_inspection();
 
         self.sessions
-            .send_to_result(params.session, SessionCommand::Screen { inspection })
+            .send_to_result(
+                params.session,
+                SessionCommand::Screen { inspection, frames },
+            )
             .await
     }
 

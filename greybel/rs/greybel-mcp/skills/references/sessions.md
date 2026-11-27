@@ -55,5 +55,6 @@ Sessions of one seed run in one world, so a server and its client in two session
 
 ## Looking and ending
 
-- `session_screen` returns the terminal as it is, with `report` and `screenshot` as for `run`.
+- `session_screen` returns the terminal as it is, with `report`, `screenshot` and `screenshot_path` as for `run`, and with `frames` the frames since the previous `session_screen` with `frames`. To watch a game: `session_input` keys, then `session_screen` with `frames`.
+- `stream: true` on `session_start` streams the terminal live until the session ends and the reply gives the address: a page at `/` for a browser, Motion JPEG at `/stream.mjpeg` (browsers, VLC, OBS), YUV4MPEG2 at `/stream.y4m` (VLC; `ffmpeg -i http://127.0.0.1:PORT/stream.y4m game.mp4` records it in any format) and the latest frame at `/frame.png`. `stream_port` picks the port. The stream is for people; you see frames through `session_screen`.
 - `session_end` terminates the program and returns its terminal. End sessions you no longer need: at most 8 run at once, and a session no call reaches for 10 minutes ends by itself.

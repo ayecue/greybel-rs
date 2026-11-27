@@ -15,6 +15,16 @@ export class JsonEnumerationCodec<T extends number> implements JsonValueCodec<T>
     this.#getType = getType;
   }
 
+  static readonly MEMBER_LIST_LIMIT = 10;
+
+  static formatMemberList(type: JsonEnumerationNamespace): string {
+    if (type.members.length > JsonEnumerationCodec.MEMBER_LIST_LIMIT) return '';
+
+    const texts = type.members.map((member) => `\`${JsonEnumerationCodec.getMemberText(type, member)}\``);
+
+    return `; the members are ${texts.join(', ')}`;
+  }
+
   static getMemberText(type: JsonEnumerationNamespace, member: MemberMetadata): string {
     return type.jsonTexts?.get(member.value) ?? member.name;
   }
@@ -41,7 +51,9 @@ export class JsonEnumerationCodec<T extends number> implements JsonValueCodec<T>
     const type = this.#getType();
     const member = type.members.find((candidate) => JsonEnumerationCodec.getMemberText(type, candidate) === text);
 
-    if (member === undefined) throw reader.fail(`\`${text}\` isn't a member of \`${this.name}\``);
+    if (member === undefined) {
+      throw reader.fail(`\`${text}\` isn't a member of \`${this.name}\`${JsonEnumerationCodec.formatMemberList(type)}`);
+    }
 
     return member.value as T;
   }

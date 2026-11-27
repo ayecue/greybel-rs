@@ -15,6 +15,8 @@ namespace Typecast.Json.Values;
 public sealed class JsonEnumerationCodec<T> : IJsonCodec<T>, IJsonKeyCodec<T>
     where T : struct, Enum
 {
+    private const int MemberListLimit = 10;
+
     private readonly EnumType type;
     private readonly Func<T, uint> toValue;
     private readonly Func<uint, T> fromValue;
@@ -68,7 +70,15 @@ public sealed class JsonEnumerationCodec<T> : IJsonCodec<T>, IJsonKeyCodec<T>
     private T ReadMember(string text, Func<string, JsonDecodeException> createException) =>
         members.TryGetValue(text, out var value)
             ? fromValue(value)
-            : throw createException($"`{text}` isn't a member of `{type.Name}`");
+            : throw createException(
+                $"`{text}` isn't a member of `{type.Name}`{FormatMemberList()}"
+            );
+
+    private string FormatMemberList() =>
+        type.Members.Count > MemberListLimit
+            ? ""
+            : "; the members are "
+                + string.Join(", ", type.Members.Select(member => $"`{GetMemberText(member)}`"));
 
     private string GetMemberText(MemberType member)
     {

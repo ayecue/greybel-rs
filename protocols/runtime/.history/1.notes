@@ -24,7 +24,18 @@
 
 # 1.1 (open)
 
++ field provider.Launch.profile
 + message client.HookVersionNotice
 + message settings client.HookVersionNotice
 + field client.HookVersionNotice.version
 + field client.HookVersionNotice.target_version
++ message client.ProfileReport
++ message settings client.ProfileReport
++ field client.ProfileReport.functions
++ struct FunctionProfile
++ field FunctionProfile.name
++ field FunctionProfile.location
++ field FunctionProfile.calls
++ field FunctionProfile.total_microseconds
++ field FunctionProfile.self_microseconds
++ field FunctionProfile.wait_microseconds

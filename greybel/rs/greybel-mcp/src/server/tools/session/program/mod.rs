@@ -12,6 +12,7 @@ use greybel_io::Key;
 use greybel_runtime::protocol::{SourceBreakpoint, StopNotice, StopReason};
 use greybel_runtime_client::RuntimeClient;
 use greyhack_terminal_text::LineSplitRule;
+use greyhack_terminal_video::StreamServer;
 use output::OutputCursor;
 use tokio::time::Instant;
 
@@ -41,6 +42,9 @@ pub struct ProgramSession {
     output: OutputCursor,
     user_prompt: Option<UserPrompt>,
     user_note: Option<String>,
+    /// The first frame the next session_screen with `frames` shows.
+    next_frame: usize,
+    stream: Option<StreamServer>,
 }
 
 impl ProgramSession {
@@ -65,7 +69,16 @@ impl ProgramSession {
             output: OutputCursor::default(),
             user_prompt,
             user_note: None,
+            next_frame: 1,
+            stream: None,
         }
+    }
+
+    #[must_use]
+    pub fn with_stream(mut self, stream: StreamServer) -> Self {
+        self.stream = Some(stream);
+
+        self
     }
 
     pub const fn set_id(&mut self, id: u32) {
@@ -212,7 +225,9 @@ impl ProgramSession {
 
                 self.compose_reply(text, false)
             }
-            SessionCommand::Screen { inspection } => self.report_screen(&inspection),
+            SessionCommand::Screen { inspection, frames } => {
+                self.report_screen(&inspection, frames).await
+            }
             SessionCommand::End => {
                 if !matches!(self.state, ProgramState::Exit(_)) {
                     let exit = self.program_run.terminate().await;

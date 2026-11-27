@@ -21,7 +21,7 @@ describe("the project's greybel.json", function () {
   afterEach(async () => {
     await removeManifest();
     await waitFor('the synchronized workspace settings to be cleared', () =>
-      ['transpiler.obfuscation', 'interpreter.seed', 'autoCompile', 'transpiler.installer.active'].every(
+      ['transpiler.obfuscation', 'interpreter.seed', 'autoCompile', 'transpiler.installer.active', 'rootFile'].every(
         (key) => workspaceValue(key) === undefined
       )
     );
@@ -69,6 +69,18 @@ describe("the project's greybel.json", function () {
       'the workspace setting interpreter.seed to be cleared',
       () => workspaceValue('interpreter.seed') === undefined
     );
+  });
+
+  it('should keep every entry when the setting shows only the first', async () => {
+    await writeManifest({ entries: ['main.src', 'tests.src'] });
+    await waitFor('the workspace setting rootFile: main.src', () => workspaceValue('rootFile') === 'main.src');
+
+    await settings().update('interpreter.seed', 'after', vscode.ConfigurationTarget.Workspace);
+    await waitFor('greybel.json with run.seed: after', async () =>
+      JSON.stringify(await readManifest()).includes('"seed":"after"')
+    );
+
+    assert.deepStrictEqual(await readManifest(), { entries: ['main.src', 'tests.src'], run: { seed: 'after' } });
   });
 
   it('should build as it says', async () => {

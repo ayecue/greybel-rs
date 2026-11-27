@@ -2,7 +2,9 @@ use std::fmt::Write as _;
 use std::time::Duration;
 
 use greybel_runtime::protocol::{Exit, LaunchFailure};
+use greyhack_terminal_video::FrameLog;
 
+use super::FunctionProfileTable;
 use crate::server::request::{HookVersionWarning, Location};
 
 pub struct Outcome {
@@ -12,6 +14,8 @@ pub struct Outcome {
     pub exit: Result<Exit, LaunchFailure>,
     pub is_timeout: bool,
     pub hook_version_warning: Option<HookVersionWarning>,
+    pub frames: Option<FrameLog>,
+    pub function_profile: Option<FunctionProfileTable>,
 }
 
 impl Outcome {
@@ -23,6 +27,8 @@ impl Outcome {
             exit: Err(failure),
             is_timeout: false,
             hook_version_warning: None,
+            frames: None,
+            function_profile: None,
         }
     }
 

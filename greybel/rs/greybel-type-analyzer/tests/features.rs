@@ -815,3 +815,45 @@ fn should_find_the_member_accesses_of_importing_files_from_an_export() {
         (sites.to_vec(), sites.to_vec())
     );
 }
+
+#[test]
+fn should_find_the_member_accesses_of_importing_files_from_a_module_exports_map() {
+    let workspace = crate::support::documents::with_module_exports_map();
+    let analyzer = Analyzer::new(&workspace);
+
+    let references_at = |path: &str, position: Position| -> Vec<(String, u32, u32)> {
+        analyzer
+            .references(&uri(path), position)
+            .into_iter()
+            .map(|location| {
+                (
+                    location
+                        .uri
+                        .to_string()
+                        .rsplit('/')
+                        .next()
+                        .unwrap_or_default()
+                        .to_owned(),
+                    location.range.start.line,
+                    location.range.start.character,
+                )
+            })
+            .collect()
+    };
+    let sites = [
+        ("game.src".to_owned(), 1, 1),
+        ("game.src".to_owned(), 5, 3),
+        ("game.src".to_owned(), 7, 19),
+        ("game.src".to_owned(), 7, 29),
+        ("main.src".to_owned(), 3, 8),
+        ("main.src".to_owned(), 5, 6),
+    ];
+
+    assert_eq!(
+        (
+            references_at("/game.src", Position::new(1, 1)),
+            references_at("/main.src", Position::new(5, 6))
+        ),
+        (sites.to_vec(), sites.to_vec())
+    );
+}

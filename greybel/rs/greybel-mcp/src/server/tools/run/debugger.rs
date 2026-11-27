@@ -56,7 +56,7 @@ impl DebugRun {
             let wait_start = tokio::time::Instant::now();
 
             match program_run.next_event(wait_start + execution_budget).await {
-                ProgramEvent::Exit(exit) => break program_run.create_outcome(exit, false),
+                ProgramEvent::Exit(exit) => break program_run.create_run_outcome(exit, false),
                 ProgramEvent::Stop(notice) => {
                     execution_budget = execution_budget.saturating_sub(wait_start.elapsed());
                     self.report.add_stop(program_run.runtime(), &notice).await;
@@ -76,7 +76,7 @@ impl DebugRun {
                 ProgramEvent::Deadline => {
                     let exit = program_run.terminate().await;
 
-                    break program_run.create_outcome(exit, true);
+                    break program_run.create_run_outcome(exit, true);
                 }
             }
         };

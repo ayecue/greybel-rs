@@ -149,6 +149,7 @@ pub fn launch(debug: bool, params: &[&str]) -> Launch<'static> {
         program_name: "myprogram".into(),
         disabled_syntax: None,
         multiline_strings: None,
+        profile: None,
     }
 }
 

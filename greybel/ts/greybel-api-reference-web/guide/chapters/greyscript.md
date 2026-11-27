@@ -64,6 +64,13 @@ The terminal has three limits, counted in UTF-16 units (the length of a C# strin
 - A line longer than 256 characters stays whole when its visible text is at most 256 characters and its tags take at most 2,048. Otherwise it is cut into lines of 900 characters when tags make up more than half of it and take at most 2,048, else of 180. The cut can fall inside a tag, which then shows as text.
 - `<size>` draws at most 60 pixels; larger sizes draw at 60.
 
+Each printed line is its own block, at least 20 pixels high, so a smaller `<size>` or `<line-height>` doesn't bring separate lines closer together. Rows inside one line do follow `<line-height>`: rows of a line that wraps, and rows joined with `<br>`. A dense display therefore joins several rows into each printed line with `<br>`, within the 256 visible characters and 2,048 characters of tags a line keeps whole.
+
+```
+rows = ["#####", "#...#", "#####"]
+print "<size=8><line-height=8px>" + rows.join("<br>")
+```
+
 [print](#GENERAL_PRINT), [exit](#GENERAL_EXIT) and the prompt of [user_input](#GENERAL_USER_INPUT) accept TextMeshPro rich-text tags such as `<color=red>`, `<b>` and `<size=80%>`. [format_columns](#GENERAL_FORMAT_COLUMNS) aligns text in columns by its characters, so tags inside would break the alignment: format the plain text first and add the tags afterwards.
 
 ```

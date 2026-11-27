@@ -10,7 +10,7 @@ fn should_transform_code() {
         let (uglified_text, is_error) = client
             .call(
                 "transform",
-                json!({ "code": "value = 1 // a comment\nprint(value)", "mode": "uglify" }),
+                json!({ "code": "value = 1 // a comment\nprint(value)", "mode": "Uglify" }),
             )
             .await;
 

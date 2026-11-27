@@ -2,6 +2,7 @@ use std::time::Duration;
 
 use greybel_io::Key;
 use greybel_runtime::protocol::StepMode;
+use greyhack_terminal_video::FrameSelection;
 use rmcp::model::{CallToolResult, ContentBlock};
 
 use crate::server::program::TerminalInspection;
@@ -48,6 +49,8 @@ pub enum SessionCommand {
     },
     Screen {
         inspection: TerminalInspection,
+        /// Which frames to show, and whether as separate images.
+        frames: Option<(FrameSelection, bool)>,
     },
     End,
 }

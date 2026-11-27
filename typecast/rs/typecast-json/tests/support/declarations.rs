@@ -141,6 +141,7 @@ impl ::typecast_json::JsonKey for Level {
                     return ::std::result::Result::Err(::typecast_json::DecodeFailure::UnknownMember {
                         member: ::std::borrow::ToOwned::to_owned(member),
                         name: "Level",
+                        members: &["Info", "Warning", "Error"],
                     });
                 }
             },
@@ -286,6 +287,7 @@ impl ::typecast_json::JsonKey for Signal {
                     return ::std::result::Result::Err(::typecast_json::DecodeFailure::UnknownMember {
                         member: ::std::borrow::ToOwned::to_owned(member),
                         name: "Signal",
+                        members: &["Hang", "Kill"],
                     });
                 }
             },
@@ -457,6 +459,7 @@ impl ::typecast_json::JsonKey for Feature {
                     return ::std::result::Result::Err(::typecast_json::DecodeFailure::UnknownMember {
                         member: ::std::borrow::ToOwned::to_owned(member),
                         name: "Feature",
+                        members: &["number-literals", "map-shorthand", "Strict"],
                     });
                 }
             },
@@ -1555,6 +1558,7 @@ impl ::typecast_json::JsonKey for Dialect {
                     return ::std::result::Result::Err(::typecast_json::DecodeFailure::UnknownMember {
                         member: ::std::borrow::ToOwned::to_owned(member),
                         name: "Dialect",
+                        members: &["greyscript", "miniscript"],
                     });
                 }
             },

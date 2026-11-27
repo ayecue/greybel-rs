@@ -168,7 +168,7 @@ describe('declarations', () => {
       'line 1, column 1: a union value is an object with exactly one entry, named after its variant'
     );
     expect(() => Settings.readJson(JsonReader.parse('{"level":"Loud"}'))).toThrow(
-      "`level` at line 1, column 10: `Loud` isn't a member of `Level`"
+      "`level` at line 1, column 10: `Loud` isn't a member of `Level`; the members are `Info`, `Warning`, `Error`"
     );
   });
 });

@@ -1,6 +1,9 @@
 mod environment;
+mod frame_sheet;
+mod function_profile;
 mod input;
 mod inspection;
+mod notices;
 mod outcome;
 mod report;
 mod run;
@@ -14,6 +17,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 pub use environment::RuntimeEnvironment;
+pub use frame_sheet::FrameSheet;
+pub use function_profile::FunctionProfileTable;
 use greybel_documents::{PathResolution, Uri};
 use greybel_documents_fs_provider::FsProvider;
 use greybel_io::{Io, Key};
@@ -23,6 +28,7 @@ use greybel_runtime_client::RuntimeClient;
 use greyhack_terminal_text::{LineLimits, LineSplitRule};
 pub use input::{InputKind, InputReply, InputRequest, ProgramInput};
 pub use inspection::TerminalInspection;
+use notices::NoticeContainer;
 pub use outcome::Outcome;
 use report::ProgramReport;
 pub use run::{ProgramEvent, ProgramRun, ProgramRuntime};
@@ -46,6 +52,7 @@ pub struct Program {
     pub keys: Vec<KeyPress>,
     pub split_rule: LineSplitRule,
     pub is_interactive: bool,
+    pub is_frame_logged: bool,
 }
 
 impl Program {
@@ -86,6 +93,7 @@ impl Program {
             input,
             keys: Vec::new(),
             is_interactive: false,
+            is_frame_logged: false,
             split_rule: Self::create_split_rule(project.manifest.run.line_limits.as_ref()),
         }
     }
@@ -93,6 +101,21 @@ impl Program {
     #[must_use]
     pub fn with_keys(mut self, keys: Vec<KeyPress>) -> Self {
         self.keys = keys;
+
+        self
+    }
+
+    /// Requests the time each function took from the runtime; only simulated runs report it.
+    #[must_use]
+    pub const fn with_function_profile(mut self) -> Self {
+        self.launch.profile = Some(true);
+
+        self
+    }
+
+    #[must_use]
+    pub const fn with_frame_log(mut self) -> Self {
+        self.is_frame_logged = true;
 
         self
     }
@@ -115,8 +138,14 @@ impl Program {
         &self,
         source: &RuntimeEnvironment,
     ) -> Result<ProgramRuntime, LaunchFailure> {
-        let screen = Rc::new(RefCell::new(ScreenCapture::new(self.split_rule)));
-        let hook_version_warning = Rc::new(RefCell::new(None));
+        let mut capture = ScreenCapture::new(self.split_rule);
+
+        if self.is_frame_logged {
+            capture = capture.with_frame_log();
+        }
+
+        let screen = Rc::new(RefCell::new(capture));
+        let notices = Rc::new(RefCell::new(NoticeContainer::default()));
         let (requests, input_requests) = if self.is_interactive {
             let (requests, receiver) = tokio::sync::mpsc::unbounded_channel();
 
@@ -148,8 +177,9 @@ impl Program {
             self.create_documents(),
             Rc::new(ProgramReport {
                 input: Rc::clone(&input),
+                screen: Rc::clone(&screen),
                 stops,
-                hook_version_warning: Rc::clone(&hook_version_warning),
+                notices: Rc::clone(&notices),
             }),
         )
         .await
@@ -163,7 +193,7 @@ impl Program {
             screen,
             input,
             input_requests,
-            hook_version_warning,
+            notices,
         })
     }
 

@@ -31,7 +31,8 @@ typedef-core.workspace = true
 
 [dev-dependencies]
 duplex-ts.workspace = true
-greybel-test-support.workspace = true
+greybel-documents.workspace = true
+greybel-test-support = { workspace = true, features = ["programs"] }
 
 [[test]]
 name = "main"

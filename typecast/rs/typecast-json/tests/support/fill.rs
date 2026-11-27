@@ -122,6 +122,7 @@ impl ::typecast_json::JsonKey for Level {
                     return ::std::result::Result::Err(::typecast_json::DecodeFailure::UnknownMember {
                         member: ::std::borrow::ToOwned::to_owned(member),
                         name: "Level",
+                        members: &["Low", "High"],
                     });
                 }
             },

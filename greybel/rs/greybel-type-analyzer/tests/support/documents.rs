@@ -57,6 +57,22 @@ pub fn with_exported_module() -> Workspace<Database> {
     )
 }
 
+pub fn with_module_exports_map() -> Workspace<Database> {
+    load(
+        Dialect::Greybel,
+        &[
+            (
+                "/main.src",
+                "#import game from \"game.src\"\nupdate = function\n  game.shoot(1)\nend function\ngame.shoot(2)",
+            ),
+            (
+                "/game.src",
+                "shoot = function(x)\n  return x\nend function\nhandle_input = function\n  shoot(3)\nend function\nmodule.exports = {\"shoot\": @shoot}",
+            ),
+        ],
+    )
+}
+
 pub fn with_shared_library() -> Workspace<Database> {
     let provider: MemoryProvider = [
         (

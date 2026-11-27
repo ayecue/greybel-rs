@@ -291,7 +291,7 @@ fn should_show_the_terminal_with_a_screenshot() {
         let result = client
             .call_for_result(
                 "session_screen",
-                json!({ "session": 1, "report": true, "screenshot": true }),
+                json!({ "session": 1, "report": "styles", "screenshot": true }),
             )
             .await;
         let text = result["content"][0]["text"].as_str().unwrap_or_default();
@@ -480,5 +480,78 @@ fn should_retain_the_latest_lines_of_a_long_output() {
             "Terminal (the latest 10000 lines; 6 earlier lines were removed):"
         );
         assert_eq!((lines[1], lines[10000]), ("7", "done?"));
+    });
+}
+
+#[test]
+fn should_stream_the_terminal_and_show_frames_since_the_previous_screen() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let code = "for i in range(1, 30)\n  print(\"frame \" + i, true)\n  wait(0.1)\nend for";
+
+        let start = client
+            .call_for_result(
+                "session_start",
+                json!({ "code": code, "stream": true, "wait_seconds": 0.5 }),
+            )
+            .await;
+        let start = start["content"][1]["text"].as_str().unwrap_or_default();
+        let url = start
+            .split_whitespace()
+            .find(|word| word.starts_with("http://127.0.0.1:") && word.ends_with("/:"))
+            .expect("the stream address")
+            .trim_end_matches(':')
+            .to_owned();
+        let address = url
+            .trim_start_matches("http://")
+            .trim_end_matches('/')
+            .to_owned();
+        let video = tokio::spawn(async move {
+            let mut stream = tokio::net::TcpStream::connect(address)
+                .await
+                .expect("connects");
+            let mut response = Vec::new();
+
+            tokio::io::AsyncWriteExt::write_all(&mut stream, b"GET /stream.y4m HTTP/1.1\r\n\r\n")
+                .await
+                .expect("writes");
+            tokio::io::AsyncReadExt::read_to_end(&mut stream, &mut response)
+                .await
+                .expect("reads");
+
+            response
+        });
+        let first = client
+            .call_for_result(
+                "session_screen",
+                json!({ "session": 1, "frames": { "count": 2 } }),
+            )
+            .await;
+        let second = client
+            .call_for_result(
+                "session_screen",
+                json!({ "session": 1, "frames": { "count": 2 } }),
+            )
+            .await;
+
+        client.call("session_end", json!({ "session": 1 })).await;
+
+        let video = video.await.expect("a response");
+        let video = String::from_utf8_lossy(&video[..video.len().min(400)]).into_owned();
+        let first_text = first["content"][0]["text"].as_str().unwrap_or_default();
+        let second_text = second["content"][0]["text"].as_str().unwrap_or_default();
+
+        assert!(first_text.contains("\n\nFrames: 2 of "), "{first_text}");
+        assert!(
+            first_text.contains(" #1 ") && !second_text.contains(" #1 "),
+            "{first_text}\n{second_text}"
+        );
+        assert!(
+            video.contains("Transfer-Encoding: chunked")
+                && video.contains(
+                    "\r\nYUV4MPEG2 W1000 H600 F10:1 Ip A1:1 C420jpeg\n\r\nDBBA6\r\nFRAME\n"
+                ),
+            "{video}"
+        );
     });
 }

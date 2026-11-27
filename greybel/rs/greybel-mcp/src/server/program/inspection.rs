@@ -1,11 +1,17 @@
+use std::path::PathBuf;
+
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use greyhack_terminal_text::{LineSplitRule, TerminalImage, TerminalReport};
 use rmcp::model::ContentBlock;
 
+use crate::server::request::ReportDetail;
+
 pub struct TerminalInspection {
-    pub report: bool,
+    pub report: Option<ReportDetail>,
     pub screenshot: bool,
+    pub screenshot_path: Option<PathBuf>,
+    pub is_overlap_noted: bool,
     pub width: f32,
     pub height: f32,
 }
@@ -42,31 +48,59 @@ impl TerminalInspection {
             .into_iter()
             .collect();
 
-        if !self.report && !self.screenshot {
+        if self.report.is_none() && !self.screenshot {
             notes.extend(TerminalReport::tag_notes(rich_lines, split_rule));
 
             return (Self::format_notes_section(&notes), None);
         }
 
-        let report = TerminalReport::new(rich_lines, split_rule, self.width, self.height);
+        let mut report = TerminalReport::new(rich_lines, split_rule, self.width, self.height);
         let mut text = String::new();
 
-        if self.report {
+        if !self.is_overlap_noted {
+            report = report.without_overlap_notes();
+        }
+
+        if self.report.is_some() {
+            text.push_str("\n\nSummary:\n");
+            text.push_str(&report.summary());
+        }
+
+        if self.report == Some(ReportDetail::Styles) {
             text.push_str("\n\nStyles:\n");
             text.push_str(&report.styles());
         }
 
         notes.extend(report.notes());
-        text.push_str(&Self::format_notes_section(&notes));
 
         let image = self.screenshot.then(|| {
-            ContentBlock::image(
-                STANDARD.encode(TerminalImage::draw(report.view(), 1.0).encode_png()),
-                "image/png",
-            )
+            let png = TerminalImage::draw(report.view(), 1.0).encode_png();
+
+            notes.extend(self.save_screenshot(&png));
+
+            ContentBlock::image(STANDARD.encode(png), "image/png")
         });
 
+        text.push_str(&Self::format_notes_section(&notes));
+
         (text, image)
+    }
+
+    fn save_screenshot(&self, png: &[u8]) -> Option<String> {
+        let path = self.screenshot_path.as_ref()?;
+        let path = std::path::absolute(path).unwrap_or_else(|_| path.clone());
+        let result = path
+            .parent()
+            .map_or(Ok(()), std::fs::create_dir_all)
+            .and_then(|()| std::fs::write(&path, png));
+
+        Some(match result {
+            Ok(()) => format!("Saved the screenshot to {}.", path.display()),
+            Err(error) => format!(
+                "The screenshot couldn't be saved to {}: {error}",
+                path.display()
+            ),
+        })
     }
 
     fn format_notes_section(notes: &[String]) -> String {

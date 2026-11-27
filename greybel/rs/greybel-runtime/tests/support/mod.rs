@@ -261,6 +261,7 @@ impl Harness {
                 program_name: "runtime".into(),
                 disabled_syntax: None,
                 multiline_strings: None,
+                profile: None,
             })
             .expect("the launch is sent")
     }
@@ -352,6 +353,7 @@ pub fn create_mock_launch(debug: bool, stop_on_entry: bool) -> Launch<'static> {
         program_name: "myprogram".into(),
         disabled_syntax: None,
         multiline_strings: None,
+        profile: None,
     }
 }
 

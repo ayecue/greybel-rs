@@ -17,13 +17,13 @@ A project is the folder of a `greybel.json`. `entries` lists its programs, `exte
 
 ## Grey Hack's file size limit
 
-Grey Hack saves at most 160,000 characters per file. `build` warns about every output file above it. Split a large program over `import_code` files, or build with `mode: "uglify"`.
+Grey Hack saves at most 160,000 characters per file. `build` warns about every output file above it. Split a large program over `import_code` files, or build with `mode: "Uglify"`.
 
 ## `build`
 
 `build` with the entry `path`, or a `project` (with `entry` for one of its `entries`, without for all of them), builds it and what it imports for the game. Without `output`, it returns the built files' code (`--- main.src`, then its code, per file); with `output`, it writes them into that folder together with `.greybel-source-maps.json`, the source map of each built file.
 
-- `mode`: `default` (source without comments), `uglify` (minified, shortest output) or `beautify` (formatted); defaults to the project's.
+- `mode`: `Default` (source without comments), `Uglify` (minified, shortest output) or `Beautify` (formatted), spelled as `build.mode` in `greybel.json`; defaults to the project's.
 - `installer` (default on): adds installer scripts that recreate the build's files in the game, for a build too large to paste in one file.
 - `ingame_directory` (default `/root/`): the in-game folder the built files and their `import_code` paths assume.
 

@@ -13,7 +13,7 @@ impl<'a> LayoutCheck<'a> {
         Self { layout, padding }
     }
 
-    pub(crate) fn problems(&self) -> Vec<String> {
+    pub(crate) fn problems(&self, is_overlap_noted: bool) -> Vec<String> {
         let mut problems = Vec::new();
         let rows = self.layout.lines.len();
 
@@ -52,7 +52,9 @@ impl<'a> LayoutCheck<'a> {
             ));
         }
 
-        problems.extend(self.overlap(&visible));
+        if is_overlap_noted {
+            problems.extend(self.overlap(&visible));
+        }
 
         problems
     }

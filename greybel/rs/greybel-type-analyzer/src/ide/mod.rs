@@ -15,7 +15,7 @@ pub use call_hierarchy::{CallHierarchyCall, CallHierarchyItem};
 pub use code_actions::CodeAction;
 pub(crate) use compare::NameComparison;
 pub use completion::{CompletionItem, CompletionItemKind};
-use greybel_core::{Ast, NodeId, NodeKind, Span};
+use greybel_core::{Ast, NodeId, NodeKind, Span, UnaryOp};
 pub use hover::{Hover, HoverKind};
 pub(crate) use imports::{ImportTarget, RelativePath};
 pub use navigation::Location;
@@ -198,8 +198,9 @@ impl<'a> Context<'a> {
             Some([exports_assignment.variable, member.identifier])
         });
         let references = analysis.references();
+        let entries = Self::find_export_map_entries(ast, analysis, variable.document, slots);
 
-        for node in member.into_iter().flatten() {
+        for node in member.into_iter().flatten().chain(entries) {
             for &slot in references.slots(Site {
                 document: variable.document,
                 node,
@@ -209,6 +210,57 @@ impl<'a> Context<'a> {
                 }
             }
         }
+    }
+
+    /// The keys and values of `module.exports = { "name": @variable }` entries whose key or value is one of `slots`,
+    /// so an exported variable and the members importing files access by its key share their references.
+    fn find_export_map_entries(
+        ast: &Ast,
+        analysis: &Analysis,
+        document: DocumentIndex,
+        slots: &[SlotId],
+    ) -> Vec<NodeId> {
+        let references = analysis.references();
+        let refers_to_slots = |node: NodeId| {
+            references
+                .slots(Site { document, node })
+                .iter()
+                .any(|slot| slots.contains(slot))
+        };
+
+        ast.body()
+            .iter()
+            .filter_map(|&statement| {
+                let NodeKind::Assignment(assignment) = ast.kind(statement) else {
+                    return None;
+                };
+                let NodeKind::Member(member) = ast.kind(assignment.variable) else {
+                    return None;
+                };
+                let is_module_exports = ast.name(member.base) == Some("module")
+                    && ast.name(member.identifier) == Some("exports");
+                let NodeKind::Map(map) = ast.kind(assignment.init) else {
+                    return None;
+                };
+
+                is_module_exports.then_some(map.fields)
+            })
+            .flat_map(|fields| ast.list(fields).iter().copied())
+            .filter_map(|field| {
+                let NodeKind::MapEntry(entry) = ast.kind(field) else {
+                    return None;
+                };
+                let value = match ast.kind(entry.value) {
+                    NodeKind::Unary(unary) if unary.operator == UnaryOp::AddressOf => {
+                        unary.argument
+                    }
+                    _ => entry.value,
+                };
+
+                (refers_to_slots(entry.key) || refers_to_slots(value)).then_some([entry.key, value])
+            })
+            .flatten()
+            .collect()
     }
 
     pub(crate) fn singleton_entry_slots(&self) -> Vec<SlotId> {

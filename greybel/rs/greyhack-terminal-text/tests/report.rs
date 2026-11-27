@@ -20,7 +20,7 @@ fn should_list_the_styles_of_lines_with_markup() {
 
     assert_eq!(
         styles,
-        "Unlisted lines are plain #00F0DD at 16.5px.\n\
+        "Unlisted lines are plain #00F0DD at 16.5px. Runs are separated by `|`: quoted text with the styles that differ from plain text, and layout tags where they start (`line-height=14px`) and end (`/line-height`).\n\
          2: \"Error:\" #FF0000 bold | \" file missing\"\n\
          3: \"aaa\" | pos=0px | \"bbb\"\n\
          4: \"marked\" underline mark=#00FF0080 | \" \" | sprite=0 | \" \" | align=center | \"mid\""
@@ -103,5 +103,44 @@ fn should_shorten_lines_of_many_runs() {
     assert!(
         styles.ends_with("\"x\" #6E0000 | ... and 8 more runs"),
         "{styles}"
+    );
+}
+
+#[test]
+fn should_count_lines_rows_and_characters() {
+    let report = create_report(
+        &[
+            "<color=red>ab</color>",
+            "<size=8><line-height=8px>row<br>row",
+        ],
+        600.0,
+    );
+
+    let summary = report.summary();
+
+    assert_eq!(
+        summary,
+        "2 printed lines, shown as 2 terminal lines in 3 rows. The widest line has 6 visible characters; the \
+         most tag characters in one line are 29; 56 characters in total."
+    );
+}
+
+#[test]
+fn should_leave_out_overlap_notes_on_request() {
+    let line = "ab<pos=0>cd";
+
+    let notes = (
+        create_report(&[line], 600.0).notes(),
+        create_report(&[line], 600.0)
+            .without_overlap_notes()
+            .notes(),
+    );
+
+    assert_eq!(
+        notes,
+        (
+            vec!["Line 1 draws 'c' over 'a' and 1 more pairs.".to_owned()],
+            Vec::<String>::new()
+        )
     );
 }

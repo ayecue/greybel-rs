@@ -1,6 +1,9 @@
+mod argument_check;
 mod breakpoint;
 mod error;
+mod frames;
 mod hook_version;
+mod inspection;
 mod key_input;
 mod location;
 mod optional_text;
@@ -8,9 +11,12 @@ mod program_selection;
 mod project;
 mod source_document;
 
+pub(crate) use argument_check::ArgumentCheck;
 pub(crate) use breakpoint::BreakpointRequest;
 pub(crate) use error::{RequestError, into_tool_contents};
+pub(crate) use frames::FramesRequest;
 pub(crate) use hook_version::HookVersionWarning;
+pub(crate) use inspection::{InspectionRequest, ReportDetail};
 pub(crate) use key_input::KeyInput;
 pub(crate) use location::{BuildFailureText, LaunchFailureText, Location};
 pub(crate) use optional_text::OptionalText;

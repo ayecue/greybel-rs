@@ -98,8 +98,14 @@ impl Vm {
         let output = future.await;
 
         self.pending_call = None;
+        self.profile_finish_wait();
 
+        let profile_native = std::mem::take(&mut self.pending_profile_native);
         let result = output.finish(self);
+
+        if profile_native {
+            self.profile_native_pop();
+        }
 
         match result {
             Ok(Completion::Value(_)) if self.state == State::Complete => Ok(()),

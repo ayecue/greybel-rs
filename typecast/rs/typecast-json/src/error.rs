@@ -36,8 +36,12 @@ pub enum DecodeFailure {
     VariantCount,
     #[error("`{variant}` isn't a variant of `{name}`")]
     UnknownVariant { variant: String, name: &'static str },
-    #[error("`{member}` isn't a member of `{name}`")]
-    UnknownMember { member: String, name: &'static str },
+    #[error("`{member}` isn't a member of `{name}`{}", MemberList(members))]
+    UnknownMember {
+        member: String,
+        name: &'static str,
+        members: &'static [&'static str],
+    },
     #[error("`{field}` isn't a field of `{name}`")]
     UnknownField { field: String, name: &'static str },
     #[error("a value of an uninhabited type")]
@@ -103,5 +107,32 @@ impl Display for Location {
                 self.path, self.line, self.column
             )
         }
+    }
+}
+
+/// Lists the members of an enumeration with at most `LIMIT` members after an unknown member.
+struct MemberList(&'static [&'static str]);
+
+impl MemberList {
+    const LIMIT: usize = 10;
+}
+
+impl std::fmt::Display for MemberList {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        if self.0.len() > Self::LIMIT {
+            return Ok(());
+        }
+
+        formatter.write_str("; the members are ")?;
+
+        for (index, member) in self.0.iter().enumerate() {
+            if index > 0 {
+                formatter.write_str(", ")?;
+            }
+
+            write!(formatter, "`{member}`")?;
+        }
+
+        Ok(())
     }
 }

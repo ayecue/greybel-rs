@@ -50,6 +50,7 @@ impl Project {
                 MultilineStringStyle::Concatenation => LaunchedStyle::Concatenation,
                 MultilineStringStyle::Join => LaunchedStyle::Join,
             }),
+            profile: None,
         }
     }
 }

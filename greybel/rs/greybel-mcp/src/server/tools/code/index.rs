@@ -37,6 +37,25 @@ struct ModuleBinding {
     target: Uri,
 }
 
+/// Where `find_symbol` searches: one file, the files below a folder, or the entire project.
+pub enum SymbolScope {
+    File(Uri),
+    Folder(Uri),
+    Project,
+}
+
+impl SymbolScope {
+    fn contains(&self, uri: &Uri) -> bool {
+        match self {
+            Self::File(file) => uri == file,
+            Self::Folder(folder) => uri
+                .to_string()
+                .starts_with(&format!("{}/", folder.to_string().trim_end_matches('/'))),
+            Self::Project => true,
+        }
+    }
+}
+
 pub struct SymbolIndex {
     symbols: Vec<IndexedSymbol>,
     modules: Vec<ModuleBinding>,
@@ -67,14 +86,14 @@ impl SymbolIndex {
         Self { symbols, modules }
     }
 
-    pub fn search<'a>(&'a self, query: &str, file: Option<&'a Uri>) -> Vec<&'a IndexedSymbol> {
+    pub fn search<'a>(&'a self, query: &str, scope: &SymbolScope) -> Vec<&'a IndexedSymbol> {
         let query = query.to_lowercase();
         let is_path_query = query.contains('.');
         let mut listed_paths = std::collections::HashSet::new();
 
         self.symbols
             .iter()
-            .filter(|symbol| file.is_none_or(|file| symbol.uri == *file))
+            .filter(|symbol| scope.contains(&symbol.uri))
             .filter(|symbol| {
                 let name = if is_path_query {
                     symbol.name_path.as_str()

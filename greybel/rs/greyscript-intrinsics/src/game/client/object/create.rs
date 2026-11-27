@@ -57,7 +57,12 @@ pub(crate) fn create_partial(
         .methods()
         .iter()
         .filter(|(name, _)| kind == Kind::MetaLib || methods.iter().any(|method| method == name))
-        .map(|&(name, native)| (Value::from(name), vm.resolve_native_function(native)))
+        .map(|&(name, native)| {
+            (
+                Value::from(name),
+                vm.resolve_native_function_with_name(native, name),
+            )
+        })
         .collect::<Vec<_>>();
     let isa = vm.heap_mut().add_sealed_map(entries);
     let class_id = match kind {

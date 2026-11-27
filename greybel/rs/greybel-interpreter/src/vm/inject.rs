@@ -88,12 +88,14 @@ impl Vm {
         frame.super_value.clone_from(&current_frame.super_value);
 
         let depth = self.calls.frames.len();
+        let profile_depth = self.profile_depth();
         let stack = self.stack.len();
         let slots = self.calls.slots.len();
         let breakpoints = std::mem::replace(&mut self.breakpoints, false);
         let debug = self.take_debug_control();
 
         self.calls.frames.push(frame);
+        self.profile_frame_push(entry, "evaluated code");
 
         let result = loop {
             if let Err(error) = self.await_pending_native().await {
@@ -122,6 +124,7 @@ impl Vm {
         self.breakpoints = breakpoints;
         self.restore_debug_control(debug);
         if result.is_err() {
+            self.profile_truncate(profile_depth);
             self.calls.slots.truncate(slots);
             self.calls.frames.truncate(depth);
             self.stack.truncate(stack);

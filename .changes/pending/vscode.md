@@ -21,4 +21,4 @@ rs/greyhack-world-operations-web: patch
 - **Native programs:** one universal VSIX without native programs replaces the nine platform packages. The extension asks once to install the native toolchain of its version (**Greybel: Install the native programs**); until then, and where native programs can't run (VSCodroid), the WebAssembly programs run, with an unsaved world and without Grey Hack.
 - Builds and debug sessions are tasks of the machine's daemon; `greybel.world.port` is replaced by `greybel.daemon.port`.
 - **Create greybel.json** and `greybel init` write the entry and the default seed.
-- Settings changed right after the extension wrote `greybel.json` are no longer reverted.
+- Settings changed right after the extension wrote `greybel.json` are no longer reverted, and writing a setting back keeps what it doesn't show, such as the entries after the first.

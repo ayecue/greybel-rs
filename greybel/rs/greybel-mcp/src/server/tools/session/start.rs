@@ -1,5 +1,8 @@
+use std::fmt::Write as _;
+
 use greybel_documents_fs_provider::FsProvider;
 use greybel_project::LaunchTarget;
+use greyhack_terminal_video::{FrameRenderer, StreamServer};
 use rmcp::{Peer, RoleServer};
 
 use super::SessionError;
@@ -8,7 +11,7 @@ use super::program::ProgramSession;
 use super::request::SessionStartRequest;
 use super::table::SessionInfo;
 use super::user_prompt::UserPrompt;
-use crate::server::program::{Program, RuntimeEnvironment};
+use crate::server::program::{Program, RuntimeEnvironment, TerminalInspection};
 use crate::server::request::{BreakpointRequest, KeyInput, RequestProject, SourceDocument};
 
 pub(super) struct SessionStart<'a> {
@@ -52,14 +55,44 @@ impl SessionStart<'_> {
             self.kind != SessionKind::Run,
         )
         .with_keys(KeyInput::parse_key_presses(&request.keys)?)
-        .with_interactive_input();
+        .with_interactive_input()
+        .with_frame_log();
         let split_rule = program.split_rule;
         let program_runtime = program
             .start_runtime(runtime)
             .await
             .map_err(|failure| SessionError::Launch { failure })?;
-        let notes =
+        let stream = if request.stream || request.stream_port.is_some() {
+            let renderer = FrameRenderer::new(
+                split_rule,
+                f32::from(TerminalInspection::DEFAULT_WIDTH),
+                f32::from(TerminalInspection::DEFAULT_HEIGHT),
+            );
+            let (server, feed) = StreamServer::start(renderer, request.stream_port.unwrap_or(0))
+                .await
+                .map_err(|error| SessionError::Stream {
+                    message: error.to_string(),
+                })?;
+
+            program_runtime.attach_frame_feed(feed);
+
+            Some(server)
+        } else {
+            None
+        };
+        let mut notes =
             ProgramSession::apply_breakpoints(program_runtime.runtime(), &breakpoints).await;
+
+        if let Some(server) = &stream {
+            let url = server.url();
+            let _ = writeln!(
+                notes,
+                "{} streams at {url}: Motion JPEG at {url}stream.mjpeg, YUV4MPEG2 at {url}stream.y4m, the latest \
+                 frame at {url}frame.png.",
+                FsProvider::display_path(&entry)
+            );
+        }
+
         let program_run = program_runtime.launch(&program.launch);
         let info = SessionInfo {
             kind: self.kind,
@@ -75,6 +108,10 @@ impl SessionStart<'_> {
             request.watch.clone(),
             request.prompt_user.then(|| UserPrompt::new(peer.clone())),
         );
+        let session = match stream {
+            Some(server) => session.with_stream(server),
+            None => session,
+        };
 
         Ok((session, info, notes))
     }

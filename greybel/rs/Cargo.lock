@@ -1751,6 +1751,7 @@ dependencies = [
  "greybel-type-analyzer",
  "greyhack-setup",
  "greyhack-terminal-text",
+ "greyhack-terminal-video",
  "path-slash",
  "rmcp",
  "schemars",
@@ -1841,6 +1842,7 @@ dependencies = [
  "duplex-ts",
  "greybel-daemon-client",
  "greybel-daemon-server",
+ "greybel-documents",
  "greybel-documents-fs-provider",
  "greybel-documents-host-provider",
  "greybel-io",
@@ -2072,6 +2074,16 @@ dependencies = [
  "typecast-binary",
  "typecast-core",
  "typedef-core",
+]
+
+[[package]]
+name = "greyhack-terminal-video"
+version = "0.1.0"
+dependencies = [
+ "greyhack-terminal-text",
+ "jpeg-encoder",
+ "png",
+ "tokio",
 ]
 
 [[package]]
@@ -3048,6 +3060,12 @@ name = "itoa"
 version = "1.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
+
+[[package]]
+name = "jpeg-encoder"
+version = "0.7.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a0370574b86f7eca156b9f298392b5e69a23f8c86f3f865add60bbc2e79467a6"
 
 [[package]]
 name = "js-sys"

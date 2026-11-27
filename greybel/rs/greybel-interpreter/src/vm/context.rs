@@ -57,6 +57,7 @@ pub(super) struct Context {
     pub(super) globals: Map,
     pub(super) exports: Vec<Option<Value>>,
     native_depth: u32,
+    profile_depth: usize,
     data: HostData,
     discard: bool,
     on_child_end: ContextEndFn,
@@ -90,6 +91,10 @@ impl Vm {
 
         loop {
             self.pending_call = None;
+            self.profile_finish_wait();
+            if std::mem::take(&mut self.pending_profile_native) {
+                self.profile_native_pop();
+            }
 
             if !self.has_parent() {
                 self.state = State::Complete;
@@ -115,6 +120,7 @@ impl Vm {
             .add_map_from([(IS_GREYBEL.into(), Value::TRUE), (PARAMS.into(), params)]);
         let frame = Frame::new(entry.address, Some(globals), None, false);
         let exports = std::iter::repeat_n(None, self.program.import_count as usize).collect();
+        let profile_depth = self.profile_depth();
         let context_stack = &mut self.host.context_stack;
         let parent = Context {
             stack: mem::take(&mut self.stack),
@@ -122,6 +128,7 @@ impl Vm {
             globals: mem::replace(&mut self.scopes.globals, globals),
             exports: mem::replace(&mut self.scopes.exports, exports),
             native_depth: mem::take(&mut self.native_depth),
+            profile_depth,
             data: mem::replace(&mut context_stack.data, entry.data),
             discard,
             on_child_end: entry.on_end,
@@ -130,8 +137,10 @@ impl Vm {
         context_stack.stack_frame_count += parent.calls.frames.len();
         context_stack.contexts.push(parent);
         self.pending_call = None;
+        self.pending_profile_native = false;
         self.failure = None;
         self.state = State::Active;
+        self.profile_frame_push(entry.address, "top level");
     }
 
     pub(super) fn pop_context(&mut self, exit: ContextExit) {
@@ -143,6 +152,7 @@ impl Vm {
 
         context_stack.stack_frame_count -= parent.calls.frames.len();
         context_stack.data = parent.data;
+        self.profile_truncate(parent.profile_depth);
         self.stack = parent.stack;
         self.calls = parent.calls;
         self.scopes.globals = parent.globals;
@@ -154,9 +164,11 @@ impl Vm {
         let end = (parent.on_child_end)(self, exit);
 
         self.pending_call = Some(end);
+        self.pending_profile_native = false;
         self.state = State::Await {
             discard: parent.discard,
         };
+        self.profile_start_wait();
     }
 
     pub(super) fn has_parent(&self) -> bool {

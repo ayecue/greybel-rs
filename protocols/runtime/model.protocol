@@ -23,6 +23,8 @@ protocol Runtime = "greybel-runtime" {
             disabled_syntax?: list<string>,
             /// Absent writes `Replace`.
             multiline_strings?: MultilineStringStyle,
+            /// Absent turns function profiling off.
+            profile?: bool,
         } -> Result<Exit, LaunchFailure>
         /// Replaces all breakpoints in `uri`; results are in the same order.
         message SetBreakpoints {
@@ -68,6 +70,10 @@ protocol Runtime = "greybel-runtime" {
         message HookVersionNotice {
             version: string,
             target_version: string,
+        }
+        /// Sent before the launch response when profiling was requested.
+        message ProfileReport {
+            functions: list<FunctionProfile>,
         }
     }
 }
@@ -146,6 +152,15 @@ struct SourceLocation {
     uri: string,
     line: u32,
     character: u32,
+}
+
+struct FunctionProfile {
+    name: string,
+    location?: SourceLocation,
+    calls: u32,
+    total_microseconds: u64,
+    self_microseconds: u64,
+    wait_microseconds: u64,
 }
 
 struct SourceBreakpoint {

@@ -125,6 +125,14 @@ impl Native {
     }
 
     pub(crate) fn add_function(&self, vm: &mut Vm) -> Value {
+        self.add_function_with_label(vm, self.label)
+    }
+
+    pub(crate) fn add_function_with_name(&self, vm: &mut Vm, name: &'static str) -> Value {
+        self.add_function_with_label(vm, Some(name))
+    }
+
+    fn add_function_with_label(&self, vm: &mut Vm, profile_label: Option<&'static str>) -> Value {
         let params = self.params.iter().map(|param| param.to_param());
         let has_receiver = self.params.first().is_some_and(|param| param.name == SELF);
         let params: Vec<Param> = if self.method && !has_receiver {
@@ -137,10 +145,12 @@ impl Native {
             Call::Sync(call) => FunctionBody::Native {
                 call: Rc::new(call),
                 label,
+                profile_label,
             },
             Call::Async(call) => FunctionBody::AsyncNative {
                 call: Rc::new(call),
                 label,
+                profile_label,
             },
         };
 

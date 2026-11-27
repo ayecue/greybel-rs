@@ -11,6 +11,7 @@ use greybel_io_terminal::TerminalStdin;
 use greybel_runtime::protocol::{Environment, HookVersionNotice, LogMessage, StopNotice};
 use greybel_runtime_client::{RuntimeClient, RuntimeReport, RuntimeWorld};
 use greyhack_terminal_text::LineSplitRule;
+use greyhack_terminal_video::FrameFeed;
 use scheduler::{Clock, TokioScheduler};
 use tokio::sync::mpsc::{self, UnboundedReceiver, UnboundedSender};
 
@@ -24,6 +25,7 @@ pub struct TerminalRuntime {
     pub root: Uri,
     pub split_rule: LineSplitRule,
     pub capture: Option<Rc<RefCell<TextScreen>>>,
+    pub feed: Option<FrameFeed>,
 }
 
 impl TerminalRuntime {
@@ -34,7 +36,7 @@ impl TerminalRuntime {
         let (stops, receiver) = mpsc::unbounded_channel();
         let clock: Rc<dyn Clock> = Rc::new(TokioScheduler::new());
         let stdout: Rc<dyn Stdout> = Rc::new(BufferedStdout::new(
-            RichTextScreen::new(self.split_rule, self.capture),
+            RichTextScreen::new(self.split_rule, self.capture).with_feed(self.feed),
             clock,
         ));
         let stdin = Rc::new(TerminalStdin::new(Rc::clone(&stdout)));

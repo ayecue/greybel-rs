@@ -12,9 +12,9 @@ use greybel_io::Io;
 use greybel_io_web::protocol::{Page, ProgramStart};
 use greybel_runtime::protocol::{
     Breakpoint, Continue, Editor, Evaluate, Evaluation, EvaluationFailure, Exit, HookVersionNotice,
-    InspectionFailure, Launch, LaunchFailure, LogMessage, Pause, Scope, Scopes, SetBreakpoints,
-    SetVariable, SourceBreakpoint, StackFrame, StackTrace, Step, StepMode, StopNotice, Terminate,
-    Variable, Variables,
+    InspectionFailure, Launch, LaunchFailure, LogMessage, Pause, ProfileReport, Scope, Scopes,
+    SetBreakpoints, SetVariable, SourceBreakpoint, StackFrame, StackTrace, Step, StepMode,
+    StopNotice, Terminate, Variable, Variables,
 };
 
 use crate::{TerminalServer, WorldService};
@@ -32,6 +32,8 @@ pub trait RuntimeReport: 'static {
     fn log(&self, message: &LogMessage<'_>);
 
     fn report_hook_version(&self, notice: &HookVersionNotice<'_>);
+
+    fn report_profile(&self, _report: &ProfileReport<'_>) {}
 
     fn report_program_start(&self) {}
 }
@@ -211,6 +213,11 @@ impl RuntimeClient {
             let report = Rc::clone(report);
 
             move |notice, _next| report.report_hook_version(&notice.into_owned())
+        });
+        runner.subscribe::<ProfileReport<'static>>({
+            let report = Rc::clone(report);
+
+            move |profile, _next| report.report_profile(&profile.into_owned())
         });
     }
 

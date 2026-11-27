@@ -9,7 +9,7 @@ use std::fmt::Write as _;
 
 use edit::EditWriter;
 use fix_list::FixList;
-use index::SymbolIndex;
+use index::{SymbolIndex, SymbolScope};
 use project::CodeProject;
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::{tool, tool_router};
@@ -144,12 +144,15 @@ impl Server {
         Parameters(params): Parameters<FindSymbolRequest>,
     ) -> Result<String, CodeError> {
         let project = CodeProject::open(params.path.as_deref())?;
-        let file = match params.path.as_deref() {
-            Some(path) if std::path::Path::new(path).is_file() => Some(project.resolve_file(path)?),
-            _ => None,
+        let scope = match params.path.as_deref() {
+            Some(path) if std::path::Path::new(path).is_file() => {
+                SymbolScope::File(project.resolve_file(path)?)
+            }
+            Some(path) => SymbolScope::Folder(CodeProject::resolve_folder(path)),
+            None => SymbolScope::Project,
         };
         let index = SymbolIndex::new(&project);
-        let matches = index.search(&params.query, file.as_ref());
+        let matches = index.search(&params.query, &scope);
 
         if matches.is_empty() {
             return Ok(format!("No symbol matches \"{}\".", params.query));

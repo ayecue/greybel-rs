@@ -101,6 +101,7 @@ impl Vm {
     pub(super) fn pop_frame(&mut self) -> Option<Frame> {
         let frame = self.calls.frames.pop()?;
 
+        self.profile_frame_pop();
         if let Some(base) = frame.slot_base {
             self.calls.slots.truncate(base);
         }

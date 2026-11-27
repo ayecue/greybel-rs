@@ -56,7 +56,7 @@ impl TerminalStdin {
         }
 
         let raw = self.reader.keyboard.enter_raw_mode()?;
-        let press = RawMode::poll()?;
+        let press = RawMode::poll_latest()?;
 
         drop(raw);
 

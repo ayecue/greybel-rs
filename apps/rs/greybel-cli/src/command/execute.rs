@@ -13,8 +13,8 @@ use greyhack_terminal_text::LineSplitRule;
 
 use super::CommandRuntime;
 use super::options::{
-    MessageHook, ProjectOptions, ScreenshotOptions, Simulation, SourceOptions, VariableOptions,
-    WorldOptions,
+    MessageHook, ProjectOptions, ScreenshotOptions, Simulation, SourceOptions, StreamOptions,
+    VariableOptions, WorldOptions,
 };
 use crate::report::{Failure, Report};
 use crate::terminal::{Debugger, RichTextScreen, TerminalLine, TerminalRuntime};
@@ -66,6 +66,8 @@ pub struct ExecuteCommand {
     sources: SourceOptions,
     #[command(flatten)]
     screenshot: ScreenshotOptions,
+    #[command(flatten)]
+    stream: StreamOptions,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
@@ -82,6 +84,7 @@ impl ExecuteCommand {
         let (launch, root, split_rule) = self.launch()?;
         let breakpoints = self.breakpoints().map_err(Failure::from_input)?;
         let capture = self.screenshot.capture();
+        let (server, feed) = self.stream.start(runtime, split_rule)?.unzip();
         let terminal = TerminalRuntime {
             launcher: self.world.launcher()?,
             world: self.world.runtime_world()?,
@@ -89,9 +92,11 @@ impl ExecuteCommand {
             root,
             split_rule,
             capture: capture.clone(),
+            feed,
         };
         let exit = Self::run_program(runtime, launch, &breakpoints, terminal);
 
+        StreamOptions::finish(runtime, server);
         self.screenshot.write(capture.as_ref(), split_rule)?;
 
         Failure::check_exit(exit)

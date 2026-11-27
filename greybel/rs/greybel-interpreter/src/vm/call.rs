@@ -60,20 +60,28 @@ impl Vm {
         let self_value = self.call_self(count, params, ctx.as_ref());
         let code = match &function.body {
             FunctionBody::Script(code) => *code,
-            FunctionBody::Native { call, label } => {
-                let (call, label) = (Rc::clone(call), *label);
+            FunctionBody::Native {
+                call,
+                label,
+                profile_label,
+            } => {
+                let (call, label, profile_label) = (Rc::clone(call), *label, *profile_label);
                 let args = self.create_native_args(Rc::clone(params), count, skip, self_value);
-                let result = self.call_native(&call, label, &args, discard);
+                let result = self.call_native(&call, label, profile_label, &args, discard);
 
                 self.recycle(args);
 
                 return result;
             }
-            FunctionBody::AsyncNative { call, label } => {
-                let (call, label) = (Rc::clone(call), *label);
+            FunctionBody::AsyncNative {
+                call,
+                label,
+                profile_label,
+            } => {
+                let (call, label, profile_label) = (Rc::clone(call), *label, *profile_label);
                 let args = self.create_native_args(Rc::clone(params), count, skip, self_value);
 
-                self.call_async_native(&call, label, &args, discard);
+                self.call_async_native(&call, label, profile_label, &args, discard);
                 self.recycle(args);
 
                 return Ok(());
@@ -107,6 +115,7 @@ impl Vm {
             frame.self_value = self_value;
             frame.super_value = super_value;
             self.calls.frames.push(frame);
+            self.profile_frame_push(code, "anonymous function");
 
             return Ok(());
         }
@@ -127,6 +136,7 @@ impl Vm {
         frame.self_value = self_value;
         frame.super_value = super_value;
         self.calls.frames.push(frame);
+        self.profile_frame_push(code, "anonymous function");
 
         Ok(())
     }
@@ -214,10 +224,12 @@ impl Vm {
         &mut self,
         native: &NativeFn,
         label: Option<&'static str>,
+        profile_label: Option<&'static str>,
         args: &ArgContainer,
         discard: bool,
     ) -> Result<(), RuntimeError> {
         self.native_depth += 1;
+        self.profile_native_push(profile_label);
 
         let result = native(self, args);
 
@@ -226,15 +238,29 @@ impl Vm {
         let outcome = match (result, label) {
             (Err(error), label) => match error.returned_message() {
                 Some(message) => NativeReturn::from(Value::from(message)),
-                None if let Some(label) = label => return Err(error.with_native_label(label)),
-                None => return Err(error),
+                None if let Some(label) = label => {
+                    self.profile_native_pop();
+
+                    return Err(error.with_native_label(label));
+                }
+                None => {
+                    self.profile_native_pop();
+
+                    return Err(error);
+                }
             },
             (Ok(outcome), _) => outcome,
         };
 
         match outcome.0 {
-            NativeReturnKind::Value(value) => self.push_unless(discard, value),
-            NativeReturnKind::Sequence(items) => self.return_sequence(items, discard),
+            NativeReturnKind::Value(value) => {
+                self.profile_native_pop();
+                self.push_unless(discard, value);
+            }
+            NativeReturnKind::Sequence(items) => {
+                self.profile_native_pop();
+                self.return_sequence(items, discard);
+            }
             NativeReturnKind::Future(future) => self.await_native(future, label, discard),
         }
 
@@ -270,10 +296,12 @@ impl Vm {
         &mut self,
         native: &AsyncNativeFn,
         label: Option<&'static str>,
+        profile_label: Option<&'static str>,
         args: &ArgContainer,
         discard: bool,
     ) {
         self.native_depth += 1;
+        self.profile_native_push(profile_label);
 
         let future = native(self, args);
 
@@ -286,6 +314,8 @@ impl Vm {
             Some(label) => Box::pin(async move { future.await.with_label(label) }),
             None => future,
         });
+        self.pending_profile_native = self.profiler.is_some();
+        self.profile_start_wait();
         if self.state == State::Active {
             self.state = State::Await { discard };
         }

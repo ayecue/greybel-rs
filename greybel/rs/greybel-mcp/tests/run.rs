@@ -81,12 +81,12 @@ fn should_report_the_styles_of_the_terminal() {
         let (text, _) = client
             .call(
                 "run",
-                json!({ "code": "print(\"<color=#FF0000>red</color> plain\")", "report": true }),
+                json!({ "code": "print(\"<color=#FF0000>red</color> plain\")", "report": "styles" }),
             )
             .await;
 
         assert!(
-            text.ends_with("\n\nStyles:\nUnlisted lines are plain #00F0DD at 16.5px.\n1: \"red\" #FF0000 | \" plain\""),
+            text.ends_with("\n\nStyles:\nUnlisted lines are plain #00F0DD at 16.5px. Runs are separated by `|`: quoted text with the styles that differ from plain text, and layout tags where they start (`line-height=14px`) and end (`/line-height`).\n1: \"red\" #FF0000 | \" plain\""),
             "{text}"
         );
     });
@@ -173,6 +173,63 @@ fn should_test_a_program_over_several_cases() {
             "2 of 3 cases passed.\n\nPASS 1 \"greets\"\nFAIL 2\n  The output differs at line 1: expected \"hi c\", got \"hi b\".\n  The terminal doesn't contain \"zz\".\n  Terminal:\n  hi b\nPASS 3"
         );
     });
+}
+
+#[test]
+fn should_read_cases_from_a_file() {
+    let folder = std::env::temp_dir().join(format!("greybel-mcp-cases-{}", std::process::id()));
+    let list = folder.join("list.json");
+    let request = folder.join("request.json");
+    let misspelled = folder.join("misspelled.json");
+
+    std::fs::create_dir_all(&folder).expect("creates the folder");
+    std::fs::write(&list, r#"[{ "params": ["a"], "expected_output": "hi a" }]"#).expect("writes");
+    std::fs::write(
+        &request,
+        r#"{ "cases": [{ "params": ["b"], "contains": ["hi b"] }] }"#,
+    )
+    .expect("writes");
+    std::fs::write(&misspelled, r#"[{ "params": ["c"], "contain": ["hi c"] }]"#).expect("writes");
+
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let mut call = async |path: &std::path::Path, cases: serde_json::Value| {
+            client
+                .call(
+                    "run_tests",
+                    json!({
+                        "code": "print(\"hi \" + params[0])",
+                        "cases_path": path.display().to_string(),
+                        "cases": cases,
+                    }),
+                )
+                .await
+                .0
+        };
+
+        let from_list = call(&list, json!([{ "params": ["z"], "contains": ["hi z"] }])).await;
+        let from_request = call(&request, json!([])).await;
+        let from_misspelled = call(&misspelled, json!([])).await;
+
+        assert_eq!(
+            (
+                from_list.as_str(),
+                from_request.as_str(),
+                from_misspelled.starts_with(&format!(
+                    "The cases of {} can't be read: unknown field `contain`",
+                    misspelled.display()
+                ))
+            ),
+            (
+                "2 of 2 cases passed.\n\nPASS 1\nPASS 2",
+                "1 of 1 cases passed.\n\nPASS 1",
+                true
+            ),
+            "{from_misspelled}"
+        );
+    });
+
+    let _ = std::fs::remove_dir_all(&folder);
 }
 
 #[test]
@@ -330,5 +387,90 @@ fn should_treat_blank_optional_fields_as_absent_and_report_source_in_path() {
                 ),
             ]
         );
+    });
+}
+
+#[test]
+fn should_summarize_the_terminal_and_save_the_screenshot() {
+    let folder =
+        std::env::temp_dir().join(format!("greybel-mcp-screenshot-{}", std::process::id()));
+    let path = folder.join("frames/last.png");
+    let _ = std::fs::remove_dir_all(&folder);
+
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+
+        let (text, _) = client
+            .call(
+                "run",
+                json!({
+                    "code": "print(\"ab<pos=0>cd\")",
+                    "report": "summary",
+                    "ignore_overlaps": true,
+                    "screenshot_path": path.display().to_string()
+                }),
+            )
+            .await;
+
+        assert!(
+            text.ends_with(&format!(
+                "\n\nSummary:\n2 printed lines, shown as 2 terminal lines in 2 rows. The widest line has 4 visible \
+                 characters; the most tag characters in one line are 7; 11 characters in total.\n\nNotes:\nSaved \
+                 the screenshot to {}.",
+                path.display()
+            )),
+            "{text}"
+        );
+        assert_eq!(
+            std::fs::read(&path).expect("the screenshot").get(..8),
+            Some(&b"\x89PNG\r\n\x1a\n"[..])
+        );
+    });
+
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
+#[test]
+fn should_show_frames_and_performance() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let code = "for i in range(1, 4)\n  print(\"frame \" + i, true)\n  wait(0.3)\nend for";
+
+        let sheet = client
+            .call_for_result(
+                "run",
+                json!({ "code": code, "frames": { "count": 3 }, "performance": true }),
+            )
+            .await;
+        let separate = client
+            .call_for_result(
+                "run",
+                json!({ "code": code, "frames": { "every_seconds": 0.3, "separate": true } }),
+            )
+            .await;
+        let sheet_text = sheet["content"][0]["text"].as_str().unwrap_or_default();
+        let separate_text = separate["content"][0]["text"].as_str().unwrap_or_default();
+        let image_count = |result: &serde_json::Value| {
+            result["content"].as_array().map_or(0, |contents| {
+                contents
+                    .iter()
+                    .filter(|content| content["type"] == "image")
+                    .count()
+            })
+        };
+
+        assert!(
+            sheet_text.contains("\n\nPerformance:\nFrames: 5 in ")
+                && sheet_text
+                    .contains("\n\nFrames: 3 of 5, in one contact sheet, row by row: #1 0.0")
+                && sheet_text.contains("\nFunctions by self time (")
+                && sheet_text.contains("\n  native wait: 4 calls, self "),
+            "{sheet_text}"
+        );
+        assert!(
+            separate_text.contains("\n\nFrames: 5 of 5, one image each: #1 0.0"),
+            "{separate_text}"
+        );
+        assert_eq!((image_count(&sheet), image_count(&separate)), (1, 5));
     });
 }

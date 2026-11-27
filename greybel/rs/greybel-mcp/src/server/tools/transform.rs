@@ -31,8 +31,8 @@ into_tool_contents!(TransformError);
 pub struct TransformRequest {
     /// GreyScript source code.
     pub code: String,
-    /// Output mode: `default` (original formatting without comments), `uglify` (minified), or `beautify`
-    /// (formatted). Defaults to the current folder's `greybel.json`.
+    /// Output mode: `Default` (original formatting without comments), `Uglify` (minified), or `Beautify`
+    /// (formatted), as `build.mode` in `greybel.json`. Defaults to the current folder's `greybel.json`.
     pub mode: Option<OutputMode>,
     /// Controls uglification of names accessed as strings; defaults to the project setting.
     pub obfuscation: Option<bool>,

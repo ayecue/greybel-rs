@@ -21,6 +21,7 @@ pub struct InterpreterOptions {
     pub syntax_features: SyntaxFeatures,
     pub native_imports: NativeImportMode,
     pub debug: bool,
+    pub profile: bool,
     pub string_encoding: PositionEncoding,
     pub collection_threshold: usize,
     /// Grey Hack interrupts at this heap and call-frame byte limit but does not limit call nesting.
@@ -46,6 +47,7 @@ impl InterpreterOptions {
             syntax_features: SyntaxFeatures::ALL,
             native_imports: NativeImportMode::Evaluation,
             debug: false,
+            profile: false,
             string_encoding: vm.string_encoding,
             collection_threshold: vm.collection_threshold,
             memory_limit: vm.memory_limit,
@@ -67,6 +69,7 @@ impl fmt::Debug for InterpreterOptions {
             .field("syntax_features", &self.syntax_features)
             .field("native_imports", &self.native_imports)
             .field("debug", &self.debug)
+            .field("profile", &self.profile)
             .field("string_encoding", &self.string_encoding)
             .field("collection_threshold", &self.collection_threshold)
             .field("memory_limit", &self.memory_limit)

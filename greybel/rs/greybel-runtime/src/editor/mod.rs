@@ -15,7 +15,8 @@ use greyscript_intrinsics::ServerConnection;
 use router::RunnerHandler;
 
 use crate::protocol::{
-    HookVersionNotice, LaunchFailure, LogMessage, Runner, RunnerRouter as _, StopNotice,
+    HookVersionNotice, LaunchFailure, LogMessage, ProfileReport, Runner, RunnerRouter as _,
+    StopNotice,
 };
 use crate::runtime::{Host, Runtime};
 use crate::world::{LaunchWorld, WorldFactory, WorldFuture};
@@ -119,6 +120,10 @@ impl<D: Driver> Host for EditorHost<D> {
 
     fn report_hook_version(&self, notice: &HookVersionNotice<'_>) {
         let _ = self.runner.send(notice);
+    }
+
+    fn report_profile(&self, report: &ProfileReport<'_>) {
+        let _ = self.runner.send(report);
     }
 
     fn close_event(&self) -> impl Future<Output = ()> + 'static {

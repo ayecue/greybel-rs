@@ -33,7 +33,7 @@ pub struct BuildRequest {
     /// What to build: a file at `path`, or a `project`'s `entry`, or with no `entry` all of its `entries`.
     #[serde(flatten)]
     pub source: ProgramSelection,
-    /// Output mode: `default`, `uglify`, or `beautify`; defaults to the project's `greybel.json`.
+    /// Output mode: `Default`, `Uglify`, or `Beautify`, as `build.mode` in `greybel.json`; defaults to the project's.
     pub mode: Option<OutputMode>,
     /// In-game build folder; defaults to the project setting, `/root/`.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]

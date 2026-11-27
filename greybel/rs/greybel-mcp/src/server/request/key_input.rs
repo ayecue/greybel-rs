@@ -9,6 +9,7 @@ use crate::server::program::KeyPress;
 
 /// A key press for `poll_input` and any-key `user_input`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct KeyInput {
     /// Key name as `poll_input` returns it: a character such as `w`, or `UpArrow`, `DownArrow`, `LeftArrow`,
     /// `RightArrow`, `Escape`, `Tab`, `Backspace`, `Delete`, `Insert`, `Home`, `End`, `PageUp`, `PageDown`, `F1` to

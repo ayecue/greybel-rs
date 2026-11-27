@@ -60,6 +60,7 @@ impl ReplCommand {
             root: FsProvider::read_current_folder(),
             split_rule,
             capture: None,
+            feed: None,
         };
 
         Failure::check_exit(runtime.block_on(async move {

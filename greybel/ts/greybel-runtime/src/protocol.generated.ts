@@ -573,6 +573,111 @@ export namespace SourceLocation {
     character: number;
   }
 }
+export class FunctionProfile {
+  static readonly tags: ReadonlyArray<Tag> = [];
+  static readonly fields: ReadonlyArray<FieldMetadata> = [
+    {
+      name: "name",
+      property: "name",
+      type: { kind: "string" },
+      tags: []
+    },
+    {
+      name: "location",
+      property: "location",
+      type: {
+        kind: "struct",
+        resolve: () => SourceLocation
+      },
+      tags: []
+    },
+    {
+      name: "calls",
+      property: "calls",
+      type: { kind: "number" },
+      tags: []
+    },
+    {
+      name: "total_microseconds",
+      property: "totalMicroseconds",
+      type: { kind: "number" },
+      tags: []
+    },
+    {
+      name: "self_microseconds",
+      property: "selfMicroseconds",
+      type: { kind: "number" },
+      tags: []
+    },
+    {
+      name: "wait_microseconds",
+      property: "waitMicroseconds",
+      type: { kind: "number" },
+      tags: []
+    }
+  ];
+  protected readonly [BODY]: FunctionProfile.Fields;
+  constructor(body: FunctionProfile.Fields) {
+    this[BODY] = body;
+  }
+  get name(): string {
+    return this[BODY].name;
+  }
+  get location(): SourceLocation | undefined {
+    return this[BODY].location;
+  }
+  get calls(): number {
+    return this[BODY].calls;
+  }
+  get totalMicroseconds(): bigint {
+    return this[BODY].totalMicroseconds;
+  }
+  get selfMicroseconds(): bigint {
+    return this[BODY].selfMicroseconds;
+  }
+  get waitMicroseconds(): bigint {
+    return this[BODY].waitMicroseconds;
+  }
+  write(writer: BinaryWriter): void {
+    const body = this[BODY];
+    writer.writeByte(body.location !== undefined ? 1 : 0);
+    writer.writeString(body.name);
+    if (body.location !== undefined) {
+      body.location.write(writer);
+    }
+    writer.writeU32(body.calls);
+    writer.writeU64(body.totalMicroseconds);
+    writer.writeU64(body.selfMicroseconds);
+    writer.writeU64(body.waitMicroseconds);
+  }
+  static read(reader: BinaryReader): FunctionProfile {
+    const flags0 = reader.readFlags(1);
+    const fieldName = reader.readString();
+    const fieldLocation = (flags0 & 1) !== 0 ? SourceLocation.read(reader) : undefined;
+    const fieldCalls = reader.readU32();
+    const fieldTotalMicroseconds = reader.readU64();
+    const fieldSelfMicroseconds = reader.readU64();
+    const fieldWaitMicroseconds = reader.readU64();
+    return new FunctionProfile({
+      name: fieldName,
+      location: fieldLocation,
+      calls: fieldCalls,
+      totalMicroseconds: fieldTotalMicroseconds,
+      selfMicroseconds: fieldSelfMicroseconds,
+      waitMicroseconds: fieldWaitMicroseconds
+    });
+  }
+}
+export namespace FunctionProfile {
+  export interface Fields {
+    name: string;
+    location?: SourceLocation;
+    calls: number;
+    totalMicroseconds: bigint;
+    selfMicroseconds: bigint;
+    waitMicroseconds: bigint;
+  }
+}
 export class SourceBreakpoint {
   static readonly tags: ReadonlyArray<Tag> = [];
   static readonly fields: ReadonlyArray<FieldMetadata> = [
@@ -1174,6 +1279,13 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
       },
       docs: "Absent writes `Replace`.",
       tags: []
+    },
+    {
+      name: "profile",
+      property: "profile",
+      type: { kind: "bool" },
+      docs: "Absent turns function profiling off.",
+      tags: []
     }
   ];
   get entry(): string {
@@ -1218,6 +1330,10 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
   get multilineStrings(): MultilineStringStyle | undefined {
     return this[BODY].multilineStrings;
   }
+  /** Absent turns function profiling off. */
+  get profile(): boolean | undefined {
+    return this[BODY].profile;
+  }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
     writer.writeByte((body.root !== undefined ? 1 : 0) | (body.debug ? 2 : 0) | (body.stopOnEntry ? 4 : 0) | (body.strictMode ? 8 : 0) | (body.disabledSyntax !== undefined ? 16 : 0) | (body.multilineStrings !== undefined ? 32 : 0));
@@ -1255,6 +1371,9 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
     if (body.multilineStrings !== undefined) {
       MultilineStringStyle.write(writer, body.multilineStrings);
     }
+    if (writer.minor >= 1) {
+      writer.writeByte((body.profile !== undefined ? 1 : 0) | (body.profile === true ? 2 : 0));
+    }
   }
   static read(reader: BinaryReader): Launch {
     const flags0 = reader.readFlags(63);
@@ -1288,6 +1407,12 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
       fieldDisabledSyntax = value6;
     }
     const fieldMultilineStrings = (flags0 & 32) !== 0 ? MultilineStringStyle.read(reader) : undefined;
+    let fieldProfile: boolean | undefined = undefined;
+    if (reader.minor >= 1) {
+      const flags8 = reader.readFlags(3);
+      const value9 = (flags8 & 1) !== 0 ? (flags8 & 2) !== 0 : undefined;
+      fieldProfile = value9;
+    }
     return new Launch({
       entry: fieldEntry,
       root: fieldRoot,
@@ -1300,7 +1425,8 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
       strictMode: fieldStrictMode,
       programName: fieldProgramName,
       disabledSyntax: fieldDisabledSyntax,
-      multilineStrings: fieldMultilineStrings
+      multilineStrings: fieldMultilineStrings,
+      profile: fieldProfile
     });
   }
   static override readonly hasResponse = true;
@@ -1333,6 +1459,7 @@ export namespace Launch {
     programName: string;
     disabledSyntax?: string[];
     multilineStrings?: MultilineStringStyle;
+    profile?: boolean;
   }
 }
 /** Replaces all breakpoints in `uri`; results are in the same order. */
@@ -1916,6 +2043,52 @@ export namespace HookVersionNotice {
     targetVersion: string;
   }
 }
+/** Sent before the launch response when profiling was requested. */
+export class ProfileReport extends Message<RuntimePeer.Runner, ProfileReport.Fields> {
+  static readonly id = 3;
+  static readonly since = 1;
+  static readonly sender = RuntimePeer.Runner;
+  constructor(body: ProfileReport.Fields) {
+    super(body);
+  }
+  static override readonly docs: string = "Sent before the launch response when profiling was requested.";
+  static override readonly tags: ReadonlyArray<Tag> = [];
+  static override readonly fields: ReadonlyArray<FieldMetadata> = [{
+    name: "functions",
+    property: "functions",
+    type: {
+      kind: "list",
+      item: {
+        kind: "struct",
+        resolve: () => FunctionProfile
+      }
+    },
+    tags: []
+  }];
+  get functions(): FunctionProfile[] {
+    return this[BODY].functions;
+  }
+  write(writer: BinaryWriter): void {
+    const body = this[BODY];
+    const items0 = body.functions;
+    writer.writeLength(items0.length);
+    for (const item1 of items0) {
+      item1.write(writer);
+    }
+  }
+  static read(reader: BinaryReader): ProfileReport {
+    const fieldFunctions: FunctionProfile[] = [];
+    for (let count0 = reader.readLength(); count0 > 0; count0--) {
+      fieldFunctions.push(FunctionProfile.read(reader));
+    }
+    return new ProfileReport({ functions: fieldFunctions });
+  }
+}
+export namespace ProfileReport {
+  export interface Fields {
+    functions: FunctionProfile[];
+  }
+}
 /** Uses the io protocol for stdin/stdout and the documents protocol for files on the same transport. */
 export const Runtime = {
   channel: "greybel-runtime",
@@ -1928,12 +2101,13 @@ export const Runtime = {
     major: 1,
     minor: 0
   },
-  versions: [{ fingerprint: 2198439289 }, { fingerprint: 1481469335 }],
+  versions: [{ fingerprint: 2198439289 }, { fingerprint: 3966168106 }],
   peers: [RuntimePeer.Editor, RuntimePeer.Runner],
   messages: [[
     StopNotice,
     LogMessage,
-    HookVersionNotice
+    HookVersionNotice,
+    ProfileReport
   ], [
     Launch,
     SetBreakpoints,

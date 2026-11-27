@@ -1,9 +1,11 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
+use std::time::Instant;
 
 use greybel_io::{Echo, InputFuture, Key, PrintOptions, Stdin, Stdout, TextScreen};
 use greyhack_terminal_text::{LineSplitRule, render_plain_text};
+use greyhack_terminal_video::{Frame, FrameFeed, FrameLog};
 use tokio::sync::Notify;
 
 use super::KeyPress;
@@ -18,6 +20,10 @@ pub struct ScreenCapture {
     /// Counts clears and line replacements, after which earlier positions no longer address the text.
     revision: u64,
     changes: Option<Arc<Notify>>,
+    frames: Option<FrameLog>,
+    feed: Option<FrameFeed>,
+    batch_units: usize,
+    start: Instant,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -40,6 +46,61 @@ impl ScreenCapture {
             line_offset: 0,
             revision: 0,
             changes: None,
+            frames: None,
+            feed: None,
+            batch_units: 0,
+            start: Instant::now(),
+        }
+    }
+
+    #[must_use]
+    pub fn with_frame_log(mut self) -> Self {
+        self.frames = Some(FrameLog::default());
+
+        self
+    }
+
+    pub const fn frames(&self) -> Option<&FrameLog> {
+        self.frames.as_ref()
+    }
+
+    pub fn attach_feed(&mut self, feed: FrameFeed) {
+        self.feed = Some(feed);
+    }
+
+    /// Frame times count from now: the program's start, after the runtime and world started.
+    pub fn start_clock(&mut self) {
+        self.start = Instant::now();
+    }
+
+    /// Ends the stream after the frames sent so far.
+    pub fn detach_feed(&mut self) {
+        self.feed = None;
+    }
+
+    pub fn take_frames(&mut self) -> Option<FrameLog> {
+        self.frames.take()
+    }
+
+    fn record_frame(&mut self) {
+        let units = std::mem::take(&mut self.batch_units);
+
+        if self.frames.is_none() && self.feed.is_none() {
+            return;
+        }
+
+        let frame = Frame {
+            time: self.start.elapsed(),
+            rich_lines: self.rich.lines().to_vec(),
+            units,
+        };
+
+        if let Some(feed) = &self.feed {
+            feed.publish(frame.clone());
+        }
+
+        if let Some(frames) = &mut self.frames {
+            frames.record(frame);
         }
     }
 
@@ -87,6 +148,8 @@ impl ScreenCapture {
         if options.replace {
             self.revision += 1;
         }
+
+        self.batch_units += text.encode_utf16().count();
 
         self.plain
             .print(&render_plain_text(text, self.split_rule), options);
@@ -136,6 +199,10 @@ impl Stdout for ScreenStdout {
 
     fn report_output_limit(&self, excess_units: usize) {
         self.screen.borrow_mut().excess_units += excess_units;
+    }
+
+    fn flush(&self) {
+        self.screen.borrow_mut().record_frame();
     }
 
     fn clear(&self) {

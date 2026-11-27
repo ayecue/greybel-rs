@@ -282,7 +282,7 @@ fn should_reject_an_unknown_variant_or_member() {
         decode::<Settings>(r#"{"level":"Loud"}"#)
             .unwrap_err()
             .to_string(),
-        "`level` at line 1, column 10: `Loud` isn't a member of `Level`"
+        "`level` at line 1, column 10: `Loud` isn't a member of `Level`; the members are `Info`, `Warning`, `Error`"
     );
 }
 
@@ -349,6 +349,6 @@ fn should_skip_a_record_entry_whose_key_is_not_a_member_only_when_the_reader_ski
     );
     assert_eq!(
         decode::<Settings>(text).map_err(|error| error.to_string()),
-        Err("`levels.Fatal` at line 1, column 12: `Fatal` isn't a member of `Level`".to_owned())
+        Err("`levels.Fatal` at line 1, column 12: `Fatal` isn't a member of `Level`; the members are `Info`, `Warning`, `Error`".to_owned())
     );
 }

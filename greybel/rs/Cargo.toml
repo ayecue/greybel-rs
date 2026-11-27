@@ -48,6 +48,7 @@ greybel-type-analyzer = { path = "greybel-type-analyzer" }
 greyhack-message-hook-client = { path = "greyhack-message-hook-client" }
 greyhack-setup = { path = "greyhack-setup" }
 greyhack-terminal-text = { path = "greyhack-terminal-text" }
+greyhack-terminal-video = { path = "greyhack-terminal-video" }
 greyhack-terminal-web = { path = "greyhack-terminal-web" }
 greyhack-test-support-client = { path = "greyhack-test-support-client" }
 greyscript-intrinsics = { path = "greyscript-intrinsics" }
@@ -135,6 +136,7 @@ indexmap = { version = "2", features = ["serde"] }
 insta = { version = "1.48", features = ["glob", "yaml"] }
 itoa = "1"
 js-sys = "0.3"
+jpeg-encoder = "0.7"
 md-5 = "0.10"
 sha2 = { version = "0.10", default-features = false }
 png = "0.18"

@@ -16,6 +16,7 @@ use greyscript_intrinsics::protocol::ClientEnd;
 use greyscript_intrinsics::{GreyHackInterpreter, ServerConnection};
 
 use super::binary;
+use crate::protocol::profile::create_profile_report;
 use crate::protocol::{Exit, Launch, LaunchFailure, RunUser, SourceLocation, StopReason};
 use crate::runtime::{CommandQueue, Host, RuntimeState};
 use crate::uri::EditorUri as _;
@@ -97,7 +98,13 @@ impl<'r, H: Host> MockProgram<'r, H> {
             }
         };
 
+        let profile = game.interpreter_mut().take_profile();
+
         game.end(end).await;
+
+        if let Some(profile) = profile {
+            state.host.report_profile(&create_profile_report(profile));
+        }
 
         state.stop_reason.set(None);
         control.resume();
@@ -121,6 +128,7 @@ impl<'r, H: Host> MockProgram<'r, H> {
                 .map(|(name, value)| (name.clone(), value.clone()))
                 .collect(),
             debug: launch.debug,
+            profile: launch.profile.unwrap_or(false),
             strict_mode: launch.strict_mode,
             syntax_features: SyntaxFeatures::without_names(
                 launch

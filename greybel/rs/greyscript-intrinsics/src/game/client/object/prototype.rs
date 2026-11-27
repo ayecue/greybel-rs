@@ -81,7 +81,12 @@ pub(in crate::game) fn prototype(vm: &mut Vm, kind: Kind) -> Prototype {
         let entries: Vec<(Value, Value)> = kind
             .methods()
             .iter()
-            .map(|&(name, native)| (Value::from(name), vm.resolve_native_function(native)))
+            .map(|&(name, native)| {
+                (
+                    Value::from(name),
+                    vm.resolve_native_function_with_name(native, name),
+                )
+            })
             .collect();
         let map = vm.heap_mut().add_sealed_map(entries);
 

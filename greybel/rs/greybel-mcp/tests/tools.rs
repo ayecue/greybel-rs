@@ -1,4 +1,5 @@
 use greybel_mcp::ServerOptions;
+use serde_json::json;
 
 use crate::support::{Client, create_options, run};
 
@@ -77,5 +78,45 @@ fn should_describe_every_field_of_every_tool() {
         }
 
         assert!(undescribed_fields.is_empty(), "{undescribed_fields:?}");
+    });
+}
+
+#[test]
+fn should_reject_arguments_the_tool_does_not_declare() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let top_level = client
+            .exchange(
+                "tools/call",
+                json!({ "name": "api_search", "arguments": { "query": "print", "limt": 3 } }),
+            )
+            .await;
+        let nested = client
+            .exchange(
+                "tools/call",
+                json!({ "name": "run", "arguments": { "code": "print 1", "keys": [{ "key": "w", "at_ms": 300 }] } }),
+            )
+            .await;
+        let map = client
+            .exchange(
+                "tools/call",
+                json!({ "name": "run", "arguments": { "code": "print 1", "variables": { "ANY": "1" } } }),
+            )
+            .await;
+
+        assert_eq!(
+            (
+                top_level["error"]["message"].as_str(),
+                nested["error"]["message"].as_str(),
+                map["error"].is_null()
+            ),
+            (
+                Some("`limt` isn't a parameter; the tool takes `query`."),
+                Some(
+                    "`keys[0].at_ms` isn't a parameter; `keys[0]` takes `at_seconds`, `duration_seconds`, `key`."
+                ),
+                true
+            )
+        );
     });
 }

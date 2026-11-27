@@ -10,6 +10,7 @@ use crate::server::request::{KeyInput, OptionalText};
 
 /// One run of `run_tests` and what its terminal and exit must be.
 #[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct TestCase {
     /// Name shown in the results; defaults to its number.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
@@ -51,8 +52,28 @@ pub struct CaseResult {
     screen: String,
 }
 
+/// A `cases_path` file that isn't a plain array of cases.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CaseFile {
+    cases: Vec<TestCase>,
+}
+
 impl TestCase {
     const SCREEN_LIMIT: usize = 4000;
+
+    pub fn read_file(path: &str) -> Result<Vec<Self>, String> {
+        let text = std::fs::read_to_string(path).map_err(|error| error.to_string())?;
+        let value: serde_json::Value =
+            serde_json::from_str(&text).map_err(|error| error.to_string())?;
+
+        if value.is_array() {
+            serde_json::from_value(value)
+        } else {
+            serde_json::from_value::<CaseFile>(value).map(|file| file.cases)
+        }
+        .map_err(|error| error.to_string())
+    }
 
     pub fn check(&self, index: usize, outcome: &Outcome, timeout: Duration) -> CaseResult {
         let label = match &self.name {

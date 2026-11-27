@@ -10,6 +10,7 @@ mod index;
 mod inject;
 mod native;
 mod operators;
+mod profiler;
 mod property;
 mod scheduler;
 mod stack;
@@ -30,6 +31,7 @@ use greybel_symbols::names::{
 };
 use greybel_symbols::types::{FUNC_REF, LIST, MAP, NUMBER, STRING};
 pub use native::{ArgContainer, AsyncNativeFn, NativeFn, NativeFuture, NativeOutput, NativeReturn};
+pub use profiler::{FunctionProfile, Profile};
 use rustc_hash::FxHashMap;
 pub use scheduler::{DEFAULT_BATCH, DEFAULT_SLICE, InstructionBudget, Scheduler, YieldHook};
 pub use types::{TypeTable, ValueType};
@@ -37,6 +39,7 @@ pub use types::{TypeTable, ValueType};
 use self::collector::Collector;
 use self::frame::{CallStack, Frame};
 use self::host::HostContext;
+use self::profiler::CallProfiler;
 use self::types::ScopeTable;
 use crate::api::Native;
 use crate::bytecode::{Location, Program};
@@ -56,6 +59,7 @@ pub(crate) struct VmOptions {
     pub stdout: Rc<dyn Stdout>,
     pub stdin: Rc<dyn Stdin>,
     pub clock: Rc<dyn Clock>,
+    pub profile: bool,
 }
 
 impl VmOptions {
@@ -91,6 +95,7 @@ impl VmOptions {
             stdout,
             stdin,
             clock,
+            profile: false,
         }
     }
 }
@@ -136,6 +141,8 @@ pub struct Vm {
     collector: Collector,
     native_depth: u32,
     pending_call: Option<NativeFuture>,
+    pending_profile_native: bool,
+    profiler: Option<CallProfiler>,
     host: HostContext,
     spare_arguments: Option<Vec<Value>>,
     failure: Option<RuntimeError>,
@@ -175,9 +182,13 @@ impl Vm {
         let globals =
             heap.add_map_from([(IS_GREYBEL.into(), Value::TRUE), (PARAMS.into(), params)]);
         let entry = Frame::new(program.entry(), Some(globals), None, false);
+        let entry_code = entry.code;
         let exports = vec![None; program.import_count as usize];
+        let profiler = options
+            .profile
+            .then(|| CallProfiler::new(Rc::clone(&options.clock)));
 
-        Self {
+        let mut vm = Self {
             program,
             heap,
             stack: Vec::new(),
@@ -195,6 +206,8 @@ impl Vm {
             collector: Collector::new(options.collection_threshold, options.memory_limit),
             native_depth: 0,
             pending_call: None,
+            pending_profile_native: false,
+            profiler,
             host: HostContext::new(options.stdout, options.stdin, options.clock),
             keys: Keys {
                 self_key: Key::new(SELF),
@@ -209,7 +222,11 @@ impl Vm {
             spare_arguments: None,
             failure: None,
             named_types,
-        }
+        };
+
+        vm.profile_frame_push(entry_code, "top level");
+
+        vm
     }
 
     pub fn type_map(&mut self, kind: ValueType) -> Map {
@@ -261,6 +278,7 @@ impl Vm {
             FunctionBody::Native {
                 call: Rc::new(move |vm, args| function(vm, args).map(NativeReturn::from)),
                 label: None,
+                profile_label: None,
             },
         )
     }
@@ -284,16 +302,32 @@ impl Vm {
             FunctionBody::AsyncNative {
                 call: function,
                 label: None,
+                profile_label: None,
             },
         )
     }
 
     pub fn resolve_native_function(&mut self, native: &'static Native) -> Value {
+        self.resolve_native(native, None)
+    }
+
+    pub fn resolve_native_function_with_name(
+        &mut self,
+        native: &'static Native,
+        name: &'static str,
+    ) -> Value {
+        self.resolve_native(native, Some(name))
+    }
+
+    fn resolve_native(&mut self, native: &'static Native, name: Option<&'static str>) -> Value {
         if let Some(value) = self.native_functions.get(&std::ptr::from_ref(native)) {
             return value.clone();
         }
 
-        let value = native.add_function(self);
+        let value = match name {
+            Some(name) => native.add_function_with_name(self, name),
+            None => native.add_function(self),
+        };
 
         self.native_functions
             .insert(std::ptr::from_ref(native), value.clone());

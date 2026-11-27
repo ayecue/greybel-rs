@@ -65,3 +65,31 @@ fn should_find_and_read_a_section() {
         assert!(is_error, "{error}");
     });
 }
+
+#[test]
+fn should_rank_sections_by_the_searched_words_they_contain() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+
+        let (partial, _) = client
+            .call(
+                "guide_search",
+                json!({ "query": "recursive base case zzzunknownword" }),
+            )
+            .await;
+        let (nothing, _) = client
+            .call("guide_search", json!({ "query": "zzzunknownword" }))
+            .await;
+
+        assert!(
+            partial.starts_with(
+                "No section contains every word; these contain the most.\nfunctions > Recursion: "
+            ),
+            "{partial}"
+        );
+        assert_eq!(
+            nothing,
+            "No guide section contains these words; try other words."
+        );
+    });
+}

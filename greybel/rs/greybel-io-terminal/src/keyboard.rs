@@ -63,15 +63,24 @@ impl RawMode {
         }
     }
 
-    pub(crate) fn poll() -> io::Result<Option<Press>> {
-        if !event::poll(Duration::ZERO)? {
-            return Ok(None);
+    /// Reads every pending event and returns the latest press, so presses between polls are not queued, as in
+    /// Grey Hack. Auto-repeats of a key that is down make it the latest press on every poll.
+    pub(crate) fn poll_latest() -> io::Result<Option<Press>> {
+        let mut latest = None;
+
+        while event::poll(Duration::ZERO)? {
+            if let Event::Key(event) = event::read()?
+                && let Some(press) = Press::from_event(event)
+            {
+                if matches!(press, Press::Interrupt) {
+                    return Ok(Some(press));
+                }
+
+                latest = Some(press);
+            }
         }
 
-        match event::read()? {
-            Event::Key(event) => Ok(Press::from_event(event)),
-            _ => Ok(None),
-        }
+        Ok(latest)
     }
 }
 

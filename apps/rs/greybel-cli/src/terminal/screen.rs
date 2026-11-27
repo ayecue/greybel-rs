@@ -1,17 +1,27 @@
 use std::cell::RefCell;
 use std::io::{self, IsTerminal};
 use std::rc::Rc;
+use std::time::Instant;
 
 use greybel_io::{Output, Screen, TextScreen};
 use greybel_io_terminal::TerminalScreen;
 use greybel_project::LineLimits as ProjectLineLimits;
 use greyhack_terminal_text::{LineLimits, LineSplitRule, render_ansi_text, render_plain_text};
+use greyhack_terminal_video::{Frame, FrameFeed};
 
 pub struct RichTextScreen {
     screen: TerminalScreen,
     is_styled: bool,
     split_rule: LineSplitRule,
     capture: Option<Rc<RefCell<TextScreen>>>,
+    stream: Option<FrameStream>,
+}
+
+/// The terminal's rich text for a live stream, sent as one frame per output batch.
+struct FrameStream {
+    feed: FrameFeed,
+    screen: RefCell<TextScreen>,
+    start: Instant,
 }
 
 impl RichTextScreen {
@@ -21,7 +31,19 @@ impl RichTextScreen {
             is_styled: io::stdout().is_terminal(),
             split_rule,
             capture,
+            stream: None,
         }
+    }
+
+    #[must_use]
+    pub fn with_feed(mut self, feed: Option<FrameFeed>) -> Self {
+        self.stream = feed.map(|feed| FrameStream {
+            feed,
+            screen: RefCell::default(),
+            start: Instant::now(),
+        });
+
+        self
     }
 
     pub fn create_split_rule(limits: Option<&ProjectLineLimits>) -> LineSplitRule {
@@ -45,6 +67,23 @@ impl Screen for RichTextScreen {
     fn show(&self, batch: &[Output]) {
         if let Some(capture) = &self.capture {
             capture.borrow_mut().apply(batch);
+        }
+
+        if let Some(stream) = &self.stream {
+            let mut screen = stream.screen.borrow_mut();
+
+            screen.apply(batch);
+            stream.feed.publish(Frame {
+                time: stream.start.elapsed(),
+                rich_lines: screen.lines().to_vec(),
+                units: batch
+                    .iter()
+                    .map(|output| match output {
+                        Output::Print { text, .. } => text.encode_utf16().count(),
+                        Output::Clear => 0,
+                    })
+                    .sum(),
+            });
         }
 
         let columns = if self.is_styled {

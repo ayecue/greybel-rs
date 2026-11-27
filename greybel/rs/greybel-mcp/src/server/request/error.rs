@@ -34,6 +34,8 @@ pub(crate) enum RequestError {
     },
     #[error("This tool takes a file: give `path` or `project` instead of `code`.")]
     FileRequirement,
+    #[error("`frames` takes either `count` or `every_seconds`, a number of seconds above 0.")]
+    FrameSelection,
     #[error("There is no file at {}.", path.display())]
     MissingFile { path: PathBuf },
     #[error("There is no file at `{start}`. Source code goes in `code`; `path` names a file.")]

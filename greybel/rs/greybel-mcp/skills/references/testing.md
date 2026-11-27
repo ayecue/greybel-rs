@@ -18,6 +18,8 @@
 }
 ```
 
+Keep cases in the project to run them again: `cases_path` reads a JSON file of cases, an array or an object with `cases`, such as `tests/cases.json`; its cases run before those of `cases`.
+
 Use it for behaviour you changed and for edge cases: missing or wrong arguments, empty input, `null` results of API calls. Test pure logic by writing a small test program that imports the library and prints results, then run it with `run_tests`.
 
 ## `run` with `programs`

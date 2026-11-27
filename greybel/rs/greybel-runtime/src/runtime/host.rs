@@ -5,7 +5,7 @@ use greybel_documents::{AsyncResourceProvider, PathResolution};
 use greybel_interpreter::Clock;
 use greybel_io::Io;
 
-use crate::protocol::{HookVersionNotice, LaunchFailure, LogMessage, StopNotice};
+use crate::protocol::{HookVersionNotice, LaunchFailure, LogMessage, ProfileReport, StopNotice};
 use crate::world::WorldFuture;
 
 pub trait Host: 'static {
@@ -22,6 +22,8 @@ pub trait Host: 'static {
     fn report_log(&self, message: &LogMessage<'_>);
 
     fn report_hook_version(&self, notice: &HookVersionNotice<'_>);
+
+    fn report_profile(&self, _report: &ProfileReport<'_>) {}
 
     fn create_world(&self, _seed: &str) -> WorldFuture {
         Box::pin(async { Err(LaunchFailure::Unavailable) })

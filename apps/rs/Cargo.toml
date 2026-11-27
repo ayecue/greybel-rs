@@ -39,6 +39,7 @@ greybel-builder-client = { path = "../../greybel/rs/greybel-builder-client" }
 greybel-test-support = { path = "../../greybel/rs/greybel-test-support" }
 greyhack-message-hook-client = { path = "../../greybel/rs/greyhack-message-hook-client" }
 greyhack-terminal-text = { path = "../../greybel/rs/greyhack-terminal-text" }
+greyhack-terminal-video = { path = "../../greybel/rs/greyhack-terminal-video" }
 greyhack-world = { path = "../../greybel/rs/greyhack-world" }
 greyhack-world-core = { path = "../../greybel/rs/greyhack-world-core" }
 greyhack-world-host = { path = "../../greybel/rs/greyhack-world-host", default-features = false }

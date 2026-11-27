@@ -110,6 +110,10 @@ impl Client {
     }
 
     pub async fn request(&mut self, method: &str, params: Value) -> Value {
+        self.exchange(method, params).await["result"].clone()
+    }
+
+    pub async fn exchange(&mut self, method: &str, params: Value) -> Value {
         let id = self.next_id;
 
         self.next_id += 1;
@@ -141,7 +145,7 @@ impl Client {
                 self.send(&json!({ "jsonrpc": "2.0", "id": message["id"], "result": result }))
                     .await;
             } else if message["id"] == id {
-                return message["result"].clone();
+                return message;
             }
         }
     }

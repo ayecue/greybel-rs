@@ -234,6 +234,8 @@ With no file, the first project entry runs. `--params` / `-p` supplies the progr
 
 `--screenshot FILE` saves the terminal window at the end of the run as a PNG, drawn with Grey Hack's fonts, colors and TextMesh Pro rendering; `--window-width` and `--window-height` set the window, 1000 × 600 pixels by default, which shows the end of the output. When a program prints more than 160,000 characters between two terminal updates, Grey Hack discards the oldest of them; simulated runs then print a warning with the number discarded.
 
+`--stream [PORT]` streams the terminal live over HTTP on 127.0.0.1 while the program runs, one frame per terminal update, and prints the address: a page at `/` for a browser, Motion JPEG at `/stream.mjpeg` (browsers, VLC, OBS), YUV4MPEG2 at 10 frames per second at `/stream.y4m` (VLC, ffmpeg) and the latest frame at `/frame.png`. Without a port it takes a free one. ffmpeg records the stream in any format, for example `ffmpeg -i http://127.0.0.1:PORT/stream.y4m game.mp4`. The streams end when the program ends.
+
 ### Mock and shared worlds
 
 The default `--env-type mock` generates a local simulated Grey Hack world. `--seed` / `-s` changes the default `test` seed; the same seed generates the same world. The mock world approximates Grey Hack; use an in-game run when exact game behavior matters. The local root shell is available as `get_shell("root", "test")`. Programs run as the player's user `test`; `--user root` or `run.user: "Root"` in `greybel.json` runs them as `root`, as after `sudo -s` in the game.

@@ -1,6 +1,6 @@
 use serde_json::json;
 
-use crate::support::code::{LIB, create_project, format_path};
+use crate::support::code::{LIB, create_project, create_project_from_files, format_path};
 use crate::support::{Client, create_options, run};
 
 #[test]
@@ -259,5 +259,54 @@ fn should_resolve_names_through_module_imports_and_skip_the_build_output() {
                 && callers.contains("main.src:3:8"),
             "{callers}"
         );
+    });
+}
+
+#[test]
+fn should_limit_find_symbol_to_a_folder_and_skip_folders_with_source_maps() {
+    let folder = create_project_from_files(
+        "symbol-folders",
+        &[
+            ("greybel.json", "{}"),
+            (
+                "src/main.src",
+                "#import ray from \"ray.src\"\nframe = ray.cast(1)\n",
+            ),
+            (
+                "src/ray.src",
+                "cast = function(x)\n  return x\nend function\nmodule.exports = {\"cast\": @cast}\n",
+            ),
+            ("tools/frame_tool.src", "frame_count = 1\n"),
+            ("build-tests/main.src", "frame_built = 1\n"),
+            ("build-tests/.greybel-source-maps.json", "{}"),
+        ],
+    );
+    let root = folder.display().to_string();
+    let source = folder.join("src").display().to_string();
+
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let (in_source, _) = client
+            .call("find_symbol", json!({ "query": "frame", "path": source }))
+            .await;
+        let (in_project, _) = client
+            .call("find_symbol", json!({ "query": "frame", "path": root }))
+            .await;
+        let (references, _) = client
+            .call(
+                "find_references",
+                json!({ "symbol": "cast", "path": folder.join("src/ray.src").display().to_string() }),
+            )
+            .await;
+
+        assert!(
+            in_source.contains("src/main.src") && !in_source.contains("frame_tool"),
+            "{in_source}"
+        );
+        assert!(
+            in_project.contains("frame_tool") && !in_project.contains("frame_built"),
+            "{in_project}"
+        );
+        assert!(references.contains("src/main.src:2:13"), "{references}");
     });
 }

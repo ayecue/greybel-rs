@@ -87,6 +87,7 @@ fn should_print_the_parameters_of_functions() {
         body: FunctionBody::Native {
             call: Rc::new(|_, _| Ok(Value::Null.into())),
             label: None,
+            profile_label: None,
         },
         outer: None,
     });

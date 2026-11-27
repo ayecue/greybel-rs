@@ -1,5 +1,7 @@
-use std::path::Path;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 
+use greybel_builder::SourceMapIndex;
 use greybel_core::{ColumnSettings, LineIndex, Position};
 use greybel_documents::{PathResolution, ResourceProvider, Uri, Workspace};
 use greybel_documents_fs_provider::FsProvider;
@@ -44,6 +46,7 @@ impl CodeProject {
         let exclude =
             (!manifest.source.exclude.is_empty()).then_some(manifest.source.exclude.as_str());
         let output = Self::resolve_output_prefix(&root, &manifest.build.output);
+        let mut build_folders = BuildFolderTable::default();
         let files: Vec<Uri> = provider
             .find(&pattern, exclude)
             .into_iter()
@@ -51,6 +54,7 @@ impl CodeProject {
                 output
                     .as_ref()
                     .is_none_or(|output| !file.to_string().starts_with(output))
+                    && !build_folders.contains(file, &root)
             })
             .collect();
         let mut options = Analyzer::document_options(Dialect::GreyScript);
@@ -94,6 +98,10 @@ impl CodeProject {
         &self.files
     }
 
+    pub fn resolve_folder(path: &str) -> Uri {
+        FsProvider::create_uri(Path::new(path))
+    }
+
     pub fn resolve_file(&self, path: &str) -> Result<Uri, CodeError> {
         let uri = FsProvider::create_uri(Path::new(path));
 
@@ -134,5 +142,31 @@ impl CodeProject {
             character: position.character,
         }
         .to_string()
+    }
+}
+
+/// Folders a build wrote, found by the `.greybel-source-maps.json` every build writes beside its files, so code
+/// tools skip builds into folders other than the project's output.
+#[derive(Default)]
+struct BuildFolderTable {
+    folders: HashMap<PathBuf, bool>,
+}
+
+impl BuildFolderTable {
+    fn contains(&mut self, file: &Uri, root: &Uri) -> bool {
+        let root = PathBuf::from(root.fs_path());
+        let path = PathBuf::from(file.fs_path());
+
+        path.ancestors()
+            .skip(1)
+            .take_while(|folder| folder.starts_with(&root))
+            .any(|folder| self.is_build_folder(folder))
+    }
+
+    fn is_build_folder(&mut self, folder: &Path) -> bool {
+        *self
+            .folders
+            .entry(folder.to_owned())
+            .or_insert_with(|| folder.join(SourceMapIndex::FILE_NAME).is_file())
     }
 }

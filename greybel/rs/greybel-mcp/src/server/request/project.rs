@@ -9,12 +9,14 @@ use serde::Deserialize;
 
 use super::RequestError;
 
-/// Transpiled-code output mode.
+/// Transpiled-code output mode, spelled as in `greybel.json`; lower case also works.
 #[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
-#[serde(rename_all = "lowercase")]
 pub(crate) enum OutputMode {
+    #[serde(alias = "default")]
     Default,
+    #[serde(alias = "uglify")]
     Uglify,
+    #[serde(alias = "beautify")]
     Beautify,
 }
 

@@ -57,6 +57,7 @@ impl JsonCodec<'_> {
                             return ::std::result::Result::Err(::typecast_json::DecodeFailure::UnknownMember {
                                 member: ::std::borrow::ToOwned::to_owned(member),
                                 name: #name,
+                                members: &[#(#keys),*],
                             });
                         }
                     })

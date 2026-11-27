@@ -280,7 +280,7 @@ public class DeclarationTests
         );
 
         Assert.Equal(
-            "`level` at line 1, column 10: `Loud` isn't a member of `Level`",
+            "`level` at line 1, column 10: `Loud` isn't a member of `Level`; the members are `Info`, `Warning`, `Error`",
             exception.Message
         );
     }

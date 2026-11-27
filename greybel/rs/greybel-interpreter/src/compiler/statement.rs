@@ -313,11 +313,51 @@ impl Compiler<'_> {
 
     fn compile_assignment(&mut self, id: NodeId, variable: NodeId, init: NodeId) -> Result {
         let op = self.compile_assignment_target(variable)?;
+        let function_name = self.assigned_function_name(variable, init);
 
         self.compile_expression_with_capture(init, true)?;
+        self.name_last_function(function_name);
         self.emit(op, id);
 
         Ok(())
+    }
+
+    fn assigned_function_name(&self, variable: NodeId, init: NodeId) -> Option<String> {
+        if !matches!(self.kind(self.unwrap(init)), NodeKind::Function(_)) {
+            return None;
+        }
+
+        self.function_name_path(variable)
+    }
+
+    fn function_name_path(&self, target: NodeId) -> Option<String> {
+        let target = self.unwrap(target);
+
+        match self.kind(target) {
+            NodeKind::Identifier(_) => self.name(target).map(str::to_owned),
+            NodeKind::Member(node) => {
+                let mut name = self.function_name_path(node.base)?;
+
+                name.push('.');
+                name.push_str(self.name(node.identifier)?);
+
+                Some(name)
+            }
+            _ => None,
+        }
+    }
+
+    fn name_last_function(&mut self, name: Option<String>) {
+        let Some(name) = name else { return };
+        let Some(Op::Function { code, .. }) = self.code_builder().code.ops.last() else {
+            return;
+        };
+        let code = *code;
+
+        self.codes[code.0 as usize]
+            .as_mut()
+            .expect("a compiled function has a code block")
+            .name = Some(name.into());
     }
 
     fn evaluates_targets_once(&self) -> bool {

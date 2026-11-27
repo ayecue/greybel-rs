@@ -888,8 +888,8 @@ namespace GreyHackMessageHook
         {
             if (isDisposeComplete)
                 return;
-            isDisposeComplete = true;
             await Close();
+            isDisposeComplete = true;
             Proxy.UnregisterMessageListener(ReceiveMessage);
         }
     }

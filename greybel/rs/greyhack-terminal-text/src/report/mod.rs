@@ -6,7 +6,7 @@ use std::fmt::Write as _;
 use greyhack_text_mesh_assets::{TERMINAL_TEXT, TERMINAL_THEME, TEXT_ASSETS};
 use layout_check::LayoutCheck;
 use style_list::StyleList;
-use text_mesh_core::{LineSplitRule, TagIssueKind, TerminalOutput};
+use text_mesh_core::{LineSplitRule, Run, TagIssueKind, TerminalOutput};
 
 use crate::view::TerminalView;
 
@@ -14,6 +14,7 @@ pub struct TerminalReport {
     view: TerminalView,
     rich_lines: Vec<String>,
     split_rule: LineSplitRule,
+    is_overlap_noted: bool,
 }
 
 impl TerminalReport {
@@ -31,7 +32,16 @@ impl TerminalReport {
             view,
             rich_lines: rich_lines.to_vec(),
             split_rule,
+            is_overlap_noted: true,
         }
+    }
+
+    /// Leaves out notes on glyphs drawn over other glyphs, for layouts that overlap on purpose.
+    #[must_use]
+    pub const fn without_overlap_notes(mut self) -> Self {
+        self.is_overlap_noted = false;
+
+        self
     }
 
     #[must_use]
@@ -53,7 +63,9 @@ impl TerminalReport {
             })
             .collect();
         let mut text = format!(
-            "Unlisted lines are plain {} at {}px.",
+            "Unlisted lines are plain {} at {}px. Runs are separated by `|`: quoted text with the styles that \
+             differ from plain text, and layout tags where they start (`line-height=14px`) and end \
+             (`/line-height`).",
             StyleList::format_color(TERMINAL_THEME.text),
             StyleList::format_number(TERMINAL_THEME.font_size)
         );
@@ -74,6 +86,49 @@ impl TerminalReport {
         text
     }
 
+    /// Counts of lines, rows and characters, for comparing them with the terminal's limits.
+    #[must_use]
+    pub fn summary(&self) -> String {
+        let component = TERMINAL_THEME.create_component(&TEXT_ASSETS);
+        let lines = self.view.lines();
+        let rows: usize = lines
+            .iter()
+            .map(|line| line.layout().lines.len().max(1))
+            .sum();
+        let (widest, most_tags) = lines
+            .iter()
+            .map(|line| {
+                let length = line.text().encode_utf16().count();
+                let visible: usize = component
+                    .parse(line.text())
+                    .runs
+                    .iter()
+                    .map(|run| match run {
+                        Run::Text { text, .. } => text.encode_utf16().count(),
+                        Run::Sprite { .. } => 1,
+                        _ => 0,
+                    })
+                    .sum();
+
+                (visible, length.saturating_sub(visible))
+            })
+            .fold((0, 0), |(widest, most_tags), (visible, tags)| {
+                (widest.max(visible), most_tags.max(tags))
+            });
+        let total: usize = self
+            .rich_lines
+            .iter()
+            .map(|line| line.encode_utf16().count())
+            .sum();
+
+        format!(
+            "{} printed lines, shown as {} terminal lines in {rows} rows. The widest line has {widest} visible \
+             characters; the most tag characters in one line are {most_tags}; {total} characters in total.",
+            self.rich_lines.len(),
+            lines.len()
+        )
+    }
+
     #[must_use]
     pub fn notes(&self) -> Vec<String> {
         let mut notes = Vec::new();
@@ -86,7 +141,7 @@ impl TerminalReport {
 
             notes.extend(
                 LayoutCheck::new(line.layout(), TERMINAL_TEXT.frame.padding)
-                    .problems()
+                    .problems(self.is_overlap_noted)
                     .into_iter()
                     .map(|problem| format!("Line {number} {problem}.")),
             );

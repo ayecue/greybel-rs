@@ -29,6 +29,6 @@ pub use value::{
 };
 pub use vm::{
     ArgContainer, AsyncNativeFn, ContextEndFn, ContextEntry, ContextExit, DebugControl, FrameView,
-    InstructionBudget, NativeFn, NativeFuture, NativeOutput, NativeReturn, Pin, RunResult,
-    Scheduler, StepMode, StopReason, TypeTable, ValueType, Vm, YieldHook,
+    FunctionProfile, InstructionBudget, NativeFn, NativeFuture, NativeOutput, NativeReturn, Pin,
+    Profile, RunResult, Scheduler, StepMode, StopReason, TypeTable, ValueType, Vm, YieldHook,
 };

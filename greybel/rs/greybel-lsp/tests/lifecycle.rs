@@ -32,7 +32,7 @@ fn should_refuse_to_initialize_in_an_unknown_dialect() {
         (error.code, error.message.as_str()),
         (
             ErrorCodes::InvalidParams,
-            "Invalid initialization options: `dialect` at line 1, column 12: `lua` isn't a member of `Dialect`"
+            "Invalid initialization options: `dialect` at line 1, column 12: `lua` isn't a member of `Dialect`; the members are `miniscript`, `greybel`, `greyscript`"
         )
     );
 }

@@ -107,14 +107,15 @@ impl Register for GameApi {
         crate::API.register(vm);
         for (table, overrides) in CLASSES {
             for &(key, native) in *table {
-                let value = vm.resolve_native_function(native);
+                let name = resolve_global_name(key, overrides);
+                let value = vm.resolve_native_function_with_name(native, name);
 
-                vm.define(resolve_global_name(key, overrides), value);
+                vm.define(name, value);
             }
         }
 
         for &(name, native) in PLAYER_GLOBALS {
-            let value = vm.resolve_native_function(native);
+            let value = vm.resolve_native_function_with_name(native, name);
 
             vm.define(name, value);
         }

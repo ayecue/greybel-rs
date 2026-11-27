@@ -6,7 +6,9 @@ use serde::Deserialize;
 
 use super::SessionError;
 use crate::server::program::Program;
-use crate::server::request::{BreakpointRequest, KeyInput, OptionalText, ProgramSelection};
+use crate::server::request::{
+    BreakpointRequest, FramesRequest, InspectionRequest, KeyInput, OptionalText, ProgramSelection,
+};
 
 /// How a session runs its program.
 #[derive(Debug, Clone, Copy, Default, Deserialize, JsonSchema)]
@@ -72,6 +74,13 @@ pub struct SessionStartRequest {
     /// Seconds to let the program run before replying, unless it stops, waits for input or ends first: default 3,
     /// maximum 120.
     pub wait_seconds: Option<f64>,
+    /// Streams the terminal live over HTTP on 127.0.0.1 until the session ends: a page at `/`, Motion JPEG at
+    /// `/stream.mjpeg` (browsers, VLC, OBS), YUV4MPEG2 at `/stream.y4m` (VLC, ffmpeg) and the latest frame at
+    /// `/frame.png`. The reply gives the address.
+    #[serde(default)]
+    pub stream: bool,
+    /// Port of the stream; a free one when absent. Only for one session, not `all_entries`.
+    pub stream_port: Option<u16>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -178,16 +187,12 @@ pub struct SessionBreakpointsRequest {
 pub struct SessionScreenRequest {
     /// Session id from session_start.
     pub session: u32,
-    /// Adds each line's styles and layout notes, as `run`'s `report`.
-    #[serde(default)]
-    pub report: bool,
-    /// Adds a PNG image of the terminal window, as `run`'s `screenshot`.
-    #[serde(default)]
-    pub screenshot: bool,
-    /// Terminal window width in pixels for `report` and `screenshot`: default 1000, from 100 to 4000.
-    pub window_width: Option<u16>,
-    /// Terminal window height in pixels for `report` and `screenshot`: default 600, from 100 to 4000.
-    pub window_height: Option<u16>,
+    /// A report or screenshot of the terminal as it is now.
+    #[serde(flatten)]
+    pub inspection: InspectionRequest,
+    /// Adds images of the frames since the previous session_screen with `frames` (or since the start): a contact
+    /// sheet, or `separate` images.
+    pub frames: Option<FramesRequest>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]

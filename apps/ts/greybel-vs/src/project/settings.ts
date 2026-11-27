@@ -146,6 +146,10 @@ export class SettingsSync extends Feature {
         continue;
       }
 
+      // A setting can show less than the file holds, such as only the first of the entries: compare it with the
+      // file as the setting shows it, so writing it back doesn't drop the rest.
+      if (current !== undefined && this.#equals(binding.convertToSetting(current), setting)) continue;
+
       const value = binding.convertToManifestValue(setting);
 
       if (this.#equals(current, value)) continue;

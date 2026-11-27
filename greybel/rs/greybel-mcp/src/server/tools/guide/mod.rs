@@ -25,8 +25,8 @@ into_tool_contents!(GuideError);
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct GuideSearchRequest {
-    /// Words to find, ignoring case, such as `destructuring for loop` or `overflow firewall`; a section matches when
-    /// it contains every word.
+    /// Words to find, ignoring case, such as `destructuring for loop` or `overflow firewall`; sections with more of
+    /// the words come first.
     pub query: String,
 }
 
@@ -46,6 +46,41 @@ impl GuideSearchRequest {
     const SNIPPET_LIMIT: usize = 160;
 }
 
+/// A guide section with how many of the searched words it contains and how often, headings counting more.
+struct SectionMatch<'a> {
+    section: Section<'a>,
+    word_count: usize,
+    score: usize,
+}
+
+impl<'a> SectionMatch<'a> {
+    const HEADING_WEIGHT: usize = 5;
+
+    fn new(section: Section<'a>, words: &[String]) -> Option<Self> {
+        let text = section.markdown.to_lowercase();
+        let heading = section.heading.to_lowercase();
+        let counts: Vec<usize> = words
+            .iter()
+            .map(|word| {
+                let count = text.matches(word.as_str()).count();
+
+                if count == 0 {
+                    0
+                } else {
+                    count + Self::HEADING_WEIGHT * usize::from(heading.contains(word.as_str()))
+                }
+            })
+            .collect();
+        let word_count = counts.iter().filter(|count| **count > 0).count();
+
+        (word_count > 0).then(|| Self {
+            section,
+            word_count,
+            score: counts.iter().sum(),
+        })
+    }
+}
+
 #[tool_router(router = guide_router, vis = "pub(in crate::server)")]
 impl Server {
     #[tool(
@@ -58,40 +93,33 @@ impl Server {
             .map(str::to_lowercase)
             .collect();
         let book = GuideBook::new();
-        let mut matches: Vec<(usize, Section<'_>)> = book
+        let mut matches: Vec<SectionMatch<'_>> = book
             .sections()
-            .filter_map(|section| {
-                let text = section.markdown.to_lowercase();
-                let heading = section.heading.to_lowercase();
-                let counts: Option<Vec<usize>> = words
-                    .iter()
-                    .map(|word| {
-                        let count = text.matches(word.as_str()).count();
-
-                        (count > 0)
-                            .then_some(count + 5 * usize::from(heading.contains(word.as_str())))
-                    })
-                    .collect();
-
-                counts.map(|counts| (counts.iter().sum(), section))
-            })
+            .filter_map(|section| SectionMatch::new(section, &words))
             .collect();
 
-        if words.is_empty() || matches.is_empty() {
-            return "No guide section contains every word; try fewer or other words.".to_owned();
+        if matches.is_empty() {
+            return "No guide section contains these words; try other words.".to_owned();
         }
 
-        matches.sort_by_key(|(score, _)| std::cmp::Reverse(*score));
+        matches.sort_by_key(|entry| std::cmp::Reverse((entry.word_count, entry.score)));
 
         let mut text = String::new();
 
-        for (_, section) in matches.iter().take(GuideSearchRequest::RESULT_LIMIT) {
+        if matches[0].word_count < words.len() {
+            text.push_str("No section contains every word; these contain the most.\n");
+        }
+
+        for entry in matches.iter().take(GuideSearchRequest::RESULT_LIMIT) {
+            let section = &entry.section;
             let snippet = section
                 .markdown
                 .lines()
                 .map(str::trim)
                 .find(|line| {
-                    !line.starts_with('#') && line.to_lowercase().contains(words[0].as_str())
+                    let line = line.to_lowercase();
+
+                    !line.starts_with('#') && words.iter().any(|word| line.contains(word.as_str()))
                 })
                 .unwrap_or_default();
             let snippet: String = snippet
