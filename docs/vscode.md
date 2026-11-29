@@ -76,7 +76,13 @@ The editor's **Greybel: Transform** submenu contains **Transform**, **Uglify**, 
 
 ## Project configuration
 
-The CLI, MCP server, VS Code extension and web editor read the same optional `greybel.json`; the language server gets its settings from the editor. Put it in the workspace folder root so VS Code can synchronize it with workspace settings. Paths are relative to the project folder.
+The CLI, MCP server, VS Code extension and web editor read the same optional `greybel.json`. Put it in the workspace folder root so VS Code can synchronize it with workspace settings. Paths are relative to the project folder.
+
+### Multiple projects
+
+The language server discovers every `greybel.json` in the workspace, including nested projects, and watches them for creation, changes and deletion. Each file uses its nearest manifest. Absolute imports resolve from that project's folder, and `extensions`, `exclude`, `strictMode`, `syntax`, `diagnostics` and `format` come from that project. These source settings take precedence over client configuration for files in the project. Files outside every project use client configuration.
+
+VS Code's two-way settings synchronization still applies to the manifest at each workspace folder root. Nested manifests configure the language server directly without being copied into VS Code settings.
 
 ```json
 {
@@ -258,7 +264,7 @@ Both features use `build.ingameDirectory`. Enable `greybel.transpiler.ingameDire
 
 The default `Mock` environment generates computers, networks, file systems, services, and other world state from `run.seed`. The same seed generates the same initial world. `get_shell("root", "test")` returns the local root shell. Programs run as the player's user `test`; `run.user` (setting `greybel.interpreter.user`) set to `Root` runs them as `root`, as after `sudo -s` in the game.
 
-Debug sessions use the world server of their seed that the machine's daemon runs, which the VS Code windows and `greybel` commands of the machine share; the daemon listens on the port of `greybel.daemon.port` (default `41741`). The first session starts the daemon when none runs, and the daemon starts one world server per seed; a world server shuts down after `greybel.world.idleTimeout` seconds without connections (default `600`, `0` never stops it). Changes persist between runs, and world servers save each seed's world in `greybel/worlds` of the user's data folder, or in `greybel.world.folder`, so it continues after restarts; see the [CLI guide](cli.md#mock-and-shared-worlds). When the daemon is older than the extension, the window offers **Greybel: Update the daemon**, which replaces it with the daemon of the extension's version once no runs or builds use it, or after stopping them when you confirm; `greybel.daemon.autoUpdate` updates it without asking when nothing uses it. **Greybel: Reset the mock world** generates the world again and interrupts the programs running in it, also those of other windows. The web extension keeps its world in memory, in a world server of its daemon worker, which **Greybel: Reset the mock world** generates again the same way. `run.memoryLimit` limits a program's memory in MiB; `run.programName` sets the binary name used inside the world. `run.lineLimits` (settings `greybel.interpreter.lineLimits.textPerLine` and `.tagsPerLine`) replaces the game's rule for cutting long printed lines with the one of the greyhack-customizable-output mod, in the terminal and the output preview.
+Debug sessions use the world server of their seed that the machine's daemon runs, which the VS Code windows and `greybel` commands of the machine share; the daemon listens on the port of `greybel.daemon.port` (default `41741`). The first session starts the daemon when none runs, and the daemon starts one world server per seed; a world server shuts down after `greybel.world.idleTimeout` seconds without connections (default `600`, `0` never stops it). Changes persist between runs, and world servers save each seed's world in `greybel/worlds` of the user's data folder, or in `greybel.world.folder`, so it continues after restarts; see the [CLI guide](cli.md#mock-and-shared-worlds). When the daemon is older than the extension, the window offers **Greybel: Update the daemon**, which replaces it with the daemon of the extension's version once no runs or builds use it, or after stopping them when you confirm; `greybel.daemon.autoUpdate` updates it without asking when nothing uses it. **Greybel: Reset the mock world** generates the world again and interrupts the programs running in it, also those of other windows. With native programs, the control center's **Simulated World** pane also lists saved worlds with their size, last use and running state; a row's delete action asks for confirmation, and deleting a running world warns that its programs will stop. The web extension and WebAssembly fallback keep their world in memory, in a world server of their daemon worker, which **Greybel: Reset the mock world** generates again the same way; their pane shows only that current world, not saved-world administration. `run.memoryLimit` limits a program's memory in MiB; `run.programName` sets the binary name used inside the world. `run.lineLimits` (settings `greybel.interpreter.lineLimits.textPerLine` and `.tagsPerLine`) replaces the game's rule for cutting long printed lines with the one of the greyhack-customizable-output mod, in the terminal and the output preview.
 
 The mock environment is local and does not require Grey Hack. Some game-specific behavior can differ from the real game.
 
@@ -289,11 +295,23 @@ Set breakpoints on executable, non-empty lines. You can also create a `launch.js
 
 ![A GreyScript breakpoint](../apps/ts/greybel-vs/assets/breakpoint.png)
 
+### History and rerun
+
+The control center's **Jobs** pane lists running jobs and the latest 20 ended jobs, including across window reloads. Expand a row to see its inputs and result. Runs and debug sessions show the entry, mode, environment and seed or port, selected `greybel.json` profile, parameters, exit state, printed frame count, and profile summary. Builds show entries, output folder, output and installer files, largest file size, and split parts when used. Imports show their files and in-game folder.
+
+**Run again**, **Debug again**, or **Build again** on a row repeats its launch configuration against the current source and `greybel.json`. Builds retain their original entry and selected profile. Daemon tasks use the run or debug job title, so `greybel ps` identifies the entry being run. **Open output** on an ended run or debug session opens or focuses the output preview and selects that job's source.
+
+### Profiling
+
+Set `"profile": true` on a GreyScript `launch.json` configuration, or use **Run with profiling** in the control center to profile the active file. The control center's **Profile** pane shows the latest profiled run, with a selector for other retained profiles. Sort by function, calls, self time, total time, or wait time. Native functions are marked, and selecting a source function opens its definition. Profiled job rows also have a **Show profile** action.
+
+With `greybel.profiler.codeLens` enabled by default, the latest profile adds self time and call counts above source function definitions. Editing a document clears its lenses because the recorded positions no longer match; a new profile adds current positions.
+
 ### Terminal and output preview
 
 Program input and output use the `greybel` pseudo-terminal. TextMesh Pro rich text is converted to ANSI where possible, so some formatting can be lost.
 
-Open **Greybel: Preview output** before a run to see the same output rendered with TextMesh Pro formatting in a webview.
+Open **Greybel: Preview output** before a run to see the same output rendered with TextMesh Pro formatting in a webview. Each run or debug job also stores its final screen—the output after the last clear, capped at 2,000 entries—so **Open output** can show it as a read-only source after the live source was evicted or the window reloaded.
 
 ![TextMesh Pro output preview](../apps/ts/greybel-vs/assets/preview.gif)
 

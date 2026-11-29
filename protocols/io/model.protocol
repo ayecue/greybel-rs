@@ -4,6 +4,13 @@ protocol Io = "greybel-io" {
     provider Page {
         message OutputBatch {
             entries: list<Output>,
+            /// Original print calls in this terminal update; absent when not provided by the runtime.
+            prints?: u32,
+            /// Whether this update replaces the terminal, including when its entries contain `Clear`.
+            replacement?: bool,
+            /// Interpreter time since the previous update, without time spent awaiting calls such as `wait` and
+            /// input.
+            work_microseconds?: u64,
         } limit 16MiB
         message ReadLine {
             prompt: string,

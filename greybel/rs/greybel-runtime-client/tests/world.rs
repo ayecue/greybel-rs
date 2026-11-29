@@ -1,4 +1,23 @@
+use greybel_runtime_client::WorldSize;
+
 use crate::support::create_world_service;
+
+#[test]
+fn should_format_world_sizes_with_binary_units() {
+    let cases = [
+        (1023, "1023 B"),
+        (1024, "1 KB"),
+        (1536, "1.5 KB"),
+        (1_572_864, "1.5 MB"),
+        (86_220, "84.2 KB"),
+        (6_608_701, "6.3 MB"),
+        (1_288_490_189, "1.2 GB"),
+    ];
+
+    for (bytes, expected) in cases {
+        assert_eq!(WorldSize::new(bytes).to_string(), expected);
+    }
+}
 
 #[test]
 fn should_use_a_distinct_service_key_for_each_seed_and_worlds_folder() {

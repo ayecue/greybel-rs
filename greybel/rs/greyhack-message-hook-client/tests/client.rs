@@ -1,16 +1,18 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use greyhack_message_hook_client::protocol::provider::MessageHookNotification;
+use greyhack_message_hook_client::protocol::provider::{
+    MessageHookNotification, ProfileSupportRpc,
+};
 use greyhack_message_hook_client::{
     BuildOutcome, BuildState, Client, ClientError, ClientOptions, GreybelNotification, Payload,
 };
 use tokio::net::TcpListener;
 
 use crate::support::{
-    CONTEXT_STEP_EVENTS, PID, connect, connect_context, create_build, create_context_options,
-    create_options, create_status, handle_build, handle_context, handle_eager_context,
-    prepare_build, receive_messages, run_line,
+    CONTEXT_STEP_EVENTS, MockMessageHook, PID, connect, connect_context, create_build,
+    create_context_options, create_options, create_status, handle_build, handle_context,
+    handle_eager_context, prepare_build, receive_messages, run_line,
 };
 
 #[tokio::test]
@@ -21,6 +23,26 @@ async fn should_return_the_status_on_a_health_check() {
     client.shutdown().await;
     assert_eq!(status.plugin_version, "1.2.3");
     assert!(status.has_player_client);
+}
+
+#[tokio::test]
+async fn should_return_the_profile_capability() {
+    let (client, _rx) = connect(
+        Arc::new(|request| match request {
+            MessageHookNotification::ProfileCapabilityRpc(_) => {
+                vec![MockMessageHook::create_reply(ProfileSupportRpc {
+                    version: 1,
+                })]
+            }
+            _ => Vec::new(),
+        }),
+        None,
+    )
+    .await;
+    let capability = client.profile_capability().await.unwrap();
+
+    client.shutdown().await;
+    assert_eq!(capability.version, 1);
 }
 
 #[tokio::test]
@@ -153,10 +175,11 @@ async fn should_dispose_a_finished_build() {
 #[tokio::test]
 async fn should_create_a_context_with_its_program_and_params() {
     let (client, mut rx) = connect(Arc::new(handle_context), None).await;
-    let context = client
-        .create_context(create_context_options())
-        .await
-        .unwrap();
+    let mut options = create_context_options();
+
+    options.is_profile_enabled = true;
+
+    let context = client.create_context(options).await.unwrap();
     let requests = receive_messages(&mut rx, 1).await;
 
     client.shutdown().await;
@@ -167,6 +190,7 @@ async fn should_create_a_context_with_its_program_and_params() {
     };
 
     assert_eq!(create.program_name, "myprogram");
+    assert!(create.profile);
 
     let params: Vec<String> = create.params.decode_json().unwrap();
 

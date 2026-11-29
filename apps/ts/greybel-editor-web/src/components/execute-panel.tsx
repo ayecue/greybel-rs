@@ -8,6 +8,7 @@ import type { ProjectReader } from '../project/reader.js';
 import { ProgramTerminal } from '../runtime/program-terminal.js';
 import { WorldService } from '../runtime/world.js';
 import { DebugPanel } from './debug/panel.js';
+import { ProfileReportView } from './profile-table.js';
 import { useServices } from './services.js';
 import { usePartChanges } from './wasm-status.js';
 import { Splitter } from './splitter.js';
@@ -157,6 +158,7 @@ export function ExecutePanel({ editor, files, projects, breakpointChanges, onFai
 
     const session = terminal.session;
 
+    terminal.profileReport = undefined;
     terminal.setState('running', isDebug ? 'debug' : 'run');
     try {
       const script = terminal.script ?? files.entry;
@@ -172,7 +174,8 @@ export function ExecutePanel({ editor, files, projects, breakpointChanges, onFai
           entry: script,
           project: runProject,
           seed: world.seed,
-          isDebug
+          isDebug,
+          isProfileEnabled: terminal.isProfileActive
         })
       );
 
@@ -318,7 +321,7 @@ export function ExecutePanel({ editor, files, projects, breakpointChanges, onFai
           </select>
         </label>
         <label>
-          Profile
+          Run profile
           <select
             class="profile"
             value={currentTerminal?.profile ?? ''}
@@ -338,6 +341,20 @@ export function ExecutePanel({ editor, files, projects, breakpointChanges, onFai
             ))}
             {isMissingProfile && <option value={currentTerminal.profile}>{currentTerminal.profile} (missing)</option>}
           </select>
+        </label>
+        <label class="profile-toggle">
+          <input
+            type="checkbox"
+            class="profile-active"
+            checked={currentTerminal?.isProfileActive ?? false}
+            disabled={!currentTerminal || state !== 'idle'}
+            onChange={(event) => {
+              if (currentTerminal === undefined) return;
+              currentTerminal.isProfileActive = event.currentTarget.checked;
+              refresh(undefined);
+            }}
+          />
+          Profile
         </label>
         <button
           type="button"
@@ -393,6 +410,17 @@ export function ExecutePanel({ editor, files, projects, breakpointChanges, onFai
         {currentTerminal?.output ?? ''}
       </pre>
       <div class="terminals" ref={containerRef} />
+      {currentTerminal?.profileReport !== undefined && (
+        <ProfileReportView
+          report={currentTerminal.profileReport}
+          onOpen={(location) => {
+            const path = files.paths.resolvePath(location.uri);
+
+            if (path === undefined) return;
+            editor.openAt(path, location.line);
+          }}
+        />
+      )}
       {isDebugActive && <Splitter name="debug" axis="y" side="after" min={120} />}
       {isDebugActive && (
         <DebugPanel key={currentTerminal.name} terminal={currentTerminal} onResume={resume} onStop={stop} />

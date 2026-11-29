@@ -34,8 +34,15 @@ pub(crate) enum RequestError {
     },
     #[error("This tool takes a file: give `path` or `project` instead of `code`.")]
     FileRequirement,
-    #[error("`frames` takes either `count` or `every_seconds`, a number of seconds above 0.")]
+    #[error(
+        "`frames` takes one of `count`, `every_seconds` (above 0), or `at_seconds` (nonnegative finite seconds)."
+    )]
     FrameSelection,
+    #[error(
+        "`frames.from_seconds` and `frames.to_seconds` take nonnegative finite seconds, with `from_seconds` not after \
+         `to_seconds`."
+    )]
+    FrameWindow,
     #[error("There is no file at {}.", path.display())]
     MissingFile { path: PathBuf },
     #[error("There is no file at `{start}`. Source code goes in `code`; `path` names a file.")]
@@ -50,6 +57,11 @@ pub(crate) enum RequestError {
     GameAccess,
     #[error("Unknown key name \"{0}\"; see the description of `keys`.")]
     UnknownKey(String),
+    #[error(
+        "Key \"{key}\" repeats with `repeat_seconds` and `until_seconds` together: `repeat_seconds` from 0.01, \
+         `until_seconds` at or after `at_seconds`, and at most {limit} presses."
+    )]
+    KeyRepeat { key: String, limit: usize },
 }
 
 macro_rules! into_tool_contents {

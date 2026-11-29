@@ -9,7 +9,12 @@ use super::LanguageServerSettings;
 impl LanguageServerSettings {
     #[must_use]
     pub fn file_pattern(&self) -> String {
-        match self.source.extensions.as_slice() {
+        Self::file_pattern_for(&self.source.extensions)
+    }
+
+    #[must_use]
+    pub fn file_pattern_for(extensions: &[String]) -> String {
+        match extensions {
             [extension] => format!("**/*.{extension}"),
             extensions => format!("**/*.{{{}}}", extensions.join(",")),
         }

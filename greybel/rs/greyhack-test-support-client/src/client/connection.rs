@@ -12,22 +12,22 @@ use tokio::task::LocalSet;
 use super::request::{Request, RequestKind};
 use crate::protocol::TestClientNotification;
 use crate::protocol::test_support::{
-    AdvanceClockRpc, AllowFirewallRpc, BuyExploitRpc, ConfigZeroDayInfoRpc, ConfigureApplianceRpc,
-    ConfigureComputerRpc, ConfigureEconomyRpc, ConfigureMailRpc, ConnectNetworkRpc,
-    CreateFixtureNetworkRpc, CreateNetworkRpc, CreateProceduralMissionRpc, CreateZeroDayChainRpc,
-    DeleteCtfRpc, DisableNetworkRpc, EndGameRpc, ExecuteInTerminalRpc, ExecuteInteractiveRpc,
-    ExecutePairRpc, ExecuteRpc, ExecuteUntilInputRpc, FireNpcRpc, ForceAdminLoginRpc,
-    ForwardServiceRpc, FreezeClockRpc, HireRentalAdminRpc, InstallFixtureLibraryRpc,
-    InstallLibraryRpc, LockApplianceRpc, MissionRpc, PrimeFloodRpc, PromoteAdminRpc,
-    QueryExploitsRpc, QueryFileRpc, QueryGuildsRpc, QueryNetworkRpc, QueryPlayerRpc,
-    QueryTracesRpc, QueryWordListsRpc, RateCtfRpc, RebootPlayerRpc, RefreshNpcAccountRpc,
-    ReleaseLibraryVersionRpc, RentNetworkRpc, RentalAdminServiceRpc, Reply, ReportLibraryUpdateRpc,
-    ResetTrafficCooldownRpc, RunPaymentRpc, RunPaymentsRpc, SetPhoneAlarmRpc, SetPlayerMoneyRpc,
-    SetRouterKernelRequirementRpc, SetupBlockchainRpc, SetupCtfRpc, SetupDebugRpc,
-    SetupForeignCoinRpc, SetupGuildRpc, SetupMailRpc, SetupPlayerRpc, SetupTrafficRpc,
-    SetupWalletRpc, SpawnCtfNetworkRpc, SpawnNetworkRpc, TestClient as TestProtocol,
-    TrafficAccidentRpc, TypeInputRpc, UnlockDebugLibraryRpc, WriteFileRpc, WriteRouterKernelRpc,
-    ZeroDayRumorRpc, ZeroDayStateRpc,
+    AdvanceClockRpc, AllowFirewallRpc, BuyExploitRpc, CaptureMirrorRpc, ConfigZeroDayInfoRpc,
+    ConfigureApplianceRpc, ConfigureComputerRpc, ConfigureEconomyRpc, ConfigureMailRpc,
+    ConnectNetworkRpc, CreateFixtureNetworkRpc, CreateNetworkRpc, CreateProceduralMissionRpc,
+    CreateZeroDayChainRpc, DeleteCtfRpc, DisableNetworkRpc, EndGameRpc, ExecuteInTerminalRpc,
+    ExecuteInteractiveRpc, ExecutePairRpc, ExecuteRpc, ExecuteUntilInputRpc, FireNpcRpc,
+    ForceAdminLoginRpc, ForwardServiceRpc, FreezeClockRpc, HireRentalAdminRpc,
+    InstallFixtureLibraryRpc, InstallLibraryRpc, LockApplianceRpc, MissionRpc, PrimeFloodRpc,
+    PromoteAdminRpc, QueryExploitsRpc, QueryFileRpc, QueryGuildsRpc, QueryNetworkRpc,
+    QueryPlayerRpc, QueryTracesRpc, QueryWordListsRpc, RateCtfRpc, RebootPlayerRpc,
+    RefreshNpcAccountRpc, ReleaseLibraryVersionRpc, RentNetworkRpc, RentalAdminServiceRpc, Reply,
+    ReportLibraryUpdateRpc, ResetTrafficCooldownRpc, RunPaymentRpc, RunPaymentsRpc,
+    SetPhoneAlarmRpc, SetPlayerMoneyRpc, SetRouterKernelRequirementRpc, SetupBlockchainRpc,
+    SetupCtfRpc, SetupDebugRpc, SetupForeignCoinRpc, SetupGuildRpc, SetupMailRpc, SetupPlayerRpc,
+    SetupTrafficRpc, SetupWalletRpc, SpawnCtfNetworkRpc, SpawnNetworkRpc,
+    TestClient as TestProtocol, TrafficAccidentRpc, TypeInputRpc, UnlockDebugLibraryRpc,
+    WriteFileRpc, WriteRouterKernelRpc, ZeroDayRumorRpc, ZeroDayStateRpc,
 };
 use crate::{TestClientError, TestClientOptions};
 
@@ -165,7 +165,7 @@ impl Connection {
                             RequestKind::SetupForeignCoin { .. } | RequestKind::ForwardService { .. } | RequestKind::LockAppliance { .. } | RequestKind::PrimeFlood { .. } | RequestKind::FreezeClock | RequestKind::DisableNetwork { .. } | RequestKind::PromoteAdmin { .. } | RequestKind::FireNpc { .. } => send_network(&channel, request, kind),
                             RequestKind::RefreshNpcAccount { .. } | RequestKind::ConfigZeroDayInfo { .. } | RequestKind::SetPhoneAlarm { .. } | RequestKind::SetupTraffic | RequestKind::TrafficAccident { .. } | RequestKind::ResetTrafficCooldown | RequestKind::HireRentalAdmin { .. } | RequestKind::SpawnNetwork { .. } | RequestKind::AllowFirewall { .. } | RequestKind::ForceAdminLogin { .. } | RequestKind::AdvanceClock { .. } => send_network_admin(&channel, request, kind),
                             RequestKind::Mission { .. } | RequestKind::ZeroDayRumor | RequestKind::ZeroDayState { .. } | RequestKind::CreateZeroDayChain | RequestKind::CreateProceduralMission | RequestKind::UnlockDebugLibrary { .. } | RequestKind::QueryExploits { .. } | RequestKind::BuyExploit { .. } | RequestKind::RentNetwork { .. } | RequestKind::RentalAdminService { .. } | RequestKind::RunPayments | RequestKind::SetPlayerMoney { .. } | RequestKind::RebootPlayer { .. } | RequestKind::ReportLibraryUpdate { .. } | RequestKind::ReleaseLibraryVersion { .. } | RequestKind::SetupGuild(_) | RequestKind::QueryTraces => send_economy(&channel, request, kind),
-                            RequestKind::QueryWordLists | RequestKind::RunPayment { .. } | RequestKind::EndGame { .. } | RequestKind::QueryGuilds { .. } | RequestKind::ExecuteInTerminal { .. } | RequestKind::RateCtf { .. } | RequestKind::SpawnCtfNetwork => send_player(&channel, request, kind),
+                            RequestKind::QueryWordLists | RequestKind::RunPayment { .. } | RequestKind::EndGame { .. } | RequestKind::QueryGuilds { .. } | RequestKind::ExecuteInTerminal { .. } | RequestKind::CaptureMirror { .. } | RequestKind::RateCtf { .. } | RequestKind::SpawnCtfNetwork => send_player(&channel, request, kind),
                         };
                         if let Err(error) = result
                             && let Some(response) = replies.borrow_mut().remove(&request)
@@ -655,6 +655,18 @@ fn send_player(
     kind: RequestKind,
 ) -> Result<(), TestClientError> {
     match kind {
+        RequestKind::CaptureMirror {
+            source,
+            width,
+            height,
+            captures,
+        } => channel.send(&CaptureMirrorRpc {
+            request,
+            source: source.into(),
+            width,
+            height,
+            captures,
+        }),
         RequestKind::QueryWordLists => channel.send(&QueryWordListsRpc { request }),
         RequestKind::RunPayment { kind } => channel.send(&RunPaymentRpc {
             request,

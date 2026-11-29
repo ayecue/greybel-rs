@@ -95,7 +95,7 @@ internal sealed class GameInstance : IDisposable
         timer.Finish("steam-start");
         Connection = new GameConnection(port, testPort, folder.PlayerLog);
         File.Delete(Connection.Log);
-        headless = HeadlessGame.Start(game, Connection.Log);
+        headless = HeadlessGame.Start(game, Connection.Log, options.Display);
         foreach (PosixSignal signal in new[] { PosixSignal.SIGTERM, PosixSignal.SIGINT })
         {
             signals.Add(PosixSignalRegistration.Create(signal, _ => headless.Dispose()));

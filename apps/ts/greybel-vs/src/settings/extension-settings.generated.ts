@@ -2,7 +2,7 @@
 import { BODY, type FieldMetadata, type MemberMetadata, type Tag } from 'typedef-core';
 import { JsonReader, JsonStruct, JsonUnion, JsonValue, JsonWriter, type JsonFieldEntry } from 'typecast-json';
 
-import { ListFormat, Manifest, SourceSettings, Profile, BuildSettings, BuildMode, MultilineStringStyle, InstallerSettings, DeploySettings, VariableSettings, RunSettings, RunUser, LineLimits, Format, Indentation, DiagnosticLevel, DiagnosticCode, SyntaxFeature, ManifestOverlay, SourceSettingsOverlay, BuildSettingsOverlay, InstallerSettingsOverlay, DeploySettingsOverlay, VariableSettingsOverlay, RunSettingsOverlay, LineLimitsOverlay, FormatOverlay } from "greybel-project";
+import { ListFormat, Manifest, SourceSettings, Profile, BuildSettings, BuildMode, MultilineStringStyle, SplitSettings, InstallerSettings, DeploySettings, VariableSettings, RunSettings, RunUser, LineLimits, Format, Indentation, DiagnosticLevel, DiagnosticCode, SyntaxFeature, ManifestOverlay, SourceSettingsOverlay, BuildSettingsOverlay, SplitSettingsOverlay, InstallerSettingsOverlay, DeploySettingsOverlay, VariableSettingsOverlay, RunSettingsOverlay, LineLimitsOverlay, FormatOverlay } from "greybel-project";
 export class ExtensionSettings {
   static readonly tags: ReadonlyArray<Tag> = [];
   static readonly fields: ReadonlyArray<FieldMetadata> = [

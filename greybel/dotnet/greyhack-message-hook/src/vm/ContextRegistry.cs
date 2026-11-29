@@ -2,7 +2,9 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using BepInEx;
+using CompressString;
 using GreyHackMessageHook.Greybel;
 using GreyHackMessageHook.Payloads;
 using GreyHackMessageHook.Protocol;
@@ -62,6 +64,7 @@ namespace GreyHackMessageHook
             public Computer Computer;
             public string ContextId;
             public bool DebugMode;
+            public readonly CallProfiler Profiler;
             public List<Breakpoint> Breakpoints;
             public GreyInterpreter.HelperConfigInterpreter HelperConfigInterpreter;
             public AppController AppController;
@@ -92,9 +95,11 @@ namespace GreyHackMessageHook
                 List<Breakpoint> breakpoints,
                 string activeUser = RootUser,
                 bool printsCallStack = true,
-                bool safeTerminal = false
+                bool safeTerminal = false,
+                bool profile = false
             )
             {
+                this.Profiler = profile ? new CallProfiler() : null;
                 this.PrintsCallStack = printsCallStack;
                 this.SafeTerminal = safeTerminal;
                 this.SourceMap = sourceMap;
@@ -143,7 +148,7 @@ namespace GreyHackMessageHook
                     SafeTerminal,
                     Pid
                 );
-                Terminal = new ContextTerminal(Pid, home, ActiveUser);
+                Terminal = new ContextTerminal(Pid, ContextId, home, ActiveUser);
                 AppController = new AppController(
                     this,
                     Player,
@@ -257,9 +262,36 @@ namespace GreyHackMessageHook
                     return;
                 }
 
-                // Announce the end only after teardown, so the client never acts on a program still being disposed.
                 string contextId = ContextId;
                 PlayerServer player = Player;
+                if (Profiler != null)
+                {
+                    PlayerServerEx.SendData(
+                        new ContextProfileRpc(
+                            contextId,
+                            Game.StringCompressor.Zip(
+                                ContextPayloadTable.ProfileEntries.Write(Profiler.GetProfile())
+                            )
+                        ),
+                        player
+                    );
+                }
+                if (Terminal.HasCapture())
+                {
+                    using ManualResetEventSlim captureReady = new ManualResetEventSlim(false);
+                    ThreadingHelper.Instance.StartSyncInvoke(() =>
+                    {
+                        try
+                        {
+                            Terminal.PublishFinalImage();
+                        }
+                        finally
+                        {
+                            captureReady.Set();
+                        }
+                    });
+                    captureReady.Wait(Compilation);
+                }
                 DisposeContext(contextId);
                 PlayerServerEx.SendData(new FinishedContextRpc(contextId, isFailure), player);
             }
@@ -273,7 +305,11 @@ namespace GreyHackMessageHook
 
                 ContextTerminal terminal = Terminal;
 
-                ThreadingHelper.Instance.StartSyncInvoke(() => terminal.Cancel());
+                ThreadingHelper.Instance.StartSyncInvoke(() =>
+                {
+                    terminal.Cancel();
+                    terminal.Dispose();
+                });
 
                 Greybel.Interpreter interpreter = AppController.AppInstance.WaitForCompilation(
                     Compilation
@@ -321,7 +357,8 @@ namespace GreyHackMessageHook
             List<Breakpoint> breakpoints,
             string activeUser = RootUser,
             bool printsCallStack = true,
-            bool safeTerminal = false
+            bool safeTerminal = false,
+            bool profile = false
         )
         {
             ContextProcess process = new ContextProcess(
@@ -339,7 +376,8 @@ namespace GreyHackMessageHook
                 breakpoints,
                 activeUser,
                 printsCallStack,
-                safeTerminal
+                safeTerminal,
+                profile
             );
 
             // AppInstance.Start may precede the process.Start return, so register its terminal first.
@@ -351,6 +389,84 @@ namespace GreyHackMessageHook
             process.Start();
 
             return id;
+        }
+
+        public static void CaptureTerminal(CaptureTerminalRpc request)
+        {
+            RespondTerminalImage(
+                request.ContextId,
+                terminal => terminal.Capture(request.Width, request.Height)
+            );
+        }
+
+        public static void ConfigureTerminalFrames(TerminalFrameConfigRpc request)
+        {
+            RespondTerminalImage(
+                request.ContextId,
+                terminal => terminal.ConfigureFrames(request.Width, request.Height, request.Enabled)
+            );
+        }
+
+        public static void HandleTerminalMessage(Duplex.Message message)
+        {
+            int pid;
+            Action<ContextTerminal> action;
+            switch (message)
+            {
+                case PrintSentClientRpc print:
+                    pid = print.WindowPid;
+                    string text = StringCompressor.Unzip(print.ZipOutput);
+                    bool replace = print.ReplaceText;
+                    action = terminal => terminal.AddOutput(text, replace);
+                    break;
+                case ClearScreenClientRpc clear:
+                    pid = clear.TerminalPid;
+                    action = terminal => terminal.ClearOutput();
+                    break;
+                default:
+                    return;
+            }
+
+            ContextTerminal terminal = GetContextByPid(pid)?.Terminal;
+            if (terminal != null)
+            {
+                ThreadingHelper.Instance.StartSyncInvoke(() => action(terminal));
+            }
+        }
+
+        private static void RespondTerminalImage(
+            string contextId,
+            Func<ContextTerminal, byte[]> capture
+        )
+        {
+            ThreadingHelper.Instance.StartSyncInvoke(() =>
+            {
+                ContextTerminal terminal = GetContext(contextId)?.Terminal;
+                if (terminal == null)
+                {
+                    Proxy.Publish(
+                        new TerminalImageRpc(
+                            contextId,
+                            0,
+                            new byte[0],
+                            "The program context is unavailable"
+                        )
+                    );
+                    return;
+                }
+
+                try
+                {
+                    byte[] png = capture(terminal);
+                    Proxy.Publish(
+                        new TerminalImageRpc(contextId, terminal.GetTimeMicroseconds(), png, "")
+                    );
+                }
+                catch (Exception error)
+                {
+                    Proxy.Publish(new TerminalImageRpc(contextId, 0, new byte[0], error.Message));
+                }
+            });
         }
 
         public static ContextProcess GetContext(string id)

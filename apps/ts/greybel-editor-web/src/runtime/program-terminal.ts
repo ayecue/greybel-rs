@@ -1,4 +1,4 @@
-import type { SourceLocation, StopNotice } from 'greybel-runtime';
+import type { ProfileReport, SourceLocation, StopNotice } from 'greybel-runtime';
 
 import type { PageDaemon } from '../daemon.js';
 import type { PathResolver } from '../project/paths.js';
@@ -31,6 +31,8 @@ export class ProgramTerminal {
   script: string | undefined;
   /** Undefined uses the top-level settings. */
   profile: string | undefined;
+  isProfileActive = false;
+  profileReport: ProfileReport | undefined;
 
   state: ProgramState = 'idle';
   stopPosition: SourcePosition | undefined;
@@ -118,6 +120,10 @@ export class ProgramTerminal {
 
           this.terminal.printLine(`${locationPrefix}${message.text}`);
           this.debug.addEntry('log', `${locationPrefix}${message.text}`);
+        },
+        onProfile: (report) => {
+          this.profileReport = report;
+          this.#listener.onChange(this);
         }
       },
       world,

@@ -25,6 +25,13 @@ impl<D: Driver> TaskTable<D> {
         }
 
         let controller = daemon.connections.find_transport(connection);
+
+        if controller.is_none() && !message.task.detached {
+            return Err(StartFailure::Spawn {
+                message: "the requesting connection closed before the task started".to_owned(),
+            });
+        }
+
         let id = TaskStart {
             daemon,
             connection,
@@ -40,7 +47,11 @@ impl<D: Driver> TaskTable<D> {
         }
 
         if self.find_controller(id) == Some(connection) {
-            daemon.connections.set_task(connection, Some(id));
+            if daemon.connections.find_transport(connection).is_some() {
+                daemon.connections.set_task(connection, Some(id));
+            } else if self.release_controller(id) == Some(false) {
+                let _ = self.stop(daemon, id, "its controlling connection closed");
+            }
         }
 
         daemon.publish(id);

@@ -154,6 +154,40 @@ describe('the editor', () => {
     await expect.poll(() => editor.getTerminalText()).toContain('42');
   });
 
+  it('should profile a run, sort its functions and open a script function', async () => {
+    const editor = await EditorPage.open(
+      EditorPage.encodeProject('main.src', {
+        'main.src': 'import_code("/util.src")\nprint(double(2))',
+        'util.src': ['double = function(value)', '  wait(0.01)', '  return value * 2', 'end function'].join('\n')
+      })
+    );
+    const { page } = editor;
+
+    await page.locator('input.profile-active').check();
+    await page.locator('button.run').click();
+    await page.locator('.profile-report').waitFor();
+    await expect.poll(() => page.locator('button.run').isEnabled()).toBe(true);
+
+    const scriptFunction = page.locator('.profile-report tr.script-function[data-function="double"]');
+    const nativeFunction = page.locator('.profile-report tr.native-function[data-function="native wait"]');
+
+    await expect.poll(() => scriptFunction.locator('td').first().textContent()).toBe('1');
+    await expect.poll(() => nativeFunction.locator('.native-marker').textContent()).toBe('native');
+    expect(await nativeFunction.locator('td').nth(3).textContent()).not.toBe('0.0 ms');
+
+    await page.locator('.profile-report thead button', { hasText: 'Function' }).click();
+    expect(await page.locator('.profile-report thead th').first().getAttribute('aria-sort')).toBe('ascending');
+
+    const names = await page
+      .locator('.profile-report tbody tr')
+      .evaluateAll((rows) => rows.map((row) => row.getAttribute('data-function') ?? ''));
+
+    expect(names).toEqual([...names].sort((left, right) => left.localeCompare(right)));
+    await scriptFunction.click();
+    await expect.poll(() => editor.getShownFile()).toBe('util.src');
+    await expect.poll(() => page.locator('.cm-activeLine').textContent()).toBe('  wait(0.01)');
+  });
+
   it('should transform the code', async () => {
     const editor = await EditorPage.open(
       EditorPage.encodeProject('main.src', {

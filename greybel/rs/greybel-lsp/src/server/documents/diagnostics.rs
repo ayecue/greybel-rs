@@ -6,8 +6,6 @@ use crate::to_lsp::ToLsp;
 
 impl Server {
     pub(in crate::server) fn publish_diagnostics(&mut self) {
-        let options = self.settings.diagnostic_options();
-
         for uri in self.documents.uris() {
             if self.fetch_handle.has_active_fetch(&uri) {
                 continue;
@@ -17,7 +15,8 @@ impl Server {
                 continue;
             };
             let diagnostics: Vec<lsp::Diagnostic> = if self.settings.features.diagnostics {
-                options
+                self.settings_for(&uri)
+                    .diagnostic_options()
                     .apply(self.analyzer().all_diagnostics(&uri))
                     .iter()
                     .map(ToLsp::to_lsp)

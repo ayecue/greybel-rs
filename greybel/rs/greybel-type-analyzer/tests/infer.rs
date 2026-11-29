@@ -54,11 +54,30 @@ fn should_read_literal_keys_as_properties() {
 
 #[test]
 fn should_read_values_under_keys_of_a_computed_keys_type() {
-    let source = "test = {\"name\": \"test\", 123: \"bar\", 234: [1]}\nkey = 1\nfoo = test[key]\nkey2 = \"a\"\nbar = test[key2]";
+    let source = "test = {\"name\": \"test\", 123: \"bar\", 234: [1]}\nkey = 1\nkey = 2\nfoo = test[key]\nkey2 = \"a\"\nkey2 = \"b\"\nbar = test[key2]";
 
     let types = miniscript_globals(source, &["foo", "bar"]);
 
     assert_eq!(types, ["list<number> or string", "string"]);
+}
+
+#[test]
+fn should_read_values_under_constant_keys() {
+    let source = "test = {\"name\": \"test\", 123: \"bar\", 234: [1]}\nkey = 1\nfoo = test[key]\nkey2 = \"a\"\nbar = test[key2]\nmissing = test.missing";
+    let workspace = with_document(Dialect::MiniScript, source);
+
+    let types = crate::support::globals_in(&workspace, PATH, &["foo", "bar"]);
+    let unknown_member_messages = messages_of_kind(&workspace, DiagnosticKind::UnknownMember);
+
+    assert_eq!(types, ["unknown", "unknown"]);
+    assert_eq!(
+        unknown_member_messages,
+        to_owned_messages(&[
+            (3, "Cannot find \"1\" in this map."),
+            (5, "Cannot find \"a\" in this map."),
+            (6, "Cannot find \"missing\" in this map."),
+        ])
+    );
 }
 
 #[test]
@@ -873,7 +892,7 @@ named = find"#;
     );
     assert_eq!(
         computed_hover.as_deref(),
-        Some("counts: map {\n  [string]: number\n}")
+        Some("counts: map {\n  \"k1\": number\n}")
     );
     assert_eq!(empty.as_deref(), Some("empty: map"));
     assert_eq!(declared_hover.as_deref(), Some("named: Named"));
@@ -1152,4 +1171,125 @@ fn should_narrow_literal_members_by_equality() {
     let types = globals(Dialect::Greybel, source, &["a", "b"]);
 
     assert_eq!(types, ["\"tcp\"", "\"udp\""]);
+}
+
+#[test]
+fn should_hover_members_from_constant_keys() {
+    let cases = [
+        (
+            "foo = {}\nfoo[\"entities\"] = [1]\nprint foo.|entities",
+            "entities: list<number>",
+        ),
+        (
+            "x = \"entities\"\nfoo = {}\nfoo[x] = [1]\nprint foo.|entities\nprint |x",
+            "entities: list<number>",
+        ),
+        (
+            "b = \"some\"\nx = \"entities\"\nfoo = {}\nfoo[b + x] = [1]\nprint foo.|someentities",
+            "someentities: list<number>",
+        ),
+    ];
+
+    for (source, hover_text) in cases {
+        let (source, positions) = parse_markers(source);
+        let workspace = with_document(Dialect::MiniScript, &source);
+        let analyzer = Analyzer::new(&workspace);
+        let hover = analyzer
+            .hover(&uri(PATH), positions[0])
+            .map(|hover| hover.text);
+
+        assert_eq!(hover.as_deref(), Some(hover_text));
+        if positions.len() == 2 {
+            let variable = analyzer
+                .hover(&uri(PATH), positions[1])
+                .map(|hover| hover.text);
+
+            assert_eq!(variable.as_deref(), Some("x: string"));
+        }
+    }
+}
+
+#[test]
+fn should_type_scope_writes_with_constant_keys() {
+    let source = "foo = function()\n  x = \"test\"\n  globals[x] = 123\nend function";
+
+    assert_eq!(miniscript_globals(source, &["test"]), ["number"]);
+}
+
+#[test]
+fn should_read_dynamic_scope_values_without_named_entries() {
+    let source = "foo = function(x = \"test\")\n  globals[x] = 123\nend function\nread = missing";
+    let workspace = with_document(Dialect::MiniScript, source);
+    let analysis = Analyzer::new(&workspace)
+        .analysis(&uri(PATH))
+        .expect("added");
+    let reference_messages = messages_of_kind(&workspace, DiagnosticKind::UnresolvedReference);
+
+    assert!(analysis.global_type("test").is_none());
+    assert_eq!(global(analysis, "read"), "number");
+    assert_eq!(reference_messages, to_owned_messages(&[]));
+
+    let workspace = with_document(Dialect::MiniScript, "read = missing");
+    let reference_messages = messages_of_kind(&workspace, DiagnosticKind::UnresolvedReference);
+
+    assert_eq!(
+        reference_messages,
+        to_owned_messages(&[(1, "Cannot find \"missing\".")])
+    );
+}
+
+#[test]
+fn should_reject_keys_with_multiple_or_compound_writes() {
+    let source = "x = \"a\"\nx = \"b\"\nm = {}\nm[x] = 1\na = m[\"a\"]\ny = \"a\"\ny += \"b\"\nn = {}\nn[y] = 2\nb = n[\"ab\"]\nfor z in [\"z\"]\n  p = {}\n  p[z] = 3\n  c = p[\"z\"]\nend for";
+    let types = globals(Dialect::Greybel, source, &["a", "b", "c"]);
+
+    assert_eq!(types, ["unknown", "unknown", "unknown"]);
+}
+
+#[test]
+fn should_read_constants_written_through_scope_values() {
+    let source = "globals.key = \"alias\"\nm = {}\nm[key] = 1\na = m.alias\nglobals.I = globals\nI.other = \"field\"\nn = {}\nn[other] = 2\nb = n.field\nglobals[\"indexed\"] = \"named\"\no = {}\no[indexed] = 3\nc = o.named";
+    let types = miniscript_globals(source, &["a", "b", "c"]);
+
+    assert_eq!(types, ["number", "number", "number"]);
+}
+
+#[test]
+fn should_disable_scope_constants_at_dynamic_writes() {
+    let source = "globals.I = globals\nx = \"test\"\nset = function(k)\n  I[k] = 0\nend function\nm = {}\nm[x] = 1\na = m.test";
+
+    assert_eq!(miniscript_globals(source, &["a"]), ["unknown"]);
+}
+
+#[test]
+fn should_use_greyscript_number_text_in_constant_keys() {
+    let source = "a = (\"a\" + 1)\nma = {}\nma[a] = 1\nra = ma.a1\nb = \"a\" + 1.5\nmb = {}\nmb[b] = 2\nrb = mb[\"a1.5\"]\nc = 1 + \"a\"\nmc = {}\nmc[c] = 3\nrc = mc[\"1a\"]\nd = 1 + 2\nmd = {}\nmd[d] = 4\nrd = md[3]";
+    let types = miniscript_globals(source, &["ra", "rb", "rc", "rd"]);
+
+    assert_eq!(types, ["number", "unknown", "number", "number"]);
+}
+
+#[test]
+fn should_read_constant_keys_in_map_literals() {
+    let source = "x = \"test\"\nm = {x: 1}\na = m.test";
+
+    assert_eq!(globals(Dialect::Greybel, source, &["a"]), ["number"]);
+}
+
+#[test]
+fn should_read_global_constants_before_their_assignment_line() {
+    let source =
+        "f = function\n  return globals.test\nend function\nx = \"test\"\nglobals[x] = 123\na = f";
+
+    assert_eq!(miniscript_globals(source, &["a"]), ["number"]);
+}
+
+#[test]
+fn should_count_local_and_outer_scope_writes() {
+    let local =
+        "f = function\n  locals.k = \"v\"\n  m = {}\n  m[k] = 1\n  return m.v\nend function\na = f";
+    let outer = "f = function\n  k = \"name\"\n  inner = function\n    outer[k] = \"x\"\n    m = {}\n    m[name] = 1\n    return m.x\n  end function\n  return inner\nend function\na = f";
+
+    assert_eq!(miniscript_globals(local, &["a"]), ["number"]);
+    assert_eq!(miniscript_globals(outer, &["a"]), ["number"]);
 }

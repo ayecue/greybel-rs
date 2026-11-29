@@ -14,7 +14,7 @@ use rustc_hash::FxHashMap;
 
 use self::documents::{ClientFileTable, DocumentTable, FileWatcher};
 use self::session::ClientSupport;
-use self::state::{FetchHandle, FileAccess, Outbound};
+use self::state::{FetchHandle, FileAccess, Outbound, ProjectTable};
 use crate::message::Message;
 use crate::settings::LanguageServerSettings;
 
@@ -31,6 +31,7 @@ pub struct Server {
     settings: LanguageServerSettings,
     client: ClientSupport,
     folders: Vec<Uri>,
+    projects: ProjectTable,
     access: FileAccess,
     dialect: Dialect,
     workspace: Workspace<Database>,
@@ -67,6 +68,7 @@ impl Server {
             settings,
             client: ClientSupport::default(),
             folders: Vec::new(),
+            projects: ProjectTable::default(),
             documents: DocumentTable::default(),
             files: ClientFileTable::default(),
             file_watcher: FileWatcher::default(),

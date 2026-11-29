@@ -44,7 +44,7 @@ impl SourceOptions {
 #[derive(Debug, Clone, Copy, Args)]
 pub struct MessageHook {
     /// Port of Grey Hack's message hook.
-    #[arg(long, default_value_t = DEFAULT_PORT)]
+    #[arg(long, default_value_t = DEFAULT_PORT, global = true)]
     pub port: u16,
 }
 

@@ -256,6 +256,8 @@ print name[:-6]  // Grey
 print name[-6:]  // Script
 ```
 
+A fractional index or slice bound is cut toward zero before use, as Grey Hack converts it to an integer: `items[1.9]` is `items[1]`, `items[-1.5]` is `items[-1]`, and `items[-0.5]` is `items[0]`, the first element rather than the last. Assignment by index does the same, so `items[1.5] = 99` sets `items[1]`. Maps don't convert keys: `{1: "a"}.hasIndex(1.5)` is `0`.
+
 [slice](#GENERAL_SLICE) provides the same operation in function form. Slicing a list creates a new list but does not recursively copy its elements. A slice cannot be assigned to: `items[1:3] = [8, 9]` is a syntax error. Change a list element by element, or with `insert` and `remove`.
 
 ## null

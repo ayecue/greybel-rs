@@ -126,7 +126,27 @@
         { "name": "buildID", "fieldType": "System.String" }
       ]
     },
-    { "name": "HealthCheckRpc", "id": 1200, "fields": [] }
+    { "name": "HealthCheckRpc", "id": 1200, "fields": [] },
+    {
+      "name": "CaptureTerminalRpc",
+      "id": 1201,
+      "fields": [
+        { "name": "contextID", "fieldType": "System.String" },
+        { "name": "width", "fieldType": "System.Int32" },
+        { "name": "height", "fieldType": "System.Int32" }
+      ]
+    },
+    {
+      "name": "TerminalFrameConfigRpc",
+      "id": 1202,
+      "fields": [
+        { "name": "contextID", "fieldType": "System.String" },
+        { "name": "width", "fieldType": "System.Int32" },
+        { "name": "height", "fieldType": "System.Int32" },
+        { "name": "enabled", "fieldType": "System.Boolean" }
+      ]
+    },
+    { "name": "TerminalImageCapabilityRpc", "id": 1203, "fields": [] }
   ],
   "client": [
     {
@@ -276,6 +296,33 @@
         { "name": "gameVersion", "fieldType": "System.String" }
       ]
     },
-    { "name": "InvalidAction", "id": 1300, "fields": [] }
+    { "name": "InvalidAction", "id": 1300, "fields": [] },
+    {
+      "name": "TerminalImageRpc",
+      "id": 1201,
+      "fields": [
+        { "name": "contextID", "fieldType": "System.String" },
+        { "name": "timeMicroseconds", "fieldType": "System.Int64" },
+        { "name": "png", "fieldType": "System.Byte[]" },
+        { "name": "errorMessage", "fieldType": "System.String" }
+      ]
+    },
+    {
+      "name": "TerminalFrameRpc",
+      "id": 1202,
+      "fields": [
+        { "name": "contextID", "fieldType": "System.String" },
+        { "name": "timeMicroseconds", "fieldType": "System.Int64" },
+        { "name": "png", "fieldType": "System.Byte[]" }
+      ]
+    },
+    {
+      "name": "TerminalImageSupportRpc",
+      "id": 1203,
+      "fields": [
+        { "name": "version", "fieldType": "System.Int32" },
+        { "name": "graphicsAvailable", "fieldType": "System.Boolean" }
+      ]
+    }
   ]
 }

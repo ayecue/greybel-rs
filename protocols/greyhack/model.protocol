@@ -1200,6 +1200,7 @@ protocol GreyHack = "greyhack" {
             @game_param_type("System.Boolean") strict_mode: bool,
             @game_param_type("System.Boolean") debug_mode: bool,
             @game_param_type("System.Byte[]") breakpoints: bytes,
+            @game_param_type("System.Boolean") profile: bool = false,
         }
         @plugin_message_id(1003)
         message ContextRuntimeStateServerRpc {
@@ -1271,6 +1272,23 @@ protocol GreyHack = "greyhack" {
         }
         @plugin_message_id(1200)
         message HealthCheckRpc {}
+        @plugin_message_id(1201)
+        message CaptureTerminalRpc {
+            @game_param_type("System.String") context_id: string,
+            @game_param_type("System.Int32") width: i32,
+            @game_param_type("System.Int32") height: i32,
+        }
+        @plugin_message_id(1202)
+        message TerminalFrameConfigRpc {
+            @game_param_type("System.String") context_id: string,
+            @game_param_type("System.Int32") width: i32,
+            @game_param_type("System.Int32") height: i32,
+            @game_param_type("System.Boolean") enabled: bool,
+        }
+        @plugin_message_id(1203)
+        message TerminalImageCapabilityRpc {}
+        @plugin_message_id(1204)
+        message ProfileCapabilityRpc {}
     }
 
     client Greybel {
@@ -2176,6 +2194,33 @@ protocol GreyHack = "greyhack" {
             @game_param_type("System.Int32") done: i32,
             @game_param_type("System.Int32") total: i32,
             @game_param_type("System.String") location: string,
+        }
+        @plugin_message_id(1201)
+        message TerminalImageRpc {
+            @game_param_type("System.String") context_id: string,
+            @game_param_type("System.Int64") time_microseconds: i64,
+            @game_param_type("System.Byte[]") png: bytes,
+            @game_param_type("System.String") error_message: string,
+        }
+        @plugin_message_id(1202)
+        message TerminalFrameRpc {
+            @game_param_type("System.String") context_id: string,
+            @game_param_type("System.Int64") time_microseconds: i64,
+            @game_param_type("System.Byte[]") png: bytes,
+        }
+        @plugin_message_id(1203)
+        message TerminalImageSupportRpc {
+            @game_param_type("System.Int32") version: i32,
+            @game_param_type("System.Boolean") graphics_available: bool,
+        }
+        @plugin_message_id(1204)
+        message ProfileSupportRpc {
+            @game_param_type("System.Int32") version: i32,
+        }
+        @plugin_message_id(1021)
+        message ContextProfileRpc {
+            @game_param_type("System.String") context_id: string,
+            @game_param_type("System.Byte[]") entries: bytes,
         }
     }
 }

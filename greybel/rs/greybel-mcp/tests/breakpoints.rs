@@ -3,6 +3,62 @@ use serde_json::json;
 use crate::support::{Client, create_options, run};
 
 #[test]
+fn should_use_runtime_resolution_for_imported_and_multiline_statements() {
+    let folder =
+        std::env::temp_dir().join(format!("greybel-mcp-breakpoints-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+
+    std::fs::create_dir_all(&folder).expect("creates the project folder");
+    std::fs::write(
+        folder.join("main.src"),
+        "import_code(\"lib.src\")\nprint(double(4))",
+    )
+    .expect("writes the entry");
+    std::fs::write(
+        folder.join("lib.src"),
+        "double = function(n)\n  value = n *\n    2\n  // return the value\n  return value\nend function",
+    )
+    .expect("writes the import");
+
+    let entry = folder.join("main.src").display().to_string();
+    let library = folder.join("lib.src").display().to_string();
+
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let (text, is_error) = client
+            .call(
+                "run",
+                json!({
+                    "path": entry,
+                    "breakpoints": [
+                        { "path": library, "line": 2 },
+                        { "path": library, "line": 3 },
+                        { "path": library, "line": 4 },
+                        { "path": library, "line": 99 }
+                    ]
+                }),
+            )
+            .await;
+
+        assert!(!is_error, "{text}");
+        assert!(
+            text.contains("Stop 1 at ") && text.contains("lib.src:2:"),
+            "{text}"
+        );
+        assert!(
+            text.contains("Stop 2 at ") && text.contains("lib.src:5:"),
+            "{text}"
+        );
+        assert!(!text.contains("lib.src:3 can't stop"), "{text}");
+        assert!(!text.contains("lib.src:4 can't stop"), "{text}");
+        assert!(text.contains("lib.src:99 can't stop:"), "{text}");
+        assert!(text.contains("Calls: double ("), "{text}");
+    });
+
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
+#[test]
 fn should_report_variables_and_watch_values_at_each_stop() {
     run(async {
         let mut client = Client::connect(create_options()).await;
@@ -41,5 +97,27 @@ fn should_report_variables_and_watch_values_at_each_stop() {
             ),
             "{text}"
         );
+    });
+}
+
+#[test]
+fn should_report_only_watch_values_when_requested() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let (text, is_error) = client
+            .call(
+                "run",
+                json!({
+                    "code": "value = 41\nother = 99\ndebugger\nprint(value + 1)",
+                    "watch": ["value + 1"],
+                    "locals": false,
+                }),
+            )
+            .await;
+
+        assert!(!is_error, "{text}");
+        assert!(text.contains("watch value + 1 = 42"), "{text}");
+        assert!(!text.contains("Locals:"), "{text}");
+        assert!(!text.contains("other = 99"), "{text}");
     });
 }

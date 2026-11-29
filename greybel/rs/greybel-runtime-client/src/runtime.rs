@@ -11,7 +11,8 @@ use greybel_documents_host_provider::protocol::Editor as DocumentsEditor;
 use greybel_io::Io;
 use greybel_io_web::protocol::{Page, ProgramStart};
 use greybel_runtime::protocol::{
-    Breakpoint, Continue, Editor, Evaluate, Evaluation, EvaluationFailure, Exit, HookVersionNotice,
+    Breakpoint, BreakpointResolution, CaptureGameTerminal, Continue, Editor, Evaluate, Evaluation,
+    EvaluationFailure, Exit, GameCaptureFailure, GameFrame, GameImage, HookVersionNotice,
     InspectionFailure, Launch, LaunchFailure, LogMessage, Pause, ProfileReport, Scope, Scopes,
     SetBreakpoints, SetVariable, SourceBreakpoint, StackFrame, StackTrace, Step, StepMode,
     StopNotice, Terminate, Variable, Variables,
@@ -35,6 +36,10 @@ pub trait RuntimeReport: 'static {
 
     fn report_profile(&self, _report: &ProfileReport<'_>) {}
 
+    fn report_breakpoint_resolution(&self, _resolution: BreakpointResolution<'static>) {}
+
+    fn report_game_frame(&self, _frame: &GameFrame) {}
+
     fn report_program_start(&self) {}
 }
 
@@ -43,7 +48,7 @@ pub struct RuntimeClient {
     runner: Channel<Editor, StreamDriver>,
     _page: Channel<Page, StreamDriver>,
     _documents: Channel<DocumentsEditor, StreamDriver>,
-    _connection: ProgramConnection,
+    connection: ProgramConnection,
 }
 
 impl RuntimeClient {
@@ -73,7 +78,7 @@ impl RuntimeClient {
             runner,
             _page: page,
             _documents: documents_channel,
-            _connection: connection,
+            connection,
         })
     }
 
@@ -82,16 +87,44 @@ impl RuntimeClient {
         launch: &Launch<'_>,
     ) -> impl Future<Output = Result<Exit, LaunchFailure>> + 'static {
         let request = self.runner.send(launch);
+        let connection = self.connection.clone();
+
+        async move {
+            let error = match request {
+                Ok(response) => match response.await {
+                    Ok(exit) => return Ok(exit),
+                    Err(duplex_core::Error::Failure(failure)) => return Err(failure),
+                    Err(error) => error,
+                },
+                Err(error) => error.cast_failure(),
+            };
+            let mut message = format!("the runtime ended: {error}");
+
+            if let Some(details) = connection.describe_failure().await {
+                message.push('\n');
+                message.push_str(&details);
+            }
+
+            Err(LaunchFailure::Unreachable { message })
+        }
+    }
+
+    pub fn capture_game_terminal(
+        &self,
+        width: u32,
+        height: u32,
+    ) -> impl Future<Output = Result<GameImage, GameCaptureFailure>> + 'static {
+        let request = self.runner.send(&CaptureGameTerminal { width, height });
 
         async move {
             match request {
                 Ok(response) => response.await.map_err(|error| match error {
                     duplex_core::Error::Failure(failure) => failure,
-                    error => LaunchFailure::Unreachable {
+                    error => GameCaptureFailure::Unavailable {
                         message: format!("the runtime ended: {error}"),
                     },
                 }),
-                Err(error) => Err(LaunchFailure::Unreachable {
+                Err(error) => Err(GameCaptureFailure::Unavailable {
                     message: format!("the runtime ended: {error}"),
                 }),
             }
@@ -218,6 +251,16 @@ impl RuntimeClient {
             let report = Rc::clone(report);
 
             move |profile, _next| report.report_profile(&profile.into_owned())
+        });
+        runner.subscribe::<BreakpointResolution<'static>>({
+            let report = Rc::clone(report);
+
+            move |resolution, _next| report.report_breakpoint_resolution(resolution.into_owned())
+        });
+        runner.subscribe::<GameFrame>({
+            let report = Rc::clone(report);
+
+            move |frame, _next| report.report_game_frame(&frame.into_owned())
         });
     }
 

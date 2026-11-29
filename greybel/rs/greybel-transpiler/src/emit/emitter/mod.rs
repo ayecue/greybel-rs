@@ -43,11 +43,25 @@ pub trait Emitter: Sized {
         name
     }
 
+    /// Maps the first output line of a node to its first source line, and a line the node ends on without an
+    /// origin of its own, such as `end if`, to its last source line.
     fn emit(&mut self, state: &mut EmitState<'_>, id: NodeId, flags: EmitFlags) -> Result<()> {
-        if !matches!(state.kind(id), NodeKind::Chunk(_) | NodeKind::Include(_)) {
+        let is_mapped = !matches!(state.kind(id), NodeKind::Chunk(_) | NodeKind::Include(_));
+
+        if is_mapped {
             state.mark(id);
         }
 
+        self.emit_node(state, id, flags)?;
+
+        if is_mapped {
+            state.mark_end(id);
+        }
+
+        Ok(())
+    }
+
+    fn emit_node(&mut self, state: &mut EmitState<'_>, id: NodeId, flags: EmitFlags) -> Result<()> {
         if !state.options().dev_mode && self.emit_expansions(state, id, flags)? {
             return Ok(());
         }

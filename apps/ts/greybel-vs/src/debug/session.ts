@@ -18,10 +18,12 @@ import {
   Evaluate,
   EvaluationFailure,
   Exit,
+  GameFrame,
   LaunchFailure,
   HookVersionNotice,
   LogMessage,
   Pause,
+  ProfileReport,
   Scopes,
   SetBreakpoints,
   SetVariable,
@@ -38,7 +40,8 @@ import {
 import vscode, { Uri } from 'vscode';
 import { URI } from 'vscode-uri';
 
-import type { JobList } from '../jobs/job-list';
+import type { JobDetail } from '../jobs/job';
+import type { JobHandle, JobList } from '../jobs/job-list';
 import type { Peer } from '../launcher';
 import type { Preview } from '../preview';
 import type { PreviewSource } from '../preview/source-list';
@@ -56,6 +59,7 @@ interface LaunchConfiguration extends DebugProtocol.LaunchRequestArguments {
   program: string;
   noDebug?: boolean;
   stopOnEntry?: boolean;
+  profile?: boolean;
 }
 
 const STOP_REASONS: Record<StopReason, string> = {
@@ -81,6 +85,8 @@ export class RuntimeDebugSession extends LoggingDebugSession {
 
   #completeConfiguration!: () => void;
   #isOver = false;
+  #job: JobHandle | undefined;
+  #frameCount = 0;
 
   constructor(runtime: Peer, projects: ProjectReader, preview: Preview, warning: HookVersionWarning, jobs: JobList) {
     super();
@@ -134,8 +140,8 @@ export class RuntimeDebugSession extends LoggingDebugSession {
       new Promise((resolve) => setTimeout(resolve, CONFIGURATION_TIMEOUT))
     ]);
 
-    const config = new Configuration();
     const entry = parseUri(args.program);
+    const config = new Configuration(entry);
     let project: Project;
 
     try {
@@ -147,13 +153,26 @@ export class RuntimeDebugSession extends LoggingDebugSession {
     }
 
     const params = await this.#getParams(config, project);
+    const settings = config.getSettings();
     const environment = project.createEnvironment(
-      config.getSettings().interpreter.environmentType === Environment.InGame
-        ? config.getSettings().interpreter.port
-        : undefined
+      settings.interpreter.environmentType === Environment.InGame ? settings.interpreter.port : undefined
     );
 
     const name = vscode.workspace.asRelativePath(entry);
+    const details: JobDetail[] = [
+      { label: 'Entry', value: name },
+      { label: 'Mode', value: args.noDebug ? 'Run' : 'Debug' },
+      {
+        label: 'Environment',
+        value:
+          settings.interpreter.environmentType === Environment.InGame
+            ? `Grey Hack, port ${settings.interpreter.port}`
+            : `Simulated, seed ${project.manifest.run.seed}, ${settings.daemon.port === 0 ? 'own world' : 'shared world'}`
+      },
+      { label: 'greybel.json profile', value: settings.profile || 'Base' },
+      { label: 'Parameters', value: params.join(' ') || 'None' },
+      { label: 'Profiling', value: args.profile ? 'On' : 'Off' }
+    ];
 
     this.#previewSource = this.#preview.createSource(name, project.lineLimits);
     this.#connection.page.setLineLimits(project.lineLimits);
@@ -161,8 +180,25 @@ export class RuntimeDebugSession extends LoggingDebugSession {
 
     const job = this.#jobs.start({
       kind: args.noDebug ? 'run' : 'debug',
-      title: `${args.noDebug ? 'Running' : 'Debugging'} ${name}`
+      title: `${args.noDebug ? 'Running' : 'Debugging'} ${name}`,
+      details,
+      outputSource: this.#previewSource.id,
+      rerun: {
+        kind: 'debug',
+        folder: vscode.workspace.getWorkspaceFolder(entry)?.uri.toString(),
+        configuration: {
+          ...Object.fromEntries(Object.entries(args).filter(([key]) => !key.startsWith('__'))),
+          type: 'greyscript',
+          name,
+          request: 'launch',
+          noDebug: args.noDebug ?? false,
+          profile: args.profile ?? false
+        }
+      }
     });
+
+    this.#job = job;
+
     const stopListener = job.cancellation.onCancellationRequested(
       () => void this.#connection.runtime.send(new Terminate())
     );
@@ -172,16 +208,29 @@ export class RuntimeDebugSession extends LoggingDebugSession {
         project.createLaunch(URI.from(entry), environment, {
           debug: !args.noDebug,
           stopOnEntry: args.stopOnEntry ?? false,
+          isProfileEnabled: args.profile,
           params
         })
       );
 
       this.#report(exit, config);
-      if (exit instanceof Exit.Crash) job.finish('failure', exit.message);
-      else job.finish(exit instanceof Exit.Termination ? 'cancellation' : 'success');
+      job.addDetail({ label: 'Frames', value: String(this.#frameCount) });
+      job.setOutput(this.#previewSource.store());
+      if (exit instanceof Exit.Crash) {
+        job.addDetail({ label: 'Ended', value: `Crashed: ${exit.message}` });
+        job.finish('failure', exit.message);
+      } else {
+        job.addDetail({ label: 'Ended', value: exit instanceof Exit.Termination ? 'Stopped' : 'Exited' });
+        job.finish(exit instanceof Exit.Termination ? 'cancellation' : 'success');
+      }
     } catch (error) {
-      job.finish('failure', this.#reportLaunchFailure(error, config));
+      const message = this.#reportLaunchFailure(error, config);
+
+      job.setOutput(this.#previewSource.store());
+      job.addDetail({ label: 'Ended', value: `Failed to start: ${message}` });
+      job.finish('failure', message);
     } finally {
+      this.#job = undefined;
       this.#previewSource.end();
       stopListener.dispose();
     }
@@ -402,6 +451,25 @@ export class RuntimeDebugSession extends LoggingDebugSession {
     this.sendResponse(response);
   }
 
+  reportProfile(message: ProfileReport): void {
+    this.#job?.setProfile({
+      functions: message.functions.map((item) => ({
+        name: item.name,
+        location: item.location
+          ? { uri: item.location.uri, line: item.location.line, character: item.location.character }
+          : undefined,
+        calls: item.calls,
+        totalMicroseconds: Number(item.totalMicroseconds),
+        selfMicroseconds: Number(item.selfMicroseconds),
+        waitMicroseconds: Number(item.waitMicroseconds)
+      }))
+    });
+  }
+
+  reportGameFrame(_message: GameFrame): void {
+    this.#frameCount++;
+  }
+
   reportLog(message: LogMessage): void {
     const event = new OutputEvent(`${message.text}\n`, 'console') as DebugProtocol.OutputEvent;
 
@@ -514,6 +582,14 @@ class RuntimeEventReporter extends EditorRouter {
 
   override handleLogMessage(message: LogMessage): void {
     this.#session.reportLog(message);
+  }
+
+  override handleProfileReport(message: ProfileReport): void {
+    this.#session.reportProfile(message);
+  }
+
+  override handleGameFrame(message: GameFrame): void {
+    this.#session.reportGameFrame(message);
   }
 
   override handleHookVersionNotice(notice: HookVersionNotice): void {

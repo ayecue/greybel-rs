@@ -64,7 +64,7 @@ impl ReplCommand {
         };
 
         Failure::check_exit(runtime.block_on(async move {
-            let (controller, mut stops) =
+            let (controller, mut stops, _) =
                 terminal.start(&launch.environment).await.map_err(|error| {
                     LaunchFailure::Unreachable {
                         message: error.to_string(),

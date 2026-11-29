@@ -47,7 +47,6 @@ impl StreamOptions {
         Ok(Some((server, feed)))
     }
 
-    /// Lets the streams send the last frame before the command exits.
     pub fn finish(runtime: &CommandRuntime, server: Option<StreamServer>) {
         if let Some(server) = server {
             runtime.block_on(server.finish(Self::FINISH_TIMEOUT));

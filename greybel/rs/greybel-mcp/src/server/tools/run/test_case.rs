@@ -6,7 +6,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 
 use crate::server::program::Outcome;
-use crate::server::request::{KeyInput, OptionalText};
+use crate::server::request::{KeyInput, OptionalText, TerminalDetail};
 
 /// One run of `run_tests` and what its terminal and exit must be.
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -21,9 +21,11 @@ pub struct TestCase {
     #[serde(default)]
     pub input: Vec<String>,
     /// Key presses for `poll_input` and any-key `user_input` in simulated runs. As in Grey Hack, `poll_input` returns
-    /// the last key pressed since the previous poll, else the key still down, and polls at most once per 250 ms.
+    /// the last key pressed since the previous keyboard-reading poll, else the key still down; calls within 250 ms of that poll return an empty string without restarting the interval.
     #[serde(default)]
     pub keys: Vec<KeyInput>,
+    /// Execution timeout for this case in seconds, overriding the global `timeout_seconds`: default 10, maximum 120.
+    pub timeout_seconds: Option<f64>,
     /// The complete terminal text at exit. Trailing spaces of each line and empty lines at the end are ignored.
     pub expected_output: Option<String>,
     /// Texts the terminal must contain at exit.
@@ -52,7 +54,6 @@ pub struct CaseResult {
     screen: String,
 }
 
-/// A `cases_path` file that isn't a plain array of cases.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct CaseFile {
@@ -61,6 +62,7 @@ struct CaseFile {
 
 impl TestCase {
     const SCREEN_LIMIT: usize = 4000;
+    const SCREEN_LINE_LIMIT: usize = 20;
 
     pub fn read_file(path: &str) -> Result<Vec<Self>, String> {
         let text = std::fs::read_to_string(path).map_err(|error| error.to_string())?;
@@ -118,7 +120,7 @@ impl TestCase {
         }
     }
 
-    pub fn format_summary(results: &[CaseResult]) -> String {
+    pub fn format_summary(results: &[CaseResult], terminal: TerminalDetail) -> String {
         let pass_count = results
             .iter()
             .filter(|result| result.problems.is_empty())
@@ -138,18 +140,33 @@ impl TestCase {
                 let _ = write!(text, "\n  {}", problem.replace('\n', "\n  "));
             }
 
-            let screen: String = result.screen.chars().take(Self::SCREEN_LIMIT).collect();
-            let cut = if result.screen.chars().count() > Self::SCREEN_LIMIT {
-                "\n  ..."
-            } else {
-                ""
+            let Some(screen) = terminal.select_text(result.screen.trim_end()) else {
+                continue;
             };
+            let lines: Vec<&str> = screen.lines().collect();
+            let omitted_lines = lines.len().saturating_sub(Self::SCREEN_LINE_LIMIT);
+            let tail = lines[omitted_lines..].join("\n");
+            let omitted_characters = tail.chars().count().saturating_sub(Self::SCREEN_LIMIT);
+            let screen: String = tail.chars().skip(omitted_characters).collect();
+            let mut notes = Vec::new();
 
-            let _ = write!(
-                text,
-                "\n  Terminal:\n  {}{cut}",
-                screen.trim_end().replace('\n', "\n  ")
-            );
+            if omitted_lines > 0 {
+                notes.push(format!("... {omitted_lines} earlier lines omitted"));
+            }
+
+            if omitted_characters > 0 {
+                notes.push(format!(
+                    "... {omitted_characters} earlier characters omitted"
+                ));
+            }
+
+            let _ = write!(text, "\n  Terminal:");
+
+            for note in notes {
+                let _ = write!(text, "\n  {note}");
+            }
+
+            let _ = write!(text, "\n  {}", screen.replace('\n', "\n  "));
         }
 
         text

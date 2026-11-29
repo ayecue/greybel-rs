@@ -22,6 +22,7 @@ Promise.all([
       './test/e2e/build.test.ts',
       './test/e2e/daemon.test.ts',
       './test/e2e/jobs.test.ts',
+      './test/e2e/profiler.test.ts',
       './test/e2e/project.test.ts',
       './test/e2e/setup.test.ts',
       './test/e2e/share.test.ts',

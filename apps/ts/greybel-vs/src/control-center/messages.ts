@@ -1,5 +1,5 @@
-import type { JobRecord } from '../jobs/job';
-import type { WorldDescription } from '../launcher';
+import type { JobRecord, ProfileSourceLocation } from '../jobs/job';
+import type { SavedWorldDescription, WorldDescription } from '../launcher';
 import type { PageRequest, PanelEvent } from '../setup/messages';
 
 export interface GameSession {
@@ -24,6 +24,7 @@ export type ActionCommand =
   | 'greybel.import'
   | 'greybel.debug.runRootFile'
   | 'greybel.debug.debugRootFile'
+  | 'greybel.debug.runWithProfiling'
   | 'greybel.api'
   | 'greybel.preview'
   | 'greybel.share'
@@ -36,6 +37,7 @@ export interface ControlCenterState {
   readonly game: GameState | null;
   readonly gameUnavailability: string | null;
   readonly world: WorldDescription | null;
+  readonly savedWorlds: readonly SavedWorldDescription[] | null;
   readonly actions: readonly ActionCommand[];
 }
 
@@ -44,10 +46,15 @@ export type ControlCenterRequest =
   | { readonly type: 'refresh' }
   | { readonly type: 'cancelJob'; readonly id: number }
   | { readonly type: 'clearHistory' }
+  | { readonly type: 'rerunJob'; readonly id: number }
+  | { readonly type: 'openSource'; readonly location: ProfileSourceLocation }
+  | { readonly type: 'openOutput'; readonly sourceId: number }
+  | { readonly type: 'deleteWorld'; readonly seed: string; readonly isRunning: boolean }
   | { readonly type: 'run'; readonly command: ActionCommand }
   | { readonly type: 'setup'; readonly request: PageRequest };
 
 export type ControlCenterEvent =
   | { readonly type: 'state'; readonly state: ControlCenterState }
+  | { readonly type: 'showProfile'; readonly id: number }
   | { readonly type: 'setup'; readonly event: PanelEvent }
   | { readonly type: 'openSetup' };

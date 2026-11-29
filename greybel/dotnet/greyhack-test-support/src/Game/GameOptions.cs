@@ -7,5 +7,6 @@ internal sealed record GameOptions(
     BepInExMajor Major,
     int Port,
     int TestPort,
-    TimeSpan Timeout
+    TimeSpan Timeout,
+    GameDisplay Display
 );

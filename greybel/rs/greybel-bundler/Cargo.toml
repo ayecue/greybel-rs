@@ -25,6 +25,7 @@ thiserror.workspace = true
 [dev-dependencies]
 greybel-documents-memory-provider.workspace = true
 greybel-test-support.workspace = true
+greyhack-behaviour.workspace = true
 
 [[test]]
 name = "main"

@@ -1,13 +1,37 @@
 use std::fmt::Write as _;
 
-use greybel_runtime::protocol::{Breakpoint, StopNotice, StopReason};
+use greybel_documents::Uri;
+use greybel_documents_fs_provider::FsProvider;
+use greybel_runtime::protocol::{Breakpoint, BreakpointResolution, StopNotice, StopReason};
 use greybel_runtime_client::RuntimeClient;
 
 use crate::server::request::Location;
 
+struct BreakpointStatus {
+    file: String,
+    breakpoint: Breakpoint,
+}
+
+#[derive(Default)]
+pub struct WatchOptions {
+    pub expressions: Vec<String>,
+    pub include_locals: bool,
+}
+
+impl WatchOptions {
+    pub fn new(expressions: Vec<String>, include_locals: bool) -> Self {
+        Self {
+            expressions,
+            include_locals,
+        }
+    }
+}
+
 pub struct StopReport {
     watch: Vec<String>,
+    breakpoints: Vec<BreakpointStatus>,
     max_stops: u32,
+    include_locals: bool,
     stops: u32,
     stops_after_limit: u32,
     text: String,
@@ -17,26 +41,85 @@ impl StopReport {
     const VALUE_LIMIT: usize = 200;
     const VARIABLE_LIMIT: usize = 40;
 
-    pub fn new(watch: Vec<String>, max_stops: u32) -> Self {
+    pub fn new(watch: Vec<String>, max_stops: u32, include_locals: bool) -> Self {
         Self {
             watch,
+            breakpoints: Vec::new(),
             max_stops,
+            include_locals,
             stops: 0,
             stops_after_limit: 0,
             text: String::new(),
         }
     }
 
-    pub fn add_breakpoint_rejections(&mut self, file: &str, breakpoints: &[Breakpoint]) {
-        for breakpoint in breakpoints.iter().filter(|breakpoint| !breakpoint.verified) {
-            let reason = breakpoint
-                .message
-                .as_deref()
-                .unwrap_or("the runtime rejected it");
+    pub fn add_breakpoints(&mut self, file: &str, breakpoints: &[Breakpoint]) {
+        for breakpoint in breakpoints {
+            self.write_rejection(file, breakpoint);
+            self.breakpoints.push(BreakpointStatus {
+                file: file.to_owned(),
+                breakpoint: breakpoint.clone(),
+            });
+        }
+    }
 
+    pub fn add_breakpoint_rejections(&mut self, file: &str, breakpoints: &[Breakpoint]) {
+        for breakpoint in breakpoints {
+            self.write_rejection(file, breakpoint);
+        }
+    }
+
+    pub fn add_resolutions(&mut self, resolutions: Vec<BreakpointResolution<'static>>) {
+        for resolution in resolutions {
+            let file = Self::format_file(&resolution.uri);
+
+            self.add_breakpoints(&file, &resolution.breakpoints);
+        }
+    }
+
+    pub fn format_resolutions(resolutions: Vec<BreakpointResolution<'static>>) -> String {
+        let mut report = Self::new(Vec::new(), 1, false);
+
+        for resolution in resolutions {
+            let file = Self::format_file(&resolution.uri);
+
+            for breakpoint in resolution.breakpoints.iter() {
+                report.write_rejection(&file, breakpoint);
+                report.write_move(&file, breakpoint);
+            }
+        }
+
+        report.text.trim().to_owned()
+    }
+
+    fn format_file(uri: &str) -> String {
+        Uri::parse(uri).map_or_else(|_| uri.to_owned(), |uri| FsProvider::display_path(&uri))
+    }
+
+    fn write_rejection(&mut self, file: &str, breakpoint: &Breakpoint) {
+        if breakpoint.verified {
+            return;
+        }
+
+        let reason = breakpoint
+            .message
+            .as_deref()
+            .unwrap_or("the runtime rejected it");
+
+        let _ = writeln!(
+            self.text,
+            "Breakpoint {file}:{} can't stop: {reason}.",
+            breakpoint.request_line.unwrap_or(breakpoint.line)
+        );
+    }
+
+    fn write_move(&mut self, file: &str, breakpoint: &Breakpoint) {
+        let request_line = breakpoint.request_line.unwrap_or(breakpoint.line);
+
+        if breakpoint.verified && request_line != breakpoint.line {
             let _ = writeln!(
                 self.text,
-                "Breakpoint {file}:{} can't stop: {reason}.",
+                "Breakpoint {file}:{request_line} stops at line {}.",
                 breakpoint.line
             );
         }
@@ -59,7 +142,8 @@ impl StopReport {
 
         self.stops += 1;
 
-        let description = Self::describe(controller, notice, &self.watch).await;
+        let description =
+            Self::describe(controller, notice, &self.watch, self.include_locals).await;
         let _ = write!(self.text, "\nStop {} {description}", self.stops);
     }
 
@@ -67,6 +151,7 @@ impl StopReport {
         controller: &RuntimeClient,
         notice: &StopNotice,
         watch: &[String],
+        include_locals: bool,
     ) -> String {
         let mut text = String::new();
         let place = notice.location.as_ref().map_or_else(
@@ -114,7 +199,8 @@ impl StopReport {
             let _ = write!(text, "\n  Calls: {}", calls.join(" <- "));
         }
 
-        if let Some(frame) = frames.first()
+        if include_locals
+            && let Some(frame) = frames.first()
             && let Ok(scopes) = controller.scopes(frame.id).await
             && let Some(scope) = scopes.first()
             && let Ok(variables) = controller.variables(scope.reference).await
@@ -155,7 +241,28 @@ impl StopReport {
 
     pub fn text(&self) -> String {
         let mut text = if self.stops == 0 {
-            format!("{}The program didn't stop.", self.text)
+            let mut text = format!("{}The program didn't stop.", self.text);
+
+            for status in self
+                .breakpoints
+                .iter()
+                .filter(|status| status.breakpoint.verified)
+            {
+                let breakpoint = &status.breakpoint;
+                let request_line = breakpoint.request_line.unwrap_or(breakpoint.line);
+                let location = if request_line == breakpoint.line {
+                    String::new()
+                } else {
+                    format!(" at {}:{}", status.file, breakpoint.line)
+                };
+                let _ = write!(
+                    text,
+                    "\nBreakpoint {}:{} resolved to a statement{} and was never reached.",
+                    status.file, request_line, location
+                );
+            }
+
+            text
         } else {
             self.text.trim_start().to_owned()
         };

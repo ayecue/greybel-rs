@@ -18,6 +18,8 @@ pub struct BuildOutput<'a> {
     pub files: Vec<&'a BuiltFile>,
     pub source_map_index: Option<&'a BuiltFile>,
     pub size_violations: &'a [String],
+    pub ingame_directory: String,
+    pub has_auto_compile: bool,
 }
 
 impl BuildOutput<'_> {
@@ -43,10 +45,29 @@ impl BuildOutput<'_> {
                     source,
                 })?;
 
-            let _ = writeln!(text, "Wrote {}.", path.display());
+            let _ = writeln!(
+                text,
+                "Wrote {} ({} of 160,000 characters).",
+                path.display(),
+                file.code.encode_utf16().count()
+            );
         }
 
         Ok(text)
+    }
+
+    pub fn destination_note(&self) -> String {
+        if self.has_auto_compile {
+            format!(
+                "In-game folder: {} (a generated resource folder for auto-compile). `import_code` paths use it; local output files keep their relative paths.\n",
+                self.ingame_directory
+            )
+        } else {
+            format!(
+                "In-game folder: {}. `import_code` paths use it.\n",
+                self.ingame_directory
+            )
+        }
     }
 
     pub fn size_warnings(&self) -> String {
@@ -63,7 +84,13 @@ impl BuildOutput<'_> {
         let mut text = String::new();
 
         for file in &self.files {
-            let _ = writeln!(text, "--- {}\n{}\n", file.path, file.code);
+            let _ = writeln!(
+                text,
+                "--- {} ({} of 160,000 characters)\n{}\n",
+                file.path,
+                file.code.encode_utf16().count(),
+                file.code
+            );
         }
 
         text

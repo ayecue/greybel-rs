@@ -126,7 +126,7 @@ impl Inference<'_> {
                 .any(|map| self.optional_members.contains(&(map, name.into())))
         });
 
-        if !is_optional || self.member_fact(node).is_some() {
+        if !is_optional || self.member_fact(node, None).is_some() {
             return;
         }
 

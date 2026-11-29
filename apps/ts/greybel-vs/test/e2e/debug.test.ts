@@ -1,7 +1,9 @@
 import * as assert from 'assert';
 import * as vscode from 'vscode';
 
+import type { FeatureContainer } from '../../src/feature-container';
 import { DebugRecorder, LOOP, PROGRAM } from './support/debug';
+import { extensionUnderTest } from './support/webview';
 import { TIMEOUT, fixture } from './support/workspace';
 
 describe('debugging in the runtime', function () {
@@ -36,6 +38,35 @@ describe('debugging in the runtime', function () {
     await recorder.terminated();
 
     assert.deepStrictEqual(recorder.stops, []);
+
+    const features = (await extensionUnderTest().activate()) as FeatureContainer;
+    const job = features.jobs.records[0];
+
+    assert.strictEqual(job?.kind, 'run');
+    assert.strictEqual(job?.details.find((detail) => detail.label === 'Entry')?.value, 'debug/main.src');
+    assert.strictEqual(job?.details.find((detail) => detail.label === 'Mode')?.value, 'Run');
+    assert.strictEqual(job?.details.find((detail) => detail.label === 'Ended')?.value, 'Exited');
+    assert.ok(/^Simulated, seed /.test(job?.details.find((detail) => detail.label === 'Environment')?.value ?? ''));
+    assert.strictEqual(job?.rerun?.kind, 'debug');
+  });
+
+  it('should rerun the stored launch configuration', async () => {
+    await recorder.start(fixture(PROGRAM), false);
+    await recorder.terminated();
+
+    const features = (await extensionUnderTest().activate()) as FeatureContainer;
+    const first = features.jobs.records[0]!;
+
+    recorder.dispose();
+    recorder = new DebugRecorder();
+    await features.controlCenter.rerun(first.id);
+    await recorder.terminated();
+
+    const second = features.jobs.records[0]!;
+
+    assert.notStrictEqual(second.id, first.id);
+    assert.deepStrictEqual(second.rerun, first.rerun);
+    assert.strictEqual(second.outcome, 'success');
   });
 
   it('should take breakpoints set once the program has ended, unverified', async () => {
@@ -76,7 +107,7 @@ describe('debugging in the runtime', function () {
     assert.deepStrictEqual(
       stackFrames.map((frame: { name: string; line: number }) => [frame.name, frame.line]),
       [
-        ['function main.src:2', 3],
+        ['f', 3],
         ['main.src', 6]
       ]
     );

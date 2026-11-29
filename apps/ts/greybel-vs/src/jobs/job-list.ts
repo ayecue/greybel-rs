@@ -1,12 +1,16 @@
+import { ProfileTable } from 'greybel-runtime';
 import vscode, { CancellationError, CancellationTokenSource, type Memento } from 'vscode';
-
 import {
   type JobControl,
+  type JobDetail,
   type JobKind,
   type JobOutcome,
+  type JobOutput,
+  type JobProfile,
   type JobProgress,
   type JobRecord,
-  JobReplacement
+  JobReplacement,
+  type JobRerun
 } from './job';
 
 export interface JobOptions {
@@ -15,10 +19,14 @@ export interface JobOptions {
   /** A job of the same group cancels the running one and starts once it has ended. */
   readonly group?: string;
   readonly notification?: boolean;
+  readonly details?: readonly JobDetail[];
+  readonly rerun?: JobRerun;
+  readonly outputSource?: number;
   readonly describeFailure?: (error: unknown) => string;
 }
 
 export interface JobHandle extends JobControl {
+  setOutput(output: JobOutput): void;
   finish(outcome: JobOutcome, message?: string): void;
 }
 
@@ -45,7 +53,10 @@ export class JobList implements vscode.Disposable {
 
   constructor(state: Memento) {
     this.#state = state;
-    this.#history = state.get<JobRecord[]>(JobList.#STATE_KEY, []).slice(0, JobList.HISTORY_LENGTH);
+    this.#history = state
+      .get<JobRecord[]>(JobList.#STATE_KEY, [])
+      .slice(0, JobList.HISTORY_LENGTH)
+      .map((record) => ({ ...record, details: record.details ?? [] }));
     this.#nextId = Math.max(0, ...this.#history.map((record) => record.id)) + 1;
   }
 
@@ -58,7 +69,10 @@ export class JobList implements vscode.Disposable {
     const job = this.#add(options);
     const control: JobControl = {
       cancellation: job.source.token,
-      report: (progress) => this.#report(job, progress)
+      report: (progress) => this.#report(job, progress),
+      describe: (details) => this.#describe(job, details),
+      addDetail: (detail) => this.#addDetail(job, detail),
+      setProfile: (profile) => this.#setProfile(job, profile)
     };
 
     try {
@@ -80,7 +94,10 @@ export class JobList implements vscode.Disposable {
                   notification.report({ message: progress.text, increment: (nextFraction - fraction) * 100 });
                   fraction = nextFraction;
                   this.#report(job, progress);
-                }
+                },
+                describe: control.describe,
+                addDetail: control.addDetail,
+                setProfile: control.setProfile
               });
             }
           )
@@ -114,12 +131,29 @@ export class JobList implements vscode.Disposable {
     return {
       cancellation: job.source.token,
       report: (progress) => this.#report(job, progress),
+      describe: (details) => this.#describe(job, details),
+      addDetail: (detail) => this.#addDetail(job, detail),
+      setProfile: (profile) => this.#setProfile(job, profile),
+      setOutput: (output) => {
+        job.record.output = output;
+      },
       finish: (outcome, message) => this.#finish(job, outcome, message)
     };
   }
 
   cancel(id: number): void {
     this.#activeJobs.get(id)?.source.cancel();
+  }
+
+  storeOutput(sourceId: number, output: JobOutput): void {
+    const record = this.records.find((candidate) => candidate.outputSource === sourceId);
+
+    if (record === undefined) return;
+
+    record.output = output;
+    if (!this.#history.includes(record)) return;
+
+    void this.#state.update(JobList.#STATE_KEY, this.#history);
   }
 
   clearHistory(): void {
@@ -138,7 +172,15 @@ export class JobList implements vscode.Disposable {
 
     const completion = new Promise<void>((resolve) => (end = resolve));
     const job: ActiveJob = {
-      record: { id: this.#nextId++, kind: options.kind, title: options.title, start: Date.now() },
+      record: {
+        id: this.#nextId++,
+        kind: options.kind,
+        title: options.title,
+        start: Date.now(),
+        details: [...(options.details ?? [])],
+        rerun: options.rerun,
+        outputSource: options.outputSource
+      },
       group: options.group,
       source: new CancellationTokenSource(),
       completion,
@@ -172,6 +214,24 @@ export class JobList implements vscode.Disposable {
   #report(job: ActiveJob, progress: JobProgress): void {
     job.record.progress = progress;
     this.#changes.fire();
+  }
+
+  #describe(job: ActiveJob, details: readonly JobDetail[]): void {
+    job.record.details = [...details];
+    this.#changes.fire();
+  }
+
+  #addDetail(job: ActiveJob, detail: JobDetail): void {
+    job.record.details = [...job.record.details.filter((item) => item.label !== detail.label), detail];
+    this.#changes.fire();
+  }
+
+  #setProfile(job: ActiveJob, profile: JobProfile): void {
+    const selfMicroseconds = profile.functions.reduce((total, item) => total + item.selfMicroseconds, 0);
+    const summary = `${profile.functions.length} functions, ${ProfileTable.formatTime(selfMicroseconds)} self time`;
+
+    job.record.profile = profile;
+    this.#addDetail(job, { label: 'Profile', value: summary });
   }
 
   #finish(job: ActiveJob, outcome: JobOutcome, message?: string): void {

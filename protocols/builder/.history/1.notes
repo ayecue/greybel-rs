@@ -16,6 +16,7 @@
 
 # 1.1 (open)
 
++ field provider.Build.split
 + message provider.CheckGame
 + message settings provider.CheckGame
 + field provider.CheckGame.port
@@ -36,8 +37,11 @@
 + member DeployStage.FileCreation
 + member DeployStage.PostScript
 + member DeployStage.Cleanup
++ struct SplitSettings
++ field SplitSettings.max_chars
 + field BuildResult.source_map_index
 + field BuildResult.oversized_files
++ field BuildResult.split_parts
 + struct GameSession
 + field GameSession.hook_version
 + field GameSession.target_hook_version

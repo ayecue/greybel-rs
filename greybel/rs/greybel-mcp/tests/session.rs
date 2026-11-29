@@ -1,9 +1,11 @@
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD;
 use greybel_documents::Uri;
 use serde_json::json;
 
 use crate::support::code::create_project_from_files;
 use crate::support::session::{CLIENT_SOURCE, SERVER_SOURCE};
-use crate::support::{Client, create_options, run};
+use crate::support::{Client, create_options, find_available_port, run};
 
 #[test]
 fn should_retain_variables_between_repl_evaluations() {
@@ -76,7 +78,7 @@ fn should_wait_for_program_input_requests() {
             .call("session_input", json!({ "session": 1, "line": "hunter2" }))
             .await;
         let (key, _) = client
-            .call("session_input", json!({ "session": 1, "key": "x" }))
+            .call("session_input", json!({ "session": 1, "key": " " }))
             .await;
         let (after_end_error, _) = client.call("session_wait", json!({ "session": 1 })).await;
 
@@ -92,7 +94,7 @@ fn should_wait_for_program_input_requests() {
                 "Session 1 waits for a line of input after the prompt \"Name:\": send it with session_input `line`.\n\nPrinted:\nName: ",
                 "Session 1 waits for a line of hidden input after the prompt \"Password:\", such as a password: send it with session_input `line`.\n\nPrinted:\nAda\nPassword: ",
                 "Session 1 waits for a key press after the prompt \"Press a key\": send it with session_input `key`.\n\nPrinted:\n*******\nPress a key",
-                "Session 1 has ended. The program completed.\n\nTerminal:\nName: Ada\nPassword: *******\nPress a keyx\nhi Ada 7 x\n",
+                "Session 1 has ended. The program completed.\n\nTerminal:\nName: Ada\nPassword: *******\nPress a key \nhi Ada 7  \n",
                 "There is no session 1; start one with session_start.",
             )
         );
@@ -135,6 +137,43 @@ fn should_poll_session_keys_during_execution() {
                 "Session 1 is running.\n\nPrinted:\ngot w\n",
                 "Session 1 has ended. The program completed.\n\nTerminal:\ngot w\nbye\n",
             )
+        );
+    });
+}
+
+#[test]
+fn should_report_session_breakpoint_resolutions() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let code = "// moved\nprint(\"yes\")\nprint(\"end\")";
+
+        let result = client
+            .call_for_result(
+                "session_start",
+                json!({ "kind": "debug", "code": code, "breakpoints": [{ "line": 1 }, { "line": 99 }] }),
+            )
+            .await;
+        let start = result["content"]
+            .as_array()
+            .expect("content")
+            .iter()
+            .filter_map(|content| content["text"].as_str())
+            .collect::<Vec<_>>()
+            .join("\n");
+
+        assert_ne!(result["isError"], true, "{start}");
+        assert!(start.contains("World: seed \"test\" (shared)."), "{start}");
+        assert!(
+            start.contains("Breakpoint code.src:1 stops at line 2."),
+            "{start}"
+        );
+        assert!(
+            start.contains("Breakpoint code.src:99 can't stop:"),
+            "{start}"
+        );
+        assert!(
+            start.starts_with("Session 1 is stopped at code.src:2:1"),
+            "{start}"
         );
     });
 }
@@ -188,6 +227,87 @@ fn should_stop_step_and_evaluate_in_a_debug_session() {
 }
 
 #[test]
+fn should_show_only_watch_values_in_a_debug_session() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let (text, is_error) = client
+            .call(
+                "session_start",
+                json!({
+                    "kind": "debug",
+                    "code": "value = 41\nother = 99\ndebugger",
+                    "watch": ["value + 1"],
+                    "locals": false,
+                }),
+            )
+            .await;
+
+        assert!(!is_error, "{text}");
+        assert!(text.contains("watch value + 1 = 42"), "{text}");
+        assert!(!text.contains("Locals:"), "{text}");
+        assert!(!text.contains("other = 99"), "{text}");
+    });
+}
+
+#[test]
+fn should_leave_terminal_text_out_of_every_session_reply() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let code = "print(\"secret-output\")\nname = user_input(\"Name: \")\nwhile true\n  count = 1\nend while";
+        let (start, _) = client
+            .call(
+                "session_start",
+                json!({ "kind": "debug", "code": code, "terminal": "none" }),
+            )
+            .await;
+        let (input, _) = client
+            .call(
+                "session_input",
+                json!({ "session": 1, "line": "Ada", "wait_seconds": 0.1, "terminal": "none" }),
+            )
+            .await;
+        let (pause, _) = client
+            .call(
+                "session_pause",
+                json!({ "session": 1, "wait_seconds": 0, "terminal": "none" }),
+            )
+            .await;
+        let (wait, _) = client
+            .call("session_wait", json!({ "session": 1, "terminal": "none" }))
+            .await;
+        let (continued, _) = client
+            .call(
+                "session_continue",
+                json!({ "session": 1, "wait_seconds": 0, "terminal": "none" }),
+            )
+            .await;
+
+        client
+            .call("session_pause", json!({ "session": 1, "terminal": "none" }))
+            .await;
+
+        let (step, _) = client
+            .call(
+                "session_step",
+                json!({ "session": 1, "wait_seconds": 0, "terminal": "none" }),
+            )
+            .await;
+        let (end, _) = client
+            .call("session_end", json!({ "session": 1, "terminal": "none" }))
+            .await;
+
+        for reply in [&start, &input, &pause, &wait, &continued, &step, &end] {
+            assert!(!reply.contains("secret-output"), "{reply}");
+            assert!(!reply.contains("Terminal:\n"), "{reply}");
+            assert!(!reply.contains("Printed:\n"), "{reply}");
+        }
+
+        assert_ne!(pause, "Session 1 is running.");
+        assert!(pause.contains("pause"), "{pause}");
+    });
+}
+
+#[test]
 fn should_pause_a_running_debug_session() {
     run(async {
         let mut client = Client::connect(create_options()).await;
@@ -225,6 +345,95 @@ fn should_pause_a_running_debug_session() {
 }
 
 #[test]
+fn should_pause_and_resume_a_normal_session() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let code = "count = 0\nwhile true\n  count = count + 1\nend while";
+
+        client
+            .call(
+                "session_start",
+                json!({ "code": code, "wait_seconds": 0.2 }),
+            )
+            .await;
+
+        let (pause_text, _) = client.call("session_pause", json!({ "session": 1 })).await;
+        let (first_value, _) = client
+            .call("session_evaluate", json!({ "session": 1, "code": "count" }))
+            .await;
+        let (step_error, is_step_error) =
+            client.call("session_step", json!({ "session": 1 })).await;
+
+        client
+            .call(
+                "session_continue",
+                json!({ "session": 1, "wait_seconds": 0.1 }),
+            )
+            .await;
+
+        client.call("session_pause", json!({ "session": 1 })).await;
+
+        let (next_value, _) = client
+            .call(
+                "session_evaluate",
+                json!({ "session": 1, "code": format!("count > ({})", first_value.trim_start_matches("Value: ").trim_end_matches(" (number)")) }),
+            )
+            .await;
+
+        client.call("session_end", json!({ "session": 1 })).await;
+
+        assert!(
+            pause_text.starts_with("Session 1 is stopped at code.src:"),
+            "{pause_text}"
+        );
+        assert!(pause_text.contains("(pause)"), "{pause_text}");
+        assert!(!pause_text.contains("count = "), "{pause_text}");
+        assert!(first_value.starts_with("Value: "), "{first_value}");
+        assert!(is_step_error, "{step_error}");
+        assert!(
+            step_error.contains("require a session of kind `debug`"),
+            "{step_error}"
+        );
+        assert_eq!(next_value, "Value: 1 (number)");
+    });
+}
+
+#[test]
+fn should_end_a_session_when_the_game_hook_does_not_respond() {
+    run(async {
+        let mut options = create_options();
+        let port = find_available_port();
+
+        options.allow_game = true;
+        options.port = port;
+
+        let mut client = Client::connect(options).await;
+        let (start, is_start_error) = client
+            .call(
+                "session_start",
+                json!({ "code": "print(1)", "in_game": true }),
+            )
+            .await;
+        let (text, is_wait_error) = client
+            .call("session_wait", json!({ "session": 1, "wait_seconds": 10 }))
+            .await;
+
+        assert!(
+            !is_start_error && start.contains("Session 1 is running."),
+            "{start}"
+        );
+        assert!(!is_wait_error, "{text}");
+        assert!(
+            text.contains(&format!(
+                "Session 1 has ended. Grey Hack's message hook doesn't respond on port {port}"
+            )),
+            "{text}"
+        );
+        assert!(!text.contains("The program completed"), "{text}");
+    });
+}
+
+#[test]
 fn should_refuse_commands_the_state_does_not_allow() {
     run(async {
         let mut client = Client::connect(create_options()).await;
@@ -236,7 +445,7 @@ fn should_refuse_commands_the_state_does_not_allow() {
         let (evaluate_error, is_evaluate_error) = client
             .call("session_evaluate", json!({ "session": 1, "code": "1" }))
             .await;
-        let (pause_error, is_pause_error) =
+        let (pause_reply, is_pause_error) =
             client.call("session_pause", json!({ "session": 1 })).await;
         let (both_inputs_error, is_both_inputs_error) = client
             .call(
@@ -255,7 +464,7 @@ fn should_refuse_commands_the_state_does_not_allow() {
             (
                 evaluate_error.as_str(),
                 is_evaluate_error,
-                pause_error.as_str(),
+                pause_reply.as_str(),
                 is_pause_error,
                 both_inputs_error.as_str(),
                 is_both_inputs_error,
@@ -265,8 +474,8 @@ fn should_refuse_commands_the_state_does_not_allow() {
             (
                 "Code is evaluated where the program is stopped: at a breakpoint, a `debugger` statement or a pause, or at the end of a `repl` session's code. Session 1 is unchanged.",
                 true,
-                "Pausing requires a session of kind `debug`. Session 1 is unchanged.",
-                true,
+                "Session 1 waits for a line of input after the prompt \"Go?\": send it with session_input `line`.",
+                false,
                 "Provide exactly one of `line` and `key`. Session 1 is unchanged.",
                 true,
                 "This server doesn't run programs in the game; that needs a server started with `greybel mcp --allow-game`.",
@@ -291,7 +500,7 @@ fn should_show_the_terminal_with_a_screenshot() {
         let result = client
             .call_for_result(
                 "session_screen",
-                json!({ "session": 1, "report": "styles", "screenshot": true }),
+                json!({ "session": 1, "report": "styles", "screenshot": true, "region": { "x": 10, "y": 20, "width": 30, "height": 40 }, "scale": 2 }),
             )
             .await;
         let text = result["content"][0]["text"].as_str().unwrap_or_default();
@@ -299,6 +508,19 @@ fn should_show_the_terminal_with_a_screenshot() {
         assert!(text.starts_with("Terminal:\nalert\n> "), "{text}");
         assert!(text.contains("Styles:"), "{text}");
         assert_eq!(result["content"][1]["mimeType"], "image/png");
+
+        let png = STANDARD
+            .decode(result["content"][1]["data"].as_str().expect("image data"))
+            .expect("base64");
+
+        assert_eq!(
+            u32::from_be_bytes(png[16..20].try_into().expect("width")),
+            60
+        );
+        assert_eq!(
+            u32::from_be_bytes(png[20..24].try_into().expect("height")),
+            80
+        );
     });
 }
 
@@ -484,7 +706,58 @@ fn should_retain_the_latest_lines_of_a_long_output() {
 }
 
 #[test]
+fn should_serve_several_sessions_on_automatic_stream_ports() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let mut addresses = Vec::new();
+
+        for _ in 0..3 {
+            let result = client
+                .call_for_result(
+                    "session_start",
+                    json!({ "code": "while true\n  wait(1)\nend while", "stream": true, "wait_seconds": 0 }),
+                )
+                .await;
+            let notes = result["content"][1]["text"].as_str().unwrap_or_default();
+            let address = notes
+                .split_whitespace()
+                .find(|word| word.starts_with("http://127.0.0.1:") && word.ends_with("/:"))
+                .expect("the stream address")
+                .trim_end_matches(':')
+                .trim_start_matches("http://")
+                .trim_end_matches('/')
+                .to_owned();
+
+            addresses.push(address);
+        }
+
+        for address in addresses {
+            let mut stream = tokio::net::TcpStream::connect(address)
+                .await
+                .expect("automatic stream port accepts connections");
+            let mut response = Vec::new();
+
+            tokio::io::AsyncWriteExt::write_all(&mut stream, b"GET /frame.png HTTP/1.1\r\n\r\n")
+                .await
+                .expect("writes");
+            tokio::io::AsyncReadExt::read_to_end(&mut stream, &mut response)
+                .await
+                .expect("reads");
+            assert!(response.starts_with(b"HTTP/1.1 200 OK"));
+        }
+
+        client.call("session_end", json!({ "session": 1 })).await;
+        client.call("session_end", json!({ "session": 2 })).await;
+        client.call("session_end", json!({ "session": 3 })).await;
+    });
+}
+
+#[test]
 fn should_stream_the_terminal_and_show_frames_since_the_previous_screen() {
+    let folder =
+        std::env::temp_dir().join(format!("greybel-mcp-session-frames-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+
     run(async {
         let mut client = Client::connect(create_options()).await;
         let code = "for i in range(1, 30)\n  print(\"frame \" + i, true)\n  wait(0.1)\nend for";
@@ -521,16 +794,16 @@ fn should_stream_the_terminal_and_show_frames_since_the_previous_screen() {
 
             response
         });
-        let first = client
+        let first_result = client
             .call_for_result(
                 "session_screen",
-                json!({ "session": 1, "frames": { "count": 2 } }),
+                json!({ "session": 1, "screenshot_path": folder.join("screen.png").display().to_string(), "frames": { "at_seconds": [0.15, 0.35], "folder": folder.display().to_string() }, "images": "saved" }),
             )
             .await;
-        let second = client
+        let second_result = client
             .call_for_result(
                 "session_screen",
-                json!({ "session": 1, "frames": { "count": 2 } }),
+                json!({ "session": 1, "terminal": "none", "frames": { "count": 2 } }),
             )
             .await;
 
@@ -538,14 +811,26 @@ fn should_stream_the_terminal_and_show_frames_since_the_previous_screen() {
 
         let video = video.await.expect("a response");
         let video = String::from_utf8_lossy(&video[..video.len().min(400)]).into_owned();
-        let first_text = first["content"][0]["text"].as_str().unwrap_or_default();
-        let second_text = second["content"][0]["text"].as_str().unwrap_or_default();
+        let first_text = first_result["content"][0]["text"]
+            .as_str()
+            .unwrap_or_default();
+        let second_text = second_result["content"][0]["text"]
+            .as_str()
+            .unwrap_or_default();
 
         assert!(first_text.contains("\n\nFrames: 2 of "), "{first_text}");
         assert!(
-            first_text.contains(" #1 ") && !second_text.contains(" #1 "),
-            "{first_text}\n{second_text}"
+            first_text.contains("Saved the screenshot to "),
+            "{first_text}"
         );
+        assert_eq!(first_text.matches("Saved frame #").count(), 2);
+        assert!(
+            first_result["content"]
+                .as_array()
+                .is_some_and(|contents| contents.iter().all(|content| content["type"] != "image")),
+            "{first_result}"
+        );
+        assert!(!second_text.contains(" #1 "), "{first_text}\n{second_text}");
         assert!(
             video.contains("Transfer-Encoding: chunked")
                 && video.contains(
@@ -553,5 +838,14 @@ fn should_stream_the_terminal_and_show_frames_since_the_previous_screen() {
                 ),
             "{video}"
         );
+        assert!(!second_text.contains("Terminal:"), "{second_text}");
+        assert_eq!(
+            std::fs::read_dir(&folder)
+                .expect("session frame folder")
+                .count(),
+            3
+        );
     });
+
+    let _ = std::fs::remove_dir_all(&folder);
 }

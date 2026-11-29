@@ -8,7 +8,9 @@ use clap::{Args, ValueEnum};
 use greybel_documents::Uri;
 use greybel_documents_fs_provider::FsProvider;
 use greybel_project::{LaunchTarget, Project};
-use greybel_runtime::protocol::{Exit, Launch, LaunchFailure, SourceBreakpoint};
+use greybel_runtime::protocol::{
+    Exit, GameCapture, GameCaptureFailure, Launch, LaunchFailure, SourceBreakpoint,
+};
 use greyhack_terminal_text::LineSplitRule;
 
 use super::CommandRuntime;
@@ -79,9 +81,26 @@ enum EnvironmentType {
     InGame,
 }
 
+struct ExecutionOutcome {
+    exit: Result<Exit, LaunchFailure>,
+    game_image: Option<Result<Vec<u8>, String>>,
+    has_game_frame: bool,
+}
+
 impl ExecuteCommand {
     pub fn run(self, runtime: &CommandRuntime) -> Result<(), Failure> {
-        let (launch, root, split_rule) = self.launch()?;
+        let (mut launch, root, split_rule) = self.launch()?;
+
+        if self.env_type == EnvironmentType::InGame
+            && (self.screenshot.screenshot.is_some() || self.stream.stream.is_some())
+        {
+            launch.game_capture = Some(GameCapture {
+                width: u32::from(self.screenshot.window_width),
+                height: u32::from(self.screenshot.window_height),
+                frames: self.stream.stream.is_some(),
+            });
+        }
+
         let breakpoints = self.breakpoints().map_err(Failure::from_input)?;
         let capture = self.screenshot.capture();
         let (server, feed) = self.stream.start(runtime, split_rule)?.unzip();
@@ -94,10 +113,28 @@ impl ExecuteCommand {
             capture: capture.clone(),
             feed,
         };
-        let exit = Self::run_program(runtime, launch, &breakpoints, terminal);
+        let ExecutionOutcome {
+            exit,
+            game_image,
+            has_game_frame,
+        } = Self::run_program(runtime, launch, &breakpoints, terminal);
 
         StreamOptions::finish(runtime, server);
-        self.screenshot.write(capture.as_ref(), split_rule)?;
+        if self.stream.stream.is_some() {
+            if has_game_frame {
+                eprintln!("Terminal stream frames drawn by Grey Hack.");
+            } else if let Some(result) = &game_image {
+                let reason = match result {
+                    Ok(_) => "Grey Hack sent no frames.".to_owned(),
+                    Err(reason) => reason.clone(),
+                };
+
+                eprintln!("Terminal stream frames drawn by the simulator: {reason}");
+            }
+        }
+
+        self.screenshot
+            .write(capture.as_ref(), split_rule, game_image.as_ref())?;
 
         Failure::check_exit(exit)
     }
@@ -197,14 +234,21 @@ impl ExecuteCommand {
         launch: Launch<'static>,
         breakpoints: &BTreeMap<String, Vec<SourceBreakpoint>>,
         terminal: TerminalRuntime,
-    ) -> Result<Exit, LaunchFailure> {
+    ) -> ExecutionOutcome {
         command_runtime.block_on(async move {
-            let (runtime, mut stops) =
-                terminal.start(&launch.environment).await.map_err(|error| {
-                    LaunchFailure::Unreachable {
-                        message: error.to_string(),
+            let (runtime, mut stops, has_game_frame) =
+                match terminal.start(&launch.environment).await {
+                    Ok(start) => start,
+                    Err(error) => {
+                        return ExecutionOutcome {
+                            exit: Err(LaunchFailure::Unreachable {
+                                message: error.to_string(),
+                            }),
+                            game_image: None,
+                            has_game_frame: false,
+                        };
                     }
-                })?;
+                };
 
             for (uri, breakpoints) in breakpoints {
                 runtime.set_breakpoints(uri, breakpoints).await;
@@ -213,11 +257,29 @@ impl ExecuteCommand {
             let debugger = Debugger::new(&runtime);
             let mut exit = pin!(runtime.launch(&launch));
 
-            loop {
+            let exit = loop {
                 tokio::select! {
-                    exit = &mut exit => return exit,
+                    exit = &mut exit => break exit,
                     Some(notice) = stops.recv() => debugger.serve(&notice).await,
                 }
+            };
+            let game_image = match launch.game_capture {
+                Some(capture) => Some(
+                    runtime
+                        .capture_game_terminal(capture.width, capture.height)
+                        .await
+                        .map(|image| image.png.0)
+                        .map_err(|failure| match failure {
+                            GameCaptureFailure::Unavailable { message } => message,
+                        }),
+                ),
+                None => None,
+            };
+
+            ExecutionOutcome {
+                exit,
+                game_image,
+                has_game_frame: has_game_frame.get(),
             }
         })
     }

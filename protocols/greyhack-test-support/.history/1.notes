@@ -87,3 +87,15 @@
 + struct FixtureWeakness
 + struct FixtureLibraryReply
 + struct FixtureWeaknessReply
+
+# 1.1 (open)
+
++ message provider.CaptureMirrorRpc
++ message settings provider.CaptureMirrorRpc
++ field provider.CaptureMirrorRpc.request
++ field provider.CaptureMirrorRpc.source
++ field provider.CaptureMirrorRpc.width
++ field provider.CaptureMirrorRpc.height
++ field provider.CaptureMirrorRpc.captures
++ field ExecutionResultReply.png
++ field ExecutionResultReply.capture_microseconds

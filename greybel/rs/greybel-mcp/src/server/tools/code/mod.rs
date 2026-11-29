@@ -10,7 +10,7 @@ use std::fmt::Write as _;
 use edit::EditWriter;
 use fix_list::FixList;
 use index::{SymbolIndex, SymbolScope};
-use project::CodeProject;
+pub(in crate::server) use project::CodeProject;
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::{tool, tool_router};
 use schemars::JsonSchema;
@@ -55,7 +55,7 @@ pub struct DocumentSymbolsRequest {
 pub struct FindSymbolRequest {
     /// Part of a symbol's name, ignoring case: `form` finds `App.utils.format`. With a dot it matches the name path: `utils.form`.
     pub query: String,
-    /// File to search in, or a folder of the project to search; the current folder when absent.
+    /// File and its imports to search in, or a folder of the project to search; the current folder when absent.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub path: Option<String>,
     /// Include each symbol's source code.
@@ -146,7 +146,9 @@ impl Server {
         let project = CodeProject::open(params.path.as_deref())?;
         let scope = match params.path.as_deref() {
             Some(path) if std::path::Path::new(path).is_file() => {
-                SymbolScope::File(project.resolve_file(path)?)
+                let uri = project.resolve_file(path)?;
+
+                SymbolScope::File(project.module_files(&uri))
             }
             Some(path) => SymbolScope::Folder(CodeProject::resolve_folder(path)),
             None => SymbolScope::Project,

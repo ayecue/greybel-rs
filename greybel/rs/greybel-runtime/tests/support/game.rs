@@ -1,11 +1,38 @@
 use std::path::Path;
 
 use duplex_test_support::local::run_local;
+use greybel_test_support::game::GameDisplay;
 use greybel_test_support::game::headless::Game;
 
 use super::editor::{SourceBreakpoint, Variable, Variables};
 use super::runtime::create_breakpoints_request;
 use super::{Harness, MAIN};
+
+pub fn run_game_capture_test<F: Future<Output = ()>>(
+    folder: impl AsRef<Path>,
+    test: impl FnOnce(u16) -> F,
+) {
+    run_local(async {
+        let (game, client) =
+            Game::start_with_display_and_player(folder, GameDisplay::Offscreen).await;
+
+        client.shutdown().await;
+        test(game.test_port()).await;
+    });
+}
+
+pub fn run_game_image_test<F: Future<Output = ()>>(
+    folder: impl AsRef<Path>,
+    test: impl FnOnce(u16) -> F,
+) {
+    run_local(async {
+        let (game, client) =
+            Game::start_with_display_and_player(folder, GameDisplay::Offscreen).await;
+
+        client.shutdown().await;
+        test(game.port()).await;
+    });
+}
 
 pub fn run_game_test<F: Future<Output = ()>>(
     folder: impl AsRef<Path>,

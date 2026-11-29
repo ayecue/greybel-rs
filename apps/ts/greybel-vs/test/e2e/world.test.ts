@@ -1,7 +1,10 @@
 import * as assert from 'assert';
 import * as vscode from 'vscode';
 
+import { WorldSize } from '../../src/control-center/webview/world-size';
+import type { FeatureContainer } from '../../src/feature-container';
 import './support/world-settings';
+import { extensionUnderTest } from './support/webview';
 import { WRITE, readContent, run } from './support/world';
 import { TIMEOUT } from './support/workspace';
 
@@ -32,5 +35,53 @@ describe('the mock world the debug sessions share', function () {
     await vscode.commands.executeCommand('greybel.resetWorld');
 
     assert.strictEqual(await readContent(), 'null');
+  });
+
+  it('should list and delete saved worlds on desktop and omit them on web', async () => {
+    await run(WRITE);
+
+    const features = (await extensionUnderTest().activate()) as FeatureContainer;
+
+    await features.controlCenter.refreshWorlds();
+
+    const { world, savedWorlds } = features.controlCenter.state;
+
+    assert.ok(world);
+    if (world.kind === 'memory' || vscode.env.uiKind === vscode.UIKind.Web) {
+      assert.strictEqual(world.kind, 'memory');
+      assert.strictEqual(savedWorlds, null);
+
+      return;
+    }
+
+    assert.strictEqual(world.kind, 'shared');
+    assert.ok(savedWorlds);
+
+    const entry = savedWorlds.find((candidate) => candidate.seed === world.seed);
+
+    assert.ok(entry);
+    assert.ok(Number(entry.size) > 0);
+    assert.strictEqual(entry.isRunning, true);
+
+    await features.controlCenter.deleteWorld(entry.seed, entry.isRunning);
+    await features.controlCenter.refreshWorlds();
+
+    assert.ok(!features.controlCenter.state.savedWorlds?.some((candidate) => candidate.seed === entry.seed));
+  });
+});
+
+describe('world size text', () => {
+  it('should use binary units and one decimal where useful', () => {
+    const cases = [
+      ['1023', '1023 B'],
+      ['1024', '1 KB'],
+      ['1536', '1.5 KB'],
+      ['1572864', '1.5 MB'],
+      ['86220', '84.2 KB'],
+      ['6608701', '6.3 MB'],
+      ['1288490189', '1.2 GB']
+    ] as const;
+
+    for (const [bytes, text] of cases) assert.strictEqual(new WorldSize(bytes).format(), text);
   });
 });

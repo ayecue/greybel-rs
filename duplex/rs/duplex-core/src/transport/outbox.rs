@@ -147,11 +147,14 @@ impl Outbox {
         while self.runs.front().is_some_and(|run| run.end <= to) {
             self.runs.pop_front();
         }
+    }
 
+    fn compact(&mut self) {
         if self.runs.is_empty() {
             self.frames.clear();
             self.frames.pad(self.head);
             self.unsent_start = self.head;
+            self.next_fragment_start = None;
         } else if self.unsent_start >= MAX_BATCH_BYTES && self.unsent_start * 2 >= self.frames.len()
         {
             let trim_len = self.unsent_start - self.head;
@@ -576,6 +579,10 @@ impl OutboxContainer {
                     outbox.commit_fragment(slice.end, ends_frame);
                 }
             }
+        }
+
+        for &index in outboxes {
+            self.outboxes[index].compact();
         }
 
         self.slices = slices;

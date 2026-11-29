@@ -99,6 +99,8 @@ diagnostic_kinds! {
     IgnoredImportCode => "ignored-import-code", Warning;
     MisplacedImportCode => "misplaced-import-code", Warning;
     NativeOverride => "native-override", Warning;
+    ScopeAssignment => "scope-assignment", Error;
+    OuterAssignment => "outer-assignment", Warning;
     UnknownMember => "unknown-member", Warning;
     PrivateMember => "private-member", Warning;
     MissingImplementation => "missing-implementation", Warning;

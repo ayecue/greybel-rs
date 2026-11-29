@@ -5,6 +5,7 @@ use greybel_builder::SourceMapIndex;
 use greybel_core::{ColumnSettings, LineIndex, Position};
 use greybel_documents::{PathResolution, ResourceProvider, Uri, Workspace};
 use greybel_documents_fs_provider::FsProvider;
+use greybel_project::Manifest;
 use greybel_type_analyzer::{Analyzer, Database, Dialect};
 
 use super::CodeError;
@@ -39,24 +40,7 @@ impl CodeProject {
         let provider = FsProvider::new(
             PathResolution::new(manifest.source.extensions.clone()).with_folders([root.clone()]),
         );
-        let pattern = match manifest.source.extensions.as_slice() {
-            [extension] => format!("**/*.{extension}"),
-            extensions => format!("**/*.{{{}}}", extensions.join(",")),
-        };
-        let exclude =
-            (!manifest.source.exclude.is_empty()).then_some(manifest.source.exclude.as_str());
-        let output = Self::resolve_output_prefix(&root, &manifest.build.output);
-        let mut build_folders = BuildFolderTable::default();
-        let files: Vec<Uri> = provider
-            .find(&pattern, exclude)
-            .into_iter()
-            .filter(|file| {
-                output
-                    .as_ref()
-                    .is_none_or(|output| !file.to_string().starts_with(output))
-                    && !build_folders.contains(file, &root)
-            })
-            .collect();
+        let files = Self::find_source_files(&provider, &root, manifest);
         let mut options = Analyzer::document_options(Dialect::GreyScript);
 
         options.parser.strict_mode = manifest.source.strict_mode;
@@ -73,6 +57,29 @@ impl CodeProject {
         }
 
         Ok(Self { workspace, files })
+    }
+
+    /// The project's source files below `root`, without `source.exclude` matches and build folders.
+    pub fn find_source_files(provider: &FsProvider, root: &Uri, manifest: &Manifest) -> Vec<Uri> {
+        let pattern = match manifest.source.extensions.as_slice() {
+            [extension] => format!("**/*.{extension}"),
+            extensions => format!("**/*.{{{}}}", extensions.join(",")),
+        };
+        let exclude =
+            (!manifest.source.exclude.is_empty()).then_some(manifest.source.exclude.as_str());
+        let output = Self::resolve_output_prefix(root, &manifest.build.output);
+        let mut build_folders = BuildFolderTable::default();
+
+        provider
+            .find(&pattern, exclude)
+            .into_iter()
+            .filter(|file| {
+                output
+                    .as_ref()
+                    .is_none_or(|output| !file.to_string().starts_with(output))
+                    && !build_folders.contains(file, root)
+            })
+            .collect()
     }
 
     fn resolve_output_prefix(root: &Uri, output: &str) -> Option<String> {
@@ -96,6 +103,13 @@ impl CodeProject {
 
     pub fn files(&self) -> &[Uri] {
         &self.files
+    }
+
+    pub fn module_files(&self, entry: &Uri) -> Vec<Uri> {
+        self.workspace.module_graph(entry).map_or_else(
+            |_| vec![entry.clone()],
+            |graph| graph.ids().map(|id| graph.module(id).uri.clone()).collect(),
+        )
     }
 
     pub fn resolve_folder(path: &str) -> Uri {

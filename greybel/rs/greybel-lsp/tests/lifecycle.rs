@@ -59,6 +59,7 @@ fn should_announce_its_capabilities_on_initialize() {
         client.requests,
         [
             lsp::ConfigurationRequest::METHOD.as_str(),
+            FileSearch::METHOD.as_str(),
             FileSearch::METHOD.as_str()
         ]
     );

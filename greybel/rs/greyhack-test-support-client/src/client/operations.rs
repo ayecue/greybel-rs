@@ -152,6 +152,27 @@ impl TestClient {
         }
     }
 
+    pub async fn capture_mirror(
+        &self,
+        source: &str,
+        width: u32,
+        height: u32,
+        captures: u32,
+    ) -> Result<ExecutionResultReply, TestClientError> {
+        match self
+            .request(RequestKind::CaptureMirror {
+                source: source.to_owned(),
+                width,
+                height,
+                captures,
+            })
+            .await?
+        {
+            Reply::ExecutionResult(result) => Ok(result),
+            _ => Err(TestClientError::UnexpectedResponse("ExecutionResult")),
+        }
+    }
+
     pub async fn execute_in_terminal(
         &self,
         source: &str,

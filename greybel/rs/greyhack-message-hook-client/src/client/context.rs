@@ -7,9 +7,10 @@ use typedef_core::Bytes;
 
 use super::{Client, ClientError, Subscription};
 use crate::protocol::greyhack::{
-    ContextDebugModeRpc, ContextEvaluateRpc, ContextInjectCodeRpc, ContextPassBreakpointRpc,
-    ContextRuntimeStateServerRpc, ContextSetBreakpointsRpc, ContextStepRpc, CreateContextRpc,
-    DisposeContextRpc, InputUserServerRpc,
+    CaptureTerminalRpc, ContextDebugModeRpc, ContextEvaluateRpc, ContextInjectCodeRpc,
+    ContextPassBreakpointRpc, ContextRuntimeStateServerRpc, ContextSetBreakpointsRpc,
+    ContextStepRpc, CreateContextRpc, DisposeContextRpc, InputUserServerRpc,
+    TerminalFrameConfigRpc, TerminalImageRpc,
 };
 use crate::protocol::{Breakpoint, DebugValue, GreybelNotification, Payload, StackItem, StepMode};
 
@@ -28,6 +29,7 @@ pub struct ContextOptions {
     pub program_name: String,
     pub debug_mode: bool,
     pub breakpoints: Vec<Breakpoint>,
+    pub is_profile_enabled: bool,
 }
 
 impl ContextOptions {
@@ -47,6 +49,7 @@ impl ContextOptions {
             program_name: "myprogram".to_owned(),
             debug_mode: true,
             breakpoints: Vec::new(),
+            is_profile_enabled: false,
         }
     }
 }
@@ -99,6 +102,7 @@ impl Context {
             strict_mode: options.strict_mode,
             debug_mode: options.debug_mode,
             breakpoints: Bytes::from_json(&options.breakpoints),
+            profile: options.is_profile_enabled,
         };
 
         let initial_events = {
@@ -273,6 +277,58 @@ impl Context {
         self.request_runtime_state()
             .await
             .map(|state| state.variables)
+    }
+
+    pub async fn capture_terminal(
+        &self,
+        width: u32,
+        height: u32,
+    ) -> Result<TerminalImageRpc<'static>, ClientError> {
+        let id = self.id.clone();
+        let notification = self
+            .client
+            .request(
+                &CaptureTerminalRpc {
+                    context_id: id.clone().into(),
+                    width: i32::try_from(width).unwrap_or(i32::MAX),
+                    height: i32::try_from(height).unwrap_or(i32::MAX),
+                },
+                move |n| matches!(n, GreybelNotification::TerminalImageRpc(m) if m.context_id == id),
+                None,
+            )
+            .await?;
+
+        match notification {
+            GreybelNotification::TerminalImageRpc(image) => Ok(image),
+            other => Err(ClientError::UnexpectedResponse(other.name())),
+        }
+    }
+
+    pub async fn configure_frames(
+        &self,
+        width: u32,
+        height: u32,
+        is_enabled: bool,
+    ) -> Result<TerminalImageRpc<'static>, ClientError> {
+        let id = self.id.clone();
+        let notification = self
+            .client
+            .request(
+                &TerminalFrameConfigRpc {
+                    context_id: id.clone().into(),
+                    width: i32::try_from(width).unwrap_or(i32::MAX),
+                    height: i32::try_from(height).unwrap_or(i32::MAX),
+                    enabled: is_enabled,
+                },
+                move |n| matches!(n, GreybelNotification::TerminalImageRpc(m) if m.context_id == id),
+                None,
+            )
+            .await?;
+
+        match notification {
+            GreybelNotification::TerminalImageRpc(image) => Ok(image),
+            other => Err(ClientError::UnexpectedResponse(other.name())),
+        }
     }
 
     pub async fn dispose(&self) -> Result<(), ClientError> {

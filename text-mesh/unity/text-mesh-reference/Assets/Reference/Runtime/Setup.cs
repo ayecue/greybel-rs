@@ -220,6 +220,7 @@ namespace TextMeshReference
         public float padding;
         public float itemGap;
         public float itemMinHeight;
+        public float viewportInset;
     }
 
     [Serializable]

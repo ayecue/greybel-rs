@@ -21,8 +21,8 @@ impl Build {
     const PARAMS: &str = "params";
 
     #[must_use]
-    pub fn new(options: BuildOptions, rng: &mut fastrand::Rng) -> Self {
-        let destination = Destination::new(&options.ingame_directory, rng);
+    pub fn new(options: BuildOptions, rng: &mut fastrand::Rng, entries: &[Uri]) -> Self {
+        let destination = Destination::new(&options.ingame_directory, rng, entries);
 
         Self {
             options,
@@ -131,13 +131,20 @@ impl Build {
             }
         }
 
-        Ok(BuildOutput {
+        let mut output = BuildOutput {
             root,
             files,
             entries: entry_paths,
             destination: self.destination.clone(),
             auto_compile: self.options.auto_compile,
-        })
+            split_parts: 0,
+        };
+
+        if let Some(split) = self.options.split {
+            crate::split::OutputSplitter::new(split, output.upload_directory()).run(&mut output)?;
+        }
+
+        Ok(output)
     }
 
     fn output_modules(graph: &ModuleGraph) -> impl Iterator<Item = &Uri> {

@@ -15,7 +15,7 @@ fn should_place_frames_in_rows_with_labels() {
         .map(|number| (format!("#{number} 0.{number}0 s"), create_image(200)))
         .collect();
 
-    let sheet = ContactSheet::compose(&cells);
+    let sheet = ContactSheet::new(&cells).compose();
     let pixel = |x: u32, y: u32| {
         let offset = ((y * sheet.width + x) * 4) as usize;
 
@@ -24,6 +24,8 @@ fn should_place_frames_in_rows_with_labels() {
 
     assert_eq!(
         (sheet.width, sheet.height, pixel(60, 50), pixel(2, 2)),
-        (224, 144, vec![200, 200, 200, 255], vec![16, 20, 24, 255])
+        (224, 188, vec![200, 200, 200, 255], vec![16, 20, 24, 255])
     );
+    assert_eq!(pixel(9, 9), vec![200, 200, 200, 255]);
+    assert_ne!(pixel(9, 70), vec![200, 200, 200, 255]);
 }

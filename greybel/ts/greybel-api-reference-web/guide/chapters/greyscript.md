@@ -21,7 +21,7 @@ print "Hello, " + name // Hello, user
 
 ## Input and timing
 
-[user_input](#GENERAL_USER_INPUT) displays an optional prompt and waits for terminal input. Its options support password entry, single-key input, and history behavior. The final `echo` argument defaults to `1`; pass `0` to hide typed input. Invalid argument types return `user_input: Invalid arguments`.
+[user_input](#GENERAL_USER_INPUT) displays an optional prompt and waits for terminal input. Its options support password entry, single-key input, and history behavior. With `anyKey=1`, the initial key-down completes the call once; holding the key does not repeat it or complete later any-key calls. The final `echo` argument defaults to `1`; pass `0` to hide typed input. Invalid argument types return `user_input: Invalid arguments`.
 
 ```
 name = user_input("Your name: ")
@@ -37,15 +37,33 @@ wait 0.5
 print time - started >= 0.5 // 1
 ```
 
-[poll_input](#GENERAL_POLL_INPUT) returns the key pressed on the terminal without pausing, so a loop can read keys while it draws. If several keys were pressed since the previous call, only the last one is returned; if none was pressed but one is still held down, that key is returned, so holding a key returns it on every call. Calls within 250 ms of the previous call return an empty string.
+[poll_input](#GENERAL_POLL_INPUT) returns the key pressed on the terminal without pausing, so a loop can read keys while it draws. If several keys were pressed since the previous call, only the last one is returned; if none was pressed but one is still held down, that key is returned. A held key therefore repeats on every keyboard-reading poll until key-up, unlike any-key `user_input`. A call within 250 ms of the previous call that read the keyboard returns an empty string; a call blocked by this interval does not restart it.
 
 [yield](#GENERAL_YIELD) yields execution until the host's next execution cycle. Use host-provided timing functions rather than busy loops when a delay is required.
+
+## Performance estimates
+
+Greybel's simulated interpreter is much faster than Grey Hack's, and there is no useful single conversion factor. Paired benchmarks on 2026-11-29 against the released (optimized) simulator, using each program's own `time` readings, measured these Grey Hack to simulator time ratios:
+
+| Workload | Grey Hack time / simulator time |
+|---|---:|
+| Building a string | 62–72× |
+| List and map access | 79–82× |
+| Drawing one frame of a raycast 3D game (walls, floor and sprites column by column, joined into one string) | 94–99× |
+| A numeric loop | 202–218× |
+| Recursive function calls (`fib`) | 236–254× |
+
+A numeric loop of one million iterations takes about 3.4 s in Grey Hack. `for i in range(1, n)`, a `while` loop with a counter and `for` over an existing list took the same time within 5% in Grey Hack at 1,000, 100,000 and 1,000,000 iterations, with no consistent winner. `range` builds the whole list first, about 25 ms per million elements in Grey Hack (under 1% of such a loop) plus the list's memory; a range of more than 16,777,215 elements fails with `list too large`. The simulator runs `for` over a range about 15% faster than the `while` loop, a difference Grey Hack doesn't show.
+
+Use these only as rough planning ranges. Data structures, call count, output size and the host machine all matter. Greybel MCP's `performance` in a simulated run measures the interpreter's work per frame, without time spent in `wait` and input, and multiplies it by each of these ranges; it is an estimate, not a game measurement. Use `in_game: true` with `performance` for real function profiles and frame timing.
 
 ## Terminal output
 
 The game doesn't send each print to the terminal on its own. Prints collect in a batch, which the terminal is sent every 200 ms the program runs, when the program waits ([wait](#GENERAL_WAIT), [user_input](#GENERAL_USER_INPUT), or a transfer, decipher or scan of the game), and when it ends. A program it launches prints into the same batch.
 
-`print(text, true)` first sends the batch so far, then starts one that replaces everything the terminal shows: the replacing line and every line printed after it, up to the next send. A progress display therefore needs a [wait](#GENERAL_WAIT) after each step; without it, all steps land in one batch and the terminal shows them all.
+`print(text, true)` sends the batch so far only if it isn't already replacing, then marks the pending batch as replacing and appends to it. Later prints, replacing or not, append to that same batch until it is sent; the whole batch then replaces everything the terminal shows. Three replacing prints without a wait therefore end with all three on screen. Draw each frame with one print and [wait](#GENERAL_WAIT), or otherwise yield to the next batch, between frames.
+
+Build a replacement frame as one string and print it once when possible. In real Grey Hack, a 200 ms send can fall between the replacing print and later prints that finish the frame, leaving the frame half drawn. Greybel MCP's `performance` output warns when a replacement frame has several prints.
 
 The third argument, `parse_newlines`, defaults to `1` and turns each literal `\n` (backslash followed by `n`) into a line break. Pass `0` to print those characters as written. `print("")` prints an empty line.
 
@@ -64,14 +82,53 @@ The terminal has three limits, counted in UTF-16 units (the length of a C# strin
 - A line longer than 256 characters stays whole when its visible text is at most 256 characters and its tags take at most 2,048. Otherwise it is cut into lines of 900 characters when tags make up more than half of it and take at most 2,048, else of 180. The cut can fall inside a tag, which then shows as text.
 - `<size>` draws at most 60 pixels; larger sizes draw at 60.
 
-Each printed line is its own block, at least 20 pixels high, so a smaller `<size>` or `<line-height>` doesn't bring separate lines closer together. Rows inside one line do follow `<line-height>`: rows of a line that wraps, and rows joined with `<br>`. A dense display therefore joins several rows into each printed line with `<br>`, within the 256 visible characters and 2,048 characters of tags a line keeps whole.
+Each printed line is its own block, at least 24 pixels high (the terminal list's item height), so a smaller `<size>` or `<line-height>` doesn't bring separate lines closer together. Rows inside one line do follow `<line-height>`: rows of a line that wraps, and rows joined with `<br>`. For a dense replacement frame, join rows into printed lines with `<br>`, separate printed lines with `char(10)`, and print the resulting string once with replacement. Choose the rows per printed line so their drawn height reaches 24 pixels, or Grey Hack leaves a gap below the content: the glyphs of the first row count with their full height and each further row adds its line-height, while an empty last row adds nothing. Rows times line-height of at least 24 pixels always suffices. `report: "summary"` gives the row count that closes the gap, counting the line's current rows; `ignore_overlaps: true` leaves that hint out for lines whose rows use negative `<line-height>`, so zero-height overlays do not get a fill suggestion. Each printed line has its own 256-visible-character and 2,048-tag-character limits, and the complete frame must fit the 160,000-character batch.
 
 ```
-rows = ["#####", "#...#", "#####"]
-print "<size=8><line-height=8px>" + rows.join("<br>")
+rows = ["#####", "#...#", "#...#", "#####", "#...#", "#...#", "#...#", "#####"]
+lines = []
+for first in range(0, rows.len - 1, 4)
+    lines.push("<size=7><line-height=6px>" + rows[first:first + 4].join("<br>"))
+end for
+print(lines.join(char(10)), true)
 ```
 
-[print](#GENERAL_PRINT), [exit](#GENERAL_EXIT) and the prompt of [user_input](#GENERAL_USER_INPUT) accept TextMeshPro rich-text tags such as `<color=red>`, `<b>` and `<size=80%>`. [format_columns](#GENERAL_FORMAT_COLUMNS) aligns text in columns by its characters, so tags inside would break the alignment: format the plain text first and add the tags afterwards.
+Four 6-pixel rows fill each 24-pixel printed line in this example. Check that each encoded group stays within both per-line character limits.
+
+[print](#GENERAL_PRINT), [exit](#GENERAL_EXIT) and the prompt of [user_input](#GENERAL_USER_INPUT) accept TextMesh Pro rich-text tags. Unknown or malformed tags show as text, and Greybel MCP reports them.
+
+### Rich-text tags
+
+The terminal supports these TextMesh Pro color and layout tags. Values in `px` are pixels; `em` values scale with the current font size.
+
+| Tag | Behavior in the terminal | Example |
+|---|---|---|
+| `<color>` | Text color accepts a color name or 3-, 4-, 6- and 8-digit hex. The shorthand `<#f00>` is a text color too. | `<color=#f00>red</color>` |
+| `<size>` | Changes glyph size in pixels, percent or em. `+` and `-` pixel values adjust the base size. Grey Hack caps the result at 60 px, but every printed line remains at least 24 px tall. | `<size=80%>small</size>` |
+| `<cspace>` | Adds horizontal advance after every character. Negative pixel values tighten a grid without changing its font size. | `<cspace=-0.9px>███</cspace>` |
+| `<line-height>` | Sets spacing between rows made by `<br>` or wrapping inside one printed line. Pixel, em and percentage values work, including zero and negative values. Negative values move later rows upward, but vertical placement still uses the last row's descender rather than the lowest glyph bound. It cannot remove the 24 px minimum between separate printed lines. | `<line-height=6px>a<br>b</line-height>` |
+| `<voffset>` | Moves glyphs vertically from their baseline in pixels or em. Positive offsets raise glyphs; negative offsets lower them. Raising the first row or lowering the last row can make the printed line taller, which can scroll later content out of the window. Raising a later row or lowering an earlier row does not add height. | `<voffset=6px>higher</voffset>` |
+| `<scale>` | Stretches each glyph horizontally by the factor around its own center and multiplies its advance; height and line height are unchanged. Because the stretch is centered, a scaled run starts (factor − 1) ÷ 2 glyph widths left of the pen, drawing over the previous character, and leaves the same gap before the next one; add `<space>` of that width before and after the run to keep a grid aligned. | `XY<scale=2>██</scale>Z` |
+| `<pos>` | Moves the pen to an absolute x position in the text area, in pixels, em or percent. It does not start a new row, so text can overlap. | `left<pos=50%>right` |
+| `<mark>` | Draws a highlight over primary-font text. Use only 6- or 8-digit hex colors (`#RRGGBB` or `#RRGGBBAA`); shorter forms such as `<mark=#f00>` draw white, unlike short text colors. | `<mark=#00ff0080>marked</mark>` |
+
+The game adds its terminal line-spacing setting to every explicit `<line-height>`: `4.5 × 0.01 × the terminal component's font size`. At the default component size of 16.5 px this adds 0.7425 px to the spacing between row baselines. `<size>` and `<scale>` tags do not change that component-level addition, so, for example, size 9.5 with `<scale=1.40>` and `<line-height=12px>` places row baselines 12.7425 px apart. `report: "geometry"` may show this as 12.74 after rounding.
+
+Each printed line is bottom-aligned using the last row's descender. Negative `<line-height>` values move later rows up relative to earlier rows, but also shrink the line's computed vertical extent. The 24 px minimum then shifts every row down within the printed line's block; a sufficiently large negative extent can push even the first row below the block. Keep an overlay's row count and line-heights fixed rather than adding a negative-height row to an existing layout.
+
+TMP draws a mark after the primary-font glyphs it covers, so an opaque `<mark>` color hides that text. A highlight spans from the first to the last character of the marked run, space characters and `<space>` gaps between them included; `<space>` and `<pos>` gaps before the first character or after the last aren't covered, so start and end a band with a character, such as a transparent dot: `<mark=#777777><alpha=#00>.<space=200px>.<alpha=#ff></mark>`. Marked runs containing only `<space>` or `<mspace>` tags have no glyphs and draw no highlight. Grey Hack also draws no mark for a whitespace-only run moved backwards with `<pos>`, as in `<#f00>UNDER<pos=0px><mark=#777777>          </mark>`; put the marked spaces before the text or draw the highlight with block glyphs instead.
+
+A positive `<voffset>` on the first row adds height above the line when it raises the ascender; a negative offset on the last row adds height below the line when it lowers the descender. For example, `<size=8><line-height=8px><voffset=12px>up</voffset><br>base` is taller than 24 px, while `<size=8><line-height=8px>base<br><voffset=12px>up` stays at 24 px. Likewise, `<size=8><line-height=8px><voffset=-12px>down</voffset><br>base` stays at 24 px, while `<size=8><line-height=8px>base<br><voffset=-12px>down` is taller.
+
+For a downward overlay, lower an earlier row and leave an unoffset last row to set the bottom. Closing the offset and ending that printed line with a zero-line-height row, such as `</voffset><line-height=0px><br><size=1> `, can prevent a small downward excess from scrolling the window; the tag must precede `<br>` so it controls the row break. For an upward overlay, put the raised glyphs in a later row so the first row sets the top. A larger `<size>` still contributes its own font metrics. Check the result with Greybel MCP's `report: "geometry"`, which gives each line's viewport top, drawn height and row count, plus each row's top, baseline and drawn glyph bounds, and reports excess height and window overflow.
+
+Block glyphs such as `█`, `▀` and `▄` come from a fallback font. At font size `s`, `█` advances `0.6001s` and draws `1.3999s` high, about 111.3% of the primary font's `1.2574s` row metric before line spacing. Its bounds extend `0.0149s` above the primary ascender and `0.1261s` below the primary descender. Within one printed line block glyphs draw over primary-font letters regardless of tag order, and `<mark>` does not tint them. Later printed lines draw over earlier ones. Put primary-font HUD text in a later overlay line rather than mixing it into a block-glyph line.
+
+The terminal also supports `<b>`, `<i>`, `<u>`, `<s>`, `<sub>`, `<sup>`, `<font-weight>`, `<smallcaps>`, `<lowercase>`, `<uppercase>`, `<alpha>`, `<font>`, `<material>`, `<rotate>`, `<space>`, `<mspace>`, `<br>`, `<nobr>`, `<align>`, `<width>`, `<indent>`, `<line-indent>`, `<margin>`, `<sprite>` and `<noparse>`, with their TextMesh Pro meanings.
+
+The terminal list starts its first line 10 px below the window's top and keeps 10 px below its last line, and lines at the minimum height start 24.01 px apart, so a window `H` pixels high shows `floor((H − 20) / 24.01)` minimum-height line blocks; taller lines take their own height plus 0.01 px. A normal newline-ending `print` leaves an extra empty line after the final content line. For example, a 600 px window can show 24 line blocks at the 24 px minimum, but only 23 contain printed content; one more line scrolls the first out of view. `report: "geometry"` lists each line's top.
+
+[format_columns](#GENERAL_FORMAT_COLUMNS) aligns text in columns by its characters, so tags inside would break the alignment: format the plain text first and add the tags afterwards.
 
 ```
 table = format_columns("NAME SCORE" + char(10) + "ada 42")

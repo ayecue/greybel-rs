@@ -56,7 +56,17 @@ impl SessionStart<'_> {
         )
         .with_keys(KeyInput::parse_key_presses(&request.keys)?)
         .with_interactive_input()
-        .with_frame_log();
+        .with_frame_log()
+        .with_game_capture(
+            u32::from(TerminalInspection::DEFAULT_WIDTH),
+            u32::from(TerminalInspection::DEFAULT_HEIGHT),
+            request.stream || request.stream_port.is_some(),
+        );
+        let program = if self.kind == SessionKind::Run {
+            program.with_pause_control()
+        } else {
+            program
+        };
         let split_rule = program.split_rule;
         let program_runtime = program
             .start_runtime(runtime)
@@ -80,8 +90,20 @@ impl SessionStart<'_> {
         } else {
             None
         };
-        let mut notes =
+        let mut notes = program.format_world(runtime);
+        let breakpoint_notes =
             ProgramSession::apply_breakpoints(program_runtime.runtime(), &breakpoints).await;
+
+        if !breakpoint_notes.is_empty() {
+            let _ = write!(notes, "\n{breakpoint_notes}");
+        }
+
+        if program.launch.game_capture.is_some() && stream.is_some() {
+            let _ = writeln!(
+                notes,
+                "Terminal stream uses frames drawn by Grey Hack when available."
+            );
+        }
 
         if let Some(server) = &stream {
             let url = server.url();
@@ -105,7 +127,7 @@ impl SessionStart<'_> {
             program_run,
             breakpoints.keys().cloned().collect(),
             split_rule,
-            request.watch.clone(),
+            request.resolve_watch(self.kind),
             request.prompt_user.then(|| UserPrompt::new(peer.clone())),
         );
         let session = match stream {

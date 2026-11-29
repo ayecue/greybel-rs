@@ -46,7 +46,6 @@ impl GuideSearchRequest {
     const SNIPPET_LIMIT: usize = 160;
 }
 
-/// A guide section with how many of the searched words it contains and how often, headings counting more.
 struct SectionMatch<'a> {
     section: Section<'a>,
     word_count: usize,

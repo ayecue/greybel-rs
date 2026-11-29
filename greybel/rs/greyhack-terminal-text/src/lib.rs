@@ -13,5 +13,5 @@ pub use report::TerminalReport;
 pub use text::{render_ansi_text, render_plain_text};
 pub use text_mesh_core::{LineLimits, LineSplitRule};
 #[cfg(feature = "image")]
-pub use text_mesh_raster::RgbaImage;
+pub use text_mesh_raster::{ImageRegion, ImageTransform, RgbaImage};
 pub use view::{TerminalView, ViewLine};

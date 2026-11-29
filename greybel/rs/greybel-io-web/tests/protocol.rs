@@ -17,6 +17,9 @@ fn should_lay_out_the_messages_as_the_fixture() {
     ];
     let output = OutputBatch {
         entries: Cow::Borrowed(&entries),
+        prints: None,
+        replacement: None,
+        work_microseconds: None,
     };
     let read_line = ReadLine {
         prompt: Cow::Borrowed("password: "),

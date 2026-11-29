@@ -1,5 +1,7 @@
 mod failure;
 #[cfg(feature = "program")]
+mod launch;
+#[cfg(feature = "program")]
 mod location;
 #[cfg(feature = "program")]
 pub(crate) mod profile;

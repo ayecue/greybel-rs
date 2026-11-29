@@ -1,4 +1,5 @@
 mod expression;
+pub mod name;
 mod operands;
 mod slots;
 mod statement;

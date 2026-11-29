@@ -63,10 +63,9 @@ impl RawMode {
         }
     }
 
-    /// Reads every pending event and returns the latest press, so presses between polls are not queued, as in
-    /// Grey Hack. Auto-repeats of a key that is down make it the latest press on every poll.
+    /// Grey Hack does not queue presses between polls; only the latest press is retained.
     pub(crate) fn poll_latest() -> io::Result<Option<Press>> {
-        let mut latest = None;
+        let mut latest_press = None;
 
         while event::poll(Duration::ZERO)? {
             if let Event::Key(event) = event::read()?
@@ -76,11 +75,11 @@ impl RawMode {
                     return Ok(Some(press));
                 }
 
-                latest = Some(press);
+                latest_press = Some(press);
             }
         }
 
-        Ok(latest)
+        Ok(latest_press)
     }
 }
 

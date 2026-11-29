@@ -2,6 +2,14 @@
 
 Rules every Greybel MCP tool follows.
 
+## Direct calls without an MCP client
+
+If the client does not show the tools, use `greybel mcp call TOOL '{"field":"value"}'` as a fallback. The arguments may instead be a JSON file path or `@FILE`. The command accepts the server's daemon, worlds, message-hook and `--allow-game` options, prints result text, and exits non-zero on tool errors. It lists image results; add `--image-folder FOLDER` to save them as numbered image files. For example:
+
+```sh
+greybel mcp call run '{"code":"print(\"hi\")","screenshot":true}' --image-folder screenshots
+```
+
 ## Source: `code`, `path` or `project`
 
 Tools that take a program (`check`, `build`, `run`, `run_tests`, `session_start`, each of the `programs` of `run`) take exactly one of:
@@ -28,10 +36,10 @@ A file's project is the folder of the nearest `greybel.json` at or above it; cod
 
 ## Simulated world
 
-`run`, `run_tests`, `session_start` and `world` use a simulated Grey Hack world. The same `seed` gives the same world; the default is the project's `run.seed`, `test`. Worlds persist per seed between runs, so files a program writes stay for the next run with that seed. Programs that run at the same time with one seed, such as sessions or the `programs` of one `run`, share its world and see each other's files and services. `get_shell("root", "test")` is the root shell of the player's computer. `run.user` in `greybel.json` (`"Root"` or `"User"`, the default) sets the user a program runs as.
+`run`, `run_tests`, `session_start` and `world` use a simulated Grey Hack world. The same `seed` gives the same world; the default is the project's `run.seed`, `test`. Worlds persist per seed between runs, so files a program writes stay for the next run with that seed. Programs that run at the same time with one seed, such as sessions or the `programs` of one `run`, share its world and see each other's files and services. `get_shell("root", "test")` is the root shell of the player's computer. `run.user` in `greybel.json` (`"Root"` or `"User"`, the default) sets the user a program runs as. `world` with `action: "list"` lists saved worlds; `action: "delete"` removes one after the user's agreement, with `stop: true` required to stop a running world and interrupt its programs.
 
 Runs time out after `timeout_seconds`: 10 by default, at most 120.
 
 ## Game tools
 
-`import_into_game`, `game_setup` and `run` with `in_game: true` reach the real game. They exist only when the server was started with `greybel mcp --allow-game`; `game_setup_status` says so in `mcpGameAccessText` when they don't. Don't ask the user to enable it unless the task needs the real game.
+`import_into_game`, `game_setup` and `run` or `session_start` with `in_game: true` reach the real game. They require a server started with `greybel mcp --allow-game`; `game_setup_status` says when that access is absent in `mcpGameAccessText`. Don't ask the user to enable it unless the task needs the real game.

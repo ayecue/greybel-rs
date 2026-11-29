@@ -8,7 +8,7 @@ use std::mem;
 use self::access_path::MemberFactList;
 pub(crate) use self::access_path::{AccessPath, AccessPathTable};
 pub(crate) use self::guard::{FactTable, Guard, KindSet};
-use self::guard::{IsaTest, LiteralTest};
+use self::guard::{IsaTest, VariantTest};
 pub(crate) use self::side_effect::{SideEffect, SideEffectFrame, SideEffectTable};
 use crate::infer::Inference;
 use crate::model::{ScopeId, SlotId};
@@ -19,7 +19,9 @@ pub(crate) struct Fact {
     pub assignment: Option<TypeId>,
     pub kinds: KindSet,
     pub isa: IsaTest,
-    pub literal: LiteralTest,
+    pub literal: VariantTest,
+    /// The class or custom type `typeof` compares with.
+    pub type_name: VariantTest,
 }
 
 impl Fact {
@@ -27,13 +29,15 @@ impl Fact {
         assignment: None,
         kinds: KindSet::ALL,
         isa: IsaTest::Unknown,
-        literal: LiteralTest::Unknown,
+        literal: VariantTest::Unknown,
+        type_name: VariantTest::Unknown,
     };
     const NO_ASSIGNMENT: Self = Self {
         assignment: Some(TypeId::NEVER),
         kinds: KindSet::ALL,
         isa: IsaTest::Unknown,
-        literal: LiteralTest::Unknown,
+        literal: VariantTest::Unknown,
+        type_name: VariantTest::Unknown,
     };
 }
 
@@ -173,7 +177,8 @@ impl FlowState {
                 assignment: Some(ty),
                 kinds: KindSet::ALL,
                 isa: IsaTest::Unknown,
-                literal: LiteralTest::Unknown,
+                literal: VariantTest::Unknown,
+                type_name: VariantTest::Unknown,
             },
         );
     }
@@ -271,6 +276,7 @@ impl Inference<'_> {
             fact.kinds &= restriction.kinds;
             fact.isa = fact.isa.and(restriction.isa);
             fact.literal = fact.literal.and(restriction.literal, &mut self.types);
+            fact.type_name = fact.type_name.and(restriction.type_name, &mut self.types);
         }
     }
 
@@ -353,6 +359,7 @@ impl Inference<'_> {
     pub(super) fn restricted_type(&mut self, ty: TypeId, fact: Fact) -> TypeId {
         let ty = self.restrict_to_kinds(ty, fact.kinds);
         let ty = self.restrict_to_isa(ty, fact.isa);
+        let ty = self.restrict_to_type_name(ty, fact.type_name);
 
         self.restrict_to_literals(ty, fact.literal)
     }
@@ -368,6 +375,7 @@ impl Inference<'_> {
                 kinds: left.kinds | right.kinds,
                 isa: left.isa.or(right.isa),
                 literal: left.literal.or(right.literal, &mut self.types),
+                type_name: left.type_name.or(right.type_name, &mut self.types),
             };
         }
 
@@ -379,7 +387,8 @@ impl Inference<'_> {
             assignment: Some(self.merge_generic_instances(union)),
             kinds: KindSet::ALL,
             isa: IsaTest::Unknown,
-            literal: LiteralTest::Unknown,
+            literal: VariantTest::Unknown,
+            type_name: VariantTest::Unknown,
         }
     }
 
@@ -407,6 +416,7 @@ impl Inference<'_> {
             kinds,
             isa,
             literal,
+            type_name,
         }) = self.flow.fact(slot)
         else {
             return;
@@ -421,6 +431,7 @@ impl Inference<'_> {
                 kinds,
                 isa,
                 literal,
+                type_name,
             },
         );
     }

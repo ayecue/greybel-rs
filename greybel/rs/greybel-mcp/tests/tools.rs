@@ -4,6 +4,15 @@ use serde_json::json;
 use crate::support::{Client, create_options, run};
 
 #[test]
+fn should_report_the_program_version() {
+    run(async {
+        let client = Client::connect(create_options()).await;
+
+        assert_eq!(client.server_info["version"], "test-version");
+    });
+}
+
+#[test]
 fn should_list_the_game_tools_only_when_allowed() {
     run(async {
         let mut client = Client::connect(create_options()).await;
@@ -82,6 +91,26 @@ fn should_describe_every_field_of_every_tool() {
 }
 
 #[test]
+fn should_explain_that_session_ids_are_numbers() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let result = client
+            .exchange(
+                "tools/call",
+                json!({ "name": "session_wait", "arguments": { "session": "1" } }),
+            )
+            .await;
+
+        let message = result["error"]["message"]
+            .as_str()
+            .or_else(|| result["result"]["content"][0]["text"].as_str())
+            .unwrap_or_default();
+
+        assert!(message.contains("session ids are numbers"), "{result}");
+    });
+}
+
+#[test]
 fn should_reject_arguments_the_tool_does_not_declare() {
     run(async {
         let mut client = Client::connect(create_options()).await;
@@ -91,7 +120,7 @@ fn should_reject_arguments_the_tool_does_not_declare() {
                 json!({ "name": "api_search", "arguments": { "query": "print", "limt": 3 } }),
             )
             .await;
-        let nested = client
+        let child_result = client
             .exchange(
                 "tools/call",
                 json!({ "name": "run", "arguments": { "code": "print 1", "keys": [{ "key": "w", "at_ms": 300 }] } }),
@@ -107,13 +136,13 @@ fn should_reject_arguments_the_tool_does_not_declare() {
         assert_eq!(
             (
                 top_level["error"]["message"].as_str(),
-                nested["error"]["message"].as_str(),
+                child_result["error"]["message"].as_str(),
                 map["error"].is_null()
             ),
             (
                 Some("`limt` isn't a parameter; the tool takes `query`."),
                 Some(
-                    "`keys[0].at_ms` isn't a parameter; `keys[0]` takes `at_seconds`, `duration_seconds`, `key`."
+                    "`keys[0].at_ms` isn't a parameter; `keys[0]` takes `at_seconds`, `duration_seconds`, `key`, `repeat_seconds`, `until_seconds`."
                 ),
                 true
             )

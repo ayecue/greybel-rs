@@ -248,6 +248,16 @@ impl<'a> EmitState<'a> {
         }
     }
 
+    pub fn mark_end(&mut self, id: NodeId) {
+        if let Some(module) = self.module
+            && !self.output.is_line_empty()
+        {
+            let line = self.end_line(id);
+
+            self.output.mark(Origin { module, line });
+        }
+    }
+
     #[must_use]
     pub fn start_line(&self, id: NodeId) -> u32 {
         self.ast.lines().line(self.ast.span(id).start)

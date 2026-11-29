@@ -1,14 +1,35 @@
 use std::fmt::Write as _;
 use std::time::Duration;
 
-/// The terminal after one output batch, which is one update of what the player sees.
-#[derive(Debug, Clone)]
+use greyhack_terminal_text::RgbaImage;
+
+#[derive(Debug, Clone, Default)]
 pub struct Frame {
     /// Time since the program started.
     pub time: Duration,
     pub rich_lines: Vec<String>,
     /// UTF-16 units printed in the batch, tags included, as Grey Hack counts them.
     pub units: usize,
+    pub prints: usize,
+    pub has_replace: bool,
+    /// Interpreter time since the previous frame without awaited calls; absent when the runtime doesn't report it.
+    pub work_time: Option<Duration>,
+    /// Grey Hack's image; absent uses the simulator renderer.
+    pub image: Option<RgbaImage>,
+}
+
+impl Frame {
+    pub fn from_png(time: Duration, units: usize, png: &[u8]) -> Result<Self, png::DecodingError> {
+        Ok(Self {
+            time,
+            rich_lines: Vec::new(),
+            units,
+            prints: 0,
+            has_replace: false,
+            work_time: None,
+            image: Some(RgbaImage::decode_png(png)?),
+        })
+    }
 }
 
 /// The recorded frames of a run, numbered from 1; the oldest are drop_count past `FRAME_LIMIT`.
@@ -18,13 +39,51 @@ pub struct FrameLog {
     drop_count: usize,
 }
 
-/// Which frames a contact sheet shows.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum FrameSelection {
     /// This many frames spread evenly over the log, the first and the last included.
     Count(usize),
     /// The latest frame at each multiple of the interval.
     Interval(Duration),
+    /// The frame on screen at each time since the program started.
+    Times(Vec<Duration>),
+}
+
+/// Frames recorded between `from` and `to`, both inclusive and measured since the program started.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct FrameWindow {
+    pub from: Option<Duration>,
+    pub to: Option<Duration>,
+}
+
+impl FrameWindow {
+    pub const fn is_open(&self) -> bool {
+        self.from.is_none() && self.to.is_none()
+    }
+
+    pub fn filter<'a>(&self, frames: &[(usize, &'a Frame)]) -> Vec<(usize, &'a Frame)> {
+        frames
+            .iter()
+            .filter(|(_, frame)| {
+                self.from.is_none_or(|from| frame.time >= from)
+                    && self.to.is_none_or(|to| frame.time <= to)
+            })
+            .copied()
+            .collect()
+    }
+
+    pub fn format(&self) -> String {
+        match (self.from, self.to) {
+            (Some(from), Some(to)) => format!(
+                " recorded from {:.2} s to {:.2} s",
+                from.as_secs_f64(),
+                to.as_secs_f64()
+            ),
+            (Some(from), None) => format!(" recorded from {:.2} s", from.as_secs_f64()),
+            (None, Some(to)) => format!(" recorded until {:.2} s", to.as_secs_f64()),
+            (None, None) => String::new(),
+        }
+    }
 }
 
 impl FrameLog {
@@ -44,12 +103,10 @@ impl FrameLog {
         &self.frames
     }
 
-    /// The number of the next frame recorded.
     pub const fn next_number(&self) -> usize {
         self.drop_count + self.frames.len() + 1
     }
 
-    /// The frames numbered `first` and later, with their numbers.
     pub fn list_from(&self, first: usize) -> Vec<(usize, &Frame)> {
         self.frames
             .iter()
@@ -107,6 +164,32 @@ impl FrameLog {
             Self::BATCH_LIMIT
         );
 
+        // A final batch can include diagnostics after its frame, which aren't frame construction prints.
+        let print_counts: Vec<usize> = self
+            .frames
+            .iter()
+            .take(self.frames.len() - 1)
+            .filter(|frame| frame.has_replace && frame.prints > 1)
+            .map(|frame| frame.prints)
+            .collect();
+
+        if !print_counts.is_empty() {
+            let min = print_counts.iter().min().expect("a print count");
+            let max = print_counts.iter().max().expect("a print count");
+            let count = if min == max {
+                min.to_string()
+            } else {
+                format!("{min} to {max}")
+            };
+
+            let _ = write!(
+                text,
+                "\nFrame drawing: {count} prints after a replace per frame. Grey Hack sends output every 200 ms \
+                 and may show the frame half drawn between these prints; join the rows into one string and print it \
+                 once."
+            );
+        }
+
         if self.drop_count > 0 {
             let _ = write!(
                 text,
@@ -130,9 +213,9 @@ impl FrameSelection {
             return Vec::new();
         }
 
-        let mut indexes: Vec<usize> = match *self {
+        let mut indexes: Vec<usize> = match self {
             Self::Count(count) => {
-                let count = count.clamp(1, Self::FRAME_LIMIT).min(frames.len());
+                let count = (*count).clamp(1, Self::FRAME_LIMIT).min(frames.len());
 
                 if count == 1 {
                     vec![frames.len() - 1]
@@ -142,7 +225,8 @@ impl FrameSelection {
                         .collect()
                 }
             }
-            Self::Interval(interval) => Self::select_by_interval(frames, interval),
+            Self::Interval(interval) => Self::select_by_interval(frames, *interval),
+            Self::Times(times) => Self::select_by_times(frames, times),
         };
 
         indexes.dedup();
@@ -152,7 +236,72 @@ impl FrameSelection {
         indexes[skip..].iter().map(|&index| frames[index]).collect()
     }
 
-    /// The latest frame at each tick from the first frame's time, and the last frame.
+    /// Notes on `Times` requests that don't show one frame each: times on the same frame, and times before the
+    /// first frame.
+    pub fn describe_time_matches(&self, frames: &[(usize, &Frame)]) -> Vec<String> {
+        let Self::Times(times) = self else {
+            return Vec::new();
+        };
+        let Some(&(_, first)) = frames.first() else {
+            return Vec::new();
+        };
+        let mut times = times.clone();
+        let mut notes = Vec::new();
+        let mut frame_groups: Vec<(usize, Vec<Duration>)> = Vec::new();
+
+        times.sort_unstable();
+        times.dedup();
+
+        for time in times {
+            let index = frames.partition_point(|(_, frame)| frame.time <= time);
+
+            match index.checked_sub(1) {
+                None => notes.push(format!(
+                    "{:.2} s is before the first frame, at {:.2} s.",
+                    time.as_secs_f64(),
+                    first.time.as_secs_f64()
+                )),
+                Some(index) => match frame_groups.last_mut() {
+                    Some((last, group)) if *last == index => group.push(time),
+                    _ => frame_groups.push((index, vec![time])),
+                },
+            }
+        }
+
+        for (index, group) in frame_groups
+            .into_iter()
+            .filter(|(_, group)| group.len() > 1)
+        {
+            let labels: Vec<String> = group
+                .iter()
+                .map(|time| format!("{:.2} s", time.as_secs_f64()))
+                .collect();
+
+            notes.push(format!(
+                "{} show the same frame #{}.",
+                labels.join(", "),
+                frames[index].0
+            ));
+        }
+
+        notes
+    }
+
+    fn select_by_times(frames: &[(usize, &Frame)], times: &[Duration]) -> Vec<usize> {
+        let mut times = times.to_vec();
+
+        times.sort_unstable();
+
+        times
+            .into_iter()
+            .filter_map(|time| {
+                let index = frames.partition_point(|(_, frame)| frame.time <= time);
+
+                (index > 0).then_some(index - 1)
+            })
+            .collect()
+    }
+
     fn select_by_interval(frames: &[(usize, &Frame)], interval: Duration) -> Vec<usize> {
         let interval = interval.max(Self::MIN_INTERVAL);
         let end = frames[frames.len() - 1].1.time;

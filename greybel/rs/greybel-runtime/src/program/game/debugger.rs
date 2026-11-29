@@ -67,7 +67,7 @@ impl<H: Host> GameProgram<'_, H> {
 
                 let _ = context.step(mode.into()).await;
             }
-            Command::Pause if self.inspection.is_none() && self.launch.debug => {
+            Command::Pause if self.inspection.is_none() && self.launch.is_pausable() => {
                 self.state.stop_reason.set(Some(StopReason::Pause));
 
                 let _ = context.set_debug_mode(true).await;
@@ -91,6 +91,9 @@ impl<H: Host> GameProgram<'_, H> {
                 reply(self.load_variables(context, reference).await);
             }
             Command::Evaluate(code, reply) => reply(self.evaluate(context, &code).await),
+            Command::CaptureGameTerminal(width, height, reply) => {
+                reply(self.capture_game_terminal(context, width, height).await);
+            }
             Command::SetVariable(reference, name, value, reply) => {
                 reply(self.set_variable(context, reference, name, &value).await);
             }

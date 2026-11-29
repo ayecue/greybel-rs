@@ -5,9 +5,13 @@ use greybel_runtime::protocol::ProfileReport;
 
 use crate::server::request::Location;
 
-/// The runtime's function profile of a run, sorted by self time, as text rows.
+struct FunctionProfileRow {
+    text: String,
+    last_call: Duration,
+}
+
 pub struct FunctionProfileTable {
-    rows: Vec<String>,
+    rows: Vec<FunctionProfileRow>,
 }
 
 impl FunctionProfileTable {
@@ -33,30 +37,54 @@ impl FunctionProfileTable {
                     })
                     .unwrap_or_default();
 
-                format!(
-                    "{}{place}: {} calls, self {}, total {}, waiting {}",
-                    function.name,
-                    function.calls,
-                    Self::format_microseconds(function.self_microseconds),
-                    Self::format_microseconds(function.total_microseconds),
-                    Self::format_microseconds(function.wait_microseconds)
-                )
+                FunctionProfileRow {
+                    text: format!(
+                        "{}{place}: {} calls, self {}, total {}, waiting {}",
+                        function.name,
+                        function.calls,
+                        Self::format_microseconds(function.self_microseconds),
+                        Self::format_microseconds(function.total_microseconds),
+                        Self::format_microseconds(function.wait_microseconds)
+                    ),
+                    last_call: Duration::from_micros(function.last_call_microseconds),
+                }
             })
             .collect();
 
         Self { rows }
     }
 
-    pub fn format(&self) -> String {
+    pub fn format(
+        &self,
+        limit: Option<u32>,
+        is_per_frame: bool,
+        first_frame: Option<Duration>,
+    ) -> String {
+        let rows: Vec<&FunctionProfileRow> = self
+            .rows
+            .iter()
+            .filter(|row| !is_per_frame || first_frame.is_some_and(|frame| row.last_call > frame))
+            .collect();
+        let limit = limit.map_or(Self::ROW_LIMIT, |limit| {
+            if limit == 0 {
+                usize::MAX
+            } else {
+                limit as usize
+            }
+        });
         let mut text = format!(
             "Functions by self time (total includes called functions; waiting is time in `wait`, `user_input`, \
              `poll_input` and other waits), {} of {}:",
-            self.rows.len().min(Self::ROW_LIMIT),
-            self.rows.len()
+            rows.len().min(limit),
+            rows.len()
         );
 
-        for row in self.rows.iter().take(Self::ROW_LIMIT) {
-            let _ = write!(text, "\n  {row}");
+        if is_per_frame {
+            text.push_str("\nOnly functions called after the first frame are shown.");
+        }
+
+        for row in rows.into_iter().take(limit) {
+            let _ = write!(text, "\n  {}", row.text);
         }
 
         text

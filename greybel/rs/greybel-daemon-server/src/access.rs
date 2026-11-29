@@ -27,6 +27,11 @@ impl DaemonAccess {
         std::fs::read_to_string(&self.token_file).map(|token| token.trim().to_owned())
     }
 
+    #[must_use]
+    pub fn log_path(&self) -> PathBuf {
+        std::env::temp_dir().join(format!("greybel-daemon-{}.log", self.port))
+    }
+
     #[cfg(all(feature = "program", not(target_family = "wasm")))]
     pub fn write_token(&self) -> io::Result<String> {
         use std::fmt::Write as _;

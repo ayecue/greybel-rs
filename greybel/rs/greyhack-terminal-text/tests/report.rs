@@ -31,30 +31,215 @@ fn should_list_the_styles_of_lines_with_markup() {
 fn should_note_literal_tags_and_size_caps() {
     let report = create_report(&["<colr=red>typo</colr> and <size=80>huge</size>"], 600.0);
 
-    let notes = report.notes();
+    let diagnostics = report.diagnostics();
 
     assert_eq!(
-        notes,
+        diagnostics,
         [
             "Line 1: TextMesh Pro shows `<colr=red>` as text.",
             "Line 1: TextMesh Pro shows `</colr>` as text.",
-            "Line 1: `<size=80>` asks for size 80; Grey Hack draws at most 60.",
+            "Line 1: `<size=80>` size 80; Grey Hack size cap 60.",
         ]
     );
+}
+
+#[test]
+fn should_collapse_notes_on_consecutive_lines() {
+    let lines = [
+        "ab<pos=0>cd<br><colr=red><size=80>x",
+        "ab<pos=0>cd<br><colr=red><size=80>x",
+        "ab<pos=0>cd<br><colr=red><size=80>x",
+    ];
+    let report = create_report(&lines, 600.0);
+
+    let diagnostics = report.diagnostics();
+
+    assert_eq!(
+        diagnostics,
+        [
+            "Lines 1 to 3: row count 2; explicit row breaks 1.",
+            "Lines 1 to 3: 'c' over 'a'; overlapping glyph pairs 2.",
+            "Lines 1 to 3: TextMesh Pro shows `<colr=red>` as text.",
+            "Lines 1 to 3: `<size=80>` size 80; Grey Hack size cap 60.",
+        ]
+    );
+}
+
+#[test]
+fn should_describe_explicit_rows_without_calling_them_wraps() {
+    let report = create_report(&["first<br>second"], 600.0);
+
+    let diagnostics = report.diagnostics();
+
+    assert_eq!(diagnostics, ["Line 1: row count 2; explicit row breaks 1."]);
+}
+
+#[test]
+fn should_distinguish_explicit_rows_from_width_wraps() {
+    let line = format!("first<br>{}", "word ".repeat(80));
+    let report = create_report(&[&line], 600.0);
+
+    let diagnostics = report.diagnostics();
+
+    assert!(
+        diagnostics.iter().any(|diagnostic| {
+            diagnostic.contains("explicit row breaks 1") && diagnostic.contains("wraps 1")
+        }),
+        "{diagnostics:?}"
+    );
+}
+
+#[test]
+fn should_report_per_line_geometry() {
+    let report = create_report(&["<size=8><line-height=8px>row<br>row", "plain"], 600.0);
+
+    let geometry = report.geometry();
+
+    assert_eq!(
+        geometry,
+        "Top is the viewport y at the current scroll position; heights include Grey Hack's 24 px minimum. Each row lists its layout top, baseline and drawn glyph bounds.\n\
+         1: top=10px height=24px rows=2 drawn height=19.55px visible characters=6 tag characters=29\n  row 1: top=12.59px baseline=20.47px drawn top=16.25px bottom=20.81px\n  row 2: top=21.34px baseline=29.22px drawn top=24.99px bottom=29.55px\n\
+         2: top=34.01px height=24px rows=1 drawn height=21.75px visible characters=5 tag characters=0\n  row 1: top=35.62px baseline=51.88px drawn top=39.58px bottom=55.76px"
+    );
+}
+
+#[test]
+fn should_report_rows_with_negative_line_heights_without_negative_height_diagnostics() {
+    let report = create_report(&["<size=12><line-height=-28px>one<br>two"], 600.0);
+
+    let geometry = report.geometry();
+    let diagnostics = report.diagnostics();
+
+    assert!(
+        geometry.contains("row 1: top=28.08px baseline=39.9px drawn top=33.56px bottom=40.4px"),
+        "{geometry}"
+    );
+    assert!(
+        geometry.contains("row 2: top=0.82px baseline=12.64px drawn top=4.57px bottom=13.14px"),
+        "{geometry}"
+    );
+    assert!(geometry.contains("baseline="), "{geometry}");
+    assert!(geometry.contains("drawn top="), "{geometry}");
+    assert!(
+        diagnostics
+            .iter()
+            .all(|diagnostic| !diagnostic.contains("actual height")
+                && !diagnostic.contains("window overflow true")),
+        "{diagnostics:?}"
+    );
+}
+
+#[test]
+fn should_use_drawn_bounds_and_character_counts_in_geometry() {
+    let report = create_report(&["<b>ab</b>"], 600.0);
+
+    let geometry = report.geometry();
+
+    assert!(geometry.contains("drawn height=18.56px"), "{geometry}");
+    assert!(
+        geometry.contains("visible characters=2 tag characters=7"),
+        "{geometry}"
+    );
+}
+
+#[test]
+fn should_not_report_a_gap_covered_by_tall_glyphs() {
+    let report = create_report(&["<size=8><line-height=6.1px>█<br>█<br>█"], 600.0);
+
+    let summary = report.summary();
+    let geometry = report.geometry();
+
+    assert!(!summary.contains("gap"), "{summary}");
+    assert!(geometry.contains("height=24px rows=3"), "{geometry}");
+    assert!(geometry.contains("drawn height=25.16px"), "{geometry}");
+}
+
+#[test]
+fn should_not_report_excess_height_for_dense_rows_that_fit_the_layout() {
+    let report = create_report(&["<size=6.362><line-height=7.26px>█<br>█<br>█"], 600.0);
+
+    let diagnostics = report.diagnostics();
+
+    assert!(
+        diagnostics
+            .iter()
+            .all(|diagnostic| !diagnostic.contains("actual height")),
+        "{diagnostics:?}"
+    );
+}
+
+#[test]
+fn should_note_extra_height_from_vertical_offsets_and_window_overflow() {
+    let line = "<size=8><line-height=8px><voffset=12px>row<br>row";
+    let report = create_report(&[line], 600.0);
+
+    let diagnostics = report.diagnostics();
+
+    assert_eq!(
+        diagnostics,
+        [
+            "Line 1: vertical offsets add 6.82 px; height 30.82 px, 24 px without them.",
+            "Line 1: row count 2; explicit row breaks 1.",
+        ]
+    );
+
+    let report = create_report(&[line; 4], 80.0);
+
+    assert!(
+        report
+            .diagnostics()
+            .iter()
+            .any(|diagnostic| diagnostic.contains("the added height scrolls the window")),
+        "{:?}",
+        report.diagnostics()
+    );
+}
+
+#[test]
+fn should_not_report_height_for_an_overlay_raised_into_earlier_lines() {
+    let rows = "<size=9.5><line-height=11.26px>██<br>▓▓";
+
+    for offset in ["141px", "526px"] {
+        let overlay = format!("<size=10><line-height=10px> <br><voffset={offset}>LABEL</voffset>");
+        let mut lines = vec![rows; 22];
+
+        lines.push(&overlay);
+
+        let report = create_report(&lines, 600.0);
+        let diagnostics = report.diagnostics();
+
+        assert!(
+            diagnostics
+                .iter()
+                .all(|diagnostic| !diagnostic.contains("vertical offsets add")),
+            "{diagnostics:?}"
+        );
+    }
+}
+
+#[test]
+fn should_leave_out_gap_hints_of_offset_overlays_when_overlaps_are_ignored() {
+    let overlay = "<size=10><line-height=10px> <br><voffset=141px>LABEL</voffset>";
+    let report = create_report(&["text", overlay], 600.0).without_overlap_diagnostics();
+
+    let summary = report.summary();
+
+    assert!(summary.contains("Line 1: drawn height"), "{summary}");
+    assert!(!summary.contains("Line 2:"), "{summary}");
 }
 
 #[test]
 fn should_note_overlapping_glyphs_and_text_past_the_edge() {
     let report = create_report(&["aaa<pos=0>bbb", "<pos=1200>gone"], 600.0);
 
-    let notes = report.notes();
+    let diagnostics = report.diagnostics();
 
     assert_eq!(
-        notes,
+        diagnostics,
         [
-            "Line 1 draws 'b' over 'a' and 2 more pairs.",
-            "Line 2 wraps onto 2 rows.",
-            "Line 2 reaches 220 px past the right edge of the window.",
+            "Line 1: 'b' over 'a'; overlapping glyph pairs 3.",
+            "Line 2: row count 2; wraps 1.",
+            "Line 2: right edge overflow 230 px.",
         ]
     );
 }
@@ -69,10 +254,10 @@ fn should_note_split_lines_and_lines_out_of_view() {
 
     let report = create_report(&lines, 300.0);
 
-    let notes = report.notes();
+    let diagnostics = report.diagnostics();
 
     assert_eq!(
-        notes[..2],
+        diagnostics[..2],
         [
             "The 1000 × 300 window shows lines 20–32 of 32; the others are scrolled out of view.",
             "Lines 1–2 are one printed line of 300 characters, split by Grey Hack's line length limit.",
@@ -84,9 +269,12 @@ fn should_note_split_lines_and_lines_out_of_view() {
 fn should_note_tags_without_a_layout() {
     let lines = ["ok".to_owned(), "<colr=red>x".to_owned()];
 
-    let notes = TerminalReport::tag_notes(&lines, LineSplitRule::Game);
+    let diagnostics = TerminalReport::tag_diagnostics(&lines, LineSplitRule::Game);
 
-    assert_eq!(notes, ["Line 2: TextMesh Pro shows `<colr=red>` as text."]);
+    assert_eq!(
+        diagnostics,
+        ["Line 2: TextMesh Pro shows `<colr=red>` as text."]
+    );
 }
 
 #[test]
@@ -120,8 +308,90 @@ fn should_count_lines_rows_and_characters() {
 
     assert_eq!(
         summary,
-        "2 printed lines, shown as 2 terminal lines in 3 rows. The widest line has 6 visible characters; the \
-         most tag characters in one line are 29; 56 characters in total."
+        "2 printed lines, shown as 2 terminal lines in 3 rows. The widest line has 6 visible characters (2% of \
+         the 256 allowed before Grey Hack splits a line); the most tag characters in one line are 29 (1% of the 2048 allowed before Grey Hack splits a line); \
+         56 characters in total.\n\
+         Line 1: drawn height 18.56 px; Grey Hack minimum line height 24 px; gap 5.44 px; fill row count 2 at \
+         row height 20.78 px, each with a visible character.\n\
+         Line 2: drawn height 19.55 px; Grey Hack minimum line height 24 px; gap 4.45 px; fill row count 3 at row \
+         height 8 px, each with a visible character."
+    );
+}
+
+#[test]
+fn should_summarize_gaps_below_short_printed_lines() {
+    let lines: Vec<String> = (0..22)
+        .map(|_| "<size=8><line-height=7px>row<br>row".to_owned())
+        .collect();
+    let refs: Vec<&str> = lines.iter().map(String::as_str).collect();
+    let report = create_report(&refs, 600.0);
+
+    let summary = report.summary();
+
+    assert!(
+        summary.ends_with(
+            "\nLines 1 to 22: drawn height 19.05 px; Grey Hack minimum line height 24 px; gap 4.95 px; fill row count \
+             3 at row height 7 px, each with a visible character."
+        ),
+        "{summary}"
+    );
+}
+
+#[test]
+fn should_leave_out_gap_hints_for_negative_height_overlays_on_request() {
+    let overlay = "<size=8><line-height=8px>aa<br><line-height=-8px>bb";
+    let regular = "<size=8><line-height=8px>aa<br>bb";
+    let report = create_report(&[overlay, regular], 600.0);
+    let overlay_report = create_report(&[overlay, regular], 600.0).without_overlap_diagnostics();
+
+    let summary = report.summary();
+    let overlay_summary = overlay_report.summary();
+
+    assert!(summary.contains("Line 1: drawn height"), "{summary}");
+    assert!(
+        !overlay_summary.contains("Line 1: drawn height"),
+        "{overlay_summary}"
+    );
+    assert!(
+        overlay_summary.contains("Line 2: drawn height"),
+        "{overlay_summary}"
+    );
+}
+
+#[test]
+fn should_not_report_blocks_that_overlap_to_close_their_seams() {
+    let seam =
+        create_report(&["<size=6.52><scale=2.91><cspace=-2.5px>████████"], 600.0).diagnostics();
+    let letters =
+        create_report(&["<size=6.52><scale=2.91><cspace=-6px>bbbbbbbb"], 600.0).diagnostics();
+    let overlay =
+        create_report(&["<size=6.52><scale=2.91><cspace=-6px>████████"], 600.0).diagnostics();
+
+    assert_eq!(seam, Vec::<String>::new());
+    assert_eq!(
+        letters,
+        ["Line 1: 'b' over 'b'; overlapping glyph pairs 7."]
+    );
+    assert_eq!(
+        overlay,
+        ["Line 1: '█' over '█'; overlapping glyph pairs 7."]
+    );
+}
+
+#[test]
+fn should_not_report_glyphs_that_voffset_moves_apart() {
+    let apart =
+        create_report(&["<voffset=200px>HELLO<pos=0><voffset=-200px>WORLD"], 600.0).diagnostics();
+    let together =
+        create_report(&["<voffset=2px>HELLO<pos=0><voffset=0px>WORLD"], 600.0).diagnostics();
+
+    assert!(
+        apart.iter().all(|note| !note.contains(" over ")),
+        "{apart:?}"
+    );
+    assert!(
+        together.iter().any(|note| note.contains("'W' over 'H'")),
+        "{together:?}"
     );
 }
 
@@ -129,17 +399,17 @@ fn should_count_lines_rows_and_characters() {
 fn should_leave_out_overlap_notes_on_request() {
     let line = "ab<pos=0>cd";
 
-    let notes = (
-        create_report(&[line], 600.0).notes(),
+    let diagnostics = (
+        create_report(&[line], 600.0).diagnostics(),
         create_report(&[line], 600.0)
-            .without_overlap_notes()
-            .notes(),
+            .without_overlap_diagnostics()
+            .diagnostics(),
     );
 
     assert_eq!(
-        notes,
+        diagnostics,
         (
-            vec!["Line 1 draws 'c' over 'a' and 1 more pairs.".to_owned()],
+            vec!["Line 1: 'c' over 'a'; overlapping glyph pairs 2.".to_owned()],
             Vec::<String>::new()
         )
     );

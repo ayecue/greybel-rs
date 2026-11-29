@@ -102,12 +102,12 @@ fn should_share_entries_across_declarations_of_a_type() {
 fn should_reference_and_inherit_custom_types() {
     let source = r#"// @type Outer
         // @property {Inner} child
-        outer = {}
+        outerType = {}
 
         // @type Inner
         // @property {number} value
         inner = {}
-        x = outer.child.value
+        x = outerType.child.value
 
         // @type Parent
         // @property {string} label

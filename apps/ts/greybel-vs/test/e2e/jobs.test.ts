@@ -1,7 +1,7 @@
 import * as assert from 'assert';
 import type { Memento } from 'vscode';
 
-import { JobProgress, JobReplacement } from '../../src/jobs/job';
+import { JobProgress, JobReplacement, type JobControl } from '../../src/jobs/job';
 import { JobList } from '../../src/jobs/job-list';
 
 class MemoryState implements Memento {
@@ -22,14 +22,14 @@ class MemoryState implements Memento {
   }
 }
 
-function untilCancelled(stopTime = 0) {
+function createCancellation(stopTime = 0) {
   let resolveStart = () => {};
 
   const start = new Promise<void>((resolve) => (resolveStart = resolve));
 
   return {
     start,
-    task: ({ cancellation }: { cancellation: { onCancellationRequested(listener: () => void): unknown } }) => {
+    task: ({ cancellation }: JobControl) => {
       resolveStart();
 
       return new Promise<never>((_, reject) => {
@@ -42,9 +42,9 @@ function untilCancelled(stopTime = 0) {
 describe('the job list', () => {
   it('should cancel the running job of a group and start the new one once it has ended', async () => {
     const jobs = new JobList(new MemoryState());
-    const first = untilCancelled(50);
+    const first = createCancellation(50);
     const order: string[] = [];
-    const replaced = jobs.run({ kind: 'build', title: 'first', group: 'build' }, first.task).catch((error) => {
+    const firstResult = jobs.run({ kind: 'build', title: 'first', group: 'build' }, first.task).catch((error) => {
       order.push('first ended');
 
       return error;
@@ -58,7 +58,7 @@ describe('the job list', () => {
       return 'built';
     });
 
-    assert.ok((await replaced) instanceof JobReplacement);
+    assert.ok((await firstResult) instanceof JobReplacement);
     assert.strictEqual(second, 'built');
     assert.deepStrictEqual(order, ['first ended', 'second started']);
     assert.deepStrictEqual(
@@ -72,7 +72,7 @@ describe('the job list', () => {
 
   it('should replace a job still waiting for the one it replaces', async () => {
     const jobs = new JobList(new MemoryState());
-    const first = untilCancelled(50);
+    const first = createCancellation(50);
     const firstRun = jobs.run({ kind: 'build', title: 'first', group: 'build' }, first.task).catch((error) => error);
 
     await first.start;
@@ -126,15 +126,61 @@ describe('the job list', () => {
       await jobs.run({ kind: 'build', title: `build ${index}` }, async () => undefined);
     }
 
-    const restored = new JobList(state);
+    const nextJobs = new JobList(state);
 
-    assert.strictEqual(restored.records.length, JobList.HISTORY_LENGTH);
-    assert.strictEqual(restored.records[0]?.title, `build ${JobList.HISTORY_LENGTH + 1}`);
-    assert.ok(restored.start({ kind: 'run', title: 'next' }) !== undefined);
+    assert.strictEqual(nextJobs.records.length, JobList.HISTORY_LENGTH);
+    assert.strictEqual(nextJobs.records[0]?.title, `build ${JobList.HISTORY_LENGTH + 1}`);
+    assert.ok(nextJobs.start({ kind: 'run', title: 'next' }) !== undefined);
     assert.strictEqual(
-      new Set(restored.records.map((record) => record.id)).size,
-      restored.records.length,
-      'the ids of new jobs continue after the restored ones'
+      new Set(nextJobs.records.map((record) => record.id)).size,
+      nextJobs.records.length,
+      'the ids of new jobs continue after the existing ones'
     );
+  });
+
+  it('should persist serializable details, rerun data, a profile, and output', async () => {
+    const state = new MemoryState();
+    const jobs = new JobList(state);
+    const job = jobs.start({
+      kind: 'run',
+      title: 'program',
+      outputSource: 42,
+      details: [{ label: 'Entry', value: 'main.src' }],
+      rerun: {
+        kind: 'debug',
+        configuration: { type: 'greyscript', name: 'program', request: 'launch', program: 'main.src', noDebug: true }
+      }
+    });
+
+    job.addDetail({ label: 'Ended', value: 'Exited' });
+    job.setOutput({ label: 'main.src', data: [0, 1, 2] });
+    job.setProfile({
+      functions: [
+        {
+          name: 'f',
+          location: { uri: 'file:///project/main.src', line: 1, character: 1 },
+          calls: 2,
+          totalMicroseconds: 3000,
+          selfMicroseconds: 1250,
+          waitMicroseconds: 500
+        },
+        { name: 'print', calls: 1, totalMicroseconds: 20, selfMicroseconds: 20, waitMicroseconds: 0 }
+      ]
+    });
+    job.finish('success');
+
+    assert.ok(JSON.stringify(jobs.records).length > 0);
+
+    const [secondJob] = new JobList(state).records;
+
+    assert.deepStrictEqual(secondJob?.rerun, jobs.records[0]?.rerun);
+    assert.strictEqual(secondJob?.outputSource, 42);
+    assert.deepStrictEqual(secondJob?.output, { label: 'main.src', data: [0, 1, 2] });
+    assert.deepStrictEqual(
+      secondJob?.details.map((detail) => detail.label),
+      ['Entry', 'Ended', 'Profile']
+    );
+    assert.strictEqual(secondJob?.profile?.functions[0]?.selfMicroseconds, 1250);
+    assert.strictEqual(secondJob?.profile?.functions[1]?.location, undefined);
   });
 });

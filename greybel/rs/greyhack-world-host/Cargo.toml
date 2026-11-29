@@ -32,7 +32,7 @@ typedef-core.workspace = true
 
 [features]
 default = ["program"]
-protocol = []
+protocol = ["dep:typecast-json", "dep:typecast-macros"]
 host = ["protocol", "dep:greyhack-world-operations", "dep:scheduler"]
 program = [
     "protocol",

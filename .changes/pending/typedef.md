@@ -25,7 +25,7 @@ ts/greyhack-terminal-web: patch
 ts/greyhack-world-operations: patch
 duplex/core: none
 duplex/api-reference: none
-duplex/greyhack-test-support: none
+duplex/greyhack-test-support: minor
 duplex/language-server: none
 duplex/terminal: none
 duplex/terminal-text: none

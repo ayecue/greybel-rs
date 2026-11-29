@@ -150,11 +150,11 @@ fn should_combine_branches_and_helpers() {
             inner = function(x)
               return x
             end function
-            outer = function(y)
+            helper = function(y)
               return inner(y)
             end function
-            c = outer(1)
-            d = outer(\"hi\")
+            c = helper(1)
+            d = helper(\"hi\")
             e = inner(c)
             f = inner(e)
             obj = {}

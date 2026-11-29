@@ -83,6 +83,16 @@ export class ProjectEditor {
     this.#show(path);
   }
 
+  openAt(path: string, line: number): void {
+    this.open(path);
+    if (this.#path !== path || !Number.isInteger(line) || line < 1 || line > this.view.state.doc.lines) return;
+
+    const target = this.view.state.doc.line(line);
+
+    this.view.dispatch({ selection: { anchor: target.from }, scrollIntoView: true });
+    this.view.focus();
+  }
+
   close(path: string): void {
     const index = this.#tabs.indexOf(path);
 

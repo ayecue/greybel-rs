@@ -1,6 +1,4 @@
-use std::borrow::Cow;
-
-use greybel_core::{Dialect, LiteralValue, NodeId, NodeKind};
+use greybel_core::{Dialect, NodeId, NodeKind};
 use greybel_symbols::names::{GLOBALS, LOCALS, MODULE, OUTER, PARAMS, SCOPES, SELF, SUPER};
 use greybel_symbols::types::{FUNC_REF, LIST, MAP, NUMBER, STRING};
 use meta_utils::BaseType;
@@ -10,21 +8,6 @@ use super::call::Receiver;
 use crate::diagnostic::DiagnosticKind;
 use crate::model::{KeyRef, MapOrigin, NameId, ScopeId};
 use crate::types::{Type, TypeId};
-
-#[derive(Debug, Clone, PartialEq)]
-pub(crate) enum LiteralKey<'a> {
-    String(Cow<'a, str>),
-    Number(KeyRef<'static>),
-}
-
-impl LiteralKey<'_> {
-    pub(crate) fn as_key_ref(&self) -> KeyRef<'_> {
-        match self {
-            Self::String(text) => KeyRef::String(text),
-            Self::Number(key) => *key,
-        }
-    }
-}
 
 impl<'a> Inference<'a> {
     pub(crate) fn infer_reference(&mut self, node: NodeId) -> TypeId {
@@ -46,12 +29,9 @@ impl<'a> Inference<'a> {
             NodeKind::Member(member) => {
                 let mut optional_null = false;
                 let name = self.identifier_name(member.identifier).unwrap_or_default();
-                let ty = match self.scope_for_name(member.base) {
+                let base = self.infer_value(member.base);
+                let ty = match self.scope_for_type(base) {
                     Some(scope) => {
-                        let scope_map = self.scope_map_type();
-
-                        self.register_node_type(member.base, scope_map);
-
                         let variable = self
                             .identifier_name_id(member.identifier)
                             .and_then(|name| self.model.variable_by_id(scope, name));
@@ -65,16 +45,14 @@ impl<'a> Inference<'a> {
                             None => {
                                 receiver = Some(Receiver {
                                     node: member.base,
-                                    ty: scope_map,
+                                    ty: base,
                                 });
 
-                                self.lookup().member_type(scope_map, KeyRef::String(name))
+                                self.lookup().member_type(base, KeyRef::String(name))
                             }
                         }
                     }
                     None => {
-                        let base = self.infer_value(member.base);
-
                         let optional =
                             member.optional || self.continues_optional_chain(member.base);
 
@@ -91,7 +69,8 @@ impl<'a> Inference<'a> {
                         let slots = self.lookup().entry_slots(base, key);
 
                         if slots.is_empty() {
-                            self.validate_member(member.identifier, base, name);
+                            self.validate_member(member.identifier, base, KeyRef::String(name));
+                            self.validate_value_member(member.identifier, base, name);
                         }
 
                         self.validate_private_member(member.identifier, base, name);
@@ -101,7 +80,7 @@ impl<'a> Inference<'a> {
 
                         let ty = self.lookup().member_type(base, key);
 
-                        self.member_fact_type(node, ty)
+                        self.member_fact_type(node, ty, base)
                     }
                 };
                 let ty = self.optional_result(optional_null, ty);
@@ -127,13 +106,14 @@ impl<'a> Inference<'a> {
                 });
                 self.validate_index(node, base);
 
-                let ty = match self.literal_key(index.index) {
+                let ty = match self.constant_key(index.index) {
                     Some(key) => {
                         self.infer_value(index.index);
+                        self.validate_member(index.index, base, key.as_key_ref());
 
                         let ty = self.index_type(base, Some(key.as_key_ref()), TypeId::UNKNOWN);
 
-                        self.member_fact_type(node, ty)
+                        self.member_fact_type(node, ty, base)
                     }
                     None => {
                         let key = self.infer_value(index.index);
@@ -156,6 +136,12 @@ impl<'a> Inference<'a> {
     }
 
     pub(super) fn infer_identifier(&mut self, node: NodeId, name_id: NameId, name: &str) -> TypeId {
+        if SCOPES.contains(&name) {
+            return self
+                .builtin_type(name)
+                .expect("scope names have built-in types");
+        }
+
         if let Some(slot) = self.resolve_variable(name_id) {
             self.add_reference(node, &[slot]);
 
@@ -184,6 +170,16 @@ impl<'a> Inference<'a> {
             );
 
             return self.model.slot_type(slot);
+        }
+
+        let dynamic_types: Vec<_> = self
+            .model
+            .visible_scopes(self.current_scope)
+            .filter_map(|scope| self.dynamic_scope_value(scope))
+            .collect();
+
+        if !dynamic_types.is_empty() {
+            return self.types.union_all(dynamic_types);
         }
 
         let message = if self.api.class_name(name).is_some() {
@@ -224,7 +220,13 @@ impl<'a> Inference<'a> {
 
                 self.parents(receiver)
             }
-            GLOBALS | LOCALS | OUTER => self.scope_map_type(),
+            GLOBALS => self.scope_map_type(ScopeId::Global),
+            LOCALS => self.scope_map_type(self.current_scope),
+            OUTER => {
+                let outer = self.model.outer_scope(self.current_scope);
+
+                self.scope_map_type(outer)
+            }
             PARAMS if dialect == Dialect::GreyScript => self.types.list(TypeId::STRING),
             MODULE if dialect != Dialect::MiniScript => {
                 let map = self
@@ -246,47 +248,44 @@ impl<'a> Inference<'a> {
         }
     }
 
-    pub(super) fn scope_map_type(&mut self) -> TypeId {
-        self.types.map(TypeId::STRING, TypeId::ANY)
+    pub(super) fn scope_map_type(&mut self, scope: ScopeId) -> TypeId {
+        let map = self.model.insert_map(MapOrigin::Scope(scope));
+
+        self.object_type(map)
     }
 
-    pub(super) fn scope_for_name(&self, node: NodeId) -> Option<ScopeId> {
-        let name = self.identifier_name(node)?;
+    pub(super) fn scope_for_type(&self, ty: TypeId) -> Option<ScopeId> {
+        let map = self.types.object_map(ty)?;
 
-        if !SCOPES.contains(&name)
-            || self
-                .resolve_variable(self.identifier_name_id(node)?)
-                .is_some()
-        {
-            return None;
-        }
-
-        Some(match name {
-            GLOBALS => ScopeId::Global,
-            LOCALS => self.current_scope,
-            _ => self.model.outer_scope(self.current_scope),
-        })
-    }
-
-    pub(crate) fn literal_key(&self, node: NodeId) -> Option<LiteralKey<'a>> {
-        let ast = self.ast();
-
-        match ast.kind(node) {
-            NodeKind::Literal(literal) => match &literal.value {
-                LiteralValue::String(text) => Some(LiteralKey::String(ast.read(*text))),
-                LiteralValue::Number(number) => {
-                    let number = if literal.has_negation {
-                        -number
-                    } else {
-                        *number
-                    };
-
-                    Some(LiteralKey::Number(KeyRef::from_number(number)))
-                }
-                _ => None,
-            },
+        match self.model.map(map).origin {
+            MapOrigin::Scope(scope) => Some(scope),
             _ => None,
         }
+    }
+
+    fn dynamic_scope_value(&self, scope: ScopeId) -> Option<TypeId> {
+        let map = self.model.map_of(MapOrigin::Scope(scope))?;
+        let data = self.model.map(map);
+        let value = self.model.known_slot_type(data.dynamic_value)?;
+        let key = self.model.slot_type(data.dynamic_key);
+        let has_string = self.types.variants(key).any(|variant| {
+            matches!(
+                self.types.get(self.types.without_literal(variant)),
+                Type::String | Type::Any | Type::Unknown
+            )
+        });
+
+        has_string.then_some(value)
+    }
+
+    pub(super) fn scopes_for_type(&self, ty: TypeId) -> Vec<ScopeId> {
+        self.types
+            .object_maps(ty)
+            .filter_map(|map| match self.model.map(map).origin {
+                MapOrigin::Scope(scope) => Some(scope),
+                _ => None,
+            })
+            .collect()
     }
 
     pub(super) fn index_type(
@@ -314,7 +313,18 @@ impl<'a> Inference<'a> {
             Type::Map { value, .. } => value,
             Type::Any => TypeId::ANY,
             Type::Object(map) => match key {
-                Some(key) => self.lookup().member_type(variant, key),
+                Some(key) => {
+                    let ty = self.lookup().member_type(variant, key);
+
+                    if ty == TypeId::UNKNOWN
+                        && matches!(self.model.map(map).origin, MapOrigin::Scope(_))
+                    {
+                        TypeId::ANY
+                    } else {
+                        ty
+                    }
+                }
+                None if matches!(self.model.map(map).origin, MapOrigin::Scope(_)) => TypeId::ANY,
                 None => self.entry_values_for_key(map, key_type),
             },
             Type::Class(_) => match key {

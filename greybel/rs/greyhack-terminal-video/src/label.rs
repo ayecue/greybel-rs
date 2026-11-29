@@ -1,15 +1,20 @@
 use greyhack_terminal_text::RgbaImage;
 
-/// Frame labels such as `#14 3.52 s`, drawn with a 5 × 7 pixel font.
-pub(crate) struct Label;
+pub(crate) struct Label<'a> {
+    text: &'a str,
+}
 
-impl Label {
+impl<'a> Label<'a> {
     const BACKGROUND: [u8; 4] = [0, 0, 0, 200];
     const GLYPH_HEIGHT: u32 = 7;
     const GLYPH_WIDTH: u32 = 5;
     const PADDING: u32 = 4;
     const SCALE: u32 = 2;
     const TEXT: [u8; 4] = [235, 235, 235, 255];
+
+    pub(crate) const fn new(text: &'a str) -> Self {
+        Self { text }
+    }
 
     /// Rows of each glyph, top first; bit 4 is the leftmost pixel.
     fn find_rows(character: char) -> [u8; 7] {
@@ -35,20 +40,20 @@ impl Label {
         Self::GLYPH_HEIGHT * Self::SCALE + 2 * Self::PADDING
     }
 
-    /// Draws `text` on a dark box at the top left corner (`x`, `y`) of `image`.
-    pub(crate) fn draw(image: &mut RgbaImage, x: u32, y: u32, text: &str) {
+    pub(crate) fn draw(&self, image: &mut RgbaImage, x: u32, y: u32) {
         let advance = (Self::GLYPH_WIDTH + 1) * Self::SCALE;
-        let width = u32::try_from(text.chars().count()).unwrap_or(0) * advance + 2 * Self::PADDING;
+        let width =
+            u32::try_from(self.text.chars().count()).unwrap_or(0) * advance + 2 * Self::PADDING;
 
-        Self::fill(image, x, y, width, Self::height(), Self::BACKGROUND);
+        Self::blend_rect(image, x, y, width, Self::height(), Self::BACKGROUND);
 
-        for (index, character) in (0..).zip(text.chars()) {
+        for (index, character) in (0..).zip(self.text.chars()) {
             let left = x + Self::PADDING + index * advance;
 
             for (row, bits) in (0..).zip(Self::find_rows(character)) {
                 for column in 0..Self::GLYPH_WIDTH {
                     if bits & (1 << (Self::GLYPH_WIDTH - 1 - column)) != 0 {
-                        Self::fill(
+                        Self::blend_rect(
                             image,
                             left + column * Self::SCALE,
                             y + Self::PADDING + row * Self::SCALE,
@@ -62,8 +67,7 @@ impl Label {
         }
     }
 
-    /// Blends `color` over the rectangle, clipped to the image.
-    fn fill(image: &mut RgbaImage, x: u32, y: u32, width: u32, height: u32, color: [u8; 4]) {
+    fn blend_rect(image: &mut RgbaImage, x: u32, y: u32, width: u32, height: u32, color: [u8; 4]) {
         let alpha = u32::from(color[3]);
 
         for row in y..(y + height).min(image.height) {

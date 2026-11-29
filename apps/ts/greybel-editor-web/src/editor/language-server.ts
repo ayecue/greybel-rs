@@ -40,6 +40,16 @@ export class LanguageServer {
       this.client.connect(new ServerTransport(host.channels.server, files));
     });
     this.#unsubscribe = files.subscribe((event) => {
+      if (event.kind === 'edit') {
+        if (files.paths.isManifest(event.path)) {
+          this.client.notification('workspace/didChangeWatchedFiles', {
+            changes: [{ uri: files.paths.resolveUri(event.path), type: 2 }]
+          });
+        }
+
+        return;
+      }
+
       if (event.kind !== 'files') return;
       this.client.notification('workspace/didChangeWatchedFiles', {
         changes: event.changes.map(({ path, kind }) => ({

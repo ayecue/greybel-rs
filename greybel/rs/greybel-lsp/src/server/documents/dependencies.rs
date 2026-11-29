@@ -55,6 +55,14 @@ impl Server {
                 return false;
             }
 
+            for request in &fetch.batch {
+                if let ResourceRequest::Read(uri) = request {
+                    let options = self.settings_for(uri).create_document_options(self.dialect);
+
+                    self.workspace.set_file_options(uri, options);
+                }
+            }
+
             fetch
                 .resolver
                 .process_responses(&mut self.workspace, responses);
@@ -90,9 +98,12 @@ impl Server {
     }
 
     fn resolve_relative(&self, source: &Uri, target: &str) -> Uri {
-        self.access
-            .resolution()
-            .resolve_relative(source, target, |uri| self.exists(uri))
+        let resolution = self
+            .projects
+            .resolution(source)
+            .unwrap_or_else(|| self.access.resolution());
+
+        resolution.resolve_relative(source, target, |uri| self.exists(uri))
     }
 
     fn exists(&self, uri: &Uri) -> bool {

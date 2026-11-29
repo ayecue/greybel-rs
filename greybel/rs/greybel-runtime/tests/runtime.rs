@@ -205,10 +205,7 @@ fn should_show_the_stack_and_its_variables() {
         })
         .collect();
 
-    assert_eq!(
-        frame_locations,
-        [("function main.src:2", Some(3)), ("main.src", Some(6))]
-    );
+    assert_eq!(frame_locations, [("f", Some(3)), ("main.src", Some(6))]);
 
     let scopes: Vec<&str> = scopes.iter().map(|scope| scope.name.as_str()).collect();
 
@@ -349,6 +346,31 @@ fn should_pause_a_running_program() {
 }
 
 #[test]
+fn should_pause_and_resume_without_compiling_debug_statements() {
+    let mut harness = Harness::new(&[(MAIN, "i = 0\nwhile true\n  i = i + 1\nend while")]);
+    let launch = Launch {
+        pausable: Some(true),
+        ..create_mock_launch(false, false)
+    };
+    let _launch = Box::pin(harness.send_launch(&launch));
+
+    harness.run_for(20);
+
+    harness.editor.send(&Pause {}).expect("sent");
+    harness.wait_for_stops(1);
+
+    let stop = harness.last_stop();
+
+    assert_eq!(stop.reason, StopReason::Pause);
+    assert!(matches!(stop.line, Some(2..=3)), "{stop:?}");
+
+    harness.editor.send(&Continue {}).expect("sent");
+    harness.run_for(20);
+
+    assert_eq!(harness.stops.borrow().len(), 1);
+}
+
+#[test]
 fn should_pause_a_program_paused_before_it_started() {
     let mut harness = Harness::new(&[(MAIN, "i = 0\nwhile true\n  i = i + 1\nend while")]);
     let _launch = Box::pin(harness.launch(true, false));
@@ -458,6 +480,7 @@ fn should_stop_in_a_file_the_program_imports() {
     let location = frames[0].location.as_ref().expect("a location");
 
     assert_eq!((location.uri.as_str(), location.line), (LIBRARY, 2));
+    assert_eq!(frames[0].name, "double");
     assert_eq!(exit, Ok(Exit::Completion));
     assert_eq!(*harness.terminal.print_log.borrow(), ["8"]);
 }
@@ -635,6 +658,89 @@ fn should_refuse_a_hit_count_that_is_no_number() {
             .is_some_and(|message| message.contains("often")),
         "{set:?}"
     );
+}
+
+#[test]
+fn should_resolve_breakpoints_against_the_compiled_program() {
+    let main = "import_code(\"/lib.src\")\nprint(\"first\")\n// comment\nprint(\"multi\" +\n  \"line\")\nprint(double(2))";
+    let library = "double = function(n)\n\n  return n * 2\nend function";
+    let unused = "file:///project/unused.src";
+    let mut harness = Harness::new(&[(MAIN, main), (LIBRARY, library), (unused, "print(1)")]);
+
+    let set = set_source_breakpoints(
+        &mut harness,
+        MAIN,
+        [3, 5, 99, 0].into_iter().map(create_breakpoint).collect(),
+    );
+
+    set_breakpoints(&mut harness, LIBRARY, &[2]);
+    set_breakpoints(&mut harness, unused, &[1]);
+
+    let mut launch = Box::pin(harness.launch(true, false));
+
+    for count in 1..=3 {
+        harness.wait_for_stops(count);
+        harness.editor.send(&Continue {}).expect("sent");
+    }
+
+    let exit = harness.wait(launch.as_mut());
+    let stop_lines = harness
+        .stops
+        .borrow()
+        .iter()
+        .map(|stop| stop.line)
+        .collect::<Vec<_>>();
+    let resolutions = harness
+        .breakpoint_resolutions
+        .borrow()
+        .iter()
+        .map(|resolution| {
+            (
+                resolution.uri.to_string(),
+                resolution
+                    .breakpoints
+                    .iter()
+                    .map(|breakpoint| {
+                        (
+                            breakpoint.request_line,
+                            breakpoint.verified.then_some(breakpoint.line),
+                            breakpoint.message.clone(),
+                        )
+                    })
+                    .collect::<Vec<_>>(),
+            )
+        })
+        .collect::<Vec<_>>();
+    let no_statement = Some("no statement starts on this line or a later line".to_owned());
+
+    assert_eq!(
+        (set[3].verified, set[3].message.as_deref()),
+        (false, Some("line numbers start at 1"))
+    );
+    assert_eq!(
+        resolutions,
+        [
+            (LIBRARY.to_owned(), vec![(Some(2), Some(3), None)]),
+            (
+                MAIN.to_owned(),
+                vec![
+                    (Some(3), Some(4), None),
+                    (Some(5), Some(6), None),
+                    (Some(99), None, no_statement)
+                ]
+            ),
+            (
+                unused.to_owned(),
+                vec![(
+                    Some(1),
+                    None,
+                    Some("the program doesn't run this file".to_owned())
+                )]
+            ),
+        ]
+    );
+    assert_eq!(stop_lines, [Some(4), Some(6), Some(3)]);
+    assert_eq!(exit, Ok(Exit::Completion));
 }
 
 #[test]

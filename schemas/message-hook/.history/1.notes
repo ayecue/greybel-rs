@@ -6,3 +6,4 @@
 + struct DebugFrame
 + struct DebugEntry
 + struct DebugValue
++ struct ProfileEntry

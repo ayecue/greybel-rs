@@ -30,6 +30,10 @@ export class ProjectReader {
     return this.#open(uri, this.getProfile(uri));
   }
 
+  readWithProfile(uri: Uri, profile: string | undefined): Promise<Project> {
+    return this.#open(uri, profile);
+  }
+
   getProfile(uri: Uri): string | undefined {
     const { profile } = new Configuration(uri).getSettings();
 

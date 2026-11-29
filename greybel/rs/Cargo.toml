@@ -137,6 +137,8 @@ insta = { version = "1.48", features = ["glob", "yaml"] }
 itoa = "1"
 js-sys = "0.3"
 jpeg-encoder = "0.7"
+zune-core = "0.5"
+zune-jpeg = "0.5"
 md-5 = "0.10"
 sha2 = { version = "0.10", default-features = false }
 png = "0.18"

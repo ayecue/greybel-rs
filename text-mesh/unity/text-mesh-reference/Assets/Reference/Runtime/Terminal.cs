@@ -84,7 +84,8 @@ namespace TextMeshReference
             rect.anchorMax = new Vector2(1f, 1f);
             rect.pivot = new Vector2(0f, 1f);
             rect.anchoredPosition = Vector2.zero;
-            rect.sizeDelta = Vector2.zero;
+            // Grey Hack's list viewport gives up this width to the vertical scrollbar.
+            rect.sizeDelta = new Vector2(-frame.viewportInset, 0f);
             var layout = contentObject.GetComponent<VerticalLayoutGroup>();
             var padding = Mathf.RoundToInt(frame.padding);
             layout.padding = new RectOffset(padding, padding, padding, padding);

@@ -7,6 +7,7 @@ mod installer;
 mod options;
 mod output;
 mod scripts;
+mod split;
 mod transform;
 
 pub use build::Build;
@@ -14,6 +15,6 @@ pub use deployment::{Deployment, DeploymentFile};
 pub use destination::Destination;
 pub use error::{BuildError, Result};
 pub use installer::{Installer, InstallerScript};
-pub use options::{AutoCompile, BuildOptions};
+pub use options::{AutoCompile, BuildOptions, SplitOptions};
 pub use output::{BuildOutput, OutputFile};
 pub use transform::transform;

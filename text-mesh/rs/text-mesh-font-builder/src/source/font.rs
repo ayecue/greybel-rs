@@ -115,6 +115,7 @@ impl fmt::Display for RustSource<'_, SdfMaterial> {
             ("outline_softness", material.outline_softness),
             ("weight_normal", material.weight_normal),
             ("weight_bold", material.weight_bold),
+            ("sharpness", material.sharpness),
         ] {
             self.write_field(f, name, Literal::from_float(value))?;
         }

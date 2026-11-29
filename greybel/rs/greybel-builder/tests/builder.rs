@@ -2,8 +2,9 @@ use std::fmt::Write;
 
 use duplex_core::Error;
 
-use crate::support::editor::{Build, BuildFailure, Transform, TranspileMode};
+use crate::support::editor::{Build, BuildFailure, SplitSettings, Transform, TranspileMode};
 use crate::support::requests::{build, settings};
+use crate::support::runtime::{Exit, run_in_mock};
 use crate::support::{Harness, LIBRARY, MAIN};
 
 #[test]
@@ -79,6 +80,60 @@ fn should_build_a_project_with_the_files_it_imports_and_its_installer() {
         result.files[0].code
     );
     assert_eq!(result.installer.len(), 1);
+    assert_eq!(result.split_parts, None);
+}
+
+#[test]
+fn should_report_the_parts_of_a_split_build() {
+    let mut harness = Harness::new(&[(MAIN, "print 1\nprint 2\nprint 3\nprint 4")]);
+
+    let result = harness
+        .request(&Build {
+            split: Some(SplitSettings { max_chars: 20 }),
+            ..build(&[MAIN], Some(160_000), None)
+        })
+        .expect("built");
+    let paths: Vec<&str> = result.files.iter().map(|file| file.path.as_str()).collect();
+
+    assert_eq!(paths, ["main.src", "main.1.src", "main.2.src"]);
+    assert_eq!(result.split_parts, Some(2));
+    assert_eq!(result.oversized_files, Some(Vec::new()));
+    assert!(result.installer.iter().any(|script| {
+        script.code.contains("main.1.src") && script.code.contains("main.2.src")
+    }));
+}
+
+#[test]
+fn should_run_a_split_build_in_a_simulated_world() {
+    let mut harness = Harness::new(&[(MAIN, "print 1\nprint 2\nprint 3\nprint 4")]);
+    let result = harness
+        .request(&Build {
+            split: Some(SplitSettings { max_chars: 20 }),
+            ..build(&[MAIN], None, None)
+        })
+        .expect("built");
+    let files: Vec<(String, String)> = result
+        .files
+        .into_iter()
+        .map(|file| {
+            let uri = if file.path == "main.src" {
+                MAIN.to_owned()
+            } else {
+                format!("file:///project/root/project/{}", file.path)
+            };
+
+            (uri, file.code)
+        })
+        .collect();
+    let files: Vec<(&str, &str)> = files
+        .iter()
+        .map(|(uri, code)| (uri.as_str(), code.as_str()))
+        .collect();
+
+    let (exit, print_log) = run_in_mock(&files);
+
+    assert_eq!(exit, Ok(Exit::Completion));
+    assert_eq!(print_log.join("\n"), "1\n2\n3\n4");
 }
 
 #[test]

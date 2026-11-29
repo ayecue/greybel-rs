@@ -47,9 +47,9 @@ namespace GreyHackMessageHook
             return new ContextRuntimeStateClientRpc(
                 id,
                 StringCompressor.Zip(
-                    ContextPayloads.States.Write(VariableStateMapFactory.Create(states))
+                    ContextPayloadTable.States.Write(VariableStateMapFactory.Create(states))
                 ),
-                StringCompressor.Zip(ContextPayloads.StackTrace.Write(stackTrace))
+                StringCompressor.Zip(ContextPayloadTable.StackTrace.Write(stackTrace))
             );
         }
 
@@ -66,8 +66,8 @@ namespace GreyHackMessageHook
                 id,
                 filePath,
                 line,
-                StringCompressor.Zip(ContextPayloads.Frames.Write(frames)),
-                StringCompressor.Zip(ContextPayloads.Entries.Write(globals)),
+                StringCompressor.Zip(ContextPayloadTable.Frames.Write(frames)),
+                StringCompressor.Zip(ContextPayloadTable.Entries.Write(globals)),
                 breakpoint
             );
         }

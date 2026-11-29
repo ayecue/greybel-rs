@@ -1,7 +1,10 @@
+mod images;
+mod parity;
+
 use greybel_test_support::game::headless::RUN_TIME;
 
 use crate::support::editor::{
-    Continue, Evaluate, Exit, Scopes, SetVariable, SourceBreakpoint, StackTrace, StepMode,
+    Continue, Evaluate, Exit, Pause, Scopes, SetVariable, SourceBreakpoint, StackTrace, StepMode,
     StopReason,
 };
 use crate::support::game::{request_variables_on_io, run_game_test, set_breakpoints_on_io};
@@ -22,6 +25,80 @@ fn should_run_a_program_in_the_game_and_show_what_it_prints() {
         assert_eq!(exit, Ok(Exit::Completion));
 
         assert_eq!(harness.terminal.print_log.borrow().join("\n"), "hello 2\n1");
+    });
+}
+
+#[test]
+fn should_pause_and_resume_a_normal_pausable_program_in_the_game() {
+    run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+        let source = "n = 0\nwhile n < 30\n  n = n + 1\n  print(n)\n  wait(0.1)\nend while";
+        let mut harness = Harness::new(&[(MAIN, source)]);
+        let mut launch = Box::pin(harness.launch_in_game_pausable(port));
+
+        harness
+            .wait_on_io(
+                tokio::time::sleep(std::time::Duration::from_millis(250)),
+                RUN_TIME,
+            )
+            .await;
+        harness.editor.send(&Pause {}).expect("sent");
+        harness.stops_on_io(1, RUN_TIME).await;
+
+        let paused_value = harness
+            .request_on_io(&Evaluate { code: "n".into() })
+            .await
+            .expect("evaluated")
+            .expect("a counter")
+            .value;
+
+        harness
+            .wait_on_io(
+                tokio::time::sleep(std::time::Duration::from_millis(350)),
+                RUN_TIME,
+            )
+            .await;
+
+        let later_paused_value = harness
+            .request_on_io(&Evaluate { code: "n".into() })
+            .await
+            .expect("evaluated")
+            .expect("a counter")
+            .value;
+
+        assert_eq!(harness.last_stop().reason, StopReason::Pause);
+        assert_eq!(later_paused_value, paused_value);
+
+        harness.editor.send(&Continue {}).expect("sent");
+        harness
+            .wait_on_io(
+                tokio::time::sleep(std::time::Duration::from_millis(250)),
+                RUN_TIME,
+            )
+            .await;
+        harness.editor.send(&Pause {}).expect("sent");
+        harness.stops_on_io(2, RUN_TIME).await;
+
+        let resumed_value = harness
+            .request_on_io(&Evaluate { code: "n".into() })
+            .await
+            .expect("evaluated")
+            .expect("a counter")
+            .value;
+        let paused_count = paused_value.parse::<u32>().expect("a number");
+        let resumed_count = resumed_value.parse::<u32>().expect("a number");
+
+        assert!(
+            resumed_count > paused_count,
+            "{paused_value} then {resumed_value}"
+        );
+
+        harness.editor.send(&Continue {}).expect("sent");
+
+        let exit = harness.wait_on_io(launch.as_mut(), RUN_TIME).await;
+        let output = harness.terminal.print_log.borrow().join("\n");
+
+        assert_eq!(exit, Ok(Exit::Completion));
+        assert_eq!(output.lines().last(), Some("30"), "{output}");
     });
 }
 
@@ -385,5 +462,60 @@ fn should_stop_in_the_files_a_program_includes_and_imports_in_the_game() {
             ]
         );
         assert_eq!(*harness.terminal.print_log.borrow(), ["14"]);
+    });
+}
+
+#[test]
+fn should_profile_functions_recursion_and_waits_in_the_game() {
+    run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+        let source = "recurse = function(n)\n  if n > 0 then recurse(n - 1)\nend function\nwaiter = function\n  for i in range(1, 2)\n    wait(0.02)\n  end for\nend function\nrecurse(3)\nwaiter";
+        let mut harness = Harness::new(&[(MAIN, source)]);
+
+        let launch = harness.launch_in_game_with_profile(port);
+        let exit = harness.wait_on_io(launch, RUN_TIME).await;
+
+        assert_eq!(exit, Ok(Exit::Completion));
+
+        let profiles = harness.profiles.borrow();
+        let profile = profiles.first().expect("a profile");
+        let function = |name: &str| {
+            profile
+                .functions
+                .iter()
+                .find(|function| function.name == name)
+                .unwrap_or_else(|| panic!("no profile for {name}: {:?}", profile.functions))
+        };
+        let recursion = function("recurse");
+        let waiter = function("waiter");
+        let wait = function("native wait");
+
+        assert_eq!(recursion.calls, 4);
+        assert_eq!(
+            recursion
+                .location
+                .as_ref()
+                .map(|location| (&*location.uri, location.line)),
+            Some((MAIN, 2))
+        );
+        assert!(recursion.total_microseconds >= recursion.self_microseconds);
+        assert_eq!(waiter.calls, 1);
+        assert_eq!(
+            waiter
+                .location
+                .as_ref()
+                .map(|location| (&*location.uri, location.line)),
+            Some((MAIN, 5))
+        );
+        assert!(waiter.wait_microseconds > 0, "{:?}", profile.functions);
+        assert_eq!(wait.calls, 2);
+        assert!(wait.wait_microseconds > 0);
+        assert!(wait.total_microseconds >= wait.wait_microseconds);
+        assert!(
+            harness
+                .logs
+                .borrow()
+                .iter()
+                .any(|log| log.text.contains("self time excludes"))
+        );
     });
 }

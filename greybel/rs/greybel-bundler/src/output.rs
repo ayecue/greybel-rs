@@ -36,11 +36,13 @@ pub struct BuildOutput {
     pub entries: Vec<String>,
     pub destination: Destination,
     pub auto_compile: Option<AutoCompile>,
+    pub split_parts: usize,
 }
 
 impl BuildOutput {
     /// Grey Hack's `OS.MAX_CHARS_FILE`, in UTF-16 units.
     pub const GAME_FILE_LIMIT: usize = 160_000;
+    pub const GAME_IMPORT_LIMIT: usize = 4_000_000;
 
     #[must_use]
     pub fn file(&self, path: &str) -> Option<&OutputFile> {

@@ -6,7 +6,7 @@ use super::frame::{CallStack, Frame, Iteration};
 use super::native::{
     ArgContainer, AsyncNativeFn, NativeFn, NativeFuture, NativeReturn, NativeReturnKind,
 };
-use super::{State, Vm};
+use super::{ProfileCodeKind, State, Vm};
 use crate::api::sequence::{Cursor, SequenceReturn};
 use crate::bytecode::{Op, SlotLayout};
 use crate::error::{RuntimeError, RuntimeErrorKind};
@@ -115,7 +115,7 @@ impl Vm {
             frame.self_value = self_value;
             frame.super_value = super_value;
             self.calls.frames.push(frame);
-            self.profile_frame_push(code, "anonymous function");
+            self.push_profile_frame(code, ProfileCodeKind::AnonymousFunction);
 
             return Ok(());
         }
@@ -136,7 +136,7 @@ impl Vm {
         frame.self_value = self_value;
         frame.super_value = super_value;
         self.calls.frames.push(frame);
-        self.profile_frame_push(code, "anonymous function");
+        self.push_profile_frame(code, ProfileCodeKind::AnonymousFunction);
 
         Ok(())
     }
@@ -229,7 +229,7 @@ impl Vm {
         discard: bool,
     ) -> Result<(), RuntimeError> {
         self.native_depth += 1;
-        self.profile_native_push(profile_label);
+        self.push_native_profile(profile_label);
 
         let result = native(self, args);
 
@@ -239,12 +239,12 @@ impl Vm {
             (Err(error), label) => match error.returned_message() {
                 Some(message) => NativeReturn::from(Value::from(message)),
                 None if let Some(label) = label => {
-                    self.profile_native_pop();
+                    self.pop_native_profile();
 
                     return Err(error.with_native_label(label));
                 }
                 None => {
-                    self.profile_native_pop();
+                    self.pop_native_profile();
 
                     return Err(error);
                 }
@@ -254,11 +254,11 @@ impl Vm {
 
         match outcome.0 {
             NativeReturnKind::Value(value) => {
-                self.profile_native_pop();
+                self.pop_native_profile();
                 self.push_unless(discard, value);
             }
             NativeReturnKind::Sequence(items) => {
-                self.profile_native_pop();
+                self.pop_native_profile();
                 self.return_sequence(items, discard);
             }
             NativeReturnKind::Future(future) => self.await_native(future, label, discard),
@@ -301,7 +301,7 @@ impl Vm {
         discard: bool,
     ) {
         self.native_depth += 1;
-        self.profile_native_push(profile_label);
+        self.push_native_profile(profile_label);
 
         let future = native(self, args);
 
@@ -314,8 +314,8 @@ impl Vm {
             Some(label) => Box::pin(async move { future.await.with_label(label) }),
             None => future,
         });
-        self.pending_profile_native = self.profiler.is_some();
-        self.profile_start_wait();
+        self.has_pending_native_profile = self.profiler.is_some();
+        self.start_profile_wait();
         if self.state == State::Active {
             self.state = State::Await { discard };
         }

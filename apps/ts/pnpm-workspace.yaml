@@ -29,6 +29,7 @@ overrides:
   greyhack-world-operations: link:../../greybel/ts/greyhack-world-operations
   greyhack-world-operations-web: link:../../greybel/ts/greyhack-world-operations-web
   greyscript-textmate: link:../../greybel/ts/greyscript-textmate
+  typecast-binary: link:../../typecast/ts/typecast-binary
   typecast-json: link:../../typecast/ts/typecast-json
   typedef-core: link:../../typedef/ts/typedef-core
 

@@ -4,17 +4,19 @@ use std::time::Duration;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-use super::SessionError;
-use crate::server::program::Program;
+use super::command::SessionKind;
+use super::{SessionError, SessionId};
+use crate::server::program::{Program, WatchOptions};
 use crate::server::request::{
     BreakpointRequest, FramesRequest, InspectionRequest, KeyInput, OptionalText, ProgramSelection,
+    TerminalRequest,
 };
 
 /// How a session runs its program.
 #[derive(Debug, Clone, Copy, Default, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum SessionKindRequest {
-    /// Runs the program; each `user_input` waits for session_input.
+    /// Runs the program; each `user_input` waits for session_input. The program can be paused and resumed.
     #[default]
     Run,
     /// Runs the program with the debugger: it stops at `breakpoints` and `debugger` statements, and can be paused,
@@ -61,8 +63,12 @@ pub struct SessionStartRequest {
     /// Expressions evaluated at every stop of a `debug` session, such as `count + 1`.
     #[serde(default)]
     pub watch: Vec<String>,
-    /// Simulated-world seed text; defaults to the project setting, `test`. Sessions and runs of one seed share its
-    /// world.
+    /// Lists the local variables at stops: default true for `debug` sessions and false for `run` sessions, whose
+    /// stops come from session_pause. Without them a stop shows its location, calls and `watch` values;
+    /// session_evaluate reads any variable.
+    pub locals: Option<bool>,
+    /// Simulated-world seed text; defaults to the nearest project's `run.seed`. A file outside a project uses `test`;
+    /// `code` uses the current folder's project or `test`. Sessions and runs of one seed share its world.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub seed: Option<String>,
     /// Named `#envar` values that override project values.
@@ -74,6 +80,8 @@ pub struct SessionStartRequest {
     /// Seconds to let the program run before replying, unless it stops, waits for input or ends first: default 3,
     /// maximum 120.
     pub wait_seconds: Option<f64>,
+    #[serde(flatten)]
+    pub terminal: TerminalRequest,
     /// Streams the terminal live over HTTP on 127.0.0.1 until the session ends: a page at `/`, Motion JPEG at
     /// `/stream.mjpeg` (browsers, VLC, OBS), YUV4MPEG2 at `/stream.y4m` (VLC, ffmpeg) and the latest frame at
     /// `/frame.png`. The reply gives the address.
@@ -83,24 +91,37 @@ pub struct SessionStartRequest {
     pub stream_port: Option<u16>,
 }
 
+impl SessionStartRequest {
+    pub fn resolve_watch(&self, kind: SessionKind) -> WatchOptions {
+        WatchOptions::new(
+            self.watch.clone(),
+            self.locals.unwrap_or(kind.lists_locals()),
+        )
+    }
+}
+
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct SessionInputRequest {
     /// Session id from session_start.
+    #[serde(deserialize_with = "SessionId::deserialize")]
     pub session: u32,
     /// A line for a waiting `user_input`, or for the next one; an empty string presses Enter alone.
     pub line: Option<String>,
-    /// A key press for a waiting any-key `user_input`, or for the next `poll_input`: a character such as `w`, or a
-    /// name such as `UpArrow`, `Space`, `Enter`, `Escape` or `F1`.
-    #[serde(default, deserialize_with = "OptionalText::deserialize")]
+    /// A key press for a waiting any-key `user_input`, or for the next `poll_input`: a character such as `w` or a
+    /// space (`" "`), or a name such as `UpArrow`, `Space`, `Enter`, `Escape` or `F1`.
+    #[serde(default, deserialize_with = "KeyInput::deserialize_optional")]
     pub key: Option<String>,
     /// Seconds to let the program run afterwards before replying: default 3, maximum 120.
     pub wait_seconds: Option<f64>,
+    #[serde(flatten)]
+    pub terminal: TerminalRequest,
 }
 
 /// Sessions a request is for: one `session`, or every session of a `group`.
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct SessionSelection {
     /// Session id from session_start.
+    #[serde(default, deserialize_with = "SessionId::deserialize_optional")]
     pub session: Option<u32>,
     /// Group name from session_start, for all of its sessions.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
@@ -118,6 +139,8 @@ pub struct SessionWaitRequest {
     pub until_output: Option<String>,
     /// Seconds to wait at most: default 3, maximum 120.
     pub wait_seconds: Option<f64>,
+    #[serde(flatten)]
+    pub terminal: TerminalRequest,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -127,15 +150,20 @@ pub struct SessionSelectionRequest {
     pub selection: SessionSelection,
     /// Seconds to let the programs run afterwards before replying: default 3, maximum 120.
     pub wait_seconds: Option<f64>,
+    #[serde(flatten)]
+    pub terminal: TerminalRequest,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct SessionWaitSecondsRequest {
     /// Session id from session_start.
+    #[serde(deserialize_with = "SessionId::deserialize")]
     pub session: u32,
     /// Seconds to let the program run before replying, unless it stops, waits for input or ends first: default 3,
     /// maximum 120.
     pub wait_seconds: Option<f64>,
+    #[serde(flatten)]
+    pub terminal: TerminalRequest,
 }
 
 /// How far a step goes.
@@ -153,16 +181,20 @@ pub enum StepRequest {
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct SessionStepRequest {
     /// Session id from session_start.
+    #[serde(deserialize_with = "SessionId::deserialize")]
     pub session: u32,
     /// `over` (default), `into` or `out`.
     pub step: Option<StepRequest>,
     /// Seconds to let the program run before replying: default 3, maximum 120.
     pub wait_seconds: Option<f64>,
+    #[serde(flatten)]
+    pub terminal: TerminalRequest,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct SessionEvaluateRequest {
     /// Session id from session_start.
+    #[serde(deserialize_with = "SessionId::deserialize")]
     pub session: u32,
     /// GreyScript statements or an expression, run where the program is stopped; a final expression's value is
     /// returned. Variables and functions persist.
@@ -177,6 +209,7 @@ pub struct SessionEvaluateRequest {
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct SessionBreakpointsRequest {
     /// Session id from session_start.
+    #[serde(deserialize_with = "SessionId::deserialize")]
     pub session: u32,
     /// The session's breakpoints, replacing the previous ones; empty removes them all.
     #[serde(default)]
@@ -186,6 +219,7 @@ pub struct SessionBreakpointsRequest {
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct SessionScreenRequest {
     /// Session id from session_start.
+    #[serde(deserialize_with = "SessionId::deserialize")]
     pub session: u32,
     /// A report or screenshot of the terminal as it is now.
     #[serde(flatten)]
@@ -200,6 +234,8 @@ pub struct SessionEndRequest {
     /// The sessions to end: `session` or `group`.
     #[serde(flatten)]
     pub selection: SessionSelection,
+    #[serde(flatten)]
+    pub terminal: TerminalRequest,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]

@@ -20,7 +20,7 @@ pub(crate) use self::operation::{Evaluation, Operand};
 use crate::diagnostic::{Diagnostic, DiagnosticKind};
 use crate::infer::Inference;
 use crate::infer::generic::Evidence;
-use crate::model::{DocumentIndex, ScopeId, SignatureType};
+use crate::model::{DocumentIndex, ScopeId, SignatureType, Site};
 use crate::types::{FunctionRef, LiteralType, Type, TypeId, TypeNotation};
 
 pub(crate) struct DeferredDiagnostic {
@@ -405,6 +405,7 @@ impl Inference<'_> {
 
     pub(crate) fn validate_variables(&mut self) {
         let read_slots = self.references.read_slots();
+        let loop_variables = self.collect_loop_variables();
         let mut unused_diagnostics = Vec::new();
 
         for id in self.model.functions() {
@@ -466,11 +467,23 @@ impl Inference<'_> {
                     unused_diagnostics.push((kind, first, format!("{label} \"{name}\".")));
                 }
 
-                if !parameter && self.has_outer_binding(function.outer_scope, name) {
+                if !parameter
+                    && let Some(outer) =
+                        self.find_outer_binding(function.outer_scope, name, &loop_variables)
+                {
+                    let document = &self.documents[outer.document as usize];
+                    let line = document
+                        .ast
+                        .lines()
+                        .line(document.ast.span(outer.node).start);
+
                     unused_diagnostics.push((
                         DiagnosticKind::Shadow,
                         first,
-                        format!("\"{name}\" shadows an outer variable."),
+                        format!(
+                            "\"{name}\" shadows the variable from {}:{line}.",
+                            document.uri.label()
+                        ),
                     ));
                 }
             }
@@ -481,9 +494,40 @@ impl Inference<'_> {
         }
     }
 
-    fn has_outer_binding(&self, outer: ScopeId, name: &str) -> bool {
+    /// The first definition of `name` in the enclosing or global scope. A variable defined only as a `for` loop
+    /// variable doesn't count: a function's local of the same name is a separate counter, not a mistaken write.
+    fn find_outer_binding(
+        &self,
+        outer: ScopeId,
+        name: &str,
+        loop_variables: &FxHashSet<Site>,
+    ) -> Option<Site> {
         [outer, ScopeId::Global]
             .into_iter()
-            .any(|scope| self.model.variable(scope, name).is_some())
+            .filter_map(|scope| self.model.variable(scope, name))
+            .map(|slot| self.references.definition_sites(slot))
+            .filter(|sites| !sites.iter().all(|site| loop_variables.contains(site)))
+            .flatten()
+            .min_by_key(|site| site.document)
+            .copied()
+    }
+
+    fn collect_loop_variables(&self) -> FxHashSet<Site> {
+        (0..)
+            .zip(&self.documents)
+            .flat_map(|(document, source)| {
+                source
+                    .ast
+                    .nodes()
+                    .iter()
+                    .filter_map(move |(_, node)| match &node.kind {
+                        NodeKind::For(for_loop) => Some(Site {
+                            document,
+                            node: for_loop.variable,
+                        }),
+                        _ => None,
+                    })
+            })
+            .collect()
     }
 }

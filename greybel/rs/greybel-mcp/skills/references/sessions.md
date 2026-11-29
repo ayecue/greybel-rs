@@ -6,8 +6,8 @@ A session is a program that continues running between tool calls, so input can b
 
 `session_start` takes `code`, `path` or `project` like `run`, plus `kind`:
 
-- `run` (default): the program runs; a `user_input` it asks for waits for session_input.
-- `debug`: also stops at `breakpoints` and `debugger` statements, and can be paused and stepped. Each stop shows its location, the call stack, the local variables and the `watch` values.
+- `run` (default): the program runs; a `user_input` it asks for waits for session_input. `session_pause` freezes it for a precise `session_screen`, and `session_continue` resumes it. Statement steps require `debug`.
+- `debug`: also stops at `breakpoints` and `debugger` statements, and can be paused and stepped. Each stop shows its location, the call stack, the local variables and the `watch` values; `locals: false` leaves out the locals. A `run` session paused with session_pause shows its location, calls and `watch` values without the locals unless `locals: true`; session_evaluate reads any variable.
 - `repl`: runs the code (or nothing) to its end and stops there; `session_evaluate` then runs more code in that state. A final expression returns its value (`Value: 42 (number)`), statements return what they printed, and variables and functions stay for later evaluations.
 
 ```json
@@ -22,11 +22,11 @@ Every reply starts with the session's state, then `Printed:` with the output sin
 
 - `Session 1 is running.`: it is still working; `session_wait` lets it run longer.
 - `Session 1 waits for a line of input after the prompt "Name:"`: answer with `session_input` and `line`. Hidden input, such as a password, says so.
-- `Session 1 waits for a key press`: answer with `session_input` and `key`, a character such as `w` or a name such as `Enter`.
+- `Session 1 waits for a key press`: answer with `session_input` and `key`, a character such as `w`, a space as `" "` or `Space`, or a name such as `Enter`.
 - `Session 1 is stopped at main.src:12:3 (breakpoint).` with calls, locals and watch values; `Session 1 is ready` for a `repl` session.
 - `Session 1 has ended.` with how and the whole terminal; the session is gone.
 
-Each call lets the program run up to `wait_seconds` (default 3, at most 120), and returns earlier when it stops, waits for input or ends.
+Each call lets the program run up to `wait_seconds` (default 3, at most 120), and returns earlier when it stops, waits for input or ends. `session_start`, `session_input`, `session_wait`, `session_end`, `session_pause`, `session_continue` and `session_step` accept `terminal: "full"` (default) or `"none"`; `none` leaves out both new output and the final terminal without changing the session. With `wait_seconds: 0`, `session_pause` can say the pause was requested but the program has not stopped yet; use `session_wait` to reach the stop.
 
 ## Giving input
 
@@ -48,13 +48,13 @@ Sessions of one seed run in one world, so a server and its client in two session
 
 ## Debugging
 
-- `session_pause` stops a running `debug` session wherever it is, for example in an endless loop.
-- `session_step` with `step` `over` (default), `into` or `out`; `session_continue` runs on until the next stop.
-- `session_evaluate` runs code where the program is stopped and can change its variables.
+- `session_pause` stops a running `run` or `debug` session wherever it is, for example to capture a game frame or inspect an endless loop. `session_continue` resumes it.
+- `session_step` with `step` `over` (default), `into` or `out` advances a stopped `debug` session to the next statement; `session_continue` runs on until the next stop.
+- `session_evaluate` runs code where the program is stopped and can change its variables. Its `input` supplies lines to `user_input` in that code; `timeout_seconds` limits the evaluation (default 10, at most 120).
 - `session_breakpoints` replaces the breakpoints; an empty list removes them.
 
 ## Looking and ending
 
-- `session_screen` returns the terminal as it is, with `report`, `screenshot` and `screenshot_path` as for `run`, and with `frames` the frames since the previous `session_screen` with `frames`. To watch a game: `session_input` keys, then `session_screen` with `frames`.
-- `stream: true` on `session_start` streams the terminal live until the session ends and the reply gives the address: a page at `/` for a browser, Motion JPEG at `/stream.mjpeg` (browsers, VLC, OBS), YUV4MPEG2 at `/stream.y4m` (VLC; `ffmpeg -i http://127.0.0.1:PORT/stream.y4m game.mp4` records it in any format) and the latest frame at `/frame.png`. `stream_port` picks the port. The stream is for people; you see frames through `session_screen`.
+- `session_screen` returns the terminal as it is, with `report`, `screenshot` and `screenshot_path` as for `run`, and with `frames` the frames since the previous `session_screen` with `frames`. `terminal: "none"` leaves out the terminal text when only those other results are wanted. `frames.at_seconds` selects the frame on screen at each absolute time since the program started, and combines with `separate`. `frames.folder` saves each selected frame as a PNG named with its number and time. As for `run`, `images: "saved"` omits inline screenshot and frame images while `screenshot_path` and `frames.folder` save them and the text lists their paths. To watch a game: `session_input` keys, then `session_screen` with `frames`. In-game images and frame timing come from Grey Hack by default; the result names a simulator fallback and its reason.
+- `stream: true` on `session_start` streams the terminal live until the session ends and the reply gives the address: a page at `/` for a browser, Motion JPEG at `/stream.mjpeg` (browsers, VLC, OBS), YUV4MPEG2 at `/stream.y4m` (VLC; `ffmpeg -i http://127.0.0.1:PORT/stream.y4m game.mp4` records it in any format) and the latest frame at `/frame.png`. `stream_port` picks the port instead of a free one and also starts a stream; with multiple entries, each session needs its own free port. An in-game stream uses frames drawn by Grey Hack when available. The stream is for people; you see frames through `session_screen`.
 - `session_end` terminates the program and returns its terminal. End sessions you no longer need: at most 8 run at once, and a session no call reaches for 10 minutes ends by itself.

@@ -4,6 +4,7 @@ use greybel_builder::SourceMapIndex;
 use greybel_documents::Uri;
 use greybel_documents_fs_provider::FsProvider;
 use greybel_project::Project;
+use greyhack_behaviour::parse_import_paths;
 use path_slash::PathExt as _;
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::{tool, tool_router};
@@ -67,6 +68,13 @@ impl Server {
 
         let source_map = output.index.find_source_map(&file);
         let Some(location) = source_map.as_ref().and_then(|map| map.locate(params.line)) else {
+            if let Some(part) = output.find_generated_import(&file, params.line) {
+                return Ok(format!(
+                    "Line {} of {file} is a generated import of part {part}.",
+                    params.line
+                ));
+            }
+
             return Ok(format!(
                 "Line {} of {file} has no source line: Greybel generated it, such as an import header or a \
                  lowered syntax feature, or the file has fewer lines.",
@@ -141,6 +149,27 @@ impl OutputFolder {
         project.root.as_ref()?;
 
         Some(PathBuf::from(project.output()?.fs_path()))
+    }
+
+    fn find_generated_import(&self, file: &str, line: u32) -> Option<u32> {
+        let text = std::fs::read_to_string(self.folder.join(file)).ok()?;
+        let code = text.lines().nth(line.saturating_sub(1) as usize)?;
+        let (stem, extension) = file.rsplit_once('.')?;
+
+        parse_import_paths(code).ok()?.iter().find_map(|path| {
+            let target = self.index.file_path(path)?;
+            let (target_stem, target_extension) = target.rsplit_once('.')?;
+
+            if target_extension != extension {
+                return None;
+            }
+
+            target_stem
+                .strip_prefix(stem)?
+                .strip_prefix('.')?
+                .parse()
+                .ok()
+        })
     }
 
     fn resolve_file_path(&self, file: &str) -> Result<String, SourcePositionError> {

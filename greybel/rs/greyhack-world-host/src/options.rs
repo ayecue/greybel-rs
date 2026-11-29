@@ -14,7 +14,7 @@ pub struct ServeOptions {
     pub database: Option<PathBuf>,
     /// Folder of saved worlds, one per seed, indexed by `worlds.json` [default: `greybel/worlds` in the user's data
     /// folder].
-    #[arg(long, value_name = "FOLDER", env = "GREYBEL_WORLDS")]
+    #[arg(long, value_name = "FOLDER", env = "GREYBEL_WORLDS", global = true)]
     pub worlds: Option<PathBuf>,
     /// Store the world in memory only, so its changes are lost when the server stops.
     #[arg(long)]

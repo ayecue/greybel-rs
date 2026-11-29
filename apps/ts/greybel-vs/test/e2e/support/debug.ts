@@ -61,7 +61,7 @@ export class DebugRecorder {
     );
   }
 
-  async start(program: vscode.Uri, debug: boolean): Promise<void> {
+  async start(program: vscode.Uri, debug: boolean, profile = false): Promise<void> {
     const unsaved = findUnsavedUntitled();
 
     if (unsaved.length > 0) {
@@ -76,7 +76,9 @@ export class DebugRecorder {
         type: TYPE,
         name: 'test',
         request: 'launch',
-        program: program.scheme === 'file' ? program.fsPath : program.toString()
+        program: program.scheme === 'file' ? program.fsPath : program.toString(),
+        noDebug: !debug,
+        profile
       },
       { noDebug: !debug }
     );

@@ -15,14 +15,14 @@ use crate::report::Failure;
 pub struct DaemonOptions {
     /// Port of this machine's daemon, which starts the command's runtime or builder and the world server of a run's
     /// seed, shared with other commands and editors. When no daemon runs there, the command starts one.
-    #[arg(long, value_name = "PORT", env = "GREYBEL_DAEMON_PORT", default_value_t = DaemonAccess::DEFAULT_PORT)]
+    #[arg(long, value_name = "PORT", env = "GREYBEL_DAEMON_PORT", default_value_t = DaemonAccess::DEFAULT_PORT, global = true)]
     pub daemon_port: u16,
     /// Seconds without connections and running tasks before a daemon started by this command stops; 0 never stops it.
-    #[arg(long, value_name = "SECONDS", env = "GREYBEL_DAEMON_IDLE_TIMEOUT", default_value_t = DAEMON_IDLE_TIMEOUT.as_secs())]
+    #[arg(long, value_name = "SECONDS", env = "GREYBEL_DAEMON_IDLE_TIMEOUT", default_value_t = DAEMON_IDLE_TIMEOUT.as_secs(), global = true)]
     pub daemon_idle_timeout: u64,
     /// Updates a daemon older than this program to the newest compatible release when the command connects to it,
     /// once no runs or builds use it; without, the command fails and suggests `greybel daemon update`.
-    #[arg(long, env = "GREYBEL_DAEMON_AUTO_UPDATE")]
+    #[arg(long, env = "GREYBEL_DAEMON_AUTO_UPDATE", global = true)]
     pub daemon_auto_update: bool,
 }
 

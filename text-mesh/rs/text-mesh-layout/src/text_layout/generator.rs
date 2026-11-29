@@ -1,5 +1,6 @@
 use text_mesh_font::{FontSet, GlyphAdjustment};
 
+use crate::layout::LineCause;
 use crate::settings::TextSettings;
 use crate::text_layout::cursor::{Cursor, WrapState};
 use crate::text_layout::line_break::LineBreak;
@@ -613,6 +614,7 @@ impl<'a> Generator<'a> {
         self.cursor.line_visible_character_count = 0;
         self.cursor.line_number += 1;
         self.ensure_line();
+        self.lines[self.cursor.line_number].cause = LineCause::Wrap;
 
         let line_spacing = f64::from(self.settings.line_spacing) * f64::from(self.em_scale);
 
@@ -718,6 +720,7 @@ impl<'a> Generator<'a> {
         self.cursor.first_character_of_line = count + 1;
         self.cursor.line_visible_character_count = 0;
         self.ensure_line();
+        self.lines[self.cursor.line_number].cause = LineCause::Explicit;
 
         let last_visible_ascender = self.characters[count].adjusted_ascender;
         let paragraph = if code == unicode::LF || code == unicode::PARAGRAPH_SEPARATOR {
@@ -842,3 +845,7 @@ impl<'a> Generator<'a> {
         state.index
     }
 }
+
+#[cfg(test)]
+#[path = "tests/generator.rs"]
+mod tests;

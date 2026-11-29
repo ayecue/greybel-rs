@@ -1,7 +1,8 @@
 mod protocol;
 
+use std::fmt;
 use std::path::PathBuf;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use duplex_core::{Channel, ChannelOptions, ErrorCode, Protocol};
 use greybel_daemon_client::{
@@ -9,8 +10,10 @@ use greybel_daemon_client::{
 };
 use greybel_daemon_server::DaemonAccess;
 use greybel_daemon_server::protocol::client::{
-    ChannelRole, RelayChannel, ServiceInfo, ServiceScope, ServiceUse, Stdio, TaskDescription,
+    ChannelRole, RelayChannel, ServiceInfo, ServiceScope, ServiceUse, Start, Stdio,
+    TaskDescription, TaskEnd, TaskInfo,
 };
+use greyhack_world_host::WorldListEntry;
 use protocol::admin::{Admin, Reset, ResetFailure, WorldHost};
 use protocol::world::World;
 use tokio::time::timeout;
@@ -76,6 +79,63 @@ pub enum WorldServiceFailure {
         "the world server of seed \"{seed}\" stores its world in a database, which a reset would overwrite"
     )]
     Persistent { seed: String },
+    #[error(
+        "the world server of seed \"{seed}\" is running; stop it before deleting the saved world"
+    )]
+    WorldServerActive { seed: String },
+    #[error("the world administration task failed: {message}")]
+    Administration { message: String },
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct WorldSize {
+    bytes: u64,
+}
+
+impl WorldSize {
+    #[must_use]
+    pub const fn new(bytes: u64) -> Self {
+        Self { bytes }
+    }
+}
+
+impl fmt::Display for WorldSize {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        const UNITS: [&str; 7] = ["B", "KB", "MB", "GB", "TB", "PB", "EB"];
+
+        if self.bytes < 1024 {
+            return write!(formatter, "{} B", self.bytes);
+        }
+
+        let mut value = self.bytes;
+        let mut remainder = 0;
+        let mut unit = 0;
+
+        while value >= 1024 && unit < UNITS.len() - 1 {
+            remainder = value % 1024;
+            value /= 1024;
+            unit += 1;
+        }
+
+        let mut tenths = (remainder * 10 + 512) / 1024;
+
+        if tenths == 10 {
+            value += 1;
+            tenths = 0;
+        }
+
+        if tenths == 0 {
+            write!(formatter, "{value} {}", UNITS[unit])
+        } else {
+            write!(formatter, "{value}.{tenths} {}", UNITS[unit])
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct WorldDescription {
+    pub entry: WorldListEntry,
+    pub is_running: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -158,6 +218,69 @@ impl WorldService {
         (&self.access, &self.daemon)
     }
 
+    pub async fn list(&self) -> Result<Vec<WorldDescription>, WorldServiceFailure> {
+        let client = DaemonClient::connect_or_start(&self.access, &self.daemon).await?;
+        let tasks = client
+            .list()
+            .await
+            .map_err(|failure| WorldServiceFailure::Administration {
+                message: failure.to_string(),
+            })?;
+        let output = self
+            .run_admin(&client, &["worlds", "list", "--json"])
+            .await?;
+        let entries = WorldListEntry::read_json(output.trim()).map_err(|error| {
+            WorldServiceFailure::Administration {
+                message: error.to_string(),
+            }
+        })?;
+
+        Ok(entries
+            .into_iter()
+            .map(|entry| {
+                let key = self.format_service_key(&entry.seed);
+                let is_running = tasks
+                    .iter()
+                    .any(|task| task.service.as_deref() == Some(&key) && task.end.is_none());
+
+                WorldDescription { entry, is_running }
+            })
+            .collect())
+    }
+
+    pub async fn delete(&self, seed: &str, stop: bool) -> Result<(), WorldServiceFailure> {
+        let client = DaemonClient::connect_or_start(&self.access, &self.daemon).await?;
+        let key = self.format_service_key(seed);
+        let tasks = client
+            .list()
+            .await
+            .map_err(|failure| WorldServiceFailure::Administration {
+                message: failure.to_string(),
+            })?;
+        let is_running = tasks
+            .iter()
+            .any(|task| task.service.as_deref() == Some(&key) && task.end.is_none());
+
+        if is_running && !stop {
+            return Err(WorldServiceFailure::WorldServerActive {
+                seed: seed.to_owned(),
+            });
+        }
+
+        if is_running {
+            client.stop_service(&key).await.map_err(|failure| {
+                WorldServiceFailure::Administration {
+                    message: failure.to_string(),
+                }
+            })?;
+        }
+
+        self.run_admin(&client, &["worlds", "delete", "--seed", seed])
+            .await?;
+
+        Ok(())
+    }
+
     pub async fn reset(&self, seed: &str) -> Result<(), WorldServiceFailure> {
         let client = DaemonClient::connect_or_start(&self.access, &self.daemon).await?;
 
@@ -213,6 +336,82 @@ impl WorldService {
             "world:{}",
             serde_json::to_string(&fields).expect("strings serialize")
         )
+    }
+
+    async fn run_admin(
+        &self,
+        client: &DaemonClient,
+        arguments: &[&str],
+    ) -> Result<String, WorldServiceFailure> {
+        let mut task_arguments = self.server.arguments.clone();
+
+        task_arguments.extend(arguments.iter().map(|argument| (*argument).to_owned()));
+        if let Some(worlds) = &self.server.worlds {
+            task_arguments.extend(["--worlds".to_owned(), worlds.display().to_string()]);
+        }
+
+        let start = Instant::now();
+        let task = client
+            .start(&Start {
+                task: TaskDescription {
+                    program: self.server.program.clone(),
+                    arguments: task_arguments,
+                    folder: None,
+                    toolchain: None,
+                    program_folder: Some(self.server.folder.display().to_string()),
+                    kind: "world-admin".to_owned(),
+                    title: "Saved world administration".to_owned(),
+                    group: None,
+                    stdio: Stdio::Text,
+                    detached: false,
+                },
+                services: Vec::new().into(),
+                relays: Vec::new().into(),
+            })
+            .await
+            .map_err(|failure| WorldServiceFailure::Administration {
+                message: failure.to_string(),
+            })?;
+
+        loop {
+            let info = client.describe(task.id).await.map_err(|failure| {
+                WorldServiceFailure::Administration {
+                    message: failure.to_string(),
+                }
+            })?;
+
+            if info.end.is_some() {
+                return Self::read_admin_output(info);
+            }
+
+            if start.elapsed() >= RESPONSE_TIMEOUT {
+                let _ = client.stop(task.id).await;
+
+                return Err(WorldServiceFailure::Administration {
+                    message: "the task did not end within 60 seconds".to_owned(),
+                });
+            }
+
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    }
+
+    fn read_admin_output(info: TaskInfo) -> Result<String, WorldServiceFailure> {
+        match info.end {
+            Some(TaskEnd::Exit { code: Some(0) }) => Ok(info.output.unwrap_or_default()),
+            Some(TaskEnd::Exit { code }) => Err(WorldServiceFailure::Administration {
+                message: format!("exit code {}; {}", code.unwrap_or(-1), info.log.join("\n")),
+            }),
+            Some(TaskEnd::Termination { reason }) => {
+                Err(WorldServiceFailure::Administration { message: reason })
+            }
+            Some(TaskEnd::Failure { message }) => {
+                Err(WorldServiceFailure::Administration { message })
+            }
+            None => Err(WorldServiceFailure::Administration {
+                message: "the task has no exit report".to_owned(),
+            }),
+        }
     }
 
     fn create_task_description(

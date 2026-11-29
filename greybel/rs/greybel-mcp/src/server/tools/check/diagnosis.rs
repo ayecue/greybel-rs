@@ -5,10 +5,14 @@ use greybel_documents_fs_provider::FsProvider;
 use greybel_type_analyzer::{Analyzer, Database, Diagnostic, DiagnosticOptions, Dialect, Severity};
 
 use crate::server::request::{Location, RequestError, RequestProject, SourceDocument};
+use crate::server::tools::code::CodeProject;
 
+/// Diagnostics of a program and its imports. A file of a project is analyzed with the project's other source files
+/// loaded, so a file other programs import is checked as part of those programs, as in the language server.
 pub struct Diagnosis {
     workspace: Workspace<Database>,
     files: Vec<Uri>,
+    programs: Vec<Uri>,
     options: DiagnosticOptions,
 }
 
@@ -19,11 +23,13 @@ pub struct Problem {
 
 impl Diagnosis {
     pub fn new(source: SourceDocument) -> Result<Self, RequestError> {
+        let is_code = matches!(source, SourceDocument::Code(_));
         let (entry, memory) = source.into_documents();
         let project = RequestProject::open(&entry, None)?;
-        let provider = FsProvider::new(PathResolution::new(
-            project.manifest.source.extensions.clone(),
-        ))
+        let provider = FsProvider::new(
+            PathResolution::new(project.manifest.source.extensions.clone())
+                .with_base_folder(project.root.clone(), &entry),
+        )
         .with_memory(Arc::new(memory));
         let mut options = Analyzer::document_options(Dialect::GreyScript);
 
@@ -40,12 +46,24 @@ impl Diagnosis {
             .filter(|uri| *uri != entry)
             .collect();
 
+        if let Some(root) = project.root.as_ref().filter(|_| !is_code) {
+            for file in CodeProject::find_source_files(&provider, root, &project.manifest) {
+                if workspace.file(&file).is_none() {
+                    workspace.load(&file, &provider)?;
+                }
+            }
+        }
+
         files.sort();
+
+        let programs = Analyzer::new(&workspace).entry_uris(&entry);
+
         files.insert(0, entry);
 
         Ok(Self {
             workspace,
             files,
+            programs,
             options: project.manifest.source.diagnostic_options(),
         })
     }
@@ -56,7 +74,9 @@ impl Diagnosis {
         self.files
             .iter()
             .flat_map(|uri| {
-                let mut diagnostics = self.options.apply(analyzer.all_diagnostics(uri));
+                let mut diagnostics = self
+                    .options
+                    .apply(analyzer.all_program_diagnostics(uri, &self.programs));
 
                 diagnostics.sort_by_key(|diagnostic| {
                     (

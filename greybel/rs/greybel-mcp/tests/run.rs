@@ -1,16 +1,31 @@
+use std::fmt::Write as _;
+use std::sync::Arc;
+
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
+use greybel_mcp::ServerOptions;
+use greybel_runtime_client::RuntimeWorld;
+use greybel_test_support::game::message_hook::MockMessageHook;
+use greyhack_message_hook_client::Payload;
+use greyhack_message_hook_client::protocol::PLUGIN_VERSION;
+use greyhack_message_hook_client::protocol::provider::{
+    CreatedContextRpc, FinishedContextRpc, MessageHookNotification, PrintSentClientRpc, StatusRpc,
+    TerminalImageSupportRpc,
+};
 use serde_json::json;
+use typedef_core::Bytes;
 
-use crate::support::{Client, create_options, run};
+use crate::support::code::create_project_from_files;
+use crate::support::run::read_complete_png;
+use crate::support::{Client, create_options, find_available_port, run};
 
 #[test]
 fn should_run_a_program_with_its_params_and_input() {
     run(async {
         let mut client = Client::connect(create_options()).await;
 
-        let (text, is_error) = client
-            .call(
+        let result = client
+            .call_for_result(
                 "run",
                 json!({
                     "code": "name = user_input(\"Name: \")\nprint(\"<b>hi</b> \" + name + \" \" + params[0])",
@@ -19,11 +34,118 @@ fn should_run_a_program_with_its_params_and_input() {
                 }),
             )
             .await;
+        let text = result["content"][0]["text"].as_str().unwrap_or_default();
 
-        assert!(!is_error, "{text}");
+        assert_ne!(result["isError"], true, "{text}");
+        assert_eq!(
+            result["content"]
+                .as_array()
+                .and_then(|contents| contents.last())
+                .expect("world")["text"],
+            "World: seed \"test\" (shared)."
+        );
         assert_eq!(
             text,
             "The program completed.\n\nTerminal:\nName: Ada\nhi Ada p1\n"
+        );
+    });
+}
+
+#[test]
+fn should_read_rewritten_imports_on_every_run() {
+    let folder = create_project_from_files(
+        "rewritten-imports",
+        &[
+            ("main.src", "import_code(\"lib.src\")"),
+            ("lib.src", "print(\"old\")"),
+        ],
+    );
+    let entry = folder.join("main.src").display().to_string();
+    let library = folder.join("lib.src");
+    let modification_time = std::time::SystemTime::now();
+
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+
+        for value in ["first", "second"] {
+            std::fs::write(&library, format!("print(\"{value}\")")).expect("rewrites the import");
+            std::fs::File::options()
+                .write(true)
+                .open(&library)
+                .expect("opens the import")
+                .set_modified(modification_time)
+                .expect("sets the same modification time");
+
+            let (text, is_error) = client.call("run", json!({ "path": entry })).await;
+
+            assert!(!is_error, "{text}");
+            assert!(text.contains(&format!("Terminal:\n{value}\n")), "{text}");
+        }
+    });
+
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
+#[test]
+fn should_report_unavailable_game_execution_without_using_the_simulator() {
+    run(async {
+        let mut denied_client = Client::connect(create_options()).await;
+        let (denied, is_denied_error) = denied_client
+            .call("run", json!({ "code": "print(1)", "in_game": true }))
+            .await;
+        let mut options = create_options();
+        let port = find_available_port();
+
+        options.allow_game = true;
+        options.port = port;
+
+        let mut client = Client::connect(options).await;
+        let (unavailable, is_unavailable_error) = client
+            .call("run", json!({ "code": "print(1)", "in_game": true }))
+            .await;
+
+        assert_eq!(
+            (denied.as_str(), is_denied_error),
+            (
+                "This server doesn't run programs in the game; that needs a server started with `greybel mcp --allow-game`.",
+                true
+            )
+        );
+        assert!(is_unavailable_error, "{unavailable}");
+        assert!(
+            unavailable.contains(&format!(
+                "Grey Hack's message hook doesn't respond on port {port}"
+            )),
+            "{unavailable}"
+        );
+        assert!(
+            !unavailable.contains("The program completed"),
+            "{unavailable}"
+        );
+    });
+}
+
+#[test]
+fn should_name_a_private_world_in_the_result() {
+    run(async {
+        let mut options = create_options();
+        let RuntimeWorld::Service(service) = options.runtime.world else {
+            panic!("expected the shared test world");
+        };
+
+        options.runtime.world = RuntimeWorld::Private(service);
+
+        let mut client = Client::connect(options).await;
+        let result = client
+            .call_for_result("run", json!({ "code": "print(1)", "seed": "private-seed" }))
+            .await;
+
+        assert_eq!(
+            result["content"]
+                .as_array()
+                .and_then(|contents| contents.last())
+                .expect("world")["text"],
+            "World: seed \"private-seed\" (private)."
         );
     });
 }
@@ -67,7 +189,7 @@ fn should_note_tags_the_terminal_shows_as_text() {
             .await;
 
         assert!(
-            text.ends_with("\n\nNotes:\nLine 1: TextMesh Pro shows `<colr=red>` as text."),
+            text.ends_with("\n\nDiagnostics:\nLine 1: TextMesh Pro shows `<colr=red>` as text."),
             "{text}"
         );
     });
@@ -87,6 +209,29 @@ fn should_report_the_styles_of_the_terminal() {
 
         assert!(
             text.ends_with("\n\nStyles:\nUnlisted lines are plain #00F0DD at 16.5px. Runs are separated by `|`: quoted text with the styles that differ from plain text, and layout tags where they start (`line-height=14px`) and end (`/line-height`).\n1: \"red\" #FF0000 | \" plain\""),
+            "{text}"
+        );
+    });
+}
+
+#[test]
+fn should_report_per_line_terminal_geometry() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+
+        let (text, is_error) = client
+            .call(
+                "run",
+                json!({ "code": "print(\"<size=8><line-height=8px>row<br>row\")", "report": "geometry" }),
+            )
+            .await;
+
+        assert!(!is_error, "{text}");
+        assert!(
+            text.contains(
+                "\n\nGeometry:\nTop is the viewport y at the current scroll position; heights include Grey Hack's \
+                 24 px minimum. Each row lists its layout top, baseline and drawn glyph bounds.\n1: top=10px height=24px rows=2 drawn height=19.55px visible characters=6 tag characters=29\n  row 1: top=12.59px baseline=20.47px drawn top=16.25px bottom=20.81px\n  row 2: top=21.34px baseline=29.22px drawn top=24.99px bottom=29.55px\n2: top=34.01px height=24px rows=1 drawn height=0px visible characters=0 tag characters=0\n  row 1: top=34.01px baseline=34.01px drawn=empty"
+            ),
             "{text}"
         );
     });
@@ -129,6 +274,296 @@ fn should_add_a_screenshot_of_the_terminal_window() {
 }
 
 #[test]
+fn should_compare_the_screenshot_with_a_picture() {
+    let folder = std::env::temp_dir().join(format!("greybel-mcp-compare-{}", std::process::id()));
+    let reference = folder.join("reference.png");
+
+    std::fs::create_dir_all(&folder).expect("creates the folder");
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let code = "print(\"<color=#f00>compare</color>\")";
+
+        client
+            .call(
+                "run",
+                json!({ "code": code, "screenshot_path": reference, "images": "saved" }),
+            )
+            .await;
+
+        let (difference, _) = client
+            .call(
+                "run",
+                json!({ "code": code, "compare_image": reference, "compare": "difference" }),
+            )
+            .await;
+        let side = client
+            .call_for_result("run", json!({ "code": code, "compare_image": reference }))
+            .await;
+        let side_text = side["content"][0]["text"].as_str().unwrap_or_default();
+        let image_count = side["content"].as_array().map_or(0, |contents| {
+            contents
+                .iter()
+                .filter(|content| content["type"] == "image")
+                .count()
+        });
+
+        assert!(difference.contains("Mean difference 0.0%."), "{difference}");
+        assert!(
+            side_text.contains("on the left, the screenshot on the right, both 600 px high."),
+            "{side_text}"
+        );
+        assert_eq!(image_count, 2);
+    });
+    std::fs::remove_dir_all(&folder).expect("removes the folder");
+}
+
+#[test]
+fn should_save_a_comparison_with_a_cropped_picture() {
+    let folder =
+        std::env::temp_dir().join(format!("greybel-mcp-compare-save-{}", std::process::id()));
+    let reference = folder.join("reference.png");
+    let comparison = folder.join("comparison.png");
+
+    std::fs::create_dir_all(&folder).expect("creates the folder");
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let code = "print(\"<color=#f00>compare</color>\")";
+
+        client
+            .call(
+                "run",
+                json!({
+                    "code": code,
+                    "screenshot_path": reference,
+                    "window_width": 1200,
+                    "images": "saved"
+                }),
+            )
+            .await;
+
+        let result = client
+            .call_for_result(
+                "run",
+                json!({
+                    "code": code,
+                    "compare_image": reference,
+                    "compare_region": { "x": 0, "y": 0, "width": 1000, "height": 600 },
+                    "compare": "difference",
+                    "compare_path": comparison,
+                    "images": "saved"
+                }),
+            )
+            .await;
+        let text = result["content"][0]["text"].as_str().unwrap_or_default();
+        let image_count = result["content"].as_array().map_or(0, |contents| {
+            contents
+                .iter()
+                .filter(|content| content["type"] == "image")
+                .count()
+        });
+
+        assert!(text.contains("cropped to 1000×600 px at (0, 0)"), "{text}");
+        assert!(!text.contains("was clipped"), "{text}");
+        assert!(text.contains("Mean difference 0.0%."), "{text}");
+        assert!(
+            text.contains(&format!(
+                "Saved the comparison image to {}.",
+                comparison.display()
+            )),
+            "{text}"
+        );
+        assert_eq!(image_count, 0);
+        assert!(comparison.is_file());
+    });
+    std::fs::remove_dir_all(&folder).expect("removes the folder");
+}
+
+#[test]
+fn should_note_a_compare_region_past_the_picture() {
+    let folder =
+        std::env::temp_dir().join(format!("greybel-mcp-compare-clip-{}", std::process::id()));
+    let reference = folder.join("reference.png");
+
+    std::fs::create_dir_all(&folder).expect("creates the folder");
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let code = "print(\"clip\")";
+
+        client
+            .call(
+                "run",
+                json!({ "code": code, "screenshot_path": reference, "images": "saved" }),
+            )
+            .await;
+
+        let (text, _) = client
+            .call(
+                "run",
+                json!({
+                    "code": code,
+                    "compare_image": reference,
+                    "compare_region": { "x": 800, "y": 0, "width": 400, "height": 600 },
+                    "images": "saved"
+                }),
+            )
+            .await;
+
+        assert!(
+            text.contains(
+                "compare_region 400×600 px at (800, 0) extends past the 1000×600 px picture and was clipped to it."
+            ),
+            "{text}"
+        );
+        assert!(text.contains("cropped to 200×600 px at (800, 0)"), "{text}");
+    });
+    std::fs::remove_dir_all(&folder).expect("removes the folder");
+}
+
+#[test]
+fn should_crop_and_scale_screenshots_and_saved_frames() {
+    let folder = std::env::temp_dir().join(format!("greybel-mcp-crop-{}", std::process::id()));
+
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let result = client
+            .call_for_result(
+                "run",
+                json!({
+                    "code": "print(\"one\")\nwait(0.1)\nprint(\"two\")",
+                    "screenshot_path": folder.join("screenshot.png").display().to_string(),
+                    "window_width": 400,
+                    "window_height": 120,
+                    "region": { "x": 10, "y": 20, "width": 30, "height": 40 },
+                    "scale": 2,
+                    "frames": { "count": 2, "separate": true, "folder": folder.display().to_string() },
+                    "images": "saved"
+                }),
+            )
+            .await;
+        let text = result["content"][0]["text"].as_str().unwrap_or_default();
+
+        assert_ne!(result["isError"], true, "{text}");
+
+        let screenshot = folder.join("screenshot.png");
+        let png = read_complete_png(&screenshot);
+
+        assert_eq!(
+            u32::from_be_bytes(png[16..20].try_into().expect("width")),
+            60
+        );
+        assert_eq!(
+            u32::from_be_bytes(png[20..24].try_into().expect("height")),
+            80
+        );
+
+        let entries: Vec<_> = std::fs::read_dir(&folder)
+            .expect("frame folder")
+            .map(|entry| entry.expect("frame").path())
+            .filter(|path| {
+                path.file_name()
+                    .is_some_and(|name| name.to_string_lossy().starts_with("frame-"))
+            })
+            .collect();
+
+        assert_eq!(entries.len(), 2, "{text}");
+
+        for path in entries {
+            let png = read_complete_png(&path);
+
+            assert_eq!(
+                u32::from_be_bytes(png[16..20].try_into().expect("width")),
+                60
+            );
+            assert_eq!(
+                u32::from_be_bytes(png[20..24].try_into().expect("height")),
+                80
+            );
+        }
+    });
+
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
+#[test]
+fn should_use_simulator_images_when_hook_has_no_capture_support() {
+    run(async {
+        let hook = MockMessageHook::start(
+            Arc::new(|request| match request {
+                MessageHookNotification::HealthCheckRpc(_) => {
+                    vec![MockMessageHook::create_reply(StatusRpc {
+                        status: true,
+                        has_player_client: true,
+                        is_single_player: true,
+                        plugin_version: PLUGIN_VERSION.into(),
+                        game_version: "0.9".into(),
+                    })]
+                }
+                MessageHookNotification::TerminalImageCapabilityRpc(_) => {
+                    vec![MockMessageHook::create_reply(TerminalImageSupportRpc {
+                        version: 0,
+                        graphics_available: true,
+                    })]
+                }
+                MessageHookNotification::CreateContextRpc(request) => {
+                    let context_id = request.context_id.to_string();
+
+                    vec![
+                        MockMessageHook::create_reply(CreatedContextRpc {
+                            context_id: context_id.clone().into(),
+                            terminal_pid: 42,
+                        }),
+                        MockMessageHook::create_reply(PrintSentClientRpc {
+                            zip_output: Bytes::from_text("from the game"),
+                            replace_text: false,
+                            window_pid: 42,
+                        }),
+                        MockMessageHook::create_reply(FinishedContextRpc {
+                            context_id: context_id.into(),
+                            failed: false,
+                        }),
+                    ]
+                }
+                _ => Vec::new(),
+            }),
+            None,
+        );
+        let mut client = Client::connect(ServerOptions {
+            allow_game: true,
+            port: hook.port,
+            ..create_options()
+        })
+        .await;
+
+        let result = client
+            .call_for_result(
+                "run",
+                json!({
+                    "code": "print(\"simulator\")",
+                    "in_game": true,
+                    "screenshot": true,
+                    "performance": true
+                }),
+            )
+            .await;
+        let text = result["content"][0]["text"].as_str().unwrap_or_default();
+
+        assert_eq!(result["isError"], false, "{text}");
+        assert!(text.contains("from the game"), "{text}");
+        assert!(
+            text.contains(
+                "Screenshot drawn by the simulator: The message hook has no terminal image support"
+            ),
+            "{text}"
+        );
+        assert!(
+            text.contains("Frame images drawn by the simulator: The message hook has no terminal image support"),
+            "{text}"
+        );
+        assert_eq!(result["content"][1]["type"], "image");
+    });
+}
+
+#[test]
 fn should_note_output_over_the_limit() {
     run(async {
         let mut client = Client::connect(create_options()).await;
@@ -141,7 +576,7 @@ fn should_note_output_over_the_limit() {
             .await;
 
         assert!(
-            text.ends_with("\n\nNotes:\nGrey Hack discarded the oldest 10000 characters of output printed between two terminal updates: it sends at most 160000 at once, so print less or wait between prints."),
+            text.ends_with("\n\nDiagnostics:\nGrey Hack discarded the oldest 10000 characters of output printed between two terminal updates: it sends at most 160000 at once, so print less or wait between prints."),
             "{}",
             &text[text.len().saturating_sub(300)..]
         );
@@ -153,8 +588,8 @@ fn should_test_a_program_over_several_cases() {
     run(async {
         let mut client = Client::connect(create_options()).await;
 
-        let (text, is_error) = client
-            .call(
+        let result = client
+            .call_for_result(
                 "run_tests",
                 json!({
                     "code": "print(\"hi \" + params[0])",
@@ -166,11 +601,66 @@ fn should_test_a_program_over_several_cases() {
                 }),
             )
             .await;
+        let text = result["content"][0]["text"].as_str().unwrap_or_default();
 
-        assert!(!is_error, "{text}");
+        assert_ne!(result["isError"], true, "{text}");
+        assert_eq!(
+            result["content"]
+                .as_array()
+                .and_then(|contents| contents.last())
+                .expect("world")["text"],
+            "World: seed \"test\" (shared)."
+        );
         assert_eq!(
             text,
             "2 of 3 cases passed.\n\nPASS 1 \"greets\"\nFAIL 2\n  The output differs at line 1: expected \"hi c\", got \"hi b\".\n  The terminal doesn't contain \"zz\".\n  Terminal:\n  hi b\nPASS 3"
+        );
+    });
+}
+
+#[test]
+fn should_show_the_terminal_tail_of_a_failing_case() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let (text, is_error) = client
+            .call(
+                "run_tests",
+                json!({
+                    "code": "for i in range(1, 30)\nprint(\"line \" + i)\nend for",
+                    "cases": [{ "contains": ["not printed"] }],
+                }),
+            )
+            .await;
+
+        assert!(!is_error, "{text}");
+        assert!(text.contains("... 10 earlier lines omitted"), "{text}");
+        assert!(text.contains("  line 20"), "{text}");
+        assert!(text.contains("  line 30"), "{text}");
+        assert!(!text.contains("  line 9\n"), "{text}");
+    });
+}
+
+#[test]
+fn should_show_only_readable_lines_of_a_failing_case() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let (text, is_error) = client
+            .call(
+                "run_tests",
+                json!({
+                    "code": "print(\"███ ▓▓\")\nprint(\"score 7\")\nprint(\"── ──\")",
+                    "cases": [{ "contains": ["not printed"] }],
+                    "terminal": "text",
+                }),
+            )
+            .await;
+
+        assert!(!is_error, "{text}");
+        assert!(text.contains("  score 7"), "{text}");
+        assert!(!text.contains("███"), "{text}");
+        assert!(
+            text.contains("(2 lines without letters or digits left out)"),
+            "{text}"
         );
     });
 }
@@ -180,7 +670,7 @@ fn should_read_cases_from_a_file() {
     let folder = std::env::temp_dir().join(format!("greybel-mcp-cases-{}", std::process::id()));
     let list = folder.join("list.json");
     let request = folder.join("request.json");
-    let misspelled = folder.join("misspelled.json");
+    let invalid_case_path = folder.join("misspelled.json");
 
     std::fs::create_dir_all(&folder).expect("creates the folder");
     std::fs::write(&list, r#"[{ "params": ["a"], "expected_output": "hi a" }]"#).expect("writes");
@@ -189,7 +679,11 @@ fn should_read_cases_from_a_file() {
         r#"{ "cases": [{ "params": ["b"], "contains": ["hi b"] }] }"#,
     )
     .expect("writes");
-    std::fs::write(&misspelled, r#"[{ "params": ["c"], "contain": ["hi c"] }]"#).expect("writes");
+    std::fs::write(
+        &invalid_case_path,
+        r#"[{ "params": ["c"], "contain": ["hi c"] }]"#,
+    )
+    .expect("writes");
 
     run(async {
         let mut client = Client::connect(create_options()).await;
@@ -207,17 +701,17 @@ fn should_read_cases_from_a_file() {
                 .0
         };
 
-        let from_list = call(&list, json!([{ "params": ["z"], "contains": ["hi z"] }])).await;
-        let from_request = call(&request, json!([])).await;
-        let from_misspelled = call(&misspelled, json!([])).await;
+        let list_result = call(&list, json!([{ "params": ["z"], "contains": ["hi z"] }])).await;
+        let request_result = call(&request, json!([])).await;
+        let invalid_file_result = call(&invalid_case_path, json!([])).await;
 
         assert_eq!(
             (
-                from_list.as_str(),
-                from_request.as_str(),
-                from_misspelled.starts_with(&format!(
+                list_result.as_str(),
+                request_result.as_str(),
+                invalid_file_result.starts_with(&format!(
                     "The cases of {} can't be read: unknown field `contain`",
-                    misspelled.display()
+                    invalid_case_path.display()
                 ))
             ),
             (
@@ -225,8 +719,56 @@ fn should_read_cases_from_a_file() {
                 "1 of 1 cases passed.\n\nPASS 1",
                 true
             ),
-            "{from_misspelled}"
+            "{invalid_file_result}"
         );
+    });
+
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
+#[test]
+fn should_let_inline_and_file_cases_override_the_global_timeout() {
+    let folder =
+        std::env::temp_dir().join(format!("greybel-mcp-case-timeouts-{}", std::process::id()));
+    let list = folder.join("list.json");
+
+    std::fs::create_dir_all(&folder).expect("creates the folder");
+    std::fs::write(
+        &list,
+        r#"{"cases": [
+            { "name": "file override", "timeout_seconds": 1, "expected_output": "done" },
+            { "name": "file default", "expected_output": "done" }
+        ]}"#,
+    )
+    .expect("writes");
+
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+
+        let (text, is_error) = client
+            .call(
+                "run_tests",
+                json!({
+                    "code": "wait(0.1)\nprint(\"done\")",
+                    "timeout_seconds": 0.05,
+                    "cases_path": list.display().to_string(),
+                    "cases": [
+                        { "name": "inline override", "timeout_seconds": 1, "expected_output": "done" }
+                    ],
+                }),
+            )
+            .await;
+
+        assert!(!is_error, "{text}");
+        assert!(text.starts_with("2 of 3 cases passed."), "{text}");
+        assert!(text.contains("PASS 1 \"file override\""), "{text}");
+        assert!(
+            text.contains(
+                "FAIL 2 \"file default\"\n  The program was terminated after 0.05 seconds."
+            ),
+            "{text}"
+        );
+        assert!(text.contains("PASS 3 \"inline override\""), "{text}");
     });
 
     let _ = std::fs::remove_dir_all(&folder);
@@ -253,6 +795,39 @@ fn should_run_programs_in_one_world() {
         assert_eq!(
             text,
             "Program 1 \"writer\": The program completed.\nTerminal:\n\n\nProgram 2 \"reader\": The program completed.\nTerminal:\nhello\n"
+        );
+    });
+}
+
+#[test]
+fn should_report_unreached_and_unresolvable_breakpoints() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let code = "print(\"first\")\nif false then\n  // hidden comment\n  print(\"hidden\")\nend if\nprint(\"last\")";
+
+        let (text, is_error) = client
+            .call(
+                "run",
+                json!({ "code": code, "breakpoints": [{ "line": 3 }, { "line": 4 }, { "line": 0 }, { "line": 99 }] }),
+            )
+            .await;
+
+        assert!(!is_error, "{text}");
+        assert!(text.contains("The program didn't stop."), "{text}");
+        assert!(
+            text.contains(
+                "Breakpoint code.src:3 resolved to a statement at code.src:4 and was never reached."
+            ),
+            "{text}"
+        );
+        assert!(
+            text.contains("Breakpoint code.src:4 resolved to a statement and was never reached."),
+            "{text}"
+        );
+        assert!(text.contains("Breakpoint code.src:0 can't stop:"), "{text}");
+        assert!(
+            text.contains("Breakpoint code.src:99 can't stop:"),
+            "{text}"
         );
     });
 }
@@ -352,6 +927,60 @@ fn should_match_grey_hack_poll_input_key_semantics() {
 }
 
 #[test]
+fn should_press_a_repeated_key_at_each_interval() {
+    // Each poll is 0.3 s away from a press, since Windows' timers overshoot each wait by up to 16 ms.
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+
+        let (text, is_error) = client
+            .call(
+                "run",
+                json!({
+                    "code": "polls = []\nfor i in range(1, 6)\n  wait(0.3)\n  polls.push(poll_input)\n  wait(0.3)\nend for\nprint(\"polled \" + polls.join(\",\"))",
+                    "keys": [{ "key": "w", "repeat_seconds": 1.2, "until_seconds": 3.0 }],
+                }),
+            )
+            .await;
+        let (repeat_error, is_repeat_error) = client
+            .call(
+                "run",
+                json!({ "code": "print(1)", "keys": [{ "key": "w", "repeat_seconds": 0.5 }] }),
+            )
+            .await;
+
+        assert!(!is_error, "{text}");
+        assert!(text.contains("polled w,,w,,w,\n"), "{text}");
+        assert!(is_repeat_error, "{repeat_error}");
+        assert!(
+            repeat_error.starts_with(
+                "Key \"w\" repeats with `repeat_seconds` and `until_seconds` together"
+            ),
+            "{repeat_error}"
+        );
+    });
+}
+
+#[test]
+fn should_not_repeat_a_held_key_for_any_key_user_input() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+
+        let (text, is_error) = client
+            .call(
+                "run",
+                json!({
+                    "code": "print(\"[\" + user_input(\"\", false, true, false, false) + \"]\")\nprint(\"[\" + user_input(\"\", false, true, false, false) + \"]\")",
+                    "keys": [{ "key": "d", "duration_seconds": 1.4 }],
+                }),
+            )
+            .await;
+
+        assert!(!is_error, "{text}");
+        assert!(text.contains("Terminal:\nd\n[d]\n[]\n"), "{text}");
+    });
+}
+
+#[test]
 fn should_treat_blank_optional_fields_as_absent_and_report_source_in_path() {
     run(async {
         let mut client = Client::connect(create_options()).await;
@@ -400,38 +1029,73 @@ fn should_summarize_the_terminal_and_save_the_screenshot() {
     run(async {
         let mut client = Client::connect(create_options()).await;
 
-        let (text, _) = client
-            .call(
+        let result = client
+            .call_for_result(
                 "run",
                 json!({
                     "code": "print(\"ab<pos=0>cd\")",
                     "report": "summary",
                     "ignore_overlaps": true,
-                    "screenshot_path": path.display().to_string()
+                    "screenshot_path": path.display().to_string(),
+                    "images": "saved"
                 }),
             )
             .await;
+        let text = result["content"][0]["text"].as_str().unwrap_or_default();
 
         assert!(
             text.ends_with(&format!(
                 "\n\nSummary:\n2 printed lines, shown as 2 terminal lines in 2 rows. The widest line has 4 visible \
-                 characters; the most tag characters in one line are 7; 11 characters in total.\n\nNotes:\nSaved \
-                 the screenshot to {}.",
+                 characters (1% of the 256 allowed before Grey Hack splits a line); the most tag characters in one line are 7 (0% of \
+                 the 2048 allowed before Grey Hack splits a line); 11 characters in total.\nLine 1: drawn \
+                 height 18.56 px; Grey Hack minimum line height 24 px; gap 5.44 px; fill row count 2 at row height \
+                 20.78 px, each with a visible character.\n\nDiagnostics:\nSaved the screenshot to {}.",
                 path.display()
             )),
             "{text}"
         );
-        assert_eq!(
-            std::fs::read(&path).expect("the screenshot").get(..8),
-            Some(&b"\x89PNG\r\n\x1a\n"[..])
+        assert!(
+            result["content"]
+                .as_array()
+                .is_some_and(|contents| contents.iter().all(|content| content["type"] != "image"))
         );
+        read_complete_png(&path);
     });
 
     let _ = std::fs::remove_dir_all(&folder);
 }
 
 #[test]
+fn should_leave_waiting_out_of_the_work_per_frame() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let code = "for i in range(1, 5)\nprint(\"frame \" + i, true)\nwait(0.3)\nend for";
+        let (text, is_error) = client
+            .call(
+                "run",
+                json!({ "code": code, "performance": true, "terminal": "none" }),
+            )
+            .await;
+
+        assert!(!is_error, "{text}");
+
+        let median = text
+            .split("frames after the first: median ")
+            .nth(1)
+            .and_then(|rest| rest.split(" ms").next())
+            .and_then(|value| value.parse::<f64>().ok())
+            .expect("work per frame");
+
+        assert!(median < 100.0, "{text}");
+        assert!(text.contains("interval median 0.3"), "{text}");
+    });
+}
+
+#[test]
 fn should_show_frames_and_performance() {
+    let folder = std::env::temp_dir().join(format!("greybel-mcp-frames-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+
     run(async {
         let mut client = Client::connect(create_options()).await;
         let code = "for i in range(1, 4)\n  print(\"frame \" + i, true)\n  wait(0.3)\nend for";
@@ -439,17 +1103,19 @@ fn should_show_frames_and_performance() {
         let sheet = client
             .call_for_result(
                 "run",
-                json!({ "code": code, "frames": { "count": 3 }, "performance": true }),
+                json!({ "code": code, "frames": { "count": 3, "folder": folder.display().to_string() }, "performance": true, "images": "saved" }),
             )
             .await;
-        let separate = client
+        let separate_result = client
             .call_for_result(
                 "run",
                 json!({ "code": code, "frames": { "every_seconds": 0.3, "separate": true } }),
             )
             .await;
         let sheet_text = sheet["content"][0]["text"].as_str().unwrap_or_default();
-        let separate_text = separate["content"][0]["text"].as_str().unwrap_or_default();
+        let separate_text = separate_result["content"][0]["text"]
+            .as_str()
+            .unwrap_or_default();
         let image_count = |result: &serde_json::Value| {
             result["content"].as_array().map_or(0, |contents| {
                 contents
@@ -460,17 +1126,195 @@ fn should_show_frames_and_performance() {
         };
 
         assert!(
-            sheet_text.contains("\n\nPerformance:\nFrames: 5 in ")
+            sheet_text.contains("\n\nPerformance:\nFrames: 4 in ")
                 && sheet_text
-                    .contains("\n\nFrames: 3 of 5, in one contact sheet, row by row: #1 0.0")
+                    .contains("\n\nFrames: 3 of 4, saved as PNG files: #1 0.0")
                 && sheet_text.contains("\nFunctions by self time (")
+                && sheet_text.contains(
+                    "\nWork per frame (interpreter time without `wait`, input and other awaited calls), 3 frames after \
+                     the first: median "
+                )
+                && sheet_text.contains(
+                    "\nGrey Hack estimate per frame, simulated work × the slowdown measured for each workload (not a \
+                     game measurement):"
+                )
+                && sheet_text.contains(" ms, 90th percentile ")
+                && sheet_text.contains(" ms (frame #")
+                && sheet_text.contains("\n  String building (62–72×): median ")
+                && sheet_text.contains("\n  Recursive calls (236–254×): median ")
                 && sheet_text.contains("\n  native wait: 4 calls, self "),
             "{sheet_text}"
         );
         assert!(
-            separate_text.contains("\n\nFrames: 5 of 5, one image each: #1 0.0"),
+            separate_text.contains("\n\nFrames: 4 of 4, one image each: #1 0.0"),
             "{separate_text}"
         );
-        assert_eq!((image_count(&sheet), image_count(&separate)), (1, 5));
+        assert_eq!((image_count(&sheet), image_count(&separate_result)), (0, 4));
+        assert_eq!(sheet_text.matches("Saved frame #").count(), 3);
+
+        let files: Vec<_> = std::fs::read_dir(&folder)
+            .expect("frame folder")
+            .map(|entry| entry.expect("frame file").path())
+            .collect();
+
+        assert_eq!(files.len(), 3, "{sheet_text}");
+        assert!(files.iter().all(|path| {
+            let name = path
+                .file_name()
+                .and_then(|name| name.to_str())
+                .unwrap_or_default();
+
+            name.starts_with("frame-") && name.ends_with("s.png")
+        }));
+        read_complete_png(&files[0]);
+    });
+
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
+#[test]
+fn should_choose_the_performance_function_limit_and_per_frame_scope() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let mut definitions = String::new();
+
+        for index in 0..20 {
+            let _ = write!(
+                definitions,
+                "f{index} = function\n  return {index}\nend function\nf{index}()\n"
+            );
+        }
+
+        let code = format!(
+            "{definitions}startup = function\n  return 1\nend function\nstartup()\nprint(\"start\", true)\nwait(0.1)\nframeWork = function\n  return 2\nend function\nframeWork()\nprint(\"frame\", true)"
+        );
+        let (all, _) = client
+            .call(
+                "run",
+                json!({ "code": code.clone(), "performance": true, "function_limit": 0 }),
+            )
+            .await;
+        let (per_frame, _) = client
+            .call(
+                "run",
+                json!({ "code": code, "performance": true, "per_frame": true }),
+            )
+            .await;
+
+        assert!(all.contains("Functions by self time"), "{all}");
+        assert!(!all.contains("15 of"), "{all}");
+        assert!(all.contains("f19 at code.src:"), "{all}");
+        assert!(per_frame.contains("frameWork at"), "{per_frame}");
+        assert!(!per_frame.contains("startup at"), "{per_frame}");
+        assert!(!per_frame.contains("f19 at"), "{per_frame}");
+    });
+}
+
+#[test]
+fn should_capture_frames_at_requested_times() {
+    let folder =
+        std::env::temp_dir().join(format!("greybel-mcp-timed-frames-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let code = "print(\"zero\", true)\nwait(0.4)\nprint(\"one\", true)\nwait(0.4)\nprint(\"two\", true)";
+
+        let result = client
+            .call_for_result(
+                "run",
+                json!({ "code": code, "frames": {
+                    "at_seconds": [0.2, 0.6, 0.7],
+                    "separate": true,
+                    "folder": folder.display().to_string(),
+                    "sheet_path": folder.join("sheet").join("all.png").display().to_string()
+                } }),
+            )
+            .await;
+        let text = result["content"][0]["text"].as_str().unwrap_or_default();
+        let image_count = result["content"].as_array().map_or(0, |contents| {
+            contents
+                .iter()
+                .filter(|content| content["type"] == "image")
+                .count()
+        });
+
+        assert!(
+            text.contains("\n\nFrames: 2 of 3, one image each:"),
+            "{text}"
+        );
+        assert_eq!(image_count, 2, "{text}");
+        assert!(
+            text.contains("0.60 s, 0.70 s show the same frame #2."),
+            "{text}"
+        );
+        assert!(text.contains("Saved the contact sheet to "), "{text}");
+        assert!(folder.join("sheet").join("all.png").is_file());
+        assert_eq!(
+            std::fs::read_dir(&folder)
+                .expect("timed frame folder")
+                .count(),
+            3
+        );
+    });
+
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
+#[test]
+fn should_warn_about_multi_print_replacement_frames() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+
+        let (text, is_error) = client
+            .call(
+                "run",
+                json!({ "code": "print(\"one\", true)\nprint(\"two\")\nprint(\"three\")\nwait(0.3)\nprint(\"next\")", "performance": true }),
+            )
+            .await;
+
+        assert!(!is_error, "{text}");
+        assert!(
+            text.contains("Frame drawing: 3 prints after a replace per frame."),
+            "{text}"
+        );
+        assert!(text.contains("may show the frame half drawn"), "{text}");
+    });
+}
+
+#[test]
+fn should_not_warn_about_diagnostics_after_the_final_frame() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+
+        let (text, is_error) = client
+            .call(
+                "run",
+                json!({ "code": "print(\"frame\", true)\nprint(\"diagnostic\")", "performance": true }),
+            )
+            .await;
+
+        assert!(!is_error, "{text}");
+        assert!(!text.contains("Frame drawing:"), "{text}");
+    });
+}
+
+#[test]
+fn should_leave_out_terminal_text_without_losing_other_results() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+
+        let (text, is_error) = client
+            .call(
+                "run",
+                json!({ "code": "print(\"large secret\")", "terminal": "none", "report": "summary", "performance": true }),
+            )
+            .await;
+
+        assert!(!is_error, "{text}");
+        assert!(!text.contains("Terminal:"), "{text}");
+        assert!(!text.contains("large secret"), "{text}");
+        assert!(text.contains("\n\nSummary:\n"), "{text}");
+        assert!(text.contains("\n\nPerformance:\n"), "{text}");
     });
 }

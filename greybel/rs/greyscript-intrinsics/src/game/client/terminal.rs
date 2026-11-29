@@ -44,18 +44,13 @@ impl TerminalOutput {
             return;
         }
 
-        let text = batch.lines.join("\n");
+        let lines = std::mem::take(&mut batch.lines);
         let is_replacement = batch.is_replacement;
 
-        batch.lines.clear();
         batch.is_replacement = false;
         drop(batch);
 
-        if is_replacement {
-            self.stdout.clear();
-        }
-
-        self.stdout.print(&text, PrintOptions::default());
+        self.stdout.print_batch(&lines, is_replacement);
     }
 
     fn send_on_time(&self) {
@@ -136,6 +131,14 @@ impl Stdout for TerminalOutput {
     fn flush_if_due(&self) {
         self.send_on_time();
         self.stdout.flush_if_due();
+    }
+
+    fn start_wait(&self) {
+        self.stdout.start_wait();
+    }
+
+    fn finish_wait(&self) {
+        self.stdout.finish_wait();
     }
 }
 

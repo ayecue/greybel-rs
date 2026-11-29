@@ -65,6 +65,9 @@ impl TerminalHarness {
         self.program
             .send(&OutputBatch {
                 entries: Cow::Borrowed(&entries),
+                prints: None,
+                replacement: None,
+                work_microseconds: None,
             })
             .expect("sent");
         self.queue.deliver();

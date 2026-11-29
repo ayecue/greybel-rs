@@ -4,12 +4,12 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 use tokio::sync::watch;
 
-use super::rendition::RenditionState;
+use super::encoder::FrameState;
 
 /// One HTTP request: a page, an image or a stream until the program ends or the client disconnects.
 pub(super) struct Connection {
     stream: TcpStream,
-    renditions: watch::Receiver<RenditionState>,
+    frame_state: watch::Receiver<FrameState>,
 }
 
 impl Connection {
@@ -23,11 +23,11 @@ impl Connection {
         <body><img src=\"/stream.mjpeg\" alt=\"Grey Hack terminal\"></body></html>";
     const Y4M_RATE: u32 = 10;
 
-    pub(super) const fn new(
-        stream: TcpStream,
-        renditions: watch::Receiver<RenditionState>,
-    ) -> Self {
-        Self { stream, renditions }
+    pub(super) const fn new(stream: TcpStream, frame_state: watch::Receiver<FrameState>) -> Self {
+        Self {
+            stream,
+            frame_state,
+        }
     }
 
     pub(super) async fn serve(mut self) {
@@ -116,7 +116,7 @@ impl Connection {
     }
 
     async fn send_png(&mut self) -> std::io::Result<()> {
-        let png = self.renditions.borrow().rendition.image.encode_png();
+        let png = self.frame_state.borrow().media.image.encode_png();
 
         self.send_head("200 OK", "image/png").await?;
 
@@ -131,8 +131,8 @@ impl Connection {
         .await?;
 
         loop {
-            let state = self.renditions.borrow_and_update().clone();
-            let jpeg = &state.rendition.jpeg;
+            let frame_state = self.frame_state.borrow_and_update().clone();
+            let jpeg = &frame_state.media.jpeg;
             let part = format!(
                 "--{}\r\nContent-Type: image/jpeg\r\nContent-Length: {}\r\n\r\n",
                 Self::BOUNDARY,
@@ -141,12 +141,12 @@ impl Connection {
 
             self.send_chunk(&[part.as_bytes(), jpeg, b"\r\n"]).await?;
 
-            if state.is_final {
+            if frame_state.is_final {
                 return self.end_stream().await;
             }
 
             if let Ok(Err(_)) =
-                tokio::time::timeout(Self::JPEG_REPEAT, self.renditions.changed()).await
+                tokio::time::timeout(Self::JPEG_REPEAT, self.frame_state.changed()).await
             {
                 return self.end_stream().await;
             }
@@ -155,9 +155,9 @@ impl Connection {
 
     async fn stream_y4m(&mut self) -> std::io::Result<()> {
         let (width, height) = {
-            let state = self.renditions.borrow();
+            let frame_state = self.frame_state.borrow();
 
-            (state.rendition.yuv.width, state.rendition.yuv.height)
+            (frame_state.media.yuv.width, frame_state.media.yuv.height)
         };
         let mut ticks = tokio::time::interval(Duration::from_secs(1) / Self::Y4M_RATE);
 
@@ -172,12 +172,12 @@ impl Connection {
         loop {
             ticks.tick().await;
 
-            let state = self.renditions.borrow().clone();
+            let frame_state = self.frame_state.borrow().clone();
 
-            self.send_chunk(&[b"FRAME\n", &state.rendition.yuv.planes])
+            self.send_chunk(&[b"FRAME\n", &frame_state.media.yuv.planes])
                 .await?;
 
-            if state.is_final || self.renditions.has_changed().is_err() {
+            if frame_state.is_final || self.frame_state.has_changed().is_err() {
                 return self.end_stream().await;
             }
         }

@@ -5,6 +5,6 @@ mod sample_buffer;
 mod texture;
 mod triangle;
 
-pub use image::RgbaImage;
+pub use image::{ImageRegion, ImageTransform, RgbaImage};
 pub use rasterizer::{RasterFrame, Rasterizer};
 pub use texture::{Texture, TextureTable};

@@ -35,6 +35,26 @@ fn should_complete_members_after_a_dot() {
 }
 
 #[test]
+fn should_complete_and_hover_variables_through_scope_values() {
+    let (source, positions) = parse_markers(
+        "globals.I = globals
+        Cc = \"global\"
+        I.|
+        print I.|Cc",
+    );
+    let workspace = with_document(Dialect::MiniScript, &source);
+
+    let labels = completion_labels(&workspace, PATH, positions[0]);
+    let hover = Analyzer::new(&workspace)
+        .hover(&uri(PATH), positions[1])
+        .map(|hover| hover.text);
+
+    assert!(labels.contains(&"I".to_owned()), "{labels:?}");
+    assert!(labels.contains(&"Cc".to_owned()), "{labels:?}");
+    assert_eq!(hover.as_deref(), Some("Cc: string"));
+}
+
+#[test]
 fn should_complete_members_of_a_native_result_after_a_dot() {
     let (workspace, positions) = with_members_after_dot();
 
@@ -157,6 +177,35 @@ fn should_find_references_of_variables_and_properties() {
 
     assert_eq!(count.len(), 4);
     assert_eq!(name.len(), 2);
+}
+
+#[test]
+fn should_find_and_rename_references_between_scope_entries_and_variables() {
+    let (source, positions) = parse_markers(
+        "globals.I = globals
+        I.|Cc = \"x\"
+        print |Cc",
+    );
+    let workspace = with_document(Dialect::MiniScript, &source);
+    let analyzer = Analyzer::new(&workspace);
+
+    let from_entry = analyzer.references(&uri(PATH), positions[0]);
+    let from_variable = analyzer.references(&uri(PATH), positions[1]);
+    let definitions = starts(analyzer.definition(&uri(PATH), positions[1]));
+    let edits = analyzer
+        .rename(&uri(PATH), positions[0], "Code")
+        .expect("a scope variable");
+
+    assert_eq!(from_entry.len(), 2);
+    assert_eq!(from_variable.len(), 2);
+    assert_eq!(definitions, [(positions[0].line, positions[0].character)]);
+    assert_eq!(
+        edited_places(&edits),
+        [
+            (PATH, positions[0].line, positions[0].character),
+            (PATH, positions[1].line, positions[1].character)
+        ]
+    );
 }
 
 #[test]
@@ -856,4 +905,18 @@ fn should_find_the_member_accesses_of_importing_files_from_a_module_exports_map(
         ),
         (sites.to_vec(), sites.to_vec())
     );
+}
+
+#[test]
+fn should_find_the_index_assignment_from_a_constant_key_member() {
+    let (source, positions) = parse_markers(
+        "b = \"some\"\nx = \"entities\"\nfoo = {}\nfoo[|b + x] = [1]\nprint foo.some|entities",
+    );
+    let workspace = with_document(Dialect::MiniScript, &source);
+    let analyzer = Analyzer::new(&workspace);
+    let definitions = starts(analyzer.definition(&uri(PATH), positions[1]));
+    let labels = completion_labels(&workspace, PATH, positions[1]);
+
+    assert_eq!(definitions, [(positions[0].line, positions[0].character)]);
+    assert!(labels.contains(&"someentities".to_owned()), "{labels:?}");
 }

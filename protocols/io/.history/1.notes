@@ -14,6 +14,9 @@
 
 # 1.1 (open)
 
++ field provider.OutputBatch.prints
++ field provider.OutputBatch.replacement
++ field provider.OutputBatch.work_microseconds
 + message provider.PollKey
 + message settings provider.PollKey
 + message provider.OutputLimit

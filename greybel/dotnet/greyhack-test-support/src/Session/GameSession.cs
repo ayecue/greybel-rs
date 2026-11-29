@@ -127,5 +127,7 @@ internal static class GameSession
             options.Timeout.TotalSeconds.ToString(CultureInfo.InvariantCulture),
             "--idle-timeout",
             idleTimeout.TotalSeconds.ToString(CultureInfo.InvariantCulture),
+            "--display",
+            options.Display.ToString(),
         ];
 }

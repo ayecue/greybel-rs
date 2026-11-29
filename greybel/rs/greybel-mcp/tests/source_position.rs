@@ -75,6 +75,58 @@ fn should_name_the_source_line_of_a_built_line() {
 }
 
 #[test]
+fn should_describe_generated_entry_imports_and_unmapped_lines() {
+    run(async {
+        let folder = create_project_from_files(
+            "source-position-split",
+            &[
+                ("greybel.json", r#"{ "entries": ["main.src"] }"#),
+                ("main.src", "print 1\nprint 2"),
+            ],
+        );
+        let mut client = Client::connect(create_options()).await;
+        let output = folder.join("out");
+
+        client
+            .call(
+                "build",
+                json!({ "project": folder.display().to_string(), "output": output.display().to_string(), "installer": false, "split": { "active": true, "maxChars": 10 } }),
+            )
+            .await;
+
+        let (entry, _) = client
+            .call(
+                "source_position",
+                json!({ "file": "/root/main.src", "line": 1, "output": output.display().to_string() }),
+            )
+            .await;
+        let (part, _) = client
+            .call(
+                "source_position",
+                json!({ "file": "/root/main.1.src", "line": 1, "output": output.display().to_string() }),
+            )
+            .await;
+        let (unmapped, _) = client
+            .call(
+                "source_position",
+                json!({ "file": "/root/main.1.src", "line": 99, "output": output.display().to_string() }),
+            )
+            .await;
+        let main = Uri::file(&folder.join("main.src").to_string_lossy()).label();
+
+        assert_eq!(entry, "Line 1 of main.src is a generated import of part 1.");
+        assert_eq!(
+            part,
+            format!("Line 1 of main.1.src comes from {main}:1.\n\nprint 1")
+        );
+        assert_eq!(
+            unmapped,
+            "Line 99 of main.1.src has no source line: Greybel generated it, such as an import header or a lowered syntax feature, or the file has fewer lines."
+        );
+    });
+}
+
+#[test]
 fn should_skip_the_source_map_index_when_importing() {
     assert!(greybel_builder::SourceMapIndex::is_index_file(
         "file:///home/me/out/.greybel-source-maps.json"

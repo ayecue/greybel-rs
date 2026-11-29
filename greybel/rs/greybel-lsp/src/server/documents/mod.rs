@@ -4,6 +4,7 @@ mod diagnostics;
 mod document_table;
 mod file_watcher;
 mod import_search;
+mod projects;
 mod sync;
 mod workspace;
 

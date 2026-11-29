@@ -32,25 +32,39 @@ impl ScreenshotOptions {
         &self,
         capture: Option<&Rc<RefCell<TextScreen>>>,
         split_rule: LineSplitRule,
+        game_image: Option<&Result<Vec<u8>, String>>,
     ) -> Result<(), Failure> {
         let (Some(file), Some(capture)) = (&self.screenshot, capture) else {
             return Ok(());
         };
-        let report = TerminalReport::new(
-            capture.borrow().lines(),
-            split_rule,
-            f32::from(self.window_width),
-            f32::from(self.window_height),
-        );
-        let image = TerminalImage::draw(report.view(), 1.0);
+        let png = match game_image {
+            Some(Ok(png)) => png.clone(),
+            _ => {
+                let report = TerminalReport::new(
+                    capture.borrow().lines(),
+                    split_rule,
+                    f32::from(self.window_width),
+                    f32::from(self.window_height),
+                );
 
-        std::fs::write(file, image.encode_png()).map_err(|error| {
+                TerminalImage::draw(report.view(), 1.0).encode_png()
+            }
+        };
+
+        std::fs::write(file, png).map_err(|error| {
             Failure::new(
                 "Screenshot failed",
                 format!("Can't write {}: {error}", file.display()),
             )
         })?;
         eprintln!("Saved the terminal window to {}.", file.display());
+        match game_image {
+            Some(Ok(_)) => eprintln!("Screenshot drawn by Grey Hack."),
+            Some(Err(reason)) => {
+                eprintln!("Screenshot drawn by the simulator: {reason}");
+            }
+            None => {}
+        }
 
         Ok(())
     }

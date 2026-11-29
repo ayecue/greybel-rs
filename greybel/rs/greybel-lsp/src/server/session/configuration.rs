@@ -41,8 +41,7 @@ impl Server {
         self.settings = settings;
         self.access
             .set_resolution(self.settings.create_resolution(&self.folders));
-        self.workspace
-            .set_options(self.settings.create_document_options(self.dialect));
+        self.refresh_project_documents();
 
         rescan
     }

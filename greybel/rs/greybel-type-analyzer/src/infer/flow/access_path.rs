@@ -5,7 +5,7 @@ use greybel_symbols::names::SELF;
 use rustc_hash::FxHashMap;
 
 use super::Fact;
-use super::guard::{IsaTest, KindSet, LiteralTest};
+use super::guard::{IsaTest, KindSet, VariantTest};
 use crate::infer::Inference;
 use crate::model::{NameId, ScopeId, SlotId};
 use crate::types::{Type, TypeId};
@@ -167,7 +167,11 @@ impl MemberFactList {
 }
 
 impl Inference<'_> {
-    pub(crate) fn member_access_path(&mut self, node: NodeId) -> Option<AccessPath> {
+    pub(crate) fn member_access_path(
+        &mut self,
+        node: NodeId,
+        base_type: Option<TypeId>,
+    ) -> Option<AccessPath> {
         let ast = self.ast();
         let (base, name) = match ast.kind(node) {
             NodeKind::Member(member) => (member.base, self.identifier_name_id(member.identifier)?),
@@ -182,12 +186,17 @@ impl Inference<'_> {
                 (index.base, self.model.insert_name(&ast.read(*text)))
             }
             NodeKind::Parenthesis(parenthesis) => {
-                return self.member_access_path(parenthesis.expression);
+                return self.member_access_path(parenthesis.expression, base_type);
             }
             _ => return None,
         };
 
-        if self.scope_for_name(base).is_some() {
+        let base_type = match base_type {
+            Some(base_type) => base_type,
+            None => self.infer_value(base),
+        };
+
+        if self.scope_for_type(base_type).is_some() {
             return None;
         }
 
@@ -196,7 +205,7 @@ impl Inference<'_> {
                 self.atom_name(identifier.name),
                 ast.resolve(identifier.name),
             )?),
-            _ => self.member_access_path(base)?,
+            _ => self.member_access_path(base, None)?,
         };
         let mut members = mem::take(&mut path.members).into_vec();
 
@@ -219,7 +228,11 @@ impl Inference<'_> {
         }
     }
 
-    pub(crate) fn member_fact(&mut self, node: NodeId) -> Option<(AccessPath, Fact)> {
+    pub(crate) fn member_fact(
+        &mut self,
+        node: NodeId,
+        base: Option<TypeId>,
+    ) -> Option<(AccessPath, Fact)> {
         if self.flow.members.is_empty() {
             return None;
         }
@@ -241,14 +254,14 @@ impl Inference<'_> {
             return None;
         }
 
-        let path = self.member_access_path(node)?;
+        let path = self.member_access_path(node, base)?;
         let fact = self.flow.members.get(self.access_paths.id(&path)?)?;
 
         Some((path, fact))
     }
 
-    pub(crate) fn member_fact_type(&mut self, node: NodeId, ty: TypeId) -> TypeId {
-        let Some((_, fact)) = self.member_fact(node) else {
+    pub(crate) fn member_fact_type(&mut self, node: NodeId, ty: TypeId, base: TypeId) -> TypeId {
+        let Some((_, fact)) = self.member_fact(node, Some(base)) else {
             return ty;
         };
 
@@ -265,7 +278,13 @@ impl Inference<'_> {
         }
     }
 
-    pub(crate) fn assign_member(&mut self, target: NodeId, name: Option<NameId>, value: TypeId) {
+    pub(crate) fn assign_member(
+        &mut self,
+        target: NodeId,
+        name: Option<NameId>,
+        value: TypeId,
+        base: TypeId,
+    ) {
         let Some(name) = name else {
             self.flow.members.clear();
             self.add_member_assignment(None);
@@ -280,7 +299,7 @@ impl Inference<'_> {
             return;
         }
 
-        if let Some(path) = self.member_access_path(target) {
+        if let Some(path) = self.member_access_path(target, Some(base)) {
             self.set_member_fact(&path, value);
         }
     }
@@ -292,7 +311,8 @@ impl Inference<'_> {
             assignment: Some(ty),
             kinds: KindSet::ALL,
             isa: IsaTest::Unknown,
-            literal: LiteralTest::Unknown,
+            literal: VariantTest::Unknown,
+            type_name: VariantTest::Unknown,
         };
     }
 
@@ -303,7 +323,7 @@ impl Inference<'_> {
                 assignment: Some(assignment),
                 ..
             },
-        )) = self.member_fact(node)
+        )) = self.member_fact(node, None)
         else {
             return;
         };
@@ -347,6 +367,7 @@ impl Inference<'_> {
                 kinds: left.kinds | right.kinds,
                 isa: left.isa.or(right.isa),
                 literal: left.literal.or(right.literal, &mut self.types),
+                type_name: left.type_name.or(right.type_name, &mut self.types),
             }),
             (Some(left_type), Some(right_type)) => {
                 let left_type = self.restricted_type(left_type, left);
@@ -357,7 +378,8 @@ impl Inference<'_> {
                     assignment: Some(self.merge_generic_instances(union)),
                     kinds: KindSet::ALL,
                     isa: IsaTest::Unknown,
-                    literal: LiteralTest::Unknown,
+                    literal: VariantTest::Unknown,
+                    type_name: VariantTest::Unknown,
                 })
             }
             _ => None,

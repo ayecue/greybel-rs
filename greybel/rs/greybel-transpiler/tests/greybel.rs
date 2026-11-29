@@ -100,6 +100,34 @@ fn should_retain_multiline_strings_when_asked() {
 }
 
 #[test]
+fn should_replace_multiline_strings_in_project_builds() {
+    let mut provider = MemoryProvider::new();
+
+    provider.insert("/project/main.src", "print \"one\ntwo\"");
+
+    let outputs = Transpiler::new(&without_obfuscation(TranspileOptions {
+        dialect: greybel_core::Dialect::GreyScript,
+        ..TranspileOptions::default()
+    }))
+    .transpile_project(&MemoryProvider::create_uri("/project/main.src"), &provider)
+    .expect("a project build");
+
+    assert_eq!(
+        outputs[0].code,
+        "print(\"one¶two\".replace(\"¶\",char(10)))"
+    );
+
+    greybel_core::parse(
+        &outputs[0].code,
+        greybel_core::ParserOptions {
+            strict_mode: true,
+            ..greybel_core::ParserOptions::new(greybel_core::Dialect::GreyScript)
+        },
+    )
+    .expect("Grey Hack accepts the built source");
+}
+
+#[test]
 fn should_join_multiline_strings_when_asked() {
     let source = "a = \"one\n\ntwo\"\nprint \"x\ny\".len\n";
     let options = TranspileOptions {

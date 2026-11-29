@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use super::frame::Frame;
 use super::scheduler::Scheduler;
-use super::{State, Vm};
+use super::{ProfileCodeKind, State, Vm};
 use crate::bytecode::Program;
 use crate::error::{RuntimeError, RuntimeErrorKind};
 use crate::value::Map;
@@ -95,7 +95,7 @@ impl Vm {
         let debug = self.take_debug_control();
 
         self.calls.frames.push(frame);
-        self.profile_frame_push(entry, "evaluated code");
+        self.push_profile_frame(entry, ProfileCodeKind::EvaluatedCode);
 
         let result = loop {
             if let Err(error) = self.await_pending_native().await {
@@ -124,7 +124,7 @@ impl Vm {
         self.breakpoints = breakpoints;
         self.restore_debug_control(debug);
         if result.is_err() {
-            self.profile_truncate(profile_depth);
+            self.truncate_profile(profile_depth);
             self.calls.slots.truncate(slots);
             self.calls.frames.truncate(depth);
             self.stack.truncate(stack);

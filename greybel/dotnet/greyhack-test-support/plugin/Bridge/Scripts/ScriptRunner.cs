@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
 using GreyHackMessageHook;
@@ -30,6 +31,23 @@ internal sealed class ScriptRunner(MainThread main, Player player)
                     request.Basepath,
                     request.Filepath,
                     request.ProgramName,
+                    request.Source,
+                    player.Computer
+                )
+        );
+    }
+
+    public void CaptureMirror(Requester requester, CaptureMirrorRpc request)
+    {
+        main.Post(
+            requester,
+            () =>
+                Start(
+                    CreateId(),
+                    new Execution { Requester = requester, Capture = request },
+                    "/",
+                    "/capture.src",
+                    "capture.src",
                     request.Source,
                     player.Computer
                 )
@@ -218,10 +236,17 @@ internal sealed class ScriptRunner(MainThread main, Player player)
             case GameProtocol.FinishedContextRpc contextEnd
                 when executions.Remove(contextEnd.ContextId, out Execution execution):
                 // ContextRegistry.Finish sends this only after its teardown has saved the computer.
-                Finish(
-                    execution,
-                    new ExecutionResultReply(execution.Output.ToString(), contextEnd.Failed)
-                );
+                if (execution.Capture != null)
+                {
+                    FinishCapture(execution, contextEnd.Failed);
+                }
+                else
+                {
+                    Finish(
+                        execution,
+                        new ExecutionResultReply(execution.Output.ToString(), contextEnd.Failed)
+                    );
+                }
                 break;
         }
     }
@@ -306,6 +331,55 @@ internal sealed class ScriptRunner(MainThread main, Player player)
 
         player.Computer.ClosePrograms(new List<int> { execution.OwnedTerminal });
         execution.OwnedTerminal = NoTerminal;
+    }
+
+    private void FinishCapture(Execution execution, bool failed)
+    {
+        CloseOwnedTerminal(execution);
+        try
+        {
+            CaptureMirrorRpc request = execution.Capture;
+            using (
+                TerminalMirror mirror = new TerminalMirror(
+                    checked((int)request.Width),
+                    checked((int)request.Height),
+                    true
+                )
+            )
+            {
+                foreach (OutputEvent item in execution.Output.Events)
+                {
+                    if (item.Clear)
+                    {
+                        mirror.ClearScreen();
+                    }
+                    else
+                    {
+                        mirror.AddText(item.Text, item.Replace);
+                    }
+                }
+
+                byte[] png = null;
+                List<ulong> timings = new List<ulong>();
+                for (int index = 0; index < request.Captures; index++)
+                {
+                    long start = Stopwatch.GetTimestamp();
+                    png = mirror.Capture();
+                    long elapsed = Stopwatch.GetTimestamp() - start;
+                    timings.Add((ulong)Math.Max(0L, elapsed * 1000000L / Stopwatch.Frequency));
+                }
+
+                execution.Requester.Reply(
+                    new Reply.ExecutionResult(
+                        new ExecutionResultReply(execution.Output.ToString(), failed, png, timings)
+                    )
+                );
+            }
+        }
+        catch (Exception error)
+        {
+            execution.Requester.Fail(error);
+        }
     }
 
     private void Finish(Execution execution, ExecutionResultReply result)

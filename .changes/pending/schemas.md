@@ -32,7 +32,7 @@ ts/greybel-daemon-client: minor
 ts/greybel-project: minor
 ---
 
-JSON formats shared between programs are typedef schemas with generated Rust, TypeScript and C# code: `setup --json` (`schemas/greyhack-setup`), the editor service (`schemas/editor-service`, new TypeScript package `greybel-editor-service-client`), the release feed (`schemas/greybel-release`), message-hook payloads and stored source maps (`schemas/message-hook`, `schemas/source-map`), `.greybel-source-maps.json` (`schemas/greybel-build`), `worlds.json`, `toolchains.json` and `update-check.json`, and greybel-vs's settings (`schemas/greybel-vs`). Other formats are unchanged.
+JSON formats shared between programs are typedef schemas with generated Rust, TypeScript and C# code: `setup --json` (`schemas/greyhack-setup`), the editor service (`schemas/editor-service`, new TypeScript package `greybel-editor-service-client`), the release feed (`schemas/greybel-release`), message-hook payloads and stored source maps (`schemas/message-hook`, `schemas/source-map`), `.greybel-source-maps.json` (`schemas/greybel-build`), `worlds.json`, `worlds list --json` (`schemas/world-list`, Rust and TypeScript), `toolchains.json` and `update-check.json`, and greybel-vs's settings (`schemas/greybel-vs`). Other formats are unchanged.
 
 - Builds write `.greybel-source-maps.json` into the output folder (CLI, MCP, VS Code); the MCP `source_position` tool maps a built line back to its source.
 - Default ports and idle timeouts are protocol constants: `DEFAULT_PORT` of greyhack 1.1 (7777) and of daemon (41741), `DEFAULT_IDLE_TIMEOUT_SECONDS` of daemon and world 1.1. greyhack-message-hook-client's `Client` is in the default feature `client`.

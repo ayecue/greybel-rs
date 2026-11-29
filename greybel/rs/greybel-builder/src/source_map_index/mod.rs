@@ -43,19 +43,29 @@ impl SourceMapIndex {
         }
     }
 
+    pub fn decode_output_file(file: &BuiltFile) -> Result<Self, typecast_json::Error> {
+        let mut reader = JsonReader::new(file.code.as_bytes()).with_validation(true);
+        let index = Self::decode_with_validation(&mut reader, &Validation::Any)?;
+
+        reader.verify_end()?;
+
+        Ok(index)
+    }
+
     pub fn read_from(folder: &Path) -> io::Result<Option<Self>> {
         let text = match std::fs::read_to_string(folder.join(Self::FILE_NAME)) {
             Ok(text) => text,
             Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
             Err(error) => return Err(error),
         };
-        let mut reader = JsonReader::new(text.as_bytes()).with_validation(true);
-        let index = Self::decode_with_validation(&mut reader, &Validation::Any)
-            .map_err(io::Error::other)?;
+        let file = BuiltFile {
+            path: Self::FILE_NAME.to_owned(),
+            code: text,
+        };
 
-        reader.verify_end().map_err(io::Error::other)?;
-
-        Ok(Some(index))
+        Self::decode_output_file(&file)
+            .map(Some)
+            .map_err(io::Error::other)
     }
 
     #[must_use]

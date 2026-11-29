@@ -25,6 +25,15 @@ export class ProjectStorage {
     return this.#service !== undefined;
   }
 
+  createStarterProject(): ProjectContent {
+    return ProjectContent.decode(DEFAULT_CODE);
+  }
+
+  clear(): void {
+    this.#storage.removeItem(STORAGE_KEY);
+    this.#storage.removeItem(LEGACY_STORAGE_KEY);
+  }
+
   async loadInitialProject(): Promise<ProjectContent> {
     const parameters = new URLSearchParams(this.#location.search);
     const id = parameters.get(ID_PARAMETER);
@@ -66,8 +75,9 @@ export class ProjectStorage {
   unlink(): void {
     const url = new URL(this.#location.href);
 
-    url.search = '';
-    history.replaceState(null, '', url);
+    url.searchParams.delete(CODE_PARAMETER);
+    url.searchParams.delete(ID_PARAMETER);
+    history.replaceState(history.state, '', url);
   }
 
   /** greybel-js link format: Base64 of the URI-encoded text. */

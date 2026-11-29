@@ -4,6 +4,7 @@ mod hit_condition;
 use std::collections::BTreeMap;
 
 pub(crate) use decision::BreakpointAction;
+use greybel_interpreter::StopLineIndex;
 use hit_condition::HitCondition;
 
 use crate::protocol::{Breakpoint, SourceBreakpoint};
@@ -11,11 +12,13 @@ use crate::protocol::{Breakpoint, SourceBreakpoint};
 #[derive(Debug, Default)]
 pub(crate) struct BreakpointTable {
     files: BTreeMap<String, Vec<BreakpointRule>>,
+    stop_lines: Option<StopLineIndex>,
 }
 
 #[derive(Debug, Clone)]
 struct BreakpointRule {
-    line: u32,
+    request_line: u32,
+    line: Option<u32>,
     condition: Option<String>,
     hit_condition: Option<HitCondition>,
     log_message: Option<String>,
@@ -29,17 +32,26 @@ impl BreakpointTable {
             .iter()
             .map(|breakpoint| {
                 let hit_condition = breakpoint.hit_condition.as_deref().map(HitCondition::parse);
+                let rejection = if breakpoint.line == 0 {
+                    Some("line numbers start at 1".to_owned())
+                } else if let Some(Err(message)) = &hit_condition {
+                    Some(message.to_string())
+                } else {
+                    None
+                };
 
-                if let Some(Err(message)) = hit_condition {
+                if let Some(message) = rejection {
                     return Breakpoint {
                         line: breakpoint.line,
                         verified: false,
-                        message: Some(message.to_string()),
+                        message: Some(message),
+                        request_line: None,
                     };
                 }
 
-                rules.push(BreakpointRule {
-                    line: breakpoint.line,
+                let mut rule = BreakpointRule {
+                    request_line: breakpoint.line,
+                    line: Some(breakpoint.line),
                     condition: breakpoint
                         .condition
                         .clone()
@@ -50,13 +62,20 @@ impl BreakpointTable {
                         .clone()
                         .filter(|message| !message.is_empty()),
                     hits: 0,
-                });
+                };
+                let response = match &self.stop_lines {
+                    Some(stop_lines) => rule.resolve(&uri, stop_lines),
+                    None => Breakpoint {
+                        line: breakpoint.line,
+                        verified: true,
+                        message: None,
+                        request_line: None,
+                    },
+                };
 
-                Breakpoint {
-                    line: breakpoint.line,
-                    verified: true,
-                    message: None,
-                }
+                rules.push(rule);
+
+                response
             })
             .collect();
 
@@ -69,18 +88,52 @@ impl BreakpointTable {
         set
     }
 
+    /// Resolves every rule against the compiled program and returns each file's resolution.
+    pub(crate) fn attach(&mut self, stop_lines: StopLineIndex) -> Vec<(String, Vec<Breakpoint>)> {
+        let resolutions = self
+            .files
+            .iter_mut()
+            .map(|(uri, rules)| {
+                let breakpoints = rules
+                    .iter_mut()
+                    .map(|rule| rule.resolve(uri, &stop_lines))
+                    .collect();
+
+                (uri.clone(), breakpoints)
+            })
+            .collect();
+
+        self.stop_lines = Some(stop_lines);
+
+        resolutions
+    }
+
+    pub(crate) fn detach(&mut self) {
+        self.stop_lines = None;
+
+        for rule in self.files.values_mut().flatten() {
+            rule.line = Some(rule.request_line);
+        }
+    }
+
+    pub(crate) fn uris(&self) -> Vec<String> {
+        self.files.keys().cloned().collect()
+    }
+
     pub(crate) fn lines(&self, uri: &str) -> Vec<u32> {
         self.files
             .get(uri)
-            .map(|rules| rules.iter().map(|rule| rule.line).collect())
+            .map(|rules| rules.iter().filter_map(|rule| rule.line).collect())
             .unwrap_or_default()
     }
 
     #[cfg(feature = "game")]
     pub(crate) fn all_lines(&self) -> impl Iterator<Item = (&str, u32)> {
-        self.files
-            .iter()
-            .flat_map(|(uri, rules)| rules.iter().map(move |rule| (uri.as_str(), rule.line)))
+        self.files.iter().flat_map(|(uri, rules)| {
+            rules
+                .iter()
+                .filter_map(move |rule| Some((uri.as_str(), rule.line?)))
+        })
     }
 
     pub(crate) fn reset_hits(&mut self) {
@@ -90,14 +143,17 @@ impl BreakpointTable {
     }
 
     fn rule(&self, uri: &str, line: u32) -> Option<&BreakpointRule> {
-        self.files.get(uri)?.iter().find(|rule| rule.line == line)
+        self.files
+            .get(uri)?
+            .iter()
+            .find(|rule| rule.line == Some(line))
     }
 
     fn count_hit(&mut self, uri: &str, line: u32) -> u32 {
         let Some(rule) = self
             .files
             .get_mut(uri)
-            .and_then(|rules| rules.iter_mut().find(|rule| rule.line == line))
+            .and_then(|rules| rules.iter_mut().find(|rule| rule.line == Some(line)))
         else {
             return 0;
         };
@@ -105,5 +161,26 @@ impl BreakpointTable {
         rule.hits += 1;
 
         rule.hits
+    }
+}
+
+impl BreakpointRule {
+    fn resolve(&mut self, uri: &str, stop_lines: &StopLineIndex) -> Breakpoint {
+        self.line = stop_lines.resolve(uri, self.request_line);
+
+        let message = match self.line {
+            Some(_) => None,
+            None if stop_lines.has_file(uri) => {
+                Some("no statement starts on this line or a later line".to_owned())
+            }
+            None => Some("the program doesn't run this file".to_owned()),
+        };
+
+        Breakpoint {
+            line: self.line.unwrap_or(self.request_line),
+            verified: self.line.is_some(),
+            message,
+            request_line: Some(self.request_line),
+        }
     }
 }

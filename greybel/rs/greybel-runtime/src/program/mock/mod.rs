@@ -9,15 +9,18 @@ use std::rc::Rc;
 use futures_util::future::{Either, select};
 use greybel_core::SyntaxFeatures;
 use greybel_documents::{AsyncResourceProvider, Uri};
-use greybel_interpreter::{InterpreterError, InterpreterOptions, Param, Pin, RunResult, Value, Vm};
+use greybel_interpreter::{
+    InterpreterError, InterpreterOptions, Param, Pin, RunResult, StopLineIndex, Value, Vm,
+};
 use greybel_io::Io;
 use greyhack_behaviour::{ROOT_USER, path};
 use greyscript_intrinsics::protocol::ClientEnd;
 use greyscript_intrinsics::{GreyHackInterpreter, ServerConnection};
 
 use super::binary;
-use crate::protocol::profile::create_profile_report;
-use crate::protocol::{Exit, Launch, LaunchFailure, RunUser, SourceLocation, StopReason};
+use crate::protocol::{
+    Exit, Launch, LaunchFailure, ProfileReport, RunUser, SourceLocation, StopReason,
+};
 use crate::runtime::{CommandQueue, Host, RuntimeState};
 use crate::uri::EditorUri as _;
 use crate::world::LaunchWorld;
@@ -75,16 +78,25 @@ impl<'r, H: Host> MockProgram<'r, H> {
         let mut game = program.start(launch, &world, user).await?;
         let control = &state.control;
 
-        if launch.debug {
+        let is_pausable = launch.is_pausable();
+
+        if is_pausable {
             game.vm().set_debug_control(Rc::clone(control));
-            if launch.stop_on_entry {
-                state.stop_reason.set(Some(StopReason::Entry));
-                control.pause();
-            }
+        }
+
+        if launch.debug
+            && let Some(compiled) = game.interpreter().program()
+        {
+            state.attach_breakpoints(StopLineIndex::new(compiled));
+        }
+
+        if launch.debug && launch.stop_on_entry {
+            state.stop_reason.set(Some(StopReason::Entry));
+            control.pause();
         }
 
         let (exit, end) = {
-            let drive = pin!(program.drive(&mut game, launch.debug));
+            let drive = pin!(program.drive(&mut game, is_pausable));
 
             match select(drive, pin!(world.wait_for_disconnect())).await {
                 Either::Left((outcome, _)) => outcome,
@@ -103,9 +115,10 @@ impl<'r, H: Host> MockProgram<'r, H> {
         game.end(end).await;
 
         if let Some(profile) = profile {
-            state.host.report_profile(&create_profile_report(profile));
+            state.host.report_profile(&ProfileReport::from(profile));
         }
 
+        state.detach_breakpoints();
         state.stop_reason.set(None);
         control.resume();
 
@@ -128,7 +141,7 @@ impl<'r, H: Host> MockProgram<'r, H> {
                 .map(|(name, value)| (name.clone(), value.clone()))
                 .collect(),
             debug: launch.debug,
-            profile: launch.profile.unwrap_or(false),
+            is_profile_enabled: launch.profile.unwrap_or(false),
             strict_mode: launch.strict_mode,
             syntax_features: SyntaxFeatures::without_names(
                 launch
@@ -200,10 +213,10 @@ impl<'r, H: Host> MockProgram<'r, H> {
         Ok(game)
     }
 
-    async fn drive(&mut self, game: &mut MockGame<H>, debug: bool) -> (Exit, ClientEnd) {
+    async fn drive(&mut self, game: &mut MockGame<H>, is_pausable: bool) -> (Exit, ClientEnd) {
         let state = self.state;
         let pause = || {
-            if debug {
+            if is_pausable {
                 state.stop_reason.set(Some(StopReason::Pause));
                 state.control.pause();
             }

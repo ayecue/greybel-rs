@@ -2,6 +2,7 @@ mod annotation;
 mod assignment;
 mod buffers;
 mod call;
+mod constant;
 mod context;
 mod custom;
 mod declare;
@@ -19,13 +20,14 @@ mod type_statement;
 mod validation;
 
 use buffers::TypeBufferPool;
+use constant::ConstantTable;
 use context::{Binding, BindingSet, BindingUse};
 use custom::TypeDeclaration;
 use flow::{
     AccessPathTable, FlowState, KindSet, LoopFrame, SideEffect, SideEffectFrame, SideEffectTable,
 };
 use greybel_core::{Ast, Atom, NodeId, NodeKind, Span};
-use greybel_documents::ImportKind;
+use greybel_documents::{ImportKind, Uri};
 use rustc_hash::{FxHashMap, FxHashSet};
 use validation::{ClassTable, DeferredDiagnostic};
 
@@ -43,6 +45,7 @@ use crate::types::{Type, TypeId, TypeNotation, TypeTable};
 const MAX_PASSES: usize = 32;
 
 pub(crate) struct Document<'a> {
+    pub uri: Uri,
     pub ast: &'a Ast,
     pub comments: &'a CommentTable,
     pub dependencies: FxHashMap<NodeId, (ImportKind, DocumentIndex)>,
@@ -86,6 +89,7 @@ pub(crate) struct Inference<'a> {
     literal_types: FxHashMap<(DocumentIndex, NodeId), Option<TypeId>>,
     enum_types: FxHashMap<String, TypeId>,
     constant_enums: FxHashSet<String>,
+    constants: ConstantTable,
     opaque_call_maps: FxHashSet<MapId>,
     class_statements: ClassTable,
     classes: FxHashSet<MapId>,
@@ -211,6 +215,7 @@ impl<'a> Inference<'a> {
             literal_types: FxHashMap::default(),
             enum_types: FxHashMap::default(),
             constant_enums: FxHashSet::default(),
+            constants: ConstantTable::default(),
             opaque_call_maps: FxHashSet::default(),
             class_statements: ClassTable::default(),
             classes: FxHashSet::default(),

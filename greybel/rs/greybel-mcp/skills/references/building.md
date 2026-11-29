@@ -17,7 +17,9 @@ A project is the folder of a `greybel.json`. `entries` lists its programs, `exte
 
 ## Grey Hack's file size limit
 
-Grey Hack saves at most 160,000 characters per file. `build` warns about every output file above it. Split a large program over `import_code` files, or build with `mode: "Uglify"`.
+Grey Hack saves at most 160,000 characters per file. `build` reports each output file's character count against that limit, including split parts and installers, and warns about every file above it. Counts use Grey Hack's UTF-16 character count. Split a large program over `import_code` files, or build with `mode: "Uglify"`.
+
+For automatic split output, set `build.split` in `greybel.json` to `{ "active": true, "maxChars": 160000 }`. It is off by default; `maxChars` defaults to 160,000. Oversized files are cut at line breaks into parts such as `main.1.src`, joined with `import_code`. A single line over `maxChars` fails the build.
 
 ## `build`
 
@@ -25,9 +27,10 @@ Grey Hack saves at most 160,000 characters per file. `build` warns about every o
 
 - `mode`: `Default` (source without comments), `Uglify` (minified, shortest output) or `Beautify` (formatted), spelled as `build.mode` in `greybel.json`; defaults to the project's.
 - `installer` (default on): adds installer scripts that recreate the build's files in the game, for a build too large to paste in one file.
-- `ingame_directory` (default `/root/`): the in-game folder the built files and their `import_code` paths assume.
+- `split`: `{ "active": true, "maxChars": 160000 }` overrides `build.split`, including for a single-file build without `greybel.json`. `active` enables or disables splitting; omitted `maxChars` keeps the project value.
+- `ingame_directory` (default `/root/`): the base in-game folder for the build. With auto-compile on (the default), the installer creates a generated resource folder below it, such as `/root/0FRI2`, and `import_code` paths use that folder. The folder name is a stable hash of the in-game directory and project entry paths, so rebuilding the same project reuses it while different projects get different names. Local output files still keep their relative paths; the `build` result names the exact in-game folder and why it is used. With auto-compile off, `import_code` paths use `ingame_directory` directly.
 
-A build writes Greybel's syntax features as plain GreyScript, so the output compiles in Grey Hack.
+A build writes Greybel's syntax features as plain GreyScript, so the output compiles in Grey Hack. When the installer runs as a normal user, Grey Hack cannot create folders in `/root`; set `ingame_directory` to a folder under that user's home, such as `/home/test/myprogram`, or run with `run.user: "Root"`.
 
 ## Positions in built files
 
@@ -41,4 +44,4 @@ The game names lines of the built files, such as `error at line 1234` of `/root/
 
 ## `transform`
 
-`transform` rewrites `code` with one of the same three modes, without resolving imports. Use it to format or minify a snippet; use `build` for programs.
+`transform` rewrites `code` with one of the same three modes, without resolving imports. Use it to format or minify a snippet; use `build` for programs. `obfuscation` and `excluded_names` override the project's name-uglification settings, and `profile` selects a project profile.

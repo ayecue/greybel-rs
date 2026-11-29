@@ -727,6 +727,16 @@ export class BuildSettings {
       tags: []
     },
     {
+      name: "split",
+      property: "split",
+      type: {
+        kind: "struct",
+        resolve: () => SplitSettings
+      },
+      docs: "Splits oversized output files into source files joined by `import_code`.",
+      tags: []
+    },
+    {
       name: "deploy",
       property: "deploy",
       type: {
@@ -764,6 +774,7 @@ export class BuildSettings {
       obfuscation: body.obfuscation ?? false,
       multilineStrings: body.multilineStrings ?? MultilineStringStyle.Replace,
       installer: body.installer ?? new InstallerSettings({}),
+      split: body.split ?? new SplitSettings({}),
       deploy: body.deploy ?? new DeploySettings({}),
       variables: body.variables ?? new VariableSettings({})
     };
@@ -809,6 +820,10 @@ export class BuildSettings {
   }
   get installer(): InstallerSettings {
     return this[BODY].installer;
+  }
+  /** Splits oversized output files into source files joined by `import_code`. */
+  get split(): SplitSettings {
+    return this[BODY].split;
   }
   get deploy(): DeploySettings {
     return this[BODY].deploy;
@@ -863,6 +878,10 @@ export class BuildSettings {
       codec: JsonValue.createDeclaredCodec(() => InstallerSettings)
     },
     {
+      property: "split",
+      codec: JsonValue.createDeclaredCodec(() => SplitSettings)
+    },
+    {
       property: "deploy",
       codec: JsonValue.createDeclaredCodec(() => DeploySettings)
     },
@@ -892,6 +911,7 @@ export namespace BuildSettings {
     obfuscation: boolean;
     multilineStrings: MultilineStringStyle;
     installer: InstallerSettings;
+    split: SplitSettings;
     deploy: DeploySettings;
     variables: VariableSettings;
   }
@@ -907,6 +927,7 @@ export namespace BuildSettings {
     obfuscation?: boolean;
     multilineStrings?: MultilineStringStyle;
     installer?: InstallerSettings;
+    split?: SplitSettings;
     deploy?: DeploySettings;
     variables?: VariableSettings;
   }
@@ -979,6 +1000,70 @@ export namespace MultilineStringStyle {
       tags: []
     }
   ];
+}
+/** Splitting of oversized build output into files that Grey Hack expands with `import_code`. */
+export class SplitSettings {
+  static readonly docs: string = "Splitting of oversized build output into files that Grey Hack expands with `import_code`.";
+  static readonly tags: ReadonlyArray<Tag> = [];
+  static readonly fields: ReadonlyArray<FieldMetadata> = [{
+    name: "active",
+    property: "active",
+    type: { kind: "bool" },
+    docs: "Enables split output; each file stays within `maxChars`.",
+    tags: [{
+      name: "vscode_setting",
+      value: "greybel.transpiler.split.active"
+    }]
+  }, {
+    name: "max_chars",
+    property: "maxChars",
+    type: { kind: "number" },
+    docs: "Maximum characters per output part, from 1,000 up to the game's limit of 160,000; cuts occur at line breaks.",
+    tags: [{
+      name: "vscode_setting",
+      value: "greybel.transpiler.split.maxChars"
+    }]
+  }];
+  protected readonly [BODY]: SplitSettings.Fields;
+  constructor(body: SplitSettings.Init) {
+    this[BODY] = {
+      ...body,
+      active: body.active ?? false,
+      maxChars: body.maxChars ?? 16e4
+    };
+  }
+  /** Enables split output; each file stays within `maxChars`. */
+  get active(): boolean {
+    return this[BODY].active;
+  }
+  /** Maximum characters per output part, from 1,000 up to the game's limit of 160,000; cuts occur at line breaks. */
+  get maxChars(): number {
+    return this[BODY].maxChars;
+  }
+  static readonly jsonFields: ReadonlyArray<JsonFieldEntry> = [{
+    property: "active",
+    codec: JsonValue.bool
+  }, {
+    property: "maxChars",
+    codec: JsonValue.createRangeCheck(JsonValue.u32, 1e3, 16e4)
+  }];
+  static readonly jsonStruct: JsonStruct<SplitSettings> = new JsonStruct(this, "SplitSettings");
+  writeJson(writer: JsonWriter): void {
+    SplitSettings.jsonStruct.write(writer, this[BODY]);
+  }
+  static readJson(reader: JsonReader): SplitSettings {
+    return SplitSettings.jsonStruct.read(reader);
+  }
+}
+export namespace SplitSettings {
+  export interface Fields {
+    active: boolean;
+    maxChars: number;
+  }
+  export interface Init {
+    active?: boolean;
+    maxChars?: number;
+  }
 }
 /** Installer files that recreate the build when run in-game. */
 export class InstallerSettings {
@@ -1656,19 +1741,21 @@ export enum DiagnosticCode {
   IgnoredImportCode = 21,
   MisplacedImportCode = 22,
   NativeOverride = 23,
-  UnknownMember = 24,
-  PrivateMember = 25,
-  MissingImplementation = 26,
-  MissingCase = 27,
-  ImpossibleCase = 28,
-  OptionalMember = 29,
-  ReadonlyMember = 30,
-  InvalidOperation = 31,
-  Deprecated = 32,
-  ConstAssignment = 33,
-  DuplicateDeclaration = 34,
-  MissingLet = 35,
-  ImplicitAny = 36
+  ScopeAssignment = 24,
+  OuterAssignment = 25,
+  UnknownMember = 26,
+  PrivateMember = 27,
+  MissingImplementation = 28,
+  MissingCase = 29,
+  ImpossibleCase = 30,
+  OptionalMember = 31,
+  ReadonlyMember = 32,
+  InvalidOperation = 33,
+  Deprecated = 34,
+  ConstAssignment = 35,
+  DuplicateDeclaration = 36,
+  MissingLet = 37,
+  ImplicitAny = 38
 }
 export namespace DiagnosticCode {
   export const jsonTexts: ReadonlyMap<number, string> = new Map([
@@ -1696,19 +1783,21 @@ export namespace DiagnosticCode {
     [21, "ignored-import-code"],
     [22, "misplaced-import-code"],
     [23, "native-override"],
-    [24, "unknown-member"],
-    [25, "private-member"],
-    [26, "missing-implementation"],
-    [27, "missing-case"],
-    [28, "impossible-case"],
-    [29, "optional-member"],
-    [30, "readonly-member"],
-    [31, "invalid-operation"],
-    [32, "deprecated"],
-    [33, "const-assignment"],
-    [34, "duplicate-declaration"],
-    [35, "missing-let"],
-    [36, "implicit-any"]
+    [24, "scope-assignment"],
+    [25, "outer-assignment"],
+    [26, "unknown-member"],
+    [27, "private-member"],
+    [28, "missing-implementation"],
+    [29, "missing-case"],
+    [30, "impossible-case"],
+    [31, "optional-member"],
+    [32, "readonly-member"],
+    [33, "invalid-operation"],
+    [34, "deprecated"],
+    [35, "const-assignment"],
+    [36, "duplicate-declaration"],
+    [37, "missing-let"],
+    [38, "implicit-any"]
   ]);
   export const docs: string = "The code of a type-analyzer diagnostic.";
   export const tags: ReadonlyArray<Tag> = [{ name: "kebab_case" }];
@@ -1834,68 +1923,78 @@ export namespace DiagnosticCode {
       tags: []
     },
     {
-      name: "UnknownMember",
+      name: "ScopeAssignment",
       value: 24,
       tags: []
     },
     {
-      name: "PrivateMember",
+      name: "OuterAssignment",
       value: 25,
       tags: []
     },
     {
-      name: "MissingImplementation",
+      name: "UnknownMember",
       value: 26,
       tags: []
     },
     {
-      name: "MissingCase",
+      name: "PrivateMember",
       value: 27,
       tags: []
     },
     {
-      name: "ImpossibleCase",
+      name: "MissingImplementation",
       value: 28,
       tags: []
     },
     {
-      name: "OptionalMember",
+      name: "MissingCase",
       value: 29,
       tags: []
     },
     {
-      name: "ReadonlyMember",
+      name: "ImpossibleCase",
       value: 30,
       tags: []
     },
     {
-      name: "InvalidOperation",
+      name: "OptionalMember",
       value: 31,
       tags: []
     },
     {
-      name: "Deprecated",
+      name: "ReadonlyMember",
       value: 32,
       tags: []
     },
     {
-      name: "ConstAssignment",
+      name: "InvalidOperation",
       value: 33,
       tags: []
     },
     {
-      name: "DuplicateDeclaration",
+      name: "Deprecated",
       value: 34,
       tags: []
     },
     {
-      name: "MissingLet",
+      name: "ConstAssignment",
       value: 35,
       tags: []
     },
     {
-      name: "ImplicitAny",
+      name: "DuplicateDeclaration",
       value: 36,
+      tags: []
+    },
+    {
+      name: "MissingLet",
+      value: 37,
+      tags: []
+    },
+    {
+      name: "ImplicitAny",
+      value: 38,
       tags: []
     }
   ];
@@ -2605,6 +2704,16 @@ export class BuildSettingsOverlay {
       tags: []
     },
     {
+      name: "split",
+      property: "split",
+      type: {
+        kind: "struct",
+        resolve: () => SplitSettingsOverlay
+      },
+      docs: "Splits oversized output files into source files joined by `import_code`.",
+      tags: []
+    },
+    {
       name: "deploy",
       property: "deploy",
       type: {
@@ -2673,6 +2782,10 @@ export class BuildSettingsOverlay {
   get installer(): InstallerSettingsOverlay | undefined {
     return this[BODY].installer;
   }
+  /** Splits oversized output files into source files joined by `import_code`. */
+  get split(): SplitSettingsOverlay | undefined {
+    return this[BODY].split;
+  }
   get deploy(): DeploySettingsOverlay | undefined {
     return this[BODY].deploy;
   }
@@ -2693,6 +2806,7 @@ export class BuildSettingsOverlay {
       obfuscation: this.obfuscation === undefined ? original.obfuscation : this.obfuscation,
       multilineStrings: this.multilineStrings === undefined ? original.multilineStrings : this.multilineStrings,
       installer: this.installer === undefined ? original.installer : this.installer.apply(original.installer),
+      split: this.split === undefined ? original.split : this.split.apply(original.split),
       deploy: this.deploy === undefined ? original.deploy : this.deploy.apply(original.deploy),
       variables: this.variables === undefined ? original.variables : this.variables.apply(original.variables)
     });
@@ -2743,6 +2857,10 @@ export class BuildSettingsOverlay {
       codec: JsonValue.createDeclaredCodec(() => InstallerSettingsOverlay)
     },
     {
+      property: "split",
+      codec: JsonValue.createDeclaredCodec(() => SplitSettingsOverlay)
+    },
+    {
       property: "deploy",
       codec: JsonValue.createDeclaredCodec(() => DeploySettingsOverlay)
     },
@@ -2772,8 +2890,69 @@ export namespace BuildSettingsOverlay {
     obfuscation?: boolean;
     multilineStrings?: MultilineStringStyle;
     installer?: InstallerSettingsOverlay;
+    split?: SplitSettingsOverlay;
     deploy?: DeploySettingsOverlay;
     variables?: VariableSettingsOverlay;
+  }
+}
+export class SplitSettingsOverlay {
+  static readonly tags: ReadonlyArray<Tag> = [];
+  static readonly fields: ReadonlyArray<FieldMetadata> = [{
+    name: "active",
+    property: "active",
+    type: { kind: "bool" },
+    docs: "Enables split output; each file stays within `maxChars`.",
+    tags: [{
+      name: "vscode_setting",
+      value: "greybel.transpiler.split.active"
+    }]
+  }, {
+    name: "max_chars",
+    property: "maxChars",
+    type: { kind: "number" },
+    docs: "Maximum characters per output part, from 1,000 up to the game's limit of 160,000; cuts occur at line breaks.",
+    tags: [{
+      name: "vscode_setting",
+      value: "greybel.transpiler.split.maxChars"
+    }]
+  }];
+  protected readonly [BODY]: SplitSettingsOverlay.Fields;
+  constructor(body: SplitSettingsOverlay.Fields) {
+    this[BODY] = body;
+  }
+  /** Enables split output; each file stays within `maxChars`. */
+  get active(): boolean | undefined {
+    return this[BODY].active;
+  }
+  /** Maximum characters per output part, from 1,000 up to the game's limit of 160,000; cuts occur at line breaks. */
+  get maxChars(): number | undefined {
+    return this[BODY].maxChars;
+  }
+  apply(original: SplitSettings): SplitSettings {
+    return new SplitSettings({
+      active: this.active === undefined ? original.active : this.active,
+      maxChars: this.maxChars === undefined ? original.maxChars : this.maxChars
+    });
+  }
+  static readonly jsonFields: ReadonlyArray<JsonFieldEntry> = [{
+    property: "active",
+    codec: JsonValue.bool
+  }, {
+    property: "maxChars",
+    codec: JsonValue.createRangeCheck(JsonValue.u32, 1e3, 16e4)
+  }];
+  static readonly jsonStruct: JsonStruct<SplitSettingsOverlay> = new JsonStruct(this, "SplitSettings");
+  writeJson(writer: JsonWriter): void {
+    SplitSettingsOverlay.jsonStruct.write(writer, this[BODY]);
+  }
+  static readJson(reader: JsonReader): SplitSettingsOverlay {
+    return SplitSettingsOverlay.jsonStruct.read(reader);
+  }
+}
+export namespace SplitSettingsOverlay {
+  export interface Fields {
+    active?: boolean;
+    maxChars?: number;
   }
 }
 export class InstallerSettingsOverlay {

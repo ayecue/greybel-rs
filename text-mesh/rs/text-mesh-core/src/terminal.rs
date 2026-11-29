@@ -34,9 +34,11 @@ pub struct TerminalOutput<'a> {
 
 impl<'a> TerminalOutput<'a> {
     const CHUNK: usize = 180;
-    const LONG_LINE: usize = 256;
     const TAG_HEAVY_CHUNK: usize = 900;
-    const TAG_HEAVY_UNITS: usize = 2048;
+    /// Tag UTF-16 units Grey Hack allows in a line before it splits the line.
+    pub const TAG_UNIT_LIMIT: usize = 2048;
+    /// Visible UTF-16 units Grey Hack allows in a line before it splits the line.
+    pub const VISIBLE_UNIT_LIMIT: usize = 256;
 
     #[must_use]
     pub const fn new(text: &'a str) -> Self {
@@ -70,16 +72,16 @@ impl<'a> TerminalOutput<'a> {
         let units: Vec<u16> = line.encode_utf16().collect();
         let length = units.len();
 
-        if length <= Self::LONG_LINE {
+        if length <= Self::VISIBLE_UNIT_LIMIT {
             lines.push(line.to_owned());
 
             return;
         }
 
         let visible_length = Self::count_visible_units(line);
-        let tag_heavy = length - visible_length > Self::TAG_HEAVY_UNITS;
+        let tag_heavy = length - visible_length > Self::TAG_UNIT_LIMIT;
 
-        if visible_length <= Self::LONG_LINE && !tag_heavy {
+        if visible_length <= Self::VISIBLE_UNIT_LIMIT && !tag_heavy {
             lines.push(line.to_owned());
 
             return;

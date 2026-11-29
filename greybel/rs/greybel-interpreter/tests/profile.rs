@@ -43,7 +43,7 @@ fn should_profile_script_calls_natives_recursion_and_waits() {
     let (_, options) = capture_stdout(InterpreterOptions {
         dialect: Dialect::GreyScript,
         target: MAIN.to_owned(),
-        profile: true,
+        is_profile_enabled: true,
         ..InterpreterOptions::new(Rc::new(ProfileClock(ManualClock::advance_on_sleep())))
     });
     let provider = [(MAIN, code)].into_iter().collect::<MemoryProvider>();
@@ -66,6 +66,8 @@ fn should_profile_script_calls_natives_recursion_and_waits() {
         Some(3)
     );
     assert!(column.self_time > Duration::ZERO);
+    assert!(column.last_call > Duration::ZERO);
+    assert!(waiter.last_call > column.last_call);
     assert_eq!(caller.calls, 1);
     assert!(caller.total >= column.total);
     assert!(caller.self_time < caller.total);
@@ -95,7 +97,7 @@ fn should_finish_active_profile_frames_after_an_error() {
     let (_, options) = capture_stdout(InterpreterOptions {
         dialect: Dialect::GreyScript,
         target: MAIN.to_owned(),
-        profile: true,
+        is_profile_enabled: true,
         ..InterpreterOptions::new(Rc::new(ProfileClock(ManualClock::advance_on_sleep())))
     });
     let provider = [(MAIN, "f = function\n  return missing_name\nend function\nf")]

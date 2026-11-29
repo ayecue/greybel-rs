@@ -2,6 +2,7 @@ import {
   AutoCompile,
   Build,
   MultilineStringStyle as BuiltStyle,
+  SplitSettings,
   TranspileMode,
   TranspileSettings
 } from 'greybel-builder';
@@ -75,6 +76,7 @@ export interface OpenOptions {
 export interface LaunchOptions {
   readonly debug?: boolean;
   readonly stopOnEntry?: boolean;
+  readonly isProfileEnabled?: boolean;
   /** Instead of `run.params`. */
   readonly params?: readonly string[];
 }
@@ -247,7 +249,8 @@ export class Project {
       outputName: build.outputName ?? undefined,
       autoCompile: build.autoCompile ? new AutoCompile({ allowImport }) : undefined,
       installerLength: build.installer.active ? build.installer.maxChars : undefined,
-      deployPort: options.deployPort
+      deployPort: options.deployPort,
+      split: build.split.active ? new SplitSettings({ maxChars: build.split.maxChars }) : undefined
     });
   }
 
@@ -274,6 +277,7 @@ export class Project {
       environment,
       debug: options.debug ?? false,
       stopOnEntry: options.stopOnEntry ?? false,
+      profile: options.isProfileEnabled,
       params: [...(options.params ?? run.params)],
       variables: { ...this.runVariables },
       strictMode,

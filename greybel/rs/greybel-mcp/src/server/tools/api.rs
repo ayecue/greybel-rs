@@ -1,7 +1,7 @@
 use std::fmt::Write as _;
 
 use greybel_api_reference::ApiReference;
-use greybel_api_reference::protocol::Search;
+use greybel_api_reference::protocol::{Search, Section};
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::{tool, tool_router};
 use schemars::JsonSchema;
@@ -12,15 +12,181 @@ use crate::server::request::into_tool_contents;
 
 #[derive(Debug, thiserror::Error)]
 enum ApiError {
-    #[error("The API has no type \"{owner}\"; use api_search to find one.")]
-    UnknownType { owner: String },
-    #[error("\"{owner}\" has no member \"{member}\".")]
-    UnknownMember { owner: String, member: String },
+    #[error("The API has no type \"{owner}\".{suggestion} Use api_search to find one.")]
+    UnknownType { owner: String, suggestion: String },
+    #[error("\"{owner}\" has no member \"{member}\".{suggestion}")]
+    UnknownMember {
+        owner: String,
+        member: String,
+        suggestion: String,
+    },
 }
 
 into_tool_contents!(ApiError);
 
 const LANGUAGE: &str = "greyscript";
+
+struct ApiNameIndex<'a> {
+    sections: &'a [Section],
+}
+
+impl<'a> ApiNameIndex<'a> {
+    const SUGGESTION_LIMIT: usize = 3;
+
+    const fn new(sections: &'a [Section]) -> Self {
+        Self { sections }
+    }
+
+    fn resolve(&self, name: &str) -> Result<String, ApiError> {
+        let (owner, member) = match name.split_once('.') {
+            Some((owner, member)) => (owner, Some(member)),
+            None => (name, None),
+        };
+
+        match member {
+            None => self.resolve_type_or_global(owner),
+            Some(member) => {
+                let section = self.section(owner)?;
+
+                section
+                    .members
+                    .iter()
+                    .find(|candidate| candidate.name == member)
+                    .map(|member| member.to_markdown(&section.name, LANGUAGE))
+                    .ok_or_else(|| ApiError::UnknownMember {
+                        suggestion: Self::format_name_suggestion(
+                            member,
+                            section.members.iter().map(|member| member.name.as_str()),
+                        ),
+                        owner: section.name.clone(),
+                        member: member.to_owned(),
+                    })
+            }
+        }
+    }
+
+    fn resolve_type_or_global(&self, owner: &str) -> Result<String, ApiError> {
+        if let Some(section) = self
+            .sections
+            .iter()
+            .find(|section| section.name.eq_ignore_ascii_case(owner))
+        {
+            return Ok(section.to_markdown(LANGUAGE));
+        }
+
+        let matches: Vec<_> = self
+            .sections
+            .iter()
+            .flat_map(|section| {
+                section
+                    .members
+                    .iter()
+                    .filter(move |member| member.name == owner)
+                    .map(move |member| (section, member))
+            })
+            .collect();
+
+        if let [(section, member)] = matches.as_slice() {
+            return Ok(member.to_markdown(&section.name, LANGUAGE));
+        }
+
+        let suggestion = if matches.is_empty() {
+            Self::format_name_suggestion(
+                owner,
+                self.sections.iter().map(|section| section.name.as_str()),
+            )
+        } else {
+            let names = matches
+                .iter()
+                .map(|(section, _)| format!("`{}.{}`", section.name, owner))
+                .take(Self::SUGGESTION_LIMIT)
+                .collect::<Vec<_>>();
+
+            Self::format_suggestions(&names)
+        };
+
+        Err(ApiError::UnknownType {
+            owner: owner.to_owned(),
+            suggestion,
+        })
+    }
+
+    fn section(&self, owner: &str) -> Result<&Section, ApiError> {
+        self.sections
+            .iter()
+            .find(|section| section.name.eq_ignore_ascii_case(owner))
+            .ok_or_else(|| ApiError::UnknownType {
+                suggestion: Self::format_name_suggestion(
+                    owner,
+                    self.sections.iter().map(|section| section.name.as_str()),
+                ),
+                owner: owner.to_owned(),
+            })
+    }
+
+    fn compute_edit_distance(a: &str, b: &str) -> usize {
+        let a: Vec<char> = a.chars().collect();
+        let b: Vec<char> = b.chars().collect();
+        let mut previous: Vec<usize> = (0..=b.len()).collect();
+        let mut current = vec![0; b.len() + 1];
+
+        for (i, a) in a.iter().enumerate() {
+            current[0] = i + 1;
+
+            for (j, b) in b.iter().enumerate() {
+                current[j + 1] = (previous[j + 1] + 1)
+                    .min(current[j] + 1)
+                    .min(previous[j] + usize::from(a != b));
+            }
+
+            std::mem::swap(&mut previous, &mut current);
+        }
+
+        previous[b.len()]
+    }
+
+    fn format_suggestions(names: &[String]) -> String {
+        match names {
+            [] => String::new(),
+            [name] => format!(" Did you mean {name}?"),
+            names => format!(" Did you mean one of {}?", names.join(", ")),
+        }
+    }
+
+    fn format_name_suggestion<'b>(
+        name: &str,
+        candidates: impl IntoIterator<Item = &'b str>,
+    ) -> String {
+        let lowercase = name.to_lowercase();
+        let max_distance = name.chars().count().max(3) / 3;
+        let mut matches: Vec<(usize, &str)> = candidates
+            .into_iter()
+            .filter_map(|candidate| {
+                let candidate_lowercase = candidate.to_lowercase();
+                let has_substring_match = candidate_lowercase.contains(&lowercase)
+                    || lowercase.contains(&candidate_lowercase);
+                let distance = Self::compute_edit_distance(&lowercase, &candidate_lowercase);
+
+                (has_substring_match || distance <= max_distance).then_some((distance, candidate))
+            })
+            .collect();
+
+        matches.sort_unstable();
+        if let Some(&(distance, _)) = matches.first() {
+            matches.retain(|(candidate, _)| *candidate == distance);
+        }
+
+        matches.dedup_by_key(|&mut (_, candidate)| candidate);
+        matches.truncate(Self::SUGGESTION_LIMIT);
+
+        let names = matches
+            .into_iter()
+            .map(|(_, candidate)| format!("`{candidate}`"))
+            .collect::<Vec<_>>();
+
+        Self::format_suggestions(&names)
+    }
+}
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct ApiSearchRequest {
@@ -68,29 +234,6 @@ impl Server {
         &self,
         Parameters(params): Parameters<ApiReferenceRequest>,
     ) -> Result<String, ApiError> {
-        let sections = ApiReference::instance().sections();
-        let (owner, member) = match params.name.split_once('.') {
-            Some((owner, member)) => (owner, Some(member)),
-            None => (params.name.as_str(), None),
-        };
-        let section = sections
-            .iter()
-            .find(|section| section.name.eq_ignore_ascii_case(owner))
-            .ok_or_else(|| ApiError::UnknownType {
-                owner: owner.to_owned(),
-            })?;
-
-        match member {
-            None => Ok(section.to_markdown(LANGUAGE)),
-            Some(member) => section
-                .members
-                .iter()
-                .find(|candidate| candidate.name == member)
-                .map(|member| member.to_markdown(&section.name, LANGUAGE))
-                .ok_or_else(|| ApiError::UnknownMember {
-                    owner: section.name.clone(),
-                    member: member.to_owned(),
-                }),
-        }
+        ApiNameIndex::new(ApiReference::instance().sections()).resolve(&params.name)
     }
 }

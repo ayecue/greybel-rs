@@ -8,8 +8,9 @@ use super::command::{Command, Reply};
 use super::host::Host;
 use super::state::RuntimeState;
 use crate::protocol::{
-    Breakpoint, Evaluation, EvaluationFailure, Exit, InspectionFailure, Launch, LaunchFailure,
-    Scope, SourceBreakpoint, StackFrame, StepMode, Variable,
+    Breakpoint, Evaluation, EvaluationFailure, Exit, GameCaptureFailure, GameImage,
+    InspectionFailure, Launch, LaunchFailure, Scope, SourceBreakpoint, StackFrame, StepMode,
+    Variable,
 };
 use crate::uri::EditorUri as _;
 
@@ -39,6 +40,20 @@ impl<H: Host> Controller<H> {
         let result = self.request(|reply| Command::Launch(launch, reply));
 
         async move { result.await.unwrap_or(Ok(Exit::Termination)) }
+    }
+
+    pub fn capture_game_terminal(
+        &self,
+        width: u32,
+        height: u32,
+    ) -> impl Future<Output = Result<GameImage, GameCaptureFailure>> + 'static {
+        let result = self.request(move |reply| Command::CaptureGameTerminal(width, height, reply));
+
+        async move {
+            result.await.unwrap_or(Err(GameCaptureFailure::Unavailable {
+                message: "The runtime ended before the terminal capture.".to_owned(),
+            }))
+        }
     }
 
     pub fn set_breakpoints(&self, uri: &str, breakpoints: &[SourceBreakpoint]) -> Vec<Breakpoint> {

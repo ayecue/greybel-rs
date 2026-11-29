@@ -161,24 +161,26 @@ export function FolderControls({ files, editor, folder, onOpen, onNotice }: Fold
         type="button"
         class="open-folder"
         disabled={hasRequest}
-        title={LocalFolder.isAvailable ? 'Open a folder of this computer' : 'Open a folder of this computer read-only'}
+        title="Open folder"
+        aria-label="Open folder"
         onClick={() => void openFolder()}
       >
-        Open folder
+        <span class="codicon codicon-folder-opened" aria-hidden="true" />
       </button>
       {folder !== undefined && (
         <button
           type="button"
           class="save-to-disk"
           disabled={hasRequest}
-          title={`Write the project to ${folder.name}`}
+          title="Save to disk"
+          aria-label="Save to disk"
           onClick={() => void save()}
         >
-          Save to disk
+          <span class="codicon codicon-save" aria-hidden="true" />
         </button>
       )}
-      <button type="button" class="download-project" title="Download the project as a ZIP file" onClick={download}>
-        Download
+      <button type="button" class="download-project" title="Download" aria-label="Download" onClick={download}>
+        <span class="codicon codicon-desktop-download" aria-hidden="true" />
       </button>
       <input
         ref={input}

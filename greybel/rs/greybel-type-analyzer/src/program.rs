@@ -61,6 +61,7 @@ impl Program {
                     .collect();
 
                 Some(Document {
+                    uri: document.uri(db).clone(),
                     ast: document.parse(db).ast()?,
                     comments: document.comments(db),
                     dependencies,

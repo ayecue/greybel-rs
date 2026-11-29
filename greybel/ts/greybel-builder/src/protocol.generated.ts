@@ -421,6 +421,37 @@ export namespace AutoCompile {
     allowImport: boolean;
   }
 }
+export class SplitSettings {
+  static readonly tags: ReadonlyArray<Tag> = [];
+  static readonly fields: ReadonlyArray<FieldMetadata> = [{
+    name: "max_chars",
+    property: "maxChars",
+    type: { kind: "number" },
+    docs: "Maximum characters per output part; cuts occur at line breaks.",
+    tags: []
+  }];
+  protected readonly [BODY]: SplitSettings.Fields;
+  constructor(body: SplitSettings.Fields) {
+    this[BODY] = body;
+  }
+  /** Maximum characters per output part; cuts occur at line breaks. */
+  get maxChars(): number {
+    return this[BODY].maxChars;
+  }
+  write(writer: BinaryWriter): void {
+    const body = this[BODY];
+    writer.writeU32(body.maxChars);
+  }
+  static read(reader: BinaryReader): SplitSettings {
+    const fieldMaxChars = reader.readU32();
+    return new SplitSettings({ maxChars: fieldMaxChars });
+  }
+}
+export namespace SplitSettings {
+  export interface Fields {
+    maxChars: number;
+  }
+}
 export class BuildResult {
   static readonly tags: ReadonlyArray<Tag> = [];
   static readonly fields: ReadonlyArray<FieldMetadata> = [
@@ -473,6 +504,13 @@ export class BuildResult {
       },
       docs: "Files longer than Grey Hack's per-file character limit; importing or deploying them fails.",
       tags: []
+    },
+    {
+      name: "split_parts",
+      property: "splitParts",
+      type: { kind: "number" },
+      docs: "Number of additional files produced by splitting output.",
+      tags: []
     }
   ];
   protected readonly [BODY]: BuildResult.Fields;
@@ -496,6 +534,10 @@ export class BuildResult {
   get oversizedFiles(): string[] | undefined {
     return this[BODY].oversizedFiles;
   }
+  /** Number of additional files produced by splitting output. */
+  get splitParts(): number | undefined {
+    return this[BODY].splitParts;
+  }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
     writer.writeString(body.root);
@@ -510,7 +552,7 @@ export class BuildResult {
       item3.write(writer);
     }
     if (writer.minor >= 1) {
-      writer.writeByte((body.sourceMapIndex !== undefined ? 1 : 0) | (body.oversizedFiles !== undefined ? 2 : 0));
+      writer.writeByte((body.sourceMapIndex !== undefined ? 1 : 0) | (body.oversizedFiles !== undefined ? 2 : 0) | (body.splitParts !== undefined ? 4 : 0));
       if (body.sourceMapIndex !== undefined) {
         body.sourceMapIndex.write(writer);
       }
@@ -520,6 +562,9 @@ export class BuildResult {
         for (const item5 of items4) {
           writer.writeString(item5);
         }
+      }
+      if (body.splitParts !== undefined) {
+        writer.writeU32(body.splitParts);
       }
     }
   }
@@ -535,8 +580,9 @@ export class BuildResult {
     }
     let fieldSourceMapIndex: BuiltFile | undefined = undefined;
     let fieldOversizedFiles: string[] | undefined = undefined;
+    let fieldSplitParts: number | undefined = undefined;
     if (reader.minor >= 1) {
-      const flags2 = reader.readFlags(3);
+      const flags2 = reader.readFlags(7);
       const value3 = (flags2 & 1) !== 0 ? BuiltFile.read(reader) : undefined;
       fieldSourceMapIndex = value3;
       let value4: string[] | undefined = undefined;
@@ -548,13 +594,16 @@ export class BuildResult {
         value4 = value5;
       }
       fieldOversizedFiles = value4;
+      const value7 = (flags2 & 4) !== 0 ? reader.readU32() : undefined;
+      fieldSplitParts = value7;
     }
     return new BuildResult({
       root: fieldRoot,
       files: fieldFiles,
       installer: fieldInstaller,
       sourceMapIndex: fieldSourceMapIndex,
-      oversizedFiles: fieldOversizedFiles
+      oversizedFiles: fieldOversizedFiles,
+      splitParts: fieldSplitParts
     });
   }
 }
@@ -565,6 +614,7 @@ export namespace BuildResult {
     installer: BuiltFile[];
     sourceMapIndex?: BuiltFile;
     oversizedFiles?: string[];
+    splitParts?: number;
   }
 }
 export class BuiltFile {
@@ -954,6 +1004,16 @@ export class Build extends Message<BuildsPeer.Editor, Build.Fields, ValueRespons
       property: "deployPort",
       type: { kind: "number" },
       tags: []
+    },
+    {
+      name: "split",
+      property: "split",
+      type: {
+        kind: "struct",
+        resolve: () => SplitSettings
+      },
+      docs: "Splits oversized output files into source files joined by `import_code`.",
+      tags: []
     }
   ];
   get entries(): string[] {
@@ -988,6 +1048,10 @@ export class Build extends Message<BuildsPeer.Editor, Build.Fields, ValueRespons
   get deployPort(): number | undefined {
     return this[BODY].deployPort;
   }
+  /** Splits oversized output files into source files joined by `import_code`. */
+  get split(): SplitSettings | undefined {
+    return this[BODY].split;
+  }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
     writer.writeByte((body.root !== undefined ? 1 : 0) | (body.outputName !== undefined ? 2 : 0) | (body.autoCompile !== undefined ? 4 : 0) | (body.installerLength !== undefined ? 8 : 0) | (body.deployPort !== undefined ? 16 : 0));
@@ -1018,6 +1082,12 @@ export class Build extends Message<BuildsPeer.Editor, Build.Fields, ValueRespons
     if (body.deployPort !== undefined) {
       writer.writeU16(body.deployPort);
     }
+    if (writer.minor >= 1) {
+      writer.writeByte(body.split !== undefined ? 1 : 0);
+      if (body.split !== undefined) {
+        body.split.write(writer);
+      }
+    }
   }
   static read(reader: BinaryReader): Build {
     const flags0 = reader.readFlags(31);
@@ -1036,6 +1106,12 @@ export class Build extends Message<BuildsPeer.Editor, Build.Fields, ValueRespons
     const fieldAutoCompile = (flags0 & 4) !== 0 ? AutoCompile.read(reader) : undefined;
     const fieldInstallerLength = (flags0 & 8) !== 0 ? reader.readU32() : undefined;
     const fieldDeployPort = (flags0 & 16) !== 0 ? reader.readU16() : undefined;
+    let fieldSplit: SplitSettings | undefined = undefined;
+    if (reader.minor >= 1) {
+      const flags3 = reader.readFlags(1);
+      const value4 = (flags3 & 1) !== 0 ? SplitSettings.read(reader) : undefined;
+      fieldSplit = value4;
+    }
     return new Build({
       entries: fieldEntries,
       root: fieldRoot,
@@ -1045,7 +1121,8 @@ export class Build extends Message<BuildsPeer.Editor, Build.Fields, ValueRespons
       outputName: fieldOutputName,
       autoCompile: fieldAutoCompile,
       installerLength: fieldInstallerLength,
-      deployPort: fieldDeployPort
+      deployPort: fieldDeployPort,
+      split: fieldSplit
     });
   }
   static override readonly hasResponse = true;
@@ -1075,6 +1152,7 @@ export namespace Build {
     autoCompile?: AutoCompile;
     installerLength?: number;
     deployPort?: number;
+    split?: SplitSettings;
   }
 }
 export class Import extends Message<BuildsPeer.Editor, Import.Fields, ValueResponse<number, BuildFailure>> {
@@ -1433,7 +1511,7 @@ export const Builds = {
     major: 1,
     minor: 0
   },
-  versions: [{ fingerprint: 3183191813 }, { fingerprint: 4188758090 }],
+  versions: [{ fingerprint: 3183191813 }, { fingerprint: 3900205785 }],
   peers: [BuildsPeer.Editor, BuildsPeer.Builder],
   messages: [[HookVersionNotice, DeployProgress], [
     Build,

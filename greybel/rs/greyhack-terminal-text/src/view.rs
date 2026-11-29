@@ -154,6 +154,20 @@ impl TerminalView {
             .collect()
     }
 
+    /// The height the terminal gives `line` with its vertical offsets removed, minimum item height included.
+    #[must_use]
+    pub fn measure_height_without_vertical_offsets(&self, line: &ViewLine) -> f32 {
+        let terminal = Self::create_terminal();
+        let text = terminal
+            .component()
+            .parse(&line.text)
+            .without_vertical_offsets();
+
+        terminal
+            .measure_line_height(&text, self.width)
+            .max(terminal.frame().item_min_height)
+    }
+
     fn create_terminal() -> TerminalLayout<'static> {
         TerminalLayout::new(
             TextLayout::new(
@@ -196,5 +210,15 @@ impl ViewLine {
     #[must_use]
     pub const fn top(&self) -> f32 {
         self.top
+    }
+
+    #[must_use]
+    pub fn drawn_height(&self) -> f32 {
+        self.layout
+            .elements
+            .iter()
+            .filter(|element| element.visible)
+            .map(|element| element.bottom)
+            .fold(0.0, f32::max)
     }
 }

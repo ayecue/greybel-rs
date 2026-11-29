@@ -13,6 +13,11 @@ impl Server {
             return;
         };
 
+        let options = self
+            .settings_for(&uri)
+            .create_document_options(self.dialect);
+
+        self.workspace.set_file_options(&uri, options);
         self.workspace.set_file(&uri, document.text);
         self.documents.open(
             uri.clone(),

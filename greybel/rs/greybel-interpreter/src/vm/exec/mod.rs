@@ -37,6 +37,10 @@ impl Vm {
                 continue;
             }
 
+            if self.check_debug_pause() {
+                self.state = State::Pause;
+            }
+
             match self.state {
                 State::Complete if self.has_parent() => {
                     self.pop_context(ContextExit::Completion);
@@ -81,7 +85,9 @@ impl Vm {
 
     pub(super) async fn yield_to(&self, scheduler: &mut impl Scheduler) {
         self.host.stdout.flush_if_due();
+        self.host.stdout.start_wait();
         scheduler.yield_now().await;
+        self.host.stdout.finish_wait();
     }
 
     pub(super) async fn await_pending_native(&mut self) -> Result<(), RuntimeError> {
@@ -89,6 +95,7 @@ impl Vm {
             return Ok(());
         };
 
+        self.host.stdout.start_wait();
         self.host.stdout.flush();
 
         let future = self
@@ -97,14 +104,15 @@ impl Vm {
             .expect("a waiting call has a future");
         let output = future.await;
 
+        self.host.stdout.finish_wait();
         self.pending_call = None;
-        self.profile_finish_wait();
+        self.finish_profile_wait();
 
-        let profile_native = std::mem::take(&mut self.pending_profile_native);
+        let has_native_profile = std::mem::take(&mut self.has_pending_native_profile);
         let result = output.finish(self);
 
-        if profile_native {
-            self.profile_native_pop();
+        if has_native_profile {
+            self.pop_native_profile();
         }
 
         match result {

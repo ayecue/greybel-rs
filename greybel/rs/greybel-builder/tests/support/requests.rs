@@ -39,5 +39,6 @@ pub fn build(
         auto_compile: None,
         installer_length,
         deploy_port,
+        split: None,
     }
 }

@@ -9,6 +9,7 @@ pub(in crate::server) enum AwaitedResponse {
     Configuration,
     FileSearch,
     FolderSearch,
+    ProjectSearch,
     Read(Uri),
     Registration,
 }

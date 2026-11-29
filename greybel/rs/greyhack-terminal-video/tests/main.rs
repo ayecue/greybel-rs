@@ -1,3 +1,4 @@
+mod comparison;
 mod frame;
 mod sheet;
 mod stream;

@@ -1,6 +1,7 @@
 mod environment;
 mod frame_sheet;
 mod function_profile;
+mod image_file;
 mod input;
 mod inspection;
 mod notices;
@@ -17,24 +18,25 @@ use std::sync::Arc;
 use std::time::Duration;
 
 pub use environment::RuntimeEnvironment;
-pub use frame_sheet::FrameSheet;
+pub use frame_sheet::{FrameSheet, FrameSheetConfig};
 pub use function_profile::FunctionProfileTable;
 use greybel_documents::{PathResolution, Uri};
 use greybel_documents_fs_provider::FsProvider;
 use greybel_io::{Io, Key};
 use greybel_project::LaunchTarget;
-use greybel_runtime::protocol::{Environment, Launch, LaunchFailure};
-use greybel_runtime_client::RuntimeClient;
+use greybel_runtime::protocol::{Environment, GameCapture, Launch, LaunchFailure};
+use greybel_runtime_client::{RuntimeClient, RuntimeWorld};
 use greyhack_terminal_text::{LineLimits, LineSplitRule};
+use image_file::PngFile;
 pub use input::{InputKind, InputReply, InputRequest, ProgramInput};
-pub use inspection::TerminalInspection;
+pub use inspection::{ImageComparisonRequest, TerminalInspection};
 use notices::NoticeContainer;
 pub use outcome::Outcome;
 use report::ProgramReport;
 pub use run::{ProgramEvent, ProgramRun, ProgramRuntime};
 pub use screen::{ScreenCapture, ScreenPosition};
 use screen::{ScreenStdin, ScreenStdout};
-pub use stop_report::StopReport;
+pub use stop_report::{StopReport, WatchOptions};
 
 use crate::server::request::RequestProject;
 
@@ -52,7 +54,7 @@ pub struct Program {
     pub keys: Vec<KeyPress>,
     pub split_rule: LineSplitRule,
     pub is_interactive: bool,
-    pub is_frame_logged: bool,
+    pub has_frame_log: bool,
 }
 
 impl Program {
@@ -93,7 +95,7 @@ impl Program {
             input,
             keys: Vec::new(),
             is_interactive: false,
-            is_frame_logged: false,
+            has_frame_log: false,
             split_rule: Self::create_split_rule(project.manifest.run.line_limits.as_ref()),
         }
     }
@@ -105,7 +107,6 @@ impl Program {
         self
     }
 
-    /// Requests the time each function took from the runtime; only simulated runs report it.
     #[must_use]
     pub const fn with_function_profile(mut self) -> Self {
         self.launch.profile = Some(true);
@@ -114,8 +115,28 @@ impl Program {
     }
 
     #[must_use]
+    pub const fn with_pause_control(mut self) -> Self {
+        self.launch.pausable = Some(true);
+
+        self
+    }
+
+    #[must_use]
+    pub fn with_game_capture(mut self, width: u32, height: u32, frames: bool) -> Self {
+        if matches!(self.launch.environment, Environment::Game { .. }) {
+            self.launch.game_capture = Some(GameCapture {
+                width,
+                height,
+                frames,
+            });
+        }
+
+        self
+    }
+
+    #[must_use]
     pub const fn with_frame_log(mut self) -> Self {
-        self.is_frame_logged = true;
+        self.has_frame_log = true;
 
         self
     }
@@ -134,13 +155,26 @@ impl Program {
         }
     }
 
+    pub fn format_world(&self, environment: &RuntimeEnvironment) -> String {
+        match &self.launch.environment {
+            Environment::Mock { seed, .. } => match &environment.world {
+                RuntimeWorld::Service(_) => format!("World: seed {seed:?} (shared)."),
+                RuntimeWorld::Private(_) => format!("World: seed {seed:?} (private)."),
+                RuntimeWorld::Address(address) => {
+                    format!("World: seed {seed:?} (server {address}).")
+                }
+            },
+            Environment::Game { .. } => "World: Grey Hack single-player.".to_owned(),
+        }
+    }
+
     pub async fn start_runtime(
         &self,
         source: &RuntimeEnvironment,
     ) -> Result<ProgramRuntime, LaunchFailure> {
         let mut capture = ScreenCapture::new(self.split_rule);
 
-        if self.is_frame_logged {
+        if self.has_frame_log {
             capture = capture.with_frame_log();
         }
 

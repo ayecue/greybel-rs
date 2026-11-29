@@ -150,6 +150,8 @@ pub fn launch(debug: bool, params: &[&str]) -> Launch<'static> {
         disabled_syntax: None,
         multiline_strings: None,
         profile: None,
+        game_capture: None,
+        pausable: None,
     }
 }
 

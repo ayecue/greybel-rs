@@ -47,7 +47,7 @@ impl KindSet {
             types::MAP => Self::MAP,
             types::FUNCTION => Self::FUNCTION,
             types::NULL => Self::NULL,
-            _ => Self::CLASS,
+            _ => Self::MAP | Self::CLASS,
         }
     }
 
@@ -115,14 +115,14 @@ impl IsaTest {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub(crate) enum LiteralTest {
+pub(crate) enum VariantTest {
     #[default]
     Unknown,
     Only(TypeId),
     Except(TypeId),
 }
 
-impl LiteralTest {
+impl VariantTest {
     pub(crate) fn and(self, other: Self, types: &mut TypeTable) -> Self {
         match (self, other) {
             (Self::Unknown, test) | (test, Self::Unknown) => test,
@@ -175,7 +175,8 @@ impl LiteralTest {
 pub(crate) struct Restriction {
     pub kinds: KindSet,
     pub isa: IsaTest,
-    pub literal: LiteralTest,
+    pub literal: VariantTest,
+    pub type_name: VariantTest,
 }
 
 impl Restriction {
@@ -185,7 +186,8 @@ impl Restriction {
         Self {
             kinds,
             isa: IsaTest::Unknown,
-            literal: LiteralTest::Unknown,
+            literal: VariantTest::Unknown,
+            type_name: VariantTest::Unknown,
         }
     }
 
@@ -194,6 +196,7 @@ impl Restriction {
             kinds: self.kinds & other.kinds,
             isa: self.isa.and(other.isa),
             literal: self.literal.and(other.literal, types),
+            type_name: self.type_name.and(other.type_name, types),
         }
     }
 
@@ -202,6 +205,7 @@ impl Restriction {
             kinds: self.kinds | other.kinds,
             isa: self.isa.or(other.isa),
             literal: self.literal.or(other.literal, types),
+            type_name: self.type_name.or(other.type_name, types),
         }
     }
 }
@@ -269,7 +273,8 @@ impl Guard {
         let restriction = |kinds, isa| Restriction {
             kinds,
             isa,
-            literal: LiteralTest::Unknown,
+            literal: VariantTest::Unknown,
+            type_name: VariantTest::Unknown,
         };
 
         Self {
@@ -286,6 +291,25 @@ impl Guard {
                     KindSet::ALL,
                     class.map_or(IsaTest::Unknown, IsaTest::NonInstance),
                 ),
+            ),
+        }
+    }
+
+    fn from_type_name_test(path: AccessPath, kinds: KindSet, type_name: TypeId) -> Self {
+        Self {
+            true_facts: FactTable::from_path(
+                path.clone(),
+                Restriction {
+                    type_name: VariantTest::Only(type_name),
+                    ..Restriction::from_kinds(kinds)
+                },
+            ),
+            false_facts: FactTable::from_path(
+                path,
+                Restriction {
+                    type_name: VariantTest::Except(type_name),
+                    ..Restriction::ALL
+                },
             ),
         }
     }
@@ -427,12 +451,12 @@ impl Inference<'_> {
     fn equality_guard(&mut self, operator: BinaryOp, left: NodeId, right: NodeId) -> Guard {
         let comparison = match operator {
             BinaryOp::Equal | BinaryOp::NotEqual => self
-                .comparison_kinds(left, right)
-                .or_else(|| self.comparison_kinds(right, left)),
+                .comparison_guard(left, right)
+                .or_else(|| self.comparison_guard(right, left)),
             _ => None,
         };
         let guard = match comparison {
-            Some((path, kinds)) => Guard::from_kinds(path, kinds),
+            Some(guard) => guard,
             None => match operator {
                 BinaryOp::Equal | BinaryOp::NotEqual => self
                     .literal_guard(left, right)
@@ -449,30 +473,43 @@ impl Inference<'_> {
         }
     }
 
-    fn comparison_kinds(
-        &mut self,
-        subject: NodeId,
-        against: NodeId,
-    ) -> Option<(AccessPath, KindSet)> {
+    /// `x == null`, or `typeof(x) == "name"` with a built-in kind, an API class such as `shell`, a custom type,
+    /// or another name a map's `classID` can give.
+    fn comparison_guard(&mut self, subject: NodeId, against: NodeId) -> Option<Guard> {
         let ast = self.ast();
         let NodeKind::Literal(literal) = ast.kind(against) else {
             return None;
         };
 
         match (&literal.value, ast.kind(subject)) {
-            (LiteralValue::Nil, _) => Some((self.access_path(subject)?, KindSet::NULL)),
+            (LiteralValue::Nil, _) => {
+                Some(Guard::from_kinds(self.access_path(subject)?, KindSet::NULL))
+            }
             (LiteralValue::String(name), NodeKind::Call(call)) => {
                 if self.identifier_name(call.base)? != "typeof" || call.arguments.len() != 1 {
                     return None;
                 }
 
-                Some((
-                    self.access_path(ast.list(call.arguments)[0])?,
-                    KindSet::from_type_name(&ast.read(*name)),
-                ))
+                let name = ast.read(*name);
+                let path = self.access_path(ast.list(call.arguments)[0])?;
+
+                Some(match self.resolve_named_type(&name) {
+                    Some((kinds, type_name)) => Guard::from_type_name_test(path, kinds, type_name),
+                    None => Guard::from_kinds(path, KindSet::from_type_name(&name)),
+                })
             }
             _ => None,
         }
+    }
+
+    fn resolve_named_type(&mut self, name: &str) -> Option<(KindSet, TypeId)> {
+        if let Some(class) = self.api.class_name(name) {
+            return Some((KindSet::CLASS, self.types.insert(Type::Class(class))));
+        }
+
+        let map = self.model.custom_type(name)?.map;
+
+        Some((KindSet::MAP, self.object_type(map)))
     }
 
     fn has_index_test(&mut self, call: &Call) -> Option<AccessPath> {
@@ -554,14 +591,14 @@ impl Inference<'_> {
             true_facts: FactTable::from_path(
                 path.clone(),
                 Restriction {
-                    literal: LiteralTest::Only(literal),
+                    literal: VariantTest::Only(literal),
                     ..Restriction::from_kinds(kinds)
                 },
             ),
             false_facts: FactTable::from_path(
                 path,
                 Restriction {
-                    literal: LiteralTest::Except(literal),
+                    literal: VariantTest::Except(literal),
                     ..Restriction::ALL
                 },
             ),
@@ -577,11 +614,11 @@ impl Inference<'_> {
         }
     }
 
-    pub(crate) fn restrict_to_literals(&mut self, ty: TypeId, test: LiteralTest) -> TypeId {
+    pub(crate) fn restrict_to_literals(&mut self, ty: TypeId, test: VariantTest) -> TypeId {
         let (literals, only) = match test {
-            LiteralTest::Unknown => return ty,
-            LiteralTest::Only(literals) => (literals, true),
-            LiteralTest::Except(literals) => (literals, false),
+            VariantTest::Unknown => return ty,
+            VariantTest::Only(literals) => (literals, true),
+            VariantTest::Except(literals) => (literals, false),
         };
 
         if !self
@@ -638,7 +675,7 @@ impl Inference<'_> {
             NodeKind::Unary(unary) if unary.operator == UnaryOp::AddressOf => {
                 self.access_path(unary.argument)
             }
-            NodeKind::Member(_) | NodeKind::Index(_) => self.member_access_path(node),
+            NodeKind::Member(_) | NodeKind::Index(_) => self.member_access_path(node, None),
             _ => None,
         }
     }
@@ -664,6 +701,39 @@ impl Inference<'_> {
         };
 
         Some(IsaOperand::Map(class))
+    }
+
+    /// Retains the variants of the type `typeof` names, instances of a custom type included, or removes them; a value
+    /// of no matching variant becomes that type.
+    pub(crate) fn restrict_to_type_name(&mut self, ty: TypeId, test: VariantTest) -> TypeId {
+        let (type_name, only) = match test {
+            VariantTest::Unknown => return ty,
+            VariantTest::Only(type_name) => (type_name, true),
+            VariantTest::Except(type_name) => (type_name, false),
+        };
+        let name_variants: Vec<TypeId> = self.types.variants(type_name).collect();
+        let name_maps: Vec<MapId> = self.types.object_maps(type_name).collect();
+        let variants: Vec<TypeId> = self
+            .types
+            .variants(ty)
+            .filter(|&variant| {
+                let is_named = name_variants.contains(&variant)
+                    || self.types.object_map(variant).is_some_and(|map| {
+                        self.model
+                            .isa_chain(&self.types, map)
+                            .iter()
+                            .any(|parent| name_maps.contains(parent))
+                    });
+
+                is_named == only
+            })
+            .collect();
+
+        if only && variants.is_empty() {
+            return type_name;
+        }
+
+        self.types.union_all(variants)
     }
 
     pub(crate) fn restrict_to_isa(&mut self, ty: TypeId, test: IsaTest) -> TypeId {

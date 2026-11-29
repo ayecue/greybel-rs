@@ -45,6 +45,9 @@ internal sealed class PluginRouter(
     public override void HandleExecuteInTerminalRpc(ExecuteInTerminalRpc message) =>
         scripts.ExecuteInTerminal(CreateRequester(message.Request, message), message);
 
+    public override void HandleCaptureMirrorRpc(CaptureMirrorRpc message) =>
+        scripts.CaptureMirror(CreateRequester(message.Request, message), message);
+
     public override void HandleExecuteInteractiveRpc(ExecuteInteractiveRpc message) =>
         scripts.ExecuteInteractive(CreateRequester(message.Request, message), message);
 

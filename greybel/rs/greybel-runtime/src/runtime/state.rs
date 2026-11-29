@@ -2,12 +2,12 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use greybel_documents::{PathResolution, Uri};
-use greybel_interpreter::DebugControl;
+use greybel_interpreter::{DebugControl, StopLineIndex};
 
 use super::host::Host;
 use super::yielder::Yielder;
 use crate::breakpoints::BreakpointTable;
-use crate::protocol::{Launch, StopReason};
+use crate::protocol::{BreakpointResolution, Launch, StopReason};
 use crate::uri::EditorUri as _;
 
 pub(crate) struct RuntimeState<H: Host> {
@@ -16,9 +16,34 @@ pub(crate) struct RuntimeState<H: Host> {
     pub breakpoints: RefCell<BreakpointTable>,
     pub stop_reason: Cell<Option<StopReason>>,
     pub yielder: RefCell<Option<Yielder>>,
+    pub game_image: RefCell<Option<Result<Vec<u8>, String>>>,
 }
 
 impl<H: Host> RuntimeState<H> {
+    pub(crate) fn attach_breakpoints(&self, stop_lines: StopLineIndex) {
+        let resolutions = self.breakpoints.borrow_mut().attach(stop_lines);
+
+        for (uri, breakpoints) in resolutions {
+            self.control
+                .set_breakpoints(&uri, self.breakpoints.borrow().lines(&uri));
+            self.host
+                .report_breakpoint_resolution(&BreakpointResolution {
+                    uri: uri.into(),
+                    breakpoints: breakpoints.into(),
+                });
+        }
+    }
+
+    pub(crate) fn detach_breakpoints(&self) {
+        let mut table = self.breakpoints.borrow_mut();
+
+        table.detach();
+
+        for uri in table.uris() {
+            self.control.set_breakpoints(&uri, table.lines(&uri));
+        }
+    }
+
     pub(super) fn new(host: H) -> Self {
         Self {
             host,
@@ -26,6 +51,7 @@ impl<H: Host> RuntimeState<H> {
             breakpoints: RefCell::default(),
             stop_reason: Cell::new(None),
             yielder: RefCell::new(None),
+            game_image: RefCell::new(None),
         }
     }
 

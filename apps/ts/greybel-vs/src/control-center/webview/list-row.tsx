@@ -11,7 +11,8 @@ export function ListRow({
   title,
   actions,
   details,
-  onClick
+  onClick,
+  isExpanded
 }: {
   icon: string;
   iconClass?: string;
@@ -22,6 +23,7 @@ export function ListRow({
   actions?: ComponentChildren;
   details?: ComponentChildren;
   onClick?: () => void;
+  isExpanded?: boolean;
 }) {
   const content = (
     <>
@@ -39,13 +41,13 @@ export function ListRow({
         {onClick === undefined ? (
           <div class="row-content">{content}</div>
         ) : (
-          <button class="row-content" onClick={onClick}>
+          <button class="row-content" onClick={onClick} aria-expanded={isExpanded}>
             {content}
           </button>
         )}
         {actions === undefined ? null : <span class="row-actions">{actions}</span>}
       </div>
-      {details}
+      {isExpanded === false ? null : details}
     </li>
   );
 }

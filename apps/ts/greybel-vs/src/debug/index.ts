@@ -30,6 +30,7 @@ export class DebugController extends Feature {
       ),
       vscode.commands.registerCommand('greybel.debug.runRootFile', (uri?: Uri) => this.#runRootFile(uri)),
       vscode.commands.registerCommand('greybel.debug.debugRootFile', (uri?: Uri) => this.#debugRootFile(uri)),
+      vscode.commands.registerCommand('greybel.debug.runWithProfiling', (uri?: Uri) => this.#profileFile(uri)),
       vscode.commands.registerCommand('greybel.debug.getProgramName', () => this.#getProgramName()),
       vscode.debug.registerDebugAdapterDescriptorFactory(
         'greyscript',
@@ -45,7 +46,7 @@ export class DebugController extends Feature {
     );
   }
 
-  #runFile(sourceUri: Uri | undefined, isDebug: boolean): Thenable<boolean> {
+  #runFile(sourceUri: Uri | undefined, isDebug: boolean, profile = false): Thenable<boolean> {
     if (!sourceUri) {
       vscode.window.showErrorMessage('Open a file to run.');
 
@@ -56,10 +57,11 @@ export class DebugController extends Feature {
       workspace.getWorkspaceFolder(sourceUri),
       {
         type: 'greyscript',
-        name: 'Run File',
+        name: profile ? 'Run File with Profiling' : 'Run File',
         request: 'launch',
-
-        program: sourceUri.fsPath
+        program: sourceUri.scheme === 'file' ? sourceUri.fsPath : sourceUri.toString(),
+        noDebug: !isDebug,
+        profile
       },
       { noDebug: !isDebug }
     );
@@ -71,6 +73,10 @@ export class DebugController extends Feature {
 
   #debugFileFromContext(sourceUri: Uri = vscode.window.activeTextEditor.document.uri): Thenable<boolean> {
     return this.#runFile(sourceUri, true);
+  }
+
+  #profileFile(sourceUri: Uri | undefined = vscode.window.activeTextEditor?.document.uri): Thenable<boolean> {
+    return this.#runFile(sourceUri, false, true);
   }
 
   async #getEntry(sourceUri: Uri | undefined): Promise<Uri | undefined> {
@@ -148,9 +154,12 @@ class InlineDebugAdapterFactory implements vscode.DebugAdapterDescriptorFactory 
       seed = (await this.#projects.read(document)).manifest.run.seed;
     }
 
+    const name = document === undefined ? session.configuration.name : vscode.workspace.asRelativePath(document);
+    const title = `${session.configuration.noDebug ? 'Running' : 'Debugging'} ${name}`;
+
     return new vscode.DebugAdapterInlineImplementation(
       new RuntimeDebugSession(
-        await this.#launcher.launch(seed),
+        await this.#launcher.launch(seed, title),
         this.#projects,
         this.#preview,
         this.#warning,

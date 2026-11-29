@@ -10,7 +10,7 @@ rs/greybel-documents-host-provider: none
 rs/greybel-documents-memory-provider: none
 rs/greybel-interpreter: none
 rs/greybel-ms-intrinsics: none
-rs/greybel-transpiler: none
+rs/greybel-transpiler: patch
 duplex/terminal: minor
 rs/greyhack-terminal-web: minor
 ts/greyhack-terminal-web: minor
@@ -18,12 +18,36 @@ ts/greybel-editor-web: minor
 rs/greybel-api-reference: major
 rs/greyscript-meta: patch
 rs/miniscript-meta: patch
+rs/text-mesh-font: minor
+rs/text-mesh-layout: minor
+rs/text-mesh-setup: minor
+rs/text-mesh-webgl: minor
+rs/greyhack-text-mesh-assets: minor
+rs/greyhack-terminal-text: minor
+rs/greybel-io: patch
+rs/greyscript-intrinsics: patch
 ---
 
 - Hovers, completions, signature help, inlay hints, the call hierarchy and code actions cover every program a file belongs to; differing types show `(when run from main.src)`.
+- `globals`, `locals` and `outer` are scope maps whose entries share types, references, completions and rename with variables, including aliases, returned scopes and unions; assignments to `globals` or `locals` are errors, and assigning `outer` warns that reads still use the enclosing scope.
+- Build source maps give block-closing lines such as `end if`, `end for` and `end function` the last line of their block, so `source_position` and game errors on them name a source line.
+- `typeof(x) == "shell"` and other API class names narrow `x` to that class, and a custom type's name narrows to the type and its instances; `!=` removes them. A name that is neither, such as a map's `classID`, narrows to maps.
+- A function's local no longer reports shadowing an outer variable that is only ever a `for` loop variable, such as a top-level `for i` in another `import_code` file.
+- Members of strings, lists and numbers that are neither in their API nor added to `string`, `list` or `number` by the program are reported as `unknown-member` warnings with close-name suggestions, such as `"1.5".to_float`.
+- Map indexes and map literal keys resolve single-assignment constant variables and `+` expressions to named entries, including scope-map aliases; dynamic scope writes provide types for otherwise unresolved names, and missing constant keys in closed maps report the same diagnostic as dot access.
 - The outline lists exports, enum members, `type` statements and assignments in `switch`; references and the call hierarchy of an exported function, from `export` or a `module.exports` map, include member accesses in importing files.
 - A created file no longer starts a workspace search: the language server reads the file, or searches a created folder, and registers its file watchers dynamically. Workspace searches are about five times faster.
+- The language server discovers nested `greybel.json` projects and uses each file's nearest manifest for imports, parsing, exclusions, diagnostics and formatting; manifest changes reload affected documents.
 - The terminal works without WebGL2: software painting with `text-mesh-raster` (terminal 1.1 `Paint`).
+- Output printed before `wait` or `print(text, true)` shows until the next `clear_screen`, as in Grey Hack: the CLI, the editors and terminal streams no longer skip it, and a replaced line no longer shows an empty terminal first.
+- Simulated terminal images match Grey Hack's real terminal, checked by real-game parity tests: text is as sharp and bright as the game's `Distance Field` shader draws it (`SdfMaterial::sharpness`, 0.5 for materials without `_Sharpness`), and lines wrap within the list's viewport, 10 px narrower for the scrollbar (`TerminalFrame::viewport_inset`).
 - Web editor: builds projects with ZIP download, opens and saves folders (Chromium), and allows language-server requests 30 s.
-- The guide explains that each printed line is at least 20 pixels high and that rows joined with `<br>` follow `<line-height>`; `atan` describes its two-argument form.
+- Web editor: new and renamed files must be scripts (`.src`, `.gs`, `.ms`), `greybel.json` or `.env` files.
+- Web editor: Clear workspace restores the starter project, clears breakpoints and watches, unlinks folders without changing disk files, and removes share-link parameters.
+- Web editor: codicon actions fit narrow toolbars; optional run profiling shows a sortable function table with native markers and source navigation.
+- The guide explains that each printed line is at least 24 pixels high and that rows joined with `<br>` follow `<line-height>`, including negative-height placement by the last row; `atan` describes its two-argument form.
+- The guide documents terminal rich-text tags, block-glyph metrics and layering, mark layering and whitespace behavior, replacement-batch frame timing, overlay height and the final empty line, and gives measured workload-specific Grey Hack to simulator performance ranges.
+- Debugger stack frames use the interpreter's compiled function names instead of naming functions by their source location; after a debug launch compiles, the runtime checks each breakpoint against the compiled program, moves it to the next statement and reports the result (runtime 1.1 `BreakpointResolution`, `Breakpoint.request_line`). Breakpoints stop on `else if` conditions and `else` clauses.
+- Shadow warnings name the outer variable's defining file and line, including globals shared through `import_code`.
+- Web editor folder reloads compare file contents even when the modification time is unchanged, so rewrites within one timestamp are not skipped.
 - **Upgrade:** `Analyzer::signature_help` returns `Vec<SignatureHelp>`; `greybel_api_reference::reference()`, `search()` and `render()` are methods of `ApiReference::instance()`.

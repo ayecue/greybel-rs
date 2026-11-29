@@ -70,6 +70,36 @@ impl SourceMap {
         self.mappings.is_empty()
     }
 
+    /// Slices the inclusive output-line range and rebases it to line 1.
+    ///
+    /// # Panics
+    ///
+    /// Panics unless `1 <= first <= last`.
+    #[must_use]
+    pub fn slice(&self, first: u32, last: u32) -> Self {
+        assert!(first >= 1 && first <= last);
+
+        let mappings = self
+            .mappings
+            .iter()
+            .filter_map(|mapping| {
+                let mapping_first = mapping.first.max(first);
+                let mapping_last = mapping.last.min(last);
+
+                (mapping_first <= mapping_last).then(|| {
+                    Mapping::new(
+                        mapping_first - first + 1,
+                        mapping_last - first + 1,
+                        mapping.source,
+                        mapping.line + mapping_first - mapping.first,
+                    )
+                })
+            })
+            .collect();
+
+        Self::new(self.sources.clone(), mappings)
+    }
+
     #[must_use]
     pub fn locate(&self, output_line: u32) -> Option<Location<'_>> {
         let index = self

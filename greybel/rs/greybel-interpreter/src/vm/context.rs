@@ -5,7 +5,7 @@ use greybel_symbols::names::{IS_GREYBEL, PARAMS};
 use rustc_hash::FxHashMap;
 
 use super::frame::{CallStack, Frame};
-use super::{NativeFuture, State, Vm};
+use super::{NativeFuture, ProfileCodeKind, State, Vm};
 use crate::bytecode::{CodeId, Program};
 use crate::error::RuntimeError;
 use crate::value::{HeapRef, Map, Value};
@@ -91,9 +91,9 @@ impl Vm {
 
         loop {
             self.pending_call = None;
-            self.profile_finish_wait();
-            if std::mem::take(&mut self.pending_profile_native) {
-                self.profile_native_pop();
+            self.finish_profile_wait();
+            if std::mem::take(&mut self.has_pending_native_profile) {
+                self.pop_native_profile();
             }
 
             if !self.has_parent() {
@@ -137,10 +137,10 @@ impl Vm {
         context_stack.stack_frame_count += parent.calls.frames.len();
         context_stack.contexts.push(parent);
         self.pending_call = None;
-        self.pending_profile_native = false;
+        self.has_pending_native_profile = false;
         self.failure = None;
         self.state = State::Active;
-        self.profile_frame_push(entry.address, "top level");
+        self.push_profile_frame(entry.address, ProfileCodeKind::TopLevel);
     }
 
     pub(super) fn pop_context(&mut self, exit: ContextExit) {
@@ -152,7 +152,7 @@ impl Vm {
 
         context_stack.stack_frame_count -= parent.calls.frames.len();
         context_stack.data = parent.data;
-        self.profile_truncate(parent.profile_depth);
+        self.truncate_profile(parent.profile_depth);
         self.stack = parent.stack;
         self.calls = parent.calls;
         self.scopes.globals = parent.globals;
@@ -164,11 +164,11 @@ impl Vm {
         let end = (parent.on_child_end)(self, exit);
 
         self.pending_call = Some(end);
-        self.pending_profile_native = false;
+        self.has_pending_native_profile = false;
         self.state = State::Await {
             discard: parent.discard,
         };
-        self.profile_start_wait();
+        self.start_profile_wait();
     }
 
     pub(super) fn has_parent(&self) -> bool {

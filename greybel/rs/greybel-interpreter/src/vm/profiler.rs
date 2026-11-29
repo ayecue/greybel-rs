@@ -8,9 +8,12 @@ use super::Vm;
 use crate::bytecode::{CodeId, Location};
 
 impl Vm {
-    /// `fallback_name` names code that wasn't assigned to a variable, such as `top level`.
     #[inline(always)]
-    pub(super) fn profile_frame_push(&mut self, code: CodeId, fallback_name: &'static str) {
+    pub(super) fn push_profile_frame(
+        &mut self,
+        code: CodeId,
+        fallback_kind: ProfileCodeKind<'static>,
+    ) {
         let Some(profiler) = &mut self.profiler else {
             return;
         };
@@ -24,45 +27,46 @@ impl Vm {
                 .flatten()
                 .next()
                 .map(|source| program.location(*source));
-            let name = code_block
+            let kind = code_block
                 .name
-                .as_ref()
-                .map_or_else(|| fallback_name.to_owned(), |name| name.to_string());
+                .as_deref()
+                .map_or(fallback_kind, ProfileCodeKind::NamedFunction);
+            let name = kind.create_display_name();
 
             (name, location)
         });
     }
 
     #[inline(always)]
-    pub(super) fn profile_frame_pop(&mut self) {
+    pub(super) fn pop_profile_frame(&mut self) {
         if let Some(profiler) = &mut self.profiler {
             profiler.pop();
         }
     }
 
     #[inline(always)]
-    pub(super) fn profile_native_push(&mut self, label: Option<&'static str>) {
+    pub(super) fn push_native_profile(&mut self, label: Option<&'static str>) {
         if let Some(profiler) = &mut self.profiler {
             profiler.push(FunctionKey::Native(label), || {
-                (format!("native {}", label.unwrap_or("anonymous")), None)
+                (ProfileCodeKind::Native(label).create_display_name(), None)
             });
         }
     }
 
     #[inline(always)]
-    pub(super) fn profile_native_pop(&mut self) {
+    pub(super) fn pop_native_profile(&mut self) {
         if let Some(profiler) = &mut self.profiler {
             profiler.pop();
         }
     }
 
-    pub(super) fn profile_start_wait(&mut self) {
+    pub(super) fn start_profile_wait(&mut self) {
         if let Some(profiler) = &mut self.profiler {
             profiler.start_wait();
         }
     }
 
-    pub(super) fn profile_finish_wait(&mut self) {
+    pub(super) fn finish_profile_wait(&mut self) {
         if let Some(profiler) = &mut self.profiler {
             profiler.finish_wait();
         }
@@ -72,7 +76,7 @@ impl Vm {
         self.profiler.as_ref().map_or(0, CallProfiler::depth)
     }
 
-    pub(super) fn profile_truncate(&mut self, depth: usize) {
+    pub(super) fn truncate_profile(&mut self, depth: usize) {
         if let Some(profiler) = &mut self.profiler {
             profiler.truncate(depth);
         }
@@ -88,14 +92,60 @@ pub struct Profile {
     pub functions: Vec<FunctionProfile>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProfileCodeKind<'a> {
+    TopLevel,
+    AnonymousFunction,
+    EvaluatedCode,
+    NamedFunction(&'a str),
+    Native(Option<&'a str>),
+}
+
+impl ProfileCodeKind<'_> {
+    pub fn create_display_name(self) -> String {
+        match self {
+            Self::TopLevel => "top level".to_owned(),
+            Self::AnonymousFunction => "anonymous function".to_owned(),
+            Self::EvaluatedCode => "evaluated code".to_owned(),
+            Self::NamedFunction(name) => name.to_owned(),
+            Self::Native(label) => format!("native {}", label.unwrap_or("anonymous")),
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FunctionProfile {
     pub name: String,
     pub location: Option<Location>,
     pub calls: u32,
+    pub last_call: Duration,
     pub total: Duration,
     pub self_time: Duration,
     pub wait_time: Duration,
+}
+
+impl Profile {
+    /// Sorts the functions by descending self time, then by name and location.
+    #[must_use]
+    pub fn new(mut functions: Vec<FunctionProfile>) -> Self {
+        functions.sort_by(|left, right| {
+            right
+                .self_time
+                .cmp(&left.self_time)
+                .then_with(|| left.name.cmp(&right.name))
+                .then_with(|| left.location_order().cmp(&right.location_order()))
+        });
+
+        Self { functions }
+    }
+}
+
+impl FunctionProfile {
+    fn location_order(&self) -> Option<(&Rc<str>, u32, u32)> {
+        self.location
+            .as_ref()
+            .map(|location| (&location.uri, location.line, location.character))
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -106,18 +156,20 @@ enum FunctionKey {
 
 struct ProfileEntry {
     profile: FunctionProfile,
-    active: u32,
+    active_call_count: u32,
 }
 
 struct ActiveCall {
     key: FunctionKey,
     start: Duration,
-    segment: Duration,
-    outermost: bool,
+    /// When the call last started running its own code, after a call it made or a wait.
+    resume_time: Duration,
+    is_outermost: bool,
 }
 
 pub(crate) struct CallProfiler {
     clock: Rc<dyn Clock>,
+    start: Duration,
     functions: FxHashMap<FunctionKey, ProfileEntry>,
     stack: Vec<ActiveCall>,
     wait_start: Option<Duration>,
@@ -125,8 +177,11 @@ pub(crate) struct CallProfiler {
 
 impl CallProfiler {
     pub fn new(clock: Rc<dyn Clock>) -> Self {
+        let start = clock.now();
+
         Self {
             clock,
+            start,
             functions: FxHashMap::default(),
             stack: Vec::new(),
             wait_start: None,
@@ -141,8 +196,9 @@ impl CallProfiler {
     fn push(&mut self, key: FunctionKey, describe: impl FnOnce() -> (String, Option<Location>)) {
         let now = self.clock.now();
 
-        self.account_top(now);
+        self.add_top_self_time(now);
 
+        let last_call = now.saturating_sub(self.start);
         let entry = self.functions.entry(key).or_insert_with(|| {
             let (name, location) = describe();
 
@@ -151,22 +207,24 @@ impl CallProfiler {
                     name,
                     location,
                     calls: 0,
+                    last_call,
                     total: Duration::ZERO,
                     self_time: Duration::ZERO,
                     wait_time: Duration::ZERO,
                 },
-                active: 0,
+                active_call_count: 0,
             }
         });
-        let outermost = entry.active == 0;
+        let is_outermost = entry.active_call_count == 0;
 
-        entry.active = entry.active.saturating_add(1);
+        entry.active_call_count = entry.active_call_count.saturating_add(1);
         entry.profile.calls = entry.profile.calls.saturating_add(1);
+        entry.profile.last_call = last_call;
         self.stack.push(ActiveCall {
             key,
             start: now,
-            segment: now,
-            outermost,
+            resume_time: now,
+            is_outermost,
         });
     }
 
@@ -189,17 +247,19 @@ impl CallProfiler {
             return;
         };
 
-        self.account(call.key, call.segment, now, |profile, elapsed| {
-            profile.self_time = profile.self_time.saturating_add(elapsed);
-        });
+        let profile = self.profile_mut(call.key);
+
+        profile.self_time = profile
+            .self_time
+            .saturating_add(now.saturating_sub(call.resume_time));
 
         let entry = self
             .functions
             .get_mut(&call.key)
             .expect("an active call has a profile");
 
-        entry.active = entry.active.saturating_sub(1);
-        if call.outermost {
+        entry.active_call_count = entry.active_call_count.saturating_sub(1);
+        if call.is_outermost {
             entry.profile.total = entry
                 .profile
                 .total
@@ -207,14 +267,14 @@ impl CallProfiler {
         }
 
         if let Some(parent) = self.stack.last_mut() {
-            parent.segment = now;
+            parent.resume_time = now;
         }
     }
 
     pub fn start_wait(&mut self) {
         let now = self.clock.now();
 
-        self.account_top(now);
+        self.add_top_self_time(now);
         self.wait_start = Some(now);
     }
 
@@ -235,76 +295,47 @@ impl CallProfiler {
             .find(|call| matches!(call.key, FunctionKey::Script(_)))
             .map(|call| call.key);
 
-        if let Some(key) = native {
-            self.account(key, start, now, |profile, elapsed| {
-                profile.wait_time = profile.wait_time.saturating_add(elapsed);
-            });
-        }
+        for key in [native, script].into_iter().flatten() {
+            let profile = self.profile_mut(key);
 
-        if let Some(key) = script {
-            self.account(key, start, now, |profile, elapsed| {
-                profile.wait_time = profile.wait_time.saturating_add(elapsed);
-            });
+            profile.wait_time = profile.wait_time.saturating_add(now.saturating_sub(start));
         }
 
         if let Some(top) = self.stack.last_mut() {
-            top.segment = now;
+            top.resume_time = now;
         }
     }
 
-    fn account_top(&mut self, now: Duration) {
+    fn add_top_self_time(&mut self, now: Duration) {
         let Some(call) = self.stack.last_mut() else {
             return;
         };
         let key = call.key;
-        let start = call.segment;
+        let self_duration = now.saturating_sub(call.resume_time);
 
-        call.segment = now;
-        self.account(key, start, now, |profile, elapsed| {
-            profile.self_time = profile.self_time.saturating_add(elapsed);
-        });
+        call.resume_time = now;
+
+        let profile = self.profile_mut(key);
+
+        profile.self_time = profile.self_time.saturating_add(self_duration);
     }
 
-    fn account(
-        &mut self,
-        key: FunctionKey,
-        start: Duration,
-        end: Duration,
-        add: impl FnOnce(&mut FunctionProfile, Duration),
-    ) {
-        let profile = &mut self
+    fn profile_mut(&mut self, key: FunctionKey) -> &mut FunctionProfile {
+        &mut self
             .functions
             .get_mut(&key)
             .expect("an active call has a profile")
-            .profile;
-
-        add(profile, end.saturating_sub(start));
+            .profile
     }
 
     pub fn take(mut self) -> Profile {
         self.truncate(0);
 
-        let mut functions = self
-            .functions
-            .into_values()
-            .map(|entry| entry.profile)
-            .collect::<Vec<_>>();
-
-        functions.sort_by(|left, right| {
-            right
-                .self_time
-                .cmp(&left.self_time)
-                .then_with(|| left.name.cmp(&right.name))
-                .then_with(|| location_key(left).cmp(&location_key(right)))
-        });
-
-        Profile { functions }
+        Profile::new(
+            self.functions
+                .into_values()
+                .map(|entry| entry.profile)
+                .collect(),
+        )
     }
-}
-
-fn location_key(profile: &FunctionProfile) -> Option<(&Rc<str>, u32, u32)> {
-    profile
-        .location
-        .as_ref()
-        .map(|location| (&location.uri, location.line, location.character))
 }

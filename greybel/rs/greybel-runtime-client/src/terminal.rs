@@ -1,7 +1,8 @@
 use std::rc::Rc;
+use std::time::Duration;
 
 use duplex_core::{Channel, Driver};
-use greybel_io::{KeyPollResult, Output, ReadFailure, Stdin, Stdout};
+use greybel_io::{BatchSummary, KeyPollResult, Output, ReadFailure, Stdin, Stdout};
 use greybel_io_web::protocol::{OutputBatch, OutputLimit, Page, PollKey, ReadKey, ReadLine};
 
 pub struct TerminalServer;
@@ -16,12 +17,22 @@ impl TerminalServer {
             let stdout = Rc::clone(stdout);
 
             move |batch, _next| {
-                for entry in batch.into_owned().entries.into_owned() {
+                let batch = batch.into_owned();
+
+                for entry in batch.entries.into_owned() {
                     match entry {
                         Output::Print { text, options } => stdout.print(&text, options),
                         Output::Clear => stdout.clear(),
                     }
                 }
+
+                stdout.report_output_batch(BatchSummary {
+                    prints: batch
+                        .prints
+                        .map(|prints| usize::try_from(prints).unwrap_or(usize::MAX)),
+                    is_replacement: batch.replacement,
+                    work_time: batch.work_microseconds.map(Duration::from_micros),
+                });
 
                 stdout.flush();
             }

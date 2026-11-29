@@ -68,7 +68,7 @@ impl DaemonProcess {
     }
 
     pub async fn start(&self, access: &DaemonAccess) -> std::io::Result<DaemonLaunch> {
-        let log = std::env::temp_dir().join(format!("greybel-daemon-{}.log", access.port));
+        let log = access.log_path();
         let stderr = std::fs::File::create(&log).map_or_else(|_| Stdio::null(), Stdio::from);
         let mut command = tokio::process::Command::new(&self.program);
 

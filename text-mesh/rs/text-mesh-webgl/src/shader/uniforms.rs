@@ -25,7 +25,7 @@ impl SdfUniforms {
             face_color: [1.0; 4],
             outline_color: [0.0, 0.0, 0.0, 1.0],
             gradient_scale: material.gradient_scale,
-            sharpness: 0.0,
+            sharpness: material.sharpness,
             weight_normal: material.weight_normal,
             weight_bold: material.weight_bold,
             face_dilate: material.face_dilate,

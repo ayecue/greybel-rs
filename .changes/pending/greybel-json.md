@@ -19,6 +19,7 @@ rs/greybel-lsp-stdio: major
 ---
 
 - `greybel.json` is defined by the typedef schema `schemas/greybel/model.schema`; no JSON Schema is generated or published. `greybel-project` (Rust, and the new TypeScript package) reads it with typecast-json: defaults apply, values are checked against their bounds, unknown settings, diagnostic codes and syntax features fail, and errors name the path, line and column. A `$schema` key is accepted and ignored; `format.indentationSpaces` is 1–16.
+- `build.split` (`{ "active": false, "maxChars": 160000 }`) splits oversized build output at line breaks into files joined by `import_code`; VS Code exposes the same settings as `greybel.transpiler.split.active` and `.maxChars`.
 - `Project::open` / `Project.open` open a project in one step: the nearest `greybel.json`, the profile and the `#envar` values. The CLI, MCP, VS Code and the web editor use it.
 - VS Code and the web editor read `greybel.json` with greybel-project; the language server no longer handles `custom/project`. VS Code reports invalid values at their line and column, the web editor completes and describes `greybel.json`, and both start a new one from `BaseManifest`. A project without `greybel.json` uses its defaults.
 - Language-server settings are defined by `schemas/language-server` and reuse `greybel.json`'s source settings: `{ "source", "features", "inlayHints" }`. A section the server can't read is reported, and the previous settings remain.

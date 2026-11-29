@@ -25,6 +25,10 @@ protocol Runtime = "greybel-runtime" {
             multiline_strings?: MultilineStringStyle,
             /// Absent turns function profiling off.
             profile?: bool,
+            /// Grey Hack draws terminal images. Simulated runs ignore this option.
+            game_capture?: GameCapture,
+            /// Attaches pause control without statement breakpoints or debugger statements.
+            pausable?: bool,
         } -> Result<Exit, LaunchFailure>
         /// Replaces all breakpoints in `uri`; results are in the same order.
         message SetBreakpoints {
@@ -55,6 +59,11 @@ protocol Runtime = "greybel-runtime" {
             name: string,
             value: string,
         } -> Result<Variable, EvaluationFailure>
+        /// Returns the current game terminal, or the final image after the run.
+        message CaptureGameTerminal {
+            width: u32,
+            height: u32,
+        } -> Result<GameImage, GameCaptureFailure>
     }
 
     client Editor {
@@ -75,7 +84,34 @@ protocol Runtime = "greybel-runtime" {
         message ProfileReport {
             functions: list<FunctionProfile>,
         }
+        /// The breakpoints of one file checked against the compiled program, sent after it compiles.
+        message BreakpointResolution {
+            uri: string,
+            breakpoints: list<Breakpoint>,
+        }
+        /// Grey Hack drew this frame after one output batch.
+        message GameFrame {
+            time_microseconds: u64,
+            png: bytes,
+        }
     }
+}
+
+/// Capture size and whether each output batch produces a frame notification.
+struct GameCapture {
+    width: u32,
+    height: u32,
+    frames: bool,
+}
+
+struct GameImage {
+    png: bytes,
+}
+
+union GameCaptureFailure {
+    Unavailable {
+        message: string,
+    },
 }
 
 union Environment {
@@ -161,6 +197,8 @@ struct FunctionProfile {
     total_microseconds: u64,
     self_microseconds: u64,
     wait_microseconds: u64,
+    /// Microseconds from profiling start to this function's latest call.
+    last_call_microseconds: u64,
 }
 
 struct SourceBreakpoint {
@@ -176,9 +214,11 @@ struct SourceBreakpoint {
 struct Breakpoint {
     /// Numbered from 1.
     line: u32,
-    /// Whether source resolution found a statement beginning on this line.
+    /// Whether the compiled program has a statement on `line` (always true before it compiles).
     verified: bool,
     message?: string,
+    /// The line the editor set; `line` is the statement it resolved to.
+    request_line?: u32,
 }
 
 struct StackFrame {

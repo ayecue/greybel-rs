@@ -1,5 +1,6 @@
 pub mod code;
 pub mod project;
+pub mod run;
 pub mod session;
 pub mod setup;
 pub mod skills;
@@ -15,6 +16,14 @@ use tokio::io::{
     AsyncBufReadExt, AsyncWriteExt, BufReader, DuplexStream, Lines, ReadHalf, WriteHalf,
 };
 use tokio::task::LocalSet;
+
+pub fn find_available_port() -> u16 {
+    std::net::TcpListener::bind(("127.0.0.1", 0))
+        .expect("binds a free port")
+        .local_addr()
+        .expect("has an address")
+        .port()
+}
 
 pub fn create_options() -> ServerOptions {
     let programs = TestProgramFolder::instance();
@@ -36,6 +45,7 @@ pub fn create_options() -> ServerOptions {
     ServerOptions {
         allow_game: false,
         port: 7777,
+        version: "test-version",
         runtime: RuntimeEnvironment {
             launcher,
             world: RuntimeWorld::Service(world),
@@ -48,6 +58,7 @@ pub struct Client {
     writer: WriteHalf<DuplexStream>,
     lines: Lines<BufReader<ReadHalf<DuplexStream>>>,
     next_id: u64,
+    pub server_info: Value,
     elicitation_results: VecDeque<Value>,
     pub elicitation_messages: Vec<String>,
 }
@@ -73,6 +84,7 @@ impl Client {
             writer,
             lines: BufReader::new(reader).lines(),
             next_id: 1,
+            server_info: Value::Null,
             elicitation_results: results.into(),
             elicitation_messages: Vec::new(),
         };
@@ -82,7 +94,7 @@ impl Client {
             json!({ "elicitation": { "form": {} } })
         };
 
-        client
+        let initialization = client
             .request(
                 "initialize",
                 json!({
@@ -92,8 +104,10 @@ impl Client {
                 }),
             )
             .await;
+
+        client.server_info = initialization["serverInfo"].clone();
         client
-            .send(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }))
+            .send(&json!({ "jsonrpc": "2.0", "method": "notifications/initialization" }))
             .await;
 
         client

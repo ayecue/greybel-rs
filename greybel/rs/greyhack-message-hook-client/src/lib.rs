@@ -22,5 +22,5 @@ pub use client::{
 };
 pub use protocol::{
     Breakpoint, BuildProgress, BuildState, DebugEntry, DebugFrame, DebugValue, GreybelNotification,
-    Payload, ScriptType, StackItem, StepMode,
+    Payload, ProfileEntry, ScriptType, StackItem, StepMode,
 };

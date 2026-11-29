@@ -52,7 +52,9 @@ duplex-driver-stdio = { path = "../../duplex/rs/duplex-driver-stdio" }
 duplex-test-support = { path = "../../duplex/rs/duplex-test-support" }
 greyhack-world-assets = { path = "../../assets/rs/greyhack-world-assets" }
 
+base64 = "0.22"
 clap = { version = "4.6", features = ["derive", "env"] }
+rmcp = { version = "3.11", default-features = false, features = ["client"] }
 crossterm = { version = "0.29", default-features = false, features = ["events", "windows"] }
 flate2 = "1"
 self-replace = "1"

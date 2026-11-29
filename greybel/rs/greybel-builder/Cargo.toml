@@ -65,7 +65,7 @@ duplex-test-support = { workspace = true, features = ["tokio"] }
 duplex-ts.workspace = true
 greybel-io-web = { workspace = true, features = ["program"] }
 greybel-runtime = { workspace = true, features = ["game"] }
-greybel-test-support = { workspace = true, features = ["file-editor", "game", "message-hook", "terminal"] }
+greybel-test-support = { workspace = true, features = ["file-editor", "game", "message-hook", "runtime-world", "terminal"] }
 oxc_allocator.workspace = true
 tokio = { workspace = true, features = ["rt", "time", "macros"] }
 typecast-ts.workspace = true

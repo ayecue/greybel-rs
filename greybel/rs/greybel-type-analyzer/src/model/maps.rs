@@ -3,7 +3,8 @@ use meta_utils::BaseType;
 use rustc_hash::FxHashSet;
 
 use super::{
-    CallContextId, CustomType, KeyRef, MapData, MapId, MapOrigin, SemanticModel, SlotId, SlotList,
+    CallContextId, CustomType, Key, KeyRef, MapData, MapId, MapOrigin, SemanticModel, SlotId,
+    SlotList,
 };
 use crate::types::{ApiFunction, TypeId, TypeTable};
 
@@ -55,6 +56,19 @@ impl SemanticModel {
         });
         self.map_ids.insert((origin, context), id);
 
+        if let MapOrigin::Scope(scope) = origin {
+            let variables = &self.variables[scope.index()];
+            let names = &self.names;
+            let entries = &mut self.maps[id.index()].entries;
+
+            for (&name, &slot) in variables {
+                entries.insert(
+                    Key::String(names[name.index()].clone().into_boxed_str()),
+                    slot,
+                );
+            }
+        }
+
         id
     }
 
@@ -78,6 +92,12 @@ impl SemanticModel {
     }
 
     pub(crate) fn insert_entry(&mut self, map: MapId, key: KeyRef<'_>) -> SlotId {
+        if let (MapOrigin::Scope(scope), Some(name)) = (self.map(map).origin, key.as_str()) {
+            let name = self.insert_name(name);
+
+            return self.insert_variable_by_id(scope, name);
+        }
+
         if let Some(&slot) = self.maps[map.index()].entries.get(&key) {
             return slot;
         }

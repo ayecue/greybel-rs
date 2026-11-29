@@ -20,6 +20,7 @@ impl DebugRun {
         breakpoints: BTreeMap<Uri, Vec<SourceBreakpoint>>,
         watch: Vec<String>,
         max_stops: Option<u32>,
+        include_locals: bool,
     ) -> Self {
         Self {
             breakpoints,
@@ -28,6 +29,7 @@ impl DebugRun {
                 max_stops
                     .unwrap_or(Self::DEFAULT_STOPS)
                     .clamp(1, Self::MAX_STOPS),
+                include_locals,
             ),
         }
     }
@@ -55,8 +57,13 @@ impl DebugRun {
         let outcome = loop {
             let wait_start = tokio::time::Instant::now();
 
-            match program_run.next_event(wait_start + execution_budget).await {
-                ProgramEvent::Exit(exit) => break program_run.create_run_outcome(exit, false),
+            let event = program_run.next_event(wait_start + execution_budget).await;
+
+            self.report
+                .add_resolutions(program_run.take_breakpoint_resolutions());
+
+            match event {
+                ProgramEvent::Exit(exit) => break program_run.create_final_outcome(exit, false),
                 ProgramEvent::Stop(notice) => {
                     execution_budget = execution_budget.saturating_sub(wait_start.elapsed());
                     self.report.add_stop(program_run.runtime(), &notice).await;
@@ -76,7 +83,7 @@ impl DebugRun {
                 ProgramEvent::Deadline => {
                     let exit = program_run.terminate().await;
 
-                    break program_run.create_run_outcome(exit, true);
+                    break program_run.create_final_outcome(exit, true);
                 }
             }
         };

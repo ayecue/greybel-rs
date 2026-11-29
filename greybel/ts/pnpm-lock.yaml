@@ -260,6 +260,9 @@ importers:
       typecast-binary:
         specifier: link:../../../typecast/ts/typecast-binary
         version: link:../../../typecast/ts/typecast-binary
+      typecast-json:
+        specifier: link:../../../typecast/ts/typecast-json
+        version: link:../../../typecast/ts/typecast-json
       typedef-core:
         specifier: link:../../../typedef/ts/typedef-core
         version: link:../../../typedef/ts/typedef-core

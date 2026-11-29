@@ -13,6 +13,7 @@ namespace TextMeshReference.Editor
     public static class FontAssetBuilder
     {
         public const string FontFolder = "Assets/Generated/Fonts";
+        private const float LegacySharpness = 0.5f;
         public const string AssetFolder = "Assets/Generated/Resources/Fonts & Materials";
         private const float Tolerance = 0.01f;
         private const int MaxAtlasScale = 8;
@@ -31,6 +32,8 @@ namespace TextMeshReference.Editor
                     report.AppendLine($"{spec.name}: missing from TMP Essential Resources");
                     continue;
                 }
+                ApplyGameSharpness(spec, asset.material);
+                EditorUtility.SetDirty(asset.material);
                 builtAssets[spec.name] = asset;
             }
             foreach (var spec in setup.fonts)
@@ -72,13 +75,21 @@ namespace TextMeshReference.Editor
 
         private static TMP_FontAsset Bake(Setup setup, FontSpec spec)
         {
-            var font = Import(setup, spec);
             var assetPath = $"{AssetFolder}/{spec.name}.asset";
             AssetDatabase.DeleteAsset(assetPath);
             var unicodes = spec.GetUnicodes();
-            var asset = spec.HasAtlases
-                ? BakeToFit(spec, font, unicodes)
-                : BakeSpread(spec, font, unicodes);
+            TMP_FontAsset asset;
+            if (string.IsNullOrEmpty(spec.source))
+            {
+                asset = BakeFromGivenGlyphs(setup, spec);
+            }
+            else
+            {
+                var font = Import(setup, spec);
+                asset = spec.HasAtlases
+                    ? BakeToFit(spec, font, unicodes)
+                    : BakeSpread(spec, font, unicodes);
+            }
             asset.name = spec.name;
             asset.atlasPopulationMode = AtlasPopulationMode.Static;
 
@@ -111,6 +122,7 @@ namespace TextMeshReference.Editor
                     material.SetFloat(value.name, value.value);
                 }
             }
+            ApplyGameSharpness(spec, material);
             foreach (var color in spec.colors ?? new NamedColor[0])
             {
                 if (material.HasProperty(color.name))
@@ -120,6 +132,66 @@ namespace TextMeshReference.Editor
             }
             AssetDatabase.AddObjectToAsset(material, asset);
             EditorUtility.SetDirty(asset);
+            return asset;
+        }
+
+        /// <summary>
+        /// Grey Hack's Distance Field shader predates _Sharpness and scales the gradient by a fixed 1.5, which
+        /// _Sharpness 0.5 reproduces in this project's shader.
+        /// </summary>
+        private static void ApplyGameSharpness(FontSpec spec, Material material)
+        {
+            if (!(spec.floats ?? new NamedFloat[0]).Any(value => value.name == "_Sharpness"))
+            {
+                material.SetFloat("_Sharpness", LegacySharpness);
+            }
+        }
+
+        /// <summary>
+        /// A font the game ships without a font file, such as GreyHackNull SDF: TextMeshPro needs a face to create
+        /// the asset, so another font of the setup serves; glyphs, metrics and atlases are the given ones.
+        /// </summary>
+        private static TMP_FontAsset BakeFromGivenGlyphs(Setup setup, FontSpec spec)
+        {
+            if (!spec.HasAtlases)
+            {
+                throw new System.InvalidOperationException(
+                    $"{spec.name} has neither a font file nor atlases"
+                );
+            }
+            var face = Import(setup, setup.fonts.First(other => !string.IsNullOrEmpty(other.source)));
+            var asset = TMP_FontAsset.CreateFontAsset(
+                face,
+                spec.pointSize,
+                spec.padding,
+                (GlyphRenderMode)spec.renderMode,
+                spec.atlasWidth,
+                spec.atlasHeight,
+                AtlasPopulationMode.Dynamic,
+                false
+            );
+            asset.glyphTable.Clear();
+            asset.characterTable.Clear();
+            for (var index = 0; index < spec.characters.Length; index++)
+            {
+                var character = spec.characters[index];
+                var glyph = new Glyph(
+                    (uint)index,
+                    new GlyphMetrics(
+                        character.width,
+                        character.height,
+                        character.bearingX,
+                        character.bearingY,
+                        character.advance
+                    ),
+                    new GlyphRect(character.x, character.y, character.rectWidth, character.rectHeight),
+                    1f,
+                    character.atlas
+                );
+                asset.glyphTable.Add(glyph);
+                asset.characterTable.Add(new TMP_Character(character.unicode, asset, glyph));
+            }
+            asset.ReadFontAssetDefinition();
             return asset;
         }
 

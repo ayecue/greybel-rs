@@ -15,6 +15,7 @@ pub struct Outcome {
     pub is_timeout: bool,
     pub hook_version_warning: Option<HookVersionWarning>,
     pub frames: Option<FrameLog>,
+    pub game_image: Option<Box<Result<Vec<u8>, String>>>,
     pub function_profile: Option<FunctionProfileTable>,
 }
 
@@ -28,6 +29,7 @@ impl Outcome {
             is_timeout: false,
             hook_version_warning: None,
             frames: None,
+            game_image: None,
             function_profile: None,
         }
     }

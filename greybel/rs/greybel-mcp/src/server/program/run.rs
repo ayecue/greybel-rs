@@ -3,7 +3,9 @@ use std::future::Future;
 use std::pin::Pin;
 use std::rc::Rc;
 
-use greybel_runtime::protocol::{Exit, Launch, LaunchFailure, StopNotice};
+use greybel_runtime::protocol::{
+    BreakpointResolution, Exit, GameCapture, GameCaptureFailure, Launch, LaunchFailure, StopNotice,
+};
 use greybel_runtime_client::RuntimeClient;
 use greyhack_terminal_video::FrameFeed;
 use tokio::sync::mpsc::UnboundedReceiver;
@@ -45,6 +47,7 @@ impl ProgramRuntime {
             input: self.input,
             input_requests: self.input_requests,
             notices: self.notices,
+            game_capture: launch.game_capture,
         }
     }
 }
@@ -57,6 +60,7 @@ pub struct ProgramRun {
     pub(super) input: Rc<ProgramInput>,
     pub(super) input_requests: Option<UnboundedReceiver<InputRequest>>,
     pub(super) notices: Rc<RefCell<NoticeContainer>>,
+    game_capture: Option<GameCapture>,
 }
 
 pub enum ProgramEvent {
@@ -96,20 +100,56 @@ impl ProgramRun {
     pub async fn finish(mut self, deadline: Instant) -> Outcome {
         loop {
             match self.next_event(deadline).await {
-                ProgramEvent::Exit(exit) => return self.create_run_outcome(exit, false),
+                ProgramEvent::Exit(exit) => {
+                    return self.create_final_outcome_with_image(exit, false).await;
+                }
                 ProgramEvent::Stop(_) => self.runtime.resume(),
                 ProgramEvent::Input(request) => request.cancel(),
                 ProgramEvent::Deadline => {
                     let exit = self.terminate().await;
 
-                    return self.create_run_outcome(exit, true);
+                    return self.create_final_outcome_with_image(exit, true).await;
                 }
             }
         }
     }
 
-    /// The outcome of a run that ends with this call, with the recorded frames.
-    pub fn create_run_outcome(
+    pub async fn capture_game_image(
+        &self,
+        width: u32,
+        height: u32,
+    ) -> Option<Result<Vec<u8>, String>> {
+        self.game_capture.as_ref()?;
+
+        Some(
+            self.runtime
+                .capture_game_terminal(width, height)
+                .await
+                .map(|image| image.png.0)
+                .map_err(|failure| match failure {
+                    GameCaptureFailure::Unavailable { message } => message,
+                }),
+        )
+    }
+
+    async fn create_final_outcome_with_image(
+        &self,
+        exit: Result<Exit, LaunchFailure>,
+        is_timeout: bool,
+    ) -> Outcome {
+        let capture = self.game_capture;
+        let game_image = match capture {
+            Some(capture) => self.capture_game_image(capture.width, capture.height).await,
+            None => None,
+        };
+        let mut outcome = self.create_final_outcome(exit, is_timeout);
+
+        outcome.game_image = game_image.map(Box::new);
+
+        outcome
+    }
+
+    pub fn create_final_outcome(
         &self,
         exit: Result<Exit, LaunchFailure>,
         is_timeout: bool,
@@ -120,6 +160,10 @@ impl ProgramRun {
         outcome.function_profile = self.notices.borrow_mut().function_profile.take();
 
         outcome
+    }
+
+    pub fn take_breakpoint_resolutions(&self) -> Vec<BreakpointResolution<'static>> {
+        std::mem::take(&mut self.notices.borrow_mut().breakpoint_resolutions)
     }
 
     pub fn screen(&self) -> std::cell::Ref<'_, ScreenCapture> {
@@ -147,6 +191,7 @@ impl ProgramRun {
             is_timeout,
             hook_version_warning: self.notices.borrow_mut().hook_version_warning.take(),
             frames: None,
+            game_image: None,
             function_profile: None,
         }
     }

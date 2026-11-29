@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use scheduler::Clock;
 
+use crate::batch_summary::BatchSummary;
 use crate::screen::Screen;
 use crate::stdout::Stdout;
 use crate::types::{Output, PrintOptions};
@@ -16,19 +17,27 @@ pub struct BufferedStdout<S: Screen, W: Clock> {
     clock: W,
     queue: RefCell<Vec<Output>>,
     queued_bytes: Cell<usize>,
+    print_batch_info: Cell<Option<(usize, bool)>>,
     last_batch: Cell<Option<Duration>>,
+    work_time: Cell<Duration>,
+    work_start: Cell<Option<Duration>>,
     interval: Duration,
     capacity: usize,
 }
 
 impl<S: Screen, W: Clock> BufferedStdout<S, W> {
     pub fn new(screen: S, clock: W) -> Self {
+        let work_start = clock.now();
+
         Self {
             screen,
             clock,
             queue: RefCell::new(Vec::new()),
             queued_bytes: Cell::new(0),
+            print_batch_info: Cell::new(None),
             last_batch: Cell::new(None),
+            work_time: Cell::new(Duration::ZERO),
+            work_start: Cell::new(Some(work_start)),
             interval: DEFAULT_INTERVAL,
             capacity: DEFAULT_CAPACITY,
         }
@@ -63,6 +72,20 @@ impl<S: Screen, W: Clock> BufferedStdout<S, W> {
         }
     }
 
+    fn take_work_time(&self) -> Duration {
+        let now = self.clock.now();
+        let open_work_time = self
+            .work_start
+            .get()
+            .map_or(Duration::ZERO, |start| now.saturating_sub(start));
+
+        if self.work_start.get().is_some() {
+            self.work_start.set(Some(now));
+        }
+
+        self.work_time.take() + open_work_time
+    }
+
     fn is_due(&self) -> bool {
         self.last_batch
             .get()
@@ -84,10 +107,32 @@ impl<S: Screen, W: Clock> Stdout for BufferedStdout<S, W> {
         });
     }
 
+    fn print_batch(&self, lines: &[String], is_replacement: bool) {
+        if is_replacement {
+            self.clear();
+        }
+
+        self.print_batch_info
+            .set(Some((lines.len(), is_replacement)));
+        self.push(Output::Print {
+            text: lines.join("\n"),
+            options: PrintOptions::default(),
+        });
+        self.flush();
+    }
+
+    /// Output queued for less than the interval would never show and is dropped; older output is shown first, as
+    /// a screen drawing every interval would have. The clear waits for the output after it, so a screen never shows
+    /// the empty terminal between them.
     fn clear(&self) {
-        self.queue.borrow_mut().clear();
-        self.queued_bytes.set(0);
-        self.push(Output::Clear);
+        if self.is_due() {
+            self.flush();
+        } else {
+            self.queue.borrow_mut().clear();
+            self.queued_bytes.set(0);
+        }
+
+        self.queue.borrow_mut().push(Output::Clear);
     }
 
     fn flush(&self) {
@@ -98,7 +143,22 @@ impl<S: Screen, W: Clock> Stdout for BufferedStdout<S, W> {
         }
 
         self.queued_bytes.set(0);
-        self.screen.show(&batch);
+
+        let (prints, is_replacement) = self
+            .print_batch_info
+            .take()
+            .map_or((None, None), |(prints, is_replacement)| {
+                (Some(prints), Some(is_replacement))
+            });
+
+        self.screen.show_batch(
+            &batch,
+            BatchSummary {
+                prints,
+                is_replacement,
+                work_time: Some(self.take_work_time()),
+            },
+        );
         self.last_batch.set(Some(self.clock.now()));
     }
 
@@ -110,6 +170,19 @@ impl<S: Screen, W: Clock> Stdout for BufferedStdout<S, W> {
 
     fn report_output_limit(&self, excess_units: usize) {
         self.screen.report_output_limit(excess_units);
+    }
+
+    fn start_wait(&self) {
+        if let Some(start) = self.work_start.take() {
+            self.work_time
+                .set(self.work_time.get() + self.clock.now().saturating_sub(start));
+        }
+    }
+
+    fn finish_wait(&self) {
+        if self.work_start.get().is_none() {
+            self.work_start.set(Some(self.clock.now()));
+        }
     }
 }
 

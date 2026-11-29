@@ -3,7 +3,33 @@ use std::time::Duration;
 use greybel_io::{Output, Stdout, *};
 use greybel_test_support::editor::io::create_line;
 
-use crate::support::stdout_buffer::{batches, create_stdout, print};
+use crate::support::stdout_buffer::{batches, create_stdout, print, read_work_times};
+
+#[test]
+fn should_report_work_time_without_waits_since_the_previous_batch() {
+    let (stdout, time) = create_stdout();
+
+    time.advance(Duration::from_millis(3));
+    print(&stdout, "first");
+    time.advance(Duration::from_millis(7));
+    stdout.start_wait();
+    stdout.flush();
+    time.advance(Duration::from_millis(250));
+    stdout.finish_wait();
+    time.advance(Duration::from_millis(11));
+    print(&stdout, "second");
+    stdout.start_wait();
+    stdout.flush();
+    time.advance(Duration::from_millis(250));
+
+    assert_eq!(
+        read_work_times(&stdout),
+        [
+            Some(Duration::from_millis(3)),
+            Some(Duration::from_millis(18)),
+        ]
+    );
+}
 
 #[test]
 fn should_show_only_the_first_print_before_the_interval() {
@@ -90,6 +116,27 @@ fn should_drop_what_a_clear_would_wipe() {
         [
             vec![create_line("shown")],
             vec![Output::Clear, create_line("after")]
+        ]
+    );
+}
+
+#[test]
+fn should_show_output_queued_for_the_interval_before_a_clear() {
+    let (stdout, time) = create_stdout();
+
+    print(&stdout, "start");
+    stdout.clear();
+    print(&stdout, "frame 1");
+    time.advance(DEFAULT_INTERVAL);
+    stdout.clear();
+    print(&stdout, "frame 2");
+    stdout.flush();
+    assert_eq!(
+        batches(&stdout),
+        [
+            vec![create_line("start")],
+            vec![Output::Clear, create_line("frame 1")],
+            vec![Output::Clear, create_line("frame 2")]
         ]
     );
 }

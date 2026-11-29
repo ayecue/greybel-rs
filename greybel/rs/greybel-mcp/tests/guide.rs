@@ -67,28 +67,53 @@ fn should_find_and_read_a_section() {
 }
 
 #[test]
+fn should_find_the_terminal_rich_text_tag_reference() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+
+        for word in [
+            "cspace",
+            "voffset",
+            "mark",
+            "pos",
+            "line-height",
+            "size",
+            "color",
+        ] {
+            let (result, is_error) = client.call("guide_search", json!({ "query": word })).await;
+
+            assert!(!is_error, "{result}");
+            assert!(
+                result.contains("greyscript > Rich-text tags:"),
+                "{word}: {result}"
+            );
+        }
+    });
+}
+
+#[test]
 fn should_rank_sections_by_the_searched_words_they_contain() {
     run(async {
         let mut client = Client::connect(create_options()).await;
 
-        let (partial, _) = client
+        let (partial_match_text, _) = client
             .call(
                 "guide_search",
                 json!({ "query": "recursive base case zzzunknownword" }),
             )
             .await;
-        let (nothing, _) = client
+        let (no_match_text, _) = client
             .call("guide_search", json!({ "query": "zzzunknownword" }))
             .await;
 
         assert!(
-            partial.starts_with(
+            partial_match_text.starts_with(
                 "No section contains every word; these contain the most.\nfunctions > Recursion: "
             ),
-            "{partial}"
+            "{partial_match_text}"
         );
         assert_eq!(
-            nothing,
+            no_match_text,
             "No guide section contains these words; try other words."
         );
     });

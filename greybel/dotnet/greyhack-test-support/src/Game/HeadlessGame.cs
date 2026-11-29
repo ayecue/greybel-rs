@@ -12,12 +12,39 @@ internal sealed class HeadlessGame : IDisposable
         this.process = process;
     }
 
-    public static HeadlessGame Start(GameLayout game, string log)
+    /// <summary>Terminal captures read Unity's frame, which needs a graphics device; a window has this size.</summary>
+    private const string WindowWidth = "1280";
+    private const string WindowHeight = "800";
+
+    public static HeadlessGame Start(GameLayout game, string log, GameDisplay display)
     {
         var start = CreateStartInfo(game);
-        foreach (string argument in new[] { "-batchmode", "-nographics", "-logFile", log })
+        start.ArgumentList.Add("-logFile");
+        start.ArgumentList.Add(log);
+        if (display != GameDisplay.Window)
         {
-            start.ArgumentList.Add(argument);
+            start.ArgumentList.Add("-batchmode");
+        }
+        if (display == GameDisplay.None)
+        {
+            start.ArgumentList.Add("-nographics");
+        }
+        else
+        {
+            foreach (
+                string argument in new[]
+                {
+                    "-screen-width",
+                    WindowWidth,
+                    "-screen-height",
+                    WindowHeight,
+                    "-screen-fullscreen",
+                    "0",
+                }
+            )
+            {
+                start.ArgumentList.Add(argument);
+            }
         }
         start.Environment["SteamAppId"] = Steam.AppId;
         Process process =

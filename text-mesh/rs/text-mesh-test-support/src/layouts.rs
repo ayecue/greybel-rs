@@ -23,6 +23,7 @@ pub fn create_single_line(elements: Vec<Element>, height: f32, metrics: LineMetr
         lines: vec![Line {
             first: 0,
             last: elements.len().saturating_sub(1),
+            cause: text_mesh_layout::LineCause::Start,
             ascender,
             descender,
             baseline,

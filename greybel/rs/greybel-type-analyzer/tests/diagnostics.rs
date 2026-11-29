@@ -313,9 +313,60 @@ fn should_report_unused_and_shadowing_locals() {
             (
                 DiagnosticKind::Shadow,
                 6,
-                "\"total\" shadows an outer variable.".to_owned()
+                "\"total\" shadows the variable from /main.src:1.".to_owned()
             ),
         ]
+    );
+}
+
+#[test]
+fn should_locate_an_outer_variable_defined_in_an_importing_file() {
+    let provider = MemoryProvider::from_iter([
+        ("/main.src", "import_code(\"/src/textures.src\")\ntotal = 0"),
+        (
+            "/src/textures.src",
+            "render = function\n  total = 1\n  return total\nend function",
+        ),
+    ]);
+    let workspace = load(Dialect::GreyScript, &provider, &["/main.src"]);
+
+    let diagnostics = Analyzer::new(&workspace).diagnostics(&uri("/src/textures.src"));
+    let messages = diagnostics
+        .iter()
+        .filter(|diagnostic| diagnostic.kind == DiagnosticKind::Shadow)
+        .map(|diagnostic| diagnostic.message.as_str())
+        .collect::<Vec<_>>();
+
+    assert_eq!(
+        messages,
+        ["\"total\" shadows the variable from /main.src:2."]
+    );
+}
+
+#[test]
+fn should_not_report_shadowing_of_an_outer_loop_variable() {
+    let provider = MemoryProvider::from_iter([
+        (
+            "/main.src",
+            "import_code(\"/src/draw.src\")\nfor i in range(1, 3)\n  print(i)\nend for\ncount = 0\nfor count in [1]\nend for",
+        ),
+        (
+            "/src/draw.src",
+            "draw = function\n  i = 0\n  count = 1\n  return i + count\nend function",
+        ),
+    ]);
+    let workspace = load(Dialect::GreyScript, &provider, &["/main.src"]);
+
+    let diagnostics = Analyzer::new(&workspace).diagnostics(&uri("/src/draw.src"));
+    let messages = diagnostics
+        .iter()
+        .filter(|diagnostic| diagnostic.kind == DiagnosticKind::Shadow)
+        .map(|diagnostic| diagnostic.message.as_str())
+        .collect::<Vec<_>>();
+
+    assert_eq!(
+        messages,
+        ["\"count\" shadows the variable from /main.src:5."]
     );
 }
 
@@ -702,6 +753,178 @@ fn should_report_api_types_used_as_values() {
                 "\"shell\" is a type, not a value: it can't be extended or created with \"new\"."
             ),
             (3, "Cannot find \"missing\".")
+        ])
+    );
+}
+
+#[test]
+fn should_declare_variables_through_scope_values() {
+    let source = "globals.G = globals
+        G.first = \"x\"
+        f = function()
+            L = locals
+            L.second = first
+            return second
+        end function
+        print(first + f)
+        H = G
+        H.third = 1
+        print(third)
+        poisoned = globals
+        poisoned = {}
+        poisoned.fourth = 1
+        print(fourth)";
+    let workspace = with_document(Dialect::GreyScript, source);
+
+    let messages = messages_of_kind(&workspace, DiagnosticKind::UnresolvedReference);
+
+    assert_eq!(
+        messages,
+        to_owned_messages(&[(15, "Cannot find \"fourth\".")])
+    );
+}
+
+#[test]
+fn should_declare_variables_through_returned_outer_and_indexed_scopes() {
+    let source = "getGlobals = function
+            return globals
+        end function
+        holder = {}
+        holder.G = getGlobals()
+        holder.G.fromReturn = 1
+        topOuter = outer
+        topOuter.fromOuter = 2
+        holder.G[\"indexed\"] = 3
+        print(fromReturn + fromOuter + indexed)
+        f = function
+            localValue = \"before\"
+            inner = function
+                O = outer
+                O.localValue = 4
+            end function
+            inner()
+            return localValue
+        end function
+        result = f()";
+    let workspace = with_document(Dialect::MiniScript, source);
+
+    let messages = messages_of_kind(&workspace, DiagnosticKind::UnresolvedReference);
+
+    assert_eq!(messages, to_owned_messages(&[]));
+    assert_eq!(
+        globals(
+            Dialect::MiniScript,
+            source,
+            &["fromReturn", "fromOuter", "indexed", "result"]
+        ),
+        ["number", "number", "number", "number or string"]
+    );
+}
+
+#[test]
+fn should_assign_each_variant_of_a_scope_union() {
+    let source = "G = globals
+        other = {}
+        if rnd then
+            G = other
+        end if
+        G.unionValue = 1
+        print(unionValue)
+        print(G.unionValue)
+        print(other.unionValue)";
+    let workspace = with_document(Dialect::MiniScript, source);
+
+    let messages = messages_of_kind(&workspace, DiagnosticKind::UnresolvedReference);
+
+    assert_eq!(messages, to_owned_messages(&[]));
+    assert_eq!(
+        messages_of_kind(&workspace, DiagnosticKind::UnknownMember),
+        to_owned_messages(&[])
+    );
+}
+
+#[test]
+fn should_report_assignments_to_scope_names() {
+    let source = "globals = {}
+        locals = {}
+        outer = {}
+        print(globals)
+        print(locals)
+        print(outer)";
+    let workspace = with_document(Dialect::MiniScript, source);
+
+    let scope_diagnostics = diagnostics(
+        &workspace,
+        &[
+            DiagnosticKind::ScopeAssignment,
+            DiagnosticKind::OuterAssignment,
+        ],
+    );
+
+    assert_eq!(
+        scope_diagnostics,
+        vec![
+            (
+                DiagnosticKind::ScopeAssignment,
+                1,
+                "can't assign to globals".to_owned()
+            ),
+            (
+                DiagnosticKind::ScopeAssignment,
+                2,
+                "can't assign to locals".to_owned()
+            ),
+            (
+                DiagnosticKind::OuterAssignment,
+                3,
+                "Assigning \"outer\" stores a local variable, but reading \"outer\" still gives the enclosing scope.".to_owned()
+            )
+        ]
+    );
+    assert_eq!(
+        messages_of_kind(&workspace, DiagnosticKind::UnresolvedReference),
+        to_owned_messages(&[])
+    );
+
+    let diagnostic_severities = severities(&workspace);
+
+    assert!(diagnostic_severities.contains(&(DiagnosticKind::ScopeAssignment, Severity::Error)));
+    assert!(diagnostic_severities.contains(&(DiagnosticKind::OuterAssignment, Severity::Warning)));
+}
+
+#[test]
+fn should_warn_about_unknown_methods_on_maps_with_dynamic_keys() {
+    let source = "palette = {}\nkey = str(rnd)\npalette[key] = 1\nvalue = palette.get(key)\nvalue = palette[key]";
+    let workspace = with_document(Dialect::GreyScript, source);
+
+    let messages = messages_of_kind(&workspace, DiagnosticKind::UnknownMember);
+
+    assert_eq!(
+        messages,
+        to_owned_messages(&[(
+            4,
+            "Map has no \"get\" method; use `map[key]` or the map API: `len`, `hasIndex`, `indexes`, `values`, `indexOf`, `remove`, `push`, `pop`, `replace`, `sum` and `shuffle`. A runtime key named \"get\" can still be indexed."
+        )])
+    );
+}
+
+#[test]
+fn should_warn_about_unknown_members_of_strings_lists_and_numbers() {
+    let source = "a = \"1.5\".to_float\nb = [1].foo\nc = (3).bar\ng = \"x\".uper\nstring.shout = function\n  return self.upper\nend function\nd = \"x\".shout\ne = \"x\".upper\nf = params[0].to_int";
+    let workspace = with_document(Dialect::GreyScript, source);
+
+    let messages = messages_of_kind(&workspace, DiagnosticKind::UnknownMember);
+
+    assert_eq!(
+        messages,
+        to_owned_messages(&[
+            (1, "Cannot find \"to_float\" in string values."),
+            (2, "Cannot find \"foo\" in list values."),
+            (3, "Cannot find \"bar\" in number values."),
+            (
+                4,
+                "Cannot find \"uper\" in string values; did you mean `upper`?"
+            ),
         ])
     );
 }

@@ -1,29 +1,23 @@
-import type { WorldDescription } from '../../launcher';
+import type { SavedWorldDescription, WorldDescription } from '../../launcher';
 import { IconButton, Pane } from '../../setup/webview/controls';
 import type { ControlCenterChannel } from './channel';
 import { ListRow } from './list-row';
 import type { PaneToggle } from './pane-state';
+import { WorldSize } from './world-size';
 
 const WORLD_KINDS: Record<WorldDescription['kind'], { readonly label: string; readonly icon: string }> = {
   shared: { label: 'Daemon world server', icon: 'server-environment' },
   memory: { label: 'In-memory world', icon: 'circuit-board' }
 };
 
-function describeWorld(world: WorldDescription): string {
-  switch (world.kind) {
-    case 'shared':
-      return `port ${world.port} · saved`;
-    case 'memory':
-      return "this window's, not saved";
-  }
-}
-
 export function WorldSection({
   world,
+  savedWorlds,
   channel,
   toggle
 }: {
   world: WorldDescription | null;
+  savedWorlds: readonly SavedWorldDescription[] | null;
   channel: ControlCenterChannel;
   toggle: PaneToggle;
 }) {
@@ -46,10 +40,38 @@ export function WorldSection({
           <ListRow
             icon={WORLD_KINDS[world.kind].icon}
             label={WORLD_KINDS[world.kind].label}
-            description={describeWorld(world)}
+            description={world.kind === 'shared' ? `port ${world.port} · saved` : "this window's, not saved"}
           />
           <ListRow icon="symbol-key" label="Seed" description={world.seed} />
         </ul>
+      )}
+      {savedWorlds === null ? null : (
+        <>
+          <h3>Saved worlds</h3>
+          {savedWorlds.length === 0 ? (
+            <p class="empty">No saved worlds.</p>
+          ) : (
+            <ul class="rows" aria-label="Saved worlds">
+              {savedWorlds.map((entry) => (
+                <ListRow
+                  key={entry.seed}
+                  icon="database"
+                  label={entry.seed}
+                  description={`${entry.isRunning ? 'running · ' : ''}${new WorldSize(entry.size).format()} · last used ${new Date(entry.lastUsed * 1000).toLocaleString()}${entry.isReadable ? '' : ' · incompatible format'}`}
+                  actions={
+                    <IconButton
+                      icon="trash"
+                      label={`Delete saved world ${entry.seed}`}
+                      onClick={() =>
+                        channel.post({ type: 'deleteWorld', seed: entry.seed, isRunning: entry.isRunning })
+                      }
+                    />
+                  }
+                />
+              ))}
+            </ul>
+          )}
+        </>
       )}
     </Pane>
   );

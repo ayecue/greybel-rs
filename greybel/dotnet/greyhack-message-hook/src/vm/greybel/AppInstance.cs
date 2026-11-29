@@ -127,6 +127,15 @@ namespace GreyHackMessageHook.Greybel
             do
             {
                 Interpreter.RunUntilDone(0.01, returnEarly: true);
+                RuntimeMetadata metadata = RuntimeMetadataRegistry.GetMetadata(Interpreter);
+                if (
+                    metadata?.pendingEvaluation != null
+                    && Interpreter.vm.GetTopContext() == metadata.pendingEvaluation.context
+                )
+                {
+                    Interpreter.vm.pause = true;
+                    metadata.FinishEvaluation(process.AppController.Player);
+                }
                 compilation.Set();
                 process?.RunRequests();
                 Thread.Yield();

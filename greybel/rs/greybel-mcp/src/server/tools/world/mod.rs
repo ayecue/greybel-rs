@@ -1,7 +1,9 @@
 use std::collections::BTreeMap;
+use std::fmt::Write as _;
 
 use greybel_project::LaunchTarget;
 use greybel_runtime::protocol::{Exit, LaunchFailure};
+use greybel_runtime_client::{RuntimeWorld, WorldService, WorldServiceFailure, WorldSize};
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::{tool, tool_router};
 use schemars::JsonSchema;
@@ -22,13 +24,30 @@ enum WorldError {
     Launch { failure: LaunchFailure },
     #[error("`lan_ip` needs `ip`, the public address of its network.")]
     MissingNetwork,
+    #[error(transparent)]
+    Service(#[from] WorldServiceFailure),
+    #[error("saved worlds are unavailable for an explicitly addressed or private world")]
+    Unavailable,
 }
 
 into_tool_contents!(WorldError);
 
+#[derive(Debug, Default, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum WorldAction {
+    #[default]
+    Inspect,
+    List,
+    Delete,
+}
+
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct WorldRequest {
-    /// Simulated-world seed text; defaults to the project setting of the current folder, `test`.
+    /// `inspect` describes a world, `list` lists saved worlds, and `delete` deletes a seed's saved world.
+    #[serde(default)]
+    pub action: WorldAction,
+    /// Simulated-world seed text; defaults to the current folder's project `run.seed`, or `test` when no project
+    /// contains the current folder.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub seed: Option<String>,
     /// Public IP of a network to describe: its router, firewall rules, ports with their services and versions,
@@ -40,6 +59,9 @@ pub struct WorldRequest {
     pub lan_ip: Option<String>,
     /// Maximum number of networks or files to list: default 30, range 1–500.
     pub limit: Option<u32>,
+    /// For `delete`, stops the seed's running world server first, interrupting programs running in it.
+    #[serde(default)]
+    pub stop: bool,
 }
 
 impl WorldRequest {
@@ -51,12 +73,18 @@ impl WorldRequest {
 #[tool_router(router = world_router, vis = "pub(in crate::server)")]
 impl Server {
     #[tool(
-        description = "Describes the simulated Grey Hack world that `run` uses for a seed: without `ip`, the player's computer and the networks generated so far (as in Grey Hack, every valid public IP has a network, generated when first reached) with their open ports and services; with `ip`, that network's router, firewall rules, ports with their service versions and LAN devices; with `ip` and `lan_ip`, that computer's users, ports, processes and files. Use it to find targets and check what a script changed."
+        description = "With the default `action: \"inspect\"`, describes the simulated Grey Hack world that `run` uses for a seed: without `ip`, the player's computer and the networks generated so far (as in Grey Hack, every valid public IP has a network, generated when first reached) with their open ports and services; with `ip`, that network's router, firewall rules, ports with their service versions and LAN devices; with `ip` and `lan_ip`, that computer's users, ports, processes and files. Use it to find targets and check what a script changed. Without `seed`, it uses the current folder's project `run.seed`, or `test` when there is no project; the overview's `Seed` value is the game's numeric seed derived from that text. `action: \"list\"` lists saved worlds and running servers. `action: \"delete\"` deletes `seed`; a running server is refused unless `stop: true`, which interrupts its programs."
     )]
     async fn world(
         &self,
         Parameters(params): Parameters<WorldRequest>,
     ) -> Result<String, WorldError> {
+        match params.action {
+            WorldAction::Inspect => {}
+            WorldAction::List => return self.list_worlds().await,
+            WorldAction::Delete => return self.delete_world(params).await,
+        }
+
         let mode = match (&params.ip, &params.lan_ip) {
             (None, None) => "overview",
             (Some(_), None) => "network",
@@ -100,6 +128,48 @@ impl Server {
         match outcome.exit {
             Ok(Exit::Completion) => Ok(outcome.screen),
             _ => Ok(format!("{summary}\n\n{}", outcome.screen)),
+        }
+    }
+
+    async fn list_worlds(&self) -> Result<String, WorldError> {
+        let descriptions = self.world_service()?.list().await?;
+        let mut output = String::from("SEED\tSIZE\tLAST USED\tRUNNING\tFILE\n");
+
+        for description in descriptions {
+            let entry = description.entry;
+
+            writeln!(
+                output,
+                "{}\t{}\t{}\t{}\t{}",
+                entry.seed,
+                WorldSize::new(entry.size),
+                entry.last_used,
+                if description.is_running { "yes" } else { "no" },
+                entry.file
+            )
+            .expect("a string is written");
+        }
+
+        Ok(output)
+    }
+
+    async fn delete_world(&self, params: WorldRequest) -> Result<String, WorldError> {
+        let source = SourceDocument::Code(String::new()).into_documents();
+        let mut project = RequestProject::open(&source.0, None)?;
+
+        project.set_run(params.seed, None);
+
+        let seed = project.manifest.run.seed.clone();
+
+        self.world_service()?.delete(&seed, params.stop).await?;
+
+        Ok(format!("The saved world of seed \"{seed}\" was deleted."))
+    }
+
+    fn world_service(&self) -> Result<&WorldService, WorldError> {
+        match &self.runtime.world {
+            RuntimeWorld::Service(world) => Ok(world),
+            RuntimeWorld::Private(_) | RuntimeWorld::Address(_) => Err(WorldError::Unavailable),
         }
     }
 }

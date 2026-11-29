@@ -13,12 +13,15 @@ use futures_util::future::{Either, select};
 pub use host::Host;
 pub(crate) use state::RuntimeState;
 use tokio::sync::mpsc;
+use typedef_core::Bytes;
 pub use yielder::Yielder;
 
 #[cfg(feature = "game")]
 use crate::program::GameProgram;
 use crate::program::MockProgram;
-use crate::protocol::{Environment, Exit, Launch, LaunchFailure, RunUser};
+use crate::protocol::{
+    Environment, Exit, GameCaptureFailure, GameImage, Launch, LaunchFailure, RunUser,
+};
 
 pub struct Runtime<H: Host> {
     state: Rc<RuntimeState<H>>,
@@ -68,6 +71,21 @@ impl<H: Host> Runtime<H> {
 
             match command {
                 Command::Launch(launch, reply) => reply(self.launch(launch).await),
+                Command::CaptureGameTerminal(width, height, reply) => {
+                    let result = if width == 0 || height == 0 {
+                        Err("Terminal image width and height must be positive.".to_owned())
+                    } else {
+                        self.state.game_image.borrow().clone().unwrap_or_else(|| {
+                            Err("No game terminal image is available.".to_owned())
+                        })
+                    };
+
+                    reply(
+                        result
+                            .map(|png| GameImage { png: Bytes(png) })
+                            .map_err(|message| GameCaptureFailure::Unavailable { message }),
+                    );
+                }
                 command => command.refuse(),
             }
         }
@@ -75,6 +93,7 @@ impl<H: Host> Runtime<H> {
 
     async fn launch(&mut self, launch: Launch<'static>) -> Result<Exit, LaunchFailure> {
         self.state.breakpoints.borrow_mut().reset_hits();
+        self.state.game_image.replace(None);
 
         match &launch.environment {
             Environment::Mock {

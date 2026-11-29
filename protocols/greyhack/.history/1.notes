@@ -250,6 +250,34 @@
 ~ tag value client.SendGuildRankingClientRpc.window_pid
 ~ tag value client.AdminCompanyRestoreClientRpc.window_pid
 ~ tag value client.CreatedContextRpc.terminal_pid
++ field provider.CreateContextRpc.profile
++ tag value provider.CreateContextRpc.profile
++ message provider.CaptureTerminalRpc
++ message settings provider.CaptureTerminalRpc
++ tag value provider.CaptureTerminalRpc
++ field provider.CaptureTerminalRpc.context_id
++ tag value provider.CaptureTerminalRpc.context_id
++ field provider.CaptureTerminalRpc.width
++ tag value provider.CaptureTerminalRpc.width
++ field provider.CaptureTerminalRpc.height
++ tag value provider.CaptureTerminalRpc.height
++ message provider.TerminalFrameConfigRpc
++ message settings provider.TerminalFrameConfigRpc
++ tag value provider.TerminalFrameConfigRpc
++ field provider.TerminalFrameConfigRpc.context_id
++ tag value provider.TerminalFrameConfigRpc.context_id
++ field provider.TerminalFrameConfigRpc.width
++ tag value provider.TerminalFrameConfigRpc.width
++ field provider.TerminalFrameConfigRpc.height
++ tag value provider.TerminalFrameConfigRpc.height
++ field provider.TerminalFrameConfigRpc.enabled
++ tag value provider.TerminalFrameConfigRpc.enabled
++ message provider.TerminalImageCapabilityRpc
++ message settings provider.TerminalImageCapabilityRpc
++ tag value provider.TerminalImageCapabilityRpc
++ message provider.ProfileCapabilityRpc
++ message settings provider.ProfileCapabilityRpc
++ tag value provider.ProfileCapabilityRpc
 + message client.BuildProgressRpc
 + message settings client.BuildProgressRpc
 + tag value client.BuildProgressRpc
@@ -263,4 +291,43 @@
 + tag value client.BuildProgressRpc.total
 + field client.BuildProgressRpc.location
 + tag value client.BuildProgressRpc.location
++ message client.TerminalImageRpc
++ message settings client.TerminalImageRpc
++ tag value client.TerminalImageRpc
++ field client.TerminalImageRpc.context_id
++ tag value client.TerminalImageRpc.context_id
++ field client.TerminalImageRpc.time_microseconds
++ tag value client.TerminalImageRpc.time_microseconds
++ field client.TerminalImageRpc.png
++ tag value client.TerminalImageRpc.png
++ field client.TerminalImageRpc.error_message
++ tag value client.TerminalImageRpc.error_message
++ message client.TerminalFrameRpc
++ message settings client.TerminalFrameRpc
++ tag value client.TerminalFrameRpc
++ field client.TerminalFrameRpc.context_id
++ tag value client.TerminalFrameRpc.context_id
++ field client.TerminalFrameRpc.time_microseconds
++ tag value client.TerminalFrameRpc.time_microseconds
++ field client.TerminalFrameRpc.png
++ tag value client.TerminalFrameRpc.png
++ message client.TerminalImageSupportRpc
++ message settings client.TerminalImageSupportRpc
++ tag value client.TerminalImageSupportRpc
++ field client.TerminalImageSupportRpc.version
++ tag value client.TerminalImageSupportRpc.version
++ field client.TerminalImageSupportRpc.graphics_available
++ tag value client.TerminalImageSupportRpc.graphics_available
++ message client.ProfileSupportRpc
++ message settings client.ProfileSupportRpc
++ tag value client.ProfileSupportRpc
++ field client.ProfileSupportRpc.version
++ tag value client.ProfileSupportRpc.version
++ message client.ContextProfileRpc
++ message settings client.ContextProfileRpc
++ tag value client.ContextProfileRpc
++ field client.ContextProfileRpc.context_id
++ tag value client.ContextProfileRpc.context_id
++ field client.ContextProfileRpc.entries
++ tag value client.ContextProfileRpc.entries
 + const DEFAULT_PORT

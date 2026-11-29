@@ -10,7 +10,7 @@ use std::time::Duration;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use duplex_core::Message;
-use greybel_test_support::game::headless::{parse_port, start_tool};
+use greybel_test_support::game::headless::Tool;
 use greyhack_message_hook_client::protocol::provider::{HealthCheckRpc, MessageHook};
 use greyhack_message_hook_client::{Client, ClientOptions};
 use serde_json::{Map, Value, json};
@@ -33,7 +33,7 @@ impl Host {
     const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
 
     pub fn start(folder: impl AsRef<Path>) -> Self {
-        let tool = start_tool(folder.as_ref(), ["proxy"]);
+        let tool = Tool::start(folder.as_ref(), ["proxy"]);
         let (tx, rx) = channel();
         let output = tool.output;
 
@@ -49,7 +49,7 @@ impl Host {
 
         Self {
             stdin: Arc::new(Mutex::new(tool.stdin)),
-            port: parse_port(&tool.ready, "port"),
+            port: tool.ready.port(),
             child: tool.child,
             receiver: Mutex::new(Some(rx)),
         }

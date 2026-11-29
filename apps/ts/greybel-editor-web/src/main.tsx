@@ -14,6 +14,7 @@ import { ProjectStorage } from './project/storage.js';
 import { WatchList } from './runtime/watch-list.js';
 import { PageDaemon } from './daemon.js';
 import { WasmLoader } from './wasm.js';
+import '@vscode/codicons/dist/codicon.css';
 import './editor.css';
 
 const root = document.getElementById('editor-app');

@@ -55,3 +55,33 @@ fn should_map_each_built_line_to_the_file_it_came_from() {
         Some(Location::new("memory:///project/lib.src", 2))
     );
 }
+
+#[test]
+fn should_map_block_end_lines_to_the_end_of_their_block() {
+    let mut provider = MemoryProvider::new();
+
+    provider.insert(
+        "/project/main.src",
+        "f = function(x)\n  if x then\n    print \"yes\"\n  else\n    print \"no\"\n  end if\nend function\nwhile false\n  print \"loop\"\nend while",
+    );
+
+    let options = TranspileOptions {
+        dialect: Dialect::GreyScript,
+        ..TranspileOptions::default()
+    };
+    let outputs = Transpiler::new(&options)
+        .transpile_project(&MemoryProvider::create_uri("/project/main.src"), &provider)
+        .unwrap();
+    let output = &outputs[0];
+    let main = "memory:///project/main.src";
+
+    assert_eq!(find_origin(output, "end if"), Some(Location::new(main, 6)));
+    assert_eq!(
+        find_origin(output, "end function"),
+        Some(Location::new(main, 7))
+    );
+    assert_eq!(
+        find_origin(output, "end while"),
+        Some(Location::new(main, 10))
+    );
+}

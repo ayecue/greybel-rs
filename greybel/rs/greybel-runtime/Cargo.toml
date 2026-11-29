@@ -73,6 +73,9 @@ duplex-test-support = { workspace = true, features = ["tokio"] }
 duplex-ts.workspace = true
 greybel-documents-memory-provider.workspace = true
 greybel-test-support = { workspace = true, features = ["file-editor", "game", "message-hook", "runtime-world", "terminal"] }
+greyhack-terminal-text = { workspace = true, features = ["image"] }
+greyhack-test-support-client.workspace = true
+png.workspace = true
 tokio = { workspace = true, features = ["rt", "time", "macros"] }
 
 [[test]]

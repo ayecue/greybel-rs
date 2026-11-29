@@ -1,14 +1,15 @@
 use tokio::sync::mpsc::UnboundedReceiver;
 
 use crate::protocol::{
-    Evaluation, EvaluationFailure, Exit, InspectionFailure, Launch, LaunchFailure, Scope,
-    StackFrame, StepMode, Variable,
+    Evaluation, EvaluationFailure, Exit, GameCaptureFailure, GameImage, InspectionFailure, Launch,
+    LaunchFailure, Scope, StackFrame, StepMode, Variable,
 };
 
 pub(crate) type Reply<T> = Box<dyn FnOnce(T)>;
 
 pub(crate) enum Command {
     Launch(Launch<'static>, Reply<Result<Exit, LaunchFailure>>),
+    CaptureGameTerminal(u32, u32, Reply<Result<GameImage, GameCaptureFailure>>),
     Continue,
     Step(StepMode),
     Pause,
@@ -30,6 +31,9 @@ impl Command {
     pub(crate) fn refuse(self) {
         match self {
             Self::Launch(_, reply) => reply(Err(LaunchFailure::Busy)),
+            Self::CaptureGameTerminal(.., reply) => reply(Err(GameCaptureFailure::Unavailable {
+                message: "No game terminal image is available.".to_owned(),
+            })),
             Self::StackTrace(reply) => reply(Err(InspectionFailure::ActiveProgram)),
             Self::Scopes(_, reply) => reply(Err(InspectionFailure::ActiveProgram)),
             Self::Variables(_, reply) => reply(Err(InspectionFailure::ActiveProgram)),

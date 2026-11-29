@@ -134,7 +134,8 @@ fn should_retain_api_names_and_params_when_uglifying() {
 
 #[test]
 fn should_build_the_same_asynchronously() {
-    let build = Build::new(create_options(), &mut fastrand::Rng::with_seed(7));
+    let entries = [create_uri(MAIN)];
+    let build = Build::new(create_options(), &mut fastrand::Rng::with_seed(7), &entries);
     let provider = create_project();
     let output =
         poll_ready_output(build.run_async(&[create_uri(MAIN)], &provider)).expect("builds");
@@ -146,9 +147,25 @@ fn should_build_the_same_asynchronously() {
 }
 
 #[test]
+fn should_derive_stable_resource_names_from_the_project_entries() {
+    let entries = [create_uri(MAIN), create_uri("/project/src/other.src")];
+    let first = Destination::new("/root/", &mut fastrand::Rng::with_seed(1), &entries);
+    let second = Destination::new("/root/", &mut fastrand::Rng::with_seed(999), &entries);
+    let other = Destination::new(
+        "/root/",
+        &mut fastrand::Rng::with_seed(1),
+        &[create_uri(MAIN)],
+    );
+
+    assert_eq!(first.resources, second.resources);
+    assert_ne!(first.resources, other.resources);
+    assert_ne!(first.temporary_folder_name, second.temporary_folder_name);
+}
+
+#[test]
 fn should_name_the_resources_folder_inside_the_ingame_directory() {
     let mut rng = fastrand::Rng::with_seed(1);
-    let destination = Destination::new(" /root/ ", &mut rng);
+    let destination = Destination::new(" /root/ ", &mut rng, &[create_uri(MAIN)]);
     let name = destination
         .resources
         .strip_prefix("/root/")

@@ -3,6 +3,7 @@ import { URI } from 'vscode-uri';
 
 import { BuildFailureReporter } from '../builder/error-message';
 import type { BuilderTaskRunner } from '../builder/task-runner';
+import type { BuildRerun, JobDetail } from '../jobs/job';
 import type { JobList } from '../jobs/job-list';
 import { Feature } from '../feature';
 import { IngameDirectoryPicker } from '../workspace/ingame-directory-picker';
@@ -25,6 +26,9 @@ export class BuildCommand extends Feature {
     this.own(
       vscode.commands.registerCommand('greybel.buildFileFromContext', (uri?: Uri) => this.#buildFileFromContext(uri)),
       vscode.commands.registerCommand('greybel.buildRootFile', (uri?: Uri) => this.#buildRootFile(uri)),
+      vscode.commands.registerCommand('greybel.buildAgain', (request: BuildRerun) =>
+        this.#build(Uri.parse(request.entry), request)
+      ),
       new Watcher(
         () => this.#buildRootFile(),
         (uri) => this.#isSource(uri)
@@ -32,17 +36,19 @@ export class BuildCommand extends Feature {
     );
   }
 
-  async #build(target: Uri): Promise<void> {
+  async #build(target: Uri, rerun?: BuildRerun): Promise<void> {
     const document = vscode.workspace.textDocuments.find((doc) => doc.uri.toString() === target.toString());
 
     if (document?.isDirty) await document.save();
     await vscode.workspace.saveAll(false);
 
-    const config = new Configuration();
+    const config = new Configuration(target);
     const isDeployActive = config.getSettings().createIngame.active;
 
     try {
-      const project = await this.#projects.read(target);
+      const profile = rerun === undefined ? this.#projects.getProfile(target) : rerun.profile;
+      const project =
+        rerun === undefined ? await this.#projects.read(target) : await this.#projects.readWithProfile(target, profile);
       const picker = new IngameDirectoryPicker(config);
       const ingameDirectory = (await picker.resolveDirectory(project.manifest.build.ingameDirectory)).path;
       const message = project.createBuild([URI.from(target)], {
@@ -50,6 +56,12 @@ export class BuildCommand extends Feature {
         deployPort: isDeployActive ? config.getSettings().createIngame.port : undefined
       });
       const name = vscode.workspace.asRelativePath(target);
+      const output = Uri.from(project.getOutputFolder());
+      const initialDetails: JobDetail[] = [
+        { label: 'Entries', value: name },
+        { label: 'Profile', value: profile ?? 'Base' },
+        { label: 'Output folder', value: vscode.workspace.asRelativePath(output) }
+      ];
       const result = await this.#jobs.run(
         {
           kind: 'build',
@@ -58,11 +70,31 @@ export class BuildCommand extends Feature {
             : `Building ${name}`,
           group: BuildFailureReporter.JOB_GROUP,
           notification: isDeployActive,
+          details: initialDetails,
+          rerun: { kind: 'build', entry: target.toString(), profile },
           describeFailure: (error) => this.#failureReporter.describe(error)
         },
-        (control) => this.#tasks.build(message, control)
+        async (control) => {
+          const buildResult = await this.#tasks.build(message, control);
+          const files = [
+            ...buildResult.files,
+            ...buildResult.installer,
+            ...(buildResult.sourceMapIndex ? [buildResult.sourceMapIndex] : [])
+          ];
+          const largest = Math.max(0, ...files.map((file) => file.code.length));
+          const splitParts = buildResult.splitParts;
+
+          control.describe([
+            ...initialDetails,
+            { label: 'Files', value: buildResult.files.map((file) => file.path).join(', ') || 'None' },
+            { label: 'Largest file', value: `${largest} characters` },
+            { label: 'Installer files', value: buildResult.installer.map((file) => file.path).join(', ') || 'None' },
+            ...(splitParts === undefined ? [] : [{ label: 'Split parts', value: String(splitParts) }])
+          ]);
+
+          return buildResult;
+        }
       );
-      const output = Uri.from(project.getOutputFolder());
 
       try {
         await vscode.workspace.fs.delete(output, { recursive: true });

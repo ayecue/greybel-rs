@@ -2,9 +2,10 @@ use duplex_core::{Driver, NextMessage, NextNotification, Responder};
 
 use super::EditorHost;
 use crate::protocol::{
-    Breakpoint, Continue, Evaluate, Evaluation, EvaluationFailure, Exit, InspectionFailure, Launch,
-    LaunchFailure, Pause, RunnerRouter, Scope, Scopes, SetBreakpoints, SetVariable, StackFrame,
-    StackTrace, Step, Terminate, Variable, Variables,
+    Breakpoint, CaptureGameTerminal, Continue, Evaluate, Evaluation, EvaluationFailure, Exit,
+    GameCaptureFailure, GameImage, InspectionFailure, Launch, LaunchFailure, Pause, RunnerRouter,
+    Scope, Scopes, SetBreakpoints, SetVariable, StackFrame, StackTrace, Step, Terminate, Variable,
+    Variables,
 };
 use crate::runtime::{Command, Controller, Reply};
 
@@ -26,6 +27,19 @@ impl<D: Driver> RunnerRouter for RunnerHandler<D> {
     ) {
         self.0
             .queue(Command::Launch(message, create_reply(responder)));
+    }
+
+    fn handle_capture_game_terminal(
+        &self,
+        message: CaptureGameTerminal,
+        responder: Responder<GameImage, GameCaptureFailure>,
+        _next: NextMessage<CaptureGameTerminal>,
+    ) {
+        self.0.queue(Command::CaptureGameTerminal(
+            message.width,
+            message.height,
+            create_reply(responder),
+        ));
     }
 
     fn handle_set_breakpoints(

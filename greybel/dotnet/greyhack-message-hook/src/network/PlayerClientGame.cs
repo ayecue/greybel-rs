@@ -6,6 +6,7 @@ using GreyHackMessageHook.Game;
 using GreyHackMessageHook.Protocol;
 using NetworkMessages;
 using Newtonsoft.Json;
+using UnityEngine;
 using Message = Duplex.Message;
 #if BEPINEX6
 using BepInEx.Unity.Mono;
@@ -126,6 +127,27 @@ namespace GreyHackMessageHook
                     break;
                 case HealthCheckRpc _:
                     Proxy.Publish(ResponseFactory.CreateStatus());
+                    break;
+                case TerminalImageCapabilityRpc _:
+                    ThreadingHelper.Instance.StartSyncInvoke(() =>
+                    {
+                        Proxy.Publish(
+                            new TerminalImageSupportRpc(
+                                1,
+                                SystemInfo.graphicsDeviceType
+                                    != UnityEngine.Rendering.GraphicsDeviceType.Null
+                            )
+                        );
+                    });
+                    break;
+                case ProfileCapabilityRpc _:
+                    Proxy.Publish(new ProfileSupportRpc(1));
+                    break;
+                case CaptureTerminalRpc request:
+                    ContextRegistry.CaptureTerminal(request);
+                    break;
+                case TerminalFrameConfigRpc request:
+                    ContextRegistry.ConfigureTerminalFrames(request);
                     break;
                 case CreateBuildRpc request:
                     BuildRegistry.CreateBuild(

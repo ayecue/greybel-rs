@@ -89,6 +89,21 @@ describe('a project of several files', () => {
     expect(await editor.getFileEntry('lib/new.src').locator('.entry-marker').getAttribute('aria-pressed')).toBe('true');
   });
 
+  it('should refuse file names other than scripts, greybel.json and .env files', async () => {
+    const editor = await EditorPage.open(EditorPage.encodeProject('main.src', { 'main.src': 'print(1)' }));
+    const { page } = editor;
+
+    await editor.getFileEntry('main.src').locator('.file-path').dblclick();
+    await page.locator('input.file-name').fill('notes.txt');
+    await page.locator('input.file-name').press('Enter');
+
+    await expect
+      .poll(() => page.locator('.notices li').allTextContents())
+      .toContainEqual(expect.stringContaining("notes.txt isn't a script"));
+    await page.locator('input.file-name').press('Escape');
+    await expect.poll(() => editor.getFileEntry('main.src').count()).toBe(1);
+  });
+
   it('should share every file by a link', async () => {
     const editor = await EditorPage.open(
       EditorPage.encodeProject('main.src', { 'main.src': 'print(1)', 'util.src': GREET_SCRIPT })

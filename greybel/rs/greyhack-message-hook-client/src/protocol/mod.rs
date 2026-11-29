@@ -5,7 +5,9 @@ mod recipient;
 mod window;
 
 pub use build::{BuildProgress, BuildState, ScriptType};
-pub use context::{Breakpoint, DebugEntry, DebugFrame, DebugValue, StackItem, StepMode};
+pub use context::{
+    Breakpoint, DebugEntry, DebugFrame, DebugValue, ProfileEntry, StackItem, StepMode,
+};
 pub use payload::Payload;
 use typedef_core::{Metadata, Tag};
 pub use window::WindowPidKind;
@@ -24,6 +26,7 @@ pub use greyhack::{DEFAULT_PORT, GreybelNotification};
 pub const DEFAULT_HOST: &str = "127.0.0.1";
 
 pub const PLUGIN_VERSION: &str = env!("MESSAGE_HOOK_VERSION");
+pub const PROFILE_CAPABILITY_VERSION: i32 = 1;
 pub const GAME_VERSION_TAG: &str = "game_version";
 pub const PID_TAG: &str = "pid";
 

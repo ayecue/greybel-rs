@@ -11,6 +11,7 @@ import {
   Exit,
   LaunchFailure,
   Pause,
+  ProfileReport,
   Runtime,
   Scopes,
   SetBreakpoints,
@@ -57,11 +58,13 @@ export interface RunOptions {
   readonly project: Project;
   readonly seed: string;
   readonly isDebug: boolean;
+  readonly isProfileEnabled: boolean;
 }
 
 export interface SessionListener {
   onStop(notice: StopNotice): void;
   onLog(message: LogMessage): void;
+  onProfile(report: ProfileReport): void;
 }
 
 class ListenerRouter extends EditorRouter {
@@ -75,6 +78,10 @@ class ListenerRouter extends EditorRouter {
 
   override handleLogMessage(message: LogMessage): void {
     this.listener.onLog(message);
+  }
+
+  override handleProfileReport(message: ProfileReport): void {
+    this.listener.onProfile(message);
   }
 }
 
@@ -133,7 +140,8 @@ export class RuntimeSession {
         URI.parse(this.#paths.resolveUri(options.entry)),
         project.createEnvironment(undefined, options.seed),
         {
-          debug: options.isDebug
+          debug: options.isDebug,
+          isProfileEnabled: options.isProfileEnabled
         }
       )
     );

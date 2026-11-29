@@ -467,3 +467,162 @@ public sealed class DebugValue
         return new DebugValue(hasfieldTypeName ? fieldTypeName : "", hasfieldText ? fieldText : "", hasfieldChildren ? fieldChildren : global::System.Array.Empty<DebugEntry>(), hasfieldTruncated ? fieldTruncated : false);
     }
 }
+
+/// <summary>
+/// Script entries use a compiled source position; native entries use an intrinsic name.
+/// </summary>
+public sealed class ProfileEntry
+{
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
+        "ProfileEntry",
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("line_num", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ProfileEntry)instance).LineNum), new global::Typedef.Core.Tags.FieldType("column_num", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ProfileEntry)instance).ColumnNum), new global::Typedef.Core.Tags.FieldType("native_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ProfileEntry)instance).NativeName), new global::Typedef.Core.Tags.FieldType("calls", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ProfileEntry)instance).Calls), new global::Typedef.Core.Tags.FieldType("total_microseconds", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ProfileEntry)instance).TotalMicroseconds), new global::Typedef.Core.Tags.FieldType("self_microseconds", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ProfileEntry)instance).SelfMicroseconds), new global::Typedef.Core.Tags.FieldType("wait_microseconds", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ProfileEntry)instance).WaitMicroseconds), new global::Typedef.Core.Tags.FieldType("last_call_microseconds", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ProfileEntry)instance).LastCallMicroseconds) },
+        values => new ProfileEntry((int)values[0]!, (int)values[1]!, (string?)values[2], (uint)values[3]!, (ulong)values[4]!, (ulong)values[5]!, (ulong)values[6]!, (ulong)values[7]!));
+
+    public ProfileEntry(int lineNum = 0, int columnNum = 1, string? nativeName = null, uint calls = 0u, ulong totalMicroseconds = 0ul, ulong selfMicroseconds = 0ul, ulong waitMicroseconds = 0ul, ulong lastCallMicroseconds = 0ul)
+    {
+        LineNum = lineNum;
+        ColumnNum = columnNum;
+        NativeName = nativeName;
+        Calls = calls;
+        TotalMicroseconds = totalMicroseconds;
+        SelfMicroseconds = selfMicroseconds;
+        WaitMicroseconds = waitMicroseconds;
+        LastCallMicroseconds = lastCallMicroseconds;
+    }
+
+    public int LineNum { get; }
+
+    public int ColumnNum { get; }
+
+    public string? NativeName { get; }
+
+    public uint Calls { get; }
+
+    public ulong TotalMicroseconds { get; }
+
+    public ulong SelfMicroseconds { get; }
+
+    public ulong WaitMicroseconds { get; }
+
+    /// <summary>
+    /// Microseconds from profiling start to this function's latest call.
+    /// </summary>
+    public ulong LastCallMicroseconds { get; }
+
+    private static readonly global::Typecast.Json.Values.IJsonCodec<int> JsonLineNumCodec = global::Typecast.Json.Values.JsonValue.I32;
+    private static readonly global::Typecast.Json.Values.IJsonCodec<int> JsonColumnNumCodec = global::Typecast.Json.Values.JsonValue.I32;
+    private static readonly global::Typecast.Json.Values.IJsonCodec<string?> JsonNativeNameCodec = global::Typecast.Json.Values.JsonValue.CreateNullableReference(global::Typecast.Json.Values.JsonValue.String);
+    private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonCallsCodec = global::Typecast.Json.Values.JsonValue.U32;
+    private static readonly global::Typecast.Json.Values.IJsonCodec<ulong> JsonTotalMicrosecondsCodec = global::Typecast.Json.Values.JsonValue.U64;
+    private static readonly global::Typecast.Json.Values.IJsonCodec<ulong> JsonSelfMicrosecondsCodec = global::Typecast.Json.Values.JsonValue.U64;
+    private static readonly global::Typecast.Json.Values.IJsonCodec<ulong> JsonWaitMicrosecondsCodec = global::Typecast.Json.Values.JsonValue.U64;
+    private static readonly global::Typecast.Json.Values.IJsonCodec<ulong> JsonLastCallMicrosecondsCodec = global::Typecast.Json.Values.JsonValue.U64;
+
+    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    {
+        writer.BeginObject();
+        writer.WriteKey("lineNum");
+        JsonLineNumCodec.Write(writer, this.LineNum);
+        writer.WriteKey("columnNum");
+        JsonColumnNumCodec.Write(writer, this.ColumnNum);
+        writer.WriteKey("nativeName");
+        JsonNativeNameCodec.Write(writer, this.NativeName);
+        writer.WriteKey("calls");
+        JsonCallsCodec.Write(writer, this.Calls);
+        writer.WriteKey("totalMicroseconds");
+        JsonTotalMicrosecondsCodec.Write(writer, this.TotalMicroseconds);
+        writer.WriteKey("selfMicroseconds");
+        JsonSelfMicrosecondsCodec.Write(writer, this.SelfMicroseconds);
+        writer.WriteKey("waitMicroseconds");
+        JsonWaitMicrosecondsCodec.Write(writer, this.WaitMicroseconds);
+        writer.WriteKey("lastCallMicroseconds");
+        JsonLastCallMicrosecondsCodec.Write(writer, this.LastCallMicroseconds);
+        writer.EndObject();
+    }
+
+    public static ProfileEntry ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    {
+        var scope = reader.BeginObject();
+        int fieldLineNum = default!;
+        var hasfieldLineNum = false;
+        int fieldColumnNum = default!;
+        var hasfieldColumnNum = false;
+        string? fieldNativeName = default!;
+        var hasfieldNativeName = false;
+        uint fieldCalls = default!;
+        var hasfieldCalls = false;
+        ulong fieldTotalMicroseconds = default!;
+        var hasfieldTotalMicroseconds = false;
+        ulong fieldSelfMicroseconds = default!;
+        var hasfieldSelfMicroseconds = false;
+        ulong fieldWaitMicroseconds = default!;
+        var hasfieldWaitMicroseconds = false;
+        ulong fieldLastCallMicroseconds = default!;
+        var hasfieldLastCallMicroseconds = false;
+        while (reader.ReadNextKey(ref scope, out var key))
+        {
+            switch (key)
+            {
+                case "lineNum":
+                {
+                    fieldLineNum = JsonLineNumCodec.Read(reader);
+                    hasfieldLineNum = true;
+                    break;
+                }
+                case "columnNum":
+                {
+                    fieldColumnNum = JsonColumnNumCodec.Read(reader);
+                    hasfieldColumnNum = true;
+                    break;
+                }
+                case "nativeName":
+                {
+                    fieldNativeName = JsonNativeNameCodec.Read(reader);
+                    hasfieldNativeName = true;
+                    break;
+                }
+                case "calls":
+                {
+                    fieldCalls = JsonCallsCodec.Read(reader);
+                    hasfieldCalls = true;
+                    break;
+                }
+                case "totalMicroseconds":
+                {
+                    fieldTotalMicroseconds = JsonTotalMicrosecondsCodec.Read(reader);
+                    hasfieldTotalMicroseconds = true;
+                    break;
+                }
+                case "selfMicroseconds":
+                {
+                    fieldSelfMicroseconds = JsonSelfMicrosecondsCodec.Read(reader);
+                    hasfieldSelfMicroseconds = true;
+                    break;
+                }
+                case "waitMicroseconds":
+                {
+                    fieldWaitMicroseconds = JsonWaitMicrosecondsCodec.Read(reader);
+                    hasfieldWaitMicroseconds = true;
+                    break;
+                }
+                case "lastCallMicroseconds":
+                {
+                    fieldLastCallMicroseconds = JsonLastCallMicrosecondsCodec.Read(reader);
+                    hasfieldLastCallMicroseconds = true;
+                    break;
+                }
+                default:
+                {
+                    if (reader.RejectsUnknownFields)
+                    {
+                        throw reader.FailUnknownField(key, "ProfileEntry");
+                    }
+                    reader.Skip();
+                    break;
+                }
+            }
+        }
+        return new ProfileEntry(hasfieldLineNum ? fieldLineNum : 0, hasfieldColumnNum ? fieldColumnNum : 1, hasfieldNativeName ? fieldNativeName : null, hasfieldCalls ? fieldCalls : 0u, hasfieldTotalMicroseconds ? fieldTotalMicroseconds : 0ul, hasfieldSelfMicroseconds ? fieldSelfMicroseconds : 0ul, hasfieldWaitMicroseconds ? fieldWaitMicroseconds : 0ul, hasfieldLastCallMicroseconds ? fieldLastCallMicroseconds : 0ul);
+    }
+}

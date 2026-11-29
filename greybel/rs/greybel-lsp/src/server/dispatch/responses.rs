@@ -38,6 +38,13 @@ impl Server {
 
                 self.add_files(uris.iter().filter_map(|uri| Uri::parse(uri).ok()).collect());
             }
+            AwaitedResponse::ProjectSearch => {
+                let uris = response.result::<FileSearch>().unwrap_or_default();
+
+                self.handle_project_files(
+                    uris.iter().filter_map(|uri| Uri::parse(uri).ok()).collect(),
+                );
+            }
             AwaitedResponse::Read(uri) => {
                 let content = response.result::<FileRead>().flatten();
 

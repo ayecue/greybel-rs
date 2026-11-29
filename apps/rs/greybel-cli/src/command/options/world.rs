@@ -13,20 +13,20 @@ use crate::report::Failure;
 #[derive(Debug, Clone, Args)]
 pub struct WorldOptions {
     /// Address of a world server to run programs in, instead of the seed's world server of this machine's daemon.
-    #[arg(long, value_name = "ADDRESS")]
+    #[arg(long, value_name = "ADDRESS", global = true)]
     pub world: Option<String>,
     /// Run programs in a world server of their own, which the daemon stores in memory, instead of the seed's world
     /// server shared with other commands and editors. `--world` takes precedence.
-    #[arg(long, env = "GREYBEL_OWN_WORLD")]
+    #[arg(long, env = "GREYBEL_OWN_WORLD", global = true)]
     pub own_world: bool,
     #[command(flatten)]
     pub daemon: DaemonOptions,
     /// Seconds without connections before a world server started for this command stops; 0 disables the timeout.
-    #[arg(long, value_name = "SECONDS", default_value_t = DEFAULT_IDLE_TIMEOUT.as_secs())]
+    #[arg(long, value_name = "SECONDS", default_value_t = DEFAULT_IDLE_TIMEOUT.as_secs(), global = true)]
     pub world_idle_timeout: u64,
     /// Folder where a world server started for this command saves each seed's world [default: `greybel/worlds` in
     /// the user's data folder].
-    #[arg(long, value_name = "FOLDER", env = "GREYBEL_WORLDS")]
+    #[arg(long, value_name = "FOLDER", env = "GREYBEL_WORLDS", global = true)]
     pub worlds: Option<PathBuf>,
 }
 

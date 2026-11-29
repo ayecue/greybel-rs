@@ -34,11 +34,10 @@ impl MockInspection {
                     .as_ref()
                     .or(frame.start.as_ref())
                     .map_or("", |location| extract_file_name(&location.uri));
-                let name = match &frame.start {
-                    Some(start) if index != entry => {
-                        format!("function {}:{}", extract_file_name(&start.uri), start.line)
-                    }
-                    _ => file.to_owned(),
+                let name = if index == entry {
+                    file.to_owned()
+                } else {
+                    frame.name.clone()
                 };
 
                 StackFrame {

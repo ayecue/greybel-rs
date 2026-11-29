@@ -25,10 +25,19 @@ pub struct Element {
     pub scale: f32,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum LineCause {
+    #[default]
+    Start,
+    Explicit,
+    Wrap,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Line {
     pub first: usize,
     pub last: usize,
+    pub cause: LineCause,
     pub ascender: f32,
     pub descender: f32,
     pub baseline: f32,

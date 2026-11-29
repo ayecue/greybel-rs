@@ -212,8 +212,6 @@ impl<'a> Context<'a> {
         }
     }
 
-    /// The keys and values of `module.exports = { "name": @variable }` entries whose key or value is one of `slots`,
-    /// so an exported variable and the members importing files access by its key share their references.
     fn find_export_map_entries(
         ast: &Ast,
         analysis: &Analysis,
@@ -221,7 +219,7 @@ impl<'a> Context<'a> {
         slots: &[SlotId],
     ) -> Vec<NodeId> {
         let references = analysis.references();
-        let refers_to_slots = |node: NodeId| {
+        let has_slot_reference = |node: NodeId| {
             references
                 .slots(Site { document, node })
                 .iter()
@@ -257,7 +255,8 @@ impl<'a> Context<'a> {
                     _ => entry.value,
                 };
 
-                (refers_to_slots(entry.key) || refers_to_slots(value)).then_some([entry.key, value])
+                (has_slot_reference(entry.key) || has_slot_reference(value))
+                    .then_some([entry.key, value])
             })
             .flatten()
             .collect()

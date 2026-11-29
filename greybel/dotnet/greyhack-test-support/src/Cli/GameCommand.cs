@@ -36,6 +36,14 @@ internal static class GameCommand
         DefaultValueFactory = _ => 120,
     };
 
+    private static readonly Option<GameDisplay> Display = new("--display")
+    {
+        Description =
+            "How the game draws: none (no graphics device), offscreen (a graphics device but no window, for "
+            + "terminal captures) or window",
+        DefaultValueFactory = _ => GameDisplay.None,
+    };
+
     private static readonly Option<int> IdleTimeout = new("--idle-timeout")
     {
         Description = "Seconds a shared session may stay unused before it stops",
@@ -49,6 +57,7 @@ internal static class GameCommand
         TestPort,
         WorkFolderOption,
         Timeout,
+        Display,
     ];
 
     public static Command Create() =>
@@ -136,7 +145,8 @@ internal static class GameCommand
             (BepInExMajor)result.GetValue(Bepinex),
             result.GetValue(Port),
             result.GetValue(TestPort),
-            TimeSpan.FromSeconds(result.GetValue(Timeout))
+            TimeSpan.FromSeconds(result.GetValue(Timeout)),
+            result.GetValue(Display)
         );
 
     private static WorkFolder ReadWorkFolder(ParseResult result) =>

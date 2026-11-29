@@ -1,3 +1,80 @@
 .control-center {
   padding-bottom: 8px;
 }
+
+.job-details {
+  margin-top: 2px;
+  margin-bottom: 4px;
+}
+
+.profile-content {
+  overflow-x: auto;
+}
+
+.profile-run {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  color: var(--vscode-descriptionForeground);
+}
+
+.profile-run select {
+  overflow: hidden;
+  min-width: 0;
+  max-width: 70%;
+  color: var(--vscode-dropdown-foreground);
+  background: var(--vscode-dropdown-background);
+  border: 1px solid var(--vscode-dropdown-border, transparent);
+  font: inherit;
+}
+
+.profile-table {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 430px;
+  font-variant-numeric: tabular-nums;
+}
+
+.profile-table th,
+.profile-table td {
+  padding: 2px 5px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.profile-table th:first-child,
+.profile-table td:first-child {
+  max-width: 180px;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+}
+
+.profile-table th {
+  color: var(--vscode-descriptionForeground);
+  font-weight: normal;
+}
+
+.profile-table .profile-sort,
+.profile-table .profile-function {
+  overflow: hidden;
+  max-width: 100%;
+  padding: 0;
+  border: none;
+  color: inherit;
+  background: none;
+  line-height: inherit;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.profile-table .profile-function {
+  color: var(--vscode-textLink-foreground);
+}
+
+.profile-native {
+  margin-left: 5px;
+  color: var(--vscode-descriptionForeground);
+  font-size: 0.85em;
+}

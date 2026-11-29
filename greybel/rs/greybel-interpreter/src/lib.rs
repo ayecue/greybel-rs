@@ -14,7 +14,7 @@ pub use api::{
     Api, FromArgument, FromArgumentMut, FromVm, IntoNativeResult, Native, NativeDefault,
     NativeParam, NativeWithName, Register, Sequence, SequenceItem,
 };
-pub use bytecode::{CodeId, Location, Program};
+pub use bytecode::{CodeId, Location, Program, StopLineIndex};
 pub use compiler::CompileOptions;
 pub use error::{
     CompileError, IsaDepthLimit, NativeError, NativeFailure, RuntimeError, RuntimeErrorKind,
@@ -30,5 +30,6 @@ pub use value::{
 pub use vm::{
     ArgContainer, AsyncNativeFn, ContextEndFn, ContextEntry, ContextExit, DebugControl, FrameView,
     FunctionProfile, InstructionBudget, NativeFn, NativeFuture, NativeOutput, NativeReturn, Pin,
-    Profile, RunResult, Scheduler, StepMode, StopReason, TypeTable, ValueType, Vm, YieldHook,
+    Profile, ProfileCodeKind, RunResult, Scheduler, StepMode, StopReason, TypeTable, ValueType, Vm,
+    YieldHook,
 };

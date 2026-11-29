@@ -39,15 +39,16 @@ impl Server {
         let Some(file) = self.workspace.file(&uri) else {
             return Ok(None);
         };
+        let settings = self.settings_for(&uri);
         let parse = file.parse(self.workspace.db());
         let (Some(ast), []) = (parse.ast(), parse.errors()) else {
             return Ok(None);
         };
         let options = TranspileOptions {
             dialect: self.dialect,
-            mode: BuildMode::Beautify(self.settings.beautify_options()),
+            mode: BuildMode::Beautify(settings.beautify_options()),
             dev_mode: true,
-            strict_mode: self.settings.source.strict_mode,
+            strict_mode: settings.source.strict_mode,
             retain_multiline_strings: true,
             ..TranspileOptions::default()
         };

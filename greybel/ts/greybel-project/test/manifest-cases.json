@@ -25,6 +25,10 @@
           "obfuscation": false,
           "output": "build",
           "outputName": null,
+          "split": {
+            "active": false,
+            "maxChars": 160000
+          },
           "variables": {
             "files": [
               ".env"
@@ -95,6 +99,10 @@
           "obfuscation": false,
           "output": "build",
           "outputName": null,
+          "split": {
+            "active": false,
+            "maxChars": 160000
+          },
           "variables": {
             "files": [
               ".env"
@@ -166,6 +174,10 @@
           "obfuscation": false,
           "output": "build",
           "outputName": null,
+          "split": {
+            "active": false,
+            "maxChars": 160000
+          },
           "variables": {
             "files": [
               ".env"
@@ -236,6 +248,10 @@
           "obfuscation": false,
           "output": "build",
           "outputName": null,
+          "split": {
+            "active": false,
+            "maxChars": 160000
+          },
           "variables": {
             "files": [
               ".env"
@@ -305,6 +321,10 @@
           "obfuscation": false,
           "output": "build",
           "outputName": null,
+          "split": {
+            "active": false,
+            "maxChars": 160000
+          },
           "variables": {
             "files": [
               ".env"
@@ -389,6 +409,10 @@
           "obfuscation": false,
           "output": "build",
           "outputName": null,
+          "split": {
+            "active": false,
+            "maxChars": 160000
+          },
           "variables": {
             "files": [
               ".env"
@@ -489,6 +513,10 @@
           "obfuscation": false,
           "output": "build",
           "outputName": null,
+          "split": {
+            "active": false,
+            "maxChars": 160000
+          },
           "variables": {
             "files": [
               ".env",
@@ -634,6 +662,10 @@
           "obfuscation": false,
           "output": "build",
           "outputName": null,
+          "split": {
+            "active": false,
+            "maxChars": 160000
+          },
           "variables": {
             "files": [
               ".env"

@@ -66,8 +66,15 @@ impl<'w> Analyzer<'w> {
         self,
         file: SourceFile,
     ) -> Vec<(SourceFile, &'w Analysis, DocumentIndex)> {
-        let analyses: Vec<(SourceFile, &'w Analysis, DocumentIndex)> = self
-            .entry_files(file)
+        self.program_analyses(file, self.entry_files(file))
+    }
+
+    fn program_analyses(
+        self,
+        file: SourceFile,
+        programs: Vec<SourceFile>,
+    ) -> Vec<(SourceFile, &'w Analysis, DocumentIndex)> {
+        let analyses: Vec<(SourceFile, &'w Analysis, DocumentIndex)> = programs
             .into_iter()
             .filter_map(|entry| {
                 let analysis = self.file_analysis(entry)?;
@@ -94,8 +101,22 @@ impl<'w> Analyzer<'w> {
         format!("(when run from {})", labels.join(", "))
     }
 
-    pub(super) fn entry_diagnostics(self, file: SourceFile) -> Vec<Diagnostic> {
-        let entries = self.entry_analyses(file);
+    pub(super) fn entry_diagnostics(
+        self,
+        file: SourceFile,
+        programs: Option<&[Uri]>,
+    ) -> Vec<Diagnostic> {
+        let entries = match programs {
+            Some(programs) => {
+                let programs = programs
+                    .iter()
+                    .filter_map(|uri| self.workspace.file(uri))
+                    .collect();
+
+                self.program_analyses(file, programs)
+            }
+            None => self.entry_analyses(file),
+        };
         let mut grouped_diagnostics: Vec<(Diagnostic, Vec<SourceFile>)> = Vec::new();
 
         for &(entry, analysis, document) in &entries {

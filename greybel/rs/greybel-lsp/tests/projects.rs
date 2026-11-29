@@ -1,0 +1,242 @@
+use greybel_lsp::{ImportSearch, types as lsp};
+use serde_json::{Value, json};
+
+use crate::support::{Client, create_uri};
+
+fn notify_manifest_change(client: &mut Client, path: &str, kind: i32) {
+    client.notify_value(
+        "workspace/didChangeWatchedFiles",
+        json!({ "changes": [{ "uri": create_uri(path), "type": kind }] }),
+    );
+}
+
+fn definition_uri(client: &mut Client, path: &str, line: u32, character: u32) -> String {
+    let definition = client
+        .request::<lsp::DefinitionRequest>(Client::create_position_params(path, line, character));
+    let Some(lsp::DefinitionResponse::Definition(lsp::Definition::LocationList(locations))) =
+        definition
+    else {
+        panic!("a definition: {definition:?}, {:?}", client.diagnostics);
+    };
+
+    locations[0].uri.0.clone()
+}
+
+fn project_files() -> Vec<(&'static str, &'static str)> {
+    vec![
+        ("greybel.json", "{}"),
+        ("lib/x.src", "root_value = 1\n"),
+        ("main.src", "#include \"/lib/x.src\"\nprint root_value\n"),
+        ("tools/greybel.json", "{}"),
+        ("tools/lib/x.src", "tool_value = 1\n"),
+        (
+            "tools/main.src",
+            "#include \"/lib/x.src\"\nprint tool_value\n",
+        ),
+    ]
+}
+
+#[test]
+fn should_resolve_absolute_imports_from_each_project_folder() {
+    let mut client = Client::start(&project_files());
+
+    client.open("main.src", "#include \"/lib/x.src\"\nprint root_value\n");
+    client.open(
+        "tools/main.src",
+        "#include \"/lib/x.src\"\nprint tool_value\n",
+    );
+
+    assert!(client.collect_codes("main.src").is_empty());
+    assert!(
+        client.collect_codes("tools/main.src").is_empty(),
+        "{:?}",
+        client.collect_codes("tools/main.src")
+    );
+    assert_eq!(
+        definition_uri(&mut client, "main.src", 1, 6),
+        create_uri("lib/x.src")
+    );
+    assert_eq!(
+        definition_uri(&mut client, "tools/main.src", 1, 6),
+        create_uri("tools/lib/x.src")
+    );
+}
+
+#[test]
+fn should_resolve_extensionless_imports_with_project_extensions() {
+    let mut client = Client::start(&[
+        ("greybel.json", "{\"extensions\":[\"src\"]}"),
+        ("lib/x.src", "root_value = 1\n"),
+        ("tools/greybel.json", "{\"extensions\":[\"tool\"]}"),
+        ("tools/lib/x.tool", "tool_value = 1\n"),
+    ]);
+
+    client.open("tools/main.src", "#include \"/lib/x\"\nprint tool_value\n");
+
+    assert!(client.collect_codes("tools/main.src").is_empty());
+    assert_eq!(
+        definition_uri(&mut client, "tools/main.src", 1, 6),
+        create_uri("tools/lib/x.tool")
+    );
+}
+
+#[test]
+fn should_parse_with_each_projects_strict_mode() {
+    let mut client = Client::start(&[
+        ("greybel.json", "{}"),
+        ("tools/greybel.json", "{\"strictMode\":true}"),
+    ]);
+    let source = "x = 0xFF\nprint x\n";
+
+    client.open("main.src", source);
+    client.open("tools/main.src", source);
+
+    assert!(
+        client.collect_codes("main.src").is_empty(),
+        "{:?}",
+        client.collect_codes("main.src")
+    );
+    assert!(!client.collect_codes("tools/main.src").is_empty());
+}
+
+#[test]
+fn should_apply_each_projects_diagnostic_levels() {
+    let mut client = Client::start(&[
+        ("greybel.json", "{}"),
+        (
+            "tools/greybel.json",
+            "{\"diagnostics\":{\"unresolved-reference\":\"off\"}}",
+        ),
+    ]);
+
+    client.open("main.src", "print missing\n");
+    client.open("tools/main.src", "print missing\n");
+
+    assert_eq!(client.collect_codes("main.src"), ["unresolved-reference"]);
+    assert!(client.collect_codes("tools/main.src").is_empty());
+}
+
+#[test]
+fn should_update_projects_on_manifest_create_change_and_delete() {
+    let mut client = Client::start(&[
+        ("greybel.json", "{}"),
+        ("lib/x.src", "root_value = 1\n"),
+        ("tools/lib/x.src", "tool_value = 1\n"),
+    ]);
+    let root_source = "#include \"/lib/x.src\"\nprint root_value\n";
+    let tool_source = "#include \"/lib/x.src\"\nprint tool_value\n";
+
+    client.open("tools/main.src", root_source);
+    assert!(client.collect_codes("tools/main.src").is_empty());
+
+    client.files.insert(
+        create_uri("tools/greybel.json"),
+        "{\"diagnostics\":{\"unresolved-reference\":\"off\"}}".to_owned(),
+    );
+    notify_manifest_change(&mut client, "tools/greybel.json", 1);
+    client.change("tools/main.src", 2, &json!([{ "text": tool_source }]));
+
+    let imports = client.request::<ImportSearch>(json!({ "uri": create_uri("tools/main.src") }));
+
+    assert_eq!(imports, [create_uri("tools/lib/x.src")]);
+    assert_eq!(
+        definition_uri(&mut client, "tools/main.src", 1, 6),
+        create_uri("tools/lib/x.src")
+    );
+    assert!(client.collect_codes("tools/main.src").is_empty());
+
+    client
+        .files
+        .insert(create_uri("tools/greybel.json"), "{}".to_owned());
+    notify_manifest_change(&mut client, "tools/greybel.json", 2);
+    assert!(client.collect_codes("tools/main.src").is_empty());
+    assert_eq!(
+        definition_uri(&mut client, "tools/main.src", 1, 6),
+        create_uri("tools/lib/x.src")
+    );
+
+    client.files.remove(&create_uri("tools/greybel.json"));
+    notify_manifest_change(&mut client, "tools/greybel.json", 3);
+    client.change("tools/main.src", 3, &json!([{ "text": root_source }]));
+    assert_eq!(
+        definition_uri(&mut client, "tools/main.src", 1, 6),
+        create_uri("lib/x.src")
+    );
+}
+
+#[test]
+fn should_use_client_settings_outside_every_project() {
+    let mut client = Client::with_settings(
+        &[
+            ("tools/greybel.json", "{}"),
+            ("main.src", "#include \"/lib/x\"\nprint tool_value\n"),
+            ("lib/x.custom", "tool_value = 1\n"),
+        ],
+        json!({ "source": { "extensions": ["custom"] } }),
+    );
+
+    client.open("main.src", "#include \"/lib/x\"\nprint tool_value\n");
+
+    assert!(client.collect_codes("main.src").is_empty());
+    assert_eq!(
+        definition_uri(&mut client, "main.src", 1, 6),
+        create_uri("lib/x.custom")
+    );
+}
+
+#[test]
+fn should_report_an_invalid_manifest_and_use_its_last_valid_settings() {
+    let mut client = Client::start(&[
+        ("greybel.json", "{}"),
+        (
+            "tools/greybel.json",
+            "{\"diagnostics\":{\"unresolved-reference\":\"off\"}}",
+        ),
+    ]);
+
+    client.open("tools/main.src", "print missing\n");
+    assert!(client.collect_codes("tools/main.src").is_empty());
+
+    client.files.insert(
+        create_uri("tools/greybel.json"),
+        "{\"strictMode\":".to_owned(),
+    );
+    notify_manifest_change(&mut client, "tools/greybel.json", 2);
+
+    assert!(client.collect_codes("tools/main.src").is_empty());
+    assert_eq!(client.messages.len(), 1);
+    assert!(client.messages[0].contains("greybel-lsp ignores"));
+}
+
+#[test]
+fn should_use_project_format_settings() {
+    let mut client = Client::start(&[
+        (
+            "greybel.json",
+            "{\"format\":{\"indentation\":\"Whitespace\",\"indentationSpaces\":2}}",
+        ),
+        (
+            "tools/greybel.json",
+            "{\"format\":{\"indentation\":\"Tab\"}}",
+        ),
+    ]);
+
+    client.open("main.src", "if true then\nprint 1\nend if\n");
+    client.open("tools/main.src", "if true then\nprint 1\nend if\n");
+
+    let format = |client: &mut Client, path: &str| -> Vec<Value> {
+        let edits = client
+            .request::<lsp::DocumentFormattingRequest>(json!({
+                "textDocument": { "uri": create_uri(path) },
+                "options": { "tabSize": 4, "insertSpaces": true }
+            }))
+            .expect("format edits");
+
+        edits.into_iter().map(|edit| edit.new_text.into()).collect()
+    };
+    let root = format(&mut client, "main.src");
+    let tools = format(&mut client, "tools/main.src");
+
+    assert!(root[0].as_str().expect("text").contains("\n  print 1"));
+    assert!(tools[0].as_str().expect("text").contains("\n\tprint 1"));
+}

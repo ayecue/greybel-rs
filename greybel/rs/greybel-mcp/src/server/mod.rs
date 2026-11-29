@@ -15,12 +15,12 @@ use request::{ArgumentCheck, RequestError};
 use rmcp::handler::server::router::tool::ToolRouter;
 use rmcp::handler::server::tool::ToolCallContext;
 use rmcp::model::{
-    CallToolRequestParams, CallToolResponse, ErrorData, GetSkillRequestParams, GetSkillResult,
-    Implementation, ListResourcesResult, ListSkillsResult, PaginatedRequestParams,
+    CallToolRequestParams, CallToolResponse, CallToolResult, ErrorData, GetSkillRequestParams,
+    GetSkillResult, Implementation, ListResourcesResult, ListSkillsResult, PaginatedRequestParams,
     ReadResourceRequestParams, ReadResourceResponse, ServerCapabilities, ServerConfig,
 };
 use rmcp::service::RequestContext;
-use rmcp::{RoleServer, ServerHandler, tool_handler};
+use rmcp::{RoleServer, ServerHandler, ServiceExt as _, tool_handler};
 use tools::SessionTable;
 pub use tools::{ReleaseCheck, ReleaseStatus};
 
@@ -45,6 +45,7 @@ builds), greyhack-assistant (answering questions about the player's game by runn
 pub struct ServerOptions {
     pub allow_game: bool,
     pub port: u16,
+    pub version: &'static str,
     pub runtime: RuntimeEnvironment,
     /// Without it, `update_check` is not offered.
     pub release_check: Option<Arc<dyn ReleaseCheck>>,
@@ -88,6 +89,30 @@ impl Server {
             sessions: SessionTable::default(),
             tool_router,
         }
+    }
+
+    pub async fn call_once(
+        self,
+        name: String,
+        arguments: serde_json::Map<String, serde_json::Value>,
+    ) -> Result<CallToolResult, String> {
+        let (client_transport, server_transport) = tokio::io::duplex(1 << 20);
+        let server_task = tokio::task::spawn_local(async move {
+            if let Ok(service) = self.serve(tokio::io::split(server_transport)).await {
+                let _ = service.waiting().await;
+            }
+        });
+        let client = ().serve(client_transport).await.map_err(|error| error.to_string())?;
+        let result = client
+            .call_tool(CallToolRequestParams::new(name).with_arguments(arguments))
+            .await
+            .map_err(|error| error.to_string());
+
+        let _ = client.cancel().await;
+
+        server_task.abort();
+
+        result
     }
 
     async fn start_builder(
@@ -149,7 +174,7 @@ impl ServerHandler for Server {
             .build();
 
         ServerConfig::new(capabilities)
-            .with_server_info(Implementation::new("greybel", env!("CARGO_PKG_VERSION")))
+            .with_server_info(Implementation::new("greybel", self.options.version))
             .with_instructions(INSTRUCTIONS)
     }
 

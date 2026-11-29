@@ -606,20 +606,58 @@ export class OutputBatch extends Message<IoPeer.Program, OutputBatch.Fields> {
   }
   static override readonly limit = 16777216;
   static override readonly tags: ReadonlyArray<Tag> = [];
-  static override readonly fields: ReadonlyArray<FieldMetadata> = [{
-    name: "entries",
-    property: "entries",
-    type: {
-      kind: "list",
-      item: {
-        kind: "union",
-        resolve: () => Output
-      }
+  static override readonly fields: ReadonlyArray<FieldMetadata> = [
+    {
+      name: "entries",
+      property: "entries",
+      type: {
+        kind: "list",
+        item: {
+          kind: "union",
+          resolve: () => Output
+        }
+      },
+      tags: []
     },
-    tags: []
-  }];
+    {
+      name: "prints",
+      property: "prints",
+      type: { kind: "number" },
+      docs: "Original print calls in this terminal update; absent when not provided by the runtime.",
+      tags: []
+    },
+    {
+      name: "replacement",
+      property: "replacement",
+      type: { kind: "bool" },
+      docs: "Whether this update replaces the terminal, including when its entries contain `Clear`.",
+      tags: []
+    },
+    {
+      name: "work_microseconds",
+      property: "workMicroseconds",
+      type: { kind: "number" },
+      docs: "Interpreter time since the previous update, without time spent awaiting calls such as `wait` and\ninput.",
+      tags: []
+    }
+  ];
   get entries(): Output[] {
     return this[BODY].entries;
+  }
+  /** Original print calls in this terminal update; absent when not provided by the runtime. */
+  get prints(): number | undefined {
+    return this[BODY].prints;
+  }
+  /** Whether this update replaces the terminal, including when its entries contain `Clear`. */
+  get replacement(): boolean | undefined {
+    return this[BODY].replacement;
+  }
+  /**
+  * Interpreter time since the previous update, without time spent awaiting calls such as `wait` and
+  * input.
+  */
+  get workMicroseconds(): bigint | undefined {
+    return this[BODY].workMicroseconds;
   }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
@@ -628,18 +666,47 @@ export class OutputBatch extends Message<IoPeer.Program, OutputBatch.Fields> {
     for (const item1 of items0) {
       item1.write(writer);
     }
+    if (writer.minor >= 1) {
+      writer.writeByte((body.prints !== undefined ? 1 : 0) | (body.replacement !== undefined ? 2 : 0) | (body.replacement === true ? 4 : 0) | (body.workMicroseconds !== undefined ? 8 : 0));
+      if (body.prints !== undefined) {
+        writer.writeU32(body.prints);
+      }
+      if (body.workMicroseconds !== undefined) {
+        writer.writeU64(body.workMicroseconds);
+      }
+    }
   }
   static read(reader: BinaryReader): OutputBatch {
     const fieldEntries: Output[] = [];
     for (let count0 = reader.readLength(); count0 > 0; count0--) {
       fieldEntries.push(Output.read(reader));
     }
-    return new OutputBatch({ entries: fieldEntries });
+    let fieldPrints: number | undefined = undefined;
+    let fieldReplacement: boolean | undefined = undefined;
+    let fieldWorkMicroseconds: bigint | undefined = undefined;
+    if (reader.minor >= 1) {
+      const flags1 = reader.readFlags(15);
+      const value2 = (flags1 & 1) !== 0 ? reader.readU32() : undefined;
+      fieldPrints = value2;
+      const value3 = (flags1 & 2) !== 0 ? (flags1 & 4) !== 0 : undefined;
+      fieldReplacement = value3;
+      const value4 = (flags1 & 8) !== 0 ? reader.readU64() : undefined;
+      fieldWorkMicroseconds = value4;
+    }
+    return new OutputBatch({
+      entries: fieldEntries,
+      prints: fieldPrints,
+      replacement: fieldReplacement,
+      workMicroseconds: fieldWorkMicroseconds
+    });
   }
 }
 export namespace OutputBatch {
   export interface Fields {
     entries: Output[];
+    prints?: number;
+    replacement?: boolean;
+    workMicroseconds?: bigint;
   }
 }
 export class ReadLine extends Message<IoPeer.Program, ReadLine.Fields, ValueResponse<string, ReadFailure>> {
@@ -835,7 +902,7 @@ export const Io = {
     major: 1,
     minor: 0
   },
-  versions: [{ fingerprint: 4241247061 }, { fingerprint: 713506692 }],
+  versions: [{ fingerprint: 4241247061 }, { fingerprint: 3054685317 }],
   peers: [IoPeer.Program, IoPeer.Page],
   messages: [[], [
     OutputBatch,

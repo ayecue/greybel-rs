@@ -166,6 +166,31 @@ pub struct Text {
 
 impl Text {
     #[must_use]
+    pub fn without_vertical_offsets(&self) -> Self {
+        let runs = self
+            .runs
+            .iter()
+            .cloned()
+            .map(|mut run| {
+                if let Run::Text { style, .. } | Run::Sprite { style, .. } = &mut run {
+                    style.vertical_offset = 0.0;
+                }
+
+                run
+            })
+            .collect();
+
+        Self { runs }
+    }
+
+    #[must_use]
+    pub fn has_vertical_offsets(&self) -> bool {
+        self.runs.iter().any(|run| {
+            matches!(run, Run::Text { style, .. } | Run::Sprite { style, .. } if style.vertical_offset != 0.0)
+        })
+    }
+
+    #[must_use]
     pub fn to_plain_text(&self) -> String {
         self.runs
             .iter()

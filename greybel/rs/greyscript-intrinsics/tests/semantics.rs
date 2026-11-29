@@ -493,6 +493,18 @@ fn should_throttle_poll_input_to_one_key_per_interval() {
 }
 
 #[test]
+fn should_not_restart_the_poll_input_interval_for_suppressed_calls() {
+    let world = block_on(World::new(&PlayerOptions::default())).expect("a world");
+    let clock = Rc::new(ManualClock::advance_on_sleep());
+    let code = "print poll_input\nfor i in range(1, 10)\n  print \"[\" + poll_input + \"]\"\n  wait(0.01)\nend for\nwait(0.2)\nprint poll_input";
+
+    let (output, error, _) = run_game_with_io(code, world, true, Rc::new(PollStdin), clock);
+
+    assert_eq!(error, None);
+    assert_eq!(output, "a\n[]\n[]\n[]\n[]\n[]\n[]\n[]\n[]\n[]\n[]\na");
+}
+
+#[test]
 fn should_name_enter_and_skip_modifier_keys_in_poll_input() {
     let world = block_on(World::new(&PlayerOptions::default())).expect("a world");
     let clock = Rc::new(ManualClock::advance_on_sleep());
@@ -636,6 +648,31 @@ print get_shell.build(home_dir + "/code.src", home_dir + "/missing")
     assert_eq!(
         output,
         "build: Invalid arguments\nbuild: Invalid arguments\nCan't find /home/test"
+    );
+}
+
+#[test]
+fn should_reject_multiline_strings_when_building_in_the_world() {
+    let code = r#"
+sh = get_shell
+pc = sh.host_computer
+pc.touch(home_dir, "main.src")
+content = "print 1" + char(10) + "s = ""one" + char(10) + "two"""
+pc.File(home_dir + "/main.src").set_content(content)
+print sh.build(home_dir + "/main.src", home_dir)
+pc.touch(home_dir, "lib.src")
+pc.File(home_dir + "/lib.src").set_content(content)
+pc.File(home_dir + "/main.src").set_content("import_code(""/home/test/lib.src"")")
+print sh.build(home_dir + "/main.src", home_dir)
+"#;
+    let world = block_on(World::new(&PlayerOptions::default())).expect("a world");
+    let (output, error, _) = run_on_host(code, world, true);
+
+    assert_eq!(error, None);
+    assert_eq!(
+        output,
+        "<color=red>Lexer Error: missing closing quote (\") [line 2]</color>\n\n\
+         <color=red>Lexer Error: missing closing quote (\") [line 2]</color>\n"
     );
 }
 

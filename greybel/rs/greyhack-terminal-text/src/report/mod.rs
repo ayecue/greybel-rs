@@ -1,24 +1,92 @@
+mod diagnostic;
 mod layout_check;
 mod style_list;
 
 use std::fmt::Write as _;
 
+use diagnostic::{DiagnosticKind, LineDiagnostic};
 use greyhack_text_mesh_assets::{TERMINAL_TEXT, TERMINAL_THEME, TEXT_ASSETS};
 use layout_check::LayoutCheck;
 use style_list::StyleList;
-use text_mesh_core::{LineSplitRule, Run, TagIssueKind, TerminalOutput};
+use text_mesh_core::{
+    LayoutChange, LineHeight, LineSplitRule, Run, TagIssueKind, TerminalOutput, TextComponent,
+};
 
-use crate::view::TerminalView;
+use crate::view::{TerminalView, ViewLine};
 
 pub struct TerminalReport {
     view: TerminalView,
     rich_lines: Vec<String>,
     split_rule: LineSplitRule,
-    is_overlap_noted: bool,
+    has_overlap_diagnostics: bool,
+}
+
+struct LineMeasurement {
+    drawn_height: f32,
+    visible_characters: usize,
+    tag_characters: usize,
+}
+
+struct RowMeasurement {
+    top: f32,
+    baseline: f32,
+    drawn_top: Option<f32>,
+    drawn_bottom: Option<f32>,
+}
+
+impl RowMeasurement {
+    fn new(line: &ViewLine, row: usize, offset: f32) -> Self {
+        let metrics = line.layout().lines.get(row);
+        let mut drawn_top: Option<f32> = None;
+        let mut drawn_bottom: Option<f32> = None;
+
+        for element in line
+            .layout()
+            .elements
+            .iter()
+            .filter(|element| element.visible && element.line == row)
+        {
+            drawn_top = Some(drawn_top.map_or(element.top, |top| top.min(element.top)));
+            drawn_bottom =
+                Some(drawn_bottom.map_or(element.bottom, |bottom| bottom.max(element.bottom)));
+        }
+
+        Self {
+            top: offset + metrics.map_or(0.0, |row| row.ascender),
+            baseline: offset + metrics.map_or(0.0, |row| row.baseline),
+            drawn_top: drawn_top.map(|top| top + offset),
+            drawn_bottom: drawn_bottom.map(|bottom| bottom + offset),
+        }
+    }
+}
+
+impl LineMeasurement {
+    fn new(line: &ViewLine, component: &TextComponent) -> Self {
+        let visible_characters = component
+            .parse(line.text())
+            .runs
+            .iter()
+            .map(|run| match run {
+                Run::Text { text, .. } => text.encode_utf16().count(),
+                Run::Sprite { .. } => 1,
+                _ => 0,
+            })
+            .sum::<usize>();
+
+        Self {
+            drawn_height: line.drawn_height(),
+            visible_characters,
+            tag_characters: line
+                .text()
+                .encode_utf16()
+                .count()
+                .saturating_sub(visible_characters),
+        }
+    }
 }
 
 impl TerminalReport {
-    const NOTE_LIMIT: usize = 60;
+    const DIAGNOSTIC_LIMIT: usize = 60;
     const STYLE_LINE_LIMIT: usize = 150;
 
     #[must_use]
@@ -32,14 +100,13 @@ impl TerminalReport {
             view,
             rich_lines: rich_lines.to_vec(),
             split_rule,
-            is_overlap_noted: true,
+            has_overlap_diagnostics: true,
         }
     }
 
-    /// Leaves out notes on glyphs drawn over other glyphs, for layouts that overlap on purpose.
     #[must_use]
-    pub const fn without_overlap_notes(mut self) -> Self {
-        self.is_overlap_noted = false;
+    pub const fn without_overlap_diagnostics(mut self) -> Self {
+        self.has_overlap_diagnostics = false;
 
         self
     }
@@ -47,6 +114,57 @@ impl TerminalReport {
     #[must_use]
     pub const fn view(&self) -> &TerminalView {
         &self.view
+    }
+
+    #[must_use]
+    pub fn geometry(&self) -> String {
+        let mut text = "Top is the viewport y at the current scroll position; heights include Grey Hack's 24 px \
+                        minimum. Each row lists its layout top, baseline and drawn glyph bounds."
+            .to_owned();
+
+        let component = TERMINAL_THEME.create_component(&TEXT_ASSETS);
+
+        for (index, line) in self.view.lines().iter().enumerate() {
+            let measurement = LineMeasurement::new(line, &component);
+            let _ = write!(
+                text,
+                "\n{}: top={}px height={}px rows={} drawn height={}px visible characters={} tag characters={}",
+                index + 1,
+                StyleList::format_number(line.top() - self.view.scroll()),
+                StyleList::format_number(line.layout().height),
+                line.layout().lines.len().max(1),
+                StyleList::format_number(measurement.drawn_height),
+                measurement.visible_characters,
+                measurement.tag_characters
+            );
+
+            let offset = line.top() - self.view.scroll();
+
+            for row in 0..line.layout().lines.len().max(1) {
+                let measurement = RowMeasurement::new(line, row, offset);
+                let _ = write!(
+                    text,
+                    "\n  row {}: top={}px baseline={}px",
+                    row + 1,
+                    StyleList::format_number(measurement.top),
+                    StyleList::format_number(measurement.baseline)
+                );
+
+                match (measurement.drawn_top, measurement.drawn_bottom) {
+                    (Some(top), Some(bottom)) => {
+                        let _ = write!(
+                            text,
+                            " drawn top={}px bottom={}px",
+                            StyleList::format_number(top),
+                            StyleList::format_number(bottom)
+                        );
+                    }
+                    _ => text.push_str(" drawn=empty"),
+                }
+            }
+        }
+
+        text
     }
 
     #[must_use]
@@ -86,7 +204,6 @@ impl TerminalReport {
         text
     }
 
-    /// Counts of lines, rows and characters, for comparing them with the terminal's limits.
     #[must_use]
     pub fn summary(&self) -> String {
         let component = TERMINAL_THEME.create_component(&TEXT_ASSETS);
@@ -95,65 +212,186 @@ impl TerminalReport {
             .iter()
             .map(|line| line.layout().lines.len().max(1))
             .sum();
-        let (widest, most_tags) = lines
+        let (max_visible_characters, max_tag_characters) = lines
             .iter()
-            .map(|line| {
-                let length = line.text().encode_utf16().count();
-                let visible: usize = component
-                    .parse(line.text())
-                    .runs
-                    .iter()
-                    .map(|run| match run {
-                        Run::Text { text, .. } => text.encode_utf16().count(),
-                        Run::Sprite { .. } => 1,
-                        _ => 0,
-                    })
-                    .sum();
-
-                (visible, length.saturating_sub(visible))
-            })
-            .fold((0, 0), |(widest, most_tags), (visible, tags)| {
-                (widest.max(visible), most_tags.max(tags))
+            .map(|line| LineMeasurement::new(line, &component))
+            .fold((0, 0), |(max_visible, max_tags), measurement| {
+                (
+                    max_visible.max(measurement.visible_characters),
+                    max_tags.max(measurement.tag_characters),
+                )
             });
-        let total: usize = self
+        let total_characters: usize = self
             .rich_lines
             .iter()
             .map(|line| line.encode_utf16().count())
             .sum();
 
-        format!(
-            "{} printed lines, shown as {} terminal lines in {rows} rows. The widest line has {widest} visible \
-             characters; the most tag characters in one line are {most_tags}; {total} characters in total.",
+        let (visible_share, tag_share) = match self.split_rule {
+            LineSplitRule::Game => (
+                Self::format_share(max_visible_characters, TerminalOutput::VISIBLE_UNIT_LIMIT),
+                Self::format_share(max_tag_characters, TerminalOutput::TAG_UNIT_LIMIT),
+            ),
+            LineSplitRule::Limits(_) => (String::new(), String::new()),
+        };
+        let mut text = format!(
+            "{} printed lines, shown as {} terminal lines in {rows} rows. The widest line has \
+             {max_visible_characters} visible characters{visible_share}; the most tag characters in one line are \
+             {max_tag_characters}{tag_share}; {total_characters} characters in total.",
             self.rich_lines.len(),
             lines.len()
-        )
+        );
+
+        for diagnostic in LineDiagnostic::merge_all(self.collect_short_line_diagnostics(&component))
+        {
+            let _ = write!(text, "\n{diagnostic}");
+        }
+
+        text
+    }
+
+    fn collect_short_line_diagnostics(&self, component: &TextComponent) -> Vec<LineDiagnostic> {
+        let minimum_height = TERMINAL_TEXT.frame.item_min_height;
+
+        self.view
+            .lines()
+            .iter()
+            .enumerate()
+            .filter_map(|(index, line)| {
+                if !self.has_overlap_diagnostics && Self::is_overlay_line(component, line.text()) {
+                    return None;
+                }
+
+                let layout = line.layout();
+                let rows = u16::try_from(layout.lines.len().max(1)).unwrap_or(u16::MAX);
+                let row_count = f32::from(rows);
+                let drawn_height = LineMeasurement::new(line, component).drawn_height;
+                let content_height = Self::resolve_fixed_line_height(component, line.text())
+                    .map_or(layout.preferred_height, |height| height * row_count);
+                let row_height = content_height / row_count;
+
+                if drawn_height + 0.05 >= minimum_height || row_height <= 0.0 {
+                    return None;
+                }
+
+                Some(LineDiagnostic::new(
+                    index + 1,
+                    DiagnosticKind::ShortHeight {
+                        drawn_height,
+                        rows,
+                        row_height,
+                        minimum_height,
+                    },
+                ))
+            })
+            .collect()
+    }
+
+    fn collect_excess_height_diagnostics(&self) -> Vec<LineDiagnostic> {
+        let scroll_end = (self.view.content_height() - self.view.height()).max(0.0);
+
+        self.view
+            .lines()
+            .iter()
+            .enumerate()
+            .filter_map(|(index, line)| {
+                let actual_height = line.layout().height;
+                let base_height = self.view.measure_height_without_vertical_offsets(line);
+                let extra_height = actual_height - base_height;
+
+                if extra_height <= 0.05 {
+                    return None;
+                }
+
+                Some(LineDiagnostic::new(
+                    index + 1,
+                    DiagnosticKind::ExcessHeight {
+                        extra_height,
+                        actual_height,
+                        base_height,
+                        is_overflow: scroll_end > 0.05,
+                    },
+                ))
+            })
+            .collect()
+    }
+
+    fn is_overlay_line(component: &TextComponent, text: &str) -> bool {
+        Self::has_negative_line_height(component, text)
+            || component.parse(text).has_vertical_offsets()
+    }
+
+    fn has_negative_line_height(component: &TextComponent, text: &str) -> bool {
+        component.parse(text).runs.iter().any(|run| {
+            matches!(
+                run,
+                Run::Layout(LayoutChange::LineHeight(LineHeight::Pixels(value)))
+                    if *value < 0.0
+            ) || matches!(
+                run,
+                Run::Layout(LayoutChange::LineHeight(LineHeight::Percentage { value, .. }))
+                    if *value < 0.0
+            )
+        })
+    }
+
+    fn resolve_fixed_line_height(component: &TextComponent, text: &str) -> Option<f32> {
+        let mut height: Option<f32> = None;
+        let mut is_at_start = true;
+        let mut is_uniform = true;
+
+        for run in component.parse(text).runs {
+            match run {
+                Run::Layout(LayoutChange::LineHeight(LineHeight::Pixels(value))) => {
+                    if (height.is_none() && !is_at_start)
+                        || height.is_some_and(|height| height.to_bits() != value.to_bits())
+                    {
+                        is_uniform = false;
+                    }
+
+                    height = Some(value);
+                }
+                Run::Layout(LayoutChange::LineHeight(_) | LayoutChange::LineHeightEnd) => {
+                    is_uniform = false;
+                }
+                Run::Text { text, .. } if !text.is_empty() => is_at_start = false,
+                Run::Sprite { .. } | Run::LineBreak => is_at_start = false,
+                _ => {}
+            }
+        }
+
+        if is_uniform { height } else { None }
     }
 
     #[must_use]
-    pub fn notes(&self) -> Vec<String> {
-        let mut notes = Vec::new();
+    pub fn diagnostics(&self) -> Vec<String> {
+        let mut diagnostics = Vec::new();
 
-        notes.extend(self.window_note());
-        notes.extend(self.split_notes());
+        diagnostics.extend(self.resolve_window_diagnostic());
+        diagnostics.extend(self.collect_split_diagnostics());
+
+        let mut line_diagnostics = self.collect_excess_height_diagnostics();
 
         for (index, line) in self.view.lines().iter().enumerate() {
             let number = index + 1;
 
-            notes.extend(
+            line_diagnostics.extend(
                 LayoutCheck::new(line.layout(), TERMINAL_TEXT.frame.padding)
-                    .problems(self.is_overlap_noted)
+                    .diagnostics(self.has_overlap_diagnostics)
                     .into_iter()
-                    .map(|problem| format!("Line {number} {problem}.")),
+                    .map(|kind| LineDiagnostic::new(number, kind)),
             );
-            notes.extend(Self::collect_tag_notes(number, line.text()));
+            line_diagnostics.extend(Self::collect_tag_diagnostics(number, line.text()));
         }
 
-        Self::limit(notes)
+        diagnostics.extend(Self::format_diagnostics(line_diagnostics));
+
+        Self::limit_diagnostics(diagnostics)
     }
 
     #[must_use]
-    pub fn tag_notes(rich_lines: &[String], split_rule: LineSplitRule) -> Vec<String> {
-        let notes = rich_lines
+    pub fn tag_diagnostics(rich_lines: &[String], split_rule: LineSplitRule) -> Vec<String> {
+        let diagnostics = rich_lines
             .iter()
             .flat_map(|line| {
                 TerminalOutput::new(line)
@@ -161,55 +399,63 @@ impl TerminalReport {
                     .lines()
             })
             .enumerate()
-            .flat_map(|(index, line)| Self::collect_tag_notes(index + 1, &line))
+            .flat_map(|(index, line)| Self::collect_tag_diagnostics(index + 1, &line))
             .collect();
 
-        Self::limit(notes)
+        Self::limit_diagnostics(Self::format_diagnostics(diagnostics))
     }
 
-    fn collect_tag_notes(number: usize, text: &str) -> Vec<String> {
+    fn collect_tag_diagnostics(number: usize, text: &str) -> Vec<LineDiagnostic> {
         TERMINAL_THEME
             .create_component(&TEXT_ASSETS)
             .inspect(text)
             .issues
             .into_iter()
-            .map(|issue| match issue.kind {
-                TagIssueKind::Literal => {
-                    format!("Line {number}: TextMesh Pro shows `{}` as text.", issue.tag)
-                }
-                TagIssueKind::SizeOverCap { size, cap } => format!(
-                    "Line {number}: `{}` asks for size {}; Grey Hack draws at most {}.",
-                    issue.tag,
-                    StyleList::format_number(size),
-                    StyleList::format_number(cap)
-                ),
+            .map(|issue| {
+                let kind = match issue.kind {
+                    TagIssueKind::Literal => DiagnosticKind::LiteralTag { tag: issue.tag },
+                    TagIssueKind::SizeOverCap { size, cap } => DiagnosticKind::SizeCap {
+                        tag: issue.tag,
+                        size,
+                        cap,
+                    },
+                };
+
+                LineDiagnostic::new(number, kind)
             })
             .collect()
     }
 
-    fn limit(mut notes: Vec<String>) -> Vec<String> {
-        if notes.len() > Self::NOTE_LIMIT {
-            let more = notes.len() - Self::NOTE_LIMIT;
-
-            notes.truncate(Self::NOTE_LIMIT);
-            notes.push(format!("... and {more} more notes."));
-        }
-
-        notes
+    fn format_diagnostics(diagnostics: Vec<LineDiagnostic>) -> Vec<String> {
+        LineDiagnostic::merge_all(diagnostics)
+            .into_iter()
+            .map(|diagnostic| diagnostic.to_string())
+            .collect()
     }
 
-    fn window_note(&self) -> Option<String> {
+    fn limit_diagnostics(mut diagnostics: Vec<String>) -> Vec<String> {
+        if diagnostics.len() > Self::DIAGNOSTIC_LIMIT {
+            let excess_count = diagnostics.len() - Self::DIAGNOSTIC_LIMIT;
+
+            diagnostics.truncate(Self::DIAGNOSTIC_LIMIT);
+            diagnostics.push(format!("... and {excess_count} more diagnostics."));
+        }
+
+        diagnostics
+    }
+
+    fn resolve_window_diagnostic(&self) -> Option<String> {
         let view = &self.view;
         let lines = view.lines();
         let (top, bottom) = (view.scroll(), view.scroll() + view.height());
-        let visible: Vec<usize> = lines
+        let visible_lines: Vec<usize> = lines
             .iter()
             .enumerate()
             .filter(|(_, line)| line.top() + line.layout().height > top && line.top() < bottom)
             .map(|(index, _)| index + 1)
             .collect();
 
-        match (visible.first(), visible.last()) {
+        match (visible_lines.first(), visible_lines.last()) {
             (Some(&first), Some(&last)) if last - first + 1 < lines.len() => Some(format!(
                 "The {} × {} window shows lines {first}–{last} of {}; the others are scrolled out of view.",
                 StyleList::format_number(view.width()),
@@ -220,8 +466,15 @@ impl TerminalReport {
         }
     }
 
-    fn split_notes(&self) -> Vec<String> {
-        let mut notes = Vec::new();
+    fn format_share(count: usize, limit: usize) -> String {
+        format!(
+            " ({}% of the {limit} allowed before Grey Hack splits a line)",
+            count * 100 / limit
+        )
+    }
+
+    fn collect_split_diagnostics(&self) -> Vec<String> {
+        let mut diagnostics = Vec::new();
         let mut first = 1;
         let limit = match self.split_rule {
             LineSplitRule::Game => "Grey Hack's line length limit",
@@ -235,7 +488,7 @@ impl TerminalReport {
                 .len();
 
             if count > 1 {
-                notes.push(format!(
+                diagnostics.push(format!(
                     "Lines {first}–{} are one printed line of {} characters, split by {limit}.",
                     first + count - 1,
                     line.encode_utf16().count()
@@ -245,6 +498,6 @@ impl TerminalReport {
             first += count;
         }
 
-        notes
+        diagnostics
     }
 }

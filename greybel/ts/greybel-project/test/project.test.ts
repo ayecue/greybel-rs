@@ -33,7 +33,8 @@ describe('Project', () => {
     const subject = await openProject(
       '{ "strictMode": true, "syntax": { "ternary": false }, "format": { "indentation": "Whitespace" }, ' +
         '"build": { "mode": "Beautify", "outputName": "out", "excludedNamespaces": ["x"], ' +
-        '"installer": { "active": false }, "deploy": { "allowImport": true }, ' +
+        '"installer": { "active": false }, "split": { "active": true, "maxChars": 120000 }, ' +
+        '"deploy": { "allowImport": true }, ' +
         '"variables": { "files": ["a.env"], "values": { "B": "2" } } } }',
       { 'a.env': 'A=1\nB=1' }
     );
@@ -45,6 +46,7 @@ describe('Project', () => {
     expect(build.outputName).toBe('out');
     expect(build.ingameDirectory).toBe('/root/');
     expect(build.installerLength).toBeUndefined();
+    expect(build.split?.maxChars).toBe(120000);
     expect(build.autoCompile?.allowImport).toBe(true);
     expect(build.deployPort).toBe(7777);
     expect(build.transpile.strictMode).toBe(true);
@@ -61,11 +63,15 @@ describe('Project', () => {
     const subject = await openProject(
       '{ "run": { "seed": "s", "params": ["a"], "user": "Root", "lineLimits": { "textPerLine": 80 } } }'
     );
-    const launch = subject.createLaunch(Utils.joinPath(root, 'main.src'), subject.createEnvironment(), { debug: true });
+    const launch = subject.createLaunch(Utils.joinPath(root, 'main.src'), subject.createEnvironment(), {
+      debug: true,
+      isProfileEnabled: true
+    });
 
     expect(launch).toBeInstanceOf(Launch);
     expect(launch.params).toEqual(['a']);
     expect(launch.debug).toBe(true);
+    expect(launch.profile).toBe(true);
     expect(launch.programName).toBe('myprogram');
     expect(launch.environment).toBeInstanceOf(Environment.Mock);
     expect((launch.environment as Environment.Mock).seed).toBe('s');

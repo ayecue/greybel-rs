@@ -19,12 +19,13 @@ use tokio::time::Instant;
 use super::command::{SessionCommand, SessionKind, SessionPhase, SessionReply};
 use super::user_prompt::UserPrompt;
 use crate::server::program::{
-    InputReply, InputRequest, Outcome, ProgramEvent, ProgramRun, StopReport,
+    InputReply, InputRequest, Outcome, ProgramEvent, ProgramRun, StopReport, WatchOptions,
 };
 use crate::server::request::BreakpointRequest;
 
 enum ProgramState {
     Execution,
+    PauseRequest,
     InputRequest(InputRequest),
     Stop(StopNotice),
     Exit(Outcome),
@@ -36,14 +37,13 @@ pub struct ProgramSession {
     entry: Uri,
     program_run: ProgramRun,
     split_rule: LineSplitRule,
-    watch: Vec<String>,
+    watch: WatchOptions,
     breakpoint_files: BTreeSet<Uri>,
     state: ProgramState,
     output: OutputCursor,
     user_prompt: Option<UserPrompt>,
     user_note: Option<String>,
-    /// The first frame the next session_screen with `frames` shows.
-    next_frame: usize,
+    next_frame_number: usize,
     stream: Option<StreamServer>,
 }
 
@@ -54,7 +54,7 @@ impl ProgramSession {
         program_run: ProgramRun,
         breakpoint_files: BTreeSet<Uri>,
         split_rule: LineSplitRule,
-        watch: Vec<String>,
+        watch: WatchOptions,
         user_prompt: Option<UserPrompt>,
     ) -> Self {
         Self {
@@ -69,7 +69,7 @@ impl ProgramSession {
             output: OutputCursor::default(),
             user_prompt,
             user_note: None,
-            next_frame: 1,
+            next_frame_number: 1,
             stream: None,
         }
     }
@@ -140,7 +140,7 @@ impl ProgramSession {
         runtime: &RuntimeClient,
         breakpoints: &BTreeMap<Uri, Vec<SourceBreakpoint>>,
     ) -> String {
-        let mut report = StopReport::new(Vec::new(), 1);
+        let mut report = StopReport::new(Vec::new(), 1, false);
 
         for (uri, lines) in breakpoints {
             let verification = runtime.set_breakpoints(&uri.to_string(), lines).await;
@@ -165,17 +165,14 @@ impl ProgramSession {
     pub async fn handle(&mut self, command: SessionCommand) -> SessionReply {
         match command {
             SessionCommand::Status { until_output } => self.report_status(until_output.as_deref()),
-            SessionCommand::Report => self.report().await,
+            SessionCommand::Report { terminal } => self.report(terminal).await,
             SessionCommand::Input { line, key } => match self.submit_input(line, key) {
                 Ok(()) => self.report_status(None),
                 Err(text) => self.refuse(&text),
             },
             SessionCommand::Pause => {
-                if self.kind == SessionKind::Run {
-                    return self.refuse("Pausing requires a session of kind `debug`.");
-                }
-
                 if matches!(self.state, ProgramState::Execution) {
+                    self.state = ProgramState::PauseRequest;
                     self.program_run.runtime().pause();
                 }
 
@@ -190,15 +187,23 @@ impl ProgramSession {
                 }
                 _ => self.refuse("The program isn't stopped."),
             },
-            SessionCommand::Step { mode } => match self.state {
-                ProgramState::Stop(_) => {
-                    self.state = ProgramState::Execution;
-                    self.program_run.runtime().step(mode);
-
-                    self.report_status(None)
+            SessionCommand::Step { mode } => {
+                if self.kind == SessionKind::Run {
+                    return self.refuse(
+                        "Statement steps require a session of kind `debug`; use session_continue to resume this run.",
+                    );
                 }
-                _ => self.refuse("The program isn't stopped; pause it first."),
-            },
+
+                match self.state {
+                    ProgramState::Stop(_) => {
+                        self.state = ProgramState::Execution;
+                        self.program_run.runtime().step(mode);
+
+                        self.report_status(None)
+                    }
+                    _ => self.refuse("The program isn't stopped; pause it first."),
+                }
+            }
             SessionCommand::Evaluate {
                 code,
                 input,
@@ -225,17 +230,18 @@ impl ProgramSession {
 
                 self.compose_reply(text, false)
             }
-            SessionCommand::Screen { inspection, frames } => {
-                self.report_screen(&inspection, frames).await
-            }
-            SessionCommand::End => {
+            SessionCommand::Screen {
+                inspection,
+                frame_config,
+            } => self.report_screen(&inspection, frame_config).await,
+            SessionCommand::End { terminal } => {
                 if !matches!(self.state, ProgramState::Exit(_)) {
                     let exit = self.program_run.terminate().await;
 
                     self.state = ProgramState::Exit(self.program_run.create_outcome(exit, false));
                 }
 
-                self.report().await
+                self.report(terminal).await
             }
         }
     }
@@ -291,7 +297,7 @@ impl ProgramSession {
 
     pub const fn phase(&self) -> SessionPhase {
         match self.state {
-            ProgramState::Execution => SessionPhase::Execution,
+            ProgramState::Execution | ProgramState::PauseRequest => SessionPhase::Execution,
             ProgramState::InputRequest(_) => SessionPhase::InputRequest,
             ProgramState::Stop(_) => SessionPhase::Stop,
             ProgramState::Exit(_) => SessionPhase::Exit,

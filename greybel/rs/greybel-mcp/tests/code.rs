@@ -64,6 +64,26 @@ fn should_find_symbols_by_part_of_their_name_path() {
 }
 
 #[test]
+fn should_find_symbols_in_files_imported_by_the_requested_file() {
+    let folder = create_project("find-imports");
+    let main = format_path(&folder, "main.src");
+
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let (text, is_error) = client
+            .call(
+                "find_symbol",
+                json!({ "query": "App.utils.format", "path": main }),
+            )
+            .await;
+
+        assert!(!is_error, "{text}");
+        assert!(text.starts_with("function App.utils.format:"), "{text}");
+        assert!(text.contains("lib.src:6:"), "{text}");
+    });
+}
+
+#[test]
 fn should_find_references_describe_and_list_calls_by_symbol_name() {
     let folder = create_project("navigate");
     let main = format_path(&folder, "main.src");

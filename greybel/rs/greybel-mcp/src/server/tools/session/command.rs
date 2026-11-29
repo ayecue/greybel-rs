@@ -2,11 +2,10 @@ use std::time::Duration;
 
 use greybel_io::Key;
 use greybel_runtime::protocol::StepMode;
-use greyhack_terminal_video::FrameSelection;
 use rmcp::model::{CallToolResult, ContentBlock};
 
-use crate::server::program::TerminalInspection;
-use crate::server::request::BreakpointRequest;
+use crate::server::program::{FrameSheetConfig, TerminalInspection};
+use crate::server::request::{BreakpointRequest, TerminalDetail};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SessionKind {
@@ -23,13 +22,19 @@ impl SessionKind {
             Self::Repl => "repl",
         }
     }
+
+    pub const fn lists_locals(self) -> bool {
+        !matches!(self, Self::Run)
+    }
 }
 
 pub enum SessionCommand {
     Status {
         until_output: Option<String>,
     },
-    Report,
+    Report {
+        terminal: TerminalDetail,
+    },
     Input {
         line: Option<String>,
         key: Option<Key>,
@@ -49,10 +54,11 @@ pub enum SessionCommand {
     },
     Screen {
         inspection: TerminalInspection,
-        /// Which frames to show, and whether as separate images.
-        frames: Option<(FrameSelection, bool)>,
+        frame_config: Option<FrameSheetConfig>,
     },
-    End,
+    End {
+        terminal: TerminalDetail,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

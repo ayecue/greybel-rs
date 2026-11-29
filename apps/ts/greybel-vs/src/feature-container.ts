@@ -12,6 +12,7 @@ import { JobList } from './jobs/job-list';
 import type { ProgramSuite } from './launcher';
 import { NextErrorCommand } from './commands/next-error';
 import { Preview } from './preview';
+import { ProfileLensProvider } from './profiler/code-lens';
 import { ProjectReader } from './project';
 import { ManifestValidation } from './project/manifest-validation';
 import { ProfilePicker } from './project/profile-picker';
@@ -25,6 +26,8 @@ export class FeatureContainer extends Feature {
   readonly projects: ProjectReader;
   readonly builderTasks: BuilderTaskRunner;
   readonly jobs: JobList;
+  readonly controlCenter: ControlCenter;
+  readonly preview: Preview;
 
   private constructor(
     extensionUri: Uri,
@@ -40,18 +43,20 @@ export class FeatureContainer extends Feature {
     const hookVersionWarning = new HookVersionWarning();
 
     this.builderTasks = new BuilderTaskRunner(programs.builder, hookVersionWarning);
+    this.controlCenter = new ControlCenter(extensionUri, this.jobs, programs.world, this.builderTasks, game);
     settings.watch();
 
-    const preview = new Preview(extensionUri);
+    this.preview = new Preview(extensionUri, this.jobs);
 
     this.own(
       this.jobs,
-      new ControlCenter(extensionUri, this.jobs, programs.world, this.builderTasks, game),
+      this.controlCenter,
+      new ProfileLensProvider(this.jobs),
       settings,
       new ManifestValidation(),
       new ProfilePicker(this.projects),
-      preview,
-      new DebugController(programs.runtime, programs.world, this.projects, preview, hookVersionWarning, this.jobs),
+      this.preview,
+      new DebugController(programs.runtime, programs.world, this.projects, this.preview, hookVersionWarning, this.jobs),
       new BuildCommand(this.builderTasks, this.projects, this.jobs),
       new TransformCommand(this.builderTasks, this.projects),
       new NextErrorCommand(),

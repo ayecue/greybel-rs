@@ -85,6 +85,11 @@ impl<'a> Lookup<'a> {
             .unwrap_or(TypeId::UNKNOWN)
     }
 
+    pub(crate) fn has_base_member(&mut self, base: BaseType, name: &str) -> bool {
+        self.prototype_entry(base, KeyRef::String(name)).is_some()
+            || self.api_member_type(base.as_str(), name).is_some()
+    }
+
     pub(crate) fn has_map_member(&mut self, key: KeyRef<'_>) -> bool {
         self.prototype_entry(BaseType::Map, key).is_some()
             || key

@@ -2,20 +2,23 @@ use std::fmt::Write as _;
 use std::time::Duration;
 
 use greybel_io::Echo;
-use greyhack_terminal_video::FrameSelection;
 use rmcp::model::ContentBlock;
 
 use super::super::command::SessionReply;
 use super::{ProgramSession, ProgramState};
 use crate::server::program::{
-    FrameSheet, InputKind, InputRequest, ScreenCapture, StopReport, TerminalInspection,
+    FrameSheet, FrameSheetConfig, InputKind, InputRequest, ScreenCapture, StopReport,
+    TerminalInspection,
 };
-use crate::server::request::{LaunchFailureText, Location};
+use crate::server::request::{LaunchFailureText, Location, TerminalDetail};
 
 impl ProgramSession {
     pub(super) fn format_summary(&self) -> String {
         match &self.state {
             ProgramState::Execution => "is running.".to_owned(),
+            ProgramState::PauseRequest => {
+                "pause was requested; the program has not stopped yet.".to_owned()
+            }
             ProgramState::InputRequest(request) => Self::format_input_request(request),
             ProgramState::Stop(_) if self.is_repl_ready() => {
                 "is ready: evaluate code with session_evaluate.".to_owned()
@@ -69,12 +72,17 @@ impl ProgramSession {
         }
     }
 
-    pub(super) async fn report(&mut self) -> SessionReply {
+    pub(super) async fn report(&mut self, terminal: TerminalDetail) -> SessionReply {
         let id = self.id;
         let mut text = match &self.state {
             ProgramState::Stop(notice) if !self.is_repl_ready() => {
-                let details =
-                    StopReport::describe(self.program_run.runtime(), notice, &self.watch).await;
+                let details = StopReport::describe(
+                    self.program_run.runtime(),
+                    notice,
+                    &self.watch.expressions,
+                    self.watch.include_locals,
+                )
+                .await;
 
                 format!("Session {id} is stopped {details}")
             }
@@ -85,8 +93,17 @@ impl ProgramSession {
             let _ = write!(text, "\n{note}");
         }
 
+        let resolutions =
+            StopReport::format_resolutions(self.program_run.take_breakpoint_resolutions());
+
+        if !resolutions.is_empty() {
+            let _ = write!(text, "\n{resolutions}");
+        }
+
         if let ProgramState::Exit(outcome) = &self.state {
-            let _ = write!(text, "\n\nTerminal:\n{}", outcome.screen);
+            if let Some(screen) = terminal.select_text(&outcome.screen) {
+                let _ = write!(text, "\n\nTerminal:\n{screen}");
+            }
 
             return SessionReply {
                 is_final: true,
@@ -94,7 +111,11 @@ impl ProgramSession {
             };
         }
 
-        text.push_str(&self.output.take_new_output(&self.program_run.screen()));
+        let output = self.output.take_new_output(&self.program_run.screen());
+
+        if let Some(output) = terminal.select_text(&output) {
+            text.push_str(&output);
+        }
 
         self.compose_reply(text, false)
     }
@@ -115,14 +136,21 @@ impl ProgramSession {
     pub(super) async fn report_screen(
         &mut self,
         inspection: &TerminalInspection,
-        frames: Option<(FrameSelection, bool)>,
+        frame_config: Option<FrameSheetConfig>,
     ) -> SessionReply {
+        let (width, height) = inspection.pixel_size();
+        let game_image = if inspection.screenshot || frame_config.is_some() {
+            self.program_run.capture_game_image(width, height).await
+        } else {
+            None
+        };
         let (text, image, choice) = {
             let screen = self.program_run.screen();
             let (sections, image) = inspection.create_contents(
                 screen.rich.lines(),
                 self.split_rule,
                 screen.excess_units,
+                game_image.as_ref(),
             );
             let offset = match screen.line_offset {
                 0 => String::new(),
@@ -131,33 +159,47 @@ impl ProgramSession {
                     ScreenCapture::LINE_LIMIT
                 ),
             };
-            let choice = frames
-                .zip(screen.frames())
-                .map(|((selection, is_separate), log)| {
-                    let sheet = FrameSheet::new(
-                        selection,
-                        is_separate,
-                        self.split_rule,
-                        inspection.width,
-                        inspection.height,
-                    );
-                    let choice = sheet.select(&log.list_from(self.next_frame));
+            let choice = frame_config.zip(screen.frames()).map(|(config, log)| {
+                let sheet = FrameSheet::new(
+                    config,
+                    self.split_rule,
+                    inspection.width,
+                    inspection.height,
+                    inspection.image_transform,
+                );
+                let choice = sheet.select(&log.list_from(self.next_frame_number));
 
-                    self.next_frame = log.next_number();
+                self.next_frame_number = log.next_number();
 
-                    (sheet, choice)
-                });
+                (sheet, choice)
+            });
 
             (
-                format!("Terminal{offset}:\n{}{sections}", screen.plain.text()),
+                match inspection.terminal.select_text(&screen.plain.text()) {
+                    Some(screen) => format!("Terminal{offset}:\n{screen}{sections}"),
+                    None => sections,
+                },
                 image,
                 choice,
             )
         };
-        let (frame_text, frame_images) = match choice {
-            Some((sheet, choice)) => sheet.create_contents(choice).await,
-            None => (String::new(), Vec::new()),
+        let (mut frame_text, frame_images, has_game_images) = match choice {
+            Some((sheet, choice)) => {
+                let has_game_images = choice.has_game_images();
+                let (text, images) = sheet.create_contents(choice, inspection.images).await;
+
+                (text, images, has_game_images)
+            }
+            None => (String::new(), Vec::new(), false),
         };
+
+        if !frame_text.is_empty()
+            && !has_game_images
+            && let Some(Err(reason)) = &game_image
+        {
+            let _ = write!(frame_text, "\nFrames drawn by the simulator: {reason}");
+        }
+
         let mut contents = vec![ContentBlock::text(format!("{text}{frame_text}"))];
 
         contents.extend(image);

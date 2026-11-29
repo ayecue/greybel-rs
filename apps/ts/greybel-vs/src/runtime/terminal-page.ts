@@ -16,12 +16,13 @@ import { type Disposable, EventEmitter } from 'vscode';
 import PseudoTerminal from '../debug/pseudo-terminal';
 import type { PreviewOutput } from '../preview/source-list';
 import type { TerminalLineLimits } from '../project';
-import { toKey, toKeys } from './terminal-keys';
+import { KeyDecoder } from './terminal-keys';
 
 export class TerminalPage extends PageRouter {
   readonly terminal: PseudoTerminal;
   readonly #channel: TerminalChannel;
   readonly #preview: PreviewOutput;
+  readonly #keyDecoder = new KeyDecoder();
   readonly #endEvent = new EventEmitter<void>();
 
   #printQueue: Promise<void> = Promise.resolve();
@@ -71,7 +72,7 @@ export class TerminalPage extends PageRouter {
 
     if (this.#isOver || input === '') throw ChannelError.fail(ReadFailure.Cancellation);
 
-    return toKey(input);
+    return this.#keyDecoder.decodeKey(input);
   }
 
   override handlePollKey(): KeyPollResult {
@@ -81,7 +82,7 @@ export class TerminalPage extends PageRouter {
       this.#keyPoll = keyPoll;
       this.#keyListener = this.terminal.onInput((input) => {
         if (this.#hasPendingRead) return;
-        for (const key of toKeys(input)) keyPoll.press(key);
+        for (const key of this.#keyDecoder.decodeKeys(input)) keyPoll.press(key);
       });
       this.terminal.focus();
     }

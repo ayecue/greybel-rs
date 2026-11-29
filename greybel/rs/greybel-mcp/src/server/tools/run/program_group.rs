@@ -37,6 +37,14 @@ impl ProgramGroup {
         });
     }
 
+    pub fn format_world(&self, environment: &RuntimeEnvironment) -> String {
+        self.members
+            .first()
+            .expect("a program group has members")
+            .program
+            .format_world(environment)
+    }
+
     pub async fn run(
         self,
         source: &RuntimeEnvironment,

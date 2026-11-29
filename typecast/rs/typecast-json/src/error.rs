@@ -110,7 +110,6 @@ impl Display for Location {
     }
 }
 
-/// Lists the members of an enumeration with at most `LIMIT` members after an unknown member.
 struct MemberList(&'static [&'static str]);
 
 impl MemberList {

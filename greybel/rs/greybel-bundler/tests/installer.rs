@@ -159,3 +159,23 @@ fn should_give_an_auto_compile_that_does_not_fit_its_own_installer_with_the_head
             .all(|code| code.starts_with("BUILD_DESTINATION="))
     );
 }
+
+#[test]
+fn should_write_line_breaks_in_contents_as_char_codes() {
+    let provider: MemoryProvider = [("/p/main.src", "print(1)\nprint(\"two\")\nprint(3)")]
+        .into_iter()
+        .collect();
+    let output =
+        build_with_provider(create_options(), &provider, &["/p/main.src"]).expect("builds");
+
+    let scripts = generate_scripts(&output);
+
+    let code = &scripts[0].code;
+
+    assert!(
+        !code.contains(['\n', '\r'])
+            && code.contains("n = char(10)")
+            && code.contains("print(1)\"+n+\"print(\"\"two\"\")\"+n+\"print(3)"),
+        "{code}"
+    );
+}

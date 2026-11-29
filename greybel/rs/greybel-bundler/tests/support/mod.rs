@@ -51,7 +51,7 @@ pub fn build_with_provider(
 ) -> Result<BuildOutput> {
     let entries: Vec<Uri> = entries.iter().map(|path| create_uri(path)).collect();
 
-    Build::new(options, &mut fastrand::Rng::with_seed(7)).run(&entries, provider)
+    Build::new(options, &mut fastrand::Rng::with_seed(7), &entries).run(&entries, provider)
 }
 
 pub fn build(options: BuildOptions) -> BuildOutput {

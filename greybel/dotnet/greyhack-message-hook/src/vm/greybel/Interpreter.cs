@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using GreyHackMessageHook.Payloads;
@@ -89,9 +90,10 @@ namespace GreyHackMessageHook.Greybel
 
         public int tempNumOffset = 0;
         public readonly Miniscript.Interpreter Interpreter;
+        public readonly CallProfiler Profiler;
         public readonly string ContextId;
-        public readonly Dictionary<TAC.Machine, MachineInfo> machines =
-            new Dictionary<TAC.Machine, MachineInfo>();
+        public readonly ConcurrentDictionary<TAC.Machine, MachineInfo> machines =
+            new ConcurrentDictionary<TAC.Machine, MachineInfo>();
 
         public bool activeBreakpoint = false;
 
@@ -197,7 +199,7 @@ namespace GreyHackMessageHook.Greybel
             {
                 variables.map.Remove(key);
                 value = GreyHackMessageHook.Game.StringCompressor.Zip(
-                    ContextPayloads.Value.Write(DebugValueTree.CreateNode(result))
+                    ContextPayloadTable.Value.Write(DebugValueTree.CreateNode(result))
                 );
                 hasValue = true;
             }
@@ -234,6 +236,7 @@ namespace GreyHackMessageHook.Greybel
         {
             this.ContextId = contextId;
             this.Interpreter = interpreter;
+            this.Profiler = ContextRegistry.GetContext(contextId)?.Profiler;
             AddVM(interpreter.vm);
         }
 
@@ -245,6 +248,7 @@ namespace GreyHackMessageHook.Greybel
         {
             this.ContextId = contextId;
             this.Interpreter = interpreter;
+            this.Profiler = ContextRegistry.GetContext(contextId)?.Profiler;
             this.FilePath = filePath;
             AddVM(interpreter.vm);
         }
@@ -266,6 +270,7 @@ namespace GreyHackMessageHook.Greybel
         public void AddVM(TAC.Machine vm)
         {
             machines[vm] = new MachineInfo(this, vm);
+            CallProfilerRegistry.Register(vm, Profiler);
         }
 
         public MachineInfo PeekVM(TAC.Machine vm)
@@ -307,17 +312,14 @@ namespace GreyHackMessageHook.Greybel
 
     public static class RuntimeMetadataRegistry
     {
-        public static Dictionary<Miniscript.Interpreter, RuntimeMetadata> Entries =
-            new Dictionary<Miniscript.Interpreter, RuntimeMetadata>();
+        public static readonly ConcurrentDictionary<
+            Miniscript.Interpreter,
+            RuntimeMetadata
+        > Entries = new ConcurrentDictionary<Miniscript.Interpreter, RuntimeMetadata>();
 
         public static void Register(Miniscript.Interpreter interpreter, RuntimeMetadata metadata)
         {
-            if (Entries.ContainsKey(interpreter))
-            {
-                return;
-            }
-
-            Entries[interpreter] = metadata;
+            Entries.TryAdd(interpreter, metadata);
         }
 
         public static RuntimeMetadata GetMetadata(Miniscript.Interpreter interpreter)
@@ -356,11 +358,14 @@ namespace GreyHackMessageHook.Greybel
 
         public static bool Dispose(Miniscript.Interpreter interpreter)
         {
-            if (!Entries.ContainsKey(interpreter))
+            if (!Entries.TryRemove(interpreter, out RuntimeMetadata metadata))
             {
                 return false;
             }
-            Entries.Remove(interpreter);
+            foreach (TAC.Machine vm in metadata.machines.Keys)
+            {
+                CallProfilerRegistry.Unregister(vm, metadata.Profiler);
+            }
             return true;
         }
     }

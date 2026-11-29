@@ -13,10 +13,18 @@ impl Server {
     pub(in crate::server) fn find_files(&mut self) {
         self.watch_files();
 
-        let exclude = &self.settings.source.exclude;
+        if !self.projects.has_discovery_response {
+            if !self.projects.has_search_started {
+                self.find_projects();
+            }
+
+            return;
+        }
+
+        let exclude = self.source_exclude();
         let params = FindFilesRequest {
-            include: self.settings.file_pattern(),
-            exclude: (!exclude.is_empty()).then(|| exclude.clone()),
+            include: self.source_file_pattern(),
+            exclude: (!exclude.is_empty()).then_some(exclude),
         };
 
         match &self.access {
@@ -33,6 +41,8 @@ impl Server {
     }
 
     pub(in crate::server) fn handle_find_files(&mut self, uris: FxHashSet<Uri>) {
+        let uris = uris.into_iter().filter(|uri| self.is_source(uri)).collect();
+
         self.files.replace_uris(uris);
 
         for uri in self.files.uris() {
@@ -59,9 +69,19 @@ impl Server {
     pub(in crate::server) fn handle_file_read(&mut self, uri: &Uri, content: Option<String>) {
         self.files.finish_read(uri);
 
+        if crate::server::state::ProjectTable::is_manifest(uri) {
+            self.handle_manifest_read(uri, content);
+            self.execute_all();
+
+            return;
+        }
+
         if !self.documents.is_open(uri) {
             match content {
                 Some(text) if self.workspace.text(uri).as_deref() != Some(text.as_str()) => {
+                    let options = self.settings_for(uri).create_document_options(self.dialect);
+
+                    self.workspace.set_file_options(uri, options);
                     self.workspace.set_file(uri, text);
                     self.load(uri);
                 }
@@ -81,7 +101,7 @@ impl Server {
         &mut self,
         params: lsp::DidChangeWatchedFilesParams,
     ) {
-        let Some(pattern) = self.file_pattern() else {
+        let Some(pattern) = self.scan_pattern() else {
             return;
         };
         let mut created_files = Vec::new();
@@ -92,9 +112,21 @@ impl Server {
                 continue;
             };
 
+            if crate::server::state::ProjectTable::is_manifest(&uri) {
+                match change.kind {
+                    lsp::FileChangeType::Created | lsp::FileChangeType::Changed => {
+                        self.read_file(&uri);
+                    }
+                    lsp::FileChangeType::Deleted => self.remove_project(&uri),
+                    lsp::FileChangeType::Custom(_) => {}
+                }
+
+                continue;
+            }
+
             match change.kind {
                 lsp::FileChangeType::Created
-                    if pattern.includes_uri(&self.folders, &uri) && !self.is_local_folder(&uri) =>
+                    if self.is_source(&uri) && !self.is_local_folder(&uri) =>
                 {
                     created_files.push(uri);
                 }
@@ -138,7 +170,7 @@ impl Server {
 
     pub(in crate::server) fn add_files(&mut self, uris: Vec<Uri>) {
         for uri in uris {
-            if self.files.contains(&uri) {
+            if self.files.contains(&uri) || !self.is_source(&uri) {
                 continue;
             }
 
@@ -151,18 +183,36 @@ impl Server {
     }
 
     fn read_workspace_file(&mut self, uri: &Uri) {
-        if !self.documents.is_open(uri) && self.workspace.file(uri).is_some() {
+        if self.is_source(uri) && !self.documents.is_open(uri) && self.workspace.file(uri).is_some()
+        {
             self.read_file(uri);
         }
     }
 
-    fn file_pattern(&self) -> Option<FilePattern> {
-        let exclude = &self.settings.source.exclude;
+    fn scan_pattern(&self) -> Option<FilePattern> {
+        let exclude = self.source_exclude();
 
         FilePattern::new(
-            &self.settings.file_pattern(),
+            &self.source_file_pattern(),
             (!exclude.is_empty()).then_some(exclude.as_str()),
         )
+    }
+
+    fn is_source(&self, uri: &Uri) -> bool {
+        let settings = self.settings_for(uri);
+        let exclude = &settings.source.exclude;
+        let Some(pattern) = FilePattern::new(
+            &settings.file_pattern(),
+            (!exclude.is_empty()).then_some(exclude.as_str()),
+        ) else {
+            return false;
+        };
+
+        if let Some(project) = self.projects.select(uri) {
+            pattern.includes_uri(std::slice::from_ref(&project.folder), uri)
+        } else {
+            pattern.includes_uri(&self.folders, uri)
+        }
     }
 
     /// Whether `uri` is a folder of the server's file system, such as a folder named like a script; files the client
@@ -183,8 +233,9 @@ impl Server {
     }
 
     fn search_folder(&mut self, pattern: &FilePattern, folder: &Uri) {
-        let exclude = &self.settings.source.exclude;
-        let exclude = (!exclude.is_empty()).then(|| exclude.clone());
+        let exclude = self.source_exclude();
+        let exclude = (!exclude.is_empty()).then_some(exclude);
+        let include = self.source_file_pattern();
 
         match &self.access {
             FileAccess::Client(_) => {
@@ -192,11 +243,7 @@ impl Server {
                     return;
                 };
                 let params = FindFilesRequest {
-                    include: format!(
-                        "{}/{}",
-                        GlobText::escape(relative),
-                        self.settings.file_pattern()
-                    ),
+                    include: format!("{}/{}", GlobText::escape(relative), include),
                     exclude,
                 };
 
@@ -205,8 +252,7 @@ impl Server {
             }
             #[cfg(not(target_family = "wasm"))]
             FileAccess::Local(provider) => {
-                let uris =
-                    provider.find_below(folder, &self.settings.file_pattern(), exclude.as_deref());
+                let uris = provider.find_below(folder, &include, exclude.as_deref());
 
                 self.add_files(uris);
             }

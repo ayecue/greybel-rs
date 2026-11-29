@@ -241,3 +241,22 @@ fn should_send_what_a_channel_wrote_after_another_bundle_in_the_next_pass() {
     assert_eq!(collect_payloads(&second, ROUTE.channel), [[3]]);
     assert!(outboxes.is_empty());
 }
+
+#[test]
+fn should_compact_after_committing_whole_frames_and_a_fragment() {
+    let mut outboxes = OutboxContainer::default();
+    let payloads = [
+        vec![1; 40_000],
+        vec![2; 40_000],
+        vec![3; 40_000],
+        vec![4; 120_000],
+    ];
+
+    for payload in &payloads {
+        write(&mut outboxes, ROUTE, Bundle::Common, payload);
+    }
+
+    let batches = take_batches(&mut outboxes);
+
+    assert_eq!(collect_payloads(&batches, ROUTE.channel), payloads);
+}

@@ -1,3 +1,14 @@
+use std::sync::Arc;
+
+use greybel_test_support::game::message_hook::MockMessageHook;
+use greyhack_message_hook_client::Payload;
+use greyhack_message_hook_client::protocol::PLUGIN_VERSION;
+use greyhack_message_hook_client::protocol::provider::{
+    CreatedContextRpc, FinishedContextRpc, MessageHookNotification, PrintSentClientRpc, StatusRpc,
+    TerminalImageSupportRpc,
+};
+use typedef_core::Bytes;
+
 use crate::support::{Project, world};
 
 #[test]
@@ -212,6 +223,79 @@ fn should_save_a_screenshot_of_the_terminal_window() {
             u32::from_be_bytes(png[20..24].try_into().expect("height")),
         ),
         (&b"\x89PNG\r\n\x1a\n"[..], 300, 100)
+    );
+}
+
+#[test]
+fn should_use_a_simulator_screenshot_when_hook_has_no_capture_support() {
+    let hook = MockMessageHook::start(
+        Arc::new(|request| match request {
+            MessageHookNotification::HealthCheckRpc(_) => {
+                vec![MockMessageHook::create_reply(StatusRpc {
+                    status: true,
+                    has_player_client: true,
+                    is_single_player: true,
+                    plugin_version: PLUGIN_VERSION.into(),
+                    game_version: "0.9".into(),
+                })]
+            }
+            MessageHookNotification::TerminalImageCapabilityRpc(_) => {
+                vec![MockMessageHook::create_reply(TerminalImageSupportRpc {
+                    version: 0,
+                    graphics_available: true,
+                })]
+            }
+            MessageHookNotification::CreateContextRpc(request) => {
+                let context_id = request.context_id.to_string();
+
+                vec![
+                    MockMessageHook::create_reply(CreatedContextRpc {
+                        context_id: context_id.clone().into(),
+                        terminal_pid: 42,
+                    }),
+                    MockMessageHook::create_reply(PrintSentClientRpc {
+                        zip_output: Bytes::from_text("from the game"),
+                        replace_text: false,
+                        window_pid: 42,
+                    }),
+                    MockMessageHook::create_reply(FinishedContextRpc {
+                        context_id: context_id.into(),
+                        failed: false,
+                    }),
+                ]
+            }
+            _ => Vec::new(),
+        }),
+        None,
+    );
+    let port = hook.port.to_string();
+    let project = Project::new(&[("main.src", "print(\"simulator\")")]);
+
+    let run = project.run(
+        &[
+            "execute",
+            "main.src",
+            "--env-type",
+            "in-game",
+            "--port",
+            &port,
+            "--screenshot",
+            "out.png",
+        ],
+        "",
+    );
+
+    assert!(run.success(), "{run:?}");
+    assert!(run.stdout().contains("from the game"), "{run:?}");
+    assert!(
+        run.stderr().contains(
+            "Screenshot drawn by the simulator: The message hook has no terminal image support"
+        ),
+        "{run:?}"
+    );
+    assert_eq!(
+        std::fs::read(project.path("out.png")).expect("the screenshot")[..8],
+        b"\x89PNG\r\n\x1a\n"[..]
     );
 }
 

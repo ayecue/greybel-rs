@@ -37,9 +37,8 @@ struct ModuleBinding {
     target: Uri,
 }
 
-/// Where `find_symbol` searches: one file, the files below a folder, or the entire project.
 pub enum SymbolScope {
-    File(Uri),
+    File(Vec<Uri>),
     Folder(Uri),
     Project,
 }
@@ -47,7 +46,7 @@ pub enum SymbolScope {
 impl SymbolScope {
     fn contains(&self, uri: &Uri) -> bool {
         match self {
-            Self::File(file) => uri == file,
+            Self::File(files) => files.contains(uri),
             Self::Folder(folder) => uri
                 .to_string()
                 .starts_with(&format!("{}/", folder.to_string().trim_end_matches('/'))),

@@ -537,6 +537,12 @@
             "type": "boolean",
             "default": true,
             "description": "Compile builds in-game and remove their source files."
+          },
+          "greybel.profiler.codeLens": {
+            "scope": "resource",
+            "type": "boolean",
+            "default": true,
+            "description": "Show self time and call counts over functions in the latest profile."
           }
         }
       },
@@ -599,6 +605,8 @@
                 "ignored-import-code",
                 "misplaced-import-code",
                 "native-override",
+                "scope-assignment",
+                "outer-assignment",
                 "unknown-member",
                 "private-member",
                 "missing-implementation",
@@ -874,6 +882,20 @@
             "default": false,
             "description": "Allow installer-compiled programs to import code at runtime."
           },
+          "greybel.transpiler.split.active": {
+            "type": "boolean",
+            "default": false,
+            "description": "Split oversized build output into source files joined by import_code.",
+            "scope": "resource"
+          },
+          "greybel.transpiler.split.maxChars": {
+            "scope": "resource",
+            "type": "number",
+            "default": 160000,
+            "minimum": 1000,
+            "maximum": 160000,
+            "description": "Maximum characters per split output part; cuts occur at line breaks."
+          },
           "greybel.transpiler.beautify.keepParentheses": {
             "scope": "resource",
             "type": "boolean",
@@ -949,6 +971,11 @@
                 "type": "string",
                 "description": "Absolute path to a GreyScript file.",
                 "default": "${command:AskForProgramName}"
+              },
+              "profile": {
+                "type": "boolean",
+                "default": false,
+                "description": "Collect function call counts and self, total, and wait times."
               }
             }
           }
@@ -969,7 +996,8 @@
               "type": "greyscript",
               "request": "launch",
               "name": "Ask for file name",
-              "program": "^\"\\${command:AskForProgramName}\""
+              "program": "^\"\\${command:AskForProgramName}\"",
+              "profile": false
             }
           }
         ],
@@ -1024,6 +1052,7 @@
     "greyhack-world-operations": "^0.1.0",
     "greyhack-world-operations-web": "^0.1.0",
     "greyscript-textmate": "^3.0.0",
+    "typecast-binary": "^0.1.0",
     "typecast-json": "^0.1.0",
     "typedef-core": "^0.1.0",
     "vscode-languageclient": "^9.0.1",

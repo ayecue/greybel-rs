@@ -21,7 +21,10 @@ pub use subscription::{Filter, Subscription};
 use tokio::sync::Mutex;
 
 use crate::protocol::GreybelNotification;
-use crate::protocol::greyhack::{Greybel, HealthCheckRpc, StatusRpc};
+use crate::protocol::greyhack::{
+    Greybel, HealthCheckRpc, ProfileCapabilityRpc, ProfileSupportRpc, StatusRpc,
+    TerminalImageCapabilityRpc, TerminalImageSupportRpc,
+};
 
 struct ClientState {
     hub: Arc<Hub>,
@@ -50,6 +53,9 @@ impl std::fmt::Debug for Client {
 }
 
 impl Client {
+    /// Hooks older than a capability don't respond to its request, so the wait is short.
+    const CAPABILITY_TIMEOUT: Duration = Duration::from_secs(2);
+
     pub async fn connect(options: ClientOptions) -> Result<Self, ClientError> {
         let hub = Arc::new(Hub::default());
         let connection = Connection::connect(&options, Arc::clone(&hub)).await?;
@@ -135,6 +141,36 @@ impl Client {
 
         match notification {
             GreybelNotification::StatusRpc(status) => Ok(status),
+            other => Err(ClientError::UnexpectedResponse(other.name())),
+        }
+    }
+
+    pub async fn terminal_image_capability(&self) -> Result<TerminalImageSupportRpc, ClientError> {
+        let notification = self
+            .request(
+                &TerminalImageCapabilityRpc {},
+                |n| matches!(n, GreybelNotification::TerminalImageSupportRpc(_)),
+                Some(Self::CAPABILITY_TIMEOUT),
+            )
+            .await?;
+
+        match notification {
+            GreybelNotification::TerminalImageSupportRpc(capability) => Ok(capability),
+            other => Err(ClientError::UnexpectedResponse(other.name())),
+        }
+    }
+
+    pub async fn profile_capability(&self) -> Result<ProfileSupportRpc, ClientError> {
+        let notification = self
+            .request(
+                &ProfileCapabilityRpc {},
+                |n| matches!(n, GreybelNotification::ProfileSupportRpc(_)),
+                Some(Self::CAPABILITY_TIMEOUT),
+            )
+            .await?;
+
+        match notification {
+            GreybelNotification::ProfileSupportRpc(capability) => Ok(capability),
             other => Err(ClientError::UnexpectedResponse(other.name())),
         }
     }

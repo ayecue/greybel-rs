@@ -3,7 +3,7 @@ use std::sync::Arc;
 use greybel_core::ast::{NodeFieldContainer, Scope};
 use greybel_core::{NodeId, NodeKind};
 use greybel_documents::ImportKind;
-use greybel_symbols::names::MODULE;
+use greybel_symbols::names::{GLOBALS, LOCALS, MODULE};
 use rustc_hash::FxHashSet;
 
 use super::Inference;
@@ -36,12 +36,13 @@ impl Inference<'_> {
         }
 
         self.declare_types();
-        for document in reachable {
+        for &document in &reachable {
             self.current_document = document;
             self.declare_document();
         }
 
         self.current_document = 0;
+        self.declare_constants(reachable);
     }
 
     fn declare_document(&mut self) {
@@ -68,6 +69,10 @@ impl Inference<'_> {
                 NodeKind::For(for_loop) => for_loop.variable,
                 _ => continue,
             };
+
+            if matches!(self.identifier_name(variable), Some(GLOBALS | LOCALS)) {
+                continue;
+            }
 
             if let Some(name) = self.identifier_name_id(variable) {
                 self.model.insert_variable_by_id(scope, name);

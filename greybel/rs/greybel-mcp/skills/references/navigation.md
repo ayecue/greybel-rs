@@ -1,6 +1,6 @@
 # Navigating and refactoring a project
 
-These tools analyse every script of the project (the folder of the nearest `greybel.json`, else the given folder) the way the editor does, skipping the build output folder. Pass `path` as a file or a folder of the project.
+These tools analyse every script of the project (the folder of the nearest `greybel.json`, else the given folder) the way the editor does, skipping the configured build output and any folder with a `.greybel-source-maps.json`. Pass `path` as a file or a folder of the project.
 
 ## Finding code
 

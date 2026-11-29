@@ -22,6 +22,8 @@ internal sealed class Execution
 
     public bool Pauses;
 
+    public CaptureMirrorRpc Capture;
+
     public GameProtocol.InputSentClientRpc InputRequest;
 }
 

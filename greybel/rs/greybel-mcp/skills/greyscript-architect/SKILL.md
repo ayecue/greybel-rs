@@ -16,10 +16,10 @@ Shape a GreyScript project so it stays readable, builds for Grey Hack and fits t
    - One `#import` module per concern, exporting only its public functions.
    - `#include` for shared constants.
    - `import_code` where a file must stay separate in the game.
-   - Keep each file well under 160,000 characters; `build` warns about built files above it.
+   - Keep each file well under 160,000 characters; `build` warns about built files above it unless `build.split.active` splits them at line breaks.
 3. **Design multi-program systems explicitly.** Grey Hack programs on one computer share only the file system (and slow mail), so define the files they exchange, who writes and who reads, and how a reader notices new data. `launch` runs another program and waits for it to end; `get_custom_object` shares a map between a program and the programs it launches. List each program in `entries`, then try them together: `session_start` with `project` and `all_entries: true` starts all of them in one group and one world.
 4. **Restructure safely.** `rename` with `dry_run: true` first; move code between files by hand, then `check` every entry file and fix what moved.
-5. **Build.** `build` each entry, without `output` to review the result or with `output` to write it. Choose `mode` (`Uglify` for the smallest files) and `installer` for builds the user pastes into the game.
+5. **Build.** `build` each entry, without `output` to review the result or with `output` to write it. Choose `mode` (`Uglify` for the smallest files) and `installer` for builds the user pastes into the game. For output over the game's file limit, set `build.split` to `{ "active": true, "maxChars": 160000 }` and make sure no single line exceeds `maxChars`.
 6. **Verify** the restructured program behaves as before: run the existing `run_tests` cases, or ask the `greyscript-qa` workflow for new ones.
 
 ## References

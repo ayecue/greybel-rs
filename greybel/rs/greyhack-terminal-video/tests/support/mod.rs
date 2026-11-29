@@ -1,3 +1,5 @@
+pub mod comparison;
+
 use std::time::Duration;
 
 use greyhack_terminal_video::{Frame, FrameLog};
@@ -9,6 +11,10 @@ pub fn create_frame(milliseconds: u64, text: &str) -> Frame {
         time: Duration::from_millis(milliseconds),
         rich_lines: vec![text.to_owned()],
         units: text.len(),
+        prints: 1,
+        has_replace: false,
+        work_time: None,
+        image: None,
     }
 }
 

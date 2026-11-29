@@ -38,8 +38,8 @@ export class WebAssemblyProgramSuite implements ProgramSuite {
     this.builder = new DaemonLauncher(connect, {}, () => WebAssemblyProgramSuite.#createBuilderTask());
     this.world = new WebAssemblyWorldService(connect);
     this.runtime = {
-      launch: (seed: string | undefined): Promise<Peer> =>
-        new DaemonLauncher(connect, {}, () => this.#createRuntimeTask(seed)).launch()
+      launch: (seed: string | undefined, title: string): Promise<Peer> =>
+        new DaemonLauncher(connect, {}, () => this.#createRuntimeTask(seed, title)).launch()
     };
   }
 
@@ -58,13 +58,13 @@ export class WebAssemblyProgramSuite implements ProgramSuite {
     };
   }
 
-  #createRuntimeTask(seed: string | undefined): ProgramTask {
+  #createRuntimeTask(seed: string | undefined, title: string): ProgramTask {
     return {
       program: 'greybel-runtime',
       args: [],
       services: seed === undefined ? [] : [this.world.createServiceUse(seed)],
       kind: 'run',
-      title: 'VS Code debug session',
+      title,
       relays: [
         createRelay(Runtime.channel, ChannelRole.Provider),
         createRelay(TERMINAL_TEXT, ChannelRole.Provider),

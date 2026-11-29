@@ -1,5 +1,7 @@
 import { type DeployProgress, DeployStage } from 'greybel-builder';
-import { CancellationError, type CancellationToken } from 'vscode';
+import { CancellationError, type CancellationToken, type DebugConfiguration } from 'vscode';
+
+import type { TerminalLineLimits } from '../project';
 
 export type JobKind = 'build' | 'import' | 'run' | 'debug';
 
@@ -30,6 +32,51 @@ export class JobProgress {
   }
 }
 
+export interface JobDetail {
+  readonly label: string;
+  readonly value: string;
+}
+
+export interface ProfileSourceLocation {
+  readonly uri: string;
+  readonly line: number;
+  readonly character: number;
+}
+
+export interface JobFunctionProfile {
+  readonly name: string;
+  readonly location?: ProfileSourceLocation;
+  readonly calls: number;
+  readonly totalMicroseconds: number;
+  readonly selfMicroseconds: number;
+  readonly waitMicroseconds: number;
+}
+
+export interface JobProfile {
+  readonly functions: readonly JobFunctionProfile[];
+}
+
+export interface DebugRerun {
+  readonly kind: 'debug';
+  readonly folder?: string;
+  readonly configuration: DebugConfiguration & { readonly noDebug?: boolean };
+}
+
+export interface BuildRerun {
+  readonly kind: 'build';
+  readonly entry: string;
+  readonly profile?: string;
+}
+
+export type JobRerun = DebugRerun | BuildRerun;
+
+export interface JobOutput {
+  readonly label: string;
+  readonly lineLimits?: TerminalLineLimits;
+  /** Binary-encoded `Output` values after the last clear, capped by the preview. */
+  readonly data: number[];
+}
+
 export interface JobRecord {
   readonly id: number;
   readonly kind: JobKind;
@@ -40,11 +87,19 @@ export interface JobRecord {
   /** Failure message, or the text of the last progress report. */
   message?: string;
   progress?: JobProgress;
+  details: JobDetail[];
+  rerun?: JobRerun;
+  profile?: JobProfile;
+  outputSource?: number;
+  output?: JobOutput;
 }
 
 export interface JobControl {
   readonly cancellation: CancellationToken;
   report(progress: JobProgress): void;
+  describe(details: readonly JobDetail[]): void;
+  addDetail(detail: JobDetail): void;
+  setProfile(profile: JobProfile): void;
 }
 
 export class JobReplacement extends CancellationError {}

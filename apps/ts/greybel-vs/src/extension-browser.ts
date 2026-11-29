@@ -26,6 +26,8 @@ export async function activate(context: ExtensionContext) {
       "This window's daemon runs in a worker of the extension, which updates with the extension."
     )
   );
+
+  return features;
 }
 
 export function deactivate() {}

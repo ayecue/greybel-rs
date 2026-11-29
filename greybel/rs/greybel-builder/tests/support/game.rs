@@ -61,6 +61,8 @@ pub async fn run_in_game(port: u16, code: &str) -> (bool, Vec<String>) {
             disabled_syntax: None,
             multiline_strings: None,
             profile: None,
+            game_capture: None,
+            pausable: None,
         })
         .expect("the launch is sent");
     let mut launch = pin!(launch);

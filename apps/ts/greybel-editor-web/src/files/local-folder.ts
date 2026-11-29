@@ -195,7 +195,6 @@ export class LocalFolder {
       const stamp = this.#stamps.get(path);
       const file = await handle.getFile();
 
-      if (stamp !== undefined && file.lastModified === stamp.modificationTime) continue;
       if (stamp === undefined && project.has(path)) continue;
 
       const text = await file.text();

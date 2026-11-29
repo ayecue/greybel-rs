@@ -35,6 +35,7 @@ make test-game
 cargo nextest run -p greyhack-message-hook-client --features game
 cargo nextest run -p greyhack-test-support-client --features game
 cargo nextest run -p greyhack-test-support-client --features game --test main parity_
+cargo nextest run -p greybel-runtime --features game-tests -E 'test(/^game::/)' -j 1
 BEPINEX=6 cargo nextest run -p greyhack-message-hook-client --features game
 ```
 
@@ -47,6 +48,18 @@ dotnet run --project src -- game run [--bepinex 5|6] [--port N] [--test-port N] 
 dotnet run --project src -- game start [--bepinex 5|6] [--port N] [--test-port N] [--work-folder D] [--timeout S] [--idle-timeout S]
 dotnet run --project src -- game stop [--bepinex 5|6] [--work-folder D]
 ```
+
+`--display none|offscreen|window` sets how the game draws: `none` (the default)
+runs without a graphics device; `offscreen` has one but no window, which terminal
+captures need; `window` opens a 1280×800 window. The runtime's `game::parity`
+test starts its own `offscreen` copy and compares Grey Hack's terminal with the
+simulator's for each layout in `greyhack-test-support-client`'s fixtures; on a
+difference it writes both images and an overlay to `target/game-parity/`. The
+`game::images` test launches through the runtime and checks game screenshots and
+per-batch frames. The message hook owns the live mirror; the test-support plugin
+uses the same implementation and requests the default theme for parity. Runtime
+captures use the player's theme. A null graphics device makes game images
+unavailable, so use `offscreen` or `window` for these tests.
 
 `game host` is the detached host used by `game start`, not a separate frontend.
 Port 0 selects a free port. The default work folder is the repository's

@@ -66,7 +66,7 @@ export async function activate(context: ExtensionContext) {
       void new WebAssemblyNotice(context.globalState).show(startError.message);
     }
 
-    return;
+    return features;
   }
 
   const daemonUpdate = new DaemonUpdate();
@@ -85,6 +85,8 @@ export async function activate(context: ExtensionContext) {
     features,
     new ImportCommand(features.builderTasks, features.projects, features.jobs)
   );
+
+  return features;
 }
 
 export function deactivate() {}

@@ -423,6 +423,14 @@ protocol TestSupport = "greyhack_test_support" {
             bind_user: string,
             bind_to: string,
         }
+        /// Runs the source windowlessly and captures its output through the off-screen terminal mirror.
+        message CaptureMirrorRpc {
+            request: u32,
+            source: string,
+            width: u32,
+            height: u32,
+            captures: u32,
+        }
     }
 
     client TestClient {
@@ -501,6 +509,10 @@ struct NetworkCreatedReply {
 struct ExecutionResultReply {
     output: string,
     failed: bool,
+    /// PNG screen or terminal-content data returned by a capture RPC; absent for script-only execution.
+    png?: bytes,
+    /// Render, readback and PNG encode cost for each mirror capture.
+    capture_microseconds?: list<u64>,
 }
 
 /// In input order.

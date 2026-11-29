@@ -35,9 +35,10 @@ export interface AppConfiguration {
   readonly content: ProjectContent;
   readonly folder: LocalFolder | undefined;
   readonly onOpen: (content: ProjectContent, folder: LocalFolder | undefined) => void;
+  readonly onClear: () => void;
 }
 
-export function App({ content, folder, onOpen }: AppConfiguration) {
+export function App({ content, folder, onOpen, onClear }: AppConfiguration) {
   const editorRef = useRef<HTMLDivElement>(null);
   const breakpointChanges = useRef<((path: string, lines: number[]) => void) | undefined>(undefined);
   const services = useServices();
@@ -104,29 +105,58 @@ export function App({ content, folder, onOpen }: AppConfiguration) {
     }
   };
 
+  const clearWorkspace = () => {
+    if (!confirm('Clear the workspace and remove its share link? Files on disk are not changed.')) return;
+    onClear();
+  };
+
   return (
     <div class="editor-app">
       <header class="toolbar">
         <h1>
           <img class="logo" src={LOGO_URL} alt="" />
-          Greybel Editor
+          <span class="title-text">Greybel Editor</span>
         </h1>
-        <button type="button" class="share" onClick={() => setLink(storage.createShareLink(files.content))}>
-          Share
+        <button
+          type="button"
+          class="share"
+          title="Share"
+          aria-label="Share"
+          onClick={() => setLink(storage.createShareLink(files.content))}
+        >
+          <span class="codicon codicon-share" aria-hidden="true" />
         </button>
         <FolderControls files={files} editor={editor} folder={folder} onOpen={onOpen} onNotice={notify} />
         {storage.canSave && (
-          <button type="button" class="save" disabled={hasSaveRequest} onClick={() => void save()}>
-            Save
+          <button
+            type="button"
+            class="save"
+            disabled={hasSaveRequest}
+            title="Save"
+            aria-label="Save"
+            onClick={() => void save()}
+          >
+            <span class="codicon codicon-save" aria-hidden="true" />
           </button>
         )}
         <button
           type="button"
           class="reference-toggle"
+          title="API reference"
+          aria-label="API reference"
           aria-pressed={isReferenceOpen}
           onClick={() => setReferenceOpen(!isReferenceOpen)}
         >
-          API reference
+          <span class="codicon codicon-book" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          class="clear-workspace"
+          title="Clear workspace"
+          aria-label="Clear workspace"
+          onClick={clearWorkspace}
+        >
+          <span class="codicon codicon-trash" aria-hidden="true" />
         </button>
         <WasmStatus />
         <span class="hint">{HINT}</span>
@@ -135,9 +165,10 @@ export function App({ content, folder, onOpen }: AppConfiguration) {
           href={REPOSITORY_URL}
           target="_blank"
           rel="noopener noreferrer"
-          title="Star greybel-rs on GitHub"
+          title="Star on GitHub"
+          aria-label="Star on GitHub"
         >
-          <span aria-hidden="true">★</span> Star on GitHub
+          <span class="codicon codicon-star-full" aria-hidden="true" />
         </a>
       </header>
       {link !== undefined && (

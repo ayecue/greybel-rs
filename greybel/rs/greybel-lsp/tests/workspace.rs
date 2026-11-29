@@ -213,7 +213,8 @@ fn should_register_a_watcher_for_the_file_pattern_and_replace_it_when_it_changes
             "method": "workspace/didChangeWatchedFiles",
             "registerOptions": { "watchers": [
                 { "globPattern": glob, "kind": 2 },
-                { "globPattern": "**/*", "kind": 5 }
+                { "globPattern": "**/*", "kind": 5 },
+                { "globPattern": "**/greybel.json", "kind": 2 }
             ] }
         }] })
     };

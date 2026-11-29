@@ -47,6 +47,28 @@ fn should_stop_at_the_first_statement_when_paused() {
 }
 
 #[test]
+fn should_stop_at_an_else_if_condition() {
+    let code = "if false then\n  print 1\nelse if true then\n  print 2\nend if";
+    let (mut interpreter, output, _) = create_paused_interpreter(code, &[3]);
+
+    let result = resume(&mut interpreter);
+
+    assert_eq!(line(&result), Some(3));
+    assert!(output.borrow().is_empty());
+}
+
+#[test]
+fn should_stop_at_an_else_clause() {
+    let code = "if false then\n  print 1\nelse\n  print 2\nend if";
+    let (mut interpreter, output, _) = create_paused_interpreter(code, &[3]);
+
+    let result = resume(&mut interpreter);
+
+    assert_eq!(line(&result), Some(3));
+    assert!(output.borrow().is_empty());
+}
+
+#[test]
 fn should_step_over_a_call() {
     let (mut interpreter, _, control) = create_paused_interpreter(PROGRAM, &[6]);
 

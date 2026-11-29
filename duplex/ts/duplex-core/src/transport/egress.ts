@@ -102,10 +102,16 @@ class Outbox {
     const runs = this.runs;
 
     while (this.firstRunIndex < runs.length && runs[this.firstRunIndex]!.end <= end) this.firstRunIndex++;
+  }
+
+  compact(): void {
+    const runs = this.runs;
+
     if (this.firstRunIndex === runs.length) {
       runs.length = 0;
       this.firstRunIndex = 0;
       this.unsentStart = 0;
+      this.nextPieceStart = undefined;
       this.frames.reset();
 
       return;
@@ -422,6 +428,7 @@ export class Egress {
       else slice.outbox.recordSentPiece(slice.end, slice.fragment === FragmentPiece.LastPiece);
     }
 
+    for (const outbox of outboxes) outbox.compact();
     slices.length = 0;
     this.aliases.reclaimAliases();
     send(this.#batchWriter.copyBytes());
@@ -449,6 +456,7 @@ export class Egress {
     );
     this.#pendingBytes -= run.end - start;
     outbox.advanceSendPosition(run.end);
+    outbox.compact();
     this.aliases.reclaimAliases();
     send(this.#batchWriter.copyBytes());
 

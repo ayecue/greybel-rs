@@ -16,7 +16,9 @@ pub(crate) use breakpoint::BreakpointRequest;
 pub(crate) use error::{RequestError, into_tool_contents};
 pub(crate) use frames::FramesRequest;
 pub(crate) use hook_version::HookVersionWarning;
-pub(crate) use inspection::{InspectionRequest, ReportDetail};
+pub(crate) use inspection::{
+    ComparisonDetail, ImageDetail, InspectionRequest, ReportDetail, TerminalDetail, TerminalRequest,
+};
 pub(crate) use key_input::KeyInput;
 pub(crate) use location::{BuildFailureText, LaunchFailureText, Location};
 pub(crate) use optional_text::OptionalText;

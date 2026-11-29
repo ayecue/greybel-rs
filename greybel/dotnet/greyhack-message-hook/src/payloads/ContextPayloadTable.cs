@@ -5,7 +5,7 @@ using Typecast.Json.Values;
 
 namespace GreyHackMessageHook.Payloads;
 
-public static class ContextPayloads
+public static class ContextPayloadTable
 {
     public static readonly PayloadCodec<IReadOnlyList<string>> Parameters = new(
         JsonValue.CreateList(JsonValue.String)
@@ -46,5 +46,14 @@ public static class ContextPayloads
 
     public static readonly PayloadCodec<DebugValue> Value = new(
         new JsonCodec<DebugValue>((writer, item) => item.WriteJson(writer), DebugValue.ReadJson)
+    );
+
+    public static readonly PayloadCodec<IReadOnlyList<ProfileEntry>> ProfileEntries = new(
+        JsonValue.CreateList(
+            new JsonCodec<ProfileEntry>(
+                (writer, item) => item.WriteJson(writer),
+                ProfileEntry.ReadJson
+            )
+        )
     );
 }

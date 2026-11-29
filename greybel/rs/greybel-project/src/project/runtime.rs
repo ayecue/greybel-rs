@@ -51,6 +51,8 @@ impl Project {
                 MultilineStringStyle::Join => LaunchedStyle::Join,
             }),
             profile: None,
+            game_capture: None,
+            pausable: None,
         }
     }
 }

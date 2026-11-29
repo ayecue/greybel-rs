@@ -1,10 +1,11 @@
 use std::time::Duration;
 
-use greyhack_terminal_video::FrameSelection;
+use greyhack_terminal_video::{FrameSelection, FrameWindow};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-use super::RequestError;
+use super::{OptionalText, RequestError};
+use crate::server::program::FrameSheetConfig;
 
 /// Frames to show: each frame is the terminal after one output batch, which is one update of what the player
 /// sees.
@@ -16,17 +17,83 @@ pub struct FramesRequest {
     /// Instead of `count`: the latest frame at every interval of this many seconds, and the last frame; at most the
     /// last 24.
     pub every_seconds: Option<f64>,
+    /// Instead of `count` or `every_seconds`: frames shown at these times in seconds since the program started; at
+    /// most the last 24.
+    pub at_seconds: Option<Vec<f64>>,
+    /// Only frames recorded at or after this many seconds since the program started are selected; combine with any
+    /// selection mode to spend the 24-frame limit on one moment of a long run.
+    pub from_seconds: Option<f64>,
+    /// Only frames recorded at or before this many seconds since the program started are selected.
+    pub to_seconds: Option<f64>,
     /// Returns each frame as its own image instead of one contact sheet with all of them.
     #[serde(default)]
     pub separate: bool,
+    /// Saves every selected frame as a full-resolution PNG in this folder, relative to the current folder. Names
+    /// contain the frame number and time, such as `frame-14-3.52s.png`; inline images still follow `separate`.
+    #[serde(default, deserialize_with = "OptionalText::deserialize")]
+    pub folder: Option<String>,
+    /// Saves the contact sheet of the selected frames as one PNG file at this path, relative to the current folder,
+    /// also with `separate` or `images: "saved"`.
+    #[serde(default, deserialize_with = "OptionalText::deserialize")]
+    pub sheet_path: Option<String>,
 }
 
 impl FramesRequest {
     const COUNT: usize = 6;
 
-    pub fn resolve_selection(&self) -> Result<FrameSelection, RequestError> {
+    pub fn resolve_config(&self) -> Result<FrameSheetConfig, RequestError> {
+        Ok(FrameSheetConfig {
+            selection: self.resolve_selection()?,
+            window: self.resolve_window()?,
+            is_separate: self.separate,
+            folder: self.folder.clone().map(Into::into),
+            sheet_path: self.sheet_path.clone().map(Into::into),
+        })
+    }
+
+    fn resolve_window(&self) -> Result<FrameWindow, RequestError> {
+        let parse = |seconds: Option<f64>| {
+            seconds
+                .map(Duration::try_from_secs_f64)
+                .transpose()
+                .map_err(|_| RequestError::FrameWindow)
+        };
+        let window = FrameWindow {
+            from: parse(self.from_seconds)?,
+            to: parse(self.to_seconds)?,
+        };
+
+        match (window.from, window.to) {
+            (Some(from), Some(to)) if from > to => Err(RequestError::FrameWindow),
+            _ => Ok(window),
+        }
+    }
+
+    fn resolve_selection(&self) -> Result<FrameSelection, RequestError> {
+        let modes = usize::from(self.count.is_some())
+            + usize::from(self.every_seconds.is_some())
+            + usize::from(self.at_seconds.is_some());
+
+        if modes > 1 {
+            return Err(RequestError::FrameSelection);
+        }
+
+        if let Some(times) = &self.at_seconds {
+            if times.is_empty() {
+                return Err(RequestError::FrameSelection);
+            }
+
+            let times: Result<Vec<Duration>, _> = times
+                .iter()
+                .map(|seconds| Duration::try_from_secs_f64(*seconds))
+                .collect();
+
+            return times
+                .map(FrameSelection::Times)
+                .map_err(|_| RequestError::FrameSelection);
+        }
+
         match (self.count, self.every_seconds) {
-            (Some(_), Some(_)) => Err(RequestError::FrameSelection),
             (_, Some(seconds)) if seconds.is_finite() && seconds > 0.0 => {
                 Ok(FrameSelection::Interval(Duration::from_secs_f64(seconds)))
             }

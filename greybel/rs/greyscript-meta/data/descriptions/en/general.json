@@ -231,7 +231,7 @@
     ]
   },
   "user_input": {
-    "description": "Pauses execution for terminal input. `isPassword` masks input, `anyKey` accepts one key, and `addToHistory` controls input history. `echo` defaults to one; pass zero to hide typed input. Invalid argument types, including a non-number `echo`, return `\"user_input: Invalid arguments\"`. Use during SSH encryption still raises a runtime error.",
+    "description": "Pauses execution for terminal input. `isPassword` masks input, `anyKey` accepts one key, and `addToHistory` controls input history. With `anyKey`, the initial key-down completes the call once; holding the key does not repeat it or complete later any-key calls. `echo` defaults to one; pass zero to hide typed input. Invalid argument types, including a non-number `echo`, return `\"user_input: Invalid arguments\"`. Use during SSH encryption still raises a runtime error.",
     "example": [
       "num = 0",
       "aboveIncludingZeroTag = \"<color=yellow>\"",
@@ -2722,7 +2722,7 @@
     ]
   },
   "poll_input": {
-    "description": "Returns the key pressed on the terminal as a `string` without pausing execution. If several keys were pressed since the previous call, only the last one is returned. If no key was pressed but one is still held down, that key is returned, so holding a key returns it on every call. Otherwise, an empty `string` is returned. Letters, digits and symbols return the character itself and the space bar returns `\" \"`; other keys return their name, such as `Enter`, `UpArrow`, `Escape` or `F1`. Modifier keys and Ctrl, Alt or Cmd combinations are ignored. Calls within 250 milliseconds of the previous call return an empty `string`. Use during SSH encryption raises a runtime error.",
+    "description": "Returns the key pressed on the terminal as a `string` without pausing execution. If several keys were pressed since the previous call, only the last one is returned. If no key was pressed but one is still held down, that key is returned, so a held key repeats on every keyboard-reading poll until key-up. Otherwise, an empty `string` is returned. Letters, digits and symbols return the character itself and the space bar returns `\" \"`; other keys return their name, such as `Enter`, `UpArrow`, `Escape` or `F1`. Modifier keys and Ctrl, Alt or Cmd combinations are ignored. A call within 250 milliseconds of the previous call that read the keyboard returns an empty `string`; a call blocked by this interval does not restart it. Use during SSH encryption raises a runtime error.",
     "example": [
       "input = poll_input",
       "if input != \"\" then print(input)"

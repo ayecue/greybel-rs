@@ -97,6 +97,7 @@ impl FontBuildSettings {
             outline_softness: 0.0,
             weight_normal: self.style.normal_style,
             weight_bold: self.style.bold_style,
+            sharpness: 0.0,
         }
     }
 

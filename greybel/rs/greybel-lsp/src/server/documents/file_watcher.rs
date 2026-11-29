@@ -14,6 +14,7 @@ impl FileWatcher {
     const CREATE_AND_DELETE: lsp::WatchKind = lsp::WatchKind::Custom(1 | 4);
     const EVERY_PATH: &str = "**/*";
     const ID: &str = "greybel-file-watcher";
+    const MANIFEST: &str = "**/greybel.json";
     const METHOD: &str = "workspace/didChangeWatchedFiles";
 }
 
@@ -23,7 +24,7 @@ impl Server {
             return;
         }
 
-        let pattern = self.settings.file_pattern();
+        let pattern = self.source_file_pattern();
 
         if self.file_watcher.pattern.as_ref() == Some(&pattern) {
             return;
@@ -49,6 +50,10 @@ impl Server {
             lsp::FileSystemWatcher::new(
                 lsp::GlobPattern::Pattern(FileWatcher::EVERY_PATH.to_owned()),
                 Some(FileWatcher::CREATE_AND_DELETE),
+            ),
+            lsp::FileSystemWatcher::new(
+                lsp::GlobPattern::Pattern(FileWatcher::MANIFEST.to_owned()),
+                Some(lsp::WatchKind::Change),
             ),
         ]);
         let registration = lsp::Registration::new(

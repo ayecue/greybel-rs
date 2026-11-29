@@ -65,6 +65,8 @@ struct FrameData {
     padding: f32,
     item_gap: f32,
     item_min_height: f32,
+    #[serde(default)]
+    viewport_inset: f32,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]
@@ -298,6 +300,7 @@ impl Setup {
             padding: frame.padding,
             item_gap: frame.item_gap,
             item_min_height: frame.item_min_height,
+            viewport_inset: frame.viewport_inset,
         })
     }
 
@@ -537,6 +540,7 @@ impl FontData {
             outline_softness: find_float("_OutlineSoftness").unwrap_or(0.0),
             weight_normal: find_float("_WeightNormal").unwrap_or(0.0),
             weight_bold: find_float("_WeightBold").unwrap_or(0.0),
+            sharpness: find_float("_Sharpness").unwrap_or(SdfMaterial::LEGACY_SHARPNESS),
         })
     }
 }

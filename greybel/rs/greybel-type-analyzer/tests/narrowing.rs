@@ -339,3 +339,62 @@ fn should_widen_a_member_fact_by_mutations() {
 
     assert_eq!(member, variable);
 }
+
+#[test]
+fn should_narrow_to_the_class_named_by_typeof() {
+    let source = "anyObj = get_custom_object.value
+        if typeof(anyObj) == \"shell\" then shell = anyObj
+        if typeof(anyObj) == \"computer\" then computer = anyObj
+        if typeof(anyObj) == \"file\" then file = anyObj
+        known = get_shell
+        if rnd then known = get_shell.host_computer
+        if typeof(known) == \"computer\" then picked = known
+        if typeof(known) != \"computer\" then rest = known";
+
+    let types = greyscript_globals(
+        source,
+        &["shell", "computer", "file", "known", "picked", "rest"],
+    );
+
+    assert_eq!(types[..3], ["shell", "computer", "file"]);
+    assert_eq!(types[4], "computer");
+    assert!(types[3].contains("computer"), "{types:?}");
+    assert!(!types[5].contains("computer"), "{types:?}");
+}
+
+#[test]
+fn should_narrow_to_the_custom_type_named_by_typeof() {
+    let source = r#"// @type HelloWorld
+        // @property {number} greeting
+        HelloWorld = {}
+        HelloWorld.classID = "HelloWorld"
+
+        item = get_custom_object.value
+        if typeof(item) == "HelloWorld" then hello = item
+        maybe = new HelloWorld
+        if rnd then maybe = 1
+        if typeof(maybe) == "HelloWorld" then picked = maybe
+        if typeof(maybe) != "HelloWorld" then rest = maybe"#;
+
+    let types = greyscript_globals(source, &["hello", "picked", "rest"]);
+
+    assert_eq!(types[0], "HelloWorld");
+    assert_eq!(types[2], "number");
+    assert!(!types[1].contains("number"), "{types:?}");
+}
+
+#[test]
+fn should_narrow_an_untyped_parameter_by_typeof_in_each_branch() {
+    let source = "getRoot = function(anyObj)
+          if typeof(anyObj) == \"shell\" then root = anyObj.host_computer.File(\"/\")
+          if typeof(anyObj) == \"computer\" then folder = anyObj.File(\"/\")
+          if typeof(anyObj) == \"file\" then file = anyObj
+        end function";
+
+    let types = function_locals(source, 0, &["root", "folder", "file"]);
+
+    assert_eq!(
+        types,
+        ["file or null or string", "file or null or string", "file"]
+    );
+}

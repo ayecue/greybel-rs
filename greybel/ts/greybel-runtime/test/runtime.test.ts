@@ -68,7 +68,7 @@ describe('the Rust runtime over standard input and output', () => {
       [StopReason.Breakpoint, 6],
       [StopReason.Step, 2]
     ]);
-    expect(frames.map((frame) => frame.name)).toEqual(['function main.src:2', 'main.src']);
+    expect(frames.map((frame) => frame.name)).toEqual(['f', 'main.src']);
     expect(variables.map((variable) => [variable.name, variable.value])).toEqual([['x', '1']]);
     expect(await exit).toBeInstanceOf(Exit.Completion);
     expect(screen.printedTexts).toEqual(['2\n3']);

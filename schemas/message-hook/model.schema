@@ -38,3 +38,16 @@ struct DebugValue {
     /// Whether the game's transmission depth omitted children.
     truncated: bool = false,
 }
+
+/// Script entries use a compiled source position; native entries use an intrinsic name.
+struct ProfileEntry {
+    line_num: i32 = 0,
+    column_num: i32 = 1,
+    native_name: string? = null,
+    calls: u32 = 0,
+    total_microseconds: u64 = 0,
+    self_microseconds: u64 = 0,
+    wait_microseconds: u64 = 0,
+    /// Microseconds from profiling start to this function's latest call.
+    last_call_microseconds: u64 = 0,
+}

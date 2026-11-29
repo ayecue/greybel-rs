@@ -330,7 +330,7 @@ impl Inference<'_> {
                 self.references.slots(self.site(member.identifier)).to_vec()
             }
             NodeKind::Index(index) => {
-                let Some(key) = self.literal_key(index.index) else {
+                let Some(key) = self.constant_key(index.index) else {
                     return Vec::new();
                 };
                 let base_slots = self.target_slots(index.base);

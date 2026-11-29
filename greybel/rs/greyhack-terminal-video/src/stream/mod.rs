@@ -1,12 +1,13 @@
 mod connection;
-mod rendition;
+mod encoder;
 
 use std::net::SocketAddr;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use connection::Connection;
-use rendition::{Rendition, RenditionState};
+use encoder::{FrameEncoder, FrameMedia, FrameState};
 use tokio::net::TcpListener;
 use tokio::sync::watch;
 use tokio::task::{JoinHandle, JoinSet};
@@ -14,8 +15,10 @@ use tokio::task::{JoinHandle, JoinSet};
 use crate::{Frame, FrameRenderer};
 
 /// Sends frames to a [`StreamServer`]; dropping it ends the streams after the last frame.
+#[derive(Clone)]
 pub struct FrameFeed {
     sender: watch::Sender<Option<Arc<Frame>>>,
+    has_image_frame: Arc<AtomicBool>,
 }
 
 /// A local HTTP server with the terminal as a live stream: `/stream.mjpeg` (Motion JPEG, for browsers, VLC and
@@ -23,12 +26,21 @@ pub struct FrameFeed {
 /// page that shows the Motion JPEG stream. Stops when dropped.
 pub struct StreamServer {
     address: SocketAddr,
-    render: JoinHandle<()>,
+    encoder: JoinHandle<()>,
     accept: JoinHandle<JoinSet<()>>,
 }
 
 impl FrameFeed {
+    /// Once a frame with an image arrives, such as one Grey Hack drew, frames drawn from text no longer replace it.
     pub fn publish(&self, frame: Frame) {
+        let has_image = frame.image.is_some();
+
+        if has_image {
+            self.has_image_frame.store(true, Ordering::Relaxed);
+        } else if self.has_image_frame.load(Ordering::Relaxed) {
+            return;
+        }
+
         self.sender.send_replace(Some(Arc::new(frame)));
     }
 }
@@ -39,24 +51,31 @@ impl StreamServer {
         let listener = TcpListener::bind(("127.0.0.1", port)).await?;
         let address = listener.local_addr()?;
         let (sender, frames) = watch::channel(None);
-        let blank = Rendition::render(renderer, &[]).await;
-        let (renditions, mut rendition) = watch::channel(RenditionState {
-            rendition: Arc::new(blank),
+        let initial_media = FrameMedia::encode(renderer, &Frame::default()).await;
+        let (frame_state_sender, mut frame_state) = watch::channel(FrameState {
+            media: Arc::new(initial_media),
             is_final: false,
         });
-        let render = tokio::spawn(Rendition::follow(renderer, frames, renditions));
+        let encoder = tokio::spawn(
+            FrameEncoder {
+                renderer,
+                frames,
+                frame_state: frame_state_sender,
+            }
+            .run(),
+        );
         let accept = tokio::spawn(async move {
             let mut connections = JoinSet::new();
 
-            while !rendition.borrow().is_final {
+            while !frame_state.borrow().is_final {
                 tokio::select! {
-                    accepted = listener.accept() => match accepted {
+                    connection = listener.accept() => match connection {
                         Ok((stream, _)) => {
-                            connections.spawn(Connection::new(stream, rendition.clone()).serve());
+                            connections.spawn(Connection::new(stream, frame_state.clone()).serve());
                         }
                         Err(_) => break,
                     },
-                    changed = rendition.changed() => if changed.is_err() {
+                    change = frame_state.changed() => if change.is_err() {
                         break;
                     },
                     Some(_) = connections.join_next(), if !connections.is_empty() => {}
@@ -69,17 +88,20 @@ impl StreamServer {
         Ok((
             Self {
                 address,
-                render,
+                encoder,
                 accept,
             },
-            FrameFeed { sender },
+            FrameFeed {
+                sender,
+                has_image_frame: Arc::default(),
+            },
         ))
     }
 
     /// After the feed was dropped: waits until the last frame is drawn and each stream sent it, at most `timeout`.
     pub async fn finish(mut self, timeout: Duration) {
         let drain = async {
-            let _ = (&mut self.render).await;
+            let _ = (&mut self.encoder).await;
 
             if let Ok(mut connections) = (&mut self.accept).await {
                 while connections.join_next().await.is_some() {}
@@ -99,7 +121,7 @@ impl StreamServer {
 
 impl Drop for StreamServer {
     fn drop(&mut self) {
-        self.render.abort();
+        self.encoder.abort();
         self.accept.abort();
     }
 }

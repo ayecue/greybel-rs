@@ -21,6 +21,8 @@ protocol Builds = "greybel-builder" {
             /// Installer scripts recreate the build in the game.
             installer_length?: u32,
             deploy_port?: u16,
+            /// Splits oversized output files into source files joined by `import_code`.
+            split?: SplitSettings,
         } -> Result<BuildResult, BuildFailure>
         message Import {
             root: string,
@@ -106,6 +108,11 @@ struct AutoCompile {
     allow_import: bool,
 }
 
+struct SplitSettings {
+    /// Maximum characters per output part; cuts occur at line breaks.
+    max_chars: u32,
+}
+
 struct BuildResult {
     root: string,
     files: list<BuiltFile>,
@@ -114,6 +121,8 @@ struct BuildResult {
     source_map_index?: BuiltFile,
     /// Files longer than Grey Hack's per-file character limit; importing or deploying them fails.
     oversized_files?: list<string>,
+    /// Number of additional files produced by splitting output.
+    split_parts?: u32,
 }
 
 struct BuiltFile {

@@ -1,4 +1,6 @@
-use text_mesh_layout::{Element, ElementKind, Layout};
+use text_mesh_layout::{Element, ElementKind, Layout, LineCause};
+
+use super::diagnostic::DiagnosticKind;
 
 pub(crate) struct LayoutCheck<'a> {
     layout: &'a Layout,
@@ -8,30 +10,39 @@ pub(crate) struct LayoutCheck<'a> {
 impl<'a> LayoutCheck<'a> {
     const EDGE_TOLERANCE: f32 = 0.5;
     const OVERLAP_SHARE: f32 = 0.25;
+    /// Block glyphs drawn over each other by less than this share of the narrower one close the seams between them,
+    /// as negative `<cspace>` does for pictures made of blocks, and each still shows most of its cell.
+    const SEAM_SHARE: f32 = 0.5;
 
     pub(crate) const fn new(layout: &'a Layout, padding: f32) -> Self {
         Self { layout, padding }
     }
 
-    pub(crate) fn problems(&self, is_overlap_noted: bool) -> Vec<String> {
-        let mut problems = Vec::new();
+    pub(crate) fn diagnostics(&self, has_overlap_diagnostics: bool) -> Vec<DiagnosticKind> {
+        let mut diagnostics = Vec::new();
         let rows = self.layout.lines.len();
+        let explicit_breaks = self.row_count(LineCause::Explicit);
+        let wraps = self.row_count(LineCause::Wrap);
 
-        if rows > 1 {
-            problems.push(format!("wraps onto {rows} rows"));
+        if explicit_breaks > 0 || wraps > 0 {
+            diagnostics.push(DiagnosticKind::RowCount {
+                rows,
+                explicit_breaks,
+                wraps,
+            });
         }
 
-        let visible: Vec<&Element> = self
+        let visible_elements: Vec<&Element> = self
             .layout
             .elements
             .iter()
             .filter(|element| element.visible)
             .collect();
-        let right = visible
+        let right = visible_elements
             .iter()
             .map(|element| element.right)
             .fold(f32::MIN, f32::max);
-        let left = visible
+        let left = visible_elements
             .iter()
             .map(|element| element.left)
             .fold(f32::MAX, f32::min);
@@ -39,32 +50,38 @@ impl<'a> LayoutCheck<'a> {
         let right_edge = self.layout.width + self.padding;
 
         if right > right_edge + Self::EDGE_TOLERANCE {
-            problems.push(format!(
-                "reaches {} px past the right edge of the window",
-                (right - right_edge).ceil()
-            ));
+            diagnostics.push(DiagnosticKind::RightEdge {
+                distance: right - right_edge,
+            });
         }
 
         if left < -self.padding - Self::EDGE_TOLERANCE {
-            problems.push(format!(
-                "starts {} px left of the window's left edge",
-                (-self.padding - left).ceil()
-            ));
+            diagnostics.push(DiagnosticKind::LeftEdge {
+                distance: -self.padding - left,
+            });
         }
 
-        if is_overlap_noted {
-            problems.extend(self.overlap(&visible));
+        if has_overlap_diagnostics {
+            diagnostics.extend(self.find_overlap_diagnostic(&visible_elements));
         }
 
-        problems
+        diagnostics
     }
 
-    fn overlap(&self, visible: &[&Element]) -> Option<String> {
+    fn row_count(&self, cause: LineCause) -> usize {
+        self.layout
+            .lines
+            .iter()
+            .filter(|line| line.cause == cause)
+            .count()
+    }
+
+    fn find_overlap_diagnostic(&self, visible_elements: &[&Element]) -> Option<DiagnosticKind> {
         let mut pairs = 0;
         let mut first = None;
 
         for row in 0..self.layout.lines.len() {
-            let mut boxes: Vec<(usize, &Element)> = visible
+            let mut boxes: Vec<(usize, &Element)> = visible_elements
                 .iter()
                 .copied()
                 .enumerate()
@@ -76,9 +93,13 @@ impl<'a> LayoutCheck<'a> {
             for (index, &(order, element)) in boxes.iter().enumerate() {
                 for &(other_order, other) in &boxes[..index] {
                     let overlap_width = other.right.min(element.right) - element.left;
-                    let narrower = (other.right - other.left).min(element.right - element.left);
+                    let narrower_width =
+                        (other.right - other.left).min(element.right - element.left);
 
-                    if overlap_width > narrower * Self::OVERLAP_SHARE {
+                    if overlap_width > narrower_width * Self::OVERLAP_SHARE
+                        && Self::has_vertical_overlap(element, other)
+                        && !Self::is_seam(element, other, overlap_width / narrower_width)
+                    {
                         pairs += 1;
                         first.get_or_insert(if order > other_order {
                             (other, element)
@@ -90,18 +111,25 @@ impl<'a> LayoutCheck<'a> {
             }
         }
 
-        let (earlier, later) = first?;
-        let others = if pairs > 1 {
-            format!(" and {} more pairs", pairs - 1)
-        } else {
-            String::new()
-        };
+        let (underlay, overlay) = first?;
 
-        Some(format!(
-            "draws {} over {}{others}",
-            Self::format_element(later),
-            Self::format_element(earlier)
-        ))
+        Some(DiagnosticKind::Overlap {
+            underlay: Self::format_element(underlay),
+            overlay: Self::format_element(overlay),
+            pairs,
+        })
+    }
+
+    fn has_vertical_overlap(element: &Element, other: &Element) -> bool {
+        element.bottom.min(other.bottom) > element.top.max(other.top)
+    }
+
+    fn is_seam(element: &Element, other: &Element, overlap_share: f32) -> bool {
+        overlap_share < Self::SEAM_SHARE && Self::is_block(element) && Self::is_block(other)
+    }
+
+    fn is_block(element: &Element) -> bool {
+        matches!(element.kind, ElementKind::Glyph { character, .. } if ('\u{2580}'..='\u{259f}').contains(&character))
     }
 
     fn format_element(element: &Element) -> String {

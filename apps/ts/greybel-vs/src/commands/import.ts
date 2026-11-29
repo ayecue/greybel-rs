@@ -57,6 +57,10 @@ export class ImportCommand extends Feature {
           title: `Importing ${files.length} ${files.length === 1 ? 'file' : 'files'} into Grey Hack at ${ingameDirectory}`,
           group: BuildFailureReporter.JOB_GROUP,
           notification: true,
+          details: [
+            { label: 'Files', value: files.map((file) => vscode.workspace.asRelativePath(file)).join(', ') },
+            { label: 'In-game folder', value: ingameDirectory }
+          ],
           describeFailure: (error) => this.#failureReporter.describe(error)
         },
         (control) => this.#tasks.import(message, control)

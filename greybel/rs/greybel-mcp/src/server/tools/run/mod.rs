@@ -1,10 +1,13 @@
 mod debugger;
+mod game_estimate;
 mod program_group;
 mod test_case;
 
 use std::collections::BTreeMap;
+use std::fmt::Write as _;
 
 use debugger::DebugRun;
+use game_estimate::GameEstimate;
 use greybel_project::LaunchTarget;
 use greybel_runtime::protocol::LaunchFailure;
 use program_group::ProgramGroup;
@@ -19,7 +22,7 @@ use crate::server::Server;
 use crate::server::program::{FrameSheet, Program};
 use crate::server::request::{
     BreakpointRequest, FramesRequest, InspectionRequest, KeyInput, LaunchFailureText, OptionalText,
-    ProgramSelection, RequestError, RequestProject, into_tool_contents,
+    ProgramSelection, RequestError, RequestProject, TerminalDetail, into_tool_contents,
 };
 
 #[derive(Debug, thiserror::Error)]
@@ -54,6 +57,8 @@ pub struct RunRequest {
     pub source: ProgramSelection,
     /// 2 to 8 programs started together in one simulated world instead of one program, such as a server and its
     /// client. Each has its own `params`, input and start delay; the result lists each program's exit and terminal.
+    /// These options require one program instead: `in_game`, `breakpoints`, `watch`, `max_stops`, `report`,
+    /// `screenshot`, `screenshot_path`, `terminal: "none"`, `performance` and `frames`.
     #[serde(default)]
     pub programs: Vec<GroupProgram>,
     /// Where to stop. With `breakpoints`, `watch` or `max_stops` the run also stops at `debugger` statements and
@@ -63,6 +68,9 @@ pub struct RunRequest {
     /// Expressions evaluated at every stop, such as `count + 1` or `items.len`.
     #[serde(default)]
     pub watch: Vec<String>,
+    /// Lists the local variables at each stop: default true; false shows only the location, calls and `watch`
+    /// values.
+    pub locals: Option<bool>,
     /// Maximum number of stops to report: default 20, range 1–100. Breakpoints are removed after the last.
     pub max_stops: Option<u32>,
     /// Program `params`; defaults to the project values.
@@ -71,10 +79,11 @@ pub struct RunRequest {
     #[serde(default)]
     pub input: Vec<String>,
     /// Key presses for `poll_input` and any-key `user_input` in simulated runs. As in Grey Hack, `poll_input` returns
-    /// the last key pressed since the previous poll, else the key still down, and polls at most once per 250 ms.
+    /// the last key pressed since the previous keyboard-reading poll, else the key still down; calls within 250 ms of that poll return an empty string without restarting the interval.
     #[serde(default)]
     pub keys: Vec<KeyInput>,
-    /// Simulated-world seed text; identical seeds produce identical worlds. Defaults to the project setting, `test`.
+    /// Simulated-world seed text; identical seeds produce identical worlds. Defaults to the nearest project's
+    /// `run.seed`; a file outside a project uses `test`, and `code` uses the current folder's project or `test`.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub seed: Option<String>,
     /// Named `#envar` values that override project values.
@@ -95,9 +104,16 @@ pub struct RunRequest {
     /// Adds images of frames, the terminal after each output batch: a contact sheet, or `separate` images.
     pub frames: Option<FramesRequest>,
     /// Adds performance figures: the number of frames (terminal updates), their intervals and output size, and in
-    /// simulated runs the calls, self time, total time and waiting time of each function.
+    /// simulated and in-game runs the calls, self time, total time and waiting time of each function.
     #[serde(default)]
     pub performance: bool,
+    /// Number of functions in the performance table, by descending self time: default 15; 0 lists all. Requires
+    /// `performance`.
+    pub function_limit: Option<u32>,
+    /// Restricts the performance table to functions called after the first frame, excluding startup-only work.
+    /// Requires `performance`.
+    #[serde(default)]
+    pub per_frame: bool,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -113,17 +129,22 @@ pub struct TestRunRequest {
     /// cases run before those of `cases`.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub cases_path: Option<String>,
-    /// Simulated-world seed text for every case; defaults to the project setting, `test`.
+    /// Simulated-world seed text for every case; defaults to the nearest project's `run.seed`. A file outside a
+    /// project uses `test`; `code` uses the current folder's project or `test`.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub seed: Option<String>,
     /// Named `#envar` values that override project values.
     #[serde(default)]
     pub variables: BTreeMap<String, String>,
-    /// Execution timeout of each case in seconds: default 10, maximum 120.
+    /// Execution timeout of each case in seconds, unless a case overrides it: default 10, maximum 120.
     pub timeout_seconds: Option<f64>,
     /// Project `greybel.json` profile for build and run settings; defaults to base settings.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub profile: Option<String>,
+    /// Terminal text of failing cases, at most their last 20 lines: `full` (default), `text` for only the lines
+    /// with letters or digits, or `none`.
+    #[serde(default)]
+    pub terminal: TerminalDetail,
 }
 
 /// One of the `programs` of `run`.
@@ -141,7 +162,7 @@ pub struct GroupProgram {
     #[serde(default)]
     pub input: Vec<String>,
     /// Key presses for `poll_input` and any-key `user_input` in simulated runs. As in Grey Hack, `poll_input` returns
-    /// the last key pressed since the previous poll, else the key still down, and polls at most once per 250 ms.
+    /// the last key pressed since the previous keyboard-reading poll, else the key still down; calls within 250 ms of that poll return an empty string without restarting the interval.
     #[serde(default)]
     pub keys: Vec<KeyInput>,
     /// Seconds to wait after the first program starts before starting this one: default 0.
@@ -177,9 +198,16 @@ impl RunRequest {
             ("in_game", self.in_game),
             ("breakpoints", !self.breakpoints.is_empty()),
             ("watch", !self.watch.is_empty()),
+            ("locals", self.locals.is_some()),
             ("max_stops", self.max_stops.is_some()),
             ("report` or `screenshot", self.inspection.is_requested()),
+            (
+                "terminal",
+                self.inspection.terminal.terminal != TerminalDetail::Full,
+            ),
             ("performance", self.performance),
+            ("function_limit", self.function_limit.is_some()),
+            ("per_frame", self.per_frame),
             ("frames", self.frames.is_some()),
         ];
 
@@ -198,7 +226,7 @@ impl RunRequest {
 #[tool_router(router = run_router, vis = "pub(in crate::server)")]
 impl Server {
     #[tool(
-        description = "Runs GreyScript code or a file in a simulated Grey Hack world, or the game with `in_game`. Uses preset `params`, preset input, and the project's `greybel.json` settings. Returns the final terminal text and exit status, and notes on rich-text tags Grey Hack shows as text. `breakpoints` and `watch` report each stop's variables; `programs` runs several programs in one world; `report` adds counts and layout notes (`summary`) or also each line's styles (`styles`); `screenshot` adds a PNG of the terminal window, and `screenshot_path` saves it; `frames` adds images of the terminal over time and `performance` frame figures. `get_shell(\"root\", \"test\")` is the local root shell."
+        description = "Runs GreyScript code or a file in a simulated Grey Hack world, or the game with `in_game`. Game execution never switches to simulation: without `--allow-game`, the call returns a tool error before starting; with access enabled but no responding hook, it returns the hook connection failure as a tool error. Uses preset `params`, preset input, and the project's `greybel.json` settings. Returns the world seed and scope, the final terminal text and exit status, and notes on rich-text tags Grey Hack shows as text; `terminal: \"none\"` leaves out the terminal text. `breakpoints` and `watch` report each stop's variables; `programs` runs several programs in one world; `report` adds counts and layout notes (`summary`), each line's styles (`styles`) or per-line geometry (`geometry`); `screenshot` adds a PNG of the terminal window, and `screenshot_path` saves it; `frames` adds images of the terminal over time; `images: \"saved\"` omits inline images while saving and listing `screenshot_path` and `frames.folder`; `performance` adds frame figures. `get_shell(\"root\", \"test\")` is the local root shell."
     )]
     async fn run(
         &self,
@@ -207,9 +235,12 @@ impl Server {
         if !params.programs.is_empty() {
             params.verify_programs()?;
 
-            return Ok(CallToolResult::success(vec![ContentBlock::text(
-                self.run_group(params).await?,
-            )]));
+            let (text, world) = self.run_group(params).await?;
+
+            return Ok(CallToolResult::success(vec![
+                ContentBlock::text(text),
+                ContentBlock::text(world),
+            ]));
         }
 
         let is_debug = params.is_debug();
@@ -230,33 +261,41 @@ impl Server {
             is_debug,
         )
         .with_keys(KeyInput::parse_key_presses(&params.keys)?);
-        let frame_sheet = params
+        let frame_config = params
             .frames
             .as_ref()
-            .map(|frames| {
-                frames
-                    .resolve_selection()
-                    .map(|selection| (selection, frames.separate))
-            })
+            .map(|frames| frames.resolve_config())
             .transpose()?;
         let program = if params.performance {
             program.with_function_profile()
         } else {
             program
         };
-        let program = if params.performance || frame_sheet.is_some() {
+        let program = if params.performance || frame_config.is_some() {
             program.with_frame_log()
         } else {
             program
         };
         let split_rule = program.split_rule;
         let inspection = params.inspection.into_inspection();
+        let (width, height) = inspection.pixel_size();
+        let program = if inspection.screenshot || params.performance || frame_config.is_some() {
+            program.with_game_capture(width, height, params.performance || frame_config.is_some())
+        } else {
+            program
+        };
+        let world = program.format_world(&self.runtime);
         let (stops, outcome) = if is_debug {
             let breakpoints = BreakpointRequest::group_by_file(params.breakpoints, &entry)?;
-            let (stops, outcome) = DebugRun::new(breakpoints, params.watch, params.max_stops)
-                .run(&program, &self.runtime, timeout)
-                .await
-                .map_err(|failure| RunError::Launch { failure })?;
+            let (stops, outcome) = DebugRun::new(
+                breakpoints,
+                params.watch,
+                params.max_stops,
+                params.locals.unwrap_or(true),
+            )
+            .run(&program, &self.runtime, timeout)
+            .await
+            .map_err(|failure| RunError::Launch { failure })?;
 
             (format!("{stops}\n\n"), outcome)
         } else {
@@ -267,8 +306,12 @@ impl Server {
             .map_err(|failure| RunError::Launch {
                 failure: failure.clone(),
             })?;
-        let (sections, image) =
-            inspection.create_contents(&outcome.rich_lines, split_rule, outcome.excess_units);
+        let (sections, image) = inspection.create_contents(
+            &outcome.rich_lines,
+            split_rule,
+            outcome.excess_units,
+            outcome.game_image.as_deref(),
+        );
         let performance = outcome
             .frames
             .as_ref()
@@ -277,48 +320,84 @@ impl Server {
                 let functions = outcome
                     .function_profile
                     .as_ref()
-                    .map(|table| format!("\n{}", table.format()))
+                    .map(|table| {
+                        let first_frame = frames.frames().first().map(|frame| frame.time);
+
+                        format!(
+                            "\n{}",
+                            table.format(params.function_limit, params.per_frame, first_frame)
+                        )
+                    })
                     .unwrap_or_default();
 
+                let source = if frames.frames().iter().any(|frame| frame.image.is_some()) {
+                    "\nFrame images drawn by Grey Hack.".to_owned()
+                } else if let Some(Err(reason)) = outcome.game_image.as_deref() {
+                    format!("\nFrame images drawn by the simulator: {reason}")
+                } else {
+                    String::new()
+                };
+
+                let speed = if params.in_game {
+                    String::new()
+                } else {
+                    GameEstimate::new(frames)
+                        .map_or_else(GameEstimate::format_multipliers, |estimate| {
+                            estimate.format()
+                        })
+                };
+
                 format!(
-                    "\n\nPerformance:\n{}{functions}",
+                    "\n\nPerformance:\n{}{speed}{source}{functions}",
                     frames.format_statistics()
                 )
             })
             .unwrap_or_default();
-        let (frame_text, frame_images) = match (&frame_sheet, &outcome.frames) {
-            (Some((selection, is_separate)), Some(frames)) => {
+        let (frame_text, frame_images) = match (frame_config, &outcome.frames) {
+            (Some(config), Some(frames)) => {
                 let sheet = FrameSheet::new(
-                    *selection,
-                    *is_separate,
+                    config,
                     split_rule,
                     inspection.width,
                     inspection.height,
+                    inspection.image_transform,
                 );
                 let choice = sheet.select(&frames.list_from(1));
+                let (mut text, images) = sheet.create_contents(choice, inspection.images).await;
 
-                sheet.create_contents(choice).await
+                if frames.frames().iter().all(|frame| frame.image.is_none())
+                    && let Some(Err(reason)) = outcome.game_image.as_deref()
+                {
+                    let _ = write!(text, "\nFrames drawn by the simulator: {reason}");
+                }
+
+                (text, images)
             }
             _ => (String::new(), Vec::new()),
         };
         let mut contents = vec![ContentBlock::text(format!(
-            "{stops}{summary}\n\nTerminal:\n{}{sections}{performance}{frame_text}",
-            outcome.screen
+            "{stops}{summary}{terminal}{sections}{performance}{frame_text}",
+            terminal = inspection
+                .terminal
+                .select_text(&outcome.screen)
+                .map(|screen| format!("\n\nTerminal:\n{screen}"))
+                .unwrap_or_default()
         ))];
 
         contents.extend(image);
         contents.extend(frame_images);
+        contents.push(ContentBlock::text(world));
 
         Ok(CallToolResult::success(contents))
     }
 
     #[tool(
-        description = "Tests a GreyScript program in the simulated world: runs it once per case with the case's `params` and input, and checks the terminal text at exit against `expected_output`, `contains` and `excludes` and how the program ended. Returns which cases passed and, for each failing case, why and its terminal text."
+        description = "Tests a GreyScript program in the simulated world: runs it once per case with the case's `params` and input, and checks the terminal text at exit against `expected_output`, `contains` and `excludes` and how the program ended. A case can override the global `timeout_seconds`. Returns the world seed and scope, which cases passed and, for each failing case, why and its terminal text."
     )]
     async fn run_tests(
         &self,
         Parameters(params): Parameters<TestRunRequest>,
-    ) -> Result<String, RunError> {
+    ) -> Result<CallToolResult, RunError> {
         let mut cases = match params.cases_path.as_deref() {
             Some(path) => TestCase::read_file(path).map_err(|message| RunError::CaseFile {
                 path: path.to_owned(),
@@ -329,6 +408,8 @@ impl Server {
 
         cases.extend(params.cases);
 
+        let terminal = params.terminal;
+
         if cases.is_empty() || cases.len() > TestRunRequest::CASE_LIMIT {
             return Err(RunError::CaseCount);
         }
@@ -338,10 +419,11 @@ impl Server {
 
         project.set_run(params.seed, None);
 
-        let timeout = Program::resolve_timeout(params.timeout_seconds);
         let mut results = Vec::new();
+        let mut world = String::new();
 
         for (index, case) in cases.iter().enumerate() {
+            let timeout = Program::resolve_timeout(case.timeout_seconds.or(params.timeout_seconds));
             let mut case_project = project.clone();
 
             case_project.set_run(None, case.params.clone());
@@ -355,17 +437,25 @@ impl Server {
                 false,
             )
             .with_keys(KeyInput::parse_key_presses(&case.keys)?);
+
+            if world.is_empty() {
+                world = program.format_world(&self.runtime);
+            }
+
             let outcome = program.run(&self.runtime, timeout).await;
 
             results.push(case.check(index, &outcome, timeout));
         }
 
-        Ok(TestCase::format_summary(&results))
+        Ok(CallToolResult::success(vec![
+            ContentBlock::text(TestCase::format_summary(&results, terminal)),
+            ContentBlock::text(world),
+        ]))
     }
 }
 
 impl Server {
-    async fn run_group(&self, params: RunRequest) -> Result<String, RunError> {
+    async fn run_group(&self, params: RunRequest) -> Result<(String, String), RunError> {
         let mut group = ProgramGroup::default();
 
         for program in params.programs {
@@ -389,10 +479,12 @@ impl Server {
         }
 
         let timeout = Program::resolve_timeout(params.timeout_seconds);
+        let world = group.format_world(&self.runtime);
 
         group
             .run(&self.runtime, timeout)
             .await
+            .map(|text| (text, world))
             .map_err(|failure| RunError::Launch { failure })
     }
 }

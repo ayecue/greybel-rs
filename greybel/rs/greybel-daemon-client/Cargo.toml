@@ -28,6 +28,7 @@ thiserror.workspace = true
 tokio = { workspace = true, features = ["rt", "net", "process", "io-util", "time"] }
 
 [dev-dependencies]
+duplex-driver-memory.workspace = true
 duplex-test-support.workspace = true
 
 [features]

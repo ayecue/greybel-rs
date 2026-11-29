@@ -49,6 +49,7 @@ namespace GreyHackMessageHook
             );
 
             Harmony.PatchAll();
+            Proxy.RegisterMessageListener(ContextRegistry.HandleTerminalMessage);
         }
     }
 

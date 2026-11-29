@@ -35,10 +35,17 @@ fn should_build_a_file_with_what_it_imports_as_its_greybel_json_says() {
             .await;
 
         assert!(
-            code.contains("--- main.src\nimport_code(\"/root/lib/util.src\")"),
+            code.contains("--- main.src (") && code.contains("import_code(\"/root/lib/util.src\")"),
             "{code}"
         );
-        assert!(code.contains("--- lib/util.src\nx=1"), "{code}");
+        assert!(
+            code.contains("--- lib/util.src (3 of 160,000 characters)\nx=1"),
+            "{code}"
+        );
+        assert!(
+            code.contains("In-game folder: /root. `import_code` paths use it."),
+            "{code}"
+        );
         assert!(!is_error, "{written_text}");
         assert_eq!(
             std::fs::read_to_string(output.join("lib/util.src")).expect("built"),
@@ -55,7 +62,8 @@ fn should_write_installers_that_compile_the_build_by_default() {
     let _ = std::fs::remove_dir_all(&folder);
 
     std::fs::create_dir_all(&folder).expect("creates the folder");
-    std::fs::write(folder.join("main.src"), "print(1)").expect("writes");
+    std::fs::write(folder.join("main.src"), "import_code(\"lib.src\")").expect("writes");
+    std::fs::write(folder.join("lib.src"), "print(1)").expect("writes");
 
     let entry = folder.join("main.src").display().to_string();
 
@@ -63,9 +71,33 @@ fn should_write_installers_that_compile_the_build_by_default() {
         let mut client = Client::connect(create_options()).await;
 
         let (code, is_error) = client.call("build", json!({ "path": entry })).await;
+        let (second_code, is_second_error) = client.call("build", json!({ "path": entry })).await;
 
         assert!(!is_error, "{code}");
-        assert!(code.contains("--- installer0.src\n"), "{code}");
+        assert!(!is_second_error, "{second_code}");
+        assert!(code.contains("--- installer0.src ("), "{code}");
+        assert!(code.contains("of 160,000 characters)"), "{code}");
+
+        let read_destination = |text: &str| {
+            text.lines()
+                .find_map(|line| line.strip_prefix("In-game folder: "))
+                .and_then(|line| line.split(" (").next())
+                .expect("the in-game folder")
+                .to_owned()
+        };
+        let destination = read_destination(&code);
+        let second_destination = read_destination(&second_code);
+
+        assert!(destination.starts_with("/root/"), "{code}");
+        assert_eq!(destination, second_destination, "{code}\n{second_code}");
+        assert!(
+            code.contains("generated resource folder for auto-compile"),
+            "{code}"
+        );
+        assert!(
+            code.contains(&format!("import_code(\"{destination}/lib.src\")")),
+            "{code}"
+        );
     });
 
     let _ = std::fs::remove_dir_all(&folder);
@@ -109,6 +141,42 @@ fn should_build_with_the_settings_of_a_profile() {
             error.contains("the project has no profile \"staging\""),
             "{error}"
         );
+    });
+
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
+#[test]
+fn should_split_a_single_file_build_with_request_settings() {
+    let folder = std::env::temp_dir().join(format!("greybel-mcp-split-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+
+    std::fs::create_dir_all(&folder).expect("creates the folder");
+    std::fs::write(
+        folder.join("main.src"),
+        "print(\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\")\n".repeat(30),
+    )
+    .expect("writes the entry");
+
+    let entry = folder.join("main.src").display().to_string();
+
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let (code, is_error) = client
+            .call(
+                "build",
+                json!({
+                    "path": entry,
+                    "installer": false,
+                    "split": { "active": true, "maxChars": 1000 }
+                }),
+            )
+            .await;
+
+        assert!(!is_error, "{code}");
+        assert!(code.contains("--- main.1.src ("), "{code}");
+        assert!(code.contains("--- main.2.src ("), "{code}");
+        assert!(code.contains("/main.2.src\")"), "{code}");
     });
 
     let _ = std::fs::remove_dir_all(&folder);

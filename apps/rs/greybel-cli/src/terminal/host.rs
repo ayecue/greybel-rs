@@ -1,17 +1,20 @@
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use std::rc::Rc;
 use std::sync::Arc;
+use std::time::Duration;
 
 use greybel_daemon_client::{LaunchError, ProgramLauncher};
 use greybel_documents::{PathResolution, Uri};
 use greybel_documents_fs_provider::FsProvider;
 use greybel_io::{BufferedStdout, Io, Stdout, TextScreen};
 use greybel_io_terminal::TerminalStdin;
-use greybel_runtime::protocol::{Environment, HookVersionNotice, LogMessage, StopNotice};
+use greybel_runtime::protocol::{
+    Environment, GameFrame, HookVersionNotice, LogMessage, StopNotice,
+};
 use greybel_runtime_client::{RuntimeClient, RuntimeReport, RuntimeWorld};
 use greyhack_terminal_text::LineSplitRule;
-use greyhack_terminal_video::FrameFeed;
+use greyhack_terminal_video::{Frame, FrameFeed};
 use scheduler::{Clock, TokioScheduler};
 use tokio::sync::mpsc::{self, UnboundedReceiver, UnboundedSender};
 
@@ -32,9 +35,11 @@ impl TerminalRuntime {
     pub async fn start(
         self,
         environment: &Environment,
-    ) -> Result<(RuntimeClient, UnboundedReceiver<StopNotice>), LaunchError> {
+    ) -> Result<(RuntimeClient, UnboundedReceiver<StopNotice>, Rc<Cell<bool>>), LaunchError> {
         let (stops, receiver) = mpsc::unbounded_channel();
         let clock: Rc<dyn Clock> = Rc::new(TokioScheduler::new());
+        let feed = self.feed.clone();
+        let has_game_frame = Rc::new(Cell::new(false));
         let stdout: Rc<dyn Stdout> = Rc::new(BufferedStdout::new(
             RichTextScreen::new(self.split_rule, self.capture).with_feed(self.feed),
             clock,
@@ -53,16 +58,22 @@ impl TerminalRuntime {
             seed,
             Io { stdout, stdin },
             documents,
-            Rc::new(TerminalReport { stops }),
+            Rc::new(TerminalReport {
+                stops,
+                feed,
+                has_game_frame: Rc::clone(&has_game_frame),
+            }),
         )
         .await?;
 
-        Ok((runtime, receiver))
+        Ok((runtime, receiver, has_game_frame))
     }
 }
 
 struct TerminalReport {
     stops: UnboundedSender<StopNotice>,
+    feed: Option<FrameFeed>,
+    has_game_frame: Rc<Cell<bool>>,
 }
 
 impl RuntimeReport for TerminalReport {
@@ -78,6 +89,21 @@ impl RuntimeReport for TerminalReport {
                 message.text
             ),
             None => eprintln!("{}", message.text),
+        }
+    }
+
+    fn report_game_frame(&self, frame: &GameFrame) {
+        let Ok(frame) = Frame::from_png(
+            Duration::from_micros(frame.time_microseconds),
+            0,
+            &frame.png.0,
+        ) else {
+            return;
+        };
+
+        self.has_game_frame.set(true);
+        if let Some(feed) = &self.feed {
+            feed.publish(frame);
         }
     }
 

@@ -5,6 +5,7 @@ use greybel_documents::NativeImportMode;
 use greybel_symbols::names::EXIT;
 
 use super::expression::Access;
+use super::name::FunctionAssignment;
 use super::{Compiler, Label, Usage};
 use crate::bytecode::{EntryCache, Local, LookupCache, Op, Operand, Operator, Truthy};
 use crate::value::Value;
@@ -313,41 +314,17 @@ impl Compiler<'_> {
 
     fn compile_assignment(&mut self, id: NodeId, variable: NodeId, init: NodeId) -> Result {
         let op = self.compile_assignment_target(variable)?;
-        let function_name = self.assigned_function_name(variable, init);
+        let function_name =
+            FunctionAssignment::find(self.ast(), variable, init).map(|assignment| assignment.name);
 
         self.compile_expression_with_capture(init, true)?;
-        self.name_last_function(function_name);
+        self.assign_function_name(function_name);
         self.emit(op, id);
 
         Ok(())
     }
 
-    fn assigned_function_name(&self, variable: NodeId, init: NodeId) -> Option<String> {
-        if !matches!(self.kind(self.unwrap(init)), NodeKind::Function(_)) {
-            return None;
-        }
-
-        self.function_name_path(variable)
-    }
-
-    fn function_name_path(&self, target: NodeId) -> Option<String> {
-        let target = self.unwrap(target);
-
-        match self.kind(target) {
-            NodeKind::Identifier(_) => self.name(target).map(str::to_owned),
-            NodeKind::Member(node) => {
-                let mut name = self.function_name_path(node.base)?;
-
-                name.push('.');
-                name.push_str(self.name(node.identifier)?);
-
-                Some(name)
-            }
-            _ => None,
-        }
-    }
-
-    fn name_last_function(&mut self, name: Option<String>) {
+    fn assign_function_name(&mut self, name: Option<String>) {
         let Some(name) = name else { return };
         let Some(Op::Function { code, .. }) = self.code_builder().code.ops.last() else {
             return;
@@ -507,8 +484,8 @@ impl Compiler<'_> {
     fn compile_if_statement(&mut self, id: NodeId, clauses: &[NodeId]) -> Result {
         let end = self.create_label();
 
-        for &clause in clauses {
-            self.compile_if_clause(id, clause, end)?;
+        for (index, &clause) in clauses.iter().enumerate() {
+            self.compile_if_clause(id, clause, end, index == 0)?;
         }
 
         self.set_label(end);
@@ -516,7 +493,17 @@ impl Compiler<'_> {
         Ok(())
     }
 
-    fn compile_if_clause(&mut self, id: NodeId, clause: NodeId, end: Label) -> Result {
+    fn compile_if_clause(
+        &mut self,
+        id: NodeId,
+        clause: NodeId,
+        end: Label,
+        has_statement_breakpoint: bool,
+    ) -> Result {
+        if self.debug() && !has_statement_breakpoint {
+            self.emit_breakpoint(clause);
+        }
+
         match self.kind(clause) {
             NodeKind::IfClause(node) => {
                 let next = self.create_label();

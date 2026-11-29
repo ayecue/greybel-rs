@@ -1,5 +1,7 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics;
 using BepInEx;
 using GreyHackMessageHook.Game;
 using GreyHackMessageHook.Protocol;
@@ -19,15 +21,24 @@ namespace GreyHackMessageHook
         private const int BytesPerSpeed = 125000;
 
         private readonly int pid;
+        private readonly string contextId;
+        private readonly List<OutputEvent> output = new List<OutputEvent>();
+        private readonly Stopwatch clock = Stopwatch.StartNew();
         private string currentFolder;
         private string activeUser;
         private Coroutine download;
         private Coroutine decipher;
         private Aireplay aireplay;
+        private TerminalMirror mirror;
+        private int mirrorWidth;
+        private int mirrorHeight;
+        private bool frames;
+        private bool framePending;
 
-        public ContextTerminal(int pid, string currentFolder, string activeUser)
+        public ContextTerminal(int pid, string contextId, string currentFolder, string activeUser)
         {
             this.pid = pid;
+            this.contextId = contextId;
             this.currentFolder = currentFolder;
             this.activeUser = activeUser;
         }
@@ -258,6 +269,126 @@ namespace GreyHackMessageHook
             }
         }
 
+        public void AddOutput(string text, bool replace)
+        {
+            output.Add(new OutputEvent { Text = text, Replace = replace });
+            mirror?.AddText(text, replace);
+            RequestFrame();
+        }
+
+        public void ClearOutput()
+        {
+            output.Clear();
+            output.Add(new OutputEvent { Clear = true });
+            mirror?.ClearScreen();
+            RequestFrame();
+        }
+
+        public byte[] ConfigureFrames(int width, int height, bool enabled)
+        {
+            byte[] png = Capture(width, height);
+            frames = enabled;
+            return png;
+        }
+
+        public byte[] Capture(int width, int height)
+        {
+            EnsureMirror(width, height);
+            return mirror.Capture();
+        }
+
+        public long GetTimeMicroseconds()
+        {
+            return clock.ElapsedTicks * 1000000L / Stopwatch.Frequency;
+        }
+
+        public bool HasCapture()
+        {
+            return mirror != null;
+        }
+
+        public void PublishFinalImage()
+        {
+            if (mirror == null)
+            {
+                return;
+            }
+
+            try
+            {
+                Proxy.Publish(
+                    new TerminalImageRpc(contextId, GetTimeMicroseconds(), mirror.Capture(), "")
+                );
+            }
+            catch (Exception error)
+            {
+                Proxy.Publish(new TerminalImageRpc(contextId, 0, new byte[0], error.Message));
+            }
+        }
+
+        public void Dispose()
+        {
+            frames = false;
+            mirror?.Dispose();
+            mirror = null;
+        }
+
+        private void EnsureMirror(int width, int height)
+        {
+            if (mirror != null && mirrorWidth == width && mirrorHeight == height)
+            {
+                return;
+            }
+
+            mirror?.Dispose();
+            mirror = new TerminalMirror(width, height, false);
+            mirrorWidth = width;
+            mirrorHeight = height;
+            foreach (OutputEvent item in output)
+            {
+                if (item.Clear)
+                {
+                    mirror.ClearScreen();
+                }
+                else
+                {
+                    mirror.AddText(item.Text, item.Replace);
+                }
+            }
+        }
+
+        private void RequestFrame()
+        {
+            if (!frames || framePending || mirror == null)
+            {
+                return;
+            }
+
+            framePending = true;
+            Start(CaptureFrame());
+        }
+
+        private IEnumerator CaptureFrame()
+        {
+            yield return new WaitForEndOfFrame();
+            framePending = false;
+            if (!frames || mirror == null)
+            {
+                yield break;
+            }
+
+            try
+            {
+                Proxy.Publish(
+                    new TerminalFrameRpc(contextId, GetTimeMicroseconds(), mirror.Capture())
+                );
+            }
+            catch (Exception error)
+            {
+                Logger.LogError("Terminal frame capture failed: " + error);
+            }
+        }
+
         private void Print(string line)
         {
             Proxy.Deliver(new PrintSentClientRpc(StringCompressor.Zip(line), false, pid));
@@ -279,6 +410,13 @@ namespace GreyHackMessageHook
             {
                 ThreadingHelper.Instance.StopCoroutine(routine);
             }
+        }
+
+        private struct OutputEvent
+        {
+            public string Text;
+            public bool Replace;
+            public bool Clear;
         }
 
         private sealed class Aireplay

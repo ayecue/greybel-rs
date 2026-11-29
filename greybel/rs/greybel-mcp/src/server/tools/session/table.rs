@@ -10,6 +10,7 @@ use super::SessionError;
 use super::command::{SessionCommand, SessionKind, SessionPhase, SessionReply};
 use super::program::ProgramSession;
 use super::request::SessionWait;
+use crate::server::request::TerminalDetail;
 
 type CommandSender = mpsc::UnboundedSender<(SessionCommand, oneshot::Sender<SessionReply>)>;
 
@@ -211,6 +212,7 @@ impl SessionTable {
         ids: &[u32],
         command: impl Fn() -> SessionCommand,
         wait_seconds: Option<f64>,
+        terminal: TerminalDetail,
     ) -> Result<CallToolResult, SessionError> {
         for &id in ids {
             let reply = self
@@ -226,14 +228,14 @@ impl SessionTable {
         self.wait_for_sessions(ids, None, SessionWait::resolve_duration(wait_seconds))
             .await;
 
-        Ok(self.report(ids).await)
+        Ok(self.report(ids, terminal).await)
     }
 
-    pub(super) async fn report(&self, ids: &[u32]) -> CallToolResult {
+    pub(super) async fn report(&self, ids: &[u32], terminal: TerminalDetail) -> CallToolResult {
         let mut replies = Vec::with_capacity(ids.len());
 
         for &id in ids {
-            match self.send(id, SessionCommand::Report).await {
+            match self.send(id, SessionCommand::Report { terminal }).await {
                 Ok(reply) => replies.push(reply),
                 Err(message) => return CallToolResult::error(vec![ContentBlock::text(message)]),
             }
@@ -255,7 +257,14 @@ impl SessionTable {
 
     pub(super) async fn end(&self, ids: &[u32]) {
         for &id in ids {
-            let _ = self.send(id, SessionCommand::End).await;
+            let _ = self
+                .send(
+                    id,
+                    SessionCommand::End {
+                        terminal: TerminalDetail::None,
+                    },
+                )
+                .await;
         }
     }
 

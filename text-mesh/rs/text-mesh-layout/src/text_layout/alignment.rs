@@ -305,6 +305,7 @@ impl<'a> Aligner<'a> {
         Line {
             first: line.first,
             last: line.last,
+            cause: line.cause,
             ascender: rect.to_local_y(line.ascender),
             descender: rect.to_local_y(line.descender),
             baseline: rect.to_local_y(line.baseline),

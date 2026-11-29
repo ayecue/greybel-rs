@@ -18,7 +18,7 @@ export interface EditorRootConfiguration {
 }
 
 export function EditorRoot({ content, folder }: EditorRootConfiguration) {
-  const { storage, folders } = useServices();
+  const { storage, folders, watches } = useServices();
   const [openProject, setOpenProject] = useState<OpenProject>({ content, folder, generation: 0 });
 
   const replace = (next: ProjectContent, nextFolder: LocalFolder | undefined) => {
@@ -28,7 +28,25 @@ export function EditorRoot({ content, folder }: EditorRootConfiguration) {
     setOpenProject((current) => ({ content: next, folder: nextFolder, generation: current.generation + 1 }));
   };
 
+  const clear = () => {
+    storage.clear();
+    storage.unlink();
+    watches.clear();
+    void folders.clear();
+    setOpenProject((current) => ({
+      content: storage.createStarterProject(),
+      folder: undefined,
+      generation: current.generation + 1
+    }));
+  };
+
   return (
-    <App key={openProject.generation} content={openProject.content} folder={openProject.folder} onOpen={replace} />
+    <App
+      key={openProject.generation}
+      content={openProject.content}
+      folder={openProject.folder}
+      onOpen={replace}
+      onClear={clear}
+    />
   );
 }

@@ -1,7 +1,7 @@
 import type { DaemonSession, ServiceUse } from 'greybel-daemon-client';
 import { WorldServiceDescription } from 'greybel-runtime-client';
 
-import type { WorldDescription, WorldHost } from '..';
+import type { SavedWorldDescription, WorldDescription, WorldHost } from '..';
 import type { GreybelProgram } from '../greybel-program';
 
 export interface NativeWorldSettings {
@@ -25,14 +25,8 @@ export class NativeWorldService implements WorldHost {
   }
 
   createServiceUse(seed: string): ServiceUse {
-    const { port, idleTimeout } = this.#getSettings();
-    const folder = this.#getSettings().folder || process.env.GREYBEL_WORLDS || '';
-    const description = new WorldServiceDescription({
-      programFolder: this.#program.taskFolder,
-      toolchain: this.#program.toolchainRequest,
-      worlds: folder === '' ? undefined : folder,
-      idleTimeout
-    });
+    const { port } = this.#getSettings();
+    const description = this.#createDescription();
 
     this.#world = { description, seed };
     this.#description = { kind: 'shared', seed, port };
@@ -55,6 +49,48 @@ export class NativeWorldService implements WorldHost {
     } finally {
       session.close();
     }
+  }
+
+  async list(): Promise<SavedWorldDescription[]> {
+    const session = await this.#connect();
+
+    try {
+      const descriptions = await this.#createDescription().list(session);
+
+      return descriptions.map(({ entry, isRunning }) => ({
+        seed: entry.seed,
+        file: entry.file,
+        size: entry.size.toString(),
+        created: entry.created,
+        lastUsed: entry.lastUsed,
+        isReadable: entry.isReadable,
+        isRunning
+      }));
+    } finally {
+      session.close();
+    }
+  }
+
+  async delete(seed: string, stop: boolean): Promise<void> {
+    const session = await this.#connect();
+
+    try {
+      await this.#createDescription().delete(session, seed, stop);
+    } finally {
+      session.close();
+    }
+  }
+
+  #createDescription(): WorldServiceDescription {
+    const { idleTimeout } = this.#getSettings();
+    const folder = this.#getSettings().folder || process.env.GREYBEL_WORLDS || '';
+
+    return new WorldServiceDescription({
+      programFolder: this.#program.taskFolder,
+      toolchain: this.#program.toolchainRequest,
+      worlds: folder === '' ? undefined : folder,
+      idleTimeout
+    });
   }
 
   /** The world servers are shared with other clients. */

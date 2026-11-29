@@ -8,6 +8,7 @@ use super::super::command::SessionReply;
 use super::super::final_expression::FinalExpression;
 use super::{ProgramSession, ProgramState};
 use crate::server::program::ProgramEvent;
+use crate::server::request::TerminalDetail;
 
 impl ProgramSession {
     pub(super) async fn evaluate(
@@ -44,7 +45,7 @@ impl ProgramSession {
                         }
                     }
                 }
-                None => return self.report().await,
+                None => return self.report(TerminalDetail::Full).await,
             }
         }
 

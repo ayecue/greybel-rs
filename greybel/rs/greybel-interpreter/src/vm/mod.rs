@@ -31,7 +31,7 @@ use greybel_symbols::names::{
 };
 use greybel_symbols::types::{FUNC_REF, LIST, MAP, NUMBER, STRING};
 pub use native::{ArgContainer, AsyncNativeFn, NativeFn, NativeFuture, NativeOutput, NativeReturn};
-pub use profiler::{FunctionProfile, Profile};
+pub use profiler::{FunctionProfile, Profile, ProfileCodeKind};
 use rustc_hash::FxHashMap;
 pub use scheduler::{DEFAULT_BATCH, DEFAULT_SLICE, InstructionBudget, Scheduler, YieldHook};
 pub use types::{TypeTable, ValueType};
@@ -59,7 +59,7 @@ pub(crate) struct VmOptions {
     pub stdout: Rc<dyn Stdout>,
     pub stdin: Rc<dyn Stdin>,
     pub clock: Rc<dyn Clock>,
-    pub profile: bool,
+    pub is_profile_enabled: bool,
 }
 
 impl VmOptions {
@@ -95,7 +95,7 @@ impl VmOptions {
             stdout,
             stdin,
             clock,
-            profile: false,
+            is_profile_enabled: false,
         }
     }
 }
@@ -141,7 +141,7 @@ pub struct Vm {
     collector: Collector,
     native_depth: u32,
     pending_call: Option<NativeFuture>,
-    pending_profile_native: bool,
+    has_pending_native_profile: bool,
     profiler: Option<CallProfiler>,
     host: HostContext,
     spare_arguments: Option<Vec<Value>>,
@@ -185,7 +185,7 @@ impl Vm {
         let entry_code = entry.code;
         let exports = vec![None; program.import_count as usize];
         let profiler = options
-            .profile
+            .is_profile_enabled
             .then(|| CallProfiler::new(Rc::clone(&options.clock)));
 
         let mut vm = Self {
@@ -206,7 +206,7 @@ impl Vm {
             collector: Collector::new(options.collection_threshold, options.memory_limit),
             native_depth: 0,
             pending_call: None,
-            pending_profile_native: false,
+            has_pending_native_profile: false,
             profiler,
             host: HostContext::new(options.stdout, options.stdin, options.clock),
             keys: Keys {
@@ -224,7 +224,7 @@ impl Vm {
             named_types,
         };
 
-        vm.profile_frame_push(entry_code, "top level");
+        vm.push_profile_frame(entry_code, ProfileCodeKind::TopLevel);
 
         vm
     }

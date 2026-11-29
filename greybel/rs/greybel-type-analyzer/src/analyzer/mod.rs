@@ -49,6 +49,16 @@ impl<'w> Analyzer<'w> {
 
     #[must_use]
     pub fn all_diagnostics(&self, uri: &Uri) -> Vec<Diagnostic> {
+        self.collect_diagnostics(uri, None)
+    }
+
+    /// The diagnostics of a file in the given programs that run it, rather than in every program of the workspace.
+    #[must_use]
+    pub fn all_program_diagnostics(&self, uri: &Uri, programs: &[Uri]) -> Vec<Diagnostic> {
+        self.collect_diagnostics(uri, Some(programs))
+    }
+
+    fn collect_diagnostics(self, uri: &Uri, programs: Option<&[Uri]>) -> Vec<Diagnostic> {
         let Some(file) = self.workspace.file(uri) else {
             return Vec::new();
         };
@@ -63,7 +73,7 @@ impl<'w> Analyzer<'w> {
             .errors()
             .iter()
             .map(|error| Diagnostic::from_parse_error(error, ast.lines()))
-            .chain(self.entry_diagnostics(file))
+            .chain(self.entry_diagnostics(file, programs))
             .filter(|diagnostic| !ignores.ignores(diagnostic))
             .chain(ignores.invalid.iter().cloned())
             .collect()

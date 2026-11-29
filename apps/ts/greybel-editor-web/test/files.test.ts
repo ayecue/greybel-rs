@@ -144,5 +144,15 @@ describe('project files', () => {
 
     await expect.poll(() => page.locator('button.save-to-disk').count()).toBe(1);
     expect(await editor.getFileEntry('new.src').count()).toBe(1);
+
+    await page.locator('button.clear-workspace').click();
+    await expect.poll(() => page.locator('.cm-content').textContent()).toBe('print("Hello world")');
+    expect(await page.locator('button.save-to-disk').count()).toBe(0);
+    expect(await readOriginFile(page, 'main.src')).toBe('print("saved")');
+
+    await page.reload();
+    await page.locator('.cm-content').waitFor();
+    expect(await page.locator('button.save-to-disk').count()).toBe(0);
+    expect(await page.locator('.cm-content').textContent()).toBe('print("Hello world")');
   });
 });

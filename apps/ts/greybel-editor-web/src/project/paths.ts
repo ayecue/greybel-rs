@@ -39,6 +39,10 @@ export class PathResolver {
       return 'A path has no empty, "." or ".." folder.';
     }
 
+    if (!this.isProjectFile(path)) {
+      return `${path} isn't a script: scripts end in .src, .gs or .ms; other files are ${MANIFEST_PATH} and .env files.`;
+    }
+
     return undefined;
   }
 

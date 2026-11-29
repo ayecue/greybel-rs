@@ -1,4 +1,4 @@
-use greybel_bundler::{BuildOptions, Installer};
+use greybel_bundler::{BuildOptions, BuildOutput, Installer};
 use greybel_core::SyntaxFeatures;
 use greybel_project::{DiagnosticCode, Manifest, SyntaxFeature};
 use greybel_type_analyzer::DiagnosticKind;
@@ -31,17 +31,21 @@ fn should_name_every_syntax_feature_of_the_parser() {
 }
 
 #[test]
-fn should_default_to_the_bundlers_ingame_folder_and_installer_length() {
+fn should_default_to_the_bundlers_ingame_folder_and_character_limits() {
     let build = Manifest::default().build;
 
     assert_eq!(
         (
             build.ingame_directory.as_str(),
-            build.installer.max_chars as usize
+            build.installer.max_chars as usize,
+            build.split.active,
+            build.split.max_chars as usize
         ),
         (
             BuildOptions::DEFAULT_INGAME_DIRECTORY,
-            Installer::DEFAULT_MAX_CHARS
+            Installer::DEFAULT_MAX_CHARS,
+            false,
+            BuildOutput::GAME_FILE_LIMIT
         )
     );
 }

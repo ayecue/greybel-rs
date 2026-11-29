@@ -3,8 +3,10 @@ import { SourceMapIndex } from 'greybel-builder';
 import { JsonReader } from 'typecast-json';
 import * as vscode from 'vscode';
 
+import type { FeatureContainer } from '../../src/feature-container';
 import { editorWith, ENTRY, OUTPUT, waitForFiles } from './support/build';
 import { removeManifest, writeManifest } from './support/project';
+import { extensionUnderTest } from './support/webview';
 import { TIMEOUT, fixture, openFixture } from './support/workspace';
 
 describe('building and transforming in the builder', function () {
@@ -63,6 +65,24 @@ describe('building and transforming in the builder', function () {
     );
 
     assert.ok(/import_code\("\/root\/[^"]*\/lib\.src"\)/.test(main), main);
+
+    const features = (await extensionUnderTest().activate()) as FeatureContainer;
+    const first = features.jobs.records[0]!;
+
+    assert.strictEqual(first.kind, 'build');
+    assert.strictEqual(first.details.find((detail) => detail.label === 'Entries')?.value, ENTRY);
+    assert.strictEqual(first.details.find((detail) => detail.label === 'Files')?.value, 'entry.src, lib.src');
+    assert.ok(/^\d+ characters$/.test(first.details.find((detail) => detail.label === 'Largest file')?.value ?? ''));
+    assert.strictEqual(first.details.find((detail) => detail.label === 'Installer files')?.value, 'installer0.src');
+    assert.deepStrictEqual(first.rerun, { kind: 'build', entry: fixture(ENTRY).toString(), profile: undefined });
+
+    await features.controlCenter.rerun(first.id);
+
+    const second = features.jobs.records[0]!;
+
+    assert.notStrictEqual(second.id, first.id);
+    assert.strictEqual(second.outcome, 'success');
+    assert.deepStrictEqual(second.rerun, first.rerun);
   });
 
   it('should build on a change while watching, also once watching is turned off and on again', async () => {

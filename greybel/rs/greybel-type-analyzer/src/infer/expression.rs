@@ -143,6 +143,11 @@ impl<'a> Inference<'a> {
             unreachable!()
         };
         let (callee, receiver) = self.infer_reference_with_receiver(call.base);
+
+        if let Some(receiver) = receiver {
+            self.validate_dynamic_map_method(call.base, receiver.ty);
+        }
+
         let optional = call.optional || self.continues_optional_chain(call.base);
         let optional_null = optional && self.includes_null(callee);
         let callee = if optional {
@@ -238,7 +243,7 @@ impl<'a> Inference<'a> {
         };
         let id = self.resolve_map(node, MapOrigin::Literal(self.site(node)));
         let object = self.object_type(id);
-        let mut literal_keys = Vec::new();
+        let mut keys = Vec::new();
 
         for &entry in ast.list(map.fields) {
             if let NodeKind::Spread(spread) = ast.kind(entry) {
@@ -255,11 +260,11 @@ impl<'a> Inference<'a> {
             };
             let value = self.infer_value(field.value);
 
-            match self.literal_key(field.key) {
+            match self.constant_key(field.key) {
                 Some(key) => {
-                    let duplicate = literal_keys.contains(&key);
+                    let is_duplicate = keys.contains(&key);
 
-                    if duplicate {
+                    if is_duplicate {
                         let text = ast.text(field.key).unwrap_or_default().to_owned();
 
                         self.report(
@@ -275,8 +280,8 @@ impl<'a> Inference<'a> {
                     let slots = self.lookup().entry_slots(object, key.as_key_ref());
 
                     self.add_definition(field.key, &slots);
-                    if !duplicate {
-                        literal_keys.push(key);
+                    if !is_duplicate {
+                        keys.push(key);
                     }
                 }
                 None => {

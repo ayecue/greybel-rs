@@ -5,7 +5,9 @@ use indexmap::{Equivalent, IndexMap};
 use meta_utils::BaseType;
 use rustc_hash::FxBuildHasher;
 
-use super::{CallContextId, DocumentIndex, GenericInstanceId, MapId, NameId, Site, SlotId};
+use super::{
+    CallContextId, DocumentIndex, GenericInstanceId, MapId, NameId, ScopeId, Site, SlotId,
+};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Key {
@@ -105,4 +107,5 @@ pub enum MapOrigin {
     NestedKey { owner: MapId, name: NameId },
     GenericInstance(GenericInstanceId),
     Instance(MapId),
+    Scope(ScopeId),
 }

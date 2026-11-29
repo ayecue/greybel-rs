@@ -1,6 +1,7 @@
 use greyhack_terminal_text::{LineSplitRule, RgbaImage, TerminalImage, TerminalReport};
 
-/// Draws terminal lines as Grey Hack's terminal window of a fixed size.
+use crate::Frame;
+
 #[derive(Debug, Clone, Copy)]
 pub struct FrameRenderer {
     split_rule: LineSplitRule,
@@ -16,6 +17,14 @@ impl FrameRenderer {
             width,
             height,
         }
+    }
+
+    #[must_use]
+    pub fn render_frame(&self, frame: &Frame) -> RgbaImage {
+        frame
+            .image
+            .clone()
+            .unwrap_or_else(|| self.render(&frame.rich_lines))
     }
 
     #[must_use]

@@ -24,12 +24,13 @@ impl<'a> ImportRun<'a> {
         let root = message.root_uri()?;
         let provider = files(PathResolution::new(Vec::<String>::new()));
         let mut files = Vec::new();
+        let sources = message.file_uris()?;
 
-        for source in message.file_uris()? {
-            let code = provider.read(&source).await.ok().flatten().ok_or_else(|| {
+        for source in &sources {
+            let code = provider.read(source).await.ok().flatten().ok_or_else(|| {
                 BuildFailure::create_invalid(format!("{} can't be read", source.label()))
             })?;
-            let path = PathResolution::strip_folder(&root, &source)
+            let path = PathResolution::strip_folder(&root, source)
                 .filter(|path| !path.is_empty())
                 .ok_or_else(|| {
                     BuildFailure::create_invalid(format!(
@@ -41,7 +42,7 @@ impl<'a> ImportRun<'a> {
                 .to_owned();
 
             files.push(OutputFile {
-                source,
+                source: source.clone(),
                 path,
                 code,
                 source_map: SourceMap::default(),
@@ -53,8 +54,13 @@ impl<'a> ImportRun<'a> {
             root,
             files,
             entries: Vec::new(),
-            destination: Destination::new(&message.ingame_directory, &mut fastrand::Rng::new()),
+            destination: Destination::new(
+                &message.ingame_directory,
+                &mut fastrand::Rng::new(),
+                &sources,
+            ),
             auto_compile: None,
+            split_parts: 0,
         };
 
         GameDeployment {

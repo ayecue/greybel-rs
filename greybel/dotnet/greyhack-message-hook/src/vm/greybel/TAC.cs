@@ -49,8 +49,21 @@ namespace GreyHackMessageHook.Greybel
 
         [HarmonyPrefix]
         [HarmonyPatch("Evaluate")]
-        static bool EvaluatePrefix(ref Value __result, TAC.Line __instance, TAC.Context context)
+        static bool EvaluatePrefix(
+            ref Value __result,
+            TAC.Line __instance,
+            TAC.Context context,
+            ref CallProfiler __state
+        )
         {
+            __state = null;
+            if (CallProfilerRegistry.Active && __instance.op == TAC.Line.Op.CallIntrinsicA)
+            {
+                int id = __instance.rhsA.Val(context).IntValue();
+                __state = CallProfilerRegistry.Get(context.vm);
+                __state?.StartIntrinsic(Intrinsic.GetByID(id).name, context.lineNum);
+            }
+
             if ((int)__instance.op < 1000)
             {
                 return true;
@@ -180,6 +193,16 @@ namespace GreyHackMessageHook.Greybel
             }
 
             return false;
+        }
+
+        [HarmonyPostfix]
+        [HarmonyPatch("Evaluate")]
+        static void EvaluatePostfix(TAC.Context context, CallProfiler __state)
+        {
+            if (__state != null)
+            {
+                __state.FinishIntrinsic(context.lineNum < __state.IntrinsicLineNum);
+            }
         }
     }
 

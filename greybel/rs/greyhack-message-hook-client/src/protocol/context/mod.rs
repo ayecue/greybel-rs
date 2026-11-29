@@ -1,6 +1,6 @@
 mod types;
 
-pub use types::{Breakpoint, DebugEntry, DebugFrame, DebugValue, StackItem};
+pub use types::{Breakpoint, DebugEntry, DebugFrame, DebugValue, ProfileEntry, StackItem};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StepMode {

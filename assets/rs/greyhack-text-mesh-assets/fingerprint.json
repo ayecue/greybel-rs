@@ -1,5 +1,5 @@
 {
-  "game": "0.9.7392",
+  "game": "0.9.7398",
   "files": {
     "atlases/GreyHackNull SDF.0.alpha": "ba82666c1e837748051a5409745c37ca956eea9a643324ec0b3da2d3cfdd47cb",
     "atlases/JetBrainsMono-Regular SDF_RUUK.0.alpha": "5d5ff2230f149dc9cec9d8bdcd01bce32fc3ed6430c458c996060ed80f8224fd",
@@ -16,6 +16,6 @@
     "fonts/SourceCodePro-Regular.ttf": "74bd80d3e42a08517cd7e1108ba3d86f2da29ac0f3065be95e0357956ab9db37",
     "fonts/Taviraj-Medium.ttf": "126a0ed061ff96c499b314bdcdacfa1c2ccd153fcd78e4fbb3575c88e98dae3d",
     "sprites/caret.rgba": "452175a9b932963b239aa2e85e5c069875dc86e66561af66cb1af8e59ab82471",
-    "text-mesh.json": "0b439130d3837fb7a33539468c15430fd7aa88828551b480df1f1a109ca1e6d8"
+    "text-mesh.json": "020703e0af3de6e8c221fd4303ef7af2c4b742fb7a4ca8371f9f3ba24978c5d8"
   }
 }

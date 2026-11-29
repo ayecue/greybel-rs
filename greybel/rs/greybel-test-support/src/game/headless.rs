@@ -12,6 +12,7 @@ use std::time::{Duration, Instant};
 
 use greyhack_message_hook_client::{Client, ClientOptions};
 
+use super::display::GameDisplay;
 use crate::snapshot::SnapshotFolder;
 
 const STOP_TIME: Duration = Duration::from_secs(10);
@@ -27,25 +28,31 @@ pub struct Game {
     port: u16,
     test_port: u16,
     log: PathBuf,
-    _session_lock: Option<File>,
+    #[expect(dead_code, reason = "only retains the copy's lock")]
+    copy: Option<GameCopy>,
 }
 
 impl Game {
     #[must_use]
     pub fn start(folder: impl AsRef<Path>) -> Self {
+        Self::start_with_display(folder, GameDisplay::None)
+    }
+
+    #[must_use]
+    pub fn start_with_display(folder: impl AsRef<Path>, display: GameDisplay) -> Self {
         let folder = folder.as_ref();
 
         if std::env::var("GREYHACK_TEST_REUSE").is_ok_and(|value| value == "0") {
-            Self::start_process(folder)
+            Self::start_process(folder, display)
         } else {
-            Self::start_session(folder)
+            Self::start_session(folder, display)
         }
     }
 
-    fn start_session(folder: &Path) -> Self {
-        let major = read_bepinex_major();
-        let (work_folder, session_lock) = take_copy(folder, &major);
-        let mut tool = start_tool(
+    fn start_session(folder: &Path, display: GameDisplay) -> Self {
+        let major = Self::read_bepinex_major();
+        let copy = GameCopy::acquire(folder, &major, display);
+        let mut tool = Tool::start(
             folder,
             [
                 OsStr::new("game"),
@@ -53,7 +60,9 @@ impl Game {
                 OsStr::new("--bepinex"),
                 OsStr::new(&major),
                 OsStr::new("--work-folder"),
-                work_folder.as_os_str(),
+                copy.folder().as_os_str(),
+                OsStr::new("--display"),
+                OsStr::new(display.name()),
             ],
         );
 
@@ -66,17 +75,17 @@ impl Game {
         Self {
             child: None,
             stdin: None,
-            port: parse_port(&tool.ready, "port"),
-            test_port: parse_port(&tool.ready, "testPort"),
-            log: read_log_path(&tool.ready),
-            _session_lock: Some(session_lock),
+            port: tool.ready.port(),
+            test_port: tool.ready.test_port(),
+            log: tool.ready.log().to_owned(),
+            copy: Some(copy),
         }
     }
 
-    fn start_process(folder: &Path) -> Self {
-        let major = read_bepinex_major();
-        let work_folder = folder.join(format!("greyhack-game-{major}"));
-        let mut tool = start_tool(
+    fn start_process(folder: &Path, display: GameDisplay) -> Self {
+        let major = Self::read_bepinex_major();
+        let work_folder = folder.join(display.copy_name(&major, 0));
+        let mut tool = Tool::start(
             folder,
             [
                 OsStr::new("game"),
@@ -85,16 +94,18 @@ impl Game {
                 OsStr::new(&major),
                 OsStr::new("--work-folder"),
                 work_folder.as_os_str(),
+                OsStr::new("--display"),
+                OsStr::new(display.name()),
             ],
         );
 
         Self {
             stdin: tool.stdin.take(),
-            port: parse_port(&tool.ready, "port"),
-            test_port: parse_port(&tool.ready, "testPort"),
-            log: read_log_path(&tool.ready),
+            port: tool.ready.port(),
+            test_port: tool.ready.test_port(),
+            log: tool.ready.log().to_owned(),
             child: Some(tool.child),
-            _session_lock: None,
+            copy: None,
         }
     }
 
@@ -109,7 +120,14 @@ impl Game {
     }
 
     pub async fn start_with_player(folder: impl AsRef<Path>) -> (Self, Client) {
-        let mut game = Self::start(folder);
+        Self::start_with_display_and_player(folder, GameDisplay::None).await
+    }
+
+    pub async fn start_with_display_and_player(
+        folder: impl AsRef<Path>,
+        display: GameDisplay,
+    ) -> (Self, Client) {
+        let mut game = Self::start_with_display(folder, display);
         let client = game.connect_player().await;
 
         (game, client)
@@ -152,6 +170,39 @@ impl Game {
             panic!("greyhack-test-support exited with {status} while the game ran");
         }
     }
+
+    fn read_bepinex_major() -> String {
+        let major = std::env::var("BEPINEX").unwrap_or_else(|_| "5".to_owned());
+
+        assert!(
+            major == "5" || major == "6",
+            "BEPINEX names BepInEx 5 or 6, not {major}"
+        );
+
+        major
+    }
+
+    fn print_log(&self) {
+        let Ok(file) = File::open(&self.log) else {
+            eprintln!("the game wrote no log at {}", self.log.display());
+
+            return;
+        };
+        let lines: Vec<String> = BufReader::new(file)
+            .lines()
+            .map_while(Result::ok)
+            .filter(|line| {
+                !line.contains("Shader")
+                    && !line.contains("#pragma")
+                    && !line.contains("subshaders")
+            })
+            .collect();
+
+        eprintln!("the end of the game's log ({}):", self.log.display());
+        for line in &lines[lines.len().saturating_sub(LOG_TAIL)..] {
+            eprintln!("{line}");
+        }
+    }
 }
 
 impl Drop for Game {
@@ -170,212 +221,231 @@ impl Drop for Game {
         }
 
         if std::thread::panicking() {
-            print_log(&self.log);
+            self.print_log();
         }
     }
 }
 
-fn take_copy(folder: &Path, major: &str) -> (PathBuf, File) {
-    let copies = std::env::var("GREYHACK_TEST_COPIES")
-        .ok()
-        .and_then(|value| value.parse().ok())
-        .filter(|&copies: &usize| copies > 0)
-        .unwrap_or(COPIES);
-    let lock = |index: usize| {
-        let work_folder = folder.join(format!("greyhack-game-{major}-{index}"));
+/// A working copy of the game, locked so concurrent test processes take different copies.
+struct GameCopy {
+    folder: PathBuf,
+    #[expect(dead_code, reason = "held open to keep the copy locked")]
+    lock: File,
+}
 
-        std::fs::create_dir_all(&work_folder).expect("the copy's work folder is created");
+impl GameCopy {
+    fn acquire(folder: &Path, major: &str, display: GameDisplay) -> Self {
+        let copies = std::env::var("GREYHACK_TEST_COPIES")
+            .ok()
+            .and_then(|value| value.parse().ok())
+            .filter(|&copies: &usize| copies > 0)
+            .unwrap_or(COPIES);
+        let lock = |index: usize| {
+            let work_folder = folder.join(display.copy_name(major, index));
 
-        let lock = File::create(work_folder.join("test.lock")).expect("the copy's test lock opens");
+            std::fs::create_dir_all(&work_folder).expect("the copy's work folder is created");
 
-        (work_folder, lock)
-    };
+            let lock =
+                File::create(work_folder.join("test.lock")).expect("the copy's test lock opens");
 
-    for index in 0..copies {
-        let (work_folder, file) = lock(index);
+            (work_folder, lock)
+        };
 
-        if file.try_lock().is_ok() {
-            eprintln!("the test takes {}", work_folder.display());
+        for index in 0..copies {
+            let (work_folder, file) = lock(index);
 
-            return (work_folder, file);
+            if file.try_lock().is_ok() {
+                eprintln!("the test takes {}", work_folder.display());
+
+                return Self {
+                    folder: work_folder,
+                    lock: file,
+                };
+            }
+        }
+
+        let (work_folder, file) = lock(std::process::id() as usize % copies);
+
+        file.lock().expect("the copy's test lock is taken");
+        eprintln!("the test takes {} after waiting", work_folder.display());
+
+        Self {
+            folder: work_folder,
+            lock: file,
         }
     }
 
-    let (work_folder, file) = lock(std::process::id() as usize % copies);
-
-    file.lock().expect("the copy's test lock is taken");
-    eprintln!("the test takes {} after waiting", work_folder.display());
-
-    (work_folder, file)
+    fn folder(&self) -> &Path {
+        &self.folder
+    }
 }
 
-fn read_bepinex_major() -> String {
-    let major = std::env::var("BEPINEX").unwrap_or_else(|_| "5".to_owned());
-
-    assert!(
-        major == "5" || major == "6",
-        "BEPINEX names BepInEx 5 or 6, not {major}"
-    );
-
-    major
+/// The tool's first output line: a proxy reports only its port, a game command also its test port and log.
+pub struct ReadyReport {
+    port: u16,
+    test_port: Option<u16>,
+    log: Option<PathBuf>,
 }
 
-pub fn parse_port(ready: &serde_json::Value, name: &str) -> u16 {
-    u16::try_from(ready[name].as_u64().expect("a port")).expect("a port")
-}
+impl ReadyReport {
+    fn parse(ready: &serde_json::Value) -> Self {
+        Self {
+            port: u16::try_from(ready["port"].as_u64().expect("a port")).expect("a port"),
+            test_port: ready["testPort"]
+                .as_u64()
+                .map(|port| u16::try_from(port).expect("a port")),
+            log: ready["log"].as_str().map(PathBuf::from),
+        }
+    }
 
-fn read_log_path(ready: &serde_json::Value) -> PathBuf {
-    PathBuf::from(ready["log"].as_str().expect("the game's log"))
+    #[must_use]
+    pub fn port(&self) -> u16 {
+        self.port
+    }
+
+    #[must_use]
+    pub fn test_port(&self) -> u16 {
+        self.test_port.expect("the game reports its test port")
+    }
+
+    #[must_use]
+    pub fn log(&self) -> &Path {
+        self.log.as_deref().expect("the game reports its log")
+    }
 }
 
 pub struct Tool {
     pub child: Child,
     pub stdin: Option<ChildStdin>,
-    pub ready: serde_json::Value,
+    pub ready: ReadyReport,
     pub output: Lines<BufReader<ChildStdout>>,
 }
 
-pub fn start_tool<I, S>(folder: &Path, arguments: I) -> Tool
-where
-    I: IntoIterator<Item = S>,
-    S: AsRef<OsStr>,
-{
-    let mut child = create_tool_command(folder, arguments)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()
-        .expect("greyhack-test-support starts");
-    let stdin = child.stdin.take();
-    let mut output = BufReader::new(child.stdout.take().expect("the tool's output")).lines();
-    let Some(Ok(line)) = output.next() else {
-        let status = child.wait().expect("the tool's status reads");
+impl Tool {
+    pub fn start<I, S>(folder: &Path, arguments: I) -> Self
+    where
+        I: IntoIterator<Item = S>,
+        S: AsRef<OsStr>,
+    {
+        let mut child = Self::create_command(folder, arguments)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .expect("greyhack-test-support starts");
+        let stdin = child.stdin.take();
+        let mut output = BufReader::new(child.stdout.take().expect("the tool's output")).lines();
+        let Some(Ok(line)) = output.next() else {
+            let status = child.wait().expect("the tool's status reads");
 
-        panic!("greyhack-test-support didn't start ({status}); its error is above");
-    };
-    let ready = serde_json::from_str(&line).expect("the tool writes JSON");
+            panic!("greyhack-test-support didn't start ({status}); its error is above");
+        };
+        let ready = ReadyReport::parse(&serde_json::from_str(&line).expect("the tool writes JSON"));
 
-    Tool {
-        child,
-        stdin,
-        ready,
-        output,
-    }
-}
-
-pub fn create_tool_command<I, S>(folder: &Path, arguments: I) -> Command
-where
-    I: IntoIterator<Item = S>,
-    S: AsRef<OsStr>,
-{
-    let mut command = Command::new("dotnet");
-
-    command.arg(build_tool(folder)).args(arguments);
-
-    command
-}
-
-fn build_tool(folder: &Path) -> &'static Path {
-    static TOOL: OnceLock<PathBuf> = OnceLock::new();
-
-    TOOL.get_or_init(|| {
-        let output = folder.join("greyhack-test-support");
-
-        std::fs::create_dir_all(&output).expect("the tool's output folder is created");
-
-        let lock = File::create(output.join(".lock")).expect("the tool's lock file opens");
-
-        lock.lock().expect("the tool's lock is taken");
-
-        let project = Path::new(concat!(
-            env!("GREYBEL_DOTNET"),
-            "/greyhack-test-support/src"
-        ));
-        let status = Command::new("dotnet")
-            .args(["build", "--nologo", "-v", "q", "-o"])
-            .arg(&output)
-            .arg(project)
-            .stdout(Stdio::null())
-            .status()
-            .expect("dotnet runs");
-
-        assert!(
-            status.success(),
-            "dotnet build of {} failed",
-            project.display()
-        );
-
-        // Another test process rebuilding the shared output rewrites its files, and a game session started from a
-        // copy outlives the test process that started it.
-        SnapshotFolder::new(folder, "greyhack-test-support")
-            .resolve(hash_folder(&output), |copy| copy_folder(&output, copy))
-            .join("greyhack-test-support.dll")
-    })
-}
-
-/// Hashes the paths and contents of the files below `folder`, in name order.
-fn hash_folder(folder: &Path) -> u64 {
-    let mut hasher = DefaultHasher::new();
-    let mut entries: Vec<_> = std::fs::read_dir(folder)
-        .expect("the tool's output lists")
-        .map(|entry| entry.expect("the tool's output lists"))
-        .filter(|entry| entry.file_name() != ".lock")
-        .collect();
-
-    entries.sort_by_key(std::fs::DirEntry::file_name);
-
-    for entry in entries {
-        let path = entry.path();
-
-        entry.file_name().hash(&mut hasher);
-
-        if path.is_dir() {
-            hash_folder(&path).hash(&mut hasher);
-        } else {
-            std::fs::read(&path)
-                .expect("the tool's file reads")
-                .hash(&mut hasher);
+        Self {
+            child,
+            stdin,
+            ready,
+            output,
         }
     }
 
-    hasher.finish()
-}
+    fn create_command<I, S>(folder: &Path, arguments: I) -> Command
+    where
+        I: IntoIterator<Item = S>,
+        S: AsRef<OsStr>,
+    {
+        let mut command = Command::new("dotnet");
 
-fn copy_folder(source: &Path, target: &Path) {
-    std::fs::create_dir_all(target).expect("the copy's folder is created");
+        command.arg(Self::build(folder)).args(arguments);
 
-    for entry in std::fs::read_dir(source).expect("the tool's output lists") {
-        let entry = entry.expect("the tool's output lists");
-        let path = entry.path();
-        let destination = target.join(entry.file_name());
-
-        if entry.file_name() == ".lock" {
-            continue;
-        }
-
-        if path.is_dir() {
-            copy_folder(&path, &destination);
-        } else {
-            std::fs::copy(&path, &destination).expect("the tool's file copies");
-        }
+        command
     }
-}
 
-fn print_log(log: &Path) {
-    let Ok(file) = File::open(log) else {
-        eprintln!("the game wrote no log at {}", log.display());
+    fn build(folder: &Path) -> &'static Path {
+        static TOOL: OnceLock<PathBuf> = OnceLock::new();
 
-        return;
-    };
-    let lines: Vec<String> = BufReader::new(file)
-        .lines()
-        .map_while(Result::ok)
-        .filter(|line| {
-            !line.contains("Shader") && !line.contains("#pragma") && !line.contains("subshaders")
+        TOOL.get_or_init(|| {
+            let output = folder.join("greyhack-test-support");
+
+            std::fs::create_dir_all(&output).expect("the tool's output folder is created");
+
+            let lock = File::create(output.join(".lock")).expect("the tool's lock file opens");
+
+            lock.lock().expect("the tool's lock is taken");
+
+            let project = Path::new(concat!(
+                env!("GREYBEL_DOTNET"),
+                "/greyhack-test-support/src"
+            ));
+            let status = Command::new("dotnet")
+                .args(["build", "--nologo", "-v", "q", "-o"])
+                .arg(&output)
+                .arg(project)
+                .stdout(Stdio::null())
+                .status()
+                .expect("dotnet runs");
+
+            assert!(
+                status.success(),
+                "dotnet build of {} failed",
+                project.display()
+            );
+
+            // Another test process rebuilding the shared output rewrites its files, and a game session started from a
+            // copy outlives the test process that started it.
+            SnapshotFolder::new(folder, "greyhack-test-support")
+                .resolve(Self::hash_folder(&output), |copy| {
+                    Self::copy_folder(&output, copy)
+                })
+                .join("greyhack-test-support.dll")
         })
-        .collect();
+    }
 
-    eprintln!("the end of the game's read_log_path ({}):", log.display());
-    for line in &lines[lines.len().saturating_sub(LOG_TAIL)..] {
-        eprintln!("{line}");
+    /// Hashes the paths and contents of the files below `folder`, in name order.
+    fn hash_folder(folder: &Path) -> u64 {
+        let mut hasher = DefaultHasher::new();
+        let mut entries: Vec<_> = std::fs::read_dir(folder)
+            .expect("the tool's output lists")
+            .map(|entry| entry.expect("the tool's output lists"))
+            .filter(|entry| entry.file_name() != ".lock")
+            .collect();
+
+        entries.sort_by_key(std::fs::DirEntry::file_name);
+
+        for entry in entries {
+            let path = entry.path();
+
+            entry.file_name().hash(&mut hasher);
+
+            if path.is_dir() {
+                Self::hash_folder(&path).hash(&mut hasher);
+            } else {
+                std::fs::read(&path)
+                    .expect("the tool's file reads")
+                    .hash(&mut hasher);
+            }
+        }
+
+        hasher.finish()
+    }
+
+    fn copy_folder(source: &Path, target: &Path) {
+        std::fs::create_dir_all(target).expect("the copy's folder is created");
+
+        for entry in std::fs::read_dir(source).expect("the tool's output lists") {
+            let entry = entry.expect("the tool's output lists");
+            let path = entry.path();
+            let destination = target.join(entry.file_name());
+
+            if entry.file_name() == ".lock" {
+                continue;
+            }
+
+            if path.is_dir() {
+                Self::copy_folder(&path, &destination);
+            } else {
+                std::fs::copy(&path, &destination).expect("the tool's file copies");
+            }
+        }
     }
 }

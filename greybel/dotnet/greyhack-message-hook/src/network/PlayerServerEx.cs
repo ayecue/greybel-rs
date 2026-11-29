@@ -156,19 +156,19 @@ namespace GreyHackMessageHook
                     {
                         string source = StringCompressor.Unzip(request.Source);
                         List<Breakpoint> breakpoints = new List<Breakpoint>(
-                            ContextPayloads.Breakpoints.Read(
+                            ContextPayloadTable.Breakpoints.Read(
                                 StringCompressor.Unzip(request.Breakpoints),
                                 new List<Breakpoint>()
                             )
                         );
                         List<string> parameters = new List<string>(
-                            ContextPayloads.Parameters.Read(
+                            ContextPayloadTable.Parameters.Read(
                                 StringCompressor.Unzip(request.Params),
                                 new List<string>()
                             )
                         );
                         SourceMap sourceMap = SourceMap.CreateFromLineMap(
-                            ContextPayloads.SourceMap.Read(
+                            ContextPayloadTable.SourceMap.Read(
                                 StringCompressor.Unzip(request.SourceMap),
                                 new SourceMaps.LineMap()
                             )
@@ -186,7 +186,8 @@ namespace GreyHackMessageHook
                             request.StrictMode,
                             parameters,
                             computer,
-                            breakpoints
+                            breakpoints,
+                            profile: request.Profile
                         );
                         ContextRegistry.ContextProcess process = ContextRegistry.GetContext(
                             request.ContextId
@@ -246,12 +247,33 @@ namespace GreyHackMessageHook
                                     context.interpreter
                                 );
                                 bool shouldResume = metadata.activeBreakpoint;
-
-                                metadata.activeBreakpoint = request.ActiveBreakpoint;
-                                if (!request.ActiveBreakpoint)
+                                if (request.ActiveBreakpoint)
                                 {
-                                    metadata.stopDepth = null;
+                                    if (!metadata.activeBreakpoint)
+                                    {
+                                        metadata.activeBreakpoint = true;
+                                        context.vm.pause = true;
+                                        List<DebugFrame> frames = metadata.GetFrames(context);
+                                        DebugFrame frame = frames[0];
+                                        SendData(
+                                            ResponseFactory.CreateContextBreakpoint(
+                                                request.ContextId,
+                                                frame.Filepath,
+                                                frame.LineNum,
+                                                frames,
+                                                DebugValueTree.CreateEntries(
+                                                    context.root.variables
+                                                ),
+                                                false
+                                            ),
+                                            server
+                                        );
+                                    }
+                                    return;
                                 }
+
+                                metadata.activeBreakpoint = false;
+                                metadata.stopDepth = null;
 
                                 if (shouldResume)
                                 {
@@ -355,7 +377,7 @@ namespace GreyHackMessageHook
                         if (process != null)
                         {
                             List<Breakpoint> breakpoints = new List<Breakpoint>(
-                                ContextPayloads.Breakpoints.Read(
+                                ContextPayloadTable.Breakpoints.Read(
                                     StringCompressor.Unzip(request.Breakpoints),
                                     new List<Breakpoint>()
                                 )

@@ -32,13 +32,19 @@ impl<'a> BuildRun<'a> {
                     allow_import: auto_compile.allow_import,
                 }
             }),
+            split: message
+                .split
+                .as_ref()
+                .map(|split| greybel_bundler::SplitOptions {
+                    max_chars: split.max_chars as usize,
+                }),
         };
         let resolution = PathResolution::new(message.extensions.iter().map(ToString::to_string));
         let provider = files(match entries.first() {
             Some(entry) => resolution.with_base_folder(root, entry),
             None => resolution.with_folders(root),
         });
-        let output = match greybel_bundler::Build::new(options, &mut fastrand::Rng::new())
+        let output = match greybel_bundler::Build::new(options, &mut fastrand::Rng::new(), &entries)
             .run_async(&entries, &provider)
             .await
         {
@@ -99,6 +105,8 @@ impl<'a> BuildRun<'a> {
             installer,
             source_map_index: Some(source_map_index),
             oversized_files: Some(size_violations),
+            split_parts: (output.split_parts > 0)
+                .then_some(u32::try_from(output.split_parts).unwrap_or(u32::MAX)),
         })
     }
 }

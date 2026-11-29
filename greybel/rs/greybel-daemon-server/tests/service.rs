@@ -279,3 +279,61 @@ fn should_stop_a_service_of_a_task_alone_when_the_task_ends() {
         );
     });
 }
+
+#[test]
+fn should_end_a_task_and_its_services_when_the_requesting_connection_closes_during_startup() {
+    run_local(async {
+        let daemon = TestDaemon::start(None).await;
+        let client = daemon.connect_client().await;
+        let service = TestDaemon::create_start_message(
+            "endpoint-service",
+            &["slow"],
+            Stdio::Text,
+            Vec::new(),
+            true,
+        )
+        .task;
+        let mut start_message = TestDaemon::create_start_message(
+            "endpoint-service",
+            &["task"],
+            Stdio::Text,
+            Vec::new(),
+            false,
+        );
+
+        start_message.services = vec![ServiceUse {
+            key: "world:private".to_owned(),
+            task: service,
+            channel: 1,
+            endpoint_argument: Some("--world".to_owned()),
+            scope: ServiceScope::Task,
+        }]
+        .into();
+
+        let start = tokio::task::spawn_local(async move { client.start(&start_message).await });
+
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        start.abort();
+
+        let _ = start.await;
+
+        let observer = daemon.connect_client().await;
+        let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(10);
+
+        loop {
+            let tasks = observer.list().await.expect("lists the tasks");
+            let active: Vec<&TaskOverview> =
+                tasks.iter().filter(|task| task.end.is_none()).collect();
+
+            if active.is_empty() && !tasks.is_empty() {
+                break;
+            }
+
+            assert!(
+                tokio::time::Instant::now() < deadline,
+                "every task of the closed connection ends: {tasks:?}"
+            );
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+    });
+}

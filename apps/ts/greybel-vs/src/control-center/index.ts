@@ -3,7 +3,7 @@ import vscode, { type Uri } from 'vscode';
 import type { BuilderTaskRunner } from '../builder/task-runner';
 import { Feature } from '../feature';
 import type { JobList } from '../jobs/job-list';
-import type { WorldHost } from '../launcher';
+import type { SavedWorldDescription, WorldHost } from '../launcher';
 import { SECTION } from '../settings';
 import type { PageRequest, PanelEvent } from '../setup/messages';
 import { GameSetupOffer } from '../setup/offer';
@@ -25,6 +25,7 @@ const ACTIONS: readonly ActionCommand[] = [
   'greybel.import',
   'greybel.debug.runRootFile',
   'greybel.debug.debugRootFile',
+  'greybel.debug.runWithProfiling',
   'greybel.api',
   'greybel.preview',
   'greybel.share',
@@ -47,6 +48,7 @@ export class ControlCenter extends Feature implements vscode.WebviewViewProvider
   #hasSetupRequest = false;
   #isPageReady = false;
   #activeCount = 0;
+  #savedWorlds: readonly SavedWorldDescription[] | null = null;
   #sessionTimer: ReturnType<typeof setInterval> | undefined;
 
   constructor(extensionUri: Uri, jobs: JobList, world: WorldHost, tasks: BuilderTaskRunner, access: GameAccess) {
@@ -62,6 +64,8 @@ export class ControlCenter extends Feature implements vscode.WebviewViewProvider
         webviewOptions: { retainContextWhenHidden: true }
       }),
       jobs.onDidChange(() => this.#onJobChange()),
+      vscode.commands.registerCommand('greybel.rerunJob', (id: number) => this.rerun(id)),
+      vscode.commands.registerCommand('greybel.profiler.showProfile', (id: number) => this.showProfile(id)),
       vscode.window.onDidChangeWindowState((state) => {
         if (!state.focused || !this.#view?.visible) return;
 
@@ -98,6 +102,7 @@ export class ControlCenter extends Feature implements vscode.WebviewViewProvider
       if (!view.visible) return;
 
       void this.#monitor?.refresh();
+      void this.refreshWorlds();
     });
     view.onDidDispose(() => {
       if (this.#view !== view) return;
@@ -126,10 +131,59 @@ export class ControlCenter extends Feature implements vscode.WebviewViewProvider
     this.#sessionTimer = undefined;
   }
 
+  async refreshWorlds(): Promise<void> {
+    if (this.#world.list === undefined) return;
+
+    try {
+      this.#savedWorlds = await this.#world.list();
+      this.#publish();
+    } catch (error) {
+      void vscode.window.showErrorMessage(
+        `Saved worlds couldn't be listed: ${error instanceof Error ? error.message : String(error)}`
+      );
+    }
+  }
+
   async openSetup(): Promise<void> {
     this.#hasSetupRequest = true;
     await vscode.commands.executeCommand(`${ControlCenter.VIEW}.focus`);
     this.#flushSetupRequest();
+  }
+
+  async rerun(id: number): Promise<void> {
+    const rerun = this.#jobs.records.find((record) => record.id === id)?.rerun;
+
+    if (rerun === undefined) return;
+
+    if (rerun.kind === 'build') {
+      await vscode.commands.executeCommand('greybel.buildAgain', rerun);
+
+      return;
+    }
+
+    const folder = vscode.workspace.workspaceFolders?.find((item) => item.uri.toString() === rerun.folder);
+
+    if (rerun.folder !== undefined && folder === undefined) {
+      void vscode.window.showErrorMessage('The workspace folder of this run is no longer open.');
+
+      return;
+    }
+
+    await vscode.debug.startDebugging(folder, rerun.configuration, {
+      noDebug: rerun.configuration.noDebug ?? false
+    });
+  }
+
+  async showProfile(id: number): Promise<void> {
+    await vscode.commands.executeCommand(`${ControlCenter.VIEW}.focus`);
+    this.#post({ type: 'showProfile', id });
+  }
+
+  async #openSource(location: { uri: string; line: number; character: number }): Promise<void> {
+    const document = await vscode.workspace.openTextDocument(vscode.Uri.parse(location.uri));
+    const position = new vscode.Position(Math.max(0, location.line - 1), Math.max(0, location.character - 1));
+
+    await vscode.window.showTextDocument(document, { selection: new vscode.Range(position, position) });
   }
 
   async #receive(request: ControlCenterRequest): Promise<void> {
@@ -139,6 +193,7 @@ export class ControlCenter extends Feature implements vscode.WebviewViewProvider
         this.#publish();
         this.#flushSetupRequest();
         void this.#monitor?.refresh();
+        void this.refreshWorlds();
         break;
       case 'refresh':
         await this.#monitor?.refresh();
@@ -149,12 +204,50 @@ export class ControlCenter extends Feature implements vscode.WebviewViewProvider
       case 'clearHistory':
         this.#jobs.clearHistory();
         break;
+      case 'rerunJob':
+        await this.rerun(request.id);
+        break;
+      case 'openSource':
+        await this.#openSource(request.location);
+        break;
+      case 'openOutput':
+        await vscode.commands.executeCommand('greybel.preview', request.sourceId);
+        break;
+      case 'deleteWorld':
+        await this.#deleteWorld(request.seed, request.isRunning);
+        break;
       case 'run':
         if (ACTIONS.includes(request.command)) await vscode.commands.executeCommand(request.command);
         break;
       case 'setup':
         await this.#receiveSetup(request.request);
         break;
+    }
+  }
+
+  async deleteWorld(seed: string, stop: boolean): Promise<void> {
+    if (this.#world.delete === undefined) return;
+
+    await this.#world.delete(seed, stop);
+    await this.refreshWorlds();
+  }
+
+  async #deleteWorld(seed: string, isRunning: boolean): Promise<void> {
+    const interruptionText = isRunning ? ' Programs running in it will stop.' : '';
+    const choice = await vscode.window.showWarningMessage(
+      `Delete the saved world of seed "${seed}"?${interruptionText}`,
+      { modal: true },
+      'Delete'
+    );
+
+    if (choice !== 'Delete') return;
+
+    try {
+      await this.deleteWorld(seed, isRunning);
+    } catch (error) {
+      void vscode.window.showErrorMessage(
+        `The saved world wasn't deleted: ${error instanceof Error ? error.message : String(error)}`
+      );
     }
   }
 
@@ -185,16 +278,19 @@ export class ControlCenter extends Feature implements vscode.WebviewViewProvider
     this.#publish();
   }
 
-  #publish(): void {
-    const state: ControlCenterState = {
+  get state(): ControlCenterState {
+    return {
       jobs: this.#jobs.records,
       game: this.#monitor?.state ?? null,
       gameUnavailability: 'unavailability' in this.#access ? this.#access.unavailability : null,
       world: this.#world.describe() ?? null,
+      savedWorlds: this.#savedWorlds,
       actions: 'tool' in this.#access ? ACTIONS : ACTIONS.filter((command) => command !== 'greybel.import')
     };
+  }
 
-    this.#post({ type: 'state', state });
+  #publish(): void {
+    this.#post({ type: 'state', state: this.state });
   }
 
   #post(event: ControlCenterEvent): void {

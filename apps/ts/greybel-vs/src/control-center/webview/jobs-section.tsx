@@ -1,8 +1,18 @@
-import type { JobOutcome, JobRecord } from '../../jobs/job';
+import { Fragment } from 'preact';
+import { useState } from 'preact/hooks';
+
+import type { JobKind, JobOutcome, JobRecord } from '../../jobs/job';
 import { IconButton, Pane } from '../../setup/webview/controls';
 import type { ControlCenterChannel } from './channel';
 import { ListRow } from './list-row';
 import type { PaneToggle } from './pane-state';
+
+const RERUN_LABELS: Record<JobKind, string> = {
+  build: 'Build again',
+  import: 'Run again',
+  run: 'Run again',
+  debug: 'Debug again'
+};
 
 const OUTCOMES: Record<JobOutcome, { readonly icon: string; readonly text: string; readonly className: string }> = {
   success: { icon: 'pass', text: 'Done', className: 'success' },
@@ -52,10 +62,22 @@ function ActiveJob({ job, channel }: { job: JobRecord; channel: ControlCenterCha
   );
 }
 
-function JobHistoryEntry({ job }: { job: JobRecord }) {
+function JobHistoryEntry({
+  job,
+  channel,
+  onShowProfile
+}: {
+  job: JobRecord;
+  channel: ControlCenterChannel;
+  onShowProfile: (id: number) => void;
+}) {
+  const [isExpanded, setExpansion] = useState(false);
   const outcome = OUTCOMES[job.outcome ?? 'success'];
   const duration = job.end === undefined ? '' : ` · ${formatDuration(job.end - job.start)}`;
   const hasFailure = job.outcome === 'failure' && Boolean(job.message);
+  const hasDetails = hasFailure || job.details.length > 0;
+  const rerunLabel = RERUN_LABELS[job.kind];
+  const outputSource = job.outputSource;
 
   return (
     <ListRow
@@ -64,7 +86,44 @@ function JobHistoryEntry({ job }: { job: JobRecord }) {
       label={job.title}
       description={`${formatTime(job.start)}${duration}`}
       title={`${job.title}\n${outcome.text}${job.message ? `: ${job.message}` : ''}`}
-      details={hasFailure ? <div class="row-detail failure">{job.message}</div> : null}
+      onClick={hasDetails ? () => setExpansion(!isExpanded) : undefined}
+      isExpanded={hasDetails ? isExpanded : undefined}
+      actions={
+        <>
+          {outputSource === undefined ? null : (
+            <IconButton
+              icon="open-preview"
+              label="Open output"
+              onClick={() => channel.post({ type: 'openOutput', sourceId: outputSource })}
+            />
+          )}
+          {job.profile === undefined ? null : (
+            <IconButton icon="graph" label="Show profile" onClick={() => onShowProfile(job.id)} />
+          )}
+          {job.rerun === undefined ? null : (
+            <IconButton
+              icon="debug-restart"
+              label={rerunLabel}
+              onClick={() => channel.post({ type: 'rerunJob', id: job.id })}
+            />
+          )}
+        </>
+      }
+      details={
+        <>
+          {hasFailure ? <div class="row-detail failure">{job.message}</div> : null}
+          {job.details.length === 0 ? null : (
+            <dl class="status job-details">
+              {job.details.map((detail) => (
+                <Fragment key={detail.label}>
+                  <dt>{detail.label}</dt>
+                  <dd>{detail.value}</dd>
+                </Fragment>
+              ))}
+            </dl>
+          )}
+        </>
+      }
     />
   );
 }
@@ -72,11 +131,13 @@ function JobHistoryEntry({ job }: { job: JobRecord }) {
 export function JobsSection({
   jobs,
   channel,
-  toggle
+  toggle,
+  onShowProfile
 }: {
   jobs: readonly JobRecord[];
   channel: ControlCenterChannel;
   toggle: PaneToggle;
+  onShowProfile: (id: number) => void;
 }) {
   const activeJobs = jobs.filter((job) => job.outcome === undefined);
   const pastJobs = jobs.filter((job) => job.outcome !== undefined);
@@ -102,7 +163,7 @@ export function JobsSection({
             <ActiveJob key={job.id} job={job} channel={channel} />
           ))}
           {pastJobs.map((job) => (
-            <JobHistoryEntry key={job.id} job={job} />
+            <JobHistoryEntry key={job.id} job={job} channel={channel} onShowProfile={onShowProfile} />
           ))}
         </ul>
       )}

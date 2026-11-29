@@ -1,4 +1,4 @@
-use super::{NameId, ScopeId, SemanticModel, SlotId};
+use super::{Key, MapOrigin, NameId, ScopeId, SemanticModel, SlotId};
 use crate::types::{TypeId, TypeTable};
 
 impl SemanticModel {
@@ -61,9 +61,26 @@ impl SemanticModel {
             return slot;
         }
 
-        let slot = self.add_slot();
+        let map = self.map_of(MapOrigin::Scope(scope));
+        let key = map.map(|_| Key::String(self.name(name).into()));
+        let entry = match (map, &key) {
+            (Some(map), Some(key)) => self.maps[map.index()]
+                .entries
+                .get(&key.as_key_ref())
+                .copied(),
+            _ => None,
+        };
+        let slot = match entry {
+            Some(slot) => slot,
+            None => self.add_slot(),
+        };
 
         self.variables[scope.index()].insert(name, slot);
+        if entry.is_none()
+            && let (Some(map), Some(key)) = (map, key)
+        {
+            self.maps[map.index()].entries.insert(key, slot);
+        }
 
         slot
     }

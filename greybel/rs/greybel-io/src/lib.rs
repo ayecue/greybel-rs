@@ -1,3 +1,4 @@
+mod batch_summary;
 mod io;
 mod null_io;
 mod screen;
@@ -7,6 +8,7 @@ mod stdout_buffer;
 mod text_screen;
 mod types;
 
+pub use batch_summary::BatchSummary;
 pub use io::Io;
 pub use null_io::NullIo;
 pub use screen::Screen;

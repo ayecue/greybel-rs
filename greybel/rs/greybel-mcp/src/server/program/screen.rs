@@ -1,9 +1,10 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
-use greybel_io::{Echo, InputFuture, Key, PrintOptions, Stdin, Stdout, TextScreen};
+use greybel_io::{BatchSummary, Echo, InputFuture, Key, PrintOptions, Stdin, Stdout, TextScreen};
+use greybel_runtime::protocol::GameFrame;
 use greyhack_terminal_text::{LineSplitRule, render_plain_text};
 use greyhack_terminal_video::{Frame, FrameFeed, FrameLog};
 use tokio::sync::Notify;
@@ -21,8 +22,12 @@ pub struct ScreenCapture {
     revision: u64,
     changes: Option<Arc<Notify>>,
     frames: Option<FrameLog>,
+    game_frames: FrameLog,
     feed: Option<FrameFeed>,
     batch_units: usize,
+    batch_prints: usize,
+    has_batch_replacement: bool,
+    batch_work_time: Option<Duration>,
     start: Instant,
 }
 
@@ -47,8 +52,12 @@ impl ScreenCapture {
             revision: 0,
             changes: None,
             frames: None,
+            game_frames: FrameLog::default(),
             feed: None,
             batch_units: 0,
+            batch_prints: 0,
+            has_batch_replacement: false,
+            batch_work_time: None,
             start: Instant::now(),
         }
     }
@@ -60,8 +69,12 @@ impl ScreenCapture {
         self
     }
 
-    pub const fn frames(&self) -> Option<&FrameLog> {
-        self.frames.as_ref()
+    pub fn frames(&self) -> Option<&FrameLog> {
+        if self.game_frames.frames().is_empty() {
+            self.frames.as_ref()
+        } else {
+            Some(&self.game_frames)
+        }
     }
 
     pub fn attach_feed(&mut self, feed: FrameFeed) {
@@ -79,11 +92,49 @@ impl ScreenCapture {
     }
 
     pub fn take_frames(&mut self) -> Option<FrameLog> {
-        self.frames.take()
+        let game_frames = std::mem::take(&mut self.game_frames);
+
+        if game_frames.frames().is_empty() {
+            self.frames.take()
+        } else {
+            Some(game_frames)
+        }
+    }
+
+    pub fn record_game_frame(&mut self, frame: &GameFrame) {
+        let index = self.game_frames.next_number() - 1;
+        let (units, prints, has_replacement) = self
+            .frames
+            .as_ref()
+            .and_then(|frames| frames.frames().get(index))
+            .map_or((0, 0, false), |frame| {
+                (frame.units, frame.prints, frame.has_replace)
+            });
+        let Ok(mut frame) = Frame::from_png(
+            Duration::from_micros(frame.time_microseconds),
+            units,
+            &frame.png.0,
+        ) else {
+            return;
+        };
+
+        frame.prints = prints;
+        frame.has_replace = has_replacement;
+
+        if let Some(feed) = &self.feed {
+            feed.publish(frame.clone());
+        }
+
+        if self.frames.is_some() {
+            self.game_frames.record(frame);
+        }
     }
 
     fn record_frame(&mut self) {
         let units = std::mem::take(&mut self.batch_units);
+        let prints = std::mem::take(&mut self.batch_prints);
+        let has_replacement = std::mem::take(&mut self.has_batch_replacement);
+        let work_time = self.batch_work_time.take();
 
         if self.frames.is_none() && self.feed.is_none() {
             return;
@@ -93,6 +144,10 @@ impl ScreenCapture {
             time: self.start.elapsed(),
             rich_lines: self.rich.lines().to_vec(),
             units,
+            prints,
+            has_replace: has_replacement,
+            work_time,
+            image: None,
         };
 
         if let Some(feed) = &self.feed {
@@ -150,6 +205,8 @@ impl ScreenCapture {
         }
 
         self.batch_units += text.encode_utf16().count();
+        self.batch_prints += 1;
+        self.has_batch_replacement |= options.replace;
 
         self.plain
             .print(&render_plain_text(text, self.split_rule), options);
@@ -195,6 +252,17 @@ pub struct ScreenStdout {
 impl Stdout for ScreenStdout {
     fn print(&self, text: &str, options: PrintOptions) {
         self.screen.borrow_mut().print(text, options);
+    }
+
+    fn report_output_batch(&self, summary: BatchSummary) {
+        let mut screen = self.screen.borrow_mut();
+
+        if let Some(prints) = summary.prints {
+            screen.batch_prints = prints;
+            screen.has_batch_replacement = summary.is_replacement.unwrap_or(false);
+        }
+
+        screen.batch_work_time = summary.work_time;
     }
 
     fn report_output_limit(&self, excess_units: usize) {

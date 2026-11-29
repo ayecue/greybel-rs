@@ -1,5 +1,6 @@
 mod client;
 mod error;
+pub mod fixtures;
 mod options;
 pub mod protocol;
 

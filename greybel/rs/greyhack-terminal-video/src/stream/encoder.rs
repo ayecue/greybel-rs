@@ -7,32 +7,37 @@ use tokio::sync::watch;
 use crate::yuv::YuvImage;
 use crate::{Frame, FrameRenderer};
 
-/// One frame, drawn and encoded once for every connection.
-pub(super) struct Rendition {
+pub(super) struct FrameMedia {
     pub image: RgbaImage,
     pub jpeg: Vec<u8>,
     pub yuv: YuvImage,
 }
 
 #[derive(Clone)]
-pub(super) struct RenditionState {
-    pub rendition: Arc<Rendition>,
-    /// The program ended: no frame follows this one.
+pub(super) struct FrameState {
+    pub media: Arc<FrameMedia>,
     pub is_final: bool,
 }
 
-impl Rendition {
+/// Encodes each new frame of the feed, skipping those that arrive while one is in progress, until the feed closes.
+pub(super) struct FrameEncoder {
+    pub renderer: FrameRenderer,
+    pub frames: watch::Receiver<Option<Arc<Frame>>>,
+    pub frame_state: watch::Sender<FrameState>,
+}
+
+impl FrameMedia {
     const JPEG_QUALITY: u8 = 85;
 
-    pub(super) async fn render(renderer: FrameRenderer, rich_lines: &[String]) -> Self {
-        let rich_lines = rich_lines.to_vec();
+    pub(super) async fn encode(renderer: FrameRenderer, frame: &Frame) -> Self {
+        let frame = frame.clone();
 
-        tokio::task::spawn_blocking(move || Self::encode(renderer.render(&rich_lines)))
+        tokio::task::spawn_blocking(move || Self::from_image(renderer.render_frame(&frame)))
             .await
             .expect("drawing a frame doesn't panic")
     }
 
-    fn encode(image: RgbaImage) -> Self {
+    fn from_image(image: RgbaImage) -> Self {
         let mut jpeg = Vec::new();
         let width = u16::try_from(image.width).unwrap_or(u16::MAX);
         let height = u16::try_from(image.height).unwrap_or(u16::MAX);
@@ -46,33 +51,31 @@ impl Rendition {
 
         Self { image, jpeg, yuv }
     }
+}
 
-    /// Draws each new frame of `frames`, skipping those that arrive while one is in progress, until the feed closes.
-    pub(super) async fn follow(
-        renderer: FrameRenderer,
-        mut frames: watch::Receiver<Option<Arc<Frame>>>,
-        renditions: watch::Sender<RenditionState>,
-    ) {
+impl FrameEncoder {
+    pub(super) async fn run(mut self) {
         let mut last_frame: Option<Arc<Frame>> = None;
 
         loop {
-            let is_open = frames.changed().await.is_ok();
-            let frame = frames.borrow_and_update().clone();
+            let is_open = self.frames.changed().await.is_ok();
+            let frame = self.frames.borrow_and_update().clone();
 
             if let Some(frame) = frame.filter(|frame| {
                 last_frame
                     .as_ref()
                     .is_none_or(|last| !Arc::ptr_eq(last, frame))
             }) {
-                let rendition = Self::render(renderer, &frame.rich_lines).await;
+                let media = FrameMedia::encode(self.renderer, &frame).await;
 
                 last_frame = Some(frame);
-                renditions.send_replace(RenditionState {
-                    rendition: Arc::new(rendition),
+                self.frame_state.send_replace(FrameState {
+                    media: Arc::new(media),
                     is_final: !is_open,
                 });
             } else if !is_open {
-                renditions.send_modify(|state| state.is_final = true);
+                self.frame_state
+                    .send_modify(|frame_state| frame_state.is_final = true);
             }
 
             if !is_open {

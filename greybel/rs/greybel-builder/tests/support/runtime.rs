@@ -1,0 +1,88 @@
+use std::collections::BTreeMap;
+use std::pin::{Pin, pin};
+use std::rc::Rc;
+use std::task::Poll;
+
+use duplex_core::{Channel, ChannelOptions};
+use duplex_test_support::future::poll;
+use duplex_test_support::local::run_local;
+use greybel_documents_host_provider::protocol::Editor as DocumentsEditor;
+use greybel_io_web::protocol::Page;
+use greybel_runtime::Runtime;
+use greybel_test_support::editor::files::FileEditor;
+use greybel_test_support::editor::terminal::TerminalRecorder;
+use greybel_test_support::game::headless::RUN_TIME;
+use greybel_test_support::world::local::LocalWorldFactory;
+
+use super::MAIN;
+use super::requests::EXTENSIONS;
+
+pub mod editor {
+    duplex_core::include_protocol!("$PROTOCOLS/runtime", major = 1, role = client);
+}
+
+pub use editor::Exit;
+
+pub fn run_in_mock(
+    files: &[(&str, &str)],
+) -> (
+    Result<editor::Exit, duplex_core::Error<editor::LaunchFailure>>,
+    Vec<String>,
+) {
+    run_local(async {
+        let (editor_transport, runtime_transport, queue) =
+            duplex_test_support::Memory::create_transports();
+        let mut serve: Pin<Box<dyn Future<Output = ()>>> = Box::pin(
+            Runtime::with_world_factory(&runtime_transport, Rc::new(LocalWorldFactory)).serve(),
+        );
+        let editor: Channel<editor::Editor, _> =
+            Channel::new(&editor_transport, ChannelOptions::default());
+        let page: Channel<Page, _> = Channel::new(&editor_transport, ChannelOptions::default());
+        let documents: Channel<DocumentsEditor, _> =
+            Channel::new(&editor_transport, ChannelOptions::default());
+        let terminal = TerminalRecorder::serve(&page);
+
+        FileEditor::serve(&documents, files);
+
+        let launch = editor
+            .send(&editor::Launch {
+                entry: MAIN.into(),
+                root: None,
+                extensions: EXTENSIONS.map(str::to_owned).to_vec().into(),
+                environment: editor::Environment::Mock {
+                    seed: "split".into(),
+                    memory_limit: 1024,
+                    user: None,
+                },
+                program_name: "split".into(),
+                debug: false,
+                stop_on_entry: false,
+                params: Vec::new().into(),
+                variables: BTreeMap::new(),
+                strict_mode: false,
+                disabled_syntax: None,
+                multiline_strings: None,
+                profile: None,
+                game_capture: None,
+                pausable: None,
+            })
+            .expect("the launch is sent");
+        let mut launch = pin!(launch);
+        let deadline = std::time::Instant::now() + RUN_TIME;
+
+        while std::time::Instant::now() < deadline {
+            if let Poll::Ready(exit) = poll(&mut launch) {
+                let print_log = terminal.print_log.borrow().clone();
+
+                return (exit, print_log);
+            }
+
+            let _ = poll(&mut serve);
+
+            queue.deliver();
+            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        }
+
+        panic!("the split program didn't end within {RUN_TIME:?}");
+    })
+}

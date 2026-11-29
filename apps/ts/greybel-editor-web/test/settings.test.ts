@@ -49,6 +49,29 @@ describe("the project's greybel.json", () => {
     await expect.poll(() => page.locator('.cm-lintRange-error').count()).toBeGreaterThan(0);
   });
 
+  it('should use and update a nested project manifest', async () => {
+    const editor = await EditorPage.open(
+      EditorPage.encodeProject('tools/main.src', {
+        'greybel.json': '{}',
+        'main.src': 'x = 1\nx += 1',
+        'tools/greybel.json': '{ "strictMode": true }',
+        'tools/main.src': 'x = 1\nx += 1'
+      })
+    );
+    const { page } = editor;
+
+    await expect.poll(() => page.locator('.cm-lintRange-error').count()).toBeGreaterThan(0);
+    await editor.openFile('main.src');
+    await expect.poll(() => page.locator('.cm-token-variable').count()).toBeGreaterThan(0);
+    expect(await page.locator('.cm-lintRange-error').count()).toBe(0);
+
+    await editor.openFile('tools/greybel.json');
+    await editor.typeCode('{ "strictMode": false }');
+    await editor.openFile('tools/main.src');
+
+    await expect.poll(() => page.locator('.cm-lintRange-error').count()).toBe(0);
+  });
+
   it('should complete and describe its settings', async () => {
     const editor = await EditorPage.open('print(1)');
     const { page } = editor;

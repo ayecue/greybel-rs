@@ -52,6 +52,7 @@ pub struct MaterialConfig {
     pub outline_softness: Option<f32>,
     pub weight_normal: Option<f32>,
     pub weight_bold: Option<f32>,
+    pub sharpness: Option<f32>,
 }
 
 impl Config {
@@ -115,6 +116,7 @@ impl MaterialConfig {
             outline_softness: self.outline_softness.unwrap_or(material.outline_softness),
             weight_normal: self.weight_normal.unwrap_or(material.weight_normal),
             weight_bold: self.weight_bold.unwrap_or(material.weight_bold),
+            sharpness: self.sharpness.unwrap_or(material.sharpness),
         }
     }
 }

@@ -9,6 +9,7 @@ const ACTIONS: Partial<Record<ActionCommand, { readonly label: string; readonly 
   'greybel.import': { label: 'Import into Grey Hack', icon: 'cloud-upload' },
   'greybel.debug.runRootFile': { label: 'Run', icon: 'play' },
   'greybel.debug.debugRootFile': { label: 'Debug', icon: 'debug-alt' },
+  'greybel.debug.runWithProfiling': { label: 'Run with profiling', icon: 'graph' },
   'greybel.api': { label: 'API Reference', icon: 'book' },
   'greybel.preview': { label: 'Output Preview', icon: 'open-preview' },
   'greybel.share': { label: 'Share', icon: 'link-external' },

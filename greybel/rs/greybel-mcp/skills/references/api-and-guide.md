@@ -5,13 +5,13 @@ GreyScript is Grey Hack's dialect of MiniScript. Its API (shells, computers, fil
 ## API
 
 1. `api_search` with part of a name, such as `{"query": "scan"}`, lists the matching types and members as `type.member`.
-2. `api_reference` with a type (`{"name": "shell"}`) or member (`{"name": "shell.host_computer"}`) returns its signature, description, return values including error strings, and examples.
+2. `api_reference` with a type (`{"name": "shell"}`) or member (`{"name": "shell.host_computer"}`) returns its signature, description, return values including error strings, and examples. A bare global name such as `{"name": "poll_input"}` resolves to `general.poll_input` when it is unambiguous; ambiguous or unknown names name up to three close matches when found.
 
-Global functions such as `get_shell`, `print` or `user_input` are members of `general`: `{"name": "general.get_shell"}`. Many API calls return `null` or an error string instead of failing, so check results with `typeof` or `isa` before using them; the reference lists what each call can return.
+Global functions such as `get_shell`, `print` or `user_input` are members of `general`: `{"name": "general.get_shell"}`. Bare names work when unique, but use the qualified form in documentation and examples. Many API calls return `null` or an error string instead of failing, so check results with `typeof` or `isa` before using them; the reference lists what each call can return.
 
 ## Guide
 
-`guide_read` without arguments lists the chapters and their sections. `guide_search` with words, such as `{"query": "destructuring for loop"}`, returns the sections containing all of them; read one with `guide_read` and `chapter` plus `section`.
+`guide_read` without arguments lists the chapters and their sections. `guide_search` with words, such as `{"query": "destructuring for loop"}`, returns matching sections with those containing more of the words first; read one with `guide_read` and `chapter` plus `section`.
 
 | Chapter id | Read it for |
 |---|---|

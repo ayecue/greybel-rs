@@ -1,4 +1,4 @@
-use crate::support::editor::{AutoCompile, Build, DeployStage, Import};
+use crate::support::editor::{AutoCompile, Build, DeployStage, Import, SplitSettings};
 use crate::support::game::{run_game_test, run_in_game};
 use crate::support::requests::build;
 use crate::support::{Harness, LIBRARY, MAIN, ProgressReport};
@@ -28,6 +28,111 @@ fn should_deploy_a_build_into_the_game_and_run_it_there() {
         assert!(build_result.is_ok(), "{build_result:?}");
         assert!(completed);
         assert_eq!(print_log.join("\n"), "file\nnull");
+    });
+}
+
+#[test]
+fn should_run_a_split_build_and_locate_an_error_inside_a_part() {
+    run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+        let folder = format!("/root/split{}", std::process::id());
+        let mut main = String::new();
+
+        for index in 0..4_100 {
+            main.push_str(&format!("value{index} = \"{}\"\n", "a".repeat(90)));
+        }
+
+        main.push_str("print \"split-done\"\nprint [1][8]");
+
+        let mut harness = Harness::new(&[(MAIN, &main)]);
+        let deployment = Build {
+            root: Some("file:///project".into()),
+            ingame_directory: folder.clone().into(),
+            auto_compile: Some(AutoCompile {
+                allow_import: false,
+            }),
+            split: Some(SplitSettings { max_chars: 160_000 }),
+            ..build(&[MAIN], None, Some(port))
+        };
+
+        let build_result = harness.request_on_io(&deployment).await;
+        let check = format!("result = get_shell.launch(\"{folder}/main\")\nprint result");
+        let (completed, print_log) = run_in_game(port, &check).await;
+        let output = print_log.join("\n");
+
+        assert!(build_result.is_ok(), "{build_result:?}");
+        assert_eq!(
+            build_result.ok().and_then(|result| result.split_parts),
+            Some(3)
+        );
+        assert!(completed);
+        assert!(output.contains("split-done"), "{output}");
+        assert!(output.contains("main.3.src"), "{output}");
+    });
+}
+
+#[test]
+fn should_run_a_split_build_cut_inside_functions_loops_and_literals() {
+    run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+        let folder = format!("/root/splitsyntax{}", std::process::id());
+        let mut main = String::from("total = function(values)\n  sum = 0\n");
+
+        for index in 0..120 {
+            main.push_str(&format!("  padding{index} = \"{index}\"\n"));
+        }
+
+        main.push_str(
+            "  for value in values\n    if value % 2 == 0 then\n      sum = sum + value\n    else if value % 3 == 0 then\n      sum = sum - 1\n    else\n",
+        );
+
+        for index in 0..60 {
+            main.push_str(&format!("      sum = sum + 0 * {index}\n"));
+        }
+
+        main.push_str(
+            "      sum = sum + 1\n    end if\n  end for\n  return sum\nend function\nvalues = [\n",
+        );
+
+        for index in 1..=150 {
+            main.push_str(&format!("  {index},\n"));
+        }
+
+        main.push_str("]\nprint \"split-total=\" + total(values)");
+
+        let expected: i64 = (1..=150)
+            .map(|value| match value {
+                value if value % 2 == 0 => value,
+                value if value % 3 == 0 => -1,
+                _ => 1,
+            })
+            .sum();
+        let mut harness = Harness::new(&[(MAIN, &main)]);
+        let deployment = Build {
+            root: Some("file:///project".into()),
+            ingame_directory: folder.clone().into(),
+            auto_compile: Some(AutoCompile {
+                allow_import: false,
+            }),
+            split: Some(SplitSettings { max_chars: 1_000 }),
+            ..build(&[MAIN], None, Some(port))
+        };
+
+        let build_result = harness.request_on_io(&deployment).await;
+        let check = format!("result = get_shell.launch(\"{folder}/main\")\nprint result");
+        let (completed, print_log) = run_in_game(port, &check).await;
+        let output = print_log.join("\n");
+
+        assert!(build_result.is_ok(), "{build_result:?}");
+        assert!(
+            build_result
+                .ok()
+                .and_then(|result| result.split_parts)
+                .is_some_and(|parts| parts > 3)
+        );
+        assert!(completed);
+        assert!(
+            output.contains(&format!("split-total={expected}")),
+            "{output}"
+        );
     });
 }
 

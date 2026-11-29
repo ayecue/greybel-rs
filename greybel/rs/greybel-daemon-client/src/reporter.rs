@@ -13,13 +13,24 @@ pub struct TaskReporter<D: Driver> {
     stop: Rc<RefCell<Option<oneshot::Receiver<()>>>>,
 }
 
-struct StopHandler(RefCell<Option<oneshot::Sender<()>>>);
+/// Signals a stop request once: the daemon's `Stop`, or the end of the connection to the daemon, since no task runs
+/// without its supervisor.
+#[derive(Clone)]
+struct StopSignal(Rc<RefCell<Option<oneshot::Sender<()>>>>);
 
-impl ProgramRouter for StopHandler {
-    fn handle_stop(&self, _message: Stop, _next: NextNotification<Stop>) {
+impl StopSignal {
+    fn send(&self) {
         if let Some(stop) = self.0.borrow_mut().take() {
             let _ = stop.send(());
         }
+    }
+}
+
+struct StopHandler(StopSignal);
+
+impl ProgramRouter for StopHandler {
+    fn handle_stop(&self, _message: Stop, _next: NextNotification<Stop>) {
+        self.0.send();
     }
 }
 
@@ -54,10 +65,12 @@ impl<D: Driver> TaskReporter<D> {
     #[must_use]
     pub fn open(transport: &Transport<D>) -> Self {
         let (sender, stop) = oneshot::channel();
+        let signal = StopSignal(Rc::new(RefCell::new(Some(sender))));
         let channel = Channel::<Program, _>::open(transport, ChannelOptions::default(), &()).ok();
 
         if let Some(channel) = &channel {
-            StopHandler(RefCell::new(Some(sender))).attach(channel);
+            StopHandler(signal.clone()).attach(channel);
+            channel.subscribe_close(move |_| signal.send());
         }
 
         Self {
@@ -128,3 +141,7 @@ impl<D: Driver> TaskReporter<D> {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "tests/reporter.rs"]
+mod tests;

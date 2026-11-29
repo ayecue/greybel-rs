@@ -4,18 +4,26 @@ import {
   computeChannelId,
   ConnectService,
   type DaemonSession,
+  Describe,
+  List,
   RelayChannel,
   Service,
   ServiceScope,
   ServiceStopFailure,
   ServiceUse,
+  Start,
   Stdio,
+  Stop,
   StopService,
   TaskDescription,
+  TaskEnd,
+  TaskInfo,
   type ToolchainRequest
 } from 'greybel-daemon-client/web';
+import { JsonReader } from 'typecast-json';
 
 import { AdminChannel, Reset, ResetFailure } from './world-host-admin.generated.js';
+import { WorldListEntry } from './world-list.generated.js';
 
 const WORLD = 'greyhack-world';
 const WORLD_HOST = 'greyhack-world-host';
@@ -33,6 +41,15 @@ export interface WorldServiceOptions {
 }
 
 export class WorldResetFailure extends Error {}
+
+export class WorldAdministrationFailure extends Error {}
+
+export class WorldActiveFailure extends WorldAdministrationFailure {}
+
+export interface WorldDescription {
+  readonly entry: WorldListEntry;
+  readonly isRunning: boolean;
+}
 
 /** One per seed, shared by VS Code, the web editor and the `greybel` commands. */
 export class WorldServiceDescription {
@@ -62,6 +79,33 @@ export class WorldServiceDescription {
 
   createTask(seed: string): TaskDescription {
     return new TaskDescription(this.#createTaskFields(seed, false));
+  }
+
+  async list(session: DaemonSession): Promise<WorldDescription[]> {
+    const tasks = await session.channel.send(new List());
+    const output = await this.#runAdministration(session, ['worlds', 'list', '--json']);
+    const reader = JsonReader.parse(output.trim());
+
+    return reader.readArray().map((item) => {
+      const entry = WorldListEntry.readJson(item);
+      const key = this.getKey(entry.seed);
+
+      return {
+        entry,
+        isRunning: tasks.some((task) => task.service === key && task.end === undefined)
+      };
+    });
+  }
+
+  async delete(session: DaemonSession, seed: string, stop: boolean): Promise<void> {
+    const key = this.getKey(seed);
+    const tasks = await session.channel.send(new List());
+    const isRunning = tasks.some((task) => task.service === key && task.end === undefined);
+
+    if (isRunning && !stop) throw new WorldActiveFailure(`the world server of seed "${seed}" is running`);
+    if (isRunning) await this.stop(session, seed);
+
+    await this.#runAdministration(session, ['worlds', 'delete', '--seed', seed]);
   }
 
   /** Interrupts the programs running in the world; rejects with a `WorldResetFailure`. */
@@ -109,6 +153,57 @@ export class WorldServiceDescription {
       if (!(error instanceof ChannelError) || !(error.failure instanceof ServiceStopFailure.UnknownService))
         throw error;
     }
+  }
+
+  async #runAdministration(session: DaemonSession, args: readonly string[]): Promise<string> {
+    const { programFolder, toolchain, worlds } = this.#options;
+    const taskArguments = [...args];
+
+    if (worlds !== undefined) taskArguments.push('--worlds', worlds);
+
+    const task = await session.channel.send(
+      new Start({
+        program: 'greyhack-world-server',
+        programFolder: toolchain === undefined ? programFolder : undefined,
+        toolchain,
+        arguments: taskArguments,
+        kind: 'world-admin',
+        title: 'Saved world administration',
+        stdio: Stdio.Text,
+        detached: false,
+        services: [],
+        relays: []
+      })
+    );
+    const start = Date.now();
+
+    for (;;) {
+      const info = await session.channel.send(new Describe({ task: task.id }));
+
+      if (info.end !== undefined) return WorldServiceDescription.#readAdministrationOutput(info);
+      if (Date.now() - start >= 60_000) {
+        await session.channel.send(new Stop({ task: task.id })).catch(() => undefined);
+
+        throw new WorldAdministrationFailure('the world administration task did not end within 60 seconds');
+      }
+
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+  }
+
+  static #readAdministrationOutput(info: TaskInfo): string {
+    if (info.end instanceof TaskEnd.Exit && info.end.code === 0) return info.output ?? '';
+
+    const message =
+      info.end instanceof TaskEnd.Exit
+        ? `exit code ${info.end.code ?? -1}: ${info.log.join('\n')}`
+        : info.end instanceof TaskEnd.Termination
+          ? info.end.reason
+          : info.end instanceof TaskEnd.Failure
+            ? info.end.message
+            : 'the task has no exit report';
+
+    throw new WorldAdministrationFailure(message);
   }
 
   #createScopedServiceUse(seed: string, scope: ServiceScope): ServiceUse {

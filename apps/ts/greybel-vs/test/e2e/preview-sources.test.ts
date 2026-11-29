@@ -42,19 +42,27 @@ describe('the output preview sources', () => {
       source.entries.map((entry) => (entry instanceof Output.Print ? entry.text : 'clear')),
       ['clear', 'c']
     );
+
+    const readOnlySource = createList().restore(42, source.store());
+
+    assert.strictEqual(readOnlySource.isActive, false);
+    assert.deepStrictEqual(
+      readOnlySource.entries.map((entry) => (entry instanceof Output.Print ? entry.text : 'clear')),
+      ['c']
+    );
   });
 
   it('should drop the oldest ended sources past the most it stores', () => {
     const list = createList();
 
-    const running = list.create('server.src', undefined);
+    const activeSource = list.create('server.src', undefined);
 
     for (let index = 0; index < PreviewSourceList.MAX_SOURCES + 3; index++) {
       list.create(`job${index}.src`, undefined).end();
     }
 
     assert.strictEqual(list.sources.length, PreviewSourceList.MAX_SOURCES);
-    assert.ok(list.sources.includes(running), 'a running source stays');
+    assert.ok(list.sources.includes(activeSource), 'a running source stays');
     assert.strictEqual(list.sources.at(-1)?.label, `job${PreviewSourceList.MAX_SOURCES + 2}.src`);
   });
 });

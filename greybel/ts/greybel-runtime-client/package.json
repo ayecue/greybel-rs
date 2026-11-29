@@ -25,6 +25,7 @@
     "duplex-core": "^0.1.0",
     "greybel-daemon-client": "workspace:^",
     "typecast-binary": "^0.1.0",
+    "typecast-json": "^0.1.0",
     "typedef-core": "^0.1.0"
   },
   "devDependencies": {

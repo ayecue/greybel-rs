@@ -92,11 +92,25 @@ fn should_write_installers_that_compile_the_build_by_default() {
     let project = Project::new(&[("main.src", MAIN), ("lib/util.src", UTIL)]);
 
     let run = project.run(&["build", "main.src"], "");
+    let main = project.read("build/main.src");
+    let installer = project.read("build/installer0.src");
+    let read_resource = |text: &str| {
+        text.split("BUILD_RESOURCE_DESTINATION=\"")
+            .nth(1)
+            .and_then(|text| text.split('\"').next())
+            .expect("the resource destination")
+            .to_owned()
+    };
+    let second_run = project.run(&["build", "main.src"], "");
 
     assert!(run.success(), "{run:?}");
-    assert!(
-        project.read("build/installer0.src").contains("build("),
-        "{run:?}"
+    assert!(second_run.success(), "{second_run:?}");
+    assert!(installer.contains("build("), "{run:?}");
+    assert_eq!(project.read("build/main.src"), main, "{second_run:?}");
+    assert_eq!(
+        read_resource(&project.read("build/installer0.src")),
+        read_resource(&installer),
+        "{second_run:?}"
     );
 }
 

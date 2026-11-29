@@ -1,5 +1,5 @@
-use greyhack_terminal_text::LineSplitRule;
-use greyhack_terminal_video::{FrameRenderer, StreamServer};
+use greyhack_terminal_text::{LineSplitRule, RgbaImage};
+use greyhack_terminal_video::{Frame, FrameRenderer, StreamServer};
 
 use crate::support::{create_frame, request, split_head};
 
@@ -41,4 +41,55 @@ async fn should_stream_frames_until_the_feed_closes() {
         ),
         (true, true, true, true, true, true, 0, true)
     );
+}
+
+#[tokio::test]
+async fn should_serve_frames_on_several_automatic_ports() {
+    let renderer = FrameRenderer::new(LineSplitRule::Game, 200.0, 100.0);
+    let mut servers = Vec::new();
+
+    for _ in 0..8 {
+        let (server, feed) = StreamServer::start(renderer, 0).await.expect("listens");
+
+        assert_ne!(server.address().port(), 0);
+        servers.push((server, feed));
+    }
+
+    for (server, _) in &servers {
+        let response = request(server.address(), "/frame.png").await;
+        let (head, body) = split_head(&response);
+
+        assert!(head.starts_with("HTTP/1.1 200 OK"), "{head}");
+        assert!(body.starts_with(b"\x89PNG\r\n\x1a\n"));
+    }
+}
+
+#[tokio::test]
+async fn should_keep_a_drawn_image_over_later_text_frames() {
+    let renderer = FrameRenderer::new(LineSplitRule::Game, 200.0, 100.0);
+    let (server, feed) = StreamServer::start(renderer, 0).await.expect("listens");
+    let red = [255, 0, 0, 255];
+
+    feed.publish(Frame {
+        image: Some(RgbaImage {
+            width: 200,
+            height: 100,
+            rgba: red.repeat(200 * 100),
+        }),
+        ..create_frame(0, "")
+    });
+    feed.publish(create_frame(1, "text"));
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+
+    let png = request(server.address(), "/frame.png").await;
+    let (_, body) = split_head(&png);
+    let mut reader = png::Decoder::new(std::io::Cursor::new(body))
+        .read_info()
+        .expect("a PNG");
+    let mut pixels = vec![0; reader.output_buffer_size().expect("a size")];
+
+    reader.next_frame(&mut pixels).expect("pixels");
+    drop(feed);
+
+    assert_eq!(pixels[..3], red[..3]);
 }

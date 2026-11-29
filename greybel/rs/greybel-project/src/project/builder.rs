@@ -1,5 +1,6 @@
 use greybel_builder::protocol::{
-    AutoCompile, Build, MultilineStringStyle as BuiltStyle, TranspileMode, TranspileSettings,
+    AutoCompile, Build, MultilineStringStyle as BuiltStyle, SplitSettings, TranspileMode,
+    TranspileSettings,
 };
 use greybel_documents::Uri;
 
@@ -62,6 +63,9 @@ impl Project {
             auto_compile: build.auto_compile.then_some(AutoCompile { allow_import }),
             installer_length: build.installer.active.then_some(build.installer.max_chars),
             deploy_port,
+            split: build.split.active.then_some(SplitSettings {
+                max_chars: build.split.max_chars,
+            }),
         }
     }
 }

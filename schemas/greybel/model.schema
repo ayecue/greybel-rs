@@ -93,6 +93,8 @@ struct BuildSettings {
     @vscode_setting("greybel.transpiler.multilineStrings")
     multiline_strings: MultilineStringStyle = Replace,
     installer: InstallerSettings = {},
+    /// Splits oversized output files into source files joined by `import_code`.
+    split: SplitSettings = {},
     deploy: DeploySettings = {},
     /// Build-time values for `#envar`.
     @vscode_section("greybel.transpiler")
@@ -118,6 +120,16 @@ enum MultilineStringStyle {
     Concatenation,
     /// `__MSTR(["a","b"])`, a function that joins the lines with `char(10)` in one pass.
     Join,
+}
+
+/// Splitting of oversized build output into files that Grey Hack expands with `import_code`.
+struct SplitSettings {
+    /// Enables split output; each file stays within `maxChars`.
+    @vscode_setting("greybel.transpiler.split.active")
+    active: bool = false,
+    /// Maximum characters per output part, from 1,000 up to the game's limit of 160,000; cuts occur at line breaks.
+    @vscode_setting("greybel.transpiler.split.maxChars")
+    max_chars: u32(1000..=160000) = 160000,
 }
 
 /// Installer files that recreate the build when run in-game.
@@ -247,6 +259,8 @@ enum DiagnosticCode {
     IgnoredImportCode,
     MisplacedImportCode,
     NativeOverride,
+    ScopeAssignment,
+    OuterAssignment,
     UnknownMember,
     PrivateMember,
     MissingImplementation,

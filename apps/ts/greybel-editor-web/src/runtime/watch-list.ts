@@ -25,6 +25,12 @@ export class WatchList {
     this.#write(this.#expressions.filter((otherExpression) => otherExpression !== expression));
   }
 
+  clear(): void {
+    this.#expressions = [];
+    this.#storage.removeItem(STORAGE_KEY);
+    for (const listener of this.#listeners) listener();
+  }
+
   subscribe(listener: () => void): () => void {
     this.#listeners.add(listener);
 

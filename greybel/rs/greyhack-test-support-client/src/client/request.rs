@@ -31,6 +31,12 @@ pub(super) enum RequestKind {
         basepath: String,
         program_name: String,
     },
+    CaptureMirror {
+        source: String,
+        width: u32,
+        height: u32,
+        captures: u32,
+    },
     ExecuteInteractive {
         source: String,
         filepath: String,

@@ -17,7 +17,6 @@ pub struct RichTextScreen {
     stream: Option<FrameStream>,
 }
 
-/// The terminal's rich text for a live stream, sent as one frame per output batch.
 struct FrameStream {
     feed: FrameFeed,
     screen: RefCell<TextScreen>,
@@ -83,6 +82,15 @@ impl Screen for RichTextScreen {
                         Output::Clear => 0,
                     })
                     .sum(),
+                prints: batch
+                    .iter()
+                    .filter(|output| matches!(output, Output::Print { .. }))
+                    .count(),
+                has_replace: batch.iter().any(
+                    |output| matches!(output, Output::Print { options, .. } if options.replace),
+                ),
+                work_time: None,
+                image: None,
             });
         }
 

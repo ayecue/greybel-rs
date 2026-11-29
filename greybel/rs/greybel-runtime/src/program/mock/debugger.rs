@@ -67,7 +67,9 @@ impl<H: Host> MockProgram<'_, H> {
                     reply(variable);
                 }
                 Some(Command::Pause | Command::BreakpointChange) => {}
-                Some(command @ Command::Launch(..)) => command.refuse(),
+                Some(command @ (Command::Launch(..) | Command::CaptureGameTerminal(..))) => {
+                    command.refuse()
+                }
             }
         };
 
