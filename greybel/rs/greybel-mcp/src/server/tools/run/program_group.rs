@@ -57,7 +57,6 @@ impl ProgramGroup {
         }
 
         let start = Instant::now();
-        let deadline = start + timeout;
         let tasks: Vec<_> = self
             .members
             .into_iter()
@@ -69,7 +68,7 @@ impl ProgramGroup {
 
                     runtime
                         .launch(&member.program.launch)
-                        .finish(deadline)
+                        .finish(timeout.saturating_sub(member.start_delay))
                         .await
                 });
 

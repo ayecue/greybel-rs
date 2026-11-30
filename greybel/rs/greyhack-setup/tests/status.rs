@@ -36,14 +36,45 @@ fn should_be_ready_once_bepinex_the_hook_and_the_port_are_set_up() {
 
     assert_eq!(status.readiness, Readiness::Ready { port: 7797 });
     assert_eq!(status.hook.as_deref(), Some("GreyHackMessageHook5"));
+
+    let script_option = format!("\"{}\" %command%", folder.join("run_bepinex.sh").display());
+    let launch_option = if cfg!(target_arch = "aarch64") {
+        format!("/usr/bin/arch -arm64 /bin/sh {script_option}")
+    } else {
+        script_option
+    };
+
+    assert_eq!(status.launch_option, Some(launch_option));
+    assert_eq!(messages.len(), 4);
+}
+
+#[test]
+fn should_start_an_intel_only_bepinex_from_steam_without_a_processor_choice() {
+    let folder = TemporaryFolder::new();
+    let cache = TemporaryFolder::new();
+    let downloader = Downloader::new(cache.path().to_path_buf());
+    let setup = Setup::new(folder.create_game(), Platform::MacOS, &downloader);
+    let archive = folder.create_archive(
+        "beta.zip",
+        &[
+            ("run_bepinex.sh", "archpreference=\"\"\n"),
+            ("BepInEx/core/BepInEx.Unity.Mono.dll", ""),
+            ("BepInEx/core/BepInEx.Core.dll", ""),
+        ],
+    );
+    let mut progress = |_: String| {};
+
+    setup
+        .install_bepinex(&BepInExSource::Archive(archive), &mut progress)
+        .expect("BepInEx");
+
     assert_eq!(
-        status.launch_option,
+        setup.status().launch_option,
         Some(format!(
             "\"{}\" %command%",
             folder.join("run_bepinex.sh").display()
         ))
     );
-    assert_eq!(messages.len(), 4);
 }
 
 #[test]

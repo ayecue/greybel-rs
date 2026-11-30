@@ -24,8 +24,12 @@ impl GameStatus {
             .as_deref()
             .and_then(|name| installer.build_version(name));
         let port = HookConfig::new(game).port();
-        let launch_option = (bepinex.is_some() && platform != Platform::Windows)
-            .then(|| BepInExLauncher::new(game).steam_launch_option());
+        let launch_option = bepinex
+            .as_ref()
+            .filter(|_| platform != Platform::Windows)
+            .map(|installation| {
+                BepInExLauncher::new(game).steam_launch_option(installation.major, platform)
+            });
         let steam_api = game.folder().join("libsteam_api.dylib");
         let duplicate_steam_api =
             (bepinex.is_some() && platform == Platform::MacOS && steam_api.is_file())

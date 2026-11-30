@@ -4,12 +4,12 @@ mod parity;
 use greybel_test_support::game::headless::RUN_TIME;
 
 use crate::support::editor::{
-    Continue, Evaluate, Exit, Pause, Scopes, SetVariable, SourceBreakpoint, StackTrace, StepMode,
-    StopReason,
+    AssetSettings, Continue, Environment, Evaluate, Exit, Launch, Pause, Scopes, SetVariable,
+    SourceBreakpoint, StackTrace, StepMode, StopReason,
 };
 use crate::support::game::{request_variables_on_io, run_game_test, set_breakpoints_on_io};
 use crate::support::runtime::{create_breakpoint, create_breakpoints_request, create_stop};
-use crate::support::{Harness, LIBRARY, MAIN, find_variable};
+use crate::support::{Harness, LIBRARY, MAIN, create_mock_launch, find_variable};
 
 #[test]
 fn should_run_a_program_in_the_game_and_show_what_it_prints() {
@@ -103,6 +103,118 @@ fn should_pause_and_resume_a_normal_pausable_program_in_the_game() {
 }
 
 #[test]
+fn should_report_the_error_and_location_that_ended_a_program_in_the_game() {
+    run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+        let main = "import_code(\"/lib.src\")\nprint(1)\npause(0.001)";
+        let library = "// helpers\npause = function(seconds)\n  wait(seconds)\nend function";
+        let mut harness = Harness::new(&[(MAIN, main), (LIBRARY, library)]);
+
+        let launch = harness.launch_in_game(port, false);
+        let exit = harness.wait_on_io(launch, RUN_TIME).await;
+        let Ok(Exit::Crash { message, stack }) = exit else {
+            panic!("expected a failure, got {exit:?}");
+        };
+        let locations: Vec<(&str, u32)> = stack
+            .iter()
+            .map(|location| (&*location.uri, location.line))
+            .collect();
+
+        assert_eq!(
+            message,
+            "Runtime Error: wait: time must have a value between 0.01 and 300"
+        );
+        assert_eq!(locations, [(LIBRARY, 3)]);
+    });
+}
+
+#[test]
+fn should_write_assets_into_the_game_before_the_program_starts() {
+    run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+        let mut harness = Harness::new(&[
+            (
+                MAIN,
+                "print(get_shell.host_computer.File(\"/root/greybel-assets/maps/e1m1.txt\").get_content)",
+            ),
+            ("file:///project/maps/e1m1.txt", "#..#\n#..#"),
+        ]);
+        let launch = harness.send_launch(&Launch {
+            root: Some("file:///project".into()),
+            environment: Environment::Game { port },
+            assets: Some(AssetSettings {
+                files: vec!["maps/*.txt".to_owned()],
+                exclude: Vec::new(),
+                ingame_folder: "/root/greybel-assets".to_owned(),
+            }),
+            ..create_mock_launch(false, false)
+        });
+        let exit = harness.wait_on_io(launch, RUN_TIME).await;
+
+        assert_eq!(exit, Ok(Exit::Completion));
+        assert_eq!(*harness.terminal.print_log.borrow(), ["#..#\n#..#"]);
+    });
+}
+
+#[test]
+fn should_upload_only_changed_assets_into_the_game_and_delete_removed_ones() {
+    run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+        let folder = format!("/root/greybel-asset-record-{}", std::process::id());
+        let check = format!(
+            "computer = get_shell.host_computer\nprint(typeof(computer.File(\"{folder}/maps/a.txt\")) + \" \" + typeof(computer.File(\"{folder}/maps/b.txt\")))"
+        );
+        let mut harness = Harness::new(&[
+            (MAIN, check.as_str()),
+            ("file:///project/maps/a.txt", "a"),
+            ("file:///project/maps/b.txt", "b"),
+        ]);
+        let mut summaries = Vec::new();
+
+        for exclude in [Vec::new(), Vec::new(), vec!["maps/b.txt".to_owned()]] {
+            let launch = harness.send_launch(&Launch {
+                root: Some("file:///project".into()),
+                environment: Environment::Game { port },
+                assets: Some(AssetSettings {
+                    files: vec!["maps/*.txt".to_owned()],
+                    exclude,
+                    ingame_folder: folder.clone(),
+                }),
+                ..create_mock_launch(false, false)
+            });
+            let exit = harness.wait_on_io(launch, RUN_TIME).await;
+
+            assert_eq!(exit, Ok(Exit::Completion));
+
+            let summary = harness
+                .logs
+                .borrow()
+                .iter()
+                .rev()
+                .find(|log| log.text.starts_with("Assets:"))
+                .map(|log| log.text.clone());
+
+            summaries.push((summary, harness.terminal.print_log.borrow().last().cloned()));
+        }
+
+        assert_eq!(
+            summaries,
+            [
+                (
+                    Some("Assets: 2 written, 0 unchanged, 0 deleted.".to_owned()),
+                    Some("file file".to_owned())
+                ),
+                (
+                    Some("Assets: 0 written, 2 unchanged, 0 deleted.".to_owned()),
+                    Some("file file".to_owned())
+                ),
+                (
+                    Some("Assets: 0 written, 1 unchanged, 1 deleted.".to_owned()),
+                    Some("file null".to_owned())
+                ),
+            ]
+        );
+    });
+}
+
+#[test]
 fn should_run_the_files_a_program_imports_from_the_editor() {
     run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let main = "import_code(\"/lib.src\")\nprint(double(4))";
@@ -163,6 +275,31 @@ fn should_stop_at_a_breakpoint_in_the_game_step_and_continue() {
         );
         assert_eq!(exit, Ok(Exit::Completion));
         assert_eq!(harness.terminal.print_log.borrow().join("\n"), "2\n1");
+    });
+}
+
+#[test]
+fn should_stop_on_debugger_statements_in_the_game_including_a_final_one() {
+    run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+        let mut harness = Harness::new(&[(MAIN, "x = 41\ndebugger\nprint(x)\ndebugger")]);
+        let mut launch = Box::pin(harness.launch_in_game(port, true));
+
+        harness.stops_on_io(1, RUN_TIME).await;
+        harness.editor.send(&Continue {}).expect("sent");
+        harness.stops_on_io(2, RUN_TIME).await;
+        harness.editor.send(&Continue {}).expect("sent");
+
+        let exit = harness.wait_on_io(launch.as_mut(), RUN_TIME).await;
+        let lines: Vec<Option<u32>> = harness
+            .stops
+            .borrow()
+            .iter()
+            .map(|stop| stop.line)
+            .collect();
+
+        assert_eq!(lines, [Some(2), Some(4)]);
+        assert_eq!(exit, Ok(Exit::Completion));
+        assert_eq!(harness.terminal.print_log.borrow().join("\n"), "41");
     });
 }
 
@@ -462,6 +599,66 @@ fn should_stop_in_the_files_a_program_includes_and_imports_in_the_game() {
             ]
         );
         assert_eq!(*harness.terminal.print_log.borrow(), ["14"]);
+    });
+}
+
+#[test]
+fn should_profile_functions_of_imported_files_at_their_own_lines_in_the_game() {
+    run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+        let main = "A = 1\nB = 2\nC = 3\nD = 4\nE = 5\nimport_code(\"/lib.src\")\nfor i in range(1, 20)\n  double(i)\nend for";
+        let library = "// helpers\n\ndouble = function(n)\n  return n * 2\nend function";
+        let mut harness = Harness::new(&[(MAIN, main), (LIBRARY, library)]);
+
+        let launch = harness.launch_in_game_with_profile(port);
+        let exit = harness.wait_on_io(launch, RUN_TIME).await;
+
+        assert_eq!(exit, Ok(Exit::Completion));
+
+        let profiles = harness.profiles.borrow();
+        let profile = profiles.first().expect("a profile");
+        let double = profile
+            .functions
+            .iter()
+            .find(|function| function.name == "double")
+            .unwrap_or_else(|| panic!("no profile for double: {:?}", profile.functions));
+
+        assert_eq!(double.calls, 20);
+        assert_eq!(
+            double
+                .location
+                .as_ref()
+                .map(|location| (&*location.uri, location.line)),
+            Some((LIBRARY, 4))
+        );
+    });
+}
+
+#[test]
+fn should_profile_source_lines_in_the_game_without_waits() {
+    run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+        let source = "total = 0\nfor i in range(1, 2000)\n  total = total + i\nend for\nwait(0.2)\nprint(total)";
+        let mut harness = Harness::new(&[(MAIN, source)]);
+
+        let launch = harness.launch_in_game_with_line_profile(port);
+        let exit = harness.wait_on_io(launch, RUN_TIME).await;
+
+        assert_eq!(exit, Ok(Exit::Completion));
+
+        let profiles = harness.profiles.borrow();
+        let lines = profiles
+            .first()
+            .and_then(|profile| profile.lines.as_ref())
+            .expect("a line profile");
+        let line = |number: u32| {
+            lines
+                .iter()
+                .find(|line| &*line.uri == MAIN && line.line == number)
+                .unwrap_or_else(|| panic!("no line {number}: {lines:?}"))
+        };
+
+        assert!(line(3).hits >= 2000, "{lines:?}");
+        assert!(line(5).self_microseconds < 150_000, "{lines:?}");
+        assert!(line(3).self_microseconds > 0, "{lines:?}");
     });
 }
 

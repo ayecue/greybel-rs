@@ -58,3 +58,19 @@ fn should_read_the_api_reference() {
         );
     });
 }
+
+#[test]
+fn should_rank_api_names_and_say_when_none_equals_the_query() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+
+        let (min, _) = client.call("api_search", json!({ "query": "min" })).await;
+        let (print, _) = client.call("api_search", json!({ "query": "print" })).await;
+
+        assert!(
+            min.starts_with("No type or member is named `min`; these names contain it:\n"),
+            "{min}"
+        );
+        assert!(print.starts_with("general.print\n"), "{print}");
+    });
+}

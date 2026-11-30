@@ -108,3 +108,68 @@ fn should_check_code_for_problems() {
         assert!(is_error, "{error}");
     });
 }
+
+#[test]
+fn should_check_with_the_project_build_variables_and_list_them() {
+    let folder = crate::support::code::create_project_from_files(
+        "envar",
+        &[
+            ("greybel.json", "{}"),
+            (".env", "DEBUG=1\n"),
+            (
+                "main.src",
+                "#if DEBUG\ndebug_value = 1\n#endif\nprint debug_value\nprint #envar MISSING\n",
+            ),
+        ],
+    );
+
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let (text, _) = client
+            .call(
+                "check",
+                json!({ "path": folder.join("main.src").display().to_string() }),
+            )
+            .await;
+
+        assert!(!text.contains("unresolved"), "{text}");
+        assert!(text.contains("The project doesn't set `MISSING`"), "{text}");
+        assert!(
+            text.ends_with("Environment (build values of #envar and #if): DEBUG = \"1\"."),
+            "{text}"
+        );
+    });
+}
+
+#[test]
+fn should_count_hints_unless_asked_to_list_them() {
+    let folder = crate::support::code::create_project_from_files(
+        "hints",
+        &[
+            ("greybel.json", "{}"),
+            ("main.src", "lines = 1\n#include \"src/a.src\"\nprint f\n"),
+            (
+                "src/a.src",
+                "f = function\n  lines = 2\n  return lines\nend function\n",
+            ),
+        ],
+    );
+    let path = folder.join("main.src").display().to_string();
+
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let (counted, _) = client.call("check", json!({ "path": path })).await;
+        let (listed, _) = client
+            .call("check", json!({ "path": path, "hints": true }))
+            .await;
+
+        assert!(
+            counted.starts_with("No problems found.\n1 hints left out"),
+            "{counted}"
+        );
+        assert!(
+            listed.contains("hint: \"lines\" shadows the variable from"),
+            "{listed}"
+        );
+    });
+}

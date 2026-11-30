@@ -1,4 +1,5 @@
 mod positions;
+mod unit_index;
 mod units;
 
 use std::fmt;
@@ -8,6 +9,7 @@ use std::rc::Rc;
 use greybel_core::PositionEncoding;
 pub use positions::TextUnitView;
 use thin_str::ThinStr;
+pub use unit_index::UnitIndexCache;
 pub use units::EncodedText;
 
 use super::Number;

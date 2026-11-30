@@ -25,6 +25,19 @@ pub struct Element {
     pub scale: f32,
 }
 
+impl Element {
+    /// The element draws no pixels: its color is fully transparent, and it has no highlight or a transparent one.
+    #[must_use]
+    pub fn is_transparent(&self) -> bool {
+        let color = match self.kind {
+            ElementKind::Glyph { .. } => self.style.color,
+            ElementKind::Sprite { color, .. } => color,
+        };
+
+        color.a == 0 && self.style.highlight.is_none_or(|highlight| highlight.a == 0)
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum LineCause {
     #[default]

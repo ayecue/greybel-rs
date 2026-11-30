@@ -4,6 +4,8 @@ mod function_profile;
 mod image_file;
 mod input;
 mod inspection;
+mod key_delivery;
+mod line_profile;
 mod notices;
 mod outcome;
 mod report;
@@ -24,12 +26,16 @@ use greybel_documents::{PathResolution, Uri};
 use greybel_documents_fs_provider::FsProvider;
 use greybel_io::{Io, Key};
 use greybel_project::LaunchTarget;
-use greybel_runtime::protocol::{Environment, GameCapture, Launch, LaunchFailure};
+use greybel_runtime::protocol::{
+    Environment, GameCapture, Launch, LaunchFailure, PROFILE_FUNCTIONS, PROFILE_LINES,
+};
 use greybel_runtime_client::{RuntimeClient, RuntimeWorld};
 use greyhack_terminal_text::{LineLimits, LineSplitRule};
 use image_file::PngFile;
 pub use input::{InputKind, InputReply, InputRequest, ProgramInput};
 pub use inspection::{ImageComparisonRequest, TerminalInspection};
+pub use key_delivery::KeyDeliveryLog;
+pub use line_profile::LineProfileTable;
 use notices::NoticeContainer;
 pub use outcome::Outcome;
 use report::ProgramReport;
@@ -47,11 +53,44 @@ pub struct KeyPress {
     pub key: Key,
 }
 
+/// A key that `poll_input` returns on numbered calls that read the keyboard, independent of time.
+#[derive(Debug, Clone, Copy)]
+pub struct PollKeyPress {
+    /// From 1.
+    pub first_poll: u32,
+    pub poll_count: u32,
+    pub key: Key,
+}
+
+impl PollKeyPress {
+    pub const fn contains(&self, poll: u32) -> bool {
+        poll >= self.first_poll && poll - self.first_poll < self.poll_count
+    }
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct KeySchedule {
+    pub presses: Vec<KeyPress>,
+    pub poll_presses: Vec<PollKeyPress>,
+    pub clock_start: KeyClockStart,
+}
+
+/// When the times of key presses start counting.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub enum KeyClockStart {
+    #[default]
+    ProgramStart,
+    FirstOutput,
+    /// The first output after which the terminal shows this text.
+    OutputText(String),
+}
+
+#[derive(Clone)]
 pub struct Program {
     pub launch: Launch<'static>,
     pub memory: BTreeMap<Uri, String>,
     pub input: Vec<String>,
-    pub keys: Vec<KeyPress>,
+    pub keys: KeySchedule,
     pub split_rule: LineSplitRule,
     pub is_interactive: bool,
     pub has_frame_log: bool,
@@ -93,7 +132,7 @@ impl Program {
             launch: project.launch(&entry, place, debug),
             memory,
             input,
-            keys: Vec::new(),
+            keys: KeySchedule::default(),
             is_interactive: false,
             has_frame_log: false,
             split_rule: Self::create_split_rule(project.manifest.run.line_limits.as_ref()),
@@ -101,15 +140,22 @@ impl Program {
     }
 
     #[must_use]
-    pub fn with_keys(mut self, keys: Vec<KeyPress>) -> Self {
+    pub fn with_keys(mut self, keys: KeySchedule) -> Self {
         self.keys = keys;
 
         self
     }
 
     #[must_use]
-    pub const fn with_function_profile(mut self) -> Self {
-        self.launch.profile = Some(true);
+    pub fn with_function_profile(mut self) -> Self {
+        self.launch.profile = Some(self.launch.profile.unwrap_or(0) | PROFILE_FUNCTIONS);
+
+        self
+    }
+
+    #[must_use]
+    pub fn with_line_profile(mut self) -> Self {
+        self.launch.profile = Some(self.launch.profile.unwrap_or(0) | PROFILE_LINES);
 
         self
     }
@@ -155,6 +201,10 @@ impl Program {
         }
     }
 
+    pub fn describe_variables(&self) -> Option<String> {
+        RequestProject::describe_variables(&self.launch.variables, "run")
+    }
+
     pub fn format_world(&self, environment: &RuntimeEnvironment) -> String {
         match &self.launch.environment {
             Environment::Mock { seed, .. } => match &environment.world {
@@ -196,6 +246,7 @@ impl Program {
         let io = Io {
             stdout: Rc::new(ScreenStdout {
                 screen: Rc::clone(&screen),
+                input: Rc::clone(&input),
             }),
             stdin: Rc::new(ScreenStdin {
                 screen: Rc::clone(&screen),
@@ -253,10 +304,11 @@ impl Program {
             .with_memory(Arc::new(self.memory.clone()))
     }
 
-    /// The runtime and world start before the timeout starts, so the timeout bounds only program execution.
+    /// The timeout starts with the program, after the runtime, the world and the assets are ready, so it bounds only
+    /// program execution.
     pub async fn run(self, source: &RuntimeEnvironment, timeout: Duration) -> Outcome {
         match self.start(source).await {
-            Ok(run) => run.finish(tokio::time::Instant::now() + timeout).await,
+            Ok(run) => run.finish(timeout).await,
             Err(failure) => Outcome::from_launch_failure(failure),
         }
     }

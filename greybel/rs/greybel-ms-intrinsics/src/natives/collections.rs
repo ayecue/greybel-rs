@@ -32,7 +32,7 @@ pub fn has_index(vm: &mut Vm, this: &Value, index: &Value) -> Value {
 
     match this {
         Value::List(id) => is_in_range(index, id.items(heap).len()).into(),
-        Value::String(text) => is_in_range(index, heap.text_len(text)).into(),
+        Value::String(text) => is_in_range(index, heap.text_units(text).len()).into(),
         Value::Map(id) => id.contains(heap, index).into(),
         _ => Value::Null,
     }
@@ -52,7 +52,7 @@ pub fn indexes(vm: &mut Vm, this: &Value) -> Option<Vec<Value>> {
 
     match this {
         Value::Map(id) => Some(id.entries(heap).keys().cloned().collect()),
-        Value::String(text) => Some(create_index_values(heap.text_len(text))),
+        Value::String(text) => Some(create_index_values(heap.text_units(text).len())),
         Value::List(id) => Some(create_index_values(id.items(heap).len())),
         _ => None,
     }
@@ -202,7 +202,7 @@ pub fn len(vm: &mut Vm, this: &Value) -> Option<usize> {
 
     match this {
         Value::List(id) => Some(id.items(heap).len()),
-        Value::String(text) => Some(heap.text_len(text)),
+        Value::String(text) => Some(heap.text_units(text).len()),
         Value::Map(id) => Some(id.entries(heap).len()),
         _ => None,
     }

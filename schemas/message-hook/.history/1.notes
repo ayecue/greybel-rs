@@ -7,3 +7,4 @@
 + struct DebugEntry
 + struct DebugValue
 + struct ProfileEntry
++ struct LineProfileEntry

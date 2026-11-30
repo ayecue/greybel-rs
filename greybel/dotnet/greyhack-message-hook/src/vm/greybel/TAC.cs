@@ -125,6 +125,10 @@ namespace GreyHackMessageHook.Greybel
             {
                 case Op.Debugger:
                     metadata.activeBreakpoint = true;
+                    if (__instance.location != null)
+                    {
+                        PauseAt(context, __instance.location, metadata, contextProcess, false);
+                    }
                     return false;
                 case Op.DebuggerNoop:
                     return false;
@@ -172,20 +176,12 @@ namespace GreyHackMessageHook.Greybel
 
                     if (metadata.activeBreakpoint)
                     {
-                        context.vm.pause = true;
-
-                        Message contextBreakpointRpc = ResponseFactory.CreateContextBreakpoint(
-                            metadata.ContextId,
-                            __instance.location.context,
-                            __instance.location.lineNum,
-                            metadata.GetFrames(context),
-                            DebugValueTree.CreateEntries(context.root.variables),
+                        PauseAt(
+                            context,
+                            __instance.location,
+                            metadata,
+                            contextProcess,
                             breakpointOnly
-                        );
-
-                        PlayerServerEx.SendData(
-                            contextBreakpointRpc,
-                            contextProcess.AppController.Player
                         );
                     }
                     return false;
@@ -193,6 +189,28 @@ namespace GreyHackMessageHook.Greybel
             }
 
             return false;
+        }
+
+        private static void PauseAt(
+            TAC.Context context,
+            SourceLoc location,
+            RuntimeMetadata metadata,
+            ContextRegistry.ContextProcess contextProcess,
+            bool breakpointOnly
+        )
+        {
+            context.vm.pause = true;
+
+            Message contextBreakpointRpc = ResponseFactory.CreateContextBreakpoint(
+                metadata.ContextId,
+                location.context,
+                location.lineNum,
+                metadata.GetFrames(context),
+                DebugValueTree.CreateEntries(context.root.variables),
+                breakpointOnly
+            );
+
+            PlayerServerEx.SendData(contextBreakpointRpc, contextProcess.AppController.Player);
         }
 
         [HarmonyPostfix]

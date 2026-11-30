@@ -1,3 +1,4 @@
+mod assets;
 #[cfg(feature = "builder")]
 mod builder;
 #[cfg(feature = "runtime")]
@@ -79,12 +80,30 @@ impl Project {
                     })?;
         }
 
-        project.build_variables =
-            project.read_variables(&project.manifest.build.variables, &mut options.read);
-        project.run_variables =
-            project.read_variables(&project.manifest.run.variables, &mut options.read);
+        project.resolve_variables(&mut options.read);
 
         Ok(project)
+    }
+
+    /// The project of a manifest already read at `location`, reading the variable files it names with `read`.
+    #[must_use]
+    pub fn from_manifest(
+        location: &Uri,
+        manifest: Manifest,
+        mut read: impl FnMut(&Uri) -> Option<String>,
+    ) -> Self {
+        let folder = location.dirname().unwrap_or_else(|_| location.clone());
+        let mut project = Self::without_variables(Some(folder.clone()), &folder, manifest);
+
+        project.resolve_variables(&mut read);
+
+        project
+    }
+
+    fn resolve_variables(&mut self, read: &mut impl FnMut(&Uri) -> Option<String>) {
+        self.build_variables = self.read_variables(&self.manifest.build.variables, read);
+        self.run_variables = self.read_variables(&self.manifest.run.variables, read);
+        self.insert_asset_variable();
     }
 
     fn without_variables(root: Option<Uri>, folder: &Uri, manifest: Manifest) -> Self {

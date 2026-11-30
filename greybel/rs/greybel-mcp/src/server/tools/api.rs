@@ -200,31 +200,82 @@ pub struct ApiReferenceRequest {
     pub name: String,
 }
 
+/// Orders search results: names equal to the query, then names starting with it or with it as a separate word,
+/// then other matches.
+struct NameRank {
+    query: String,
+}
+
+impl NameRank {
+    const EXACT: u8 = 0;
+    const PART: u8 = 2;
+    const WORD: u8 = 1;
+
+    fn new(query: &str) -> Self {
+        Self {
+            query: query.to_lowercase(),
+        }
+    }
+
+    fn rank(&self, name: &str) -> u8 {
+        let name = name.to_lowercase();
+
+        if name == self.query {
+            Self::EXACT
+        } else if name.split(['_', '.']).any(|word| word == self.query)
+            || name.starts_with(&self.query)
+        {
+            Self::WORD
+        } else {
+            Self::PART
+        }
+    }
+}
+
 #[tool_router(router = api_router, vis = "pub(in crate::server)")]
 impl Server {
     #[tool(
-        description = "Finds types and members of the GreyScript API whose names contain the query. Read one with api_reference."
+        description = "Finds types and members of the GreyScript API whose names contain the query: an exact name first, then names with the query as a separate word, then the others; says so when no name equals the query. Read one with api_reference."
     )]
     async fn api_search(&self, Parameters(params): Parameters<ApiSearchRequest>) -> String {
         let result = ApiReference::instance().search(&Search {
-            query: params.query.into(),
+            query: params.query.clone().into(),
             excluded_tags: Vec::new().into(),
         });
+        let rank_order = NameRank::new(&params.query);
+        let mut entries: Vec<(u8, String)> = result
+            .types
+            .iter()
+            .map(|name| (rank_order.rank(name), format!("type {name}")))
+            .chain(result.members.iter().map(|path| {
+                (
+                    rank_order.rank(&path.name),
+                    format!("{}.{}", path.owner, path.name),
+                )
+            }))
+            .collect();
+
+        if entries.is_empty() {
+            return "No API types or members match.".to_owned();
+        }
+
+        entries.sort_by_key(|(rank, _)| *rank);
+
         let mut text = String::new();
 
-        for name in &result.types {
-            let _ = writeln!(text, "type {name}");
+        if entries[0].0 != NameRank::EXACT {
+            let _ = writeln!(
+                text,
+                "No type or member is named `{}`; these names contain it:",
+                params.query
+            );
         }
 
-        for path in &result.members {
-            let _ = writeln!(text, "{}.{}", path.owner, path.name);
+        for (_, entry) in entries {
+            let _ = writeln!(text, "{entry}");
         }
 
-        if text.is_empty() {
-            "No API types or members match.".to_owned()
-        } else {
-            text
-        }
+        text
     }
 
     #[tool(

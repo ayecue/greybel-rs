@@ -15,6 +15,7 @@ internal sealed class GameInstance : IDisposable
     private readonly WorkFolderLock folderLock;
     private readonly List<PosixSignalRegistration> signals = [];
     private HeadlessGame? headless;
+    private string sourceHash = "";
 
     private GameInstance(WorkFolder folder)
     {
@@ -54,7 +55,7 @@ internal sealed class GameInstance : IDisposable
     public int RunAsSession(TimeSpan idleTimeout)
     {
         var session = new SessionFile(folder);
-        session.Write(SessionRecord.Create(Environment.ProcessId, Connection));
+        session.Write(SessionRecord.Create(Environment.ProcessId, Connection, sourceHash));
         while (!Headless.IsExitComplete && !session.HasStopRequest && !session.IsIdle(idleTimeout))
         {
             Thread.Sleep(SessionPollInterval);
@@ -85,6 +86,7 @@ internal sealed class GameInstance : IDisposable
         GameLayout game = SetupTool.Read(folder.Clone);
         BepInExSetup.Ensure(folder, game, options.Major);
         timer.Finish("bepinex-setup");
+        sourceHash = PluginBuildTable.ComputeSourceHash();
         PluginBuildTable.Install(folder, game, options.Major);
         timer.Finish("plugin-install");
         int port = LocalPort.Resolve(options.Port);

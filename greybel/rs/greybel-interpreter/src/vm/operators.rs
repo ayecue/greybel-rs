@@ -108,7 +108,7 @@ impl Vm {
     }
 
     fn repeat_text(&mut self, text: &Text, factor: Number) -> Value {
-        let units = text.units(self.heap.string_encoding());
+        let units = self.heap.text_units(text);
         let len = units.len();
         let count = match self.program.dialect {
             Dialect::MiniScript => count_miniscript_text_repeats(len, factor.to_f64()),

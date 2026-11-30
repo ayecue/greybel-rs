@@ -71,38 +71,44 @@ impl Inference<'_> {
                     self.add_unknown_assignment();
                 }
 
-                let key = match self.constant_key(index.index) {
-                    Some(key) => {
+                let key = match self.constant_keys(index.index) {
+                    Some(keys) => {
                         self.infer_value(index.index);
 
-                        if let ConstantKey::String(text) = &key {
-                            let name = self.model.insert_name(text);
+                        let mut key_types = Vec::with_capacity(keys.len());
 
-                            if !scopes.is_empty() {
-                                self.validate_native_override(index.index, text);
+                        for key in keys {
+                            if let ConstantKey::String(text) = &key {
+                                let name = self.model.insert_name(text);
 
-                                for scope in scopes {
-                                    let slot = self.assign_scope_variable(scope, name);
+                                if !scopes.is_empty() {
+                                    self.validate_native_override(index.index, text);
 
-                                    self.assign_variable_value(index.index, slot, value);
+                                    for &scope in &scopes {
+                                        let slot = self.assign_scope_variable(scope, name);
+
+                                        self.assign_variable_value(index.index, slot, value);
+                                    }
                                 }
+
+                                self.assign_member(target, Some(name), value, base);
                             }
 
-                            self.assign_member(target, Some(name), value, base);
+                            self.assign_entry(base, key.as_key_ref(), value);
+                            self.add_instance_entry(base, key.as_key_ref(), value);
+
+                            let slots = self.lookup().entry_slots(base, key.as_key_ref());
+
+                            self.add_definition(index.index, &slots);
+                            key_types.push(match key {
+                                ConstantKey::String(_) => TypeId::STRING,
+                                ConstantKey::Number(_) => TypeId::NUMBER,
+                            });
                         }
 
-                        self.assign_entry(base, key.as_key_ref(), value);
-                        self.add_instance_entry(base, key.as_key_ref(), value);
-
-                        let slots = self.lookup().entry_slots(base, key.as_key_ref());
-
-                        self.add_definition(index.index, &slots);
                         self.bind_receiver(init, base);
 
-                        match key {
-                            ConstantKey::String(_) => TypeId::STRING,
-                            ConstantKey::Number(_) => TypeId::NUMBER,
-                        }
+                        self.types.union_all(key_types)
                     }
                     None => {
                         let key = self.infer_value(index.index);
@@ -111,7 +117,7 @@ impl Inference<'_> {
                             self.assign_member(target, None, value, base);
                         }
 
-                        self.assign_dynamic_entry(base, key, value);
+                        self.assign_dynamic_entry(index.index, base, key, value);
 
                         key
                     }

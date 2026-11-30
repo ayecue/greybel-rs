@@ -26,7 +26,7 @@ impl<D: Driver> RunnerRouter for RunnerHandler<D> {
         _next: NextMessage<Launch<'static>>,
     ) {
         self.0
-            .queue(Command::Launch(message, create_reply(responder)));
+            .queue(Command::Launch(Box::new(message), create_reply(responder)));
     }
 
     fn handle_capture_game_terminal(

@@ -73,7 +73,9 @@ fn parse_option(option: &str, intrinsic: &'static str) -> Result<RegexOptions, I
 fn map_regex_error(error: RegexError, intrinsic: &'static str) -> IntrinsicError {
     match error {
         RegexError::Timeout => IntrinsicError::RegexTimeout(intrinsic),
-        RegexError::Failure(message) => IntrinsicError::InvalidPattern(message),
+        RegexError::Failure(message) | RegexError::NativeLimit(message) => {
+            IntrinsicError::InvalidPattern(message)
+        }
     }
 }
 
@@ -191,6 +193,7 @@ pub fn is_match(
         Ok(is_match) => Ok(is_match),
         Err(RegexError::Timeout) => Err(IntrinsicError::RegexTimeout(NAME)),
         Err(RegexError::Failure(_)) => Ok(false),
+        Err(RegexError::NativeLimit(message)) => Err(IntrinsicError::InvalidPattern(message)),
     }
 }
 

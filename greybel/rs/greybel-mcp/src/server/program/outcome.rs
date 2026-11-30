@@ -4,7 +4,7 @@ use std::time::Duration;
 use greybel_runtime::protocol::{Exit, LaunchFailure};
 use greyhack_terminal_video::FrameLog;
 
-use super::FunctionProfileTable;
+use super::{FunctionProfileTable, LineProfileTable};
 use crate::server::request::{HookVersionWarning, Location};
 
 pub struct Outcome {
@@ -14,9 +14,13 @@ pub struct Outcome {
     pub exit: Result<Exit, LaunchFailure>,
     pub is_timeout: bool,
     pub hook_version_warning: Option<HookVersionWarning>,
+    pub messages: Vec<String>,
     pub frames: Option<FrameLog>,
     pub game_image: Option<Box<Result<Vec<u8>, String>>>,
     pub function_profile: Option<FunctionProfileTable>,
+    pub line_profile: Option<LineProfileTable>,
+    /// The keys the program read, when the run sent keys.
+    pub key_deliveries: Option<String>,
 }
 
 impl Outcome {
@@ -28,9 +32,12 @@ impl Outcome {
             exit: Err(failure),
             is_timeout: false,
             hook_version_warning: None,
+            messages: Vec::new(),
             frames: None,
             game_image: None,
             function_profile: None,
+            line_profile: None,
+            key_deliveries: None,
         }
     }
 
@@ -64,6 +71,10 @@ impl Outcome {
 
         if let Some(warning) = &self.hook_version_warning {
             let _ = write!(text, "\n{warning}");
+        }
+
+        for message in &self.messages {
+            let _ = write!(text, "\n{message}");
         }
 
         Ok(text)

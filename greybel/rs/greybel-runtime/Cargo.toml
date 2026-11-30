@@ -22,6 +22,7 @@ greybel-io = { workspace = true, optional = true }
 greybel-io-web = { workspace = true, optional = true, features = ["program"] }
 greybel-source-map = { workspace = true, optional = true }
 greybel-transpiler = { workspace = true, optional = true }
+greybel-bundler = { workspace = true, optional = true }
 greyscript-intrinsics = { workspace = true, optional = true }
 greyhack-behaviour = { workspace = true, optional = true }
 futures-util = { workspace = true, optional = true }
@@ -53,6 +54,7 @@ program = [
     "dep:greybel-io-web",
     "dep:greybel-source-map",
     "dep:greybel-transpiler",
+    "dep:greybel-bundler",
     "dep:greyscript-intrinsics",
     "dep:greyhack-behaviour",
     "dep:futures-util",

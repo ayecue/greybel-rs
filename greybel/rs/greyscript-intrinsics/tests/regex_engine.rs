@@ -19,3 +19,11 @@ fn should_run_the_intrinsics_on_the_vms_engine() {
 
     assert_eq!(printed_output, ["2", "0", "Hlelo"]);
 }
+
+#[test]
+fn should_report_a_native_unsupported_lookbehind() {
+    let engine = HostRegexEngine::new(NativeRegexEngine::default());
+    let printed_output = run(Some(engine), r#"print "abbbcd".is_match("(?<=a(?>b*)c)d")"#);
+
+    assert!(printed_output[0].contains("Variable length lookbehinds with fancy features"));
+}

@@ -16,8 +16,24 @@ namespace GreyHackMessageHook
 {
     public sealed class PlayerClientGame : IGame
     {
-        private const int InternalBashPid = -10;
         private static PlayerClient Current => Proxy.GetPlayerClient();
+
+        /// <summary>Runs <paramref name="check"/>; publishes the refusal of <paramref name="request"/> when it refuses.</summary>
+        private static bool PublishRefusal(Message request, Action check)
+        {
+            try
+            {
+                check();
+
+                return true;
+            }
+            catch (ModeRefusal refusal)
+            {
+                Proxy.Publish(RequestPolicy.CreateRefusal(request, refusal.Message));
+
+                return false;
+            }
+        }
 
         private static class MessageHandler
         {
@@ -30,10 +46,15 @@ namespace GreyHackMessageHook
                     StringCompressor.Unzip(request.ZipComandoCompleto)
                 );
 
-                if (request.TerminalPid == InternalBashPid)
+                if (request.TerminalPid == RequestPolicy.InternalBashPid)
                 {
                     ThreadingHelper.Instance.StartSyncInvoke(() =>
                     {
+                        if (!PublishRefusal(request, ServerAccess.Require))
+                        {
+                            return;
+                        }
+
                         string line = String.Join(" ", arguments);
                         FileSystem.Carpeta folder = client
                             .player.pc.GetFileSystem()
@@ -98,7 +119,7 @@ namespace GreyHackMessageHook
                     {
                         Proxy.Publish(
                             new CloseConnectionClientRpc(
-                                InternalBashPid,
+                                RequestPolicy.InternalBashPid,
                                 "Window is not available!",
                                 false
                             )
@@ -145,6 +166,60 @@ namespace GreyHackMessageHook
                     break;
                 case CaptureTerminalRpc request:
                     ContextRegistry.CaptureTerminal(request);
+                    break;
+                case ReadFileRpc request:
+                    ThreadingHelper.Instance.StartSyncInvoke(() =>
+                    {
+                        FileContentRpc response;
+
+                        try
+                        {
+                            response = PlayerFileAccess.Read(Current, request.Path);
+                        }
+                        catch (ModeRefusal refusal)
+                        {
+                            Proxy.Publish(RequestPolicy.CreateRefusal(request, refusal.Message));
+
+                            return;
+                        }
+                        catch (Exception error)
+                        {
+                            Logger.LogError("Reading " + request.Path + " failed: " + error);
+                            response = new FileContentRpc(request.Path, false, "");
+                        }
+
+                        Proxy.Publish(response);
+                    });
+                    break;
+                case DeleteFileRpc request:
+                    ThreadingHelper.Instance.StartSyncInvoke(() =>
+                    {
+                        DeletedFileRpc response;
+
+                        try
+                        {
+                            response = PlayerFileAccess.Delete(Current, request.Path);
+                        }
+                        catch (ModeRefusal refusal)
+                        {
+                            Proxy.Publish(RequestPolicy.CreateRefusal(request, refusal.Message));
+
+                            return;
+                        }
+                        catch (Exception error)
+                        {
+                            Logger.LogError("Deleting " + request.Path + " failed: " + error);
+                            response = new DeletedFileRpc(request.Path, error.Message);
+                        }
+
+                        Proxy.Publish(response);
+                    });
+                    break;
+                case TerminalSizeRpc _:
+                    ThreadingHelper.Instance.StartSyncInvoke(() =>
+                    {
+                        Proxy.Publish(TerminalArea.Measure());
+                    });
                     break;
                 case TerminalFrameConfigRpc request:
                     ContextRegistry.ConfigureTerminalFrames(request);
@@ -292,21 +367,26 @@ namespace GreyHackMessageHook
 
         public void Send(Message message)
         {
-            if (Current == null)
-            {
-                if (message is HealthCheckRpc)
-                {
-                    Proxy.Publish(ResponseFactory.CreateStatus());
-                    return;
-                }
+            string reason = RequestPolicy.FindRefusalReason(
+                message,
+                Proxy.Converter.IsExtension(message),
+                ServerAccess.ReadMode()
+            );
 
-                Logger.LogError("PlayerClient is not defined");
+            if (reason != null)
+            {
+                Proxy.Publish(RequestPolicy.CreateRefusal(message, reason));
+
                 return;
             }
 
             try
             {
                 Dispatch(message);
+            }
+            catch (ModeRefusal refusal)
+            {
+                Proxy.Publish(RequestPolicy.CreateRefusal(message, refusal.Message));
             }
             catch (Exception ex)
             {

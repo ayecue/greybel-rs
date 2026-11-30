@@ -12,28 +12,28 @@ public class CallProfilerTest
     {
         long now = 0;
         var profiler = new CallProfiler(() => now += 1);
-        profiler.PushScript(1);
-        profiler.PushScript(2);
+        profiler.PushScript("main.src", 1);
+        profiler.PushScript("main.src", 2);
         for (int index = 0; index < 3; index++)
         {
-            profiler.PushScript(3);
+            profiler.PushScript("main.src", 3);
             profiler.PushNative("print");
             profiler.Pop();
             profiler.Pop();
         }
         profiler.Pop();
 
-        profiler.PushScript(4);
+        profiler.PushScript("main.src", 4);
         for (int index = 0; index < 3; index++)
         {
-            profiler.PushScript(4);
+            profiler.PushScript("main.src", 4);
         }
         for (int index = 0; index < 4; index++)
         {
             profiler.Pop();
         }
 
-        profiler.PushScript(5);
+        profiler.PushScript("main.src", 5);
         profiler.PushNative("wait");
         profiler.StartWait();
         now += 50000;
@@ -80,8 +80,8 @@ public class CallProfilerTest
     {
         long now = 0;
         var profiler = new CallProfiler(() => now += 1);
-        profiler.PushScript(1);
-        profiler.PushScript(2);
+        profiler.PushScript("main.src", 1);
+        profiler.PushScript("main.src", 2);
 
         ProfileEntry function = GetScript(profiler.GetProfile(), 2);
 

@@ -25,6 +25,7 @@ For tests of the finished change, use the `greyscript-qa` workflow; for project 
 - Never invent API names: GreyScript isn't Python or JavaScript. `api_search` before using anything you haven't looked up in this session.
 - Strings are immutable, lists and maps are passed by reference, indexes start at 0, `params` holds the program's arguments, and a function stored in a variable is called by reading it: write `@f` to pass it without calling it. The `functions` and `errors` chapters explain these.
 - Keep each source file under Grey Hack's 160,000 characters.
+- Put data the program reads at run time (maps, tables, pictures encoded as text) in `build.assets` files rather than in the code; see `references/building.md`.
 - Don't claim something works because `check` is clean; run it.
 
 ## References

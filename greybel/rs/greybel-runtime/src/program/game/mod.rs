@@ -9,23 +9,25 @@ use std::rc::Rc;
 
 use files::GameFile;
 use futures_util::future::{Either, select};
+use greybel_bundler::AssetRecord;
 use greybel_documents::Uri;
+use greybel_interpreter::ProfileFlags;
 use greybel_io::{Echo, Io, Key, PrintOptions};
-use greyhack_message_hook_client::protocol::greyhack::TerminalImageRpc;
+use greyhack_message_hook_client::protocol::greyhack::{TerminalFrameRpc, TerminalImageRpc};
 use greyhack_message_hook_client::protocol::{PLUGIN_VERSION, PROFILE_CAPABILITY_VERSION};
 use greyhack_message_hook_client::{
-    Breakpoint, Client, ClientOptions, Context, ContextOptions, GreybelNotification, Payload,
-    ProfileEntry,
+    Breakpoint, BuildState, CaptureOptions, Client, ClientOptions, Context, ContextOptions,
+    GreybelNotification, LineProfileEntry, Payload, ProfileEntry,
 };
 use inspection::GameInspection;
-use keys::GameKey as _;
+use keys::{GameKey as _, PollKeyRelay};
 use profile::GameProfile;
 use typedef_core::Bytes;
 
 use super::binary;
 use crate::protocol::{
     Exit, GameCaptureFailure, GameFrame, GameImage, HookVersionNotice, Launch, LaunchFailure,
-    LogMessage, ProfileReport, StopReason,
+    LogMessage, ProfileReport, SourceLocation, StopReason,
 };
 use crate::runtime::{CommandQueue, Host, RuntimeState};
 use crate::uri::EditorUri as _;
@@ -39,6 +41,7 @@ pub(crate) struct GameProgram<'r, H: Host> {
     inspection: Option<GameInspection>,
     is_profile_enabled: bool,
     profile: Option<GameProfile>,
+    error: Option<(String, SourceLocation)>,
 }
 
 impl<'r, H: Host> GameProgram<'r, H> {
@@ -65,6 +68,7 @@ impl<'r, H: Host> GameProgram<'r, H> {
             inspection: None,
             is_profile_enabled: false,
             profile: None,
+            error: None,
         };
         let outcome = program.start(&client, program_name).await;
 
@@ -87,14 +91,24 @@ impl<'r, H: Host> GameProgram<'r, H> {
             });
         }
 
-        if !status.is_single_player {
+        if !status.has_player_client {
             return Err(LaunchFailure::create_unreachable(
-                "Grey Hack has no active single-player game; start one to run programs.",
+                "Grey Hack has no active game; start a single-player game to run programs in it.",
+            ));
+        }
+
+        if !status.is_single_player {
+            return Err(LaunchFailure::create_invalid(
+                "Running programs in Grey Hack needs a single-player game: in multiplayer the programs run on a \
+                 server the player doesn't control, so Greybel can't start or debug them there. Building and \
+                 importing work in multiplayer; run the program in the simulator or start a single-player game.",
             ));
         }
 
         self.prepare_profile(client).await;
         self.prepare_capture(client).await;
+
+        self.write_assets(client).await?;
 
         let options = self.create_context_options(program_name).await?;
         let context = client.create_context(options).await.map_err(|error| {
@@ -102,6 +116,8 @@ impl<'r, H: Host> GameProgram<'r, H> {
                 "Grey Hack didn't start the program: {error}"
             ))
         })?;
+
+        self.state.host.report_program_start();
 
         if let Some(capture) = self.launch.game_capture.as_ref()
             && self.capture_error().is_none()
@@ -132,7 +148,9 @@ impl<'r, H: Host> GameProgram<'r, H> {
     }
 
     async fn prepare_profile(&mut self, client: &Client) {
-        if !self.launch.profile.unwrap_or(false) {
+        if !ProfileFlags::from_bits(self.launch.profile.unwrap_or(0))
+            .contains(ProfileFlags::FUNCTIONS)
+        {
             return;
         }
 
@@ -181,7 +199,7 @@ impl<'r, H: Host> GameProgram<'r, H> {
     }
 
     fn store_capture_error(&self, message: String) {
-        self.state.game_image.replace(Some(Err(message)));
+        self.store_result(Err(message));
     }
 
     fn store_image(&self, image: &TerminalImageRpc<'_>) -> Result<Vec<u8>, String> {
@@ -191,9 +209,21 @@ impl<'r, H: Host> GameProgram<'r, H> {
             Err(image.error_message.to_string())
         };
 
-        self.state.game_image.replace(Some(result.clone()));
+        self.store_result(result.clone());
 
         result
+    }
+
+    /// Stores an image or capture error; an error after the program ended, such as a late configuration request,
+    /// doesn't replace the final image.
+    fn store_result(&self, result: Result<Vec<u8>, String>) {
+        let mut image = self.state.game_image.borrow_mut();
+
+        if result.is_err() && matches!(*image, Some(Ok(_))) {
+            return;
+        }
+
+        *image = Some(result);
     }
 
     async fn capture_game_terminal(
@@ -218,6 +248,66 @@ impl<'r, H: Host> GameProgram<'r, H> {
 
                 GameCaptureFailure::Unavailable { message }
             })
+    }
+
+    async fn write_assets(&self, client: &Client) -> Result<(), LaunchFailure> {
+        let Some(assets) = self.launch.collect_assets(&self.provider).await? else {
+            return Ok(());
+        };
+
+        if assets.files.is_empty() {
+            return Ok(());
+        }
+
+        let previous = client
+            .read_file(&assets.record_path())
+            .await
+            .ok()
+            .flatten()
+            .and_then(|text| AssetRecord::parse(&text));
+        let upload = assets.plan_upload(previous.as_ref());
+
+        if upload.is_record_current {
+            self.report_message(upload.describe());
+
+            return Ok(());
+        }
+
+        let record = upload.record.format();
+        let files = upload
+            .writes
+            .iter()
+            .map(|file| (file.path.as_str(), file.content.as_str()))
+            .chain([(AssetRecord::FILE_NAME, record.as_str())]);
+        let outcome = client
+            .write_files(&assets.ingame_folder, files)
+            .await
+            .map_err(|error| {
+                LaunchFailure::create_unreachable(format!(
+                    "Grey Hack didn't receive the assets: {error}"
+                ))
+            })?;
+
+        if outcome.state() != BuildState::Complete {
+            return Err(LaunchFailure::create_invalid(format!(
+                "Grey Hack couldn't write the assets to {}: {outcome:?}",
+                assets.ingame_folder
+            )));
+        }
+
+        for path in &upload.deletions {
+            let ingame_path = format!("{}/{path}", assets.ingame_folder);
+
+            client.delete_file(&ingame_path).await.map_err(|error| {
+                LaunchFailure::create_invalid(format!(
+                    "The removed asset {ingame_path} couldn't be deleted: {error}"
+                ))
+            })?;
+        }
+
+        self.report_message(upload.describe());
+
+        Ok(())
     }
 
     async fn create_context_options(
@@ -256,6 +346,17 @@ impl<'r, H: Host> GameProgram<'r, H> {
             debug_mode: launch.debug,
             breakpoints: self.breakpoints(),
             is_profile_enabled: self.is_profile_enabled,
+            is_line_profile_enabled: ProfileFlags::from_bits(launch.profile.unwrap_or(0))
+                .contains(ProfileFlags::LINES),
+            capture: launch
+                .game_capture
+                .as_ref()
+                .filter(|_| self.capture_error().is_none())
+                .map(|capture| CaptureOptions {
+                    width: capture.width,
+                    height: capture.height,
+                    is_frame_enabled: capture.frames,
+                }),
         })
     }
 
@@ -275,15 +376,23 @@ impl<'r, H: Host> GameProgram<'r, H> {
 
     async fn handle(&mut self, context: &Context) -> Exit {
         let mut events = context.events();
+        let mut keys = PollKeyRelay::new();
+        let clock = self.state.host.clock();
 
         loop {
             let next = {
                 let event = pin!(events.receive());
                 let command = pin!(self.commands.recv());
+                let tick = pin!(clock.sleep(PollKeyRelay::INTERVAL));
 
-                match select(event, command).await {
-                    Either::Left((event, _)) => Either::Left(event),
-                    Either::Right((command, _)) => Either::Right(command),
+                match select(select(event, command), tick).await {
+                    Either::Left((Either::Left((event, _)), _)) => Either::Left(event),
+                    Either::Left((Either::Right((command, _)), _)) => Either::Right(command),
+                    Either::Right(_) => {
+                        keys.relay(&self.io.stdin, context).await;
+
+                        continue;
+                    }
                 }
             };
             let exit = match next {
@@ -299,6 +408,17 @@ impl<'r, H: Host> GameProgram<'r, H> {
                 return exit;
             }
         }
+    }
+
+    fn report_frame(&self, frame: TerminalFrameRpc<'_>) {
+        self.state.game_image.replace(Some(Ok(frame.png.0.clone())));
+        self.state.host.report_game_frame(&GameFrame {
+            time_microseconds: u64::try_from(frame.time_microseconds).unwrap_or(0),
+            png: frame.png,
+            print_count: frame
+                .print_count
+                .and_then(|count| u32::try_from(count).ok()),
+        });
     }
 
     async fn handle_event(
@@ -346,20 +466,20 @@ impl<'r, H: Host> GameProgram<'r, H> {
             GreybelNotification::TerminalImageRpc(image) => {
                 let _ = self.store_image(&image);
             }
-            GreybelNotification::TerminalFrameRpc(frame) => {
-                self.state.game_image.replace(Some(Ok(frame.png.0.clone())));
-                self.state.host.report_game_frame(&GameFrame {
-                    time_microseconds: u64::try_from(frame.time_microseconds).unwrap_or(0),
-                    png: frame.png,
-                });
-            }
+            GreybelNotification::TerminalFrameRpc(frame) => self.report_frame(frame),
             GreybelNotification::ContextProfileRpc(report) => {
+                let lines = report
+                    .lines
+                    .as_ref()
+                    .and_then(|lines| lines.decode_json::<Vec<LineProfileEntry>>())
+                    .unwrap_or_default();
+
                 match report.entries.decode_json::<Vec<ProfileEntry>>() {
                     Some(entries) => {
                         if let Some(profile) = &self.profile {
-                            self.state
-                                .host
-                                .report_profile(&ProfileReport::from(profile.create(entries)));
+                            self.state.host.report_profile(&ProfileReport::from(
+                                profile.create(entries, lines),
+                            ));
                             self.report_message(
                                 "In-game profile self time excludes Grey Hack's pauses between execution slices; total and wait include them."
                                     .to_owned(),
@@ -371,11 +491,27 @@ impl<'r, H: Host> GameProgram<'r, H> {
                     ),
                 }
             }
+            GreybelNotification::ContextErrorRpc(error) => {
+                self.error = Some((
+                    error.message.into_owned(),
+                    SourceLocation::from_game_path(&error.filepath, error.line_num),
+                ));
+            }
             GreybelNotification::FinishedContextRpc(outcome) => {
                 return Some(if outcome.failed {
-                    Exit::Crash {
-                        message: "The program failed in Grey Hack.".to_owned(),
-                        stack: Vec::new(),
+                    match self.error.take() {
+                        Some((message, location)) => Exit::Crash {
+                            message,
+                            stack: if location.line == 0 {
+                                Vec::new()
+                            } else {
+                                vec![location]
+                            },
+                        },
+                        None => Exit::Crash {
+                            message: "The program failed in Grey Hack.".to_owned(),
+                            stack: Vec::new(),
+                        },
                     }
                 } else {
                     Exit::Completion

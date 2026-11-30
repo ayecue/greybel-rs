@@ -52,6 +52,64 @@ fn should_run_a_program_with_its_params_and_input() {
 }
 
 #[test]
+fn should_upload_only_changed_assets_and_delete_removed_ones() {
+    let manifest = |exclude: &str| {
+        format!(
+            r#"{{"entries": ["main.src"], "build": {{"assets": {{"files": ["maps/*.txt"], "exclude": [{exclude}], "ingameFolder": "/home/assets"}}}}, "run": {{"seed": "asset-record-{}"}}}}"#,
+            std::process::id()
+        )
+    };
+    let folder = create_project_from_files(
+        "asset-record",
+        &[
+            ("greybel.json", &manifest("")),
+            (
+                "main.src",
+                "computer = get_shell.host_computer\nprint(computer.File(#envar ASSET_FOLDER + \"maps/a.txt\").get_content + \" \" + typeof(computer.File(#envar ASSET_FOLDER + \"maps/b.txt\")))",
+            ),
+            ("maps/a.txt", "a1"),
+            ("maps/b.txt", "b"),
+        ],
+    );
+    let entry = folder.join("main.src").display().to_string();
+
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let mut texts = Vec::new();
+
+        for step in 0..4 {
+            if step == 2 {
+                std::fs::write(folder.join("maps/a.txt"), "a2").expect("changes an asset");
+            }
+
+            if step == 3 {
+                std::fs::write(folder.join("greybel.json"), manifest(r#""maps/b.txt""#))
+                    .expect("excludes an asset");
+            }
+
+            let (text, is_error) = client.call("run", json!({ "path": entry })).await;
+
+            assert!(!is_error, "{text}");
+            texts.push(text);
+        }
+
+        for (text, (summary, output)) in texts.iter().zip([
+            ("Assets: 2 written, 0 unchanged, 0 deleted.", "a1 file"),
+            ("Assets: 0 written, 2 unchanged, 0 deleted.", "a1 file"),
+            ("Assets: 1 written, 1 unchanged, 0 deleted.", "a2 file"),
+            ("Assets: 0 written, 1 unchanged, 1 deleted.", "a2 null"),
+        ]) {
+            assert!(text.contains(summary), "{text}");
+            assert!(text.contains(output), "{text}");
+            assert!(
+                text.contains("Environment (run values of #envar and #if): ASSET_FOLDER = \""),
+                "{text}"
+            );
+        }
+    });
+}
+
+#[test]
 fn should_read_rewritten_imports_on_every_run() {
     let folder = create_project_from_files(
         "rewritten-imports",
@@ -296,6 +354,12 @@ fn should_compare_the_screenshot_with_a_picture() {
                 json!({ "code": code, "compare_image": reference, "compare": "difference" }),
             )
             .await;
+        let (colors, _) = client
+            .call(
+                "run",
+                json!({ "code": code, "compare_image": reference, "compare": "colors" }),
+            )
+            .await;
         let side = client
             .call_for_result("run", json!({ "code": code, "compare_image": reference }))
             .await;
@@ -309,7 +373,15 @@ fn should_compare_the_screenshot_with_a_picture() {
 
         assert!(difference.contains("Mean difference 0.0%."), "{difference}");
         assert!(
-            side_text.contains("on the left, the screenshot on the right, both 600 px high."),
+            colors.contains(
+                "(brightness +0%); 100% of the pixels share a color bin (4 levels per channel)."
+            ) && colors.contains("\n  row 4 column 4: "),
+            "{colors}"
+        );
+        assert!(
+            side_text.contains(
+                "reference.png (1000×600 px) on the left, the screenshot on the right, both 600 px high."
+            ),
             "{side_text}"
         );
         assert_eq!(image_count, 2);
@@ -616,6 +688,67 @@ fn should_test_a_program_over_several_cases() {
             "2 of 3 cases passed.\n\nPASS 1 \"greets\"\nFAIL 2\n  The output differs at line 1: expected \"hi c\", got \"hi b\".\n  The terminal doesn't contain \"zz\".\n  Terminal:\n  hi b\nPASS 3"
         );
     });
+}
+
+#[test]
+fn should_terminal_on_pass_cases_terminal_text_on_request() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+
+        let (text, _) = client
+            .call(
+                "run_tests",
+                json!({
+                    "code": "print(\"hi \" + params[0])",
+                    "cases": [{ "params": ["a"], "contains": ["hi"] }],
+                    "terminal_on_pass": true,
+                }),
+            )
+            .await;
+
+        assert!(
+            text.starts_with("1 of 1 cases passed.\n\nPASS 1\n  Terminal:\n  hi a"),
+            "{text}"
+        );
+    });
+}
+
+#[test]
+fn should_save_the_printed_text_and_reduce_screenshots() {
+    let folder = std::env::temp_dir().join(format!("greybel-mcp-text-{}", std::process::id()));
+
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let (text, is_error) = client
+            .call(
+                "run",
+                json!({
+                    "code": "print(\"<color=#f00>red</color> \" + \"x\" * 300)",
+                    "text_path": folder.join("terminal.txt").display().to_string(),
+                    "screenshot_path": folder.join("small.png").display().to_string(),
+                    "window_width": 400,
+                    "window_height": 120,
+                    "scale": 0.5,
+                    "images": "saved"
+                }),
+            )
+            .await;
+
+        assert!(!is_error, "{text}");
+        assert_eq!(
+            std::fs::read_to_string(folder.join("terminal.txt")).expect("the saved text"),
+            format!("<color=#f00>red</color> {}\n", "x".repeat(300))
+        );
+
+        let png = read_complete_png(&folder.join("small.png"));
+
+        assert_eq!(
+            u32::from_be_bytes(png[16..20].try_into().expect("width")),
+            200
+        );
+    });
+
+    let _ = std::fs::remove_dir_all(&folder);
 }
 
 #[test]
@@ -961,6 +1094,38 @@ fn should_press_a_repeated_key_at_each_interval() {
 }
 
 #[test]
+fn should_deliver_keys_by_poll_number() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let code = "polls = []\nfor i in range(1, 8)\n  polls.push(poll_input)\n  polls.push(poll_input)\n  wait(0.26)\nend for\nprint(\"polled \" + polls.join(\",\"))";
+
+        let (text, is_error) = client
+            .call(
+                "run",
+                json!({ "code": code, "keys": [{ "key": "a", "at_poll": 2 }, { "key": "LeftArrow", "at_poll": 4, "polls": 3 }] }),
+            )
+            .await;
+        let (poll_error, is_poll_error) = client
+            .call(
+                "run",
+                json!({ "code": "print(1)", "keys": [{ "key": "a", "at_poll": 1, "at_seconds": 0.5 }] }),
+            )
+            .await;
+
+        assert!(!is_error, "{text}");
+        assert!(
+            text.contains("polled ,,a,,,,LeftArrow,,LeftArrow,,LeftArrow,,,,,\n"),
+            "{text}"
+        );
+        assert!(is_poll_error, "{poll_error}");
+        assert!(
+            poll_error.starts_with("Key \"a\" uses `at_poll` from 1"),
+            "{poll_error}"
+        );
+    });
+}
+
+#[test]
 fn should_not_repeat_a_held_key_for_any_key_user_input() {
     run(async {
         let mut client = Client::connect(create_options()).await;
@@ -991,6 +1156,7 @@ fn should_treat_blank_optional_fields_as_absent_and_report_source_in_path() {
             json!({ "code": "print 1", "path": "main.src" }),
             json!({ "code": "", "path": null }),
             json!({ "path": "print(\"hi\")\nprint(\"there\")" }),
+            json!({ "path": "experiments/some/long/folder/name/that/is/missing.src" }),
         ] {
             texts.push(client.call("run", arguments).await);
         }
@@ -1005,7 +1171,7 @@ fn should_treat_blank_optional_fields_as_absent_and_report_source_in_path() {
                     true
                 ),
                 (
-                    "Provide exactly one of `code` (GreyScript source), `path` (a file) or `project` (a folder with greybel.json); none was given."
+                    "Provide exactly one of `code` (GreyScript source), `path` (a file) or `project` (a folder with greybel.json); none was given and the current folder has no greybel.json."
                         .to_owned(),
                     true
                 ),
@@ -1014,8 +1180,37 @@ fn should_treat_blank_optional_fields_as_absent_and_report_source_in_path() {
                         .to_owned(),
                     true
                 ),
+                (
+                    format!(
+                        "There is no file at {}.",
+                        std::env::current_dir()
+                            .expect("a current folder")
+                            .join("experiments/some/long/folder/name/that/is/missing.src")
+                            .display()
+                    ),
+                    true
+                ),
             ]
         );
+    });
+}
+
+#[test]
+fn should_ignore_overlaps_of_the_lines_given() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let code = "print(\"aa<pos=0>bb\")\nprint(\"cc<pos=0>dd\")\nprint(\"ee<pos=0>ff\")";
+
+        let (text, _) = client
+            .call(
+                "run",
+                json!({ "code": code, "report": "summary", "ignore_overlaps": [{ "first": 1 }, { "first": 3, "last": 3 }] }),
+            )
+            .await;
+
+        assert!(text.contains("Line 2: 'd' over 'c'"), "{text}");
+        assert!(!text.contains("Line 1: 'b'"), "{text}");
+        assert!(!text.contains("Line 3: 'f'"), "{text}");
     });
 }
 
@@ -1045,11 +1240,11 @@ fn should_summarize_the_terminal_and_save_the_screenshot() {
 
         assert!(
             text.ends_with(&format!(
-                "\n\nSummary:\n2 printed lines, shown as 2 terminal lines in 2 rows. The widest line has 4 visible \
-                 characters (1% of the 256 allowed before Grey Hack splits a line); the most tag characters in one line are 7 (0% of \
-                 the 2048 allowed before Grey Hack splits a line); 11 characters in total.\nLine 1: drawn \
+                "\n\nSummary:\n2 printed lines, shown as 2 terminal lines in 2 rows. The widest printed line has 4 \
+                 visible characters (1% of the 256 allowed before Grey Hack splits a line); the most tag characters \
+                 in one printed line are 7 (0% of the 2048 allowed before Grey Hack splits a line); 11 characters in total.\nLine 1: drawn \
                  height 18.56 px; Grey Hack minimum line height 24 px; gap 5.44 px; fill row count 2 at row height \
-                 20.78 px, each with a visible character.\n\nDiagnostics:\nSaved the screenshot to {}.",
+                 20.78 px, each with a visible character.\n\nNotes:\nSaved the screenshot to {}.",
                 path.display()
             )),
             "{text}"
@@ -1140,8 +1335,8 @@ fn should_show_frames_and_performance() {
                 )
                 && sheet_text.contains(" ms, 90th percentile ")
                 && sheet_text.contains(" ms (frame #")
-                && sheet_text.contains("\n  String building (62–72×): median ")
-                && sheet_text.contains("\n  Recursive calls (236–254×): median ")
+                && sheet_text.contains("\n  String building (31–51×): median ")
+                && sheet_text.contains("\n  Recursive calls (43–59×): median ")
                 && sheet_text.contains("\n  native wait: 4 calls, self "),
             "{sheet_text}"
         );
@@ -1208,6 +1403,175 @@ fn should_choose_the_performance_function_limit_and_per_frame_scope() {
         assert!(!per_frame.contains("startup at"), "{per_frame}");
         assert!(!per_frame.contains("f19 at"), "{per_frame}");
     });
+}
+
+#[test]
+fn should_count_only_calls_after_the_first_frame_per_frame() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let code = "step = function\n  return 1\nend function\nfor i in range(1, 10)\n  step()\nend for\nprint(\"start\", true)\nwait(0.05)\nfor i in range(1, 3)\n  step()\nend for\nprint(\"frame\", true)";
+
+        let (all, _) = client
+            .call("run", json!({ "code": code, "performance": true }))
+            .await;
+        let (per_frame, _) = client
+            .call(
+                "run",
+                json!({ "code": code, "performance": true, "per_frame": true }),
+            )
+            .await;
+
+        assert!(all.contains("step at code.src:2:3: 13 calls"), "{all}");
+        assert!(
+            per_frame.contains("Calls and times after the first frame."),
+            "{per_frame}"
+        );
+        assert!(
+            per_frame.contains("step at code.src:2:3: 3 calls"),
+            "{per_frame}"
+        );
+    });
+}
+
+#[test]
+fn should_count_key_times_from_the_first_output() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let code = "wait(0.6)\nprint(\"ready\")\nkeys = []\nfor i in range(1, 8)\n  wait(0.26)\n  keys.push(poll_input)\nend for\nprint(\"keys \" + keys.join(\",\"))";
+        let keys = json!([{ "key": "w", "at_seconds": 0.4 }]);
+
+        let (from_start, _) = client
+            .call("run", json!({ "code": code, "keys": keys.clone() }))
+            .await;
+        let (from_output, _) = client
+            .call(
+                "run",
+                json!({ "code": code, "keys": keys, "keys_from": "first_output" }),
+            )
+            .await;
+
+        assert!(from_start.contains("keys w,,,,,,"), "{from_start}");
+        assert!(from_output.contains("keys ,w,,,,,"), "{from_output}");
+    });
+}
+
+#[test]
+fn should_count_key_times_from_the_first_output_showing_a_text() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let code = "print(\"loading\")\nwait(0.6)\nprint(\"ready\")\nkeys = []\nfor i in range(1, 8)\n  wait(0.26)\n  keys.push(poll_input)\nend for\nprint(\"keys \" + keys.join(\",\"))";
+        let keys = json!([{ "key": "w", "at_seconds": 0.4 }]);
+
+        let (from_first_output, _) = client
+            .call(
+                "run",
+                json!({ "code": code, "keys": keys.clone(), "keys_from": "first_output" }),
+            )
+            .await;
+        let (from_text, _) = client
+            .call(
+                "run",
+                json!({ "code": code, "keys": keys, "keys_from": { "output": "ready" } }),
+            )
+            .await;
+
+        assert!(
+            from_first_output.contains("keys w,,,,,,"),
+            "{from_first_output}"
+        );
+        assert!(from_text.contains("keys ,w,,,,,"), "{from_text}");
+    });
+}
+
+#[test]
+fn should_refuse_saved_frames_without_a_file() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+
+        let (text, is_error) = client
+            .call(
+                "run",
+                json!({ "code": "print(1)", "frames": { "count": 2 }, "images": "saved" }),
+            )
+            .await;
+
+        assert!(is_error, "{text}");
+        assert!(
+            text.starts_with("`images: \"saved\"` returns no frame images, so `frames` needs `folder` or `sheet_path`"),
+            "{text}"
+        );
+    });
+}
+
+#[test]
+fn should_list_the_work_of_each_frame_and_repeat_runs() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let code = "for frame in range(1, 5)\n  total = 0\n  for i in range(1, frame * 2000)\n    total = total + i\n  end for\n  print(frame, true)\n  wait(0.05)\nend for";
+
+        let (work, _) = client
+            .call(
+                "run",
+                json!({ "code": code, "performance": true, "frame_work": true, "repeat": 3 }),
+            )
+            .await;
+        let (refused, _) = client
+            .call("run", json!({ "code": code, "repeat": 3 }))
+            .await;
+
+        assert!(
+            work.contains(
+                "\nWork of each frame in ms, by frame number; the chart scales to the maximum of "
+            ),
+            "{work}"
+        );
+        assert!(work.contains("\n  #1–#5: "), "{work}");
+        assert!(
+            work.contains("\nWork per frame over 3 runs (3 with frames after the first), as the median across runs"),
+            "{work}"
+        );
+        assert!(work.contains("\n  90th percentile: "), "{work}");
+        assert!(refused.contains("`repeat` takes 2 to 10 runs"), "{refused}");
+    });
+}
+
+#[test]
+fn should_list_source_lines_by_self_time() {
+    let folder =
+        std::env::temp_dir().join(format!("greybel-mcp-line-profile-{}", std::process::id()));
+    let file = folder.join("lines.src");
+
+    std::fs::create_dir_all(&folder).expect("creates the folder");
+    std::fs::write(
+        &file,
+        "total = 0\nfor i in range(1, 2000)\n  total = total + str(i).len\nend for\nwait(0.2)\nprint(total)",
+    )
+    .expect("writes the program");
+
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let path = file.display().to_string();
+        let (lines, _) = client
+            .call(
+                "run",
+                json!({ "path": path, "performance": true, "line_profile": true, "line_limit": 2 }),
+            )
+            .await;
+        let (without, _) = client
+            .call("run", json!({ "path": path, "performance": true }))
+            .await;
+
+        assert!(lines.contains("\nLines by self time ("), "{lines}");
+        assert!(lines.contains(", 2 of 5:"), "{lines}");
+        assert!(
+            lines.contains(":3: 2000 hits, self ")
+                && lines.contains("%: total = total + str(i).len"),
+            "{lines}"
+        );
+        assert!(!lines.contains(":5: "), "{lines}");
+        assert!(!without.contains("Lines by self time"), "{without}");
+    });
+    std::fs::remove_dir_all(&folder).expect("removes the folder");
 }
 
 #[test]
@@ -1316,5 +1680,156 @@ fn should_leave_out_terminal_text_without_losing_other_results() {
         assert!(!text.contains("large secret"), "{text}");
         assert!(text.contains("\n\nSummary:\n"), "{text}");
         assert!(text.contains("\n\nPerformance:\n"), "{text}");
+    });
+}
+
+#[test]
+fn should_run_each_case_with_its_own_path() {
+    let folder = crate::support::code::create_project_from_files(
+        "case-paths",
+        &[
+            ("greybel.json", "{}"),
+            ("logic.src", "print(\"logic ok\")"),
+            ("game.src", "print(\"game ok\")"),
+        ],
+    );
+
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let (text, is_error) = client
+            .call(
+                "run_tests",
+                json!({
+                    "cases": [
+                        { "name": "logic", "path": folder.join("logic.src").display().to_string(), "contains": ["logic ok"] },
+                        { "name": "game", "path": folder.join("game.src").display().to_string(), "contains": ["game ok"] }
+                    ],
+                }),
+            )
+            .await;
+
+        assert!(!is_error, "{text}");
+        assert!(text.contains("2 of 2"), "{text}");
+    });
+}
+
+#[test]
+fn should_list_when_the_program_read_each_key() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let (text, is_error) = client
+            .call(
+                "run",
+                json!({
+                    "code": "t = time\nwhile time - t < 1.6\n  k = poll_input\n  wait(0.05)\nend while",
+                    "keys": [
+                        { "key": "w", "at_seconds": 0.2, "duration_seconds": 0.8 },
+                        { "key": "Space", "at_seconds": 1.2, "duration_seconds": 0.1 }
+                    ],
+                }),
+            )
+            .await;
+
+        assert!(!is_error, "{text}");
+        assert!(
+            text.contains("Keys read by the program:\n  `w` at 0."),
+            "{text}"
+        );
+        assert!(text.contains(", polls "), "{text}");
+        assert!(text.contains("\n  `Space` at 1."), "{text}");
+    });
+}
+
+#[test]
+fn should_list_the_changes_between_selected_frames() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let (text, _) = client
+            .call(
+                "run",
+                json!({
+                    "code": "print(\"one\")\nwait(0.1)\nprint(\"one\", true)\nwait(0.1)\nprint(\"two\", true)",
+                    "frames": { "count": 3, "changes": true },
+                    "images": "saved",
+                    "terminal": "none"
+                }),
+            )
+            .await;
+
+        assert!(text.contains("Frames: 3 of 3, without images:"), "{text}");
+        assert!(text.contains(" → #2 0.1"), "{text}");
+        assert!(text.contains(": 0 pixels changed (0.00%)\n"), "{text}");
+        assert!(text.contains(" → #3 0.2"), "{text}");
+        assert!(text.contains("pixel rows"), "{text}");
+        assert!(!text.contains("flicker"), "{text}");
+    });
+}
+
+#[test]
+fn should_run_test_cases_in_the_game() {
+    run(async {
+        let hook = MockMessageHook::start(
+            Arc::new(|request| match request {
+                MessageHookNotification::HealthCheckRpc(_) => {
+                    vec![MockMessageHook::create_reply(StatusRpc {
+                        status: true,
+                        has_player_client: true,
+                        is_single_player: true,
+                        plugin_version: PLUGIN_VERSION.into(),
+                        game_version: "0.9".into(),
+                    })]
+                }
+                MessageHookNotification::TerminalImageCapabilityRpc(_) => {
+                    vec![MockMessageHook::create_reply(TerminalImageSupportRpc {
+                        version: 0,
+                        graphics_available: true,
+                    })]
+                }
+                MessageHookNotification::CreateContextRpc(request) => {
+                    let context_id = request.context_id.to_string();
+
+                    vec![
+                        MockMessageHook::create_reply(CreatedContextRpc {
+                            context_id: context_id.clone().into(),
+                            terminal_pid: 42,
+                        }),
+                        MockMessageHook::create_reply(PrintSentClientRpc {
+                            zip_output: Bytes::from_text("from the game"),
+                            replace_text: false,
+                            window_pid: 42,
+                        }),
+                        MockMessageHook::create_reply(FinishedContextRpc {
+                            context_id: context_id.into(),
+                            failed: false,
+                        }),
+                    ]
+                }
+                _ => Vec::new(),
+            }),
+            None,
+        );
+        let mut client = Client::connect(ServerOptions {
+            allow_game: true,
+            port: hook.port,
+            ..create_options()
+        })
+        .await;
+        let (text, is_error) = client
+            .call(
+                "run_tests",
+                json!({
+                    "code": "print(\"simulator\")",
+                    "in_game": true,
+                    "cases": [
+                        { "name": "game", "contains": ["from the game"], "keys_from": "first_output" },
+                        { "name": "simulator", "contains": ["simulator"] }
+                    ]
+                }),
+            )
+            .await;
+
+        assert!(!is_error, "{text}");
+        assert!(text.contains("1 of 2 cases passed"), "{text}");
+        assert!(text.contains("simulator"), "{text}");
     });
 }

@@ -55,6 +55,36 @@ fn should_capture_screenshots_and_frames_from_the_game() {
     });
 }
 
+#[test]
+fn should_capture_a_screenshot_of_a_program_that_ends_at_once() {
+    run_game_image_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+        let mut harness = Harness::new(&[(MAIN, "print(\"only\")")]);
+        let launch = harness.launch_in_game_with_capture(
+            port,
+            false,
+            Some(GameCapture {
+                width: WIDTH,
+                height: HEIGHT,
+                frames: false,
+            }),
+        );
+
+        let exit = harness.wait_on_io(launch, super::RUN_TIME).await;
+
+        assert_eq!(exit, Ok(Exit::Completion));
+
+        let screenshot = harness
+            .request_on_io(&CaptureGameTerminal {
+                width: WIDTH,
+                height: HEIGHT,
+            })
+            .await
+            .expect("a game screenshot");
+
+        assert_eq!(count_rows(&screenshot.png.0), 1);
+    });
+}
+
 fn count_rows(png: &[u8]) -> usize {
     let image = decode_png(png);
 

@@ -66,7 +66,14 @@ impl DebugRun {
                 ProgramEvent::Exit(exit) => break program_run.create_final_outcome(exit, false),
                 ProgramEvent::Stop(notice) => {
                     execution_budget = execution_budget.saturating_sub(wait_start.elapsed());
-                    self.report.add_stop(program_run.runtime(), &notice).await;
+
+                    let messages = notice.location.as_ref().map_or_else(Vec::new, |location| {
+                        program_run.take_line_messages(&location.uri, location.line)
+                    });
+
+                    self.report
+                        .add_stop(program_run.runtime(), &notice, &messages)
+                        .await;
 
                     if self.report.is_full() {
                         for uri in self.breakpoints.keys() {

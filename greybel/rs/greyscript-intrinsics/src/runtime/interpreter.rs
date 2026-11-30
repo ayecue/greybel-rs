@@ -32,6 +32,12 @@ pub enum GreyHackError {
     NoGame,
     #[error("{}", write_refusal_text(.0))]
     WriteRefusal(Failure),
+    #[error("{0} couldn't be created")]
+    FileCreation(String),
+    #[error("{0} is a folder")]
+    FolderInPlace(String),
+    #[error("{0} is a file, not a folder")]
+    FileInPlace(String),
 }
 
 impl From<duplex_core::Error> for GreyHackError {

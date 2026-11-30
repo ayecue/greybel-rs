@@ -167,7 +167,7 @@ impl ProgramSession {
                     inspection.height,
                     inspection.image_transform,
                 );
-                let choice = sheet.select(&log.list_from(self.next_frame_number));
+                let choice = sheet.select(&log.list_images_from(self.next_frame_number));
 
                 self.next_frame_number = log.next_number();
 

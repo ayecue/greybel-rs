@@ -240,3 +240,50 @@ fn should_use_project_format_settings() {
     assert!(root[0].as_str().expect("text").contains("\n  print 1"));
     assert!(tools[0].as_str().expect("text").contains("\n\tprint 1"));
 }
+
+#[test]
+fn should_analyse_with_the_project_build_variables() {
+    let source = "#if DEBUG\ndebug_value = 1\n#else\nrelease_value = 1\n#endif\nprint #envar ASSET_FOLDER\nprint #envar MISSING\n";
+    let mut client = Client::start(&[
+        (
+            "greybel.json",
+            "{\"build\":{\"assets\":{\"files\":[\"data/*.txt\"]}}}",
+        ),
+        (".env", "DEBUG=1\n"),
+        ("main.src", source),
+    ]);
+
+    client.open("main.src", source);
+
+    let hover = client
+        .request::<lsp::HoverRequest>(Client::create_position_params("main.src", 5, 15))
+        .expect("a hover");
+
+    assert!(
+        format!("{hover:?}").contains("#envar ASSET_FOLDER = \\\"/root/assets/\\\""),
+        "{hover:?}"
+    );
+    assert_eq!(
+        client.collect_codes("main.src"),
+        ["inactive-code", "unknown-envar"]
+    );
+
+    client
+        .files
+        .insert(create_uri(".env"), "DEBUG=0\n".to_owned());
+    notify_manifest_change(&mut client, ".env", 2);
+    client.change("main.src", 2, &json!([{ "text": source }]));
+
+    let diagnostics = client
+        .diagnostics
+        .get(&create_uri("main.src"))
+        .cloned()
+        .unwrap_or_default();
+    let inactive_lines: Vec<u32> = diagnostics
+        .iter()
+        .filter(|diagnostic| format!("{:?}", diagnostic.message).contains("Inactive"))
+        .map(|diagnostic| diagnostic.range.start.line)
+        .collect();
+
+    assert_eq!(inactive_lines, [0]);
+}

@@ -167,7 +167,7 @@ impl Inference<'_> {
             for map in maps {
                 let object = self.object_type(map);
 
-                self.assign_dynamic_entry(object, key, value);
+                self.assign_dynamic_entry(node, object, key, value);
             }
         }
 
@@ -330,9 +330,6 @@ impl Inference<'_> {
                 self.references.slots(self.site(member.identifier)).to_vec()
             }
             NodeKind::Index(index) => {
-                let Some(key) = self.constant_key(index.index) else {
-                    return Vec::new();
-                };
                 let base_slots = self.target_slots(index.base);
                 let base = self.types.union_all(
                     base_slots
@@ -341,10 +338,29 @@ impl Inference<'_> {
                         .collect::<Vec<_>>(),
                 );
 
-                self.lookup().entry_slots(base, key.as_key_ref()).to_vec()
+                match self.constant_key(index.index) {
+                    Some(key) => self.lookup().entry_slots(base, key.as_key_ref()).to_vec(),
+                    None => self.collect_entry_slots(base),
+                }
             }
             _ => Vec::new(),
         }
+    }
+
+    /// Every value slot a computed key can reach in the maps of `base`: its entries and its computed-key value.
+    fn collect_entry_slots(&self, base: TypeId) -> Vec<SlotId> {
+        self.types
+            .object_maps(base)
+            .flat_map(|map| {
+                let data = self.model.map(map);
+
+                data.entries
+                    .values()
+                    .copied()
+                    .chain(std::iter::once(data.dynamic_value))
+                    .collect::<Vec<_>>()
+            })
+            .collect()
     }
 
     pub(super) fn assign_into_containers(

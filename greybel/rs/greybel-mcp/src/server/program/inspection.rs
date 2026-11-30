@@ -1,11 +1,13 @@
+use std::fmt::Write as _;
 use std::path::PathBuf;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use greyhack_terminal_text::{
-    ImageRegion, ImageTransform, LineSplitRule, RgbaImage, TerminalImage, TerminalReport,
+    ImageRegion, ImageTransform, LineSplitRule, OverlapExemption, RgbaImage, TerminalImage,
+    TerminalReport,
 };
-use greyhack_terminal_video::ImageComparison;
+use greyhack_terminal_video::{ColorComparison, ImageComparison, TileColorPair};
 use rmcp::model::ContentBlock;
 
 use super::PngFile;
@@ -23,10 +25,12 @@ pub struct TerminalInspection {
     pub report: Option<ReportDetail>,
     pub screenshot: bool,
     pub screenshot_path: Option<PathBuf>,
+    pub text_path: Option<PathBuf>,
     pub images: ImageDetail,
     pub image_transform: ImageTransform,
     pub comparison: Option<ImageComparisonRequest>,
-    pub has_overlap_diagnostics: bool,
+    pub overlap_exemption: OverlapExemption,
+    pub overlap_glyphs: Vec<char>,
     pub width: f32,
     pub height: f32,
 }
@@ -73,18 +77,23 @@ impl TerminalInspection {
             .into_iter()
             .collect();
 
+        let mut notes: Vec<String> = self
+            .text_path
+            .as_ref()
+            .map(|path| Self::save_text(path, &rich_lines.join("\n")))
+            .into_iter()
+            .collect();
+
         if self.report.is_none() && !self.screenshot {
             diagnostics.extend(TerminalReport::tag_diagnostics(rich_lines, split_rule));
 
-            return (Self::format_diagnostics_section(&diagnostics), Vec::new());
+            return (Self::format_sections(&diagnostics, &notes), Vec::new());
         }
 
-        let mut report = TerminalReport::new(rich_lines, split_rule, self.width, self.height);
+        let report = TerminalReport::new(rich_lines, split_rule, self.width, self.height)
+            .with_overlap_exemption(self.overlap_exemption.clone())
+            .with_overlap_glyphs(self.overlap_glyphs.clone());
         let mut text = String::new();
-
-        if !self.has_overlap_diagnostics {
-            report = report.without_overlap_diagnostics();
-        }
 
         if self.report.is_some() {
             text.push_str("\n\nSummary:\n");
@@ -101,6 +110,11 @@ impl TerminalInspection {
             text.push_str(&report.geometry());
         }
 
+        if self.report == Some(ReportDetail::Lines) {
+            text.push_str("\n\nLines:\n");
+            text.push_str(&report.line_table());
+        }
+
         diagnostics.extend(report.diagnostics());
 
         let mut images = Vec::new();
@@ -108,7 +122,7 @@ impl TerminalInspection {
         if self.screenshot {
             let screenshot = match game_image {
                 Some(Ok(png)) => {
-                    diagnostics.push("Screenshot drawn by Grey Hack.".to_owned());
+                    notes.push("Screenshot drawn by Grey Hack.".to_owned());
 
                     RgbaImage::decode_png(png)
                         .map(|image| self.image_transform.apply(&image))
@@ -121,7 +135,7 @@ impl TerminalInspection {
                         })
                 }
                 Some(Err(reason)) => {
-                    diagnostics.push(format!("Screenshot drawn by the simulator: {reason}"));
+                    notes.push(format!("Screenshot drawn by the simulator: {reason}"));
 
                     Ok(self
                         .image_transform
@@ -136,7 +150,7 @@ impl TerminalInspection {
                 Err(png) => png.clone(),
             };
 
-            diagnostics.extend(
+            notes.extend(
                 self.screenshot_path
                     .as_ref()
                     .map(|path| Self::save_png(path, "screenshot", &png)),
@@ -147,14 +161,14 @@ impl TerminalInspection {
             }
 
             if let (Some(comparison), Ok(screenshot)) = (&self.comparison, &screenshot) {
-                let (notes, image) = Self::compare_images(comparison, screenshot);
+                let (comparison_notes, image) = Self::compare_images(comparison, screenshot);
 
-                diagnostics.extend(notes);
+                notes.extend(comparison_notes);
                 images.extend(image.filter(|_| self.images == ImageDetail::Inline));
             }
         }
 
-        text.push_str(&Self::format_diagnostics_section(&diagnostics));
+        text.push_str(&Self::format_sections(&diagnostics, &notes));
 
         (text, images)
     }
@@ -166,7 +180,7 @@ impl TerminalInspection {
         let path =
             std::path::absolute(&comparison.path).unwrap_or_else(|_| comparison.path.clone());
         let mut notes = Vec::new();
-        let reference = match ImageComparison::read_image(&path) {
+        let (picture_width, picture_height, reference) = match ImageComparison::read_image(&path) {
             Ok(reference) => {
                 notes.extend(
                     comparison
@@ -174,7 +188,11 @@ impl TerminalInspection {
                         .and_then(|region| Self::describe_clipped_region(region, &reference)),
                 );
 
-                ImageTransform::new(comparison.region, 1).apply(&reference)
+                (
+                    reference.width,
+                    reference.height,
+                    ImageTransform::new(comparison.region, 1.0).apply(&reference),
+                )
             }
             Err(error) => {
                 return (
@@ -185,14 +203,14 @@ impl TerminalInspection {
         };
         let path = match comparison.region {
             Some(region) => format!(
-                "{} cropped to {}×{} px at ({}, {})",
+                "{} ({picture_width}×{picture_height} px) cropped to {}×{} px at ({}, {})",
                 path.display(),
                 reference.width,
                 reference.height,
                 region.x,
                 region.y
             ),
-            None => path.display().to_string(),
+            None => format!("{} ({picture_width}×{picture_height} px)", path.display()),
         };
         let images = ImageComparison::new(&reference, screenshot);
         let (note, image) = match comparison.detail {
@@ -203,6 +221,11 @@ impl TerminalInspection {
                 ),
                 images.compose_side_by_side(),
             ),
+            ComparisonDetail::Colors => {
+                let colors = images.compare_colors();
+
+                (Self::describe_colors(&path, &colors), colors.image)
+            }
             ComparisonDetail::Difference => {
                 let difference = images.compose_difference();
 
@@ -236,6 +259,40 @@ impl TerminalInspection {
         )
     }
 
+    fn describe_colors(path: &str, colors: &ColorComparison) -> String {
+        let format_color = |[red, green, blue]: [u8; 3]| format!("#{red:02X}{green:02X}{blue:02X}");
+        let mut text = format!(
+            "Color comparison: {path} scaled to the screenshot's size; each of the {}×{} tiles shows the picture's mean \
+             color above the screenshot's. Mean color {} in the picture, {} in the screenshot (brightness {:+.0}%); {:.0}% \
+             of the pixels share a color bin (4 levels per channel).",
+            colors.columns,
+            colors.columns,
+            format_color(colors.reference_mean),
+            format_color(colors.image_mean),
+            TileColorPair {
+                reference: colors.reference_mean,
+                image: colors.image_mean,
+            }
+            .compute_luma_change(),
+            colors.histogram_overlap * 100.0
+        );
+
+        for (index, tile) in colors.tiles.iter().enumerate() {
+            let columns = colors.columns as usize;
+            let _ = write!(
+                text,
+                "\n  row {} column {}: {} vs {} (brightness {:+.0}%)",
+                index / columns + 1,
+                index % columns + 1,
+                format_color(tile.reference),
+                format_color(tile.image),
+                tile.compute_luma_change()
+            );
+        }
+
+        text
+    }
+
     fn describe_clipped_region(region: ImageRegion, reference: &RgbaImage) -> Option<String> {
         let right = u64::from(region.x) + u64::from(region.width);
         let bottom = u64::from(region.y) + u64::from(region.height);
@@ -264,11 +321,34 @@ impl TerminalInspection {
         }
     }
 
-    fn format_diagnostics_section(diagnostics: &[String]) -> String {
-        if diagnostics.is_empty() {
-            String::new()
-        } else {
-            format!("\n\nDiagnostics:\n{}", diagnostics.join("\n"))
+    fn save_text(path: &std::path::Path, text: &str) -> String {
+        let path = std::path::absolute(path).unwrap_or_else(|_| path.to_owned());
+        let result = path
+            .parent()
+            .map_or(Ok(()), std::fs::create_dir_all)
+            .and_then(|()| std::fs::write(&path, text));
+
+        match result {
+            Ok(()) => format!("Saved the terminal text to {}.", path.display()),
+            Err(error) => format!(
+                "The terminal text couldn't be saved to {}: {error}",
+                path.display()
+            ),
         }
+    }
+
+    /// Diagnostics are problems of the output; notes say where images came from and what was saved.
+    fn format_sections(diagnostics: &[String], notes: &[String]) -> String {
+        let mut text = String::new();
+
+        if !diagnostics.is_empty() {
+            let _ = write!(text, "\n\nDiagnostics:\n{}", diagnostics.join("\n"));
+        }
+
+        if !notes.is_empty() {
+            let _ = write!(text, "\n\nNotes:\n{}", notes.join("\n"));
+        }
+
+        text
     }
 }

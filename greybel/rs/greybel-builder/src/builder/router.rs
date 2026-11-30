@@ -24,7 +24,7 @@ impl BuilderRouter for BuilderHandler {
         responder: Responder<BuildResult, BuildFailure>,
         _next: NextMessage<Build<'static>>,
     ) {
-        self.queue(Task::Build(message, responder));
+        self.queue(Task::Build(Box::new(message), responder));
     }
 
     fn handle_import(

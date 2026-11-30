@@ -1,12 +1,16 @@
 mod diagnostic;
 mod layout_check;
+mod line_overlap_check;
+mod overlap_exemption;
 mod style_list;
 
 use std::fmt::Write as _;
 
 use diagnostic::{DiagnosticKind, LineDiagnostic};
-use greyhack_text_mesh_assets::{TERMINAL_TEXT, TERMINAL_THEME, TEXT_ASSETS};
+use greyhack_text_mesh_assets::{TERMINAL_TEXT, TERMINAL_THEME, TEXT_ASSETS, TerminalText};
 use layout_check::LayoutCheck;
+use line_overlap_check::LineOverlapCheck;
+pub use overlap_exemption::OverlapExemption;
 use style_list::StyleList;
 use text_mesh_core::{
     LayoutChange, LineHeight, LineSplitRule, Run, TagIssueKind, TerminalOutput, TextComponent,
@@ -18,7 +22,8 @@ pub struct TerminalReport {
     view: TerminalView,
     rich_lines: Vec<String>,
     split_rule: LineSplitRule,
-    has_overlap_diagnostics: bool,
+    overlap_exemption: OverlapExemption,
+    overlap_glyphs: Vec<char>,
 }
 
 struct LineMeasurement {
@@ -87,6 +92,8 @@ impl LineMeasurement {
 
 impl TerminalReport {
     const DIAGNOSTIC_LIMIT: usize = 60;
+    const GEOMETRY_LINE_LIMIT: usize = 80;
+    const OVERFLOW_TOLERANCE: f32 = 0.05;
     const STYLE_LINE_LIMIT: usize = 150;
 
     #[must_use]
@@ -100,13 +107,22 @@ impl TerminalReport {
             view,
             rich_lines: rich_lines.to_vec(),
             split_rule,
-            has_overlap_diagnostics: true,
+            overlap_exemption: OverlapExemption::None,
+            overlap_glyphs: Vec::new(),
         }
     }
 
     #[must_use]
-    pub const fn without_overlap_diagnostics(mut self) -> Self {
-        self.has_overlap_diagnostics = false;
+    pub fn with_overlap_exemption(mut self, exemption: OverlapExemption) -> Self {
+        self.overlap_exemption = exemption;
+
+        self
+    }
+
+    /// Glyphs drawn over others on purpose: overlap diagnostics omit pairs with one of them.
+    #[must_use]
+    pub fn with_overlap_glyphs(mut self, glyphs: Vec<char>) -> Self {
+        self.overlap_glyphs = glyphs;
 
         self
     }
@@ -123,8 +139,9 @@ impl TerminalReport {
             .to_owned();
 
         let component = TERMINAL_THEME.create_component(&TEXT_ASSETS);
+        let lines = self.view.lines();
 
-        for (index, line) in self.view.lines().iter().enumerate() {
+        for (index, line) in lines.iter().enumerate().take(Self::GEOMETRY_LINE_LIMIT) {
             let measurement = LineMeasurement::new(line, &component);
             let _ = write!(
                 text,
@@ -139,9 +156,18 @@ impl TerminalReport {
             );
 
             let offset = line.top() - self.view.scroll();
+            let row_count = line.layout().lines.len().max(1);
+            let next_line_top = lines
+                .get(index + 1)
+                .map(|next| next.top() - self.view.scroll());
 
-            for row in 0..line.layout().lines.len().max(1) {
+            for row in 0..row_count {
                 let measurement = RowMeasurement::new(line, row, offset);
+                let next_top = if row + 1 < row_count {
+                    Some(RowMeasurement::new(line, row + 1, offset).top)
+                } else {
+                    next_line_top
+                };
                 let _ = write!(
                     text,
                     "\n  row {}: top={}px baseline={}px",
@@ -158,10 +184,85 @@ impl TerminalReport {
                             StyleList::format_number(top),
                             StyleList::format_number(bottom)
                         );
+
+                        if let Some(next_top) = next_top
+                            && next_top > measurement.top
+                            && bottom - next_top > Self::OVERFLOW_TOLERANCE
+                        {
+                            let _ = write!(
+                                text,
+                                " (glyphs reach {}px into the next row)",
+                                StyleList::format_number(bottom - next_top)
+                            );
+                        }
                     }
                     _ => text.push_str(" drawn=empty"),
                 }
             }
+        }
+
+        if lines.len() > Self::GEOMETRY_LINE_LIMIT {
+            let _ = write!(
+                text,
+                "\n{} more terminal lines.",
+                lines.len() - Self::GEOMETRY_LINE_LIMIT
+            );
+        }
+
+        text
+    }
+
+    /// One row per printed line, before Grey Hack splits it: its characters against the split limits, the terminal
+    /// lines it becomes, their rows and height.
+    #[must_use]
+    pub fn line_table(&self) -> String {
+        let mut view_lines = self.view.lines().iter();
+        let mut text = format!(
+            "Printed line: visible characters (of {}), tag characters (of {}), terminal lines, rows, height. Diagnostics \
+             number terminal lines, which Grey Hack makes by splitting long printed lines.",
+            TerminalOutput::VISIBLE_UNIT_LIMIT,
+            TerminalOutput::TAG_UNIT_LIMIT
+        );
+        let printed_lines: Vec<&str> = self
+            .rich_lines
+            .iter()
+            .flat_map(|line| line.split('\n'))
+            .collect();
+
+        for (index, line) in printed_lines.iter().enumerate() {
+            let output = TerminalOutput::new(line).with_split_rule(self.split_rule);
+            let units = output
+                .measure_lines()
+                .into_iter()
+                .next()
+                .unwrap_or_default();
+            let terminal_lines: Vec<&ViewLine> =
+                view_lines.by_ref().take(output.lines().len()).collect();
+            let rows: usize = terminal_lines
+                .iter()
+                .map(|line| line.layout().lines.len().max(1))
+                .sum();
+            let height: f32 = terminal_lines.iter().map(|line| line.layout().height).sum();
+
+            if index < Self::GEOMETRY_LINE_LIMIT {
+                let _ = write!(
+                    text,
+                    "\n{}: {} visible, {} tags, {} terminal lines, {rows} rows, {} px",
+                    index + 1,
+                    units.visible,
+                    units.tags,
+                    terminal_lines.len(),
+                    StyleList::format_number(height)
+                );
+            }
+        }
+
+        if printed_lines.len() > Self::GEOMETRY_LINE_LIMIT {
+            let _ = write!(
+                text,
+                "\n{} more printed lines.",
+                printed_lines.len() - Self::GEOMETRY_LINE_LIMIT
+            );
         }
 
         text
@@ -212,14 +313,12 @@ impl TerminalReport {
             .iter()
             .map(|line| line.layout().lines.len().max(1))
             .sum();
-        let (max_visible_characters, max_tag_characters) = lines
+        let (max_visible_characters, max_tag_characters) = self
+            .rich_lines
             .iter()
-            .map(|line| LineMeasurement::new(line, &component))
-            .fold((0, 0), |(max_visible, max_tags), measurement| {
-                (
-                    max_visible.max(measurement.visible_characters),
-                    max_tags.max(measurement.tag_characters),
-                )
+            .flat_map(|line| TerminalOutput::new(line).measure_lines())
+            .fold((0, 0), |(max_visible, max_tags), units| {
+                (max_visible.max(units.visible), max_tags.max(units.tags))
             });
         let total_characters: usize = self
             .rich_lines
@@ -235,15 +334,16 @@ impl TerminalReport {
             LineSplitRule::Limits(_) => (String::new(), String::new()),
         };
         let mut text = format!(
-            "{} printed lines, shown as {} terminal lines in {rows} rows. The widest line has \
-             {max_visible_characters} visible characters{visible_share}; the most tag characters in one line are \
-             {max_tag_characters}{tag_share}; {total_characters} characters in total.",
+            "{} printed lines, shown as {} terminal lines in {rows} rows. The widest printed line \
+             has {max_visible_characters} visible characters{visible_share}; the most tag characters in one printed \
+             line are {max_tag_characters}{tag_share}; {total_characters} characters in total.",
             self.rich_lines.len(),
             lines.len()
         );
 
-        for diagnostic in LineDiagnostic::merge_all(self.collect_short_line_diagnostics(&component))
-        {
+        for diagnostic in Self::limit_diagnostics(Self::format_diagnostics(
+            self.collect_short_line_diagnostics(&component),
+        )) {
             let _ = write!(text, "\n{diagnostic}");
         }
 
@@ -258,7 +358,9 @@ impl TerminalReport {
             .iter()
             .enumerate()
             .filter_map(|(index, line)| {
-                if !self.has_overlap_diagnostics && Self::is_overlay_line(component, line.text()) {
+                if self.overlap_exemption.contains(index + 1)
+                    && Self::is_overlay_line(component, line.text())
+                {
                     return None;
                 }
 
@@ -376,14 +478,27 @@ impl TerminalReport {
             let number = index + 1;
 
             line_diagnostics.extend(
-                LayoutCheck::new(line.layout(), TERMINAL_TEXT.frame.padding)
-                    .diagnostics(self.has_overlap_diagnostics)
-                    .into_iter()
-                    .map(|kind| LineDiagnostic::new(number, kind)),
+                LayoutCheck::new(
+                    line.layout(),
+                    TERMINAL_TEXT.frame.padding,
+                    &self.overlap_glyphs,
+                )
+                .diagnostics(!self.overlap_exemption.contains(number))
+                .into_iter()
+                .map(|kind| LineDiagnostic::new(number, kind)),
             );
             line_diagnostics.extend(Self::collect_tag_diagnostics(number, line.text()));
+            line_diagnostics.extend(Self::collect_font_diagnostics(
+                number,
+                &TERMINAL_THEME.create_component(&TEXT_ASSETS),
+                line.text(),
+            ));
         }
 
+        line_diagnostics.extend(
+            LineOverlapCheck::new(self.view.lines(), &self.overlap_glyphs)
+                .diagnostics(&self.overlap_exemption),
+        );
         diagnostics.extend(Self::format_diagnostics(line_diagnostics));
 
         Self::limit_diagnostics(diagnostics)
@@ -403,6 +518,36 @@ impl TerminalReport {
             .collect();
 
         Self::limit_diagnostics(Self::format_diagnostics(diagnostics))
+    }
+
+    fn collect_font_diagnostics(
+        number: usize,
+        component: &TextComponent,
+        text: &str,
+    ) -> Vec<LineDiagnostic> {
+        let mut diagnostics = Vec::new();
+
+        for run in component.parse(text).runs {
+            let Run::Text { text, .. } = run else {
+                continue;
+            };
+
+            for character in text.chars() {
+                if TerminalText::uses_unavailable_font(character)
+                    && TERMINAL_TEXT
+                        .font_set
+                        .glyph(TERMINAL_TEXT.font_set.primary, character)
+                        .is_none()
+                {
+                    diagnostics.push(LineDiagnostic::new(
+                        number,
+                        DiagnosticKind::FontUnavailable { character },
+                    ));
+                }
+            }
+        }
+
+        diagnostics
     }
 
     fn collect_tag_diagnostics(number: usize, text: &str) -> Vec<LineDiagnostic> {
@@ -476,20 +621,23 @@ impl TerminalReport {
     fn collect_split_diagnostics(&self) -> Vec<String> {
         let mut diagnostics = Vec::new();
         let mut first = 1;
+        let mut printed_line = 0;
         let limit = match self.split_rule {
             LineSplitRule::Game => "Grey Hack's line length limit",
             LineSplitRule::Limits(_) => "the lineLimits setting",
         };
 
-        for line in &self.rich_lines {
+        for line in self.rich_lines.iter().flat_map(|line| line.split('\n')) {
             let count = TerminalOutput::new(line)
                 .with_split_rule(self.split_rule)
                 .lines()
                 .len();
 
+            printed_line += 1;
+
             if count > 1 {
                 diagnostics.push(format!(
-                    "Lines {first}–{} are one printed line of {} characters, split by {limit}.",
+                    "Terminal lines {first}–{} are printed line {printed_line} of {} characters, split by {limit}.",
                     first + count - 1,
                     line.encode_utf16().count()
                 ));

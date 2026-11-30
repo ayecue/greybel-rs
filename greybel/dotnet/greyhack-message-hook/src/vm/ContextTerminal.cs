@@ -34,6 +34,7 @@ namespace GreyHackMessageHook
         private int mirrorHeight;
         private bool frames;
         private bool framePending;
+        private int printCount;
 
         public ContextTerminal(int pid, string contextId, string currentFolder, string activeUser)
         {
@@ -273,6 +274,7 @@ namespace GreyHackMessageHook
         {
             output.Add(new OutputEvent { Text = text, Replace = replace });
             mirror?.AddText(text, replace);
+            System.Threading.Interlocked.Increment(ref printCount);
             RequestFrame();
         }
 
@@ -316,9 +318,17 @@ namespace GreyHackMessageHook
 
             try
             {
-                Proxy.Publish(
-                    new TerminalImageRpc(contextId, GetTimeMicroseconds(), mirror.Capture(), "")
-                );
+                int capturedPrints = System.Threading.Volatile.Read(ref printCount);
+                byte[] png = mirror.Capture();
+
+                if (frames && framePending)
+                {
+                    framePending = false;
+                    Proxy.Publish(
+                        new TerminalFrameRpc(contextId, GetTimeMicroseconds(), png, capturedPrints)
+                    );
+                }
+                Proxy.Publish(new TerminalImageRpc(contextId, GetTimeMicroseconds(), png, ""));
             }
             catch (Exception error)
             {
@@ -379,8 +389,15 @@ namespace GreyHackMessageHook
 
             try
             {
+                int capturedPrints = System.Threading.Volatile.Read(ref printCount);
+
                 Proxy.Publish(
-                    new TerminalFrameRpc(contextId, GetTimeMicroseconds(), mirror.Capture())
+                    new TerminalFrameRpc(
+                        contextId,
+                        GetTimeMicroseconds(),
+                        mirror.Capture(),
+                        capturedPrints
+                    )
                 );
             }
             catch (Exception error)

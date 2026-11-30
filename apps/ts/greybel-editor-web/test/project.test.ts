@@ -89,7 +89,7 @@ describe('a project of several files', () => {
     expect(await editor.getFileEntry('lib/new.src').locator('.entry-marker').getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('should refuse file names other than scripts, greybel.json and .env files', async () => {
+  it('should refuse file names other than scripts, greybel.json, .env files and assets', async () => {
     const editor = await EditorPage.open(EditorPage.encodeProject('main.src', { 'main.src': 'print(1)' }));
     const { page } = editor;
 
@@ -102,6 +102,29 @@ describe('a project of several files', () => {
       .toContainEqual(expect.stringContaining("notes.txt isn't a script"));
     await page.locator('input.file-name').press('Escape');
     await expect.poll(() => editor.getFileEntry('main.src').count()).toBe(1);
+  });
+
+  it('should accept asset files and write them into the world before a run', async () => {
+    const editor = await EditorPage.open(
+      EditorPage.encodeProject('main.src', {
+        'greybel.json': JSON.stringify({
+          entries: ['main.src'],
+          build: { ingameDirectory: '/home/', assets: { files: ['maps/*.txt'] } }
+        }),
+        'main.src': 'print(get_shell.host_computer.File(#envar ASSET_FOLDER + "maps/e1m1.txt").get_content)',
+        'draft.src': '#..#'
+      })
+    );
+    const { page } = editor;
+
+    await editor.getFileEntry('draft.src').locator('.file-path').dblclick();
+    await page.locator('input.file-name').fill('maps/e1m1.txt');
+    await page.locator('input.file-name').press('Enter');
+    await expect.poll(() => editor.getShownFile()).toBe('maps/e1m1.txt');
+    await editor.getFileEntry('main.src').locator('.entry-marker').click();
+    await page.locator('button.run').click();
+
+    await expect.poll(() => editor.getTerminalText()).toContain('#..#');
   });
 
   it('should share every file by a link', async () => {

@@ -52,6 +52,7 @@ fn should_use_runtime_resolution_for_imported_and_multiline_statements() {
         assert!(!text.contains("lib.src:3 can't stop"), "{text}");
         assert!(!text.contains("lib.src:4 can't stop"), "{text}");
         assert!(text.contains("lib.src:99 can't stop:"), "{text}");
+        assert!(text.contains("lib.src:4 stops at line 5."), "{text}");
         assert!(text.contains("Calls: double ("), "{text}");
     });
 
@@ -119,5 +120,31 @@ fn should_report_only_watch_values_when_requested() {
         assert!(text.contains("watch value + 1 = 42"), "{text}");
         assert!(!text.contains("Locals:"), "{text}");
         assert!(!text.contains("other = 99"), "{text}");
+    });
+}
+
+#[test]
+fn should_show_a_failed_breakpoint_condition_with_its_stop() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let (text, is_error) = client
+            .call(
+                "run",
+                json!({
+                    "code": "f = function\n  y = 1\n  return y\nend function\nprint(f)",
+                    "breakpoints": [{ "line": 3, "condition": "x == 128" }]
+                }),
+            )
+            .await;
+
+        assert!(!is_error, "{text}");
+
+        let stop = text.find("Stop 1 at ").expect("a stop");
+        let failure = text
+            .find("The breakpoint condition `x == 128` failed:")
+            .expect("the failure");
+        let completion = text.find("The program completed").unwrap_or(text.len());
+
+        assert!(stop < failure && failure < completion, "{text}");
     });
 }

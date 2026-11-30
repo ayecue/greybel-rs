@@ -89,6 +89,9 @@ export class BuildCommand extends Feature {
             { label: 'Files', value: buildResult.files.map((file) => file.path).join(', ') || 'None' },
             { label: 'Largest file', value: `${largest} characters` },
             { label: 'Installer files', value: buildResult.installer.map((file) => file.path).join(', ') || 'None' },
+            ...(buildResult.assets === undefined
+              ? []
+              : [{ label: 'Assets', value: buildResult.assets.map((file) => file.path).join(', ') || 'None' }]),
             ...(splitParts === undefined ? [] : [{ label: 'Split parts', value: String(splitParts) }])
           ]);
 
@@ -103,7 +106,12 @@ export class BuildCommand extends Feature {
       await vscode.workspace.fs.createDirectory(output);
 
       const encoder = new TextEncoder();
-      const files = [...result.files, ...result.installer, ...(result.sourceMapIndex ? [result.sourceMapIndex] : [])];
+      const files = [
+        ...result.files,
+        ...result.installer,
+        ...(result.sourceMapIndex ? [result.sourceMapIndex] : []),
+        ...(result.assets ?? [])
+      ];
 
       await Promise.all(
         files.map((file) => vscode.workspace.fs.writeFile(Uri.joinPath(output, file.path), encoder.encode(file.code)))

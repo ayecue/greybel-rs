@@ -10,7 +10,7 @@ use super::implementation::{GreyHack, MiniScript};
 use super::native::Completion;
 use super::scheduler::Scheduler;
 use super::{ContextExit, RunResult, State, Vm};
-use crate::bytecode::Op;
+use crate::bytecode::{CodeId, Op, Program};
 use crate::error::RuntimeError;
 
 impl Vm {
@@ -21,6 +21,7 @@ impl Vm {
         let outcome = self.execute(scheduler).await;
 
         self.host.stdout.flush();
+        self.mark_profile_output();
 
         outcome
     }
@@ -107,6 +108,7 @@ impl Vm {
         self.host.stdout.finish_wait();
         self.pending_call = None;
         self.finish_profile_wait();
+        self.mark_profile_output();
 
         let has_native_profile = std::mem::take(&mut self.has_pending_native_profile);
         let result = output.finish(self);
@@ -150,6 +152,7 @@ impl Vm {
         }
 
         let program = Rc::clone(&self.program);
+        let is_line_profiled = self.line_profiler.is_some();
 
         for op_count in 0..budget {
             if !matches!(self.state, State::Active) {
@@ -168,10 +171,16 @@ impl Vm {
 
                 continue;
             };
+            let code_id = frame.code;
             let frame = self.frame_mut();
 
             frame.ip = ip + 1;
             frame.current = ip;
+
+            if is_line_profiled {
+                self.step_line_profile(&program, code_id, ip);
+            }
+
             if let Err(mut error) = self.step(op) {
                 error.stack = self.stack_trace();
                 self.state = State::Complete;
@@ -181,6 +190,14 @@ impl Vm {
         }
 
         Ok(budget)
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn step_line_profile(&mut self, program: &Program, code: CodeId, ip: usize) {
+        if let Some(profiler) = &mut self.line_profiler {
+            profiler.step(program, code, ip);
+        }
     }
 
     #[cold]

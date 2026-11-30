@@ -1,6 +1,7 @@
 use std::time::Duration;
 
 use greybel_source_map::{Location, SourceMap};
+use greybel_test_support::game::GameDisplay;
 use greybel_test_support::game::headless::Game;
 use greyhack_message_hook_client::protocol::read_game_version;
 use greyhack_message_hook_client::{
@@ -22,6 +23,25 @@ async fn should_report_a_single_player_game_on_a_health_check() {
     assert!(status.has_player_client);
     assert!(status.is_single_player);
     assert_eq!(status.game_version, read_game_version());
+}
+
+#[tokio::test]
+async fn should_measure_the_terminal_text_area_of_new_and_maximised_windows() {
+    let (_game, client) =
+        Game::start_with_display_and_player(env!("CARGO_TARGET_TMPDIR"), GameDisplay::Offscreen)
+            .await;
+    let report = client.terminal_size().await.unwrap();
+
+    client.shutdown().await;
+    assert!(
+        report.default_width > 200 && report.default_height > 100,
+        "{report:?}"
+    );
+    assert!(
+        report.maximized_width > report.default_width
+            && report.maximized_height > report.default_height,
+        "{report:?}"
+    );
 }
 
 #[tokio::test]

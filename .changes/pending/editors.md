@@ -8,8 +8,8 @@ ts/greybel-vs: patch
 rs/greybel-builder-stdio: none
 rs/greybel-documents-host-provider: none
 rs/greybel-documents-memory-provider: none
-rs/greybel-interpreter: none
-rs/greybel-ms-intrinsics: none
+rs/greybel-interpreter: minor
+rs/greybel-ms-intrinsics: patch
 rs/greybel-transpiler: patch
 duplex/terminal: minor
 rs/greyhack-terminal-web: minor
@@ -28,11 +28,13 @@ rs/greybel-io: patch
 rs/greyscript-intrinsics: patch
 ---
 
+- The type analyzer resolves `globals[name] = ...` inside `for name in ["a", "b"]` to exactly those names, and a name that only an entry under a computed key can supply gets a `dynamic-reference` note pointing at that write.
 - Hovers, completions, signature help, inlay hints, the call hierarchy and code actions cover every program a file belongs to; differing types show `(when run from main.src)`.
 - `globals`, `locals` and `outer` are scope maps whose entries share types, references, completions and rename with variables, including aliases, returned scopes and unions; assignments to `globals` or `locals` are errors, and assigning `outer` warns that reads still use the enclosing scope.
 - Build source maps give block-closing lines such as `end if`, `end for` and `end function` the last line of their block, so `source_position` and game errors on them name a source line.
 - `typeof(x) == "shell"` and other API class names narrow `x` to that class, and a custom type's name narrows to the type and its instances; `!=` removes them. A name that is neither, such as a map's `classID`, narrows to maps.
 - A function's local no longer reports shadowing an outer variable that is only ever a `for` loop variable, such as a top-level `for i` in another `import_code` file.
+- Indexing, slicing and `len` of long non-ASCII strings no longer scan from the start: the interpreter caches a position index for the 16 most recently indexed ones, as Grey Hack's UTF-16 strings index in constant time. Reading position i of a 4,096-character non-ASCII string 20,000 times takes 1.3 ms instead of 22 ms, so `performance` no longer overstates such code.
 - Members of strings, lists and numbers that are neither in their API nor added to `string`, `list` or `number` by the program are reported as `unknown-member` warnings with close-name suggestions, such as `"1.5".to_float`.
 - Map indexes and map literal keys resolve single-assignment constant variables and `+` expressions to named entries, including scope-map aliases; dynamic scope writes provide types for otherwise unresolved names, and missing constant keys in closed maps report the same diagnostic as dot access.
 - The outline lists exports, enum members, `type` statements and assignments in `switch`; references and the call hierarchy of an exported function, from `export` or a `module.exports` map, include member accesses in importing files.
@@ -41,6 +43,7 @@ rs/greyscript-intrinsics: patch
 - The terminal works without WebGL2: software painting with `text-mesh-raster` (terminal 1.1 `Paint`).
 - Output printed before `wait` or `print(text, true)` shows until the next `clear_screen`, as in Grey Hack: the CLI, the editors and terminal streams no longer skip it, and a replaced line no longer shows an empty terminal first.
 - Simulated terminal images match Grey Hack's real terminal, checked by real-game parity tests: text is as sharp and bright as the game's `Distance Field` shader draws it (`SdfMaterial::sharpness`, 0.5 for materials without `_Sharpness`), and lines wrap within the list's viewport, 10 px narrower for the scrollbar (`TerminalFrame::viewport_inset`).
+- Simulated terminals draw fullwidth forms, CJK punctuation and common hanzi from Grey Hack's first Noto Sans Mono CJK atlas; terminal reports name characters that need the ten rarer CJK atlases, which remain `?`.
 - Web editor: builds projects with ZIP download, opens and saves folders (Chromium), and allows language-server requests 30 s.
 - Web editor: new and renamed files must be scripts (`.src`, `.gs`, `.ms`), `greybel.json` or `.env` files.
 - Web editor: Clear workspace restores the starter project, clears breakpoints and watches, unlinks folders without changing disk files, and removes share-link parameters.
@@ -51,3 +54,8 @@ rs/greyscript-intrinsics: patch
 - Shadow warnings name the outer variable's defining file and line, including globals shared through `import_code`.
 - Web editor folder reloads compare file contents even when the modification time is unchanged, so rewrites within one timestamp are not skipped.
 - **Upgrade:** `Analyzer::signature_help` returns `Vec<SignatureHelp>`; `greybel_api_reference::reference()`, `search()` and `render()` are methods of `ApiReference::instance()`.
+- The language server and MCP `check` analyse with the project's build values of `#envar` and `#if` (`build.variables` and its variable files, plus `ASSET_FOLDER`). Hovering `#envar NAME` shows its value, the excluded `#if` branch is faded (`inactive-code`, a hint), and names the project doesn't set are reported (`unknown-envar`, a warning). Variable files are watched.
+- A function local named like a global of another included or imported file is a hint (`shadowing-across-files`) instead of a `shadowing` warning, since a local never changes the global; the same name in one file stays a warning.
+- The type analyzer widens a list stored under a computed key when an element is assigned through that key (`fr[frame][r] = value`), so a list created as `[null, null]` and filled later is no longer reported as `Cannot index a value of type null`.
+- The guide explains that overlapping printed lines flicker in Grey Hack, that spaces at the end of a printed line aren't highlighted by `<mark>`, and that a key pressed while another is held stops `poll_input` from repeating the held key.
+- The simulator's native regex engine matches .NET variable-length lookbehind with captures and later backreferences, including `replace`, `matches`, `split` and `is_match`; unsupported lookbehind features report an error instead of a non-match. Fixed-width patterns retain the existing engine path.

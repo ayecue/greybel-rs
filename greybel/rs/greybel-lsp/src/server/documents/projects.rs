@@ -1,5 +1,5 @@
 use gen_lsp_types as lsp;
-use greybel_documents::Uri;
+use greybel_documents::{DocumentOptions, Uri};
 use greybel_project::{Manifest, SourceSettings};
 
 use crate::client_requests::{FileSearch, FindFilesRequest};
@@ -55,7 +55,7 @@ impl Server {
         let is_discovery_read = self.projects.finish_read(location);
         let has_project_change = match content {
             Some(text) => match Manifest::parse(&text) {
-                Ok(manifest) => self.projects.update(location.clone(), manifest.source),
+                Ok(manifest) => self.projects.update(location.clone(), manifest),
                 Err(error) => {
                     self.outbound
                         .notify::<lsp::ShowMessageNotification>(lsp::ShowMessageParams {
@@ -71,6 +71,10 @@ impl Server {
             None => self.projects.remove(location),
         };
 
+        for file in self.projects.collect_unread_variable_files() {
+            self.read_file(&file);
+        }
+
         if is_discovery_read && !self.projects.is_discovery_complete() {
             return;
         }
@@ -81,6 +85,27 @@ impl Server {
 
         self.refresh_project_documents();
         self.find_files();
+    }
+
+    pub(in crate::server) fn handle_variable_file_read(
+        &mut self,
+        uri: &Uri,
+        content: Option<String>,
+    ) {
+        if self.projects.store_variable_file(uri, content) {
+            self.refresh_project_documents();
+        }
+    }
+
+    /// Options for parsing `uri`: its project's settings and build variables.
+    pub(in crate::server) fn create_document_options_for(&self, uri: &Uri) -> DocumentOptions {
+        let mut options = self.settings_for(uri).create_document_options(self.dialect);
+
+        if let Some(project) = self.projects.select(uri) {
+            options.parser.environment = project.create_environment();
+        }
+
+        options
     }
 
     pub(in crate::server) fn remove_project(&mut self, location: &Uri) {
@@ -101,9 +126,7 @@ impl Server {
             .collect();
 
         for uri in uris {
-            let options = self
-                .settings_for(&uri)
-                .create_document_options(self.dialect);
+            let options = self.create_document_options_for(&uri);
 
             self.workspace.set_file_options(&uri, options);
         }

@@ -94,7 +94,12 @@ Start Grey Hack with BepInEx enabled and enter single player. On macOS and
 Linux, set the game's Steam launch option (Properties, Launch Options) to the
 one `greybel setup status` shows, `"<game folder>/run_bepinex.sh" %command%`,
 or run `run_bepinex.sh` with the game executable as its argument from the game
-folder, for example:
+folder. On Apple Silicon with BepInEx 5 the option is
+`/usr/bin/arch -arm64 /bin/sh "<game folder>/run_bepinex.sh" %command%`:
+Steam starts the script as an Intel program and the game would inherit that,
+running under Rosetta, which made scripts 9 to 25% slower. Check a running
+game with `vmmap --summary <pid> | grep "Code Type"` (`ARM64` is native). For
+example, from the game folder:
 
 ```sh
 ./run_bepinex.sh "Grey Hack.app"       # macOS

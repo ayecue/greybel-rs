@@ -1,4 +1,6 @@
-use crate::support::editor::{AutoCompile, Build, DeployStage, Import, SplitSettings};
+use crate::support::editor::{
+    AssetSettings, AutoCompile, Build, DeployStage, Import, SplitSettings,
+};
 use crate::support::game::{run_game_test, run_in_game};
 use crate::support::requests::build;
 use crate::support::{Harness, LIBRARY, MAIN, ProgressReport};
@@ -28,6 +30,38 @@ fn should_deploy_a_build_into_the_game_and_run_it_there() {
         assert!(build_result.is_ok(), "{build_result:?}");
         assert!(completed);
         assert_eq!(print_log.join("\n"), "file\nnull");
+    });
+}
+
+#[test]
+fn should_deploy_assets_that_auto_compile_retains() {
+    run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+        let folder = format!("/root/assets{}", std::process::id());
+        let mut harness =
+            Harness::new(&[(MAIN, "print 1"), ("file:///project/maps/e1m1.txt", "#..#")]);
+        let deployment = Build {
+            root: Some("file:///project".into()),
+            ingame_directory: folder.clone().into(),
+            auto_compile: Some(AutoCompile {
+                allow_import: false,
+            }),
+            assets: Some(AssetSettings {
+                files: vec!["maps/*.txt".to_owned()],
+                exclude: Vec::new(),
+                ingame_folder: format!("{folder}/assets"),
+            }),
+            ..build(&[MAIN], None, Some(port))
+        };
+
+        let build_result = harness.request_on_io(&deployment).await;
+        let check = format!(
+            "print(get_shell.host_computer.File(\"{folder}/assets/maps/e1m1.txt\").get_content)"
+        );
+        let (completed, print_log) = run_in_game(port, &check).await;
+
+        assert!(build_result.is_ok(), "{build_result:?}");
+        assert!(completed);
+        assert_eq!(print_log.join("\n"), "#..#");
     });
 }
 

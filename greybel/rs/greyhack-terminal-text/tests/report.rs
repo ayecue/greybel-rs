@@ -1,6 +1,6 @@
 use std::fmt::Write as _;
 
-use greyhack_terminal_text::{LineSplitRule, TerminalReport};
+use greyhack_terminal_text::{LineSplitRule, OverlapExemption, TerminalReport};
 
 use crate::support::report::create_report;
 
@@ -57,7 +57,6 @@ fn should_collapse_notes_on_consecutive_lines() {
     assert_eq!(
         diagnostics,
         [
-            "Lines 1 to 3: row count 2; explicit row breaks 1.",
             "Lines 1 to 3: 'c' over 'a'; overlapping glyph pairs 2.",
             "Lines 1 to 3: TextMesh Pro shows `<colr=red>` as text.",
             "Lines 1 to 3: `<size=80>` size 80; Grey Hack size cap 60.",
@@ -66,12 +65,119 @@ fn should_collapse_notes_on_consecutive_lines() {
 }
 
 #[test]
-fn should_describe_explicit_rows_without_calling_them_wraps() {
+fn should_join_equal_notes_on_separate_lines() {
+    let lines = [
+        "<colr=red>x",
+        "plain",
+        "<colr=red>x",
+        "<colr=red>x",
+        "plain",
+        "<colr=red>x",
+    ];
+    let report = create_report(&lines, 600.0);
+
+    let diagnostics = report.diagnostics();
+
+    assert_eq!(
+        diagnostics,
+        ["Lines 1, 3 to 4, 6: TextMesh Pro shows `<colr=red>` as text."]
+    );
+}
+
+#[test]
+fn should_note_only_characters_from_unavailable_fonts() {
+    let report = create_report(&["Ａ", "龘", "龘", "😀", "<#fff>龘</color>"], 600.0);
+
+    let diagnostics = report.diagnostics();
+
+    assert_eq!(
+        diagnostics,
+        [
+            "Lines 2 to 3, 5: '龘' is drawn by Grey Hack from a font the simulator doesn't include; the simulator shows '?'."
+        ]
+    );
+}
+
+#[test]
+fn should_note_text_raised_over_an_earlier_terminal_line() {
+    let lines = [
+        "<#a00>██████████",
+        "<line-height=10px><#00a>██████████<br><pos=0px><voffset=30px><#f0f>RAISED",
+    ];
+    let report = create_report(&lines, 600.0);
+
+    let diagnostics = report.diagnostics();
+
+    assert!(
+        diagnostics.iter().any(|diagnostic| diagnostic
+            .starts_with("Line 2: glyphs over line 1; overlapping glyph pairs ")),
+        "{diagnostics:?}"
+    );
+    assert!(
+        create_report(&lines, 600.0)
+            .with_overlap_exemption(OverlapExemption::All)
+            .diagnostics()
+            .iter()
+            .all(|diagnostic| !diagnostic.contains("glyphs over line")),
+    );
+}
+
+#[test]
+fn should_not_note_transparent_glyphs_raised_over_an_earlier_terminal_line() {
+    let lines = [
+        "<#a00>██████████",
+        "<line-height=10px><#00a>██████████<br><pos=0px><voffset=30px><alpha=#00><mark=#00000000>RAISED",
+    ];
+    let report = create_report(&lines, 600.0);
+
+    let diagnostics = report.diagnostics();
+
+    assert!(
+        diagnostics
+            .iter()
+            .all(|diagnostic| !diagnostic.contains("glyphs over line")),
+        "{diagnostics:?}"
+    );
+}
+
+#[test]
+fn should_not_note_block_rows_that_meet_between_terminal_lines() {
+    let lines = [
+        "<line-height=12px>████████<br>████████",
+        "<line-height=12px>████████<br>████████",
+    ];
+    let report = create_report(&lines, 600.0);
+
+    let diagnostics = report.diagnostics();
+
+    assert!(
+        diagnostics
+            .iter()
+            .all(|diagnostic| !diagnostic.contains("glyphs over line")),
+        "{diagnostics:?}"
+    );
+}
+
+#[test]
+fn should_list_each_printed_line_in_one_row() {
+    let report = create_report(&["<b>bold</b>", "one<br>two"], 600.0);
+
+    assert_eq!(
+        report.line_table(),
+        "Printed line: visible characters (of 256), tag characters (of 2048), terminal lines, rows, height. \
+         Diagnostics number terminal lines, which Grey Hack makes by splitting long printed lines.\n\
+         1: 4 visible, 7 tags, 1 terminal lines, 1 rows, 24 px\n\
+         2: 6 visible, 4 tags, 1 terminal lines, 2 rows, 42.27 px"
+    );
+}
+
+#[test]
+fn should_not_note_rows_made_only_with_explicit_breaks() {
     let report = create_report(&["first<br>second"], 600.0);
 
     let diagnostics = report.diagnostics();
 
-    assert_eq!(diagnostics, ["Line 1: row count 2; explicit row breaks 1."]);
+    assert!(diagnostics.is_empty(), "{diagnostics:?}");
 }
 
 #[test]
@@ -143,6 +249,29 @@ fn should_use_drawn_bounds_and_character_counts_in_geometry() {
 }
 
 #[test]
+fn should_note_block_glyphs_reaching_into_the_next_row() {
+    let report = create_report(
+        &[
+            "<size=6.362><line-height=7.26px>█<br>█",
+            "<size=12><line-height=-28px>one<br>two",
+        ],
+        600.0,
+    );
+
+    let geometry = report.geometry();
+    let rows: Vec<&str> = geometry
+        .lines()
+        .filter(|line| line.trim_start().starts_with("row "))
+        .collect();
+
+    assert!(
+        rows[0].ends_with("(glyphs reach 1.02px into the next row)"),
+        "{geometry}"
+    );
+    assert!(!rows[2].contains("into the next row"), "{geometry}");
+}
+
+#[test]
 fn should_not_report_a_gap_covered_by_tall_glyphs() {
     let report = create_report(&["<size=8><line-height=6.1px>█<br>█<br>█"], 600.0);
 
@@ -177,10 +306,7 @@ fn should_note_extra_height_from_vertical_offsets_and_window_overflow() {
 
     assert_eq!(
         diagnostics,
-        [
-            "Line 1: vertical offsets add 6.82 px; height 30.82 px, 24 px without them.",
-            "Line 1: row count 2; explicit row breaks 1.",
-        ]
+        ["Line 1: vertical offsets add 6.82 px; height 30.82 px, 24 px without them.",]
     );
 
     let report = create_report(&[line; 4], 80.0);
@@ -220,12 +346,27 @@ fn should_not_report_height_for_an_overlay_raised_into_earlier_lines() {
 #[test]
 fn should_leave_out_gap_hints_of_offset_overlays_when_overlaps_are_ignored() {
     let overlay = "<size=10><line-height=10px> <br><voffset=141px>LABEL</voffset>";
-    let report = create_report(&["text", overlay], 600.0).without_overlap_diagnostics();
+    let report =
+        create_report(&["text", overlay], 600.0).with_overlap_exemption(OverlapExemption::All);
 
     let summary = report.summary();
 
     assert!(summary.contains("Line 1: drawn height"), "{summary}");
     assert!(!summary.contains("Line 2:"), "{summary}");
+}
+
+#[test]
+fn should_leave_out_overlaps_of_exempt_lines_only() {
+    let lines = ["aaa<pos=0>bbb", "ccc<pos=0>ddd", "eee<pos=0>fff"];
+    let report = create_report(&lines, 600.0)
+        .with_overlap_exemption(OverlapExemption::Lines(vec![1..=1, 3..=3]));
+
+    let diagnostics = report.diagnostics();
+
+    assert_eq!(
+        diagnostics,
+        ["Line 2: 'd' over 'c'; overlapping glyph pairs 3."]
+    );
 }
 
 #[test]
@@ -260,8 +401,25 @@ fn should_note_split_lines_and_lines_out_of_view() {
         diagnostics[..2],
         [
             "The 1000 × 300 window shows lines 20–32 of 32; the others are scrolled out of view.",
-            "Lines 1–2 are one printed line of 300 characters, split by Grey Hack's line length limit.",
+            "Terminal lines 1–2 are printed line 1 of 300 characters, split by Grey Hack's line length limit.",
         ]
+    );
+}
+
+#[test]
+fn should_measure_printed_lines_before_the_split() {
+    let tagged = "<color=#FF0000>x</color>".repeat(100);
+    let report = create_report(&[&tagged], 600.0);
+
+    let summary = report.summary();
+
+    assert!(
+        summary.starts_with(
+            "1 printed lines, shown as 14 terminal lines in 14 rows. The widest printed line has 100 visible \
+             characters (39% of the 256 allowed before Grey Hack splits a line); the most tag characters in one \
+             printed line are 2300 (112% of the 2048 allowed before Grey Hack splits a line)"
+        ),
+        "{summary}"
     );
 }
 
@@ -308,9 +466,9 @@ fn should_count_lines_rows_and_characters() {
 
     assert_eq!(
         summary,
-        "2 printed lines, shown as 2 terminal lines in 3 rows. The widest line has 6 visible characters (2% of \
-         the 256 allowed before Grey Hack splits a line); the most tag characters in one line are 29 (1% of the 2048 allowed before Grey Hack splits a line); \
-         56 characters in total.\n\
+        "2 printed lines, shown as 2 terminal lines in 3 rows. The widest printed line has 6 visible characters \
+         (2% of the 256 allowed before Grey Hack splits a line); the most tag characters in one printed line are 29 \
+         (1% of the 2048 allowed before Grey Hack splits a line); 56 characters in total.\n\
          Line 1: drawn height 18.56 px; Grey Hack minimum line height 24 px; gap 5.44 px; fill row count 2 at \
          row height 20.78 px, each with a visible character.\n\
          Line 2: drawn height 19.55 px; Grey Hack minimum line height 24 px; gap 4.45 px; fill row count 3 at row \
@@ -342,7 +500,8 @@ fn should_leave_out_gap_hints_for_negative_height_overlays_on_request() {
     let overlay = "<size=8><line-height=8px>aa<br><line-height=-8px>bb";
     let regular = "<size=8><line-height=8px>aa<br>bb";
     let report = create_report(&[overlay, regular], 600.0);
-    let overlay_report = create_report(&[overlay, regular], 600.0).without_overlap_diagnostics();
+    let overlay_report =
+        create_report(&[overlay, regular], 600.0).with_overlap_exemption(OverlapExemption::All);
 
     let summary = report.summary();
     let overlay_summary = overlay_report.summary();
@@ -402,7 +561,7 @@ fn should_leave_out_overlap_notes_on_request() {
     let diagnostics = (
         create_report(&[line], 600.0).diagnostics(),
         create_report(&[line], 600.0)
-            .without_overlap_diagnostics()
+            .with_overlap_exemption(OverlapExemption::All)
             .diagnostics(),
     );
 
@@ -412,5 +571,16 @@ fn should_leave_out_overlap_notes_on_request() {
             vec!["Line 1: 'c' over 'a'; overlapping glyph pairs 2.".to_owned()],
             Vec::<String>::new()
         )
+    );
+}
+
+#[test]
+fn should_leave_out_overlaps_with_overlap_glyphs() {
+    let lines = ["aaa<pos=0>███", "ccc<pos=0>ddd"];
+    let report = create_report(&lines, 600.0).with_overlap_glyphs(vec!['█']);
+
+    assert_eq!(
+        report.diagnostics(),
+        ["Line 2: 'd' over 'c'; overlapping glyph pairs 3."]
     );
 }

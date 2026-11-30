@@ -21,6 +21,18 @@ Grey Hack saves at most 160,000 characters per file. `build` reports each output
 
 For automatic split output, set `build.split` in `greybel.json` to `{ "active": true, "maxChars": 160000 }`. It is off by default; `maxChars` defaults to 160,000. Oversized files are cut at line breaks into parts such as `main.1.src`, joined with `import_code`. A single line over `maxChars` fails the build.
 
+## Assets
+
+Data that a program reads at run time, such as maps, level tables or pictures encoded as text, belongs in assets rather than in the code, so it doesn't count against a script's 160,000 characters. Set `build.assets` in `greybel.json`, such as `"assets": { "files": ["maps/*.txt", "gfx/**"], "exclude": ["gfx/draft/**"], "ingameFolder": "assets" }` inside `build`.
+
+`files` and `exclude` are glob patterns relative to the project folder; every pattern in `files` must match a file, and each asset must be text of at most 160,000 characters. `ingameFolder` (default `assets`) is relative to `ingameDirectory`, or absolute; each asset keeps its path relative to the project below it, so `maps/e1m1.txt` becomes `/root/assets/maps/e1m1.txt`. Programs find the folder with `#envar ASSET_FOLDER`, which ends in `/`; `build` prints the asset count, one example in-game path and the project's `#envar` values (`list_files: true` lists every asset and installer script), and `check` and `run` list the values too:
+
+```greyscript
+map = get_shell.host_computer.File(#envar ASSET_FOLDER + "maps/e1m1.txt").get_content
+```
+
+A build writes the assets into its output folder at the same relative path and adds them to the installer; the `build` result lists each one with its character count. `run`, sessions and `run_tests` write them into the simulated world before the program starts, and `in_game: true` writes them on the player's computer. Each asset folder holds `.greybel-assets`, Greybel's record of the assets it uploaded and a hash of each one's content. A launch or in-game build writes only new or changed assets, deletes the assets the project no longer has (only those the record lists, never other files), and reports `Assets: 3 written, 114 unchanged, 1 deleted.` An asset edited in the game keeps the edit until its project file changes; delete `.greybel-assets` to upload every asset again. An older message hook gets every asset each time. Simulated runs start as a normal user by default, who can't read `/root`: use an absolute `ingameFolder` in the user's home, such as `/home/test/assets`, or `run.user: "Root"`.
+
 ## `build`
 
 `build` with the entry `path`, or a `project` (with `entry` for one of its `entries`, without for all of them), builds it and what it imports for the game. Without `output`, it returns the built files' code (`--- main.src`, then its code, per file); with `output`, it writes them into that folder together with `.greybel-source-maps.json`, the source map of each built file.

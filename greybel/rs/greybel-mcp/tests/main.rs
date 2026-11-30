@@ -1,4 +1,5 @@
 mod api;
+mod benchmark;
 mod breakpoints;
 mod build;
 mod check;

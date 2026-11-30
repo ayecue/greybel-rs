@@ -3,6 +3,7 @@ use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use duplex_core::{Channel, Driver};
+use greybel_documents::{FilePattern, Uri};
 use greybel_documents_host_provider::protocol::{Editor, FindFiles, ReadFile};
 
 pub struct FileEditor {
@@ -31,12 +32,34 @@ impl FileEditor {
         channel.handle({
             let editor = Rc::clone(&editor);
 
-            move |_: FindFiles<'static>, response, _next| {
-                response.respond(editor.files.keys().cloned().collect());
+            move |find: FindFiles<'static>, response, _next| {
+                response.respond(editor.find_files(&find));
             }
         });
 
         editor
+    }
+
+    fn find_files(&self, find: &FindFiles<'_>) -> Vec<String> {
+        let Some(folder) = find
+            .folder
+            .as_deref()
+            .and_then(|folder| Uri::parse(folder).ok())
+        else {
+            return self.files.keys().cloned().collect();
+        };
+        let Some(pattern) = FilePattern::new(&find.include, find.exclude.as_deref()) else {
+            return Vec::new();
+        };
+
+        self.files
+            .keys()
+            .filter(|uri| {
+                Uri::parse(uri)
+                    .is_ok_and(|uri| pattern.includes_uri(std::slice::from_ref(&folder), &uri))
+            })
+            .cloned()
+            .collect()
     }
 
     pub fn reads(&self) -> Vec<String> {

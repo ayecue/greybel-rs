@@ -12,7 +12,7 @@ use std::time::Duration;
 
 pub use build::{Build, BuildOutcome};
 use connection::Connection;
-pub use context::{Context, ContextOptions, Evaluation, RuntimeState};
+pub use context::{CaptureOptions, Context, ContextOptions, Evaluation, RuntimeState};
 pub use error::ClientError;
 use hub::Hub;
 use id::IdGenerator;
@@ -22,8 +22,9 @@ use tokio::sync::Mutex;
 
 use crate::protocol::GreybelNotification;
 use crate::protocol::greyhack::{
-    Greybel, HealthCheckRpc, ProfileCapabilityRpc, ProfileSupportRpc, StatusRpc,
-    TerminalImageCapabilityRpc, TerminalImageSupportRpc,
+    DeleteFileRpc, Greybel, HealthCheckRpc, ProfileCapabilityRpc, ProfileSupportRpc, ReadFileRpc,
+    StatusRpc, TerminalImageCapabilityRpc, TerminalImageSupportRpc, TerminalSizeReportRpc,
+    TerminalSizeRpc,
 };
 
 struct ClientState {
@@ -121,13 +122,23 @@ impl Client {
             + Send
             + 'static,
     {
-        let mut subscription = self.subscribe(matches);
+        let request_id = i32::try_from(M::ID).unwrap_or(i32::MAX);
+        let mut subscription = self.subscribe(move |notification| {
+            matches(notification)
+                || matches!(notification, GreybelNotification::RefusedRequestRpc(refusal) if refusal.request == request_id)
+        });
 
         self.send(message).await?;
 
-        subscription
+        match subscription
             .receive_message(Some(timeout.unwrap_or(self.inner.request_timeout)))
-            .await
+            .await?
+        {
+            GreybelNotification::RefusedRequestRpc(refusal) => {
+                Err(ClientError::RequestRefusal(refusal.reason.into_owned()))
+            }
+            notification => Ok(notification),
+        }
     }
 
     pub async fn health_check(&self) -> Result<StatusRpc<'static>, ClientError> {
@@ -141,6 +152,23 @@ impl Client {
 
         match notification {
             GreybelNotification::StatusRpc(status) => Ok(status),
+            other => Err(ClientError::UnexpectedResponse(other.name())),
+        }
+    }
+
+    /// The terminal's text area in the player's game; an older hook doesn't respond, so this waits at most the
+    /// capability timeout.
+    pub async fn terminal_size(&self) -> Result<TerminalSizeReportRpc, ClientError> {
+        let notification = self
+            .request(
+                &TerminalSizeRpc {},
+                |n| matches!(n, GreybelNotification::TerminalSizeReportRpc(_)),
+                Some(Self::CAPABILITY_TIMEOUT),
+            )
+            .await?;
+
+        match notification {
+            GreybelNotification::TerminalSizeReportRpc(report) => Ok(report),
             other => Err(ClientError::UnexpectedResponse(other.name())),
         }
     }
@@ -188,6 +216,85 @@ impl Client {
             auto_compile,
         )
         .await
+    }
+
+    /// Writes text files below `folder` on the player's computer, as a build that compiles nothing; paths are
+    /// relative to `folder`.
+    pub async fn write_files<'a>(
+        &self,
+        folder: &str,
+        files: impl IntoIterator<Item = (&'a str, &'a str)>,
+    ) -> Result<BuildOutcome, ClientError> {
+        const UPLOADS_IN_FLIGHT: usize = 32;
+
+        let build = self.create_build(folder, folder, false).await?;
+        let paths: Vec<(String, &str)> = files
+            .into_iter()
+            .map(|(path, content)| (format!("/{path}"), content))
+            .collect();
+        let outcome = async {
+            build
+                .add_resources(
+                    paths
+                        .iter()
+                        .map(|(path, content)| (path.as_str(), *content)),
+                    UPLOADS_IN_FLIGHT,
+                    |_| {},
+                )
+                .await?;
+
+            build.perform_and_track(None, |_| {}).await
+        }
+        .await;
+        let _ = build.dispose().await;
+
+        outcome
+    }
+
+    /// A text file of the player's computer; `None` when it is missing or a folder. An older hook doesn't respond, so
+    /// this waits at most the capability timeout.
+    pub async fn read_file(&self, path: &str) -> Result<Option<String>, ClientError> {
+        let requested_path = path.to_owned();
+        let notification = self
+            .request(
+                &ReadFileRpc {
+                    path: path.to_owned().into(),
+                },
+                move |n| matches!(n, GreybelNotification::FileContentRpc(response) if response.path == requested_path),
+                Some(Self::CAPABILITY_TIMEOUT),
+            )
+            .await?;
+
+        match notification {
+            GreybelNotification::FileContentRpc(response) => {
+                Ok(response.found.then(|| response.content.into_owned()))
+            }
+            other => Err(ClientError::UnexpectedResponse(other.name())),
+        }
+    }
+
+    /// Deletes a file of the player's computer; a missing file counts as deleted.
+    pub async fn delete_file(&self, path: &str) -> Result<(), ClientError> {
+        let requested_path = path.to_owned();
+        let notification = self
+            .request(
+                &DeleteFileRpc {
+                    path: path.to_owned().into(),
+                },
+                move |n| matches!(n, GreybelNotification::DeletedFileRpc(response) if response.path == requested_path),
+                Some(Self::CAPABILITY_TIMEOUT),
+            )
+            .await?;
+
+        match notification {
+            GreybelNotification::DeletedFileRpc(response) if response.error_message.is_empty() => {
+                Ok(())
+            }
+            GreybelNotification::DeletedFileRpc(response) => Err(ClientError::FileRefusal(
+                response.error_message.into_owned(),
+            )),
+            other => Err(ClientError::UnexpectedResponse(other.name())),
+        }
     }
 
     pub async fn create_context(&self, options: ContextOptions) -> Result<Context, ClientError> {

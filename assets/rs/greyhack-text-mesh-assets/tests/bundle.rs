@@ -41,6 +41,49 @@ fn should_hold_every_atlas_of_every_font_at_its_size() {
 }
 
 #[test]
+fn should_resolve_fullwidth_forms_from_the_first_cjk_fallback() {
+    let fonts = &TERMINAL_TEXT.font_set;
+    let global_names: Vec<&str> = fonts
+        .global_fallbacks
+        .iter()
+        .map(|&index| fonts.fonts[index].name.as_ref())
+        .collect();
+
+    assert_eq!(
+        global_names,
+        [
+            "JetBrainsMono-Regular SDF_RUUK",
+            "NotoSansMonoCJKsc-Regular SDF_ZH_01",
+            "Mplus1Code-Regular SDF_JP",
+            "Taviraj-Medium SDF",
+            "GreyHackNull SDF",
+        ]
+    );
+
+    let cjk = fonts
+        .find("NotoSansMonoCJKsc-Regular SDF_ZH_01")
+        .expect("the first CJK atlas is bundled");
+    let font = fonts.font(cjk);
+    let atlas = font.atlas.expect("the CJK font has an atlas");
+
+    assert_eq!(
+        (
+            font.face.point_size,
+            atlas.padding,
+            atlas.render_mode.unity()
+        ),
+        (36.0, 4, 4165)
+    );
+    assert!(font.fallbacks.is_empty());
+    for character in ['Ａ', '\u{3000}', '一'] {
+        assert_eq!(
+            fonts.glyph(fonts.primary, character).map(|font| font.0),
+            Some(cjk)
+        );
+    }
+}
+
+#[test]
 fn should_hold_the_sprite_sheet_at_its_texture_size() {
     let sheet = TERMINAL_TEXT.sprite_sheet;
 

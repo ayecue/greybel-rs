@@ -1,6 +1,7 @@
+use greybel_bundler::{AssetBundle, BuildOutput, OutputFile};
 #[cfg(feature = "game")]
-use greybel_bundler::Deployment;
-use greybel_bundler::{BuildOutput, OutputFile};
+use greybel_bundler::{AssetRecord, Deployment};
+use greybel_documents::Uri;
 #[cfg(feature = "game")]
 use greyhack_message_hook_client::protocol::PLUGIN_VERSION;
 #[cfg(feature = "game")]
@@ -75,6 +76,67 @@ impl GameDeployment<'_> {
         #[cfg(not(feature = "game"))]
         {
             let _ = (self.port, self.observer);
+
+            Err(BuildFailure::Unavailable)
+        }
+    }
+
+    /// Writes the assets whose content the asset folder's record lists differently, deletes those the project no
+    /// longer has, and writes the new record.
+    #[cfg_attr(
+        not(feature = "game"),
+        expect(
+            clippy::unused_async,
+            reason = "awaits the message hook with the feature `game`"
+        )
+    )]
+    pub(crate) async fn deploy_assets(
+        &self,
+        assets: &AssetBundle,
+        root: &Uri,
+    ) -> Result<(), BuildFailure> {
+        #[cfg(feature = "game")]
+        {
+            let unreachable = |error: DeployFailure| BuildFailure::Unreachable {
+                message: error.to_string(),
+            };
+            let port = self.port;
+            let client = Client::connect(ClientOptions::with_port(port))
+                .await
+                .map_err(|source| unreachable(DeployFailure::Connect { port, source }))?;
+            let previous = client
+                .read_file(&assets.record_path())
+                .await
+                .ok()
+                .flatten()
+                .and_then(|text| AssetRecord::parse(&text));
+            let upload = assets.plan_upload(previous.as_ref());
+            let result = if upload.is_record_current {
+                Ok(())
+            } else {
+                self.deploy(&assets.to_output(root, &upload)).await
+            };
+            let mut deletion = Ok(());
+
+            for path in upload.deletions.iter().filter(|_| result.is_ok()) {
+                if let Err(source) = client
+                    .delete_file(&format!("{}/{path}", assets.ingame_folder))
+                    .await
+                {
+                    deletion = Err(unreachable(DeployFailure::Build { source }));
+
+                    break;
+                }
+            }
+
+            client.shutdown().await;
+
+            result.and(deletion)
+        }
+
+        #[cfg(not(feature = "game"))]
+        {
+            let _ = (assets, root);
 
             Err(BuildFailure::Unavailable)
         }

@@ -45,6 +45,7 @@ impl CodeProject {
 
         options.parser.strict_mode = manifest.source.strict_mode;
         options.parser.syntax_features = manifest.source.syntax_settings().features();
+        options.parser.environment = project.build_variables.clone().into_iter().collect();
 
         let mut workspace = Workspace::with_database(Database::default(), options);
 

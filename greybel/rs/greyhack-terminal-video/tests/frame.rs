@@ -2,6 +2,7 @@ use std::time::Duration;
 
 use greyhack_terminal_video::{Frame, FrameLog, FrameSelection, FrameWindow};
 
+use crate::support::comparison::create_image;
 use crate::support::{create_frame, create_log};
 
 #[test]
@@ -101,7 +102,26 @@ fn should_report_frame_intervals_and_output() {
     assert_eq!(
         statistics,
         "Frames: 4 in 0.90 s; interval median 0.250 s, max 0.400 s before frame 4 at 0.90 s.\nOutput per frame: \
-         median 12 characters, max 12; Grey Hack keeps 160000 per batch."
+         median 12 characters, max 12; Grey Hack keeps 160000 per batch.\nPrinted lines over all frames: at most \
+         12 visible characters (of 256, frame 2 line 1) and 0 tag characters (of 2048, frame 1 line 1); Grey Hack splits a line \
+         past either limit."
+    );
+}
+
+#[test]
+fn should_report_the_widest_and_most_tagged_printed_lines_of_all_frames() {
+    let mut log = FrameLog::default();
+
+    log.record(create_frame(0, "<b>short</b>\nwide wide wide"));
+    log.record(create_frame(200, "<color=#ff0000>x</color>"));
+
+    let statistics = log.format_statistics();
+
+    assert!(
+        statistics.contains(
+            "at most 14 visible characters (of 256, frame 1 line 2) and 23 tag characters (of 2048, frame 2 line 1)"
+        ),
+        "{statistics}"
     );
 }
 
@@ -140,4 +160,68 @@ fn should_not_warn_about_diagnostics_after_the_final_frame() {
     let statistics = log.format_statistics();
 
     assert!(!statistics.contains("Frame drawing:"), "{statistics}");
+}
+
+#[test]
+fn should_name_frames_that_the_log_no_longer_keeps() {
+    let times: Vec<u64> = (0..=FrameLog::FRAME_LIMIT as u64)
+        .map(|index| 1000 + index * 10)
+        .collect();
+    let log = create_log(&times);
+    let selection = FrameSelection::Times(vec![
+        Duration::from_millis(500),
+        Duration::from_millis(1005),
+    ]);
+
+    assert_eq!(
+        selection.describe_time_matches(&log.list_from(1)),
+        [
+            "0.50 s is in frames no longer kept: only the last 2000 frames are, the oldest (#2) at 1.01 s.",
+            "1.00 s is in frames no longer kept: only the last 2000 frames are, the oldest (#2) at 1.01 s."
+        ]
+    );
+}
+
+#[test]
+fn should_attach_a_game_image_to_the_latest_frame_and_show_only_frames_with_images() {
+    let mut log = create_log(&[100, 200, 300, 400]);
+
+    log.attach_image(4, create_image(4, 2, [255, 0, 0, 255]));
+    log.record(create_frame(500, "frame at 500"));
+
+    let numbers: Vec<usize> = log
+        .list_images_from(1)
+        .iter()
+        .map(|(number, _)| *number)
+        .collect();
+
+    assert_eq!(numbers, [4]);
+    assert_eq!(
+        log.describe_image_coverage().as_deref(),
+        Some(
+            "Grey Hack drew images of 1 of 5 frames: it draws once per game frame, and the program printed 4 frames \
+             while Grey Hack was still drawing the previous one, so it showed only the later frame. Large frames \
+             lengthen Grey Hack's drawing. Frame times and output cover every frame; images show only frames with \
+             one."
+        )
+    );
+    assert_eq!(log.list_images_from(1).len(), 1);
+    assert_eq!(create_log(&[100, 200]).list_images_from(1).len(), 2);
+}
+
+#[test]
+fn should_count_printed_lines_close_to_the_tag_limit() {
+    let mut log = FrameLog::default();
+    let near = "<b></b>".repeat(290);
+
+    log.record(create_frame(0, &format!("short\n{near}")));
+
+    let statistics = log.format_statistics();
+
+    assert!(
+        statistics.contains(
+            "1 printed lines are within 32 tag characters of the limit, the first frame 1 line 2"
+        ),
+        "{statistics}"
+    );
 }

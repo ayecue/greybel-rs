@@ -14,7 +14,7 @@ fn should_crop_and_scale_with_nearest_neighbour_pixels() {
             width: 1,
             height: 2,
         }),
-        2,
+        2.0,
     );
 
     let result = transform.apply(&image);
@@ -24,6 +24,20 @@ fn should_crop_and_scale_with_nearest_neighbour_pixels() {
         result.rgba.iter().step_by(4).copied().collect::<Vec<_>>(),
         [2, 2, 2, 2, 4, 4, 4, 4]
     );
+}
+
+#[test]
+fn should_average_the_pixels_a_reduced_pixel_covers() {
+    let image = RgbaImage {
+        width: 2,
+        height: 2,
+        rgba: vec![0, 0, 0, 255, 100, 0, 0, 255, 200, 0, 0, 255, 100, 0, 0, 255],
+    };
+
+    let result = ImageTransform::new(None, 0.5).apply(&image);
+
+    assert_eq!((result.width, result.height), (1, 1));
+    assert_eq!(result.rgba, [100, 0, 0, 255]);
 }
 
 #[test]

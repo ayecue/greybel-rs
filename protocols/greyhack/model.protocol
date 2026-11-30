@@ -1201,6 +1201,13 @@ protocol GreyHack = "greyhack" {
             @game_param_type("System.Boolean") debug_mode: bool,
             @game_param_type("System.Byte[]") breakpoints: bytes,
             @game_param_type("System.Boolean") profile: bool = false,
+            /// Also times each source line, sending the result in `ContextProfileRpc.lines`.
+            @game_param_type("System.Boolean") profile_lines: bool = false,
+            /// Width of the terminal images to draw from the program's first output; 0 draws none until
+            /// `TerminalFrameConfigRpc`, which misses a program that ends before it arrives.
+            @game_param_type("System.Int32") capture_width: i32 = 0,
+            @game_param_type("System.Int32") capture_height: i32 = 0,
+            @game_param_type("System.Boolean") capture_frames: bool = false,
         }
         @plugin_message_id(1003)
         message ContextRuntimeStateServerRpc {
@@ -1289,6 +1296,20 @@ protocol GreyHack = "greyhack" {
         message TerminalImageCapabilityRpc {}
         @plugin_message_id(1204)
         message ProfileCapabilityRpc {}
+        /// Reads a text file of the player's computer; answered by `FileContentRpc`. In multiplayer, where the files
+        /// live on a server the player doesn't run, the file is reported as missing.
+        @plugin_message_id(1205)
+        message ReadFileRpc {
+            @game_param_type("System.String") path: string,
+        }
+        /// Deletes a file of the player's computer; answered by `DeletedFileRpc`. Refused in multiplayer.
+        @plugin_message_id(1206)
+        message DeleteFileRpc {
+            @game_param_type("System.String") path: string,
+        }
+        /// Measures the terminal's text area in the player's game; answered by `TerminalSizeReportRpc`.
+        @plugin_message_id(1207)
+        message TerminalSizeRpc {}
     }
 
     client Greybel {
@@ -2207,6 +2228,8 @@ protocol GreyHack = "greyhack" {
             @game_param_type("System.String") context_id: string,
             @game_param_type("System.Int64") time_microseconds: i64,
             @game_param_type("System.Byte[]") png: bytes,
+            /// Prints of the program the image shows.
+            @game_param_type("System.Int32") @game_param_optional print_count: i32?,
         }
         @plugin_message_id(1203)
         message TerminalImageSupportRpc {
@@ -2217,10 +2240,53 @@ protocol GreyHack = "greyhack" {
         message ProfileSupportRpc {
             @game_param_type("System.Int32") version: i32,
         }
+        @plugin_message_id(1205)
+        message FileContentRpc {
+            @game_param_type("System.String") path: string,
+            @game_param_type("System.Boolean") found: bool,
+            @game_param_type("System.String") content: string,
+        }
+        /// An empty `error_message` reports a deleted or already missing file.
+        @plugin_message_id(1206)
+        message DeletedFileRpc {
+            @game_param_type("System.String") path: string,
+            @game_param_type("System.String") error_message: string,
+        }
+        /// The terminal's text area in UI pixels, the unit of terminal images: a new terminal window, a maximised one
+        /// on the current screen, and the largest open terminal window (0 when none is open).
+        @plugin_message_id(1207)
+        message TerminalSizeReportRpc {
+            @game_param_type("System.Int32") default_width: i32,
+            @game_param_type("System.Int32") default_height: i32,
+            @game_param_type("System.Int32") maximized_width: i32,
+            @game_param_type("System.Int32") maximized_height: i32,
+            @game_param_type("System.Int32") open_width: i32,
+            @game_param_type("System.Int32") open_height: i32,
+        }
         @plugin_message_id(1021)
         message ContextProfileRpc {
             @game_param_type("System.String") context_id: string,
             @game_param_type("System.Byte[]") entries: bytes,
+            /// Line profile entries when the context was created with `profile_lines`.
+            @game_param_type("System.Byte[]") @game_param_optional lines: bytes?,
+        }
+        /// The error that ended a context, at its original file and line; sent before `FinishedContextRpc`.
+        @plugin_message_id(1022)
+        message ContextErrorRpc {
+            @game_param_type("System.String") context_id: string,
+            @game_param_type("System.String") message: string,
+            @game_param_type("System.String") filepath: string,
+            @game_param_type("System.Int32") line_num: i32,
+        }
+        /// A request the hook doesn't carry out in the current game mode, such as running a program while the player
+        /// is in multiplayer, where programs run on a server the player doesn't control.
+        @plugin_message_id(1208)
+        message RefusedRequestRpc {
+            /// The refused request's duplex message id.
+            @game_param_type("System.Int32") request: i32,
+            /// The request's context id, build id or path; empty when it has none.
+            @game_param_type("System.String") key: string,
+            @game_param_type("System.String") reason: string,
         }
     }
 }

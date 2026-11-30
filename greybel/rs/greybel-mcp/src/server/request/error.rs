@@ -12,7 +12,7 @@ pub(crate) enum RequestError {
     SeveralSources { names: String },
     #[error(
         "Provide exactly one of `code` (GreyScript source), `path` (a file) or `project` (a folder with greybel.json); \
-         none was given."
+         none was given and the current folder has no greybel.json."
     )]
     NoSource,
     #[error("`entry` selects an entry of a `project`; give `project` too or use `path`.")]
@@ -62,6 +62,19 @@ pub(crate) enum RequestError {
          `until_seconds` at or after `at_seconds`, and at most {limit} presses."
     )]
     KeyRepeat { key: String, limit: usize },
+    #[error(
+        "Key \"{key}\" uses `at_poll` from 1 with `polls` from 1, without `at_seconds`, `duration_seconds`, \
+         `repeat_seconds` or `until_seconds`."
+    )]
+    KeyPoll { key: String },
+    #[error(
+        "Key \"{key}\" uses `at_poll`, which only simulated runs count; give an in-game run `at_seconds` instead."
+    )]
+    GameKeyPoll { key: String },
+    #[error(
+        "`images: \"saved\"` returns no frame images, so `frames` needs `folder` or `sheet_path` to save them to, or `changes: true` for only the change figures."
+    )]
+    SavedFramesWithoutFile,
 }
 
 macro_rules! into_tool_contents {

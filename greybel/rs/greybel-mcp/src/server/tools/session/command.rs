@@ -53,7 +53,7 @@ pub enum SessionCommand {
         requests: Vec<BreakpointRequest>,
     },
     Screen {
-        inspection: TerminalInspection,
+        inspection: Box<TerminalInspection>,
         frame_config: Option<FrameSheetConfig>,
     },
     End {

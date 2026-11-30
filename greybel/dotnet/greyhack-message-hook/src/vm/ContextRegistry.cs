@@ -8,6 +8,7 @@ using CompressString;
 using GreyHackMessageHook.Greybel;
 using GreyHackMessageHook.Payloads;
 using GreyHackMessageHook.Protocol;
+using Miniscript;
 #if BEPINEX6
 using BepInEx.Unity.Mono;
 #endif
@@ -80,6 +81,40 @@ namespace GreyHackMessageHook
             /// <summary>The safe-mode terminal's <c>launch</c> doesn't need the file's execute permission.</summary>
             public bool SafeTerminal;
 
+            /// <summary>Terminal images drawn from the program's first output; width and height 0 draw none.</summary>
+            public (int Width, int Height, bool Frames) Capture;
+
+            private void StartCapture()
+            {
+                if (Capture.Width <= 0 || Capture.Height <= 0)
+                {
+                    return;
+                }
+                ContextTerminal terminal = Terminal;
+                if (!ThreadingHelper.Instance.InvokeRequired)
+                {
+                    terminal.ConfigureFrames(Capture.Width, Capture.Height, Capture.Frames);
+                    return;
+                }
+                using ManualResetEventSlim captureReady = new ManualResetEventSlim(false);
+                ThreadingHelper.Instance.StartSyncInvoke(() =>
+                {
+                    try
+                    {
+                        terminal.ConfigureFrames(Capture.Width, Capture.Height, Capture.Frames);
+                    }
+                    catch (Exception error)
+                    {
+                        UnityEngine.Debug.LogWarning("Terminal capture failed: " + error.Message);
+                    }
+                    finally
+                    {
+                        captureReady.Set();
+                    }
+                });
+                captureReady.Wait(Compilation);
+            }
+
             public ContextProcess(
                 string contextId,
                 bool debugMode,
@@ -96,10 +131,11 @@ namespace GreyHackMessageHook
                 string activeUser = RootUser,
                 bool printsCallStack = true,
                 bool safeTerminal = false,
-                bool profile = false
+                bool profile = false,
+                bool profileLines = false
             )
             {
-                this.Profiler = profile ? new CallProfiler() : null;
+                this.Profiler = profile ? new CallProfiler(profileLines) : null;
                 this.PrintsCallStack = printsCallStack;
                 this.SafeTerminal = safeTerminal;
                 this.SourceMap = sourceMap;
@@ -149,6 +185,7 @@ namespace GreyHackMessageHook
                     Pid
                 );
                 Terminal = new ContextTerminal(Pid, ContextId, home, ActiveUser);
+                StartCapture();
                 AppController = new AppController(
                     this,
                     Player,
@@ -255,6 +292,27 @@ namespace GreyHackMessageHook
                 }
             }
 
+            /// Sends the error with its original location: the parser maps compiled lines through the source map.
+            public void ReportError(MiniscriptException error)
+            {
+                string description = error.Description();
+                string location = error.location?.ToString();
+                string message =
+                    location != null && description.EndsWith(" " + location)
+                        ? description.Substring(0, description.Length - location.Length - 1)
+                        : description;
+
+                PlayerServerEx.SendData(
+                    new ContextErrorRpc(
+                        ContextId,
+                        message,
+                        error.location?.context ?? "",
+                        error.location?.lineNum ?? 0
+                    ),
+                    Player
+                );
+            }
+
             public void Finish(bool isFailure)
             {
                 if (Pid == -1)
@@ -271,7 +329,14 @@ namespace GreyHackMessageHook
                             contextId,
                             Game.StringCompressor.Zip(
                                 ContextPayloadTable.ProfileEntries.Write(Profiler.GetProfile())
-                            )
+                            ),
+                            Profiler.Lines == null
+                                ? null
+                                : Game.StringCompressor.Zip(
+                                    ContextPayloadTable.LineProfileEntries.Write(
+                                        Profiler.Lines.GetProfile()
+                                    )
+                                )
                         ),
                         player
                     );
@@ -358,9 +423,13 @@ namespace GreyHackMessageHook
             string activeUser = RootUser,
             bool printsCallStack = true,
             bool safeTerminal = false,
-            bool profile = false
+            bool profile = false,
+            bool profileLines = false,
+            (int Width, int Height, bool Frames) capture = default
         )
         {
+            ServerAccess.Require();
+
             ContextProcess process = new ContextProcess(
                 id,
                 debugMode,
@@ -377,8 +446,12 @@ namespace GreyHackMessageHook
                 activeUser,
                 printsCallStack,
                 safeTerminal,
-                profile
-            );
+                profile,
+                profileLines
+            )
+            {
+                Capture = capture,
+            };
 
             // AppInstance.Start may precede the process.Start return, so register its terminal first.
             if (!contextRegistry.TryAdd(id, process))

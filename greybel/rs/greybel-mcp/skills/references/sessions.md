@@ -14,7 +14,7 @@ A session is a program that continues running between tool calls, so input can b
 { "kind": "repl", "code": "router = get_router(\"12.12.12.12\")" }
 ```
 
-`in_game: true` runs the session in the player's Grey Hack single-player save instead of the simulated world; it needs a server started with `greybel mcp --allow-game`. `input` and `keys` given here are read first, before the session waits for more.
+`in_game: true` runs the session in the player's Grey Hack single-player save instead of the simulated world; it needs a server started with `greybel mcp --allow-game`. `input` and `keys` given here are read first, before the session waits for more; in the game, `keys` and `session_input` keys reach `poll_input` as a player's keys would.
 
 ## The state
 

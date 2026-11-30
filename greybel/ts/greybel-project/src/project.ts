@@ -1,4 +1,5 @@
 import {
+  AssetSettings as BuiltAssetSettings,
   AutoCompile,
   Build,
   MultilineStringStyle as BuiltStyle,
@@ -6,7 +7,13 @@ import {
   TranspileMode,
   TranspileSettings
 } from 'greybel-builder';
-import { Environment, Launch, MultilineStringStyle as LaunchedStyle, RunUser as LaunchedUser } from 'greybel-runtime';
+import {
+  AssetSettings as LaunchedAssetSettings,
+  Environment,
+  Launch,
+  MultilineStringStyle as LaunchedStyle,
+  RunUser as LaunchedUser
+} from 'greybel-runtime';
 import { URI, Utils } from 'vscode-uri';
 
 import {
@@ -76,7 +83,8 @@ export interface OpenOptions {
 export interface LaunchOptions {
   readonly debug?: boolean;
   readonly stopOnEntry?: boolean;
-  readonly isProfileEnabled?: boolean;
+  /** `PROFILE_FUNCTIONS` and `PROFILE_LINES` bits of `greybel-runtime`; absent profiles nothing. */
+  readonly profileFlags?: number;
   /** Instead of `run.params`. */
   readonly params?: readonly string[];
 }
@@ -92,6 +100,7 @@ export interface BuildOptions {
 
 export class Project {
   static readonly FILE_NAME = 'greybel.json';
+  static readonly ASSET_FOLDER_VARIABLE = 'ASSET_FOLDER';
 
   /** undefined without `greybel.json`. */
   readonly root: URI | undefined;
@@ -146,14 +155,33 @@ export class Project {
     }
 
     const folder = root ?? options.folder;
+    const assetFolder = Project.#resolveAssetFolder(profileManifest);
+    const assetVariables: Record<string, string> =
+      assetFolder === undefined ? {} : { [Project.ASSET_FOLDER_VARIABLE]: `${assetFolder}/` };
 
     return new Project(
       root,
       folder,
       profileManifest,
-      await Project.#readVariables(folder, profileManifest.build.variables, options.read),
-      await Project.#readVariables(folder, profileManifest.run.variables, options.read)
+      {
+        ...assetVariables,
+        ...(await Project.#readVariables(folder, profileManifest.build.variables, options.read))
+      },
+      {
+        ...assetVariables,
+        ...(await Project.#readVariables(folder, profileManifest.run.variables, options.read))
+      }
     );
+  }
+
+  static #resolveAssetFolder(manifest: Manifest): string | undefined {
+    const { assets, ingameDirectory } = manifest.build;
+
+    if (assets.files.length === 0) return undefined;
+
+    const folder = assets.ingameFolder.replace(/\/+$/, '');
+
+    return folder.startsWith('/') ? folder : `${ingameDirectory.replace(/\/+$/, '')}/${folder}`;
   }
 
   static async #discover(document: URI, options: OpenOptions): Promise<{ root: URI | undefined; manifest: Manifest }> {
@@ -203,6 +231,21 @@ export class Project {
     return this.resolve(this.manifest.build.output);
   }
 
+  /** The absolute in-game folder of the assets; undefined when the project has none. */
+  getAssetFolder(): string | undefined {
+    return Project.#resolveAssetFolder(this.manifest);
+  }
+
+  #createAssetBody(): { files: string[]; exclude: string[]; ingameFolder: string } | undefined {
+    const ingameFolder = this.getAssetFolder();
+
+    if (ingameFolder === undefined) return undefined;
+
+    const { files, exclude } = this.manifest.build.assets;
+
+    return { files: [...files], exclude: [...exclude], ingameFolder };
+  }
+
   /** undefined when every feature is on. */
   get disabledSyntax(): string[] | undefined {
     const names = [...this.manifest.syntax]
@@ -250,7 +293,8 @@ export class Project {
       autoCompile: build.autoCompile ? new AutoCompile({ allowImport }) : undefined,
       installerLength: build.installer.active ? build.installer.maxChars : undefined,
       deployPort: options.deployPort,
-      split: build.split.active ? new SplitSettings({ maxChars: build.split.maxChars }) : undefined
+      split: build.split.active ? new SplitSettings({ maxChars: build.split.maxChars }) : undefined,
+      assets: this.#mapAssets((body) => new BuiltAssetSettings(body))
     });
   }
 
@@ -277,14 +321,21 @@ export class Project {
       environment,
       debug: options.debug ?? false,
       stopOnEntry: options.stopOnEntry ?? false,
-      profile: options.isProfileEnabled,
+      profile: options.profileFlags,
       params: [...(options.params ?? run.params)],
       variables: { ...this.runVariables },
       strictMode,
       programName: run.programName,
       disabledSyntax: this.disabledSyntax,
-      multilineStrings: LAUNCHED_STYLES[build.multilineStrings]
+      multilineStrings: LAUNCHED_STYLES[build.multilineStrings],
+      assets: this.#mapAssets((body) => new LaunchedAssetSettings(body))
     });
+  }
+
+  #mapAssets<T>(create: (body: { files: string[]; exclude: string[]; ingameFolder: string }) => T): T | undefined {
+    const body = this.#createAssetBody();
+
+    return body === undefined ? undefined : create(body);
   }
 
   #mapTranspileMode(mode: BuildMode): TranspileMode {

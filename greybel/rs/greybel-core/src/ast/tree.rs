@@ -3,8 +3,8 @@ use std::fmt;
 use std::sync::{Arc, OnceLock};
 
 use super::{
-    Atom, Comment, DescendantIter, Node, NodeCommentContainer, NodeId, NodeKind, NodeList,
-    NodeStore, OperatorChain, ScopeData, TextSpan, Visitor, dump, walk,
+    Atom, Comment, DescendantIter, EnvConditionSite, Node, NodeCommentContainer, NodeId, NodeKind,
+    NodeList, NodeStore, OperatorChain, ScopeData, TextSpan, Visitor, dump, walk,
 };
 use crate::parser::ChunkData;
 use crate::position::{ColumnSettings, LineIndex, Span};
@@ -26,6 +26,8 @@ pub struct Ast {
     pub injects: Vec<NodeId>,
     pub native_imports: Vec<NodeId>,
     pub debuggers: Vec<NodeId>,
+    /// Every `#ifenv` directive, including the branches the parser dropped.
+    pub env_conditions: Vec<EnvConditionSite>,
     pub expansions: ValueExpansions,
     pub type_syntax: TypeSyntax,
 }
@@ -53,6 +55,7 @@ impl Ast {
             injects: chunk_data.inject_directives,
             native_imports: chunk_data.native_imports,
             debuggers: chunk_data.debugger_statements,
+            env_conditions: chunk_data.env_conditions,
             expansions: ValueExpansions::default(),
             type_syntax: TypeSyntax::default(),
         }

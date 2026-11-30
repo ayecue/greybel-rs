@@ -172,6 +172,10 @@ impl<S: Screen, W: Clock> Stdout for BufferedStdout<S, W> {
         self.screen.report_output_limit(excess_units);
     }
 
+    fn has_shown_output(&self) -> bool {
+        self.last_batch.get().is_some()
+    }
+
     fn start_wait(&self) {
         if let Some(start) = self.work_start.take() {
             self.work_time

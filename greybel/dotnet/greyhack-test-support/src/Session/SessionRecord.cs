@@ -3,10 +3,16 @@ using GreyHackTestSupport.Game;
 
 namespace GreyHackTestSupport.Session;
 
-internal sealed record SessionRecord(int Pid, int Port, int TestPort, string Log)
+internal sealed record SessionRecord(
+    int Pid,
+    int Port,
+    int TestPort,
+    string Log,
+    string? SourceHash
+)
 {
-    public static SessionRecord Create(int pid, GameConnection connection) =>
-        new(pid, connection.Port, connection.TestPort, connection.Log);
+    public static SessionRecord Create(int pid, GameConnection connection, string sourceHash) =>
+        new(pid, connection.Port, connection.TestPort, connection.Log, sourceHash);
 
     public static SessionRecord? Parse(string json)
     {

@@ -29,7 +29,8 @@ impl ToLsp for DiagnosticKind {
             DiagnosticKind::DeprecatedUse => Some(lsp::DiagnosticTag::Deprecated),
             DiagnosticKind::UnusedLocal
             | DiagnosticKind::UnusedParameter
-            | DiagnosticKind::DeadCodeAfterTerminator => Some(lsp::DiagnosticTag::Unnecessary),
+            | DiagnosticKind::DeadCodeAfterTerminator
+            | DiagnosticKind::InactiveCode => Some(lsp::DiagnosticTag::Unnecessary),
             _ => None,
         }
     }

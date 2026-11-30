@@ -37,7 +37,7 @@ impl<H: Host> Controller<H> {
         &self,
         launch: Launch<'static>,
     ) -> impl Future<Output = Result<Exit, LaunchFailure>> + 'static {
-        let result = self.request(|reply| Command::Launch(launch, reply));
+        let result = self.request(|reply| Command::Launch(Box::new(launch), reply));
 
         async move { result.await.unwrap_or(Ok(Exit::Termination)) }
     }

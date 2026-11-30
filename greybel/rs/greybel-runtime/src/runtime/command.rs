@@ -8,7 +8,7 @@ use crate::protocol::{
 pub(crate) type Reply<T> = Box<dyn FnOnce(T)>;
 
 pub(crate) enum Command {
-    Launch(Launch<'static>, Reply<Result<Exit, LaunchFailure>>),
+    Launch(Box<Launch<'static>>, Reply<Result<Exit, LaunchFailure>>),
     CaptureGameTerminal(u32, u32, Reply<Result<GameImage, GameCaptureFailure>>),
     Continue,
     Step(StepMode),

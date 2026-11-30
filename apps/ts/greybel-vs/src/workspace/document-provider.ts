@@ -1,6 +1,6 @@
 import { EditorRouter, type FindFiles, type ReadFile } from 'greybel-documents-host-provider';
 import { crlf, LF } from 'crlf-normalize';
-import { Uri, workspace } from 'vscode';
+import { RelativePattern, Uri, workspace } from 'vscode';
 
 export class WorkspaceDocumentProvider extends EditorRouter {
   async readText(uri: Uri): Promise<string | null> {
@@ -11,8 +11,15 @@ export class WorkspaceDocumentProvider extends EditorRouter {
     }
   }
 
-  async findFiles(include: string, exclude?: string): Promise<string[]> {
-    const uris = await workspace.findFiles(include, exclude);
+  async findFiles(include: string, exclude?: string, folder?: string): Promise<string[]> {
+    const base = folder === undefined ? undefined : Uri.parse(folder);
+    const uris =
+      base === undefined
+        ? await workspace.findFiles(include, exclude)
+        : await workspace.findFiles(
+            new RelativePattern(base, include),
+            exclude === undefined ? undefined : new RelativePattern(base, exclude)
+          );
 
     return uris.map((uri) => uri.toString());
   }
@@ -22,6 +29,6 @@ export class WorkspaceDocumentProvider extends EditorRouter {
   }
 
   override handleFindFiles(message: FindFiles): Promise<string[]> {
-    return this.findFiles(message.include, message.exclude ?? undefined);
+    return this.findFiles(message.include, message.exclude ?? undefined, message.folder ?? undefined);
   }
 }

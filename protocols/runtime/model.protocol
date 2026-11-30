@@ -23,12 +23,14 @@ protocol Runtime = "greybel-runtime" {
             disabled_syntax?: list<string>,
             /// Absent writes `Replace`.
             multiline_strings?: MultilineStringStyle,
-            /// Absent turns function profiling off.
-            profile?: bool,
+            /// What to profile, as `PROFILE_FUNCTIONS` and `PROFILE_LINES` bits; absent or 0 profiles nothing.
+            profile?: u8,
             /// Grey Hack draws terminal images. Simulated runs ignore this option.
             game_capture?: GameCapture,
             /// Attaches pause control without statement breakpoints or debugger statements.
             pausable?: bool,
+            /// Project files written into the world, or imported into the game, before the program starts.
+            assets?: AssetSettings,
         } -> Result<Exit, LaunchFailure>
         /// Replaces all breakpoints in `uri`; results are in the same order.
         message SetBreakpoints {
@@ -83,6 +85,8 @@ protocol Runtime = "greybel-runtime" {
         /// Sent before the launch response when profiling was requested.
         message ProfileReport {
             functions: list<FunctionProfile>,
+            /// Present when `PROFILE_LINES` was requested and the run measured lines.
+            lines?: list<LineProfile>,
         }
         /// The breakpoints of one file checked against the compiled program, sent after it compiles.
         message BreakpointResolution {
@@ -93,6 +97,8 @@ protocol Runtime = "greybel-runtime" {
         message GameFrame {
             time_microseconds: u64,
             png: bytes,
+            /// Prints of the program the image shows; absent from older message hooks.
+            print_count?: u32,
         }
     }
 }
@@ -184,6 +190,11 @@ union EvaluationFailure {
 }
 
 /// Line and character are one-based.
+/// `Launch.profile` bit: times each function's calls.
+const PROFILE_FUNCTIONS: u8 = 1;
+/// `Launch.profile` bit: times each source line. Simulated runs only.
+const PROFILE_LINES: u8 = 2;
+
 struct SourceLocation {
     uri: string,
     line: u32,
@@ -199,6 +210,33 @@ struct FunctionProfile {
     wait_microseconds: u64,
     /// Microseconds from profiling start to this function's latest call.
     last_call_microseconds: u64,
+    /// The calls and times after the program first showed output.
+    after_first_output?: CallMeasurement,
+}
+
+struct CallMeasurement {
+    calls: u32,
+    total_microseconds: u64,
+    self_microseconds: u64,
+    wait_microseconds: u64,
+}
+
+/// Time spent executing one source line, without the waits of `wait`, input and similar calls.
+struct AssetSettings {
+    /// Glob patterns relative to the launch's root folder.
+    files: list<string>,
+    exclude: list<string>,
+    /// Absolute in-game folder; each asset keeps its path relative to the root folder within it.
+    ingame_folder: string,
+}
+
+struct LineProfile {
+    uri: string,
+    /// Numbered from 1.
+    line: u32,
+    /// Times execution entered the line from another line.
+    hits: u64,
+    self_microseconds: u64,
 }
 
 struct SourceBreakpoint {

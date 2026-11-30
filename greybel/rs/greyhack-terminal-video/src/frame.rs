@@ -2,6 +2,7 @@ use std::fmt::Write as _;
 use std::time::Duration;
 
 use greyhack_terminal_text::RgbaImage;
+use text_mesh_core::TerminalOutput;
 
 #[derive(Debug, Clone, Default)]
 pub struct Frame {
@@ -89,6 +90,9 @@ impl FrameWindow {
 impl FrameLog {
     const BATCH_LIMIT: usize = 160_000;
     pub const FRAME_LIMIT: usize = 2000;
+    /// Notes how many frames have Grey Hack images when only some do.
+    /// Tag characters below Grey Hack's per-line limit at which a printed line counts as close to it.
+    const TAG_MARGIN: usize = 32;
 
     pub fn record(&mut self, frame: Frame) {
         if self.frames.len() == Self::FRAME_LIMIT {
@@ -103,6 +107,50 @@ impl FrameLog {
         &self.frames
     }
 
+    /// Sets the image of the frame numbered `number`, if the log still has it.
+    pub fn attach_image(&mut self, number: usize, image: RgbaImage) {
+        if let Some(frame) = number
+            .checked_sub(self.drop_count + 1)
+            .and_then(|index| self.frames.get_mut(index))
+        {
+            frame.image = Some(image);
+        }
+    }
+
+    /// The frames numbered from `first` that images can show: with any Grey Hack image only frames that have one,
+    /// since the game draws images of some frames, else every frame.
+    pub fn list_images_from(&self, first: usize) -> Vec<(usize, &Frame)> {
+        let frames = self.list_from(first);
+
+        if frames.iter().any(|(_, frame)| frame.image.is_some()) {
+            frames
+                .into_iter()
+                .filter(|(_, frame)| frame.image.is_some())
+                .collect()
+        } else {
+            frames
+        }
+    }
+
+    pub fn describe_image_coverage(&self) -> Option<String> {
+        let image_count = self
+            .frames
+            .iter()
+            .filter(|frame| frame.image.is_some())
+            .count();
+
+        (image_count > 0 && image_count < self.frames.len()).then(|| {
+            format!(
+                "Grey Hack drew images of {image_count} of {} frames: it draws once per game frame, and the program \
+                 printed {} frames while Grey Hack was still drawing the previous one, so it showed only the later \
+                 frame. Large frames lengthen Grey Hack's drawing. Frame times and output cover every frame; images \
+                 show only frames with one.",
+                self.frames.len(),
+                self.frames.len() - image_count
+            )
+        })
+    }
+
     pub const fn next_number(&self) -> usize {
         self.drop_count + self.frames.len() + 1
     }
@@ -114,6 +162,68 @@ impl FrameLog {
             .map(|(index, frame)| (self.drop_count + index + 1, frame))
             .filter(|(number, _)| *number >= first)
             .collect()
+    }
+
+    /// The widest printed line and the one with the most tag characters across all frames, against the limits past
+    /// which Grey Hack splits a printed line.
+    fn format_line_limits(&self) -> String {
+        let first = self.drop_count + 1;
+        let mut widest = (0, first, 1);
+        let mut most_tags = (0, first, 1);
+        let mut near_limit = Vec::new();
+
+        for (index, frame) in self.frames.iter().enumerate() {
+            let number = self.drop_count + index + 1;
+
+            for (line_index, units) in frame
+                .rich_lines
+                .iter()
+                .flat_map(|line| TerminalOutput::new(line).measure_lines())
+                .enumerate()
+            {
+                let line = line_index + 1;
+
+                if units.visible > widest.0 {
+                    widest = (units.visible, number, line);
+                }
+
+                if units.tags > most_tags.0 {
+                    most_tags = (units.tags, number, line);
+                }
+
+                if (TerminalOutput::TAG_UNIT_LIMIT - Self::TAG_MARGIN
+                    ..=TerminalOutput::TAG_UNIT_LIMIT)
+                    .contains(&units.tags)
+                {
+                    near_limit.push((number, line));
+                }
+            }
+        }
+
+        let mut text = format!(
+            "\nPrinted lines over all frames: at most {} visible characters (of {}, frame {} line {}) and {} tag \
+             characters (of {}, frame {} line {}); Grey Hack splits a line past either limit.",
+            widest.0,
+            TerminalOutput::VISIBLE_UNIT_LIMIT,
+            widest.1,
+            widest.2,
+            most_tags.0,
+            TerminalOutput::TAG_UNIT_LIMIT,
+            most_tags.1,
+            most_tags.2
+        );
+
+        if let Some(&(frame, line)) = near_limit.first() {
+            let _ = write!(
+                text,
+                "\n{} printed lines are within {} tag characters of the limit, the first frame {frame} line {line}; \
+                 a slightly busier frame splits them.",
+                near_limit.len(),
+                Self::TAG_MARGIN
+            );
+        }
+
+        text
     }
 
     pub fn format_statistics(&self) -> String {
@@ -163,6 +273,8 @@ impl FrameLog {
             units[units.len() - 1],
             Self::BATCH_LIMIT
         );
+
+        text.push_str(&self.format_line_limits());
 
         // A final batch can include diagnostics after its frame, which aren't frame construction prints.
         let print_counts: Vec<usize> = self
@@ -256,6 +368,13 @@ impl FrameSelection {
             let index = frames.partition_point(|(_, frame)| frame.time <= time);
 
             match index.checked_sub(1) {
+                None if frames[0].0 > 1 => notes.push(format!(
+                    "{:.2} s is in frames no longer kept: only the last {} frames are, the oldest (#{}) at {:.2} s.",
+                    time.as_secs_f64(),
+                    FrameLog::FRAME_LIMIT,
+                    frames[0].0,
+                    first.time.as_secs_f64()
+                )),
                 None => notes.push(format!(
                     "{:.2} s is before the first frame, at {:.2} s.",
                     time.as_secs_f64(),

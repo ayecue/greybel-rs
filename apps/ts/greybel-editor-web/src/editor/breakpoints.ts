@@ -80,7 +80,11 @@ export class BreakpointGutter {
 
   getLines(state: EditorState): number[] {
     const lines: number[] = [];
-    const cursor = state.field(this.#field).iter();
+    const field = state.field(this.#field, false);
+
+    if (field === undefined) return lines;
+
+    const cursor = field.iter();
 
     for (; cursor.value !== null; cursor.next()) lines.push(state.doc.lineAt(cursor.from).number);
 

@@ -17,6 +17,7 @@ import {
   SetBreakpoints,
   SetVariable,
   SourceBreakpoint,
+  PROFILE_FUNCTIONS,
   StackTrace,
   Step,
   Terminate,
@@ -141,7 +142,7 @@ export class RuntimeSession {
         project.createEnvironment(undefined, options.seed),
         {
           debug: options.isDebug,
-          isProfileEnabled: options.isProfileEnabled
+          profileFlags: options.isProfileEnabled ? PROFILE_FUNCTIONS : undefined
         }
       )
     );

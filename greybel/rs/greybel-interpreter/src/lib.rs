@@ -28,8 +28,8 @@ pub use value::{
     TextUnitView, Value, ValueMap,
 };
 pub use vm::{
-    ArgContainer, AsyncNativeFn, ContextEndFn, ContextEntry, ContextExit, DebugControl, FrameView,
-    FunctionProfile, InstructionBudget, NativeFn, NativeFuture, NativeOutput, NativeReturn, Pin,
-    Profile, ProfileCodeKind, RunResult, Scheduler, StepMode, StopReason, TypeTable, ValueType, Vm,
-    YieldHook,
+    ArgContainer, AsyncNativeFn, CallMeasurement, ContextEndFn, ContextEntry, ContextExit,
+    DebugControl, FrameView, FunctionProfile, InstructionBudget, LineProfile, NativeFn,
+    NativeFuture, NativeOutput, NativeReturn, Pin, Profile, ProfileCodeKind, ProfileFlags,
+    RunResult, Scheduler, StepMode, StopReason, TypeTable, ValueType, Vm, YieldHook,
 };

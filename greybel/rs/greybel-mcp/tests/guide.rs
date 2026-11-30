@@ -118,3 +118,21 @@ fn should_rank_sections_by_the_searched_words_they_contain() {
         );
     });
 }
+
+#[test]
+fn should_read_a_section_without_its_chapter() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let (section, is_section_error) = client
+            .call("guide_read", json!({ "section": "Terminal output" }))
+            .await;
+        let (missing, is_missing_error) = client
+            .call("guide_read", json!({ "section": "No such heading" }))
+            .await;
+
+        assert!(!is_section_error, "{section}");
+        assert!(section.starts_with("## Terminal output"), "{section}");
+        assert!(is_missing_error, "{missing}");
+        assert!(missing.starts_with("No chapter has a section"), "{missing}");
+    });
+}

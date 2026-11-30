@@ -4,7 +4,9 @@ use std::path::PathBuf;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use greyhack_terminal_text::{ImageTransform, LineSplitRule};
-use greyhack_terminal_video::{ContactSheet, Frame, FrameRenderer, FrameSelection, FrameWindow};
+use greyhack_terminal_video::{
+    ContactSheet, Frame, FrameChange, FrameRenderer, FrameSelection, FrameWindow,
+};
 use rmcp::model::ContentBlock;
 
 use super::PngFile;
@@ -27,6 +29,7 @@ pub struct FrameSheetConfig {
     pub selection: FrameSelection,
     pub window: FrameWindow,
     pub is_separate: bool,
+    pub is_change_report: bool,
     pub folder: Option<PathBuf>,
     pub sheet_path: Option<PathBuf>,
 }
@@ -107,13 +110,7 @@ impl FrameSheet {
             cells.len(),
             total_count,
             window.format(),
-            if image_detail == ImageDetail::Saved {
-                ", saved as PNG files"
-            } else if self.config.is_separate {
-                ", one image each"
-            } else {
-                ", in one contact sheet, row by row"
-            }
+            self.describe_destination(image_detail)
         );
 
         for (label, _) in &cells {
@@ -127,21 +124,36 @@ impl FrameSheet {
         let renderer = self.renderer;
         let image_transform = self.image_transform;
         let is_separate = self.config.is_separate;
+        let is_change_report = self.config.is_change_report;
         let folder = self.config.folder.clone();
         let sheet_path = self.config.sheet_path.clone();
         let (file_notes, images) = tokio::task::spawn_blocking(move || {
-            let cells: Vec<(String, _)> = cells
+            let mut notes = Vec::new();
+            let frame_images: Vec<(String, _, Frame)> = cells
                 .into_iter()
                 .map(|(label, frame)| {
-                    let image = renderer.render_frame(&frame);
+                    let image = image_transform.apply(&renderer.render_frame(&frame));
 
-                    (label, image_transform.apply(&image))
+                    (label, image, frame)
                 })
                 .collect();
-            let mut notes = folder
-                .as_deref()
-                .map(|folder| Self::save_frames(folder, &cells))
-                .unwrap_or_default();
+
+            if is_change_report {
+                notes.extend(Self::describe_changes(&frame_images));
+            }
+
+            let cells: Vec<(String, _)> = frame_images
+                .into_iter()
+                .map(|(label, image, _)| (label, image))
+                .collect();
+
+            notes.extend(
+                folder
+                    .as_deref()
+                    .map(|folder| Self::save_frames(folder, &cells))
+                    .unwrap_or_default(),
+            );
+
             let sheet = (sheet_path.is_some() || !is_separate)
                 .then(|| ContactSheet::new(&cells).compose().encode_png());
 
@@ -176,6 +188,55 @@ impl FrameSheet {
                 .map(|png| ContentBlock::image(STANDARD.encode(png), "image/png"))
                 .collect(),
         )
+    }
+
+    fn describe_destination(&self, image_detail: ImageDetail) -> &'static str {
+        let is_file = self.config.folder.is_some() || self.config.sheet_path.is_some();
+
+        match image_detail {
+            ImageDetail::Saved if is_file => ", saved as PNG files",
+            ImageDetail::Saved => ", without images",
+            ImageDetail::Inline if self.config.is_separate => ", one image each",
+            ImageDetail::Inline => ", in one contact sheet, row by row",
+        }
+    }
+
+    fn describe_changes(
+        frames: &[(String, greyhack_terminal_text::RgbaImage, Frame)],
+    ) -> Vec<String> {
+        frames
+            .windows(2)
+            .map(|pair| {
+                let [
+                    (previous_label, previous_image, previous),
+                    (label, image, frame),
+                ] = pair
+                else {
+                    unreachable!("windows of two")
+                };
+                let Some(change) = FrameChange::measure(previous_image, image) else {
+                    return format!("{previous_label} → {label}: the images differ in size.");
+                };
+                let rows = change.rows.map_or_else(String::new, |(first, last)| {
+                    format!(", pixel rows {first}–{last}")
+                });
+                let is_flicker = change.pixel_count > 0
+                    && frame.image.is_some()
+                    && previous.image.is_some()
+                    && previous.rich_lines == frame.rich_lines;
+
+                format!(
+                    "{previous_label} → {label}: {} pixels changed ({:.2}%){rows}{}",
+                    change.pixel_count,
+                    change.share() * 100.0,
+                    if is_flicker {
+                        "; same printed text, so Grey Hack drew it differently: flicker"
+                    } else {
+                        ""
+                    }
+                )
+            })
+            .collect()
     }
 
     fn save_sheet(path: &std::path::Path, png: &[u8]) -> String {

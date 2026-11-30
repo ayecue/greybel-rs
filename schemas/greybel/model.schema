@@ -95,6 +95,8 @@ struct BuildSettings {
     installer: InstallerSettings = {},
     /// Splits oversized output files into source files joined by `import_code`.
     split: SplitSettings = {},
+    /// Project files copied unchanged into the game next to the build.
+    assets: AssetSettings = {},
     deploy: DeploySettings = {},
     /// Build-time values for `#envar`.
     @vscode_section("greybel.transpiler")
@@ -130,6 +132,21 @@ struct SplitSettings {
     /// Maximum characters per output part, from 1,000 up to the game's limit of 160,000; cuts occur at line breaks.
     @vscode_setting("greybel.transpiler.split.maxChars")
     max_chars: u32(1000..=160000) = 160000,
+}
+
+/// Data files, such as maps or pictures encoded as text, that the build copies into the game unchanged; programs
+/// read them with `File(#envar ASSET_FOLDER + "path").get_content`.
+struct AssetSettings {
+    /// Project-relative glob patterns; each must match a file of at most 160,000 characters.
+    @vscode_setting("greybel.transpiler.assets.files")
+    files: list<string> = [],
+    /// Project-relative glob patterns removed from the matches of `files`.
+    @vscode_setting("greybel.transpiler.assets.exclude")
+    exclude: list<string> = [],
+    /// In-game folder the assets go to, relative to `ingameDirectory` or absolute; each asset keeps its path relative
+    /// to the project within it.
+    @vscode_setting("greybel.transpiler.assets.ingameFolder")
+    ingame_folder: string = "assets",
 }
 
 /// Installer files that recreate the build when run in-game.
@@ -274,6 +291,10 @@ enum DiagnosticCode {
     DuplicateDeclaration,
     MissingLet,
     ImplicitAny,
+    DynamicReference,
+    InactiveCode,
+    UnknownEnvar,
+    ShadowingAcrossFiles,
 }
 
 /// A Greybel syntax feature that `syntax` turns on or off.

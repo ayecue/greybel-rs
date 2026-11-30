@@ -31,4 +31,11 @@ describe('MemoryEditor', () => {
 
     await expect(uris).resolves.toEqual(['file:///work/main.src']);
   });
+
+  it('should match the patterns relative to the requested folder', async () => {
+    const server = connect(FILES);
+    const uris = server.send(new FindFiles({ include: '*.src', folder: 'file:///work/lib' }));
+
+    await expect(uris).resolves.toEqual(['file:///work/lib/a.src']);
+  });
 });

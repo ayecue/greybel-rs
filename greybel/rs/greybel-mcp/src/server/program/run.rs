@@ -2,6 +2,7 @@ use std::cell::RefCell;
 use std::future::Future;
 use std::pin::Pin;
 use std::rc::Rc;
+use std::time::Duration;
 
 use greybel_runtime::protocol::{
     BreakpointResolution, Exit, GameCapture, GameCaptureFailure, Launch, LaunchFailure, StopNotice,
@@ -10,6 +11,9 @@ use greybel_runtime_client::RuntimeClient;
 use greyhack_terminal_video::FrameFeed;
 use tokio::sync::mpsc::UnboundedReceiver;
 use tokio::time::Instant;
+
+const PREPARATION_TIME: Duration = Duration::from_mins(2);
+const PREPARATION_POLL: Duration = Duration::from_millis(100);
 
 use super::input::{InputRequest, ProgramInput};
 use super::notices::NoticeContainer;
@@ -97,14 +101,29 @@ impl ProgramRun {
         (&mut self.exit).await
     }
 
-    pub async fn finish(mut self, deadline: Instant) -> Outcome {
+    /// Runs the program to its end or until `timeout` after the program started; preparing the world and writing assets
+    /// before that may take up to `PREPARATION_TIME` more.
+    pub async fn finish(mut self, timeout: Duration) -> Outcome {
+        let preparation_deadline = Instant::now() + timeout + PREPARATION_TIME;
+
         loop {
+            let deadline = self.input.program_start().map_or_else(
+                || preparation_deadline.min(Instant::now() + PREPARATION_POLL),
+                |start| start + timeout,
+            );
+
             match self.next_event(deadline).await {
                 ProgramEvent::Exit(exit) => {
                     return self.create_final_outcome_with_image(exit, false).await;
                 }
                 ProgramEvent::Stop(_) => self.runtime.resume(),
                 ProgramEvent::Input(request) => request.cancel(),
+                ProgramEvent::Deadline
+                    if Instant::now()
+                        < self
+                            .input
+                            .program_start()
+                            .map_or(preparation_deadline, |start| start + timeout) => {}
                 ProgramEvent::Deadline => {
                     let exit = self.terminate().await;
 
@@ -158,8 +177,23 @@ impl ProgramRun {
 
         outcome.frames = self.screen.borrow_mut().take_frames();
         outcome.function_profile = self.notices.borrow_mut().function_profile.take();
+        outcome.line_profile = self.notices.borrow_mut().line_profile.take();
 
         outcome
+    }
+
+    /// Removes and returns the messages about one source line.
+    pub fn take_line_messages(&self, uri: &str, line: u32) -> Vec<String> {
+        let mut notices = self.notices.borrow_mut();
+        let (selection, others) = std::mem::take(&mut notices.line_messages)
+            .into_iter()
+            .partition(|(message_uri, message_line, _)| {
+                message_uri == uri && *message_line == line
+            });
+
+        notices.line_messages = others;
+
+        selection.into_iter().map(|(_, _, text)| text).collect()
     }
 
     pub fn take_breakpoint_resolutions(&self) -> Vec<BreakpointResolution<'static>> {
@@ -182,6 +216,7 @@ impl ProgramRun {
         self.screen.borrow_mut().detach_feed();
 
         let screen = self.screen.borrow();
+        let mut notices = self.notices.borrow_mut();
 
         Outcome {
             screen: screen.plain.text(),
@@ -189,10 +224,20 @@ impl ProgramRun {
             excess_units: screen.excess_units,
             exit,
             is_timeout,
-            hook_version_warning: self.notices.borrow_mut().hook_version_warning.take(),
+            hook_version_warning: notices.hook_version_warning.take(),
+            messages: {
+                let line_messages = std::mem::take(&mut notices.line_messages);
+                let mut messages = std::mem::take(&mut notices.messages);
+
+                messages.extend(line_messages.into_iter().map(|(_, _, text)| text));
+
+                messages
+            },
             frames: None,
             game_image: None,
             function_profile: None,
+            line_profile: None,
+            key_deliveries: self.input.format_deliveries(),
         }
     }
 }

@@ -10,6 +10,7 @@
 + enum BuildMode
 + enum MultilineStringStyle
 + struct SplitSettings
++ struct AssetSettings
 + struct InstallerSettings
 + struct DeploySettings
 + struct VariableSettings

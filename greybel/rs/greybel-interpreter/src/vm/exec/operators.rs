@@ -97,8 +97,7 @@ impl Vm {
                 Value::List(self.heap.add_list(items))
             }
             Value::String(string) => {
-                let encoding = self.heap.string_encoding();
-                let units = string.units(encoding);
+                let units = self.heap.text_units(&string);
                 let range = IndexResolver::new(units.len()).resolve_slice(&start, &end);
 
                 Value::String(units.slice(range))

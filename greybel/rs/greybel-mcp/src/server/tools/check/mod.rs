@@ -1,5 +1,7 @@
 mod diagnosis;
 
+use std::fmt::Write as _;
+
 use diagnosis::{Diagnosis, Problem};
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::{tool, tool_router};
@@ -22,6 +24,10 @@ pub struct CheckRequest {
     /// The program: `code`, `path`, or `project` with `entry`.
     #[serde(flatten)]
     pub source: ProgramSelection,
+    /// Lists hints too, such as a function local named like a global of another file or code `#if` omits;
+    /// by default they are only counted.
+    #[serde(default)]
+    pub hints: bool,
 }
 
 #[tool_router(router = check_router, vis = "pub(in crate::server)")]
@@ -33,16 +39,39 @@ impl Server {
         &self,
         Parameters(params): Parameters<CheckRequest>,
     ) -> Result<String, CheckError> {
-        let problems = Diagnosis::new(params.source.into_source()?)?.problems();
+        let diagnosis = Diagnosis::new(params.source.into_source()?)?;
+        let (problems, hints): (Vec<Problem>, Vec<Problem>) = diagnosis
+            .problems()
+            .into_iter()
+            .partition(|problem| !problem.is_hint());
+        let problem_list: Vec<&Problem> = problems
+            .iter()
+            .chain(hints.iter().filter(|_| params.hints))
+            .collect();
+        let mut text = if problem_list.is_empty() {
+            "No problems found.".to_owned()
+        } else {
+            problem_list
+                .iter()
+                .map(|problem| problem.text())
+                .collect::<Vec<_>>()
+                .join("\n")
+        };
 
-        if problems.is_empty() {
-            return Ok("No problems found.".to_owned());
+        if !params.hints && !hints.is_empty() {
+            let _ = write!(
+                text,
+                "\n{} hints left out, such as function locals named like a global of another file; `hints: true` \
+                 lists them.",
+                hints.len()
+            );
         }
 
-        Ok(problems
-            .iter()
-            .map(Problem::text)
-            .collect::<Vec<_>>()
-            .join("\n"))
+        if let Some(environment) = diagnosis.environment() {
+            text.push('\n');
+            text.push_str(environment);
+        }
+
+        Ok(text)
     }
 }

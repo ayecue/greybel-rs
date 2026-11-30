@@ -39,6 +39,23 @@ rs/greybel-io-terminal: patch
 
 `greybel mcp` gains:
 
+- Terminal reports join equal diagnostics across all lines (`Lines 1, 3 to 4, 6: ...`), cap the summary's list and the geometry listing, and note glyphs drawn over another terminal line, whose stacking Grey Hack doesn't keep stable.
+- `run` with `performance` and `line_profile` adds a table of source lines by self time with hits, share and source text (simulated runs only). The interpreter's `InterpreterOptions.profile` is a `ProfileFlags` bit set (`FUNCTIONS`, `LINES`), runtime 1.1's `Launch.profile` takes the `PROFILE_FUNCTIONS` and `PROFILE_LINES` bits with `ProfileReport.lines` for the result, and TypeScript `LaunchOptions.profileFlags` passes them.
+- `run` with `performance` takes `frame_work: true` for each frame's work as a bar chart and values, and `repeat` (2 to 10) for each work-per-frame figure as the median across runs with its range.
+- `compare: "colors"` compares mean colors per tile of a 4×4 grid and the overlap of the color distributions, for palette tuning.
+- The guide documents `<indent>`, that `<pos>` ignores it, and `<line-height=0>` overlays, checked against Grey Hack with new parity layouts.
+- `at_poll` keys are refused for in-game runs; `frames` with `images: "saved"` needs `folder` or `sheet_path`; `compare_image` states the picture's size.
+- The Grey Hack slowdown estimates are measured with the game running natively and without the message hook's former per-step overhead: string building 31–51×, list/map access 42–46×, raycast frame 40–45×, numeric loop 110–129×, recursive calls 43–59×. The guide adds the Rosetta cost (10–25%) and that reading globals gets slower with call depth. `per_frame` counts only calls and times after the first frame, `keys_from: "first_output"` times keys from a program's first frame, and `report: "lines"` lists each printed line in one row.
+- `keys` take `at_poll` and `polls` to deliver a key on numbered keyboard-reading `poll_input` calls instead of at a time.
+- `ignore_overlaps` also takes line ranges such as `[{"first": 23}, {"first": 40, "last": 46}]`, so an intentional overlap does not hide others.
+- `ignore_overlap_glyphs: ["█"]` leaves out overlaps with the given characters, such as text drawn over block cells on purpose.
+- `keys_from: {"output": "Ready"}` times keys from the first output after which the terminal shows that text.
+- In-game frame times and output come from every print. Grey Hack's images attach to the frame they show by the print count the hook sends with each image (greyhack 1.1 `TerminalFrameRpc.print_count`, runtime 1.1 `GameFrame.print_count`), and the result says how many frames have one instead of reporting only the frames that got an image.
+- `at_seconds` names times in frames dropped from the 2,000-frame log instead of calling them earlier than the first frame.
+- The simulated Grey Hack estimate says the ratio depends on the workload and is left out with `line_profile`.
+- The run summary measures the widest printed line and its tag characters before Grey Hack splits it (text-mesh-core's `TerminalOutput::measure_lines`), so a split line no longer looks within the limits.
+- The `list.pop` and `list.pull` descriptions say "If the `list` is empty".
+- A `benchmark` tool times a snippet: `setup` once, then `body` in a loop and the same loop empty, reporting the time per iteration without the loop's cost and the Grey Hack estimate per workload, or the measured game time with `in_game`.
 - `report: "summary"` gives the widest line's visible characters and the most tag characters in one line as a share of the 256 and 2,048 allowed before Grey Hack splits a line.
 - Overlap notes require glyphs to overlap vertically too, so text that `<voffset>` moves apart in one row isn't reported.
 - The fill-row hint for short printed lines counts the line's rows and the gap: two rows with a 6 px gap at 7.26 px rows now suggest 3 rows, not 4, each with a visible character.
@@ -99,3 +116,30 @@ rs/greybel-io-terminal: patch
 `session_start` with `stream` and `greybel execute --stream [PORT]` stream the terminal live over HTTP on 127.0.0.1: Motion JPEG for browsers, VLC and OBS, YUV4MPEG2 for VLC and ffmpeg (new `greyhack-terminal-video`); `session_screen` with `frames` shows the frames since the previous call. `session_pause` and `session_continue` freeze and resume normal sessions through runtime 1.1 `Launch.pausable` without compiling debug statements. `greybel execute --screenshot FILE` saves the terminal image. Simulated runs report output beyond Grey Hack's 160,000-character limit. `poll_input` receives keys in the web editor and VS Code (io 1.1 `PollKey`), as in Grey Hack's terminal. In the CLI terminal, `poll_input` returns the latest key pressed since the previous poll instead of one queued key per poll.
 
 **Upgrade:** `TerminalView` moved from `greyhack-terminal-web` to `greyhack-terminal-text`; `BuildOutput::find_oversized_file` is `OutputFile::size_violation`.
+- `timeout_seconds` counts from the program's start, so preparing the world and uploading assets no longer uses it up; the runtime reports the start after both (`Host::report_program_start`).
+- Concurrent `run`, `benchmark` and `run_tests` calls with `in_game: true` take turns, and a call that waited says so, so overlapping game runs no longer distort each other's timings.
+- `build` without `output` returns the code only up to 20,000 characters; a larger build goes to a temporary folder and the reply lists its files.
+- The guide notes that `range` counts down when its end is below its start, and that an opaque `<mark>` hides letters placed over it with `<pos>`.
+- `run` and `session_screen` take `text_path`, which saves the printed lines with their tags and without wrapping; `scale` accepts 0.1 to 16, averaging pixels below 1 for overviews; `run_tests` takes `terminal_on_pass` for the terminal text of passing cases.
+- Overlap diagnostics leave out glyphs that draw nothing (alpha 0 and no or a transparent `<mark>`), and `report: "geometry"` notes rows whose glyphs reach into the next row.
+- `line_profile` works for `in_game` runs: the message hook times each source line, reading the clock only when the line changes and leaving waits and the game's pauses between execution slices out (greyhack 1.1 `CreateContextRpc.profile_lines`, `ContextProfileRpc.lines`).
+- `game_setup_status` reports `terminalAreaText` with the running game's terminal text area for a new, a maximised and the largest open window (greyhack 1.1 `TerminalSizeRpc`), and the guide gives the default sizes and how `<scale>` and `<mark>` treat block glyphs.
+- `build` sums up assets and installer scripts (count, characters, the largest, one example in-game asset path and the `#envar ASSET_FOLDER` value) and lists them all with `list_files`.
+- `performance` reports the widest printed line and the one with the most tag characters across all frames against Grey Hack's 256 and 2,048 split limits.
+- Benchmark errors name the line in `setup` or `body` instead of the generated program; in-game `performance` with `frames` states the image coverage once; rows made only with `<br>` are no longer listed as diagnostics; the split diagnostic and the lines table say which numbers are terminal lines and which printed lines.
+- `check`, `run` and `build` list the project's `#envar`/`#if` values (build values for `check` and `build`, run values for `run`), and `check` analyses with the build values.
+- Without `code`, `path` or `project`, tools use the project of the `greybel.json` in the current folder, so `build({})` builds it.
+- `run_tests` cases may name their own `path`, so one cases file can test several programs.
+- `api_search` lists an exact name first, then names starting with or containing the query as a word, and says when no name equals the query.
+- A failed breakpoint condition is shown with the stop it caused, and debug runs say when a breakpoint moved to another line.
+- `line_profile` is documented for in-game runs too, and its output says that the frame times include its slowdown.
+- Tool schemas list string enum values inline (`enum: ["inline", "saved"]` with each value's description), so a client that checks arguments names the allowed values instead of the Rust type.
+- `guide_read` with only `section` finds that section in whichever chapter has it.
+- Runs with `keys` list when the program read each key: time, frame and the `poll_input` calls that returned it.
+- `performance` names the frame and printed line with the most visible and tag characters and counts lines within 32 tag characters of the 2,048 limit.
+- In-game frame image coverage explains that Grey Hack draws once per game frame, so a frame printed while it is still drawing the previous one has no image.
+- `path` values that look like file paths are reported with the full absolute path when the file doesn't exist, instead of a shortened preview meant for code passed as `path`.
+- `check` counts hints and lists them only with `hints: true`.
+- Run results separate problems (`Diagnostics:`) from notes on where images came from and what was saved (`Notes:`); `frames.count` explains that in-game runs have images only of frames Grey Hack drew.
+- `frames.changes` lists the changed pixels and pixel rows between selected frames and marks two Grey Hack images of the same printed text that differ as flicker; with `images: "saved"` it can report only these figures.
+- `run_tests` runs its cases in Grey Hack with `in_game: true`, one after another, and each case takes `keys_from`.

@@ -121,7 +121,7 @@ impl Vm {
             }
             Value::String(text) => {
                 let index = Self::resolve_element_index::<I>(base, key)?;
-                let units = text.units(self.heap.string_encoding());
+                let units = self.heap.text_units(text);
 
                 IndexResolver::new(units.len())
                     .resolve_element(index)

@@ -5,9 +5,9 @@ use std::time::Duration;
 use greybel_core::{Dialect, ParserOptions, SyntaxFeatures, parse_unsafe};
 use greybel_documents::{AsyncResourceProvider, Uri};
 use greybel_interpreter::compiler::name::FunctionNameTable;
-use greybel_interpreter::{FunctionProfile, Location, Profile, ProfileCodeKind};
+use greybel_interpreter::{FunctionProfile, LineProfile, Location, Profile, ProfileCodeKind};
 use greybel_source_map::SourceMap;
-use greyhack_message_hook_client::ProfileEntry;
+use greyhack_message_hook_client::{LineProfileEntry, ProfileEntry};
 
 use crate::protocol::Launch;
 
@@ -60,7 +60,7 @@ impl GameProfile {
         Self { source_map, names }
     }
 
-    pub fn create(&self, entries: Vec<ProfileEntry>) -> Profile {
+    pub fn create(&self, entries: Vec<ProfileEntry>, lines: Vec<LineProfileEntry>) -> Profile {
         let mut functions = Vec::<FunctionProfile>::new();
 
         for entry in entries {
@@ -79,7 +79,41 @@ impl GameProfile {
             }
         }
 
-        Profile::new(functions)
+        let mut profile = Profile::new(functions);
+
+        profile.lines = lines
+            .into_iter()
+            .map(|entry| {
+                let uri = Rc::<str>::from(Uri::file(&entry.source).to_string());
+
+                LineProfile {
+                    location: Location {
+                        path: Rc::clone(&uri),
+                        uri,
+                        line: u32::try_from(entry.line_num).unwrap_or(0),
+                        character: 1,
+                    },
+                    hits: entry.hits,
+                    self_time: Duration::from_micros(entry.self_microseconds),
+                }
+            })
+            .collect();
+
+        profile
+    }
+
+    /// The original file and line of a script entry. A hook that names the file has already mapped the line through
+    /// the source map; an older hook reports the compiled line.
+    fn locate(&self, entry: &ProfileEntry) -> Option<(String, u32)> {
+        let line = u32::try_from(entry.line_num).unwrap_or(0);
+
+        match &entry.source {
+            Some(source) => Some((Uri::file(source).to_string(), line)),
+            None => self
+                .source_map
+                .locate(line)
+                .map(|location| (location.source.to_owned(), location.line)),
+        }
     }
 
     fn create_function(&self, entry: ProfileEntry) -> FunctionProfile {
@@ -93,38 +127,35 @@ impl GameProfile {
 
                 (ProfileCodeKind::Native(label).create_display_name(), None)
             }
-            None => self
-                .source_map
-                .locate(u32::try_from(entry.line_num).unwrap_or(0))
-                .map_or_else(
-                    || {
-                        (
-                            ProfileCodeKind::AnonymousFunction.create_display_name(),
-                            None,
-                        )
-                    },
-                    |source| {
-                        let kind = self
-                            .names
-                            .get(source.source)
-                            .and_then(|names| names.name_at(source.line))
-                            .map_or(ProfileCodeKind::TopLevel, |name| {
-                                name.map_or(
-                                    ProfileCodeKind::AnonymousFunction,
-                                    ProfileCodeKind::NamedFunction,
-                                )
-                            });
-                        let uri = Rc::<str>::from(source.source);
-                        let location = Location {
-                            path: Rc::clone(&uri),
-                            uri,
-                            line: source.line,
-                            character: u32::try_from(entry.column_num).unwrap_or(1).max(1),
-                        };
+            None => self.locate(&entry).map_or_else(
+                || {
+                    (
+                        ProfileCodeKind::AnonymousFunction.create_display_name(),
+                        None,
+                    )
+                },
+                |(source, line)| {
+                    let kind = self
+                        .names
+                        .get(source.as_str())
+                        .and_then(|names| names.name_at(line))
+                        .map_or(ProfileCodeKind::TopLevel, |name| {
+                            name.map_or(
+                                ProfileCodeKind::AnonymousFunction,
+                                ProfileCodeKind::NamedFunction,
+                            )
+                        });
+                    let uri = Rc::<str>::from(source);
+                    let location = Location {
+                        path: Rc::clone(&uri),
+                        uri,
+                        line,
+                        character: u32::try_from(entry.column_num).unwrap_or(1).max(1),
+                    };
 
-                        (kind.create_display_name(), Some(location))
-                    },
-                ),
+                    (kind.create_display_name(), Some(location))
+                },
+            ),
         };
 
         FunctionProfile {
@@ -135,6 +166,7 @@ impl GameProfile {
             total: Duration::from_micros(entry.total_microseconds),
             self_time: Duration::from_micros(entry.self_microseconds),
             wait_time: Duration::from_micros(entry.wait_microseconds),
+            after_first_output: None,
         }
     }
 }

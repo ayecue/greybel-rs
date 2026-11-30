@@ -19,6 +19,13 @@ enum GuideError {
         "The chapter \"{chapter}\" has no section \"{section}\"; read the chapter to see its sections."
     )]
     UnknownSection { chapter: String, section: String },
+    #[error("No chapter has a section \"{0}\"; guide_search finds sections by their words.")]
+    UnknownHeading(String),
+    #[error("Several chapters have a section \"{section}\"; choose one with `chapter`: {}.", chapters.join(", "))]
+    SectionChoice {
+        section: String,
+        chapters: Vec<String>,
+    },
 }
 
 into_tool_contents!(GuideError);
@@ -36,7 +43,8 @@ pub struct GuideReadRequest {
     /// are listed.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub chapter: Option<String>,
-    /// Section heading of the chapter, such as `Destructuring`; without it, the entire chapter is returned.
+    /// Section heading, such as `Destructuring`; without it, the entire chapter is returned. Without `chapter`, the
+    /// section is found in whichever chapter has it.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub section: Option<String>,
 }
@@ -152,6 +160,26 @@ impl Server {
         Parameters(params): Parameters<GuideReadRequest>,
     ) -> Result<String, GuideError> {
         let book = GuideBook::new();
+
+        if let (None, Some(heading)) = (&params.chapter, &params.section) {
+            let sections: Vec<_> = book
+                .sections()
+                .filter(|section| section.heading.eq_ignore_ascii_case(heading))
+                .collect();
+
+            return match sections.as_slice() {
+                [] => Err(GuideError::UnknownHeading(heading.clone())),
+                [section] => Ok(section.markdown.to_owned()),
+                sections => Err(GuideError::SectionChoice {
+                    section: heading.clone(),
+                    chapters: sections
+                        .iter()
+                        .map(|section| section.chapter.id.to_owned())
+                        .collect(),
+                }),
+            };
+        }
+
         let Some(name) = params.chapter else {
             let mut text = String::new();
 

@@ -249,7 +249,7 @@ impl<'a> Inference<'a> {
             if let NodeKind::Spread(spread) = ast.kind(entry) {
                 let argument = self.infer_value(spread.argument);
 
-                self.spread_entries(object, argument);
+                self.spread_entries(entry, object, argument);
                 self.register_node_type(entry, argument);
 
                 continue;
@@ -287,7 +287,7 @@ impl<'a> Inference<'a> {
                 None => {
                     let key = self.infer_value(field.key);
 
-                    self.assign_dynamic_entry(object, key, value);
+                    self.assign_dynamic_entry(field.key, object, key, value);
                 }
             }
 
@@ -311,7 +311,7 @@ impl<'a> Inference<'a> {
         self.types.union_all(elements)
     }
 
-    fn spread_entries(&mut self, object: TypeId, argument: TypeId) {
+    fn spread_entries(&mut self, node: NodeId, object: TypeId, argument: TypeId) {
         let maps: Vec<MapId> = self.types.object_maps(argument).collect();
         let opaque = maps.is_empty()
             || self
@@ -334,7 +334,7 @@ impl<'a> Inference<'a> {
         }
 
         if opaque {
-            self.assign_dynamic_entry(object, TypeId::ANY, TypeId::ANY);
+            self.assign_dynamic_entry(node, object, TypeId::ANY, TypeId::ANY);
         }
     }
 

@@ -33,6 +33,8 @@ pub struct Setup {
     terminal: String,
     #[serde(default)]
     global_fallbacks: Vec<String>,
+    #[serde(default)]
+    unavailable_character_ranges: Vec<[u32; 2]>,
     missing_glyph_character: u32,
     fonts: Vec<FontData>,
     #[serde(default)]
@@ -291,6 +293,15 @@ impl Setup {
     #[must_use]
     pub fn text_settings(&self) -> TextSettings {
         self.text.settings()
+    }
+
+    #[must_use]
+    pub fn uses_unavailable_font(&self, character: char) -> bool {
+        let codepoint = u32::from(character);
+
+        self.unavailable_character_ranges
+            .iter()
+            .any(|range| range[0] <= codepoint && codepoint <= range[1])
     }
 
     pub fn frame(&self) -> Result<TerminalFrame, SetupError> {

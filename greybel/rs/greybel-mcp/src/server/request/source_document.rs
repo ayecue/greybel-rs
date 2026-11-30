@@ -16,11 +16,23 @@ impl SourceDocument {
     pub const PREVIEW_LENGTH: usize = 40;
 
     pub fn from_path(path: &str) -> Result<Self, RequestError> {
-        Self::resolve_file_uri(path)
-            .map(Self::File)
-            .map_err(|_| RequestError::MissingSourceFile {
-                start: Self::create_preview(path),
-            })
+        Self::resolve_file_uri(path).map(Self::File).map_err(|_| {
+            if Self::is_code(path) {
+                RequestError::MissingSourceFile {
+                    start: Self::create_preview(path),
+                }
+            } else {
+                RequestError::MissingFile {
+                    path: std::path::absolute(path).unwrap_or_else(|_| Path::new(path).to_owned()),
+                }
+            }
+        })
+    }
+
+    /// Whether a `path` value contains GreyScript rather than a file path: several lines or characters a path rarely
+    /// has.
+    fn is_code(value: &str) -> bool {
+        value.contains(['\n', '(', '"', '='])
     }
 
     pub fn resolve_file_uri(path: &str) -> Result<Uri, RequestError> {

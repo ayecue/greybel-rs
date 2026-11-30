@@ -56,6 +56,7 @@ impl StopReport {
     pub fn add_breakpoints(&mut self, file: &str, breakpoints: &[Breakpoint]) {
         for breakpoint in breakpoints {
             self.write_rejection(file, breakpoint);
+            self.write_move(file, breakpoint);
             self.breakpoints.push(BreakpointStatus {
                 file: file.to_owned(),
                 breakpoint: breakpoint.clone(),
@@ -129,7 +130,12 @@ impl StopReport {
         self.stops >= self.max_stops
     }
 
-    pub async fn add_stop(&mut self, controller: &RuntimeClient, notice: &StopNotice) {
+    pub async fn add_stop(
+        &mut self,
+        controller: &RuntimeClient,
+        notice: &StopNotice,
+        messages: &[String],
+    ) {
         if notice.reason == StopReason::Entry {
             return;
         }
@@ -145,6 +151,10 @@ impl StopReport {
         let description =
             Self::describe(controller, notice, &self.watch, self.include_locals).await;
         let _ = write!(self.text, "\nStop {} {description}", self.stops);
+
+        for message in messages {
+            let _ = write!(self.text, "\n  {message}");
+        }
     }
 
     pub async fn describe(

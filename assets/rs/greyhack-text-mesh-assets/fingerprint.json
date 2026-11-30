@@ -5,6 +5,7 @@
     "atlases/JetBrainsMono-Regular SDF_RUUK.0.alpha": "5d5ff2230f149dc9cec9d8bdcd01bce32fc3ed6430c458c996060ed80f8224fd",
     "atlases/LiberationSans SDF.0.alpha": "b9093b952f276db23aef714218108ba694930c98e0a8cfa25033f93c609c91af",
     "atlases/Mplus1Code-Regular SDF_JP.0.alpha": "e243c2e75bb66d3def03c88ad9e707596d609a622f5252da215cedc80f065cac",
+    "atlases/NotoSansMonoCJKsc-Regular SDF_ZH_01.0.alpha": "632761f84e72435d97f27093f92bd23356c98959d73166142017c37c8bcd5c8a",
     "atlases/SourceCodePro-Regular SDF.0.alpha": "fb2e4bb53be337743cc0253c0af7260adb652ab2fca7a8d1e7e1a7578298dba1",
     "atlases/SourceCodePro-Regular SDF_turco.0.alpha": "68434700231b06b4251b777c98dc9c0cbde83ea4bbadfda12997f7c9232c515e",
     "atlases/SourceCodePro-Regular-PL SDF.0.alpha": "16972630b6f9fa7debf4fe42cbc4cb01b0b1760df547c452eec7dffdb9674aab",
@@ -16,6 +17,6 @@
     "fonts/SourceCodePro-Regular.ttf": "74bd80d3e42a08517cd7e1108ba3d86f2da29ac0f3065be95e0357956ab9db37",
     "fonts/Taviraj-Medium.ttf": "126a0ed061ff96c499b314bdcdacfa1c2ccd153fcd78e4fbb3575c88e98dae3d",
     "sprites/caret.rgba": "452175a9b932963b239aa2e85e5c069875dc86e66561af66cb1af8e59ab82471",
-    "text-mesh.json": "020703e0af3de6e8c221fd4303ef7af2c4b742fb7a4ca8371f9f3ba24978c5d8"
+    "text-mesh.json": "c006f4993061f8d0c1f06b927adeb4ec110bb126ec7070ec75adcac98e7daa7e"
   }
 }

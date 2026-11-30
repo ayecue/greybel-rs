@@ -101,7 +101,7 @@ With one argument, `range(n)` counts down from `n` to `0`, so it has `n + 1` ele
 print range(3) // [3, 2, 1, 0]
 ```
 
-Use [indexes](#LIST_INDEXES) or `range(0, items.len - 1)` when a loop needs list indices. Take care with an empty list: `items.indexes` directly expresses the intended empty sequence.
+Use [indexes](#LIST_INDEXES) or `range(0, items.len - 1)` when a loop needs list indices. Take care with an empty list: `items.indexes` directly expresses the intended empty sequence. Because the direction follows the endpoints, a loop over `range(a, b)` whose end can fall below its start runs backwards instead of not at all: `for t in range(1, n)` with `n = 0` runs for `1` and `0`. Check the bounds first when they can cross.
 
 ## break
 

@@ -133,7 +133,7 @@ impl<P: AsyncResourceProvider, S: Scheduler> Interpreter<P, S> {
             stdout: Rc::clone(&self.options.stdout),
             stdin: Rc::clone(&self.options.stdin),
             clock: Rc::clone(&self.options.clock),
-            is_profile_enabled: self.options.is_profile_enabled,
+            profile: self.options.profile,
         };
         let mut vm = Vm::new(program, options);
 

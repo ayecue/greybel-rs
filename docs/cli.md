@@ -63,6 +63,7 @@ A typical project is:
       "allowImport": false
     },
     "split": { "active": false, "maxChars": 160000 },
+    "assets": { "files": [], "exclude": [], "ingameFolder": "assets" },
     "deploy": { "allowImport": false },
     "variables": { "files": [".env"], "values": {} }
   },
@@ -114,6 +115,14 @@ By default, output goes under `build/` in the project folder. A positional outpu
 
 Set `build.split.active` to `true` to split output longer than `build.split.maxChars` (160,000 by default, minimum 1,000). An oversized `main.src` becomes `main.1.src`, `main.2.src`, and so on beside it, with ordered absolute `import_code` lines in `main.src`. Cuts occur only at line breaks, and expanding the imports reproduces the bundled text exactly. Existing entry-level `import_code` calls stay separate; an oversized file they name is also split. Every part has its own source-map slice. Builds reject a line longer than `maxChars`, more than 4,000,000 characters after expansion, and an oversized import below entry level because Grey Hack expands only one import level. Auto-compilation and deployment handle parts like other source files.
 
+`build.assets` lists data files the program reads at run time, such as maps or pictures encoded as text, so they stay out of the scripts' 160,000 characters. `files` and `exclude` are glob patterns relative to the project folder; each pattern in `files` must match a file, and each asset must be text of at most 160,000 characters. `ingameFolder` (`assets` by default) is relative to `ingameDirectory` or absolute, and each asset keeps its project-relative path within it. Builds copy the assets into the output folder and the installer and import them with `--create-ingame`; `greybel execute`, VS Code, the web editor and the MCP write them into the simulated world, or onto the player's computer for in-game runs, before each launch. Auto-compilation doesn't remove them. Each asset folder holds `.greybel-assets`, Greybel's record of the assets it uploaded and a hash of each one's content. A launch or in-game build writes only new or changed assets, deletes the assets the project no longer has (only those the record lists, never other files), and reports `Assets: 3 written, 114 unchanged, 1 deleted.` An asset edited in the game keeps the edit until its project file changes; delete `.greybel-assets` to upload every asset again. An older message hook gets every asset each time, and so does a multiplayer game: the hook can't read the record from a server the player doesn't run, so it writes every asset through a build and leaves removed assets in place. Programs read them through `#envar ASSET_FOLDER`, the asset folder with a trailing `/`, unless the project defines that variable itself:
+
+```greyscript
+map = get_shell.host_computer.File(#envar ASSET_FOLDER + "maps/e1m1.txt").get_content
+```
+
+Simulated runs start as a normal user by default, who can't read `/root`; use an `ingameFolder` in the user's home, such as `/home/test/assets`, or `run.user: "Root"`.
+
 There is no separate `greybel transform` subcommand. A build transforms each file **and resolves its dependencies**. Standalone transformation without resolving `#include`, `#import`, or `import_code` is available as the editor's transform operation and the MCP `transform` tool.
 
 ### Output modes
@@ -159,7 +168,7 @@ print "release"
 #endif
 ```
 
-`#envar` produces a string or `null` when unset. `#if` selects source at compile time: unset, empty, `0`, and `false` values are false; other values are true. `#inject` inserts a file's contents as a string literal, while `#line` and `#filename` identify the directive's source location.
+`#envar` produces a string or `null` when unset. Editors and the MCP `check` analyse with the project's build values, so they show `#envar` values on hover, fade the branch of `#if` the values exclude, and report names the project doesn't set. `#if` selects source at compile time: unset, empty, `0`, and `false` values are false; other values are true. `#inject` inserts a file's contents as a string literal, while `#line` and `#filename` identify the directive's source location.
 
 ### Syntax extensions
 

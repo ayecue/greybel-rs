@@ -23,6 +23,8 @@ protocol Builds = "greybel-builder" {
             deploy_port?: u16,
             /// Splits oversized output files into source files joined by `import_code`.
             split?: SplitSettings,
+            /// Project files copied unchanged into the game, the output folder and the installer.
+            assets?: AssetSettings,
         } -> Result<BuildResult, BuildFailure>
         message Import {
             root: string,
@@ -123,6 +125,16 @@ struct BuildResult {
     oversized_files?: list<string>,
     /// Number of additional files produced by splitting output.
     split_parts?: u32,
+    /// Assets with their paths in the output folder.
+    assets?: list<BuiltFile>,
+}
+
+struct AssetSettings {
+    /// Glob patterns relative to the build's root folder.
+    files: list<string>,
+    exclude: list<string>,
+    /// Absolute in-game folder; each asset keeps its path relative to the root folder within it.
+    ingame_folder: string,
 }
 
 struct BuiltFile {

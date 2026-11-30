@@ -2,7 +2,9 @@ use std::fmt::Write;
 
 use duplex_core::Error;
 
-use crate::support::editor::{Build, BuildFailure, SplitSettings, Transform, TranspileMode};
+use crate::support::editor::{
+    AssetSettings, Build, BuildFailure, SplitSettings, Transform, TranspileMode,
+};
 use crate::support::requests::{build, settings};
 use crate::support::runtime::{Exit, run_in_mock};
 use crate::support::{Harness, LIBRARY, MAIN};
@@ -247,4 +249,125 @@ fn should_refuse_to_deploy_a_file_longer_than_the_game_saves() {
             location: None,
         }))
     );
+}
+
+fn create_asset_settings(files: &[&str], exclude: &[&str]) -> AssetSettings {
+    AssetSettings {
+        files: files.iter().map(|file| (*file).to_owned()).collect(),
+        exclude: exclude.iter().map(|file| (*file).to_owned()).collect(),
+        ingame_folder: "/root/project/assets".to_owned(),
+    }
+}
+
+fn request_invalid_build(harness: &mut Harness, message: &Build<'static>) -> String {
+    match harness.request(message) {
+        Err(Error::Failure(BuildFailure::Invalid { message, .. })) => message.clone(),
+        other => panic!("the build is invalid, not {other:?}"),
+    }
+}
+
+#[test]
+fn should_copy_the_matched_assets_into_the_output_and_the_installer() {
+    let mut harness = Harness::new(&[
+        (MAIN, "print 1"),
+        ("file:///project/maps/e1m1.txt", "#..#"),
+        ("file:///project/maps/draft.txt", "draft"),
+    ]);
+    let result = harness
+        .request(&Build {
+            root: Some("file:///project".into()),
+            assets: Some(create_asset_settings(&["maps/*.txt"], &["maps/draft.txt"])),
+            ..build(&[MAIN], Some(160_000), None)
+        })
+        .expect("built");
+    let assets: Vec<(&str, &str)> = result
+        .assets
+        .iter()
+        .flatten()
+        .map(|file| (file.path.as_str(), file.code.as_str()))
+        .collect();
+
+    assert_eq!(assets, [("assets/maps/e1m1.txt", "#..#")]);
+    assert!(result.installer.iter().any(|script| {
+        script
+            .code
+            .contains("m(\"/root/project/assets/maps/e1m1.txt\",\"#..#\",1)")
+    }));
+}
+
+#[test]
+fn should_match_asset_patterns_from_the_project_folder_for_entries_in_a_subfolder() {
+    let entry = "file:///project/src/main.src";
+    let mut harness = Harness::new(&[
+        (entry, "print 1"),
+        ("file:///project/assets/maps/e1m1.txt", "#..#"),
+    ]);
+    let result = harness
+        .request(&Build {
+            root: Some("file:///project".into()),
+            assets: Some(create_asset_settings(&["assets/**/*.txt"], &[])),
+            ..build(&[entry], None, None)
+        })
+        .expect("built");
+    let paths: Vec<&str> = result
+        .assets
+        .iter()
+        .flatten()
+        .map(|file| file.path.as_str())
+        .collect();
+
+    assert_eq!(paths, ["assets/assets/maps/e1m1.txt"]);
+}
+
+#[test]
+fn should_refuse_an_asset_pattern_without_a_match() {
+    let mut harness = Harness::new(&[(MAIN, "print 1")]);
+    let message = request_invalid_build(
+        &mut harness,
+        &Build {
+            root: Some("file:///project".into()),
+            assets: Some(create_asset_settings(&["maps/*.txt"], &[])),
+            ..build(&[MAIN], None, None)
+        },
+    );
+
+    assert_eq!(message, "The asset pattern `maps/*.txt` matches no file.");
+}
+
+#[test]
+fn should_refuse_an_asset_above_the_file_limit() {
+    let content = "#".repeat(160_001);
+    let mut harness = Harness::new(&[(MAIN, "print 1"), ("file:///project/map.txt", &content)]);
+    let message = request_invalid_build(
+        &mut harness,
+        &Build {
+            root: Some("file:///project".into()),
+            assets: Some(create_asset_settings(&["map.txt"], &[])),
+            ..build(&[MAIN], None, None)
+        },
+    );
+
+    assert_eq!(
+        message,
+        "The asset map.txt has 160001 characters; Grey Hack saves at most 160000 per file."
+    );
+}
+
+#[test]
+fn should_refuse_an_asset_on_the_path_of_a_build_file() {
+    let mut harness = Harness::new(&[
+        (MAIN, "print 1"),
+        ("file:///project/assets/main.src", "data"),
+    ]);
+    let message = request_invalid_build(
+        &mut harness,
+        &Build {
+            root: Some("file:///project".into()),
+            ingame_directory: "/root/project/assets".into(),
+            assets: Some(create_asset_settings(&["main.src"], &[])),
+            ..build(&[MAIN], None, None)
+        },
+    );
+
+    assert!(message.contains("would both be"), "{message}");
 }

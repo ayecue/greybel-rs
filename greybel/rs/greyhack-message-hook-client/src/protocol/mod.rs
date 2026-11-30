@@ -6,7 +6,8 @@ mod window;
 
 pub use build::{BuildProgress, BuildState, ScriptType};
 pub use context::{
-    Breakpoint, DebugEntry, DebugFrame, DebugValue, ProfileEntry, StackItem, StepMode,
+    Breakpoint, DebugEntry, DebugFrame, DebugValue, LineProfileEntry, ProfileEntry, StackItem,
+    StepMode,
 };
 pub use payload::Payload;
 use typedef_core::{Metadata, Tag};

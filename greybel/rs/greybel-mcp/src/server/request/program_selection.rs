@@ -8,7 +8,8 @@ use serde::Deserialize;
 
 use super::{OptionalText, RequestError, SourceDocument};
 
-/// The program of a request: GreyScript `code`, a file at `path`, or an entry of a `project`.
+/// The program of a request: GreyScript `code`, a file at `path`, or an entry of a `project`; without any of them, the
+/// project of the `greybel.json` in the current folder.
 #[derive(Debug, Default, Deserialize, JsonSchema)]
 pub(crate) struct ProgramSelection {
     /// GreyScript source, with imports resolved from the current folder. Its file is `code.src`.
@@ -37,15 +38,34 @@ impl ProgramSelection {
         self.code.is_none() && self.path.is_none() && self.project.is_none() && self.entry.is_none()
     }
 
+    /// With no `code`, `path` or `project`, the project of the `greybel.json` in the current folder, if there is one.
+    fn select_current_project(mut self) -> Self {
+        if self.code.is_none() && self.path.is_none() && self.project.is_none() {
+            self.project = std::env::current_dir()
+                .ok()
+                .filter(|folder| folder.join(Project::FILE_NAME).is_file())
+                .map(|folder| folder.display().to_string());
+        }
+
+        self
+    }
+
     pub fn into_source(self) -> Result<SourceDocument, RequestError> {
+        let selection = self.select_current_project();
         let names: Vec<&str> = [
-            ("`code`", self.code.is_some()),
-            ("`path`", self.path.is_some()),
-            ("`project`", self.project.is_some()),
+            ("`code`", selection.code.is_some()),
+            ("`path`", selection.path.is_some()),
+            ("`project`", selection.project.is_some()),
         ]
         .into_iter()
         .filter_map(|(name, is_present)| is_present.then_some(name))
         .collect();
+        let ProgramSelection {
+            code,
+            path,
+            project,
+            entry,
+        } = selection;
 
         if names.len() > 1 {
             return Err(RequestError::SeveralSources {
@@ -53,28 +73,32 @@ impl ProgramSelection {
             });
         }
 
-        if self.entry.is_some() && self.project.is_none() {
+        if entry.is_some() && project.is_none() {
             return Err(RequestError::EntryWithoutProject);
         }
 
-        match (self.code, self.path, self.project) {
+        match (code, path, project) {
             (Some(code), None, None) => Ok(SourceDocument::Code(code)),
             (None, Some(path), None) => SourceDocument::from_path(&path),
             (None, None, Some(project)) => EntryTable::read(&project)?
-                .select(self.entry.as_deref())
+                .select(entry.as_deref())
                 .map(SourceDocument::File),
             _ => Err(RequestError::NoSource),
         }
     }
 
     pub fn into_files(self) -> Result<Vec<Uri>, RequestError> {
-        if self.code.is_some() {
+        let selection = self.select_current_project();
+
+        if selection.code.is_some() {
             return Err(RequestError::FileRequirement);
         }
 
-        match (&self.project, &self.entry) {
-            (Some(project), None) if self.path.is_none() => EntryTable::read(project)?.into_files(),
-            _ => match self.into_source()? {
+        match (&selection.project, &selection.entry) {
+            (Some(project), None) if selection.path.is_none() => {
+                EntryTable::read(project)?.into_files()
+            }
+            _ => match selection.into_source()? {
                 SourceDocument::File(uri) => Ok(vec![uri]),
                 SourceDocument::Code(_) => Err(RequestError::FileRequirement),
             },

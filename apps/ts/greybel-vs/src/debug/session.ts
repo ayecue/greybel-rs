@@ -25,6 +25,7 @@ import {
   Pause,
   ProfileReport,
   Scopes,
+  PROFILE_FUNCTIONS,
   SetBreakpoints,
   SetVariable,
   SourceBreakpoint,
@@ -208,7 +209,7 @@ export class RuntimeDebugSession extends LoggingDebugSession {
         project.createLaunch(URI.from(entry), environment, {
           debug: !args.noDebug,
           stopOnEntry: args.stopOnEntry ?? false,
-          isProfileEnabled: args.profile,
+          profileFlags: args.profile ? PROFILE_FUNCTIONS : undefined,
           params
         })
       );

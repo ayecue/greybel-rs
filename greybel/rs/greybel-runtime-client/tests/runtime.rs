@@ -82,9 +82,10 @@ fn should_receive_a_profile_from_a_real_runtime() {
                 program_name: "profile-test".into(),
                 disabled_syntax: None,
                 multiline_strings: None,
-                profile: Some(true),
+                profile: Some(greybel_runtime::protocol::PROFILE_FUNCTIONS),
                 game_capture: None,
                 pausable: None,
+                assets: None,
             })
             .await
             .expect("a launched program");

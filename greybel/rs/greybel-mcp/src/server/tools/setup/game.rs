@@ -26,13 +26,19 @@ impl GameTarget {
         Ok(Self { platform, layout })
     }
 
-    pub fn report(&self, has_game_access: bool) -> String {
+    pub fn report(&self, has_game_access: bool, terminal_area: Option<String>) -> String {
         let report = GameStatus::read(&self.layout, self.platform).create_report(self.platform);
         let text = Json::to_bytes(&report).unwrap_or_default();
         let mut value: serde_json::Value = serde_json::from_slice(&text).unwrap_or_default();
 
-        if !has_game_access && let Some(fields) = value.as_object_mut() {
-            fields.insert("mcpGameAccessText".to_owned(), Self::NO_GAME_ACCESS.into());
+        if let Some(fields) = value.as_object_mut() {
+            if !has_game_access {
+                fields.insert("mcpGameAccessText".to_owned(), Self::NO_GAME_ACCESS.into());
+            }
+
+            if let Some(text) = terminal_area {
+                fields.insert("terminalAreaText".to_owned(), text.into());
+            }
         }
 
         serde_json::to_string_pretty(&value).unwrap_or_default()
@@ -77,7 +83,7 @@ impl GameTarget {
             }
         }
 
-        lines.push(self.report(true));
+        lines.push(self.report(true, None));
 
         Ok(lines.join("\n"))
     }

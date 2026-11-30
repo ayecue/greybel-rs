@@ -77,7 +77,14 @@ pub(crate) struct ConstantTable {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 struct ConstantWrite {
     count: usize,
-    init: Option<Site>,
+    source: Option<ConstantSource>,
+}
+
+/// The value of a variable written once: the value of an expression, or each element of a `for` loop's sequence.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ConstantSource {
+    Value(Site),
+    Element(Site),
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -170,7 +177,7 @@ impl<'a> Inference<'a> {
                             ConstantTable::add_write(
                                 &mut direct_writes,
                                 variable,
-                                init.map(|node| self.site(node)),
+                                init.map(|node| ConstantSource::Value(self.site(node))),
                             );
                             alias_sources.push(AliasSource {
                                 variable,
@@ -188,7 +195,11 @@ impl<'a> Inference<'a> {
                     }
                     NodeKind::For(for_loop) => {
                         if let Some(name) = self.identifier_name_id(for_loop.variable) {
-                            ConstantTable::add_write(&mut direct_writes, (scope, name), None);
+                            ConstantTable::add_write(
+                                &mut direct_writes,
+                                (scope, name),
+                                Some(ConstantSource::Element(self.site(for_loop.sequence))),
+                            );
                         }
                     }
                     _ => {}
@@ -239,43 +250,48 @@ impl<'a> Inference<'a> {
                 );
 
                 for scope in scopes {
-                    let key = match write.key {
-                        ScopeKey::Name(name) => Some(name),
+                    let names = match write.key {
+                        ScopeKey::Name(name) => vec![name],
                         ScopeKey::Expression(site) => {
-                            match self.constant_key_at(
+                            let Some(keys) = self.constant_keys_at(
                                 site,
                                 write.scope,
                                 &writes,
                                 &dynamic_scopes,
                                 &mut FxHashSet::default(),
-                            ) {
-                                Some(ConstantKey::String(text)) => {
-                                    Some(self.model.insert_name(&text))
-                                }
-                                Some(ConstantKey::Number(_)) => continue,
-                                None => {
-                                    next_dynamic_scopes.insert(scope);
+                            ) else {
+                                next_dynamic_scopes.insert(scope);
 
-                                    None
-                                }
-                            }
+                                continue;
+                            };
+
+                            keys.iter()
+                                .filter_map(|key| match key {
+                                    ConstantKey::String(text) => Some(self.model.insert_name(text)),
+                                    ConstantKey::Number(_) => None,
+                                })
+                                .collect()
                         }
                     };
-                    let Some(name) = key else {
-                        continue;
-                    };
-                    let variable = (scope, name);
 
-                    ConstantTable::add_write(&mut next_writes, variable, write.init);
-                    if let Some(init) = write.init {
-                        let values = self.constant_scopes(
-                            init,
-                            write.scope,
-                            &aliases,
-                            &mut FxHashSet::default(),
+                    for name in names {
+                        let variable = (scope, name);
+
+                        ConstantTable::add_write(
+                            &mut next_writes,
+                            variable,
+                            write.init.map(ConstantSource::Value),
                         );
+                        if let Some(init) = write.init {
+                            let values = self.constant_scopes(
+                                init,
+                                write.scope,
+                                &aliases,
+                                &mut FxHashSet::default(),
+                            );
 
-                        next_aliases.entry(variable).or_default().extend(values);
+                            next_aliases.entry(variable).or_default().extend(values);
+                        }
                     }
                 }
             }
@@ -333,6 +349,23 @@ impl<'a> Inference<'a> {
             key,
             init,
         });
+    }
+
+    /// The scope as declared, for the copy of a function analyzed within a call context: the constants table is
+    /// collected from declarations.
+    fn declared_scope(&self, scope: ScopeId) -> ScopeId {
+        let ScopeId::Function(function) = scope else {
+            return scope;
+        };
+        let data = self.model.function(function);
+
+        if data.context.is_none() {
+            return scope;
+        }
+
+        self.model
+            .function_at(data.site)
+            .map_or(scope, ScopeId::Function)
     }
 
     fn constant_scope(&self, site: Site) -> ScopeId {
@@ -430,29 +463,42 @@ impl<'a> Inference<'a> {
         }
     }
 
+    /// The key `node` always evaluates to.
     pub(crate) fn constant_key(&self, node: NodeId) -> Option<ConstantKey<'a>> {
-        self.constant_key_at(
+        let mut keys = self.constant_keys(node)?;
+
+        (keys.len() == 1).then(|| keys.remove(0))
+    }
+
+    /// Every key `node` can evaluate to, when they are known: such as the variable of a `for` loop over a list of
+    /// literals.
+    pub(crate) fn constant_keys(&self, node: NodeId) -> Option<Vec<ConstantKey<'a>>> {
+        self.constant_keys_at(
             self.site(node),
-            self.current_scope,
+            self.declared_scope(self.current_scope),
             &self.constants.writes,
             &self.constants.dynamic_scopes,
             &mut FxHashSet::default(),
         )
     }
 
-    fn constant_key_at(
+    fn constant_keys_at(
         &self,
         site: Site,
         scope: ScopeId,
         writes: &FxHashMap<ConstantVariable, ConstantWrite>,
         dynamic_scopes: &FxHashSet<ScopeId>,
         stack: &mut FxHashSet<ConstantVariable>,
-    ) -> Option<ConstantKey<'a>> {
+    ) -> Option<Vec<ConstantKey<'a>>> {
         let ast = self.documents[site.document as usize].ast;
+        let child = |node| Site {
+            document: site.document,
+            node,
+        };
 
         match ast.kind(site.node) {
             NodeKind::Literal(literal) => match &literal.value {
-                LiteralValue::String(text) => Some(ConstantKey::String(ast.read(*text))),
+                LiteralValue::String(text) => Some(vec![ConstantKey::String(ast.read(*text))]),
                 LiteralValue::Number(number) => {
                     let number = if literal.has_negation {
                         -number
@@ -460,15 +506,12 @@ impl<'a> Inference<'a> {
                         *number
                     };
 
-                    Some(ConstantKey::Number(KeyRef::from_number(number)))
+                    Some(vec![ConstantKey::Number(KeyRef::from_number(number))])
                 }
                 _ => None,
             },
-            NodeKind::Parenthesis(parenthesis) => self.constant_key_at(
-                Site {
-                    document: site.document,
-                    node: parenthesis.expression,
-                },
+            NodeKind::Parenthesis(parenthesis) => self.constant_keys_at(
+                child(parenthesis.expression),
                 scope,
                 writes,
                 dynamic_scopes,
@@ -487,68 +530,123 @@ impl<'a> Inference<'a> {
                 let variable_scope = variable.0;
                 let write = writes.get(&variable)?;
 
-                if dynamic_scopes.contains(&variable_scope) || !stack.insert(variable) {
+                if write.count != 1
+                    || dynamic_scopes.contains(&variable_scope)
+                    || !stack.insert(variable)
+                {
                     return None;
                 }
 
-                let value = if write.count == 1 {
-                    write.init.and_then(|init| {
-                        self.constant_key_at(
-                            init,
-                            self.constant_scope(init),
-                            writes,
-                            dynamic_scopes,
-                            stack,
-                        )
-                    })
-                } else {
-                    None
+                let keys = match write.source? {
+                    ConstantSource::Value(init) => self.constant_keys_at(
+                        init,
+                        self.constant_scope(init),
+                        writes,
+                        dynamic_scopes,
+                        stack,
+                    ),
+                    ConstantSource::Element(sequence) => {
+                        self.collect_element_keys(sequence, writes, dynamic_scopes, stack)
+                    }
                 };
 
                 stack.remove(&variable);
 
-                value
+                keys
             }
             NodeKind::Binary(binary) if binary.operator == BinaryOp::Add => {
-                let left = self.constant_key_at(
-                    Site {
-                        document: site.document,
-                        node: binary.left,
-                    },
+                let left = self.constant_keys_at(
+                    child(binary.left),
                     scope,
                     writes,
                     dynamic_scopes,
                     stack,
                 )?;
-                let right = self.constant_key_at(
-                    Site {
-                        document: site.document,
-                        node: binary.right,
-                    },
+                let right = self.constant_keys_at(
+                    child(binary.right),
                     scope,
                     writes,
                     dynamic_scopes,
                     stack,
                 )?;
 
-                ConstantKey::concat(left, right)
+                if left.len() * right.len() > ConstantTable::KEY_LIMIT {
+                    return None;
+                }
+
+                let mut keys = Vec::new();
+
+                for left in &left {
+                    for right in &right {
+                        ConstantTable::add_key(
+                            &mut keys,
+                            ConstantKey::concat(left.clone(), right.clone())?,
+                        );
+                    }
+                }
+
+                Some(keys)
             }
             _ => None,
         }
     }
+
+    /// The keys of a list literal's elements, each of which must have known keys.
+    fn collect_element_keys(
+        &self,
+        sequence: Site,
+        writes: &FxHashMap<ConstantVariable, ConstantWrite>,
+        dynamic_scopes: &FxHashSet<ScopeId>,
+        stack: &mut FxHashSet<ConstantVariable>,
+    ) -> Option<Vec<ConstantKey<'a>>> {
+        let ast = self.documents[sequence.document as usize].ast;
+        let NodeKind::List(list) = ast.kind(sequence.node) else {
+            return None;
+        };
+        let scope = self.constant_scope(sequence);
+        let mut keys = Vec::new();
+
+        for &item in ast.list(list.items) {
+            let NodeKind::ListItem(item) = ast.kind(item) else {
+                return None;
+            };
+            let site = Site {
+                document: sequence.document,
+                node: item.value,
+            };
+
+            for key in self.constant_keys_at(site, scope, writes, dynamic_scopes, stack)? {
+                ConstantTable::add_key(&mut keys, key);
+            }
+
+            if keys.len() > ConstantTable::KEY_LIMIT {
+                return None;
+            }
+        }
+
+        Some(keys)
+    }
 }
 
 impl ConstantTable {
+    const KEY_LIMIT: usize = 256;
+
     fn add_write(
         writes: &mut FxHashMap<ConstantVariable, ConstantWrite>,
         variable: ConstantVariable,
-        init: Option<Site>,
+        source: Option<ConstantSource>,
     ) {
         let write = writes.entry(variable).or_default();
 
         write.count += 1;
         if write.count == 1 {
-            write.init = init;
+            write.source = source;
+        }
+    }
+
+    fn add_key<'a>(keys: &mut Vec<ConstantKey<'a>>, key: ConstantKey<'a>) {
+        if !keys.contains(&key) {
+            keys.push(key);
         }
     }
 }

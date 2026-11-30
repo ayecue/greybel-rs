@@ -39,10 +39,12 @@ struct DebugValue {
     truncated: bool = false,
 }
 
-/// Script entries use a compiled source position; native entries use an intrinsic name.
+/// Script entries use the function's original source file and line; native entries use an intrinsic name.
 struct ProfileEntry {
     line_num: i32 = 0,
     column_num: i32 = 1,
+    /// The original source file of a script entry, as the program's source map names it.
+    source: string? = null,
     native_name: string? = null,
     calls: u32 = 0,
     total_microseconds: u64 = 0,
@@ -50,4 +52,13 @@ struct ProfileEntry {
     wait_microseconds: u64 = 0,
     /// Microseconds from profiling start to this function's latest call.
     last_call_microseconds: u64 = 0,
+}
+
+/// One source line of a line profile: how often execution entered it and the time spent on it, waits excluded.
+struct LineProfileEntry {
+    /// The original source file, as the program's source map names it.
+    source: string = "",
+    line_num: i32 = 0,
+    hits: u64 = 0,
+    self_microseconds: u64 = 0,
 }

@@ -271,7 +271,7 @@ fn should_see_globals_of_other_files_when_shadowing() {
 
     let kinds = kinds(&workspace, MAIN);
 
-    assert_eq!(kinds, [DiagnosticKind::Shadow]);
+    assert_eq!(kinds, [DiagnosticKind::CrossFileShadow]);
 }
 
 #[test]

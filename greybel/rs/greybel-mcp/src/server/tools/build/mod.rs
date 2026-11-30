@@ -57,6 +57,9 @@ pub struct BuildRequest {
     /// returns their source instead.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub output: Option<String>,
+    /// Lists every asset and installer script with its size instead of a summary.
+    #[serde(default)]
+    pub list_files: bool,
     /// Project `greybel.json` profile for build and run settings; defaults to base settings.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub profile: Option<String>,
@@ -65,7 +68,7 @@ pub struct BuildRequest {
 #[tool_router(router = build_router, vis = "pub(in crate::server)")]
 impl Server {
     #[tool(
-        description = "Builds a GreyScript file, or a project's entries, and their imports for Grey Hack with the project's `greybel.json` settings and optional installer scripts. `split` overrides `build.split`, including for a single file without `greybel.json`. Writes files to an output folder or returns their code, with each output file's Grey Hack character count against the 160,000-character file limit and warnings for files over it."
+        description = "Builds a GreyScript file, or a project's entries, and their imports for Grey Hack with the project's `greybel.json` settings and optional installer scripts. `split` overrides `build.split`, including for a single file without `greybel.json`. Copies the project's `build.assets` data files unchanged next to the build and lists them. Writes files to an output folder or returns their code, with each output file's Grey Hack character count against the 160,000-character file limit and warnings for files over it."
     )]
     async fn build(
         &self,
@@ -112,22 +115,34 @@ impl Server {
             },
         );
         let output = BuildOutput {
-            files: result.files.iter().chain(&result.installer).collect(),
+            files: &result.files,
+            installers: &result.installer,
             source_map_index: result.source_map_index.as_ref(),
             size_violations: result.oversized_files.as_deref().unwrap_or_default(),
             ingame_directory,
             has_auto_compile: project.manifest.build.auto_compile,
+            assets: result.assets.as_deref().unwrap_or_default(),
+            asset_folder: project.asset_ingame_folder(),
+            build_directory: project.manifest.build.ingame_directory.clone(),
+            environment: RequestProject::describe_variables(&project.build_variables, "build"),
+            is_file_list_complete: params.list_files,
         };
 
         let text = match params.output {
             Some(folder) => output.write_to(Path::new(&folder))?,
-            None => output.code(),
+            None => output.present_without_folder(&project.folder)?,
         };
 
         Ok(format!(
-            "{}{}{text}",
+            "{}{}{}{}{text}",
             output.size_warnings(),
-            output.destination_note()
+            output.destination_note(),
+            output.asset_note(),
+            output
+                .environment
+                .as_ref()
+                .map(|environment| format!("{environment}\n"))
+                .unwrap_or_default()
         ))
     }
 }

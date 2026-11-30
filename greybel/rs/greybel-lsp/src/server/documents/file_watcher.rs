@@ -8,6 +8,7 @@ use crate::server::state::AwaitedResponse;
 #[derive(Debug, Default)]
 pub(in crate::server) struct FileWatcher {
     pattern: Option<String>,
+    variable_file_names: Vec<String>,
 }
 
 impl FileWatcher {
@@ -25,8 +26,11 @@ impl Server {
         }
 
         let pattern = self.source_file_pattern();
+        let variable_file_names = self.projects.list_variable_file_names();
 
-        if self.file_watcher.pattern.as_ref() == Some(&pattern) {
+        if self.file_watcher.pattern.as_ref() == Some(&pattern)
+            && self.file_watcher.variable_file_names == variable_file_names
+        {
             return;
         }
 
@@ -42,20 +46,31 @@ impl Server {
             );
         }
 
-        let options = lsp::DidChangeWatchedFilesRegistrationOptions::new(vec![
+        let variable_watchers = variable_file_names.iter().map(|name| {
             lsp::FileSystemWatcher::new(
-                lsp::GlobPattern::Pattern(pattern.clone()),
+                lsp::GlobPattern::Pattern(format!("**/{name}")),
                 Some(lsp::WatchKind::Change),
-            ),
-            lsp::FileSystemWatcher::new(
-                lsp::GlobPattern::Pattern(FileWatcher::EVERY_PATH.to_owned()),
-                Some(FileWatcher::CREATE_AND_DELETE),
-            ),
-            lsp::FileSystemWatcher::new(
-                lsp::GlobPattern::Pattern(FileWatcher::MANIFEST.to_owned()),
-                Some(lsp::WatchKind::Change),
-            ),
-        ]);
+            )
+        });
+        let options = lsp::DidChangeWatchedFilesRegistrationOptions::new(
+            vec![
+                lsp::FileSystemWatcher::new(
+                    lsp::GlobPattern::Pattern(pattern.clone()),
+                    Some(lsp::WatchKind::Change),
+                ),
+                lsp::FileSystemWatcher::new(
+                    lsp::GlobPattern::Pattern(FileWatcher::EVERY_PATH.to_owned()),
+                    Some(FileWatcher::CREATE_AND_DELETE),
+                ),
+                lsp::FileSystemWatcher::new(
+                    lsp::GlobPattern::Pattern(FileWatcher::MANIFEST.to_owned()),
+                    Some(lsp::WatchKind::Change),
+                ),
+            ]
+            .into_iter()
+            .chain(variable_watchers)
+            .collect(),
+        );
         let registration = lsp::Registration::new(
             FileWatcher::ID.to_owned(),
             FileWatcher::METHOD.to_owned(),
@@ -67,5 +82,6 @@ impl Server {
             AwaitedResponse::Registration,
         );
         self.file_watcher.pattern = Some(pattern);
+        self.file_watcher.variable_file_names = variable_file_names;
     }
 }

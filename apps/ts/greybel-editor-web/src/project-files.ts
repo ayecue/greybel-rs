@@ -13,6 +13,7 @@ export class ProjectFiles {
   constructor(content: ProjectContent, paths: PathResolver) {
     this.paths = paths;
     this.#files = new Map(content.files);
+    for (const [path, code] of this.#files) if (paths.isManifest(path)) paths.updateAssetPatterns(path, code);
     if (this.scripts.length === 0) this.#files.set(DEFAULT_PATH, '');
     this.#entry = this.scripts.includes(content.entry) ? content.entry : this.scripts[0]!;
   }
@@ -54,6 +55,7 @@ export class ProjectFiles {
   write(path: string, code: string): void {
     if (!this.#files.has(path)) return;
     this.#files.set(path, code);
+    if (this.paths.isManifest(path)) this.paths.updateAssetPatterns(path, code);
     this.#notify({ kind: 'edit', path });
   }
 
@@ -66,6 +68,7 @@ export class ProjectFiles {
 
     if (problem !== undefined) return problem;
     this.#files.set(path, code);
+    if (this.paths.isManifest(path)) this.paths.updateAssetPatterns(path, code);
     this.#notify({ kind: 'files', changes: [{ path, kind: 'creation' }] });
 
     return undefined;
@@ -84,6 +87,8 @@ export class ProjectFiles {
     if (problem !== undefined) return problem;
     this.#files.delete(oldPath);
     this.#files.set(newPath, code);
+    if (this.paths.isManifest(oldPath)) this.paths.updateAssetPatterns(oldPath, undefined);
+    if (this.paths.isManifest(newPath)) this.paths.updateAssetPatterns(newPath, code);
     if (this.#entry === oldPath) this.#entry = newPath;
     this.#notify({
       kind: 'files',
@@ -102,6 +107,7 @@ export class ProjectFiles {
     if (path === MANIFEST_PATH) return `${MANIFEST_PATH} holds the project's settings and can't be deleted.`;
     if (this.scripts.length === 1) return 'A project has at least one file.';
     this.#files.delete(path);
+    if (this.paths.isManifest(path)) this.paths.updateAssetPatterns(path, undefined);
     if (this.#entry === path) this.#entry = this.scripts[0]!;
     this.#notify({ kind: 'files', changes: [{ path, kind: 'deletion' }] });
 
@@ -109,7 +115,7 @@ export class ProjectFiles {
   }
 
   setEntry(path: string): void {
-    if (!this.#files.has(path) || path === MANIFEST_PATH || this.#entry === path) return;
+    if (!this.#files.has(path) || !this.paths.isScript(path) || this.#entry === path) return;
     this.#entry = path;
     this.#notify({ kind: 'entry' });
   }

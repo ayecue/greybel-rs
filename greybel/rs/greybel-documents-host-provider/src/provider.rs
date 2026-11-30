@@ -46,6 +46,7 @@ impl<D: Driver> HostProvider<D> {
         let request = FindFiles {
             include: include.into(),
             exclude: exclude.map(Into::into),
+            folder: None,
         };
         let uris = self
             .channel
@@ -129,5 +130,26 @@ impl<D: Driver> AsyncResourceProvider for HostProvider<D> {
             Some(content) => Ok(content),
             None => self.read_file(uri).await,
         }
+    }
+
+    async fn find_files(
+        &self,
+        folder: &Uri,
+        include: &str,
+        exclude: Option<&str>,
+    ) -> io::Result<Vec<Uri>> {
+        let request = FindFiles {
+            include: include.into(),
+            exclude: exclude.map(Into::into),
+            folder: Some(folder.to_string().into()),
+        };
+        let uris = self
+            .channel
+            .send(&request)
+            .map_err(Self::to_io_error)?
+            .await
+            .map_err(Self::to_io_error)?;
+
+        Ok(uris.iter().filter_map(|uri| Uri::parse(uri).ok()).collect())
     }
 }

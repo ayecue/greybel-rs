@@ -3,7 +3,7 @@ use duplex_core::Responder;
 use crate::protocol::{Build, BuildFailure, BuildResult, CheckGame, GameSession, Import};
 
 pub(super) enum Task {
-    Build(Build<'static>, Responder<BuildResult, BuildFailure>),
+    Build(Box<Build<'static>>, Responder<BuildResult, BuildFailure>),
     Import(Import<'static>, Responder<u32, BuildFailure>),
 }
 

@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using GreyHackTestSupport.Game;
 using GreyHackTestSupport.Platform;
 
@@ -22,6 +24,30 @@ internal static class PluginBuildTable
         "tmp",
         "greyhack-plugin-build"
     );
+
+    private static readonly string[] SourceExtensions = [".cs", ".csproj", ".props", ".targets"];
+
+    /// <summary>
+    /// A hash of the .NET sources the plugins build from, so a game session started from older sources restarts.
+    /// </summary>
+    public static string ComputeSourceHash()
+    {
+        var files = Directory
+            .EnumerateFiles(Repository.Dotnet, "*", SearchOption.AllDirectories)
+            .Select(file => Path.GetRelativePath(Repository.Dotnet, file).Replace('\\', '/'))
+            .Where(path =>
+                SourceExtensions.Contains(Path.GetExtension(path))
+                && !path.Split('/').Any(part => part is "bin" or "obj")
+            )
+            .Order(StringComparer.Ordinal);
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        foreach (string path in files)
+        {
+            hash.AppendData(Encoding.UTF8.GetBytes(path + "\n"));
+            hash.AppendData(File.ReadAllBytes(Path.Combine(Repository.Dotnet, path)));
+        }
+        return Convert.ToHexString(hash.GetHashAndReset());
+    }
 
     public static void Install(WorkFolder folder, GameLayout game, BepInExMajor major)
     {

@@ -302,7 +302,7 @@ impl Server {
         let frame_config = params
             .frames
             .as_ref()
-            .map(|frames| frames.resolve_config())
+            .map(|frames| frames.resolve_config(params.inspection.images))
             .transpose()?;
         let inspection = params.inspection.into_inspection();
 
@@ -310,7 +310,7 @@ impl Server {
             .send_to_result(
                 params.session,
                 SessionCommand::Screen {
-                    inspection,
+                    inspection: Box::new(inspection),
                     frame_config,
                 },
             )

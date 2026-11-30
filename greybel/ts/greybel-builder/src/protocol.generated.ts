@@ -511,6 +511,19 @@ export class BuildResult {
       type: { kind: "number" },
       docs: "Number of additional files produced by splitting output.",
       tags: []
+    },
+    {
+      name: "assets",
+      property: "assets",
+      type: {
+        kind: "list",
+        item: {
+          kind: "struct",
+          resolve: () => BuiltFile
+        }
+      },
+      docs: "Assets with their paths in the output folder.",
+      tags: []
     }
   ];
   protected readonly [BODY]: BuildResult.Fields;
@@ -538,6 +551,10 @@ export class BuildResult {
   get splitParts(): number | undefined {
     return this[BODY].splitParts;
   }
+  /** Assets with their paths in the output folder. */
+  get assets(): BuiltFile[] | undefined {
+    return this[BODY].assets;
+  }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
     writer.writeString(body.root);
@@ -552,7 +569,7 @@ export class BuildResult {
       item3.write(writer);
     }
     if (writer.minor >= 1) {
-      writer.writeByte((body.sourceMapIndex !== undefined ? 1 : 0) | (body.oversizedFiles !== undefined ? 2 : 0) | (body.splitParts !== undefined ? 4 : 0));
+      writer.writeByte((body.sourceMapIndex !== undefined ? 1 : 0) | (body.oversizedFiles !== undefined ? 2 : 0) | (body.splitParts !== undefined ? 4 : 0) | (body.assets !== undefined ? 8 : 0));
       if (body.sourceMapIndex !== undefined) {
         body.sourceMapIndex.write(writer);
       }
@@ -565,6 +582,13 @@ export class BuildResult {
       }
       if (body.splitParts !== undefined) {
         writer.writeU32(body.splitParts);
+      }
+      if (body.assets !== undefined) {
+        const items6 = body.assets;
+        writer.writeLength(items6.length);
+        for (const item7 of items6) {
+          item7.write(writer);
+        }
       }
     }
   }
@@ -581,8 +605,9 @@ export class BuildResult {
     let fieldSourceMapIndex: BuiltFile | undefined = undefined;
     let fieldOversizedFiles: string[] | undefined = undefined;
     let fieldSplitParts: number | undefined = undefined;
+    let fieldAssets: BuiltFile[] | undefined = undefined;
     if (reader.minor >= 1) {
-      const flags2 = reader.readFlags(7);
+      const flags2 = reader.readFlags(15);
       const value3 = (flags2 & 1) !== 0 ? BuiltFile.read(reader) : undefined;
       fieldSourceMapIndex = value3;
       let value4: string[] | undefined = undefined;
@@ -596,6 +621,15 @@ export class BuildResult {
       fieldOversizedFiles = value4;
       const value7 = (flags2 & 4) !== 0 ? reader.readU32() : undefined;
       fieldSplitParts = value7;
+      let value8: BuiltFile[] | undefined = undefined;
+      if ((flags2 & 8) !== 0) {
+        const value9: BuiltFile[] = [];
+        for (let count10 = reader.readLength(); count10 > 0; count10--) {
+          value9.push(BuiltFile.read(reader));
+        }
+        value8 = value9;
+      }
+      fieldAssets = value8;
     }
     return new BuildResult({
       root: fieldRoot,
@@ -603,7 +637,8 @@ export class BuildResult {
       installer: fieldInstaller,
       sourceMapIndex: fieldSourceMapIndex,
       oversizedFiles: fieldOversizedFiles,
-      splitParts: fieldSplitParts
+      splitParts: fieldSplitParts,
+      assets: fieldAssets
     });
   }
 }
@@ -615,6 +650,90 @@ export namespace BuildResult {
     sourceMapIndex?: BuiltFile;
     oversizedFiles?: string[];
     splitParts?: number;
+    assets?: BuiltFile[];
+  }
+}
+export class AssetSettings {
+  static readonly tags: ReadonlyArray<Tag> = [];
+  static readonly fields: ReadonlyArray<FieldMetadata> = [
+    {
+      name: "files",
+      property: "files",
+      type: {
+        kind: "list",
+        item: { kind: "string" }
+      },
+      docs: "Glob patterns relative to the build's root folder.",
+      tags: []
+    },
+    {
+      name: "exclude",
+      property: "exclude",
+      type: {
+        kind: "list",
+        item: { kind: "string" }
+      },
+      tags: []
+    },
+    {
+      name: "ingame_folder",
+      property: "ingameFolder",
+      type: { kind: "string" },
+      docs: "Absolute in-game folder; each asset keeps its path relative to the root folder within it.",
+      tags: []
+    }
+  ];
+  protected readonly [BODY]: AssetSettings.Fields;
+  constructor(body: AssetSettings.Fields) {
+    this[BODY] = body;
+  }
+  /** Glob patterns relative to the build's root folder. */
+  get files(): string[] {
+    return this[BODY].files;
+  }
+  get exclude(): string[] {
+    return this[BODY].exclude;
+  }
+  /** Absolute in-game folder; each asset keeps its path relative to the root folder within it. */
+  get ingameFolder(): string {
+    return this[BODY].ingameFolder;
+  }
+  write(writer: BinaryWriter): void {
+    const body = this[BODY];
+    const items0 = body.files;
+    writer.writeLength(items0.length);
+    for (const item1 of items0) {
+      writer.writeString(item1);
+    }
+    const items2 = body.exclude;
+    writer.writeLength(items2.length);
+    for (const item3 of items2) {
+      writer.writeString(item3);
+    }
+    writer.writeString(body.ingameFolder);
+  }
+  static read(reader: BinaryReader): AssetSettings {
+    const fieldFiles: string[] = [];
+    for (let count0 = reader.readLength(); count0 > 0; count0--) {
+      fieldFiles.push(reader.readString());
+    }
+    const fieldExclude: string[] = [];
+    for (let count1 = reader.readLength(); count1 > 0; count1--) {
+      fieldExclude.push(reader.readString());
+    }
+    const fieldIngameFolder = reader.readString();
+    return new AssetSettings({
+      files: fieldFiles,
+      exclude: fieldExclude,
+      ingameFolder: fieldIngameFolder
+    });
+  }
+}
+export namespace AssetSettings {
+  export interface Fields {
+    files: string[];
+    exclude: string[];
+    ingameFolder: string;
   }
 }
 export class BuiltFile {
@@ -1014,6 +1133,16 @@ export class Build extends Message<BuildsPeer.Editor, Build.Fields, ValueRespons
       },
       docs: "Splits oversized output files into source files joined by `import_code`.",
       tags: []
+    },
+    {
+      name: "assets",
+      property: "assets",
+      type: {
+        kind: "struct",
+        resolve: () => AssetSettings
+      },
+      docs: "Project files copied unchanged into the game, the output folder and the installer.",
+      tags: []
     }
   ];
   get entries(): string[] {
@@ -1052,6 +1181,10 @@ export class Build extends Message<BuildsPeer.Editor, Build.Fields, ValueRespons
   get split(): SplitSettings | undefined {
     return this[BODY].split;
   }
+  /** Project files copied unchanged into the game, the output folder and the installer. */
+  get assets(): AssetSettings | undefined {
+    return this[BODY].assets;
+  }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
     writer.writeByte((body.root !== undefined ? 1 : 0) | (body.outputName !== undefined ? 2 : 0) | (body.autoCompile !== undefined ? 4 : 0) | (body.installerLength !== undefined ? 8 : 0) | (body.deployPort !== undefined ? 16 : 0));
@@ -1083,9 +1216,12 @@ export class Build extends Message<BuildsPeer.Editor, Build.Fields, ValueRespons
       writer.writeU16(body.deployPort);
     }
     if (writer.minor >= 1) {
-      writer.writeByte(body.split !== undefined ? 1 : 0);
+      writer.writeByte((body.split !== undefined ? 1 : 0) | (body.assets !== undefined ? 2 : 0));
       if (body.split !== undefined) {
         body.split.write(writer);
+      }
+      if (body.assets !== undefined) {
+        body.assets.write(writer);
       }
     }
   }
@@ -1107,10 +1243,13 @@ export class Build extends Message<BuildsPeer.Editor, Build.Fields, ValueRespons
     const fieldInstallerLength = (flags0 & 8) !== 0 ? reader.readU32() : undefined;
     const fieldDeployPort = (flags0 & 16) !== 0 ? reader.readU16() : undefined;
     let fieldSplit: SplitSettings | undefined = undefined;
+    let fieldAssets: AssetSettings | undefined = undefined;
     if (reader.minor >= 1) {
-      const flags3 = reader.readFlags(1);
+      const flags3 = reader.readFlags(3);
       const value4 = (flags3 & 1) !== 0 ? SplitSettings.read(reader) : undefined;
       fieldSplit = value4;
+      const value5 = (flags3 & 2) !== 0 ? AssetSettings.read(reader) : undefined;
+      fieldAssets = value5;
     }
     return new Build({
       entries: fieldEntries,
@@ -1122,7 +1261,8 @@ export class Build extends Message<BuildsPeer.Editor, Build.Fields, ValueRespons
       autoCompile: fieldAutoCompile,
       installerLength: fieldInstallerLength,
       deployPort: fieldDeployPort,
-      split: fieldSplit
+      split: fieldSplit,
+      assets: fieldAssets
     });
   }
   static override readonly hasResponse = true;
@@ -1153,6 +1293,7 @@ export namespace Build {
     installerLength?: number;
     deployPort?: number;
     split?: SplitSettings;
+    assets?: AssetSettings;
   }
 }
 export class Import extends Message<BuildsPeer.Editor, Import.Fields, ValueResponse<number, BuildFailure>> {
@@ -1511,7 +1652,7 @@ export const Builds = {
     major: 1,
     minor: 0
   },
-  versions: [{ fingerprint: 3183191813 }, { fingerprint: 3900205785 }],
+  versions: [{ fingerprint: 3183191813 }, { fingerprint: 1428476041 }],
   peers: [BuildsPeer.Editor, BuildsPeer.Builder],
   messages: [[HookVersionNotice, DeployProgress], [
     Build,

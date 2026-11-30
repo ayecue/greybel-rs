@@ -22,4 +22,9 @@ pub enum ClientError {
     Timeout(Duration),
     #[error("unexpected response {0}")]
     UnexpectedResponse(&'static str),
+    #[error("Grey Hack refused the file operation: {0}")]
+    FileRefusal(String),
+    /// The message hook doesn't carry out the request in the current game mode.
+    #[error("{0}")]
+    RequestRefusal(String),
 }

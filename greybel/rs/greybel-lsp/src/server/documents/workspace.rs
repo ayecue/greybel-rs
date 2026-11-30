@@ -69,6 +69,13 @@ impl Server {
     pub(in crate::server) fn handle_file_read(&mut self, uri: &Uri, content: Option<String>) {
         self.files.finish_read(uri);
 
+        if self.projects.is_variable_file(uri) {
+            self.handle_variable_file_read(uri, content);
+            self.execute_all();
+
+            return;
+        }
+
         if crate::server::state::ProjectTable::is_manifest(uri) {
             self.handle_manifest_read(uri, content);
             self.execute_all();
@@ -79,7 +86,7 @@ impl Server {
         if !self.documents.is_open(uri) {
             match content {
                 Some(text) if self.workspace.text(uri).as_deref() != Some(text.as_str()) => {
-                    let options = self.settings_for(uri).create_document_options(self.dialect);
+                    let options = self.create_document_options_for(uri);
 
                     self.workspace.set_file_options(uri, options);
                     self.workspace.set_file(uri, text);
@@ -111,6 +118,18 @@ impl Server {
             let Some(uri) = Uri::try_from_lsp(&change.uri) else {
                 continue;
             };
+
+            if self.projects.is_variable_file(&uri) {
+                match change.kind {
+                    lsp::FileChangeType::Created | lsp::FileChangeType::Changed => {
+                        self.read_file(&uri);
+                    }
+                    lsp::FileChangeType::Deleted => self.handle_variable_file_read(&uri, None),
+                    lsp::FileChangeType::Custom(_) => {}
+                }
+
+                continue;
+            }
 
             if crate::server::state::ProjectTable::is_manifest(&uri) {
                 match change.kind {

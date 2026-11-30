@@ -27,6 +27,7 @@
 + field provider.Launch.profile
 + field provider.Launch.game_capture
 + field provider.Launch.pausable
++ field provider.Launch.assets
 + message provider.CaptureGameTerminal
 + message settings provider.CaptureGameTerminal
 + field provider.CaptureGameTerminal.width
@@ -38,6 +39,7 @@
 + message client.ProfileReport
 + message settings client.ProfileReport
 + field client.ProfileReport.functions
++ field client.ProfileReport.lines
 + message client.BreakpointResolution
 + message settings client.BreakpointResolution
 + field client.BreakpointResolution.uri
@@ -46,6 +48,9 @@
 + message settings client.GameFrame
 + field client.GameFrame.time_microseconds
 + field client.GameFrame.png
++ field client.GameFrame.print_count
++ const PROFILE_FUNCTIONS
++ const PROFILE_LINES
 + struct GameCapture
 + field GameCapture.width
 + field GameCapture.height
@@ -63,4 +68,19 @@
 + field FunctionProfile.self_microseconds
 + field FunctionProfile.wait_microseconds
 + field FunctionProfile.last_call_microseconds
++ field FunctionProfile.after_first_output
++ struct CallMeasurement
++ field CallMeasurement.calls
++ field CallMeasurement.total_microseconds
++ field CallMeasurement.self_microseconds
++ field CallMeasurement.wait_microseconds
++ struct AssetSettings
++ field AssetSettings.files
++ field AssetSettings.exclude
++ field AssetSettings.ingame_folder
++ struct LineProfile
++ field LineProfile.uri
++ field LineProfile.line
++ field LineProfile.hits
++ field LineProfile.self_microseconds
 + field Breakpoint.request_line

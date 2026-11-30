@@ -32,6 +32,9 @@ pub trait Host: 'static {
 
     fn report_game_frame(&self, _frame: &GameFrame) {}
 
+    /// Reports that the program starts, after the world and the assets are ready.
+    fn report_program_start(&self) {}
+
     fn create_world(&self, _seed: &str) -> WorldFuture {
         Box::pin(async { Err(LaunchFailure::Unavailable) })
     }

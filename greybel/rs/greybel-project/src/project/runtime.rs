@@ -1,6 +1,7 @@
 use greybel_documents::Uri;
 use greybel_runtime::protocol::{
-    Environment, Launch, MultilineStringStyle as LaunchedStyle, RunUser as LaunchedUser,
+    AssetSettings, Environment, Launch, MultilineStringStyle as LaunchedStyle,
+    RunUser as LaunchedUser,
 };
 
 use crate::manifest::{MultilineStringStyle, RunUser};
@@ -53,6 +54,13 @@ impl Project {
             profile: None,
             game_capture: None,
             pausable: None,
+            assets: self
+                .asset_ingame_folder()
+                .map(|ingame_folder| AssetSettings {
+                    files: self.manifest.build.assets.files.clone(),
+                    exclude: self.manifest.build.assets.exclude.clone(),
+                    ingame_folder,
+                }),
         }
     }
 }

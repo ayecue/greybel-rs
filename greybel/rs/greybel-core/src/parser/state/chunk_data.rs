@@ -1,4 +1,4 @@
-use crate::ast::{Comment, NodeId};
+use crate::ast::{Comment, EnvConditionSite, NodeId};
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ChunkData {
@@ -11,6 +11,7 @@ pub struct ChunkData {
     pub inject_directives: Vec<NodeId>,
     pub native_imports: Vec<NodeId>,
     pub debugger_statements: Vec<NodeId>,
+    pub env_conditions: Vec<EnvConditionSite>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -24,6 +25,7 @@ pub struct ChunkDataSnapshot {
     inject_directives: usize,
     native_imports: usize,
     debugger_statements: usize,
+    env_conditions: usize,
 }
 
 impl ChunkData {
@@ -39,6 +41,7 @@ impl ChunkData {
             inject_directives: self.inject_directives.len(),
             native_imports: self.native_imports.len(),
             debugger_statements: self.debugger_statements.len(),
+            env_conditions: self.env_conditions.len(),
         }
     }
 
@@ -53,6 +56,7 @@ impl ChunkData {
         self.native_imports.truncate(snapshot.native_imports);
         self.debugger_statements
             .truncate(snapshot.debugger_statements);
+        self.env_conditions.truncate(snapshot.env_conditions);
     }
 
     pub fn merge(&mut self, other: Self) {
@@ -65,6 +69,7 @@ impl ChunkData {
         self.inject_directives.extend(other.inject_directives);
         self.native_imports.extend(other.native_imports);
         self.debugger_statements.extend(other.debugger_statements);
+        self.env_conditions.extend(other.env_conditions);
     }
 }
 

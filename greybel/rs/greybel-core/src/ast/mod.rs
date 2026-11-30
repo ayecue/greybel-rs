@@ -1,6 +1,7 @@
 mod atoms;
 mod comments;
 mod dump;
+mod env_condition;
 mod list;
 mod node;
 mod scope;
@@ -13,6 +14,7 @@ pub(crate) use atoms::atom_hash;
 pub use atoms::{Atom, AtomTable};
 pub use comments::{Comment, NodeCommentContainer};
 pub use dump::{DumpContext, span_location};
+pub use env_condition::EnvConditionSite;
 pub use greybel_core_macros::NodeFieldContainer;
 pub use list::{NodeList, NodeListStorage};
 pub use node::{AstNode, Block, Child, ChildField, Node, NodeFieldContainer, NodeId, NodeKind};

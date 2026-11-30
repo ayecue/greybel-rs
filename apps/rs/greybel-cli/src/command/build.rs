@@ -110,6 +110,7 @@ impl BuildCommand {
         folder.write(&result.files)?;
         folder.write(&result.installer)?;
         folder.write(result.source_map_index.as_slice())?;
+        folder.write(result.assets.as_deref().unwrap_or_default())?;
 
         if self.create_ingame {
             self.report.print_progress(format!(

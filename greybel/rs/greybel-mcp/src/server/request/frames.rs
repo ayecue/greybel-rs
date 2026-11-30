@@ -4,7 +4,7 @@ use greyhack_terminal_video::{FrameSelection, FrameWindow};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-use super::{OptionalText, RequestError};
+use super::{ImageDetail, OptionalText, RequestError};
 use crate::server::program::FrameSheetConfig;
 
 /// Frames to show: each frame is the terminal after one output batch, which is one update of what the player
@@ -12,7 +12,9 @@ use crate::server::program::FrameSheetConfig;
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct FramesRequest {
-    /// Number of frames spread evenly, the first and the last included: default 6, at most 24.
+    /// Number of frames spread evenly, the first and the last included: default 6, at most 24. In `in_game` runs
+    /// only frames Grey Hack drew have images (it draws one at a time), so a short run can yield fewer distinct
+    /// images than printed frames.
     pub count: Option<usize>,
     /// Instead of `count`: the latest frame at every interval of this many seconds, and the last frame; at most the
     /// last 24.
@@ -36,16 +38,31 @@ pub struct FramesRequest {
     /// also with `separate` or `images: "saved"`.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub sheet_path: Option<String>,
+    /// Lists how many pixels and which pixel rows change between each selected frame and the next. Consecutive
+    /// frames that printed the same text but differ in Grey Hack's images are marked as flicker.
+    #[serde(default)]
+    pub changes: bool,
 }
 
 impl FramesRequest {
     const COUNT: usize = 6;
 
-    pub fn resolve_config(&self) -> Result<FrameSheetConfig, RequestError> {
+    /// With `images: "saved"` the frames exist only as files or change figures, so a folder, a sheet path or
+    /// `changes` is required.
+    pub fn resolve_config(&self, images: ImageDetail) -> Result<FrameSheetConfig, RequestError> {
+        if images == ImageDetail::Saved
+            && self.folder.is_none()
+            && self.sheet_path.is_none()
+            && !self.changes
+        {
+            return Err(RequestError::SavedFramesWithoutFile);
+        }
+
         Ok(FrameSheetConfig {
             selection: self.resolve_selection()?,
             window: self.resolve_window()?,
             is_separate: self.separate,
+            is_change_report: self.changes,
             folder: self.folder.clone().map(Into::into),
             sheet_path: self.sheet_path.clone().map(Into::into),
         })

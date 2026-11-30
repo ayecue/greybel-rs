@@ -2,6 +2,7 @@ mod call_hierarchy;
 mod code_actions;
 mod compare;
 mod completion;
+mod environment;
 mod hover;
 mod imports;
 mod navigation;

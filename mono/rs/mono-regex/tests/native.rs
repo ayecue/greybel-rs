@@ -152,6 +152,35 @@ fn should_give_invalid_patterns_dotnet_messages() {
 }
 
 #[test]
+fn should_use_lookbehind_captures_in_backreferences() {
+    let engine = NativeRegexEngine::default();
+    let cases = [
+        ("<#abc>xx<#abc>", r"(?<=(<#\w{3}>)[^<]*)\1", "<#abc>xxQ"),
+        ("abab", r"(?<=(ab).*)\1", "abQ"),
+        ("aXbX", "(?<=a[^X]*)X", "aQbX"),
+    ];
+
+    for (input, pattern, expected) in cases {
+        assert_eq!(
+            engine.replace(input, pattern, "Q", NONE),
+            Ok(expected.to_owned())
+        );
+    }
+}
+
+#[test]
+fn should_report_unsupported_variable_lookbehind() {
+    let engine = NativeRegexEngine::default();
+    let result = engine.is_match("abbbcd", "(?<=a(?>b*)c)d", NONE);
+
+    let Err(RegexError::NativeLimit(message)) = result else {
+        panic!("an atomic variable lookbehind reports its unsupported feature");
+    };
+
+    assert!(message.contains("Variable length lookbehinds with fancy features"));
+}
+
+#[test]
 fn should_time_out_on_catastrophic_patterns() {
     let engine = NativeRegexEngine::default();
     let input = format!("{}b", "a".repeat(40));

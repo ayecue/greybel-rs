@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use greybel_interpreter::Profile;
 
-use super::{FunctionProfile, ProfileReport, SourceLocation};
+use super::{CallMeasurement, FunctionProfile, LineProfile, ProfileReport, SourceLocation};
 
 impl From<Profile> for ProfileReport<'static> {
     fn from(profile: Profile) -> Self {
@@ -17,11 +17,29 @@ impl From<Profile> for ProfileReport<'static> {
                 total_microseconds: function.total.to_microseconds(),
                 self_microseconds: function.self_time.to_microseconds(),
                 wait_microseconds: function.wait_time.to_microseconds(),
+                after_first_output: function.after_first_output.map(|totals| CallMeasurement {
+                    calls: totals.calls,
+                    total_microseconds: totals.total.to_microseconds(),
+                    self_microseconds: totals.self_time.to_microseconds(),
+                    wait_microseconds: totals.wait_time.to_microseconds(),
+                }),
+            })
+            .collect::<Vec<_>>();
+
+        let lines = profile
+            .lines
+            .into_iter()
+            .map(|line| LineProfile {
+                uri: line.location.uri.to_string(),
+                line: line.location.line,
+                hits: line.hits,
+                self_microseconds: line.self_time.to_microseconds(),
             })
             .collect::<Vec<_>>();
 
         Self {
             functions: functions.into(),
+            lines: (!lines.is_empty()).then(|| lines.into()),
         }
     }
 }

@@ -142,10 +142,33 @@ fn should_reject_arguments_the_tool_does_not_declare() {
             (
                 Some("`limt` isn't a parameter; the tool takes `query`."),
                 Some(
-                    "`keys[0].at_ms` isn't a parameter; `keys[0]` takes `at_seconds`, `duration_seconds`, `key`, `repeat_seconds`, `until_seconds`."
+                    "`keys[0].at_ms` isn't a parameter; `keys[0]` takes `at_poll`, `at_seconds`, `duration_seconds`, `key`, `polls`, `repeat_seconds`, `until_seconds`."
                 ),
                 true
             )
+        );
+    });
+}
+
+#[test]
+fn should_list_enum_values_where_a_field_uses_them() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let tools = client.list_tools().await;
+        let run = tools
+            .iter()
+            .find(|tool| tool["name"] == "run")
+            .expect("the run tool");
+        let images = &run["inputSchema"]["properties"]["images"];
+        let text = images.to_string();
+
+        assert!(!text.contains("$ref"), "{images}");
+        assert!(text.contains(r#""inline","saved""#), "{images}");
+        assert!(text.contains("`saved`: Omits inline images."), "{images}");
+        assert!(
+            run["inputSchema"]["$defs"].get("ImageDetail").is_none(),
+            "{}",
+            run["inputSchema"]
         );
     });
 }

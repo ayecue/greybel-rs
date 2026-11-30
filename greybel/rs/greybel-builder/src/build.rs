@@ -1,9 +1,13 @@
-use greybel_bundler::{BuildError, BuildOptions, Installer, OutputFile};
+use greybel_bundler::{
+    AssetBundle, AssetSelection, BuildError, BuildOptions, BuildOutput, Installer, OutputFile,
+};
 use greybel_documents::{AsyncResourceProvider, PathResolution, Uri};
 use greybel_transpiler::{TranspileError, TranspileOptions};
 
 use crate::deploy::GameDeployment;
-use crate::protocol::{Build, BuildFailure, BuildResult, BuiltFile, SourceLocation, Transform};
+use crate::protocol::{
+    AssetSettings, Build, BuildFailure, BuildResult, BuiltFile, SourceLocation, Transform,
+};
 use crate::{DeployObserver, SourceMapIndex};
 
 pub struct BuildRun<'a> {
@@ -63,27 +67,24 @@ impl<'a> BuildRun<'a> {
                 });
             }
         };
-        let installer = match message.installer_length {
-            Some(max_chars) => Installer::new(&output, max_chars as usize)
-                .scripts()
-                .map_err(|error| BuildFailure::create_invalid(error.to_string()))?
-                .into_iter()
-                .map(|script| BuiltFile {
-                    path: script.name,
-                    code: script.code,
-                })
-                .collect(),
-            None => Vec::new(),
-        };
+        let assets = Self::collect_assets(message, &output, &provider).await?;
+        let installer = Self::create_installer(message, &output, assets.as_ref())?;
 
         if let Some(port) = message.deploy_port {
-            GameDeployment {
+            let deployment = GameDeployment {
                 port,
                 observer: self.observer,
+            };
+
+            deployment.deploy(&output).await?;
+
+            if let Some(assets) = assets.as_ref().filter(|assets| !assets.files.is_empty()) {
+                deployment.deploy_assets(assets, &output.root).await?;
             }
-            .deploy(&output)
-            .await?;
         }
+
+        let built_assets =
+            assets.map(|assets| Self::list_assets(&assets, &message.ingame_directory));
 
         let source_map_index = SourceMapIndex::from_build_output(&output).output_file();
         let size_violations = output
@@ -107,7 +108,63 @@ impl<'a> BuildRun<'a> {
             oversized_files: Some(size_violations),
             split_parts: (output.split_parts > 0)
                 .then_some(u32::try_from(output.split_parts).unwrap_or(u32::MAX)),
+            assets: built_assets,
         })
+    }
+}
+
+impl BuildRun<'_> {
+    async fn collect_assets(
+        message: &Build<'_>,
+        output: &BuildOutput,
+        provider: &impl AsyncResourceProvider,
+    ) -> Result<Option<AssetBundle>, BuildFailure> {
+        let Some(settings) = &message.assets else {
+            return Ok(None);
+        };
+        let project_folder = message.root_uri()?.unwrap_or_else(|| output.root.clone());
+
+        AssetSelection::from(settings)
+            .collect(&project_folder, provider)
+            .await
+            .and_then(|bundle| bundle.check_collisions(output).map(|()| Some(bundle)))
+            .map_err(|error| BuildFailure::create_invalid(error.to_string()))
+    }
+
+    fn create_installer(
+        message: &Build<'_>,
+        output: &BuildOutput,
+        assets: Option<&AssetBundle>,
+    ) -> Result<Vec<BuiltFile>, BuildFailure> {
+        let Some(max_chars) = message.installer_length else {
+            return Ok(Vec::new());
+        };
+        let installer = Installer::new(output, max_chars as usize);
+        let installer = match assets {
+            Some(assets) => installer.with_assets(assets),
+            None => installer,
+        };
+
+        Ok(installer
+            .scripts()
+            .map_err(|error| BuildFailure::create_invalid(error.to_string()))?
+            .into_iter()
+            .map(|script| BuiltFile {
+                path: script.name,
+                code: script.code,
+            })
+            .collect())
+    }
+
+    fn list_assets(assets: &AssetBundle, ingame_directory: &str) -> Vec<BuiltFile> {
+        assets
+            .files
+            .iter()
+            .map(|file| BuiltFile {
+                path: assets.output_path(file, ingame_directory),
+                code: file.content.clone(),
+            })
+            .collect()
     }
 }
 
@@ -131,5 +188,15 @@ impl Transform<'_> {
     pub fn run(&self) -> Result<String, BuildFailure> {
         greybel_bundler::transform(&self.code, &TranspileOptions::from(&self.transpile))
             .map_err(|error| BuildFailure::create_invalid(error.to_string()))
+    }
+}
+
+impl From<&AssetSettings> for AssetSelection {
+    fn from(settings: &AssetSettings) -> Self {
+        Self {
+            files: settings.files.clone(),
+            exclude: settings.exclude.clone(),
+            ingame_folder: settings.ingame_folder.clone(),
+        }
     }
 }

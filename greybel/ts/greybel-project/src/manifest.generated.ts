@@ -737,6 +737,16 @@ export class BuildSettings {
       tags: []
     },
     {
+      name: "assets",
+      property: "assets",
+      type: {
+        kind: "struct",
+        resolve: () => AssetSettings
+      },
+      docs: "Project files copied unchanged into the game next to the build.",
+      tags: []
+    },
+    {
       name: "deploy",
       property: "deploy",
       type: {
@@ -775,6 +785,7 @@ export class BuildSettings {
       multilineStrings: body.multilineStrings ?? MultilineStringStyle.Replace,
       installer: body.installer ?? new InstallerSettings({}),
       split: body.split ?? new SplitSettings({}),
+      assets: body.assets ?? new AssetSettings({}),
       deploy: body.deploy ?? new DeploySettings({}),
       variables: body.variables ?? new VariableSettings({})
     };
@@ -824,6 +835,10 @@ export class BuildSettings {
   /** Splits oversized output files into source files joined by `import_code`. */
   get split(): SplitSettings {
     return this[BODY].split;
+  }
+  /** Project files copied unchanged into the game next to the build. */
+  get assets(): AssetSettings {
+    return this[BODY].assets;
   }
   get deploy(): DeploySettings {
     return this[BODY].deploy;
@@ -882,6 +897,10 @@ export class BuildSettings {
       codec: JsonValue.createDeclaredCodec(() => SplitSettings)
     },
     {
+      property: "assets",
+      codec: JsonValue.createDeclaredCodec(() => AssetSettings)
+    },
+    {
       property: "deploy",
       codec: JsonValue.createDeclaredCodec(() => DeploySettings)
     },
@@ -912,6 +931,7 @@ export namespace BuildSettings {
     multilineStrings: MultilineStringStyle;
     installer: InstallerSettings;
     split: SplitSettings;
+    assets: AssetSettings;
     deploy: DeploySettings;
     variables: VariableSettings;
   }
@@ -928,6 +948,7 @@ export namespace BuildSettings {
     multilineStrings?: MultilineStringStyle;
     installer?: InstallerSettings;
     split?: SplitSettings;
+    assets?: AssetSettings;
     deploy?: DeploySettings;
     variables?: VariableSettings;
   }
@@ -1063,6 +1084,109 @@ export namespace SplitSettings {
   export interface Init {
     active?: boolean;
     maxChars?: number;
+  }
+}
+/**
+* Data files, such as maps or pictures encoded as text, that the build copies into the game unchanged; programs
+* read them with `File(#envar ASSET_FOLDER + "path").get_content`.
+*/
+export class AssetSettings {
+  static readonly docs: string = "Data files, such as maps or pictures encoded as text, that the build copies into the game unchanged; programs\nread them with `File(#envar ASSET_FOLDER + \"path\").get_content`.";
+  static readonly tags: ReadonlyArray<Tag> = [];
+  static readonly fields: ReadonlyArray<FieldMetadata> = [
+    {
+      name: "files",
+      property: "files",
+      type: {
+        kind: "list",
+        item: { kind: "string" }
+      },
+      docs: "Project-relative glob patterns; each must match a file of at most 160,000 characters.",
+      tags: [{
+        name: "vscode_setting",
+        value: "greybel.transpiler.assets.files"
+      }]
+    },
+    {
+      name: "exclude",
+      property: "exclude",
+      type: {
+        kind: "list",
+        item: { kind: "string" }
+      },
+      docs: "Project-relative glob patterns removed from the matches of `files`.",
+      tags: [{
+        name: "vscode_setting",
+        value: "greybel.transpiler.assets.exclude"
+      }]
+    },
+    {
+      name: "ingame_folder",
+      property: "ingameFolder",
+      type: { kind: "string" },
+      docs: "In-game folder the assets go to, relative to `ingameDirectory` or absolute; each asset keeps its path relative\nto the project within it.",
+      tags: [{
+        name: "vscode_setting",
+        value: "greybel.transpiler.assets.ingameFolder"
+      }]
+    }
+  ];
+  protected readonly [BODY]: AssetSettings.Fields;
+  constructor(body: AssetSettings.Init) {
+    this[BODY] = {
+      ...body,
+      files: body.files ?? [],
+      exclude: body.exclude ?? [],
+      ingameFolder: body.ingameFolder ?? "assets"
+    };
+  }
+  /** Project-relative glob patterns; each must match a file of at most 160,000 characters. */
+  get files(): string[] {
+    return this[BODY].files;
+  }
+  /** Project-relative glob patterns removed from the matches of `files`. */
+  get exclude(): string[] {
+    return this[BODY].exclude;
+  }
+  /**
+  * In-game folder the assets go to, relative to `ingameDirectory` or absolute; each asset keeps its path relative
+  * to the project within it.
+  */
+  get ingameFolder(): string {
+    return this[BODY].ingameFolder;
+  }
+  static readonly jsonFields: ReadonlyArray<JsonFieldEntry> = [
+    {
+      property: "files",
+      codec: JsonValue.createList(JsonValue.string)
+    },
+    {
+      property: "exclude",
+      codec: JsonValue.createList(JsonValue.string)
+    },
+    {
+      property: "ingameFolder",
+      codec: JsonValue.string
+    }
+  ];
+  static readonly jsonStruct: JsonStruct<AssetSettings> = new JsonStruct(this, "AssetSettings");
+  writeJson(writer: JsonWriter): void {
+    AssetSettings.jsonStruct.write(writer, this[BODY]);
+  }
+  static readJson(reader: JsonReader): AssetSettings {
+    return AssetSettings.jsonStruct.read(reader);
+  }
+}
+export namespace AssetSettings {
+  export interface Fields {
+    files: string[];
+    exclude: string[];
+    ingameFolder: string;
+  }
+  export interface Init {
+    files?: string[];
+    exclude?: string[];
+    ingameFolder?: string;
   }
 }
 /** Installer files that recreate the build when run in-game. */
@@ -1755,7 +1879,11 @@ export enum DiagnosticCode {
   ConstAssignment = 35,
   DuplicateDeclaration = 36,
   MissingLet = 37,
-  ImplicitAny = 38
+  ImplicitAny = 38,
+  DynamicReference = 39,
+  InactiveCode = 40,
+  UnknownEnvar = 41,
+  ShadowingAcrossFiles = 42
 }
 export namespace DiagnosticCode {
   export const jsonTexts: ReadonlyMap<number, string> = new Map([
@@ -1797,7 +1925,11 @@ export namespace DiagnosticCode {
     [35, "const-assignment"],
     [36, "duplicate-declaration"],
     [37, "missing-let"],
-    [38, "implicit-any"]
+    [38, "implicit-any"],
+    [39, "dynamic-reference"],
+    [40, "inactive-code"],
+    [41, "unknown-envar"],
+    [42, "shadowing-across-files"]
   ]);
   export const docs: string = "The code of a type-analyzer diagnostic.";
   export const tags: ReadonlyArray<Tag> = [{ name: "kebab_case" }];
@@ -1995,6 +2127,26 @@ export namespace DiagnosticCode {
     {
       name: "ImplicitAny",
       value: 38,
+      tags: []
+    },
+    {
+      name: "DynamicReference",
+      value: 39,
+      tags: []
+    },
+    {
+      name: "InactiveCode",
+      value: 40,
+      tags: []
+    },
+    {
+      name: "UnknownEnvar",
+      value: 41,
+      tags: []
+    },
+    {
+      name: "ShadowingAcrossFiles",
+      value: 42,
       tags: []
     }
   ];
@@ -2714,6 +2866,16 @@ export class BuildSettingsOverlay {
       tags: []
     },
     {
+      name: "assets",
+      property: "assets",
+      type: {
+        kind: "struct",
+        resolve: () => AssetSettingsOverlay
+      },
+      docs: "Project files copied unchanged into the game next to the build.",
+      tags: []
+    },
+    {
       name: "deploy",
       property: "deploy",
       type: {
@@ -2786,6 +2948,10 @@ export class BuildSettingsOverlay {
   get split(): SplitSettingsOverlay | undefined {
     return this[BODY].split;
   }
+  /** Project files copied unchanged into the game next to the build. */
+  get assets(): AssetSettingsOverlay | undefined {
+    return this[BODY].assets;
+  }
   get deploy(): DeploySettingsOverlay | undefined {
     return this[BODY].deploy;
   }
@@ -2807,6 +2973,7 @@ export class BuildSettingsOverlay {
       multilineStrings: this.multilineStrings === undefined ? original.multilineStrings : this.multilineStrings,
       installer: this.installer === undefined ? original.installer : this.installer.apply(original.installer),
       split: this.split === undefined ? original.split : this.split.apply(original.split),
+      assets: this.assets === undefined ? original.assets : this.assets.apply(original.assets),
       deploy: this.deploy === undefined ? original.deploy : this.deploy.apply(original.deploy),
       variables: this.variables === undefined ? original.variables : this.variables.apply(original.variables)
     });
@@ -2861,6 +3028,10 @@ export class BuildSettingsOverlay {
       codec: JsonValue.createDeclaredCodec(() => SplitSettingsOverlay)
     },
     {
+      property: "assets",
+      codec: JsonValue.createDeclaredCodec(() => AssetSettingsOverlay)
+    },
+    {
       property: "deploy",
       codec: JsonValue.createDeclaredCodec(() => DeploySettingsOverlay)
     },
@@ -2891,6 +3062,7 @@ export namespace BuildSettingsOverlay {
     multilineStrings?: MultilineStringStyle;
     installer?: InstallerSettingsOverlay;
     split?: SplitSettingsOverlay;
+    assets?: AssetSettingsOverlay;
     deploy?: DeploySettingsOverlay;
     variables?: VariableSettingsOverlay;
   }
@@ -2953,6 +3125,101 @@ export namespace SplitSettingsOverlay {
   export interface Fields {
     active?: boolean;
     maxChars?: number;
+  }
+}
+export class AssetSettingsOverlay {
+  static readonly tags: ReadonlyArray<Tag> = [];
+  static readonly fields: ReadonlyArray<FieldMetadata> = [
+    {
+      name: "files",
+      property: "files",
+      type: {
+        kind: "list",
+        item: { kind: "string" }
+      },
+      docs: "Project-relative glob patterns; each must match a file of at most 160,000 characters.",
+      tags: [{
+        name: "vscode_setting",
+        value: "greybel.transpiler.assets.files"
+      }]
+    },
+    {
+      name: "exclude",
+      property: "exclude",
+      type: {
+        kind: "list",
+        item: { kind: "string" }
+      },
+      docs: "Project-relative glob patterns removed from the matches of `files`.",
+      tags: [{
+        name: "vscode_setting",
+        value: "greybel.transpiler.assets.exclude"
+      }]
+    },
+    {
+      name: "ingame_folder",
+      property: "ingameFolder",
+      type: { kind: "string" },
+      docs: "In-game folder the assets go to, relative to `ingameDirectory` or absolute; each asset keeps its path relative\nto the project within it.",
+      tags: [{
+        name: "vscode_setting",
+        value: "greybel.transpiler.assets.ingameFolder"
+      }]
+    }
+  ];
+  protected readonly [BODY]: AssetSettingsOverlay.Fields;
+  constructor(body: AssetSettingsOverlay.Fields) {
+    this[BODY] = body;
+  }
+  /** Project-relative glob patterns; each must match a file of at most 160,000 characters. */
+  get files(): string[] | undefined {
+    return this[BODY].files;
+  }
+  /** Project-relative glob patterns removed from the matches of `files`. */
+  get exclude(): string[] | undefined {
+    return this[BODY].exclude;
+  }
+  /**
+  * In-game folder the assets go to, relative to `ingameDirectory` or absolute; each asset keeps its path relative
+  * to the project within it.
+  */
+  get ingameFolder(): string | undefined {
+    return this[BODY].ingameFolder;
+  }
+  apply(original: AssetSettings): AssetSettings {
+    return new AssetSettings({
+      files: this.files === undefined ? original.files : this.files,
+      exclude: this.exclude === undefined ? original.exclude : this.exclude,
+      ingameFolder: this.ingameFolder === undefined ? original.ingameFolder : this.ingameFolder
+    });
+  }
+  static readonly jsonFields: ReadonlyArray<JsonFieldEntry> = [
+    {
+      property: "files",
+      codec: JsonValue.createList(JsonValue.string)
+    },
+    {
+      property: "exclude",
+      codec: JsonValue.createList(JsonValue.string)
+    },
+    {
+      property: "ingameFolder",
+      codec: JsonValue.string
+    }
+  ];
+  static readonly jsonStruct: JsonStruct<AssetSettingsOverlay> = new JsonStruct(this, "AssetSettings");
+  writeJson(writer: JsonWriter): void {
+    AssetSettingsOverlay.jsonStruct.write(writer, this[BODY]);
+  }
+  static readJson(reader: JsonReader): AssetSettingsOverlay {
+    return AssetSettingsOverlay.jsonStruct.read(reader);
+  }
+}
+export namespace AssetSettingsOverlay {
+  export interface Fields {
+    files?: string[];
+    exclude?: string[];
+    ingameFolder?: string;
   }
 }
 export class InstallerSettingsOverlay {

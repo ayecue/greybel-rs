@@ -300,6 +300,46 @@ fn should_use_a_simulator_screenshot_when_hook_has_no_capture_support() {
 }
 
 #[test]
+fn should_refuse_to_run_in_a_multiplayer_game() {
+    let hook = MockMessageHook::start(
+        Arc::new(|request| match request {
+            MessageHookNotification::HealthCheckRpc(_) => {
+                vec![MockMessageHook::create_reply(StatusRpc {
+                    status: true,
+                    has_player_client: true,
+                    is_single_player: false,
+                    plugin_version: PLUGIN_VERSION.into(),
+                    game_version: "0.9".into(),
+                })]
+            }
+            _ => Vec::new(),
+        }),
+        None,
+    );
+    let port = hook.port.to_string();
+    let project = Project::new(&[("main.src", "print(1)")]);
+
+    let run = project.run(
+        &[
+            "execute",
+            "main.src",
+            "--env-type",
+            "in-game",
+            "--port",
+            &port,
+        ],
+        "",
+    );
+
+    assert!(!run.success(), "{run:?}");
+    assert!(
+        run.stderr()
+            .contains("Running programs in Grey Hack needs a single-player game"),
+        "{run:?}"
+    );
+}
+
+#[test]
 fn should_warn_when_output_limit_discards_characters() {
     let project = Project::new(&[("main.src", "print(\"a\" * 100000)\nprint(\"b\" * 70000)")]);
 

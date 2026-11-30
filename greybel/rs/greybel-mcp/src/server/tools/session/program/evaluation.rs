@@ -71,14 +71,14 @@ impl ProgramSession {
                         None => request.cancel(),
                     },
                     ProgramEvent::Exit(exit) => {
-                        self.state = ProgramState::Exit(self.program_run.create_outcome(exit, false));
+                        self.state = ProgramState::Exit(Box::new(self.program_run.create_outcome(exit, false)));
 
                         return None;
                     }
                     ProgramEvent::Deadline => {
                         let exit = self.program_run.terminate().await;
 
-                        self.state = ProgramState::Exit(self.program_run.create_outcome(exit, true));
+                        self.state = ProgramState::Exit(Box::new(self.program_run.create_outcome(exit, true)));
 
                         return None;
                     }

@@ -5,6 +5,7 @@ use super::diagnostic::DiagnosticKind;
 pub(crate) struct LayoutCheck<'a> {
     layout: &'a Layout,
     padding: f32,
+    overlap_glyphs: &'a [char],
 }
 
 impl<'a> LayoutCheck<'a> {
@@ -14,8 +15,12 @@ impl<'a> LayoutCheck<'a> {
     /// as negative `<cspace>` does for pictures made of blocks, and each still shows most of its cell.
     const SEAM_SHARE: f32 = 0.5;
 
-    pub(crate) const fn new(layout: &'a Layout, padding: f32) -> Self {
-        Self { layout, padding }
+    pub(crate) const fn new(layout: &'a Layout, padding: f32, overlap_glyphs: &'a [char]) -> Self {
+        Self {
+            layout,
+            padding,
+            overlap_glyphs,
+        }
     }
 
     pub(crate) fn diagnostics(&self, has_overlap_diagnostics: bool) -> Vec<DiagnosticKind> {
@@ -24,7 +29,7 @@ impl<'a> LayoutCheck<'a> {
         let explicit_breaks = self.row_count(LineCause::Explicit);
         let wraps = self.row_count(LineCause::Wrap);
 
-        if explicit_breaks > 0 || wraps > 0 {
+        if wraps > 0 {
             diagnostics.push(DiagnosticKind::RowCount {
                 rows,
                 explicit_breaks,
@@ -85,7 +90,9 @@ impl<'a> LayoutCheck<'a> {
                 .iter()
                 .copied()
                 .enumerate()
-                .filter(|(_, element)| element.line == row && element.right > element.left)
+                .filter(|(_, element)| {
+                    element.line == row && element.right > element.left && !element.is_transparent()
+                })
                 .collect();
 
             boxes.sort_by(|(_, a), (_, b)| a.left.total_cmp(&b.left));
@@ -99,6 +106,8 @@ impl<'a> LayoutCheck<'a> {
                     if overlap_width > narrower_width * Self::OVERLAP_SHARE
                         && Self::has_vertical_overlap(element, other)
                         && !Self::is_seam(element, other, overlap_width / narrower_width)
+                        && !self.is_overlap_glyph(element)
+                        && !self.is_overlap_glyph(other)
                     {
                         pairs += 1;
                         first.get_or_insert(if order > other_order {
@@ -118,6 +127,10 @@ impl<'a> LayoutCheck<'a> {
             overlay: Self::format_element(overlay),
             pairs,
         })
+    }
+
+    fn is_overlap_glyph(&self, element: &Element) -> bool {
+        matches!(element.kind, ElementKind::Glyph { character, .. } if self.overlap_glyphs.contains(&character))
     }
 
     fn has_vertical_overlap(element: &Element, other: &Element) -> bool {

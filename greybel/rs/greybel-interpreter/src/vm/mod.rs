@@ -8,6 +8,7 @@ mod host;
 mod implementation;
 mod index;
 mod inject;
+mod line_profiler;
 mod native;
 mod operators;
 mod profiler;
@@ -30,8 +31,9 @@ use greybel_symbols::names::{
     ENTRY_KEY, ENTRY_VALUE, GLOBALS, IS_GREYBEL, ISA, LOCALS, OUTER, PARAMS, SELF, SUPER,
 };
 use greybel_symbols::types::{FUNC_REF, LIST, MAP, NUMBER, STRING};
+pub use line_profiler::LineProfile;
 pub use native::{ArgContainer, AsyncNativeFn, NativeFn, NativeFuture, NativeOutput, NativeReturn};
-pub use profiler::{FunctionProfile, Profile, ProfileCodeKind};
+pub use profiler::{CallMeasurement, FunctionProfile, Profile, ProfileCodeKind, ProfileFlags};
 use rustc_hash::FxHashMap;
 pub use scheduler::{DEFAULT_BATCH, DEFAULT_SLICE, InstructionBudget, Scheduler, YieldHook};
 pub use types::{TypeTable, ValueType};
@@ -39,6 +41,7 @@ pub use types::{TypeTable, ValueType};
 use self::collector::Collector;
 use self::frame::{CallStack, Frame};
 use self::host::HostContext;
+use self::line_profiler::LineProfiler;
 use self::profiler::CallProfiler;
 use self::types::ScopeTable;
 use crate::api::Native;
@@ -59,7 +62,7 @@ pub(crate) struct VmOptions {
     pub stdout: Rc<dyn Stdout>,
     pub stdin: Rc<dyn Stdin>,
     pub clock: Rc<dyn Clock>,
-    pub is_profile_enabled: bool,
+    pub profile: ProfileFlags,
 }
 
 impl VmOptions {
@@ -95,7 +98,7 @@ impl VmOptions {
             stdout,
             stdin,
             clock,
-            is_profile_enabled: false,
+            profile: ProfileFlags::NONE,
         }
     }
 }
@@ -143,6 +146,7 @@ pub struct Vm {
     pending_call: Option<NativeFuture>,
     has_pending_native_profile: bool,
     profiler: Option<CallProfiler>,
+    line_profiler: Option<LineProfiler>,
     host: HostContext,
     spare_arguments: Option<Vec<Value>>,
     failure: Option<RuntimeError>,
@@ -185,8 +189,13 @@ impl Vm {
         let entry_code = entry.code;
         let exports = vec![None; program.import_count as usize];
         let profiler = options
-            .is_profile_enabled
+            .profile
+            .contains(ProfileFlags::FUNCTIONS)
             .then(|| CallProfiler::new(Rc::clone(&options.clock)));
+        let line_profiler = options
+            .profile
+            .contains(ProfileFlags::LINES)
+            .then(|| LineProfiler::new(Rc::clone(&options.clock)));
 
         let mut vm = Self {
             program,
@@ -208,6 +217,7 @@ impl Vm {
             pending_call: None,
             has_pending_native_profile: false,
             profiler,
+            line_profiler,
             host: HostContext::new(options.stdout, options.stdin, options.clock),
             keys: Keys {
                 self_key: Key::new(SELF),

@@ -1,3 +1,4 @@
+mod assets;
 mod build;
 mod deployment;
 mod destination;
@@ -10,6 +11,7 @@ mod scripts;
 mod split;
 mod transform;
 
+pub use assets::{AssetBundle, AssetError, AssetFile, AssetRecord, AssetSelection, AssetUpload};
 pub use build::Build;
 pub use deployment::{Deployment, DeploymentFile};
 pub use destination::Destination;

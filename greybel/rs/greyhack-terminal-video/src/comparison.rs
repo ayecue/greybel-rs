@@ -6,6 +6,7 @@ use zune_core::colorspace::ColorSpace;
 use zune_core::options::DecoderOptions;
 use zune_jpeg::JpegDecoder;
 
+use crate::ColorComparison;
 use crate::placement::Placement;
 
 /// A reference picture and a terminal image, compared side by side or as a difference image.
@@ -93,19 +94,7 @@ impl<'a> ImageComparison<'a> {
     #[must_use]
     pub fn compose_difference(&self) -> ImageDifference {
         let (width, height) = (self.image.width, self.image.height);
-        let mut reference = RgbaImage {
-            width,
-            height,
-            rgba: vec![0; (width * height * 4) as usize],
-        };
-
-        Placement {
-            left: 0,
-            top: 0,
-            width,
-            height,
-        }
-        .draw(self.reference, &mut reference);
+        let reference = self.resample_reference();
 
         let mut total = 0u64;
         let mut rgba = Vec::with_capacity(reference.rgba.len());
@@ -145,5 +134,31 @@ impl<'a> ImageComparison<'a> {
             },
             mean,
         }
+    }
+
+    /// Mean colors per tile and the overlap of the color distributions, with the reference resampled to the image's
+    /// size.
+    #[must_use]
+    pub fn compare_colors(&self) -> ColorComparison {
+        ColorComparison::new(&self.resample_reference(), self.image)
+    }
+
+    fn resample_reference(&self) -> RgbaImage {
+        let (width, height) = (self.image.width, self.image.height);
+        let mut reference = RgbaImage {
+            width,
+            height,
+            rgba: vec![0; (width * height * 4) as usize],
+        };
+
+        Placement {
+            left: 0,
+            top: 0,
+            width,
+            height,
+        }
+        .draw(self.reference, &mut reference);
+
+        reference
     }
 }

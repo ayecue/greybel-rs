@@ -5,6 +5,7 @@ use meta_utils::BaseType;
 
 use super::Inference;
 use super::call::Receiver;
+use super::validation::MessagePart;
 use crate::diagnostic::DiagnosticKind;
 use crate::model::{KeyRef, MapOrigin, NameId, ScopeId};
 use crate::types::{Type, TypeId};
@@ -172,14 +173,20 @@ impl<'a> Inference<'a> {
             return self.model.slot_type(slot);
         }
 
-        let dynamic_types: Vec<_> = self
+        let dynamic_scopes: Vec<(ScopeId, TypeId)> = self
             .model
             .visible_scopes(self.current_scope)
-            .filter_map(|scope| self.dynamic_scope_value(scope))
+            .filter_map(|scope| Some((scope, self.dynamic_scope_value(scope)?)))
             .collect();
 
-        if !dynamic_types.is_empty() {
-            return self.types.union_all(dynamic_types);
+        if !dynamic_scopes.is_empty() {
+            let ty = self
+                .types
+                .union_all(dynamic_scopes.iter().map(|&(_, ty)| ty));
+
+            self.report_dynamic_reference(node, name, dynamic_scopes[0].0, ty);
+
+            return ty;
         }
 
         let message = if self.api.class_name(name).is_some() {
@@ -261,6 +268,37 @@ impl<'a> Inference<'a> {
             MapOrigin::Scope(scope) => Some(scope),
             _ => None,
         }
+    }
+
+    /// A name with no assignment that only an entry under a computed key can supply.
+    fn report_dynamic_reference(&mut self, node: NodeId, name: &str, scope: ScopeId, ty: TypeId) {
+        let Some(site) = self
+            .model
+            .map_of(MapOrigin::Scope(scope))
+            .and_then(|map| self.model.map(map).dynamic_write)
+        else {
+            return;
+        };
+        let document = &self.documents[site.document as usize];
+        let line = document
+            .ast
+            .lines()
+            .line(document.ast.span(site.node).start);
+        let scope_name = match scope {
+            ScopeId::Global => "globals",
+            ScopeId::Function(_) => "the function's locals",
+        };
+        let message = vec![
+            MessagePart::Text(format!(
+                "\"{name}\" is not assigned anywhere; it can only be an entry written under a computed key into \
+                     {scope_name} at {}:{line}, of type ",
+                document.uri.label()
+            )),
+            MessagePart::Type(ty),
+            MessagePart::Text(".".into()),
+        ];
+
+        self.defer_diagnostic(DiagnosticKind::DynamicReference, node, message);
     }
 
     fn dynamic_scope_value(&self, scope: ScopeId) -> Option<TypeId> {

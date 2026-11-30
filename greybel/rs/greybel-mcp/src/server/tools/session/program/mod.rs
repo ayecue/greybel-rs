@@ -28,7 +28,7 @@ enum ProgramState {
     PauseRequest,
     InputRequest(InputRequest),
     Stop(StopNotice),
-    Exit(Outcome),
+    Exit(Box<Outcome>),
 }
 
 pub struct ProgramSession {
@@ -102,7 +102,8 @@ impl ProgramSession {
     pub async fn record_event(&mut self, event: ProgramEvent) {
         match event {
             ProgramEvent::Exit(exit) => {
-                self.state = ProgramState::Exit(self.program_run.create_outcome(exit, false));
+                self.state =
+                    ProgramState::Exit(Box::new(self.program_run.create_outcome(exit, false)));
             }
             ProgramEvent::Stop(notice) => self.state = ProgramState::Stop(notice),
             ProgramEvent::Input(request) => match self.prompt_user(&request).await {
@@ -238,7 +239,7 @@ impl ProgramSession {
                 if !matches!(self.state, ProgramState::Exit(_)) {
                     let exit = self.program_run.terminate().await;
 
-                    self.state = ProgramState::Exit(self.program_run.create_outcome(exit, false));
+                    self.state = ProgramState::Exit(Box::new(self.program_run.create_outcome(exit, false)));
                 }
 
                 self.report(terminal).await

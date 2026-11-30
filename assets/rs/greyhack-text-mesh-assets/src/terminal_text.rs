@@ -43,4 +43,9 @@ impl TerminalText {
     pub fn game_setup() -> &'static str {
         crate::bundle::text("text-mesh.json")
     }
+
+    #[must_use]
+    pub fn uses_unavailable_font(character: char) -> bool {
+        crate::bundle::SETUP.uses_unavailable_font(character)
+    }
 }

@@ -252,6 +252,14 @@
 ~ tag value client.CreatedContextRpc.terminal_pid
 + field provider.CreateContextRpc.profile
 + tag value provider.CreateContextRpc.profile
++ field provider.CreateContextRpc.profile_lines
++ tag value provider.CreateContextRpc.profile_lines
++ field provider.CreateContextRpc.capture_width
++ tag value provider.CreateContextRpc.capture_width
++ field provider.CreateContextRpc.capture_height
++ tag value provider.CreateContextRpc.capture_height
++ field provider.CreateContextRpc.capture_frames
++ tag value provider.CreateContextRpc.capture_frames
 + message provider.CaptureTerminalRpc
 + message settings provider.CaptureTerminalRpc
 + tag value provider.CaptureTerminalRpc
@@ -278,6 +286,19 @@
 + message provider.ProfileCapabilityRpc
 + message settings provider.ProfileCapabilityRpc
 + tag value provider.ProfileCapabilityRpc
++ message provider.ReadFileRpc
++ message settings provider.ReadFileRpc
++ tag value provider.ReadFileRpc
++ field provider.ReadFileRpc.path
++ tag value provider.ReadFileRpc.path
++ message provider.DeleteFileRpc
++ message settings provider.DeleteFileRpc
++ tag value provider.DeleteFileRpc
++ field provider.DeleteFileRpc.path
++ tag value provider.DeleteFileRpc.path
++ message provider.TerminalSizeRpc
++ message settings provider.TerminalSizeRpc
++ tag value provider.TerminalSizeRpc
 + message client.BuildProgressRpc
 + message settings client.BuildProgressRpc
 + tag value client.BuildProgressRpc
@@ -311,6 +332,9 @@
 + tag value client.TerminalFrameRpc.time_microseconds
 + field client.TerminalFrameRpc.png
 + tag value client.TerminalFrameRpc.png
++ field client.TerminalFrameRpc.print_count
++ tag value client.TerminalFrameRpc.print_count
++ tag value client.TerminalFrameRpc.print_count
 + message client.TerminalImageSupportRpc
 + message settings client.TerminalImageSupportRpc
 + tag value client.TerminalImageSupportRpc
@@ -323,6 +347,37 @@
 + tag value client.ProfileSupportRpc
 + field client.ProfileSupportRpc.version
 + tag value client.ProfileSupportRpc.version
++ message client.FileContentRpc
++ message settings client.FileContentRpc
++ tag value client.FileContentRpc
++ field client.FileContentRpc.path
++ tag value client.FileContentRpc.path
++ field client.FileContentRpc.found
++ tag value client.FileContentRpc.found
++ field client.FileContentRpc.content
++ tag value client.FileContentRpc.content
++ message client.DeletedFileRpc
++ message settings client.DeletedFileRpc
++ tag value client.DeletedFileRpc
++ field client.DeletedFileRpc.path
++ tag value client.DeletedFileRpc.path
++ field client.DeletedFileRpc.error_message
++ tag value client.DeletedFileRpc.error_message
++ message client.TerminalSizeReportRpc
++ message settings client.TerminalSizeReportRpc
++ tag value client.TerminalSizeReportRpc
++ field client.TerminalSizeReportRpc.default_width
++ tag value client.TerminalSizeReportRpc.default_width
++ field client.TerminalSizeReportRpc.default_height
++ tag value client.TerminalSizeReportRpc.default_height
++ field client.TerminalSizeReportRpc.maximized_width
++ tag value client.TerminalSizeReportRpc.maximized_width
++ field client.TerminalSizeReportRpc.maximized_height
++ tag value client.TerminalSizeReportRpc.maximized_height
++ field client.TerminalSizeReportRpc.open_width
++ tag value client.TerminalSizeReportRpc.open_width
++ field client.TerminalSizeReportRpc.open_height
++ tag value client.TerminalSizeReportRpc.open_height
 + message client.ContextProfileRpc
 + message settings client.ContextProfileRpc
 + tag value client.ContextProfileRpc
@@ -330,4 +385,27 @@
 + tag value client.ContextProfileRpc.context_id
 + field client.ContextProfileRpc.entries
 + tag value client.ContextProfileRpc.entries
++ field client.ContextProfileRpc.lines
++ tag value client.ContextProfileRpc.lines
++ tag value client.ContextProfileRpc.lines
++ message client.ContextErrorRpc
++ message settings client.ContextErrorRpc
++ tag value client.ContextErrorRpc
++ field client.ContextErrorRpc.context_id
++ tag value client.ContextErrorRpc.context_id
++ field client.ContextErrorRpc.message
++ tag value client.ContextErrorRpc.message
++ field client.ContextErrorRpc.filepath
++ tag value client.ContextErrorRpc.filepath
++ field client.ContextErrorRpc.line_num
++ tag value client.ContextErrorRpc.line_num
++ message client.RefusedRequestRpc
++ message settings client.RefusedRequestRpc
++ tag value client.RefusedRequestRpc
++ field client.RefusedRequestRpc.request
++ tag value client.RefusedRequestRpc.request
++ field client.RefusedRequestRpc.key
++ tag value client.RefusedRequestRpc.key
++ field client.RefusedRequestRpc.reason
++ tag value client.RefusedRequestRpc.reason
 + const DEFAULT_PORT

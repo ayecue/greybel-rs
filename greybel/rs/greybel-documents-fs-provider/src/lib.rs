@@ -86,6 +86,21 @@ impl FsProvider {
         }
     }
 
+    /// Files within `folder` whose path relative to it matches `include` and not `exclude`.
+    #[must_use]
+    pub fn find_within_folder(folder: &Path, include: &str, exclude: Option<&str>) -> Vec<Uri> {
+        let Some(pattern) = FilePattern::new(include, exclude) else {
+            return Vec::new();
+        };
+        let folder = Self::make_absolute(folder);
+        let mut files = Vec::new();
+
+        Self::walk(&folder, &folder, &pattern, &mut files);
+        files.sort();
+
+        files
+    }
+
     #[must_use]
     pub fn find_in(folder: &Path, include: &str) -> Vec<Uri> {
         let resolution =
@@ -228,5 +243,16 @@ impl AsyncResourceProvider for FsProvider {
 
     async fn read(&self, uri: &Uri) -> io::Result<Option<String>> {
         ResourceProvider::read(self, uri)
+    }
+
+    async fn find_files(
+        &self,
+        folder: &Uri,
+        include: &str,
+        exclude: Option<&str>,
+    ) -> io::Result<Vec<Uri>> {
+        Ok(Self::path(folder).map_or_else(Vec::new, |folder| {
+            Self::find_within_folder(&folder, include, exclude)
+        }))
     }
 }

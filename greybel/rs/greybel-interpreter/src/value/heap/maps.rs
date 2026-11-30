@@ -45,9 +45,7 @@ impl Heap {
         let map = self.add_map_from_keys(entries);
 
         self.maps.seal(map.0);
-        self.hosts
-            .get_or_insert_default()
-            .insert(map.0, Rc::new(handle));
+        self.cold_storage_mut().hosts.insert(map.0, Rc::new(handle));
 
         map
     }
@@ -100,8 +98,7 @@ impl Map {
 
     #[must_use]
     pub fn is_host_object(self, heap: &Heap) -> bool {
-        heap.hosts
-            .as_deref()
+        heap.hosts()
             .is_some_and(|hosts| hosts.contains_key(&self.0))
     }
 
@@ -117,7 +114,7 @@ impl Map {
 
     #[must_use]
     pub fn handle<T: 'static>(self, heap: &Heap) -> Option<&T> {
-        heap.hosts.as_deref()?.get(&self.0)?.downcast_ref()
+        heap.hosts()?.get(&self.0)?.downcast_ref()
     }
 
     #[inline(always)]

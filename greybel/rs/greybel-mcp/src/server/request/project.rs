@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::ops::{Deref, DerefMut};
 use std::path::Path;
 
@@ -57,6 +58,27 @@ impl RequestProject {
         };
 
         Ok(Self(Project::open(uri, options)?))
+    }
+
+    /// The values of `#envar` and `#if`, such as `Environment (build values of #envar and #if): ASSET_FOLDER =
+    /// "/root/assets/"`; `None` when there are none.
+    pub fn describe_variables(
+        variables: &BTreeMap<String, String>,
+        purpose: &str,
+    ) -> Option<String> {
+        if variables.is_empty() {
+            return None;
+        }
+
+        let values: Vec<String> = variables
+            .iter()
+            .map(|(name, value)| format!("{name} = {value:?}"))
+            .collect();
+
+        Some(format!(
+            "Environment ({purpose} values of #envar and #if): {}.",
+            values.join("; ")
+        ))
     }
 
     pub fn set_output_mode(&mut self, mode: Option<OutputMode>) {

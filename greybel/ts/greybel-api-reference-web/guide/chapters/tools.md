@@ -36,7 +36,26 @@ A project stores shared settings in `greybel.json`. The CLI, MCP server, languag
 }
 ```
 
-`entries` specifies the default starting files for `greybel build` and `greybel execute` when no file argument is supplied. Editor tooling uses the configuration's JSON Schema for completion and validation.
+`entries` specifies the default starting files for `greybel build` and `greybel execute` when no file argument is supplied. Editors complete and validate the file.
+
+### Assets
+
+Data that a program reads at run time, such as maps, level tables or pictures encoded as text, can ship as assets instead of being written into the code, so it doesn't count against a script's 160,000 characters or its parse time:
+
+```json
+{
+  "entries": ["src/main.src"],
+  "build": { "assets": { "files": ["maps/*.txt", "gfx/**"], "exclude": ["gfx/draft/**"], "ingameFolder": "assets" } }
+}
+```
+
+`files` and `exclude` are glob patterns relative to the project folder. Every pattern in `files` must match a file, and each asset must be text of at most 160,000 characters. `ingameFolder` (`assets` by default) is relative to `build.ingameDirectory`, or absolute; each asset keeps its path relative to the project within it, so with the default `/root/` directory `maps/e1m1.txt` becomes `/root/assets/maps/e1m1.txt`. A program finds the folder through `#envar ASSET_FOLDER`, which ends in `/`:
+
+```greyscript
+map = get_shell.host_computer.File(#envar ASSET_FOLDER + "maps/e1m1.txt").get_content
+```
+
+A build copies the assets into its output folder and its installer, and deploys them with an in-game build; auto-compilation leaves them in place. Every run, in the simulated world or the game, writes them before the program starts. Each asset folder holds `.greybel-assets`, Greybel's record of the assets it uploaded and a hash of each one's content. A launch or in-game build writes only new or changed assets, deletes the assets the project no longer has (only those the record lists, never other files), and reports `Assets: 3 written, 114 unchanged, 1 deleted.` An asset edited in the game keeps the edit until its project file changes; delete `.greybel-assets` to upload every asset again. An older message hook gets every asset each time. Simulated runs start as a normal user by default, who can't read `/root`; use an absolute `ingameFolder` in the user's home, such as `/home/test/assets`, or `run.user: "Root"`.
 
 ## Running a program
 

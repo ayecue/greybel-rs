@@ -74,6 +74,7 @@ impl<'w> Analyzer<'w> {
             .iter()
             .map(|error| Diagnostic::from_parse_error(error, ast.lines()))
             .chain(self.entry_diagnostics(file, programs))
+            .chain(self.collect_environment_diagnostics(file, ast))
             .filter(|diagnostic| !ignores.ignores(diagnostic))
             .chain(ignores.invalid.iter().cloned())
             .collect()

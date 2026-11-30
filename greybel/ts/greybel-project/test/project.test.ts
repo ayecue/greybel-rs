@@ -1,5 +1,5 @@
 import { Build, TranspileMode } from 'greybel-builder';
-import { Environment, Launch } from 'greybel-runtime';
+import { Environment, Launch, PROFILE_FUNCTIONS } from 'greybel-runtime';
 import { describe, expect, test } from 'vitest';
 import { URI, Utils } from 'vscode-uri';
 
@@ -65,13 +65,13 @@ describe('Project', () => {
     );
     const launch = subject.createLaunch(Utils.joinPath(root, 'main.src'), subject.createEnvironment(), {
       debug: true,
-      isProfileEnabled: true
+      profileFlags: PROFILE_FUNCTIONS
     });
 
     expect(launch).toBeInstanceOf(Launch);
     expect(launch.params).toEqual(['a']);
     expect(launch.debug).toBe(true);
-    expect(launch.profile).toBe(true);
+    expect(launch.profile).toBe(PROFILE_FUNCTIONS);
     expect(launch.programName).toBe('myprogram');
     expect(launch.environment).toBeInstanceOf(Environment.Mock);
     expect((launch.environment as Environment.Mock).seed).toBe('s');

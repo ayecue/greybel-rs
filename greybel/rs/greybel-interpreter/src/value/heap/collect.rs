@@ -87,8 +87,8 @@ impl Heap {
             }
         });
 
-        if let Some(hosts) = &mut self.hosts {
-            hosts.retain(|&map, _| self.maps.contains(map));
+        if let Some(cold_storage) = self.cold_storage.get_mut() {
+            cold_storage.hosts.retain(|&map, _| self.maps.contains(map));
         }
 
         let sweep_result = self.lists.sweep(drop) + maps + self.functions.sweep(drop);

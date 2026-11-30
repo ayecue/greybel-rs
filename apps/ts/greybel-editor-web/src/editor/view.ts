@@ -183,7 +183,7 @@ export class ProjectEditor {
 
     return new Map(
       [...states]
-        .filter(([path]) => !this.#paths.isManifest(path))
+        .filter(([path]) => this.#paths.isScript(path))
         .map(([path, state]): [string, number[]] => [this.#paths.resolveUri(path), this.#breakpoints.getLines(state)])
     );
   }
@@ -274,6 +274,22 @@ export class ProjectEditor {
 
             if (files.has(path)) files.write(path, code);
             else files.create(path, code);
+          })
+        ]
+      });
+    }
+
+    if (!this.#paths.isScript(path)) {
+      return EditorState.create({
+        doc: files.read(path) ?? '',
+        extensions: [
+          basicSetup,
+          keymap.of([indentWithTab]),
+          editorTheme,
+          editorHighlightStyle,
+          EditorView.updateListener.of((update) => {
+            if (!update.docChanged) return;
+            files.write(path, update.state.doc.toString());
           })
         ]
       });

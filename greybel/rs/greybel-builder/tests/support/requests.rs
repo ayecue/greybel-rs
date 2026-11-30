@@ -40,5 +40,6 @@ pub fn build(
         installer_length,
         deploy_port,
         split: None,
+        assets: None,
     }
 }

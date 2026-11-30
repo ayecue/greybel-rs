@@ -14,12 +14,20 @@ export class MemoryEditor extends EditorRouter {
     return this.files.get(request.uri) ?? null;
   }
 
+  /** Patterns match paths relative to `request.folder`, or to the memory root without one. */
   override handleFindFiles(request: FindFiles): string[] {
     const matchesInclude = picomatch(request.include);
     const matchesExclude = request.exclude == null ? () => false : picomatch(request.exclude);
+    const folder = request.folder == null ? undefined : new URL(request.folder);
+    const prefix = folder === undefined ? '/' : `${folder.pathname.replace(/\/+$/, '')}/`;
 
     return [...this.files.keys()].filter((uri) => {
-      const path = new URL(uri).pathname.replace(/^\//, '');
+      const url = new URL(uri);
+
+      if (folder !== undefined && url.protocol !== folder.protocol) return false;
+      if (!url.pathname.startsWith(prefix)) return false;
+
+      const path = url.pathname.slice(prefix.length);
 
       return matchesInclude(path) && !matchesExclude(path);
     });

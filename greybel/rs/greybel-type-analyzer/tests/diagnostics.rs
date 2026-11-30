@@ -333,13 +333,19 @@ fn should_locate_an_outer_variable_defined_in_an_importing_file() {
     let diagnostics = Analyzer::new(&workspace).diagnostics(&uri("/src/textures.src"));
     let messages = diagnostics
         .iter()
-        .filter(|diagnostic| diagnostic.kind == DiagnosticKind::Shadow)
+        .filter(|diagnostic| diagnostic.kind == DiagnosticKind::CrossFileShadow)
         .map(|diagnostic| diagnostic.message.as_str())
         .collect::<Vec<_>>();
 
     assert_eq!(
         messages,
         ["\"total\" shadows the variable from /main.src:2."]
+    );
+    assert!(
+        diagnostics
+            .iter()
+            .filter(|diagnostic| diagnostic.kind == DiagnosticKind::CrossFileShadow)
+            .all(|diagnostic| diagnostic.severity == Severity::Hint)
     );
 }
 
@@ -360,7 +366,7 @@ fn should_not_report_shadowing_of_an_outer_loop_variable() {
     let diagnostics = Analyzer::new(&workspace).diagnostics(&uri("/src/draw.src"));
     let messages = diagnostics
         .iter()
-        .filter(|diagnostic| diagnostic.kind == DiagnosticKind::Shadow)
+        .filter(|diagnostic| diagnostic.kind == DiagnosticKind::CrossFileShadow)
         .map(|diagnostic| diagnostic.message.as_str())
         .collect::<Vec<_>>();
 
@@ -1296,4 +1302,25 @@ fn should_report_case_values_the_subject_never_equals() {
             ),
         ])
     );
+}
+
+#[test]
+fn should_widen_a_list_assigned_through_a_computed_key() {
+    let source = r#"Frames = {}
+add = function(fr, frame, r, name)
+  if not fr.hasIndex(frame) then fr[frame] = [null, null, null]
+  fr[frame][r] = [name, false]
+end function
+Frames.a = {}
+add(Frames.a, "A", 1, "x")
+show = function(p, f, r)
+  e = Frames[p][f][r]
+  return e[0]
+end function
+print(show("a", "A", 1))"#;
+    let workspace = with_document(Dialect::GreyScript, source);
+
+    let reported_messages = diagnostics(&workspace, &[DiagnosticKind::IndexOfNonIndexable]);
+
+    assert_eq!(reported_messages, []);
 }

@@ -619,7 +619,11 @@
                 "const-assignment",
                 "duplicate-declaration",
                 "missing-let",
-                "implicit-any"
+                "implicit-any",
+                "dynamic-reference",
+                "inactive-code",
+                "unknown-envar",
+                "shadowing-across-files"
               ]
             },
             "additionalProperties": {
@@ -895,6 +899,30 @@
             "minimum": 1000,
             "maximum": 160000,
             "description": "Maximum characters per split output part; cuts occur at line breaks."
+          },
+          "greybel.transpiler.assets.files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [],
+            "description": "Project-relative glob patterns of data files the build copies unchanged into the game, each at most 160,000 characters.",
+            "scope": "resource"
+          },
+          "greybel.transpiler.assets.exclude": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [],
+            "description": "Project-relative glob patterns removed from the asset matches.",
+            "scope": "resource"
+          },
+          "greybel.transpiler.assets.ingameFolder": {
+            "type": "string",
+            "default": "assets",
+            "description": "In-game folder of the assets, relative to the in-game directory or absolute. Programs find it with #envar ASSET_FOLDER.",
+            "scope": "resource"
           },
           "greybel.transpiler.beautify.keepParentheses": {
             "scope": "resource",

@@ -46,6 +46,7 @@ impl SessionStart<'_> {
         project.set_run(request.seed.clone(), request.params.clone());
 
         let breakpoints = BreakpointRequest::group_by_file(request.breakpoints.clone(), &entry)?;
+        let keys = KeyInput::parse_key_presses(&request.keys, place, request.keys_from.clone())?;
         let program = Program::new(
             &project,
             (entry.clone(), memory),
@@ -54,7 +55,7 @@ impl SessionStart<'_> {
             request.input.clone(),
             self.kind != SessionKind::Run,
         )
-        .with_keys(KeyInput::parse_key_presses(&request.keys)?)
+        .with_keys(keys)
         .with_interactive_input()
         .with_frame_log()
         .with_game_capture(

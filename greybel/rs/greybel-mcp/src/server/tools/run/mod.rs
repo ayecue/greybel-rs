@@ -1,13 +1,16 @@
 mod debugger;
+mod frame_work;
 mod game_estimate;
 mod program_group;
 mod test_case;
+mod work_spread;
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 use debugger::DebugRun;
-use game_estimate::GameEstimate;
+use frame_work::FrameWorkList;
+pub(in crate::server::tools) use game_estimate::GameEstimate;
 use greybel_project::LaunchTarget;
 use greybel_runtime::protocol::LaunchFailure;
 use program_group::ProgramGroup;
@@ -17,12 +20,14 @@ use rmcp::{tool, tool_router};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use test_case::TestCase;
+use work_spread::WorkSpread;
 
 use crate::server::Server;
 use crate::server::program::{FrameSheet, Program};
 use crate::server::request::{
-    BreakpointRequest, FramesRequest, InspectionRequest, KeyInput, LaunchFailureText, OptionalText,
-    ProgramSelection, RequestError, RequestProject, TerminalDetail, into_tool_contents,
+    BreakpointRequest, FramesRequest, InspectionRequest, KeyClock, KeyInput, LaunchFailureText,
+    OptionalText, ProgramSelection, RequestError, RequestProject, SourceDocument, TerminalDetail,
+    into_tool_contents,
 };
 
 #[derive(Debug, thiserror::Error)]
@@ -46,6 +51,13 @@ enum RunError {
     ProgramField { field: &'static str },
     #[error("`{field}` takes one program, not `programs`.")]
     SingleProgramField { field: &'static str },
+    #[error(
+        "`repeat` takes {} to {} runs of a simulated program without `breakpoints`, `watch` or `max_stops`, and \
+         requires `performance`.",
+        WorkSpread::MIN_RUN_COUNT,
+        WorkSpread::MAX_RUN_COUNT
+    )]
+    Repeat,
 }
 
 into_tool_contents!(RunError);
@@ -78,10 +90,16 @@ pub struct RunRequest {
     /// Ordered program input lines. Exhausted input returns empty lines, matching cancelled game input.
     #[serde(default)]
     pub input: Vec<String>,
-    /// Key presses for `poll_input` and any-key `user_input` in simulated runs. As in Grey Hack, `poll_input` returns
+    /// Key presses for `poll_input` and any-key `user_input`; in-game runs send them to the game as its terminal
+    /// does for a player's keys. As in Grey Hack, `poll_input` returns
     /// the last key pressed since the previous keyboard-reading poll, else the key still down; calls within 250 ms of that poll return an empty string without restarting the interval.
     #[serde(default)]
     pub keys: Vec<KeyInput>,
+    /// What `keys` times count from: `start` (default), `first_output`, the program's first frame, or
+    /// `{"output": "text"}`, the first output after which the terminal shows that text; the last two suit in-game runs
+    /// whose start-up time varies.
+    #[serde(default)]
+    pub keys_from: KeyClock,
     /// Simulated-world seed text; identical seeds produce identical worlds. Defaults to the nearest project's
     /// `run.seed`; a file outside a project uses `test`, and `code` uses the current folder's project or `test`.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
@@ -110,10 +128,26 @@ pub struct RunRequest {
     /// Number of functions in the performance table, by descending self time: default 15; 0 lists all. Requires
     /// `performance`.
     pub function_limit: Option<u32>,
-    /// Restricts the performance table to functions called after the first frame, excluding startup-only work.
-    /// Requires `performance`.
+    /// Counts only the calls and times after the first frame in the performance table, omitting start-up work;
+    /// an in-game profile lists the functions called after the first frame with their totals. Requires `performance`.
     #[serde(default)]
     pub per_frame: bool,
+    /// Adds a table of source lines by self time: hits, self time, share and the line's text, to find the costly
+    /// statements inside a function, in simulated and in-game runs (a message hook with line profiling). Requires
+    /// `performance`.
+    #[serde(default)]
+    pub line_profile: bool,
+    /// Number of lines in the line table, by descending self time: default 15; 0 lists all. Requires
+    /// `line_profile`.
+    pub line_limit: Option<u32>,
+    /// Lists each frame's interpreter work: a bar chart and the values in ms by frame number, to find frames that
+    /// spike. Simulated runs only; requires `performance`.
+    #[serde(default)]
+    pub frame_work: bool,
+    /// Runs the program this many times, 2 to 10, and reports each work-per-frame figure as the median across the
+    /// runs with its lowest and highest value, for comparisons that are robust to timing noise; the other figures
+    /// are the first run's. Simulated runs without breakpoints only; requires `performance`.
+    pub repeat: Option<u8>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -145,6 +179,13 @@ pub struct TestRunRequest {
     /// with letters or digits, or `none`.
     #[serde(default)]
     pub terminal: TerminalDetail,
+    /// Runs every case in Grey Hack single-player instead of simulation when the server permits game access, one
+    /// after another; cases with `keys` should set `keys_from` since the game's start-up time varies.
+    #[serde(default)]
+    pub in_game: bool,
+    /// Also shows the terminal text of passing cases, as for failing ones, while writing cases.
+    #[serde(default)]
+    pub terminal_on_pass: bool,
 }
 
 /// One of the `programs` of `run`.
@@ -161,7 +202,8 @@ pub struct GroupProgram {
     /// Ordered program input lines.
     #[serde(default)]
     pub input: Vec<String>,
-    /// Key presses for `poll_input` and any-key `user_input` in simulated runs. As in Grey Hack, `poll_input` returns
+    /// Key presses for `poll_input` and any-key `user_input`; in-game runs send them to the game as its terminal
+    /// does for a player's keys. As in Grey Hack, `poll_input` returns
     /// the last key pressed since the previous keyboard-reading poll, else the key still down; calls within 250 ms of that poll return an empty string without restarting the interval.
     #[serde(default)]
     pub keys: Vec<KeyInput>,
@@ -208,6 +250,10 @@ impl RunRequest {
             ("performance", self.performance),
             ("function_limit", self.function_limit.is_some()),
             ("per_frame", self.per_frame),
+            ("line_profile", self.line_profile),
+            ("line_limit", self.line_limit.is_some()),
+            ("frame_work", self.frame_work),
+            ("repeat", self.repeat.is_some()),
             ("frames", self.frames.is_some()),
         ];
 
@@ -226,7 +272,7 @@ impl RunRequest {
 #[tool_router(router = run_router, vis = "pub(in crate::server)")]
 impl Server {
     #[tool(
-        description = "Runs GreyScript code or a file in a simulated Grey Hack world, or the game with `in_game`. Game execution never switches to simulation: without `--allow-game`, the call returns a tool error before starting; with access enabled but no responding hook, it returns the hook connection failure as a tool error. Uses preset `params`, preset input, and the project's `greybel.json` settings. Returns the world seed and scope, the final terminal text and exit status, and notes on rich-text tags Grey Hack shows as text; `terminal: \"none\"` leaves out the terminal text. `breakpoints` and `watch` report each stop's variables; `programs` runs several programs in one world; `report` adds counts and layout notes (`summary`), each line's styles (`styles`) or per-line geometry (`geometry`); `screenshot` adds a PNG of the terminal window, and `screenshot_path` saves it; `frames` adds images of the terminal over time; `images: \"saved\"` omits inline images while saving and listing `screenshot_path` and `frames.folder`; `performance` adds frame figures. `get_shell(\"root\", \"test\")` is the local root shell."
+        description = "Runs GreyScript code or a file in a simulated Grey Hack world, or the game with `in_game`. A project's `build.assets` files are written into the world or game first. Game execution never switches to simulation: without `--allow-game`, the call returns a tool error before starting; with access enabled but no responding hook, it returns the hook connection failure as a tool error. Uses preset `params`, preset input, and the project's `greybel.json` settings. Returns the world seed and scope, the final terminal text and exit status, and notes on rich-text tags Grey Hack shows as text; `terminal: \"none\"` leaves out the terminal text. `breakpoints` and `watch` report each stop's variables; `programs` runs several programs in one world; `report` adds counts and layout notes (`summary`), each line's styles (`styles`) or per-line geometry (`geometry`); `screenshot` adds a PNG of the terminal window, and `screenshot_path` saves it; `text_path` saves the printed lines with their tags, unwrapped; `frames` adds images of the terminal over time; `images: \"saved\"` omits inline images while saving and listing `screenshot_path` and `frames.folder`; `performance` adds frame figures. `get_shell(\"root\", \"test\")` is the local root shell."
     )]
     async fn run(
         &self,
@@ -244,6 +290,16 @@ impl Server {
         }
 
         let is_debug = params.is_debug();
+
+        if let Some(count) = params.repeat
+            && (!params.performance
+                || params.in_game
+                || is_debug
+                || !(WorkSpread::MIN_RUN_COUNT..=WorkSpread::MAX_RUN_COUNT).contains(&count))
+        {
+            return Err(RunError::Repeat);
+        }
+
         let source = params.source.into_source()?.into_documents();
         let entry = source.0.clone();
         let mut project = RequestProject::open(&entry, params.profile.as_deref())?;
@@ -252,6 +308,7 @@ impl Server {
         project.set_run(params.seed, params.params);
 
         let timeout = Program::resolve_timeout(params.timeout_seconds);
+        let keys = KeyInput::parse_key_presses(&params.keys, place, params.keys_from.clone())?;
         let program = Program::new(
             &project,
             source,
@@ -260,16 +317,16 @@ impl Server {
             params.input,
             is_debug,
         )
-        .with_keys(KeyInput::parse_key_presses(&params.keys)?);
+        .with_keys(keys);
         let frame_config = params
             .frames
             .as_ref()
-            .map(|frames| frames.resolve_config())
+            .map(|frames| frames.resolve_config(params.inspection.images))
             .transpose()?;
-        let program = if params.performance {
-            program.with_function_profile()
-        } else {
-            program
+        let program = match (params.performance, params.line_profile) {
+            (true, true) => program.with_function_profile().with_line_profile(),
+            (true, false) => program.with_function_profile(),
+            (false, _) => program,
         };
         let program = if params.performance || frame_config.is_some() {
             program.with_frame_log()
@@ -285,6 +342,13 @@ impl Server {
             program
         };
         let world = program.format_world(&self.runtime);
+        let environment = program
+            .describe_variables()
+            .map(|variables| format!("\n{variables}"))
+            .unwrap_or_default();
+        let repeats: Vec<Program> = (1..params.repeat.unwrap_or(1))
+            .map(|_| program.clone())
+            .collect();
         let (stops, outcome) = if is_debug {
             let breakpoints = BreakpointRequest::group_by_file(params.breakpoints, &entry)?;
             let (stops, outcome) = DebugRun::new(
@@ -312,6 +376,25 @@ impl Server {
             outcome.excess_units,
             outcome.game_image.as_deref(),
         );
+        let spread = if repeats.is_empty() {
+            String::new()
+        } else {
+            let run_count = repeats.len() + 1;
+            let mut estimates: Vec<GameEstimate> = outcome
+                .frames
+                .as_ref()
+                .and_then(GameEstimate::new)
+                .into_iter()
+                .collect();
+
+            for repeat in repeats {
+                let outcome = repeat.run(&self.runtime, timeout).await;
+
+                estimates.extend(outcome.frames.as_ref().and_then(GameEstimate::new));
+            }
+
+            WorkSpread::new(estimates, run_count).format()
+        };
         let performance = outcome
             .frames
             .as_ref()
@@ -329,9 +412,24 @@ impl Server {
                         )
                     })
                     .unwrap_or_default();
+                let lines = match (&outcome.line_profile, params.line_profile) {
+                    (Some(table), true) => format!(
+                        "\nFrame times above include line profiling, which slows a run (about 2 to 3 times in the \
+                         simulator, less in the game); compare lines with each other and measure frame times \
+                         without `line_profile`.\n{}",
+                        table.format(params.line_limit)
+                    ),
+                    (None, true) => {
+                        "\nLine times: none; an in-game line profile needs the current message hook.".to_owned()
+                    }
+                    (_, false) => String::new(),
+                };
 
                 let source = if frames.frames().iter().any(|frame| frame.image.is_some()) {
-                    "\nFrame images drawn by Grey Hack.".to_owned()
+                    match frames.describe_image_coverage() {
+                        Some(coverage) => format!("\nFrame images drawn by Grey Hack. {coverage}"),
+                        None => "\nFrame images drawn by Grey Hack.".to_owned(),
+                    }
                 } else if let Some(Err(reason)) = outcome.game_image.as_deref() {
                     format!("\nFrame images drawn by the simulator: {reason}")
                 } else {
@@ -340,19 +438,28 @@ impl Server {
 
                 let speed = if params.in_game {
                     String::new()
+                } else if params.line_profile {
+                    "\nGrey Hack estimate left out: line profiling slows the simulated run."
+                        .to_owned()
                 } else {
                     GameEstimate::new(frames)
                         .map_or_else(GameEstimate::format_multipliers, |estimate| {
                             estimate.format()
                         })
                 };
+                let work = if params.frame_work && !params.in_game {
+                    FrameWorkList::new(frames).format()
+                } else {
+                    String::new()
+                };
 
                 format!(
-                    "\n\nPerformance:\n{}{speed}{source}{functions}",
+                    "\n\nPerformance:\n{}{speed}{spread}{work}{source}{functions}{lines}",
                     frames.format_statistics()
                 )
             })
             .unwrap_or_default();
+
         let (frame_text, frame_images) = match (frame_config, &outcome.frames) {
             (Some(config), Some(frames)) => {
                 let sheet = FrameSheet::new(
@@ -362,7 +469,7 @@ impl Server {
                     inspection.height,
                     inspection.image_transform,
                 );
-                let choice = sheet.select(&frames.list_from(1));
+                let choice = sheet.select(&frames.list_images_from(1));
                 let (mut text, images) = sheet.create_contents(choice, inspection.images).await;
 
                 if frames.frames().iter().all(|frame| frame.image.is_none())
@@ -371,12 +478,24 @@ impl Server {
                     let _ = write!(text, "\nFrames drawn by the simulator: {reason}");
                 }
 
+                if !params.performance
+                    && let Some(coverage) = frames.describe_image_coverage()
+                {
+                    let _ = write!(text, "\n{coverage}");
+                }
+
                 (text, images)
             }
             _ => (String::new(), Vec::new()),
         };
         let mut contents = vec![ContentBlock::text(format!(
-            "{stops}{summary}{terminal}{sections}{performance}{frame_text}",
+            "{stops}{summary}{environment}{keys}{terminal}{sections}{performance}{frame_text}",
+            keys = outcome
+                .key_deliveries
+                .as_ref()
+                .filter(|_| !params.keys.is_empty())
+                .map(|deliveries| format!("\n{deliveries}"))
+                .unwrap_or_default(),
             terminal = inspection
                 .terminal
                 .select_text(&outcome.screen)
@@ -392,7 +511,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Tests a GreyScript program in the simulated world: runs it once per case with the case's `params` and input, and checks the terminal text at exit against `expected_output`, `contains` and `excludes` and how the program ended. A case can override the global `timeout_seconds`. Returns the world seed and scope, which cases passed and, for each failing case, why and its terminal text."
+        description = "Tests a GreyScript program in the simulated world, or Grey Hack with `in_game`: runs it once per case with the case's `params` and input (a case's `path` runs another file, so one cases file can test several programs), and checks the terminal text at exit against `expected_output`, `contains` and `excludes` and how the program ended. A case can override the global `timeout_seconds`. Returns the world seed and scope, which cases passed and, for each failing case, why and its terminal text; `terminal_on_pass` adds the terminal text of passing cases."
     )]
     async fn run_tests(
         &self,
@@ -409,34 +528,47 @@ impl Server {
         cases.extend(params.cases);
 
         let terminal = params.terminal;
+        let terminal_on_pass = params.terminal_on_pass;
 
         if cases.is_empty() || cases.len() > TestRunRequest::CASE_LIMIT {
             return Err(RunError::CaseCount);
         }
 
-        let source = params.source.into_source()?.into_documents();
-        let mut project = RequestProject::open(&source.0, params.profile.as_deref())?;
-
-        project.set_run(params.seed, None);
-
+        let place = self.resolve_place(params.in_game)?;
+        let default_source = if cases.iter().all(|case| case.path.is_some()) {
+            None
+        } else {
+            Some(params.source.into_source()?.into_documents())
+        };
         let mut results = Vec::new();
         let mut world = String::new();
 
         for (index, case) in cases.iter().enumerate() {
             let timeout = Program::resolve_timeout(case.timeout_seconds.or(params.timeout_seconds));
-            let mut case_project = project.clone();
+            let source = match (&case.path, &default_source) {
+                (Some(path), _) => SourceDocument::from_path(path)?.into_documents(),
+                (None, Some(source)) => source.clone(),
+                (None, None) => unreachable!("a case without a path has the request's program"),
+            };
+            let mut case_project = RequestProject::open(&source.0, params.profile.as_deref())?;
+
+            case_project.set_run(params.seed.clone(), None);
 
             case_project.set_run(None, case.params.clone());
 
             let program = Program::new(
                 &case_project,
                 source.clone(),
-                LaunchTarget::Simulation,
+                place,
                 params.variables.clone(),
                 case.input.clone(),
                 false,
             )
-            .with_keys(KeyInput::parse_key_presses(&case.keys)?);
+            .with_keys(KeyInput::parse_key_presses(
+                &case.keys,
+                place,
+                case.keys_from.clone(),
+            )?);
 
             if world.is_empty() {
                 world = program.format_world(&self.runtime);
@@ -448,7 +580,11 @@ impl Server {
         }
 
         Ok(CallToolResult::success(vec![
-            ContentBlock::text(TestCase::format_summary(&results, terminal)),
+            ContentBlock::text(TestCase::format_summary(
+                &results,
+                terminal,
+                terminal_on_pass,
+            )),
             ContentBlock::text(world),
         ]))
     }
@@ -473,7 +609,11 @@ impl Server {
                     program.input,
                     false,
                 )
-                .with_keys(KeyInput::parse_key_presses(&program.keys)?),
+                .with_keys(KeyInput::parse_key_presses(
+                    &program.keys,
+                    LaunchTarget::Simulation,
+                    KeyClock::Start,
+                )?),
                 program.start_delay_seconds,
             );
         }

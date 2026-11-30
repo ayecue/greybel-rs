@@ -1,9 +1,46 @@
-use greyhack_terminal_text::{ImageRegion, ImageTransform};
+use greyhack_terminal_text::{ImageRegion, ImageTransform, OverlapExemption};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
 use super::OptionalText;
 use crate::server::program::{ImageComparisonRequest, TerminalInspection};
+
+/// Terminal lines that overlap on purpose: `true` for all of them, or line ranges as numbered in the report.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(untagged)]
+pub enum OverlapExemptionRequest {
+    All(bool),
+    Lines(Vec<LineRangeRequest>),
+}
+
+impl Default for OverlapExemptionRequest {
+    fn default() -> Self {
+        Self::All(false)
+    }
+}
+
+impl From<OverlapExemptionRequest> for OverlapExemption {
+    fn from(request: OverlapExemptionRequest) -> Self {
+        match request {
+            OverlapExemptionRequest::All(false) => Self::None,
+            OverlapExemptionRequest::All(true) => Self::All,
+            OverlapExemptionRequest::Lines(ranges) => Self::Lines(
+                ranges
+                    .into_iter()
+                    .map(|range| range.first..=range.last.unwrap_or(range.first))
+                    .collect(),
+            ),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
+pub struct LineRangeRequest {
+    /// First line, from 1.
+    pub first: usize,
+    /// Last line; default `first`.
+    pub last: Option<usize>,
+}
 
 /// How much `report` describes the terminal.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
@@ -16,6 +53,9 @@ pub enum ReportDetail {
     Styles,
     /// The summary and each printed line's viewport top, drawn height and row count.
     Geometry,
+    /// The summary and one short row per printed line, before Grey Hack splits it: visible and tag characters
+    /// against the 256 and 2,048 allowed, the terminal lines it becomes, rows and height.
+    Lines,
 }
 
 /// How screenshot and frame images appear in a result.
@@ -39,6 +79,10 @@ pub enum ComparisonDetail {
     /// The picture scaled to the screenshot's size and each pixel's channel difference, amplified four times, with
     /// the mean difference.
     Difference,
+    /// Mean colors of both over a 4×4 grid, each tile showing the picture's color above the screenshot's, with each
+    /// tile's colors and brightness change and how much of the two color distributions overlaps, for tuning a palette
+    /// rather than matching pixel positions.
+    Colors,
 }
 
 /// How much terminal text a result includes.
@@ -129,19 +173,24 @@ pub struct InspectionRequest {
     /// Saves the screenshot as a PNG file at this path, relative to the current folder; implies `screenshot`.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub screenshot_path: Option<String>,
+    /// Saves the terminal's lines as printed, with their rich-text tags and without wrapping, as a text file at this
+    /// path, relative to the current folder, for code that compares or post-processes the exact output.
+    #[serde(default, deserialize_with = "OptionalText::deserialize")]
+    pub text_path: Option<String>,
     /// Image delivery: `inline` (default) or `saved`. `saved` omits inline screenshot, comparison and frame images;
     /// `screenshot_path`, `compare_path` and `frames.folder` still save them and list their paths.
     #[serde(default)]
     pub images: ImageDetail,
     /// Crops screenshots and every saved frame to this rectangle in window pixels before scaling.
     pub region: Option<ImageRegionRequest>,
-    /// Integer nearest-neighbour zoom for screenshots and every saved frame: default 1, range 1–16.
-    pub scale: Option<u32>,
+    /// Zoom for screenshots and every saved frame: default 1, range 0.1–16. Above 1 repeats pixels (nearest
+    /// neighbour), below 1 averages them, such as 0.5 for overviews.
+    pub scale: Option<f32>,
     /// A PNG or JPEG picture to compare with the screenshot, relative to the current folder; implies `screenshot`.
     /// The result adds one comparison image, after `region` and `scale` apply to the screenshot.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub compare_image: Option<String>,
-    /// With `compare_image`: `side` (default) or `difference`.
+    /// With `compare_image`: `side` (default), `difference` or `colors`.
     #[serde(default)]
     pub compare: ComparisonDetail,
     /// With `compare_image`: crops the picture to this rectangle in its own pixels before comparing, such as to cut
@@ -151,9 +200,14 @@ pub struct InspectionRequest {
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub compare_path: Option<String>,
     /// Omits diagnostics on glyphs drawn over other glyphs and gap hints for overlay lines, those with negative
-    /// line-height or vertical offsets, for layouts that overlap on purpose.
+    /// line-height or vertical offsets, for layouts that overlap on purpose: `true` for every line, or only the
+    /// terminal lines given, such as `[{"first": 23}, {"first": 40, "last": 46}]`.
     #[serde(default)]
-    pub ignore_overlaps: bool,
+    pub ignore_overlaps: OverlapExemptionRequest,
+    /// Characters drawn over other glyphs on purpose, such as `["█"]` for text overlaying block cells: overlap
+    /// diagnostics omit pairs with one of them, in every line.
+    #[serde(default)]
+    pub ignore_overlap_glyphs: Vec<char>,
     /// Terminal window width in pixels for `report` and `screenshot`: default 1000, from 100 to 4000.
     pub window_width: Option<u16>,
     /// Terminal window height in pixels for `report` and `screenshot`: default 600, from 100 to 4000. The window
@@ -167,6 +221,7 @@ impl InspectionRequest {
             || self.screenshot
             || self.screenshot_path.is_some()
             || self.compare_image.is_some()
+            || self.text_path.is_some()
     }
 
     pub fn into_inspection(self) -> TerminalInspection {
@@ -182,15 +237,17 @@ impl InspectionRequest {
                 || self.screenshot_path.is_some()
                 || self.compare_image.is_some(),
             screenshot_path: self.screenshot_path.map(Into::into),
+            text_path: self.text_path.map(Into::into),
             images: self.images,
-            image_transform: ImageTransform::new(region, self.scale.unwrap_or(1)),
+            image_transform: ImageTransform::new(region, self.scale.unwrap_or(1.0)),
             comparison: self.compare_image.map(|path| ImageComparisonRequest {
                 path: path.into(),
                 detail: self.compare,
                 region: self.compare_region.map(ImageRegion::from),
                 output_path: self.compare_path.map(Into::into),
             }),
-            has_overlap_diagnostics: !self.ignore_overlaps,
+            overlap_exemption: self.ignore_overlaps.into(),
+            overlap_glyphs: self.ignore_overlap_glyphs,
             width,
             height,
         }

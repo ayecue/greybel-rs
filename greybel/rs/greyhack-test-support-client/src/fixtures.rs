@@ -42,6 +42,21 @@ pub const TERMINAL_LAYOUTS: &[TerminalLayout] = &[
         known_differences: &[],
     },
     TerminalLayout {
+        name: "pos-indent",
+        source: "print(\"<indent=200px>AAAA<pos=0px>B<br>CCCC\")",
+        known_differences: &[],
+    },
+    TerminalLayout {
+        name: "line-height-zero",
+        source: "print(\"<line-height=0>first<br><pos=300px>second\")\nprint(\"next\")",
+        known_differences: &[],
+    },
+    TerminalLayout {
+        name: "voffset-rows",
+        source: "print(\"<size=8><line-height=8px>row 1<br><voffset=-8px>row 2</voffset><br>row 3\")",
+        known_differences: &[],
+    },
+    TerminalLayout {
         name: "mark",
         source: "print(\"before <mark=#00ff0080>marked</mark> after\")",
         known_differences: &[],
@@ -54,6 +69,11 @@ pub const TERMINAL_LAYOUTS: &[TerminalLayout] = &[
     TerminalLayout {
         name: "sprite",
         source: "print(\"before <sprite index=0> after\")",
+        known_differences: &[],
+    },
+    TerminalLayout {
+        name: "fullwidth-cjk",
+        source: "print(\"ＡＢＣ　１２３ x\")",
         known_differences: &[],
     },
     TerminalLayout {

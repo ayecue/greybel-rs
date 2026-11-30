@@ -14,6 +14,8 @@ pub struct Diagnosis {
     files: Vec<Uri>,
     programs: Vec<Uri>,
     options: DiagnosticOptions,
+    /// The project's build values of `#envar` and `#if`, which the analysis uses.
+    environment: Option<String>,
 }
 
 pub struct Problem {
@@ -35,6 +37,7 @@ impl Diagnosis {
 
         options.parser.strict_mode = project.manifest.source.strict_mode;
         options.parser.syntax_features = project.manifest.source.syntax_settings().features();
+        options.parser.environment = project.build_variables.clone().into_iter().collect();
 
         let mut workspace = Workspace::with_database(Database::default(), options);
 
@@ -65,7 +68,12 @@ impl Diagnosis {
             files,
             programs,
             options: project.manifest.source.diagnostic_options(),
+            environment: RequestProject::describe_variables(&project.build_variables, "build"),
         })
+    }
+
+    pub fn environment(&self) -> Option<&str> {
+        self.environment.as_deref()
     }
 
     pub fn problems(&self) -> Vec<Problem> {
@@ -95,6 +103,10 @@ impl Diagnosis {
 }
 
 impl Problem {
+    pub fn is_hint(&self) -> bool {
+        self.diagnostic.severity == Severity::Hint
+    }
+
     pub fn text(&self) -> String {
         let start = self.diagnostic.range.start;
         let severity = match self.diagnostic.severity {

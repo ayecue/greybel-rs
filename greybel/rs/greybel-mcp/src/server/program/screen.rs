@@ -1,11 +1,12 @@
 use std::cell::RefCell;
+use std::collections::VecDeque;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use greybel_io::{BatchSummary, Echo, InputFuture, Key, PrintOptions, Stdin, Stdout, TextScreen};
 use greybel_runtime::protocol::GameFrame;
-use greyhack_terminal_text::{LineSplitRule, render_plain_text};
+use greyhack_terminal_text::{LineSplitRule, RgbaImage, render_plain_text};
 use greyhack_terminal_video::{Frame, FrameFeed, FrameLog};
 use tokio::sync::Notify;
 
@@ -22,7 +23,11 @@ pub struct ScreenCapture {
     revision: u64,
     changes: Option<Arc<Notify>>,
     frames: Option<FrameLog>,
-    game_frames: FrameLog,
+    /// Frame numbers with the program's print count up to the end of each frame.
+    frame_print_totals: VecDeque<(usize, usize)>,
+    print_total: usize,
+    /// A Grey Hack image of prints that no recorded frame has yet.
+    early_image: Option<(usize, RgbaImage)>,
     feed: Option<FrameFeed>,
     batch_units: usize,
     batch_prints: usize,
@@ -52,7 +57,9 @@ impl ScreenCapture {
             revision: 0,
             changes: None,
             frames: None,
-            game_frames: FrameLog::default(),
+            frame_print_totals: VecDeque::new(),
+            print_total: 0,
+            early_image: None,
             feed: None,
             batch_units: 0,
             batch_prints: 0,
@@ -69,12 +76,17 @@ impl ScreenCapture {
         self
     }
 
+    /// The number of the latest recorded frame, when frames are recorded.
+    pub fn find_frame_number(&self) -> Option<usize> {
+        self.frames
+            .as_ref()
+            .map(FrameLog::next_number)
+            .filter(|&next| next > 1)
+            .map(|next| next - 1)
+    }
+
     pub fn frames(&self) -> Option<&FrameLog> {
-        if self.game_frames.frames().is_empty() {
-            self.frames.as_ref()
-        } else {
-            Some(&self.game_frames)
-        }
+        self.frames.as_ref()
     }
 
     pub fn attach_feed(&mut self, feed: FrameFeed) {
@@ -92,41 +104,52 @@ impl ScreenCapture {
     }
 
     pub fn take_frames(&mut self) -> Option<FrameLog> {
-        let game_frames = std::mem::take(&mut self.game_frames);
-
-        if game_frames.frames().is_empty() {
-            self.frames.take()
-        } else {
-            Some(game_frames)
-        }
+        self.frames.take()
     }
 
+    /// Grey Hack draws an image of the terminal after output arrives, so it shows the latest recorded frame.
     pub fn record_game_frame(&mut self, frame: &GameFrame) {
-        let index = self.game_frames.next_number() - 1;
-        let (units, prints, has_replacement) = self
-            .frames
-            .as_ref()
-            .and_then(|frames| frames.frames().get(index))
-            .map_or((0, 0, false), |frame| {
-                (frame.units, frame.prints, frame.has_replace)
-            });
-        let Ok(mut frame) = Frame::from_png(
-            Duration::from_micros(frame.time_microseconds),
-            units,
-            &frame.png.0,
-        ) else {
+        let Ok(image) = RgbaImage::decode_png(&frame.png.0) else {
             return;
         };
 
-        frame.prints = prints;
-        frame.has_replace = has_replacement;
-
         if let Some(feed) = &self.feed {
-            feed.publish(frame.clone());
+            let units = self
+                .frames
+                .as_ref()
+                .and_then(|frames| frames.frames().last())
+                .map_or(0, |frame| frame.units);
+
+            feed.publish(Frame {
+                time: Duration::from_micros(frame.time_microseconds),
+                rich_lines: Vec::new(),
+                units,
+                prints: 0,
+                has_replace: false,
+                work_time: None,
+                image: Some(image.clone()),
+            });
         }
 
-        if self.frames.is_some() {
-            self.game_frames.record(frame);
+        let Some(frames) = &mut self.frames else {
+            return;
+        };
+        let Some(print_count) = frame
+            .print_count
+            .and_then(|count| usize::try_from(count).ok())
+        else {
+            frames.attach_image(frames.next_number() - 1, image);
+
+            return;
+        };
+
+        match self
+            .frame_print_totals
+            .iter()
+            .find(|(_, total)| *total >= print_count)
+        {
+            Some(&(number, _)) => frames.attach_image(number, image),
+            None => self.early_image = Some((print_count, image)),
         }
     }
 
@@ -135,6 +158,8 @@ impl ScreenCapture {
         let prints = std::mem::take(&mut self.batch_prints);
         let has_replacement = std::mem::take(&mut self.has_batch_replacement);
         let work_time = self.batch_work_time.take();
+
+        self.print_total += prints;
 
         if self.frames.is_none() && self.feed.is_none() {
             return;
@@ -155,7 +180,22 @@ impl ScreenCapture {
         }
 
         if let Some(frames) = &mut self.frames {
+            let number = frames.next_number();
+
             frames.record(frame);
+            self.frame_print_totals
+                .push_back((number, self.print_total));
+
+            if self.frame_print_totals.len() > FrameLog::FRAME_LIMIT {
+                self.frame_print_totals.pop_front();
+            }
+
+            if let Some((_, image)) = self
+                .early_image
+                .take_if(|(print_count, _)| *print_count <= self.print_total)
+            {
+                frames.attach_image(number, image);
+            }
         }
     }
 
@@ -247,6 +287,7 @@ impl ScreenCapture {
 
 pub struct ScreenStdout {
     pub screen: Rc<RefCell<ScreenCapture>>,
+    pub input: Rc<ProgramInput>,
 }
 
 impl Stdout for ScreenStdout {
@@ -271,6 +312,8 @@ impl Stdout for ScreenStdout {
 
     fn flush(&self) {
         self.screen.borrow_mut().record_frame();
+        self.input
+            .report_output(|| self.screen.borrow().plain.text());
     }
 
     fn clear(&self) {
@@ -341,10 +384,13 @@ impl Stdin for ScreenStdin {
         self.print_prompt(prompt);
 
         if let Some(press) = self.input.next_key() {
-            let time = self.input.start() + press.time;
+            let input = Rc::clone(&self.input);
+            let screen = Rc::clone(&self.screen);
 
             return Box::pin(async move {
-                tokio::time::sleep_until(time).await;
+                input.await_clock_start().await;
+                tokio::time::sleep_until(input.start() + press.time).await;
+                input.record_read_key(press.key, screen.borrow().find_frame_number());
 
                 Ok(press.key)
             });
@@ -375,6 +421,11 @@ impl Stdin for ScreenStdin {
 
     /// Matches Grey Hack's terminal: returns the latest key press since the previous poll, or the key that remains down.
     fn try_read_key(&self, _prompt: &str) -> InputFuture<Option<Key>> {
+        if !self.input.is_clock_running() {
+            return Box::pin(std::future::ready(Ok(None)));
+        }
+
+        let poll_key = self.input.read_poll_key();
         let mut down_key = self.down_key.borrow_mut();
         let elapsed = self.input.start().elapsed();
         let latest_press = self.input.drain_due_keys(elapsed).pop();
@@ -383,9 +434,16 @@ impl Stdin for ScreenStdin {
             *down_key = latest_press;
         }
 
-        let key = latest_press
-            .or_else(|| down_key.filter(|press| press.time + press.duration > elapsed))
-            .map(|press| press.key);
+        let key = poll_key.or_else(|| {
+            latest_press
+                .or_else(|| down_key.filter(|press| press.time + press.duration > elapsed))
+                .map(|press| press.key)
+        });
+
+        if let Some(key) = key {
+            self.input
+                .record_poll_key(key, self.screen.borrow().find_frame_number());
+        }
 
         Box::pin(std::future::ready(Ok(key)))
     }

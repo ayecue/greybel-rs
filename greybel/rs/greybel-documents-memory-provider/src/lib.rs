@@ -1,7 +1,9 @@
 use std::collections::BTreeMap;
 use std::io;
 
-use greybel_documents::{AsyncResourceProvider, PathResolution, ResourceProvider, Uri};
+use greybel_documents::{
+    AsyncResourceProvider, FilePattern, PathResolution, ResourceProvider, Uri,
+};
 use vscode_uri::PosixPath;
 
 #[derive(Debug, Clone, Default)]
@@ -117,5 +119,21 @@ impl AsyncResourceProvider for MemoryProvider {
 
     async fn read(&self, uri: &Uri) -> io::Result<Option<String>> {
         ResourceProvider::read(self, uri)
+    }
+
+    async fn find_files(
+        &self,
+        folder: &Uri,
+        include: &str,
+        exclude: Option<&str>,
+    ) -> io::Result<Vec<Uri>> {
+        let Some(pattern) = FilePattern::new(include, exclude) else {
+            return Ok(Vec::new());
+        };
+
+        Ok(self
+            .uris()
+            .filter(|uri| pattern.includes_uri(std::slice::from_ref(folder), uri))
+            .collect())
     }
 }

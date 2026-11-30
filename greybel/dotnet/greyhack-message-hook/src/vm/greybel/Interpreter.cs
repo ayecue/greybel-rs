@@ -529,6 +529,8 @@ namespace GreyHackMessageHook.Greybel
 
         public bool PrintsCallStack;
 
+        private CallProfiler profiler;
+
         public Interpreter(
             string contextId,
             bool debugMode,
@@ -580,18 +582,21 @@ namespace GreyHackMessageHook.Greybel
                 }
                 double runTime = vm.runTime;
                 vm.yielding = false;
+                profiler = CallProfilerRegistry.Active ? CallProfilerRegistry.Get(vm) : null;
+                profiler?.ResumeSlice();
                 while (!vm.done && !vm.yielding && !vm.pause && !(vm.runTime - runTime > timeLimit))
                 {
                     vm.Step();
-                    lastStackTrace = vm.GetStack();
                     if (returnEarly && vm.GetTopContext().partialResult != null)
                     {
                         break;
                     }
                 }
+                profiler?.PauseSlice();
             }
             catch (Exception ex)
             {
+                profiler?.PauseSlice();
                 if (ex is MiniscriptException evaluationError && FailEvaluation(evaluationError))
                 {
                     return;
@@ -599,6 +604,7 @@ namespace GreyHackMessageHook.Greybel
                 hostData.scriptCrash = true;
                 if (ex is MiniscriptException error)
                 {
+                    lastStackTrace = vm?.GetStack();
                     ReportError(error);
                     Stop();
                     return;
@@ -629,6 +635,7 @@ namespace GreyHackMessageHook.Greybel
         protected override void ReportError(MiniscriptException error)
         {
             errorOutput(error.Description());
+            ContextRegistry.GetContext(ContextId)?.ReportError(error);
 
             if (PrintsCallStack && lastStackTrace != null)
             {

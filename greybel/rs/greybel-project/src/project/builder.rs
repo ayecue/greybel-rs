@@ -1,6 +1,6 @@
 use greybel_builder::protocol::{
-    AutoCompile, Build, MultilineStringStyle as BuiltStyle, SplitSettings, TranspileMode,
-    TranspileSettings,
+    AssetSettings, AutoCompile, Build, MultilineStringStyle as BuiltStyle, SplitSettings,
+    TranspileMode, TranspileSettings,
 };
 use greybel_documents::Uri;
 
@@ -66,6 +66,13 @@ impl Project {
             split: build.split.active.then_some(SplitSettings {
                 max_chars: build.split.max_chars,
             }),
+            assets: self
+                .asset_ingame_folder()
+                .map(|ingame_folder| AssetSettings {
+                    files: build.assets.files.clone(),
+                    exclude: build.assets.exclude.clone(),
+                    ingame_folder,
+                }),
         }
     }
 }

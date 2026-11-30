@@ -29,6 +29,9 @@ pub(crate) enum DiagnosticKind {
         size: f32,
         cap: f32,
     },
+    FontUnavailable {
+        character: char,
+    },
     ExcessHeight {
         extra_height: f32,
         actual_height: f32,
@@ -41,32 +44,50 @@ pub(crate) enum DiagnosticKind {
         row_height: f32,
         minimum_height: f32,
     },
+    LineOverlap {
+        earlier_line: usize,
+        pairs: usize,
+    },
 }
 
 pub(crate) struct LineDiagnostic {
-    lines: RangeInclusive<usize>,
+    lines: Vec<RangeInclusive<usize>>,
     kind: DiagnosticKind,
 }
 
 impl LineDiagnostic {
+    const RANGE_LIMIT: usize = 6;
+
     pub(crate) fn new(line: usize, kind: DiagnosticKind) -> Self {
         Self {
-            lines: line..=line,
+            lines: vec![RangeInclusive::new(line, line)],
             kind,
         }
     }
 
+    /// Joins diagnostics with equal values into one, whichever lines they belong to.
     pub(crate) fn merge_all(diagnostics: Vec<Self>) -> Vec<Self> {
         let mut result: Vec<Self> = Vec::new();
 
         for diagnostic in diagnostics {
-            if let Some(previous) = result.iter_mut().find(|previous| {
-                previous.kind == diagnostic.kind
-                    && previous.lines.end().checked_add(1) == Some(*diagnostic.lines.start())
-            }) {
-                previous.lines = *previous.lines.start()..=*diagnostic.lines.end();
-            } else {
+            let Some(previous) = result
+                .iter_mut()
+                .find(|previous| previous.kind == diagnostic.kind)
+            else {
                 result.push(diagnostic);
+                continue;
+            };
+
+            for range in diagnostic.lines {
+                match previous.lines.last_mut() {
+                    Some(last) if last.end().checked_add(1) == Some(*range.start()) => {
+                        *last = *last.start()..=*range.end();
+                    }
+                    Some(last) if last.contains(range.start()) => {
+                        *last = *last.start()..=(*last.end()).max(*range.end());
+                    }
+                    _ => previous.lines.push(range),
+                }
             }
         }
 
@@ -75,13 +96,37 @@ impl LineDiagnostic {
 
     fn write_subject(
         formatter: &mut fmt::Formatter<'_>,
-        lines: &RangeInclusive<usize>,
+        lines: &[RangeInclusive<usize>],
     ) -> fmt::Result {
-        if lines.start() == lines.end() {
-            write!(formatter, "Line {}", lines.start())
-        } else {
-            write!(formatter, "Lines {} to {}", lines.start(), lines.end())
+        let line_count: usize = lines
+            .iter()
+            .map(|range| range.end() - range.start() + 1)
+            .sum();
+
+        formatter.write_str(if line_count == 1 { "Line " } else { "Lines " })?;
+
+        for (index, range) in lines.iter().take(Self::RANGE_LIMIT).enumerate() {
+            if index > 0 {
+                formatter.write_str(", ")?;
+            }
+
+            if range.start() == range.end() {
+                write!(formatter, "{}", range.start())?;
+            } else {
+                write!(formatter, "{} to {}", range.start(), range.end())?;
+            }
         }
+
+        if lines.len() > Self::RANGE_LIMIT {
+            let other_count: usize = lines[Self::RANGE_LIMIT..]
+                .iter()
+                .map(|range| range.end() - range.start() + 1)
+                .sum();
+
+            write!(formatter, " and {other_count} more")?;
+        }
+
+        Ok(())
     }
 }
 
@@ -129,6 +174,10 @@ impl fmt::Display for LineDiagnostic {
                 StyleList::format_number(*size),
                 StyleList::format_number(*cap)
             ),
+            DiagnosticKind::FontUnavailable { character } => write!(
+                formatter,
+                ": '{character}' is drawn by Grey Hack from a font the simulator doesn't include; the simulator shows '?'."
+            ),
             DiagnosticKind::ExcessHeight {
                 extra_height,
                 actual_height,
@@ -165,6 +214,15 @@ impl fmt::Display for LineDiagnostic {
                     StyleList::format_number(*row_height)
                 )
             }
+            DiagnosticKind::LineOverlap {
+                earlier_line,
+                pairs,
+            } => write!(
+                formatter,
+                ": glyphs over line {earlier_line}; overlapping glyph pairs {pairs}. Grey Hack stacks separate \
+                 terminal lines in the order its terminal list created or reused them, which changes between \
+                 frames, so either line can be on top; keep overlapping text in one printed line."
+            ),
         }
     }
 }

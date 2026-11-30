@@ -7,13 +7,20 @@ use greybel_io::{Echo, Key};
 use tokio::sync::{mpsc, oneshot};
 use tokio::time::Instant;
 
-use super::KeyPress;
+use super::{KeyClockStart, KeyDeliveryLog, KeyPress, KeySchedule, PollKeyPress};
 
 pub struct ProgramInput {
     lines: RefCell<VecDeque<String>>,
     keys: RefCell<VecDeque<KeyPress>>,
+    poll_keys: Vec<PollKeyPress>,
+    poll_number: Cell<u32>,
     start: Cell<Instant>,
+    program_start: Cell<Option<Instant>>,
+    is_clock_running: Cell<bool>,
+    clock_start_text: Option<String>,
+    output_start: tokio::sync::Notify,
     requests: Option<mpsc::UnboundedSender<InputRequest>>,
+    deliveries: RefCell<KeyDeliveryLog>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -50,15 +57,46 @@ impl InputRequest {
 impl ProgramInput {
     pub fn new(
         lines: Vec<String>,
-        keys: Vec<KeyPress>,
+        keys: KeySchedule,
         requests: Option<mpsc::UnboundedSender<InputRequest>>,
     ) -> Self {
         Self {
             lines: RefCell::new(lines.into()),
-            keys: RefCell::new(keys.into()),
+            keys: RefCell::new(keys.presses.into()),
+            poll_keys: keys.poll_presses,
+            poll_number: Cell::new(0),
             start: Cell::new(Instant::now()),
+            program_start: Cell::new(None),
+            is_clock_running: Cell::new(keys.clock_start == KeyClockStart::ProgramStart),
+            clock_start_text: match keys.clock_start {
+                KeyClockStart::OutputText(text) => Some(text),
+                KeyClockStart::ProgramStart | KeyClockStart::FirstOutput => None,
+            },
+            output_start: tokio::sync::Notify::new(),
             requests,
+            deliveries: RefCell::new(KeyDeliveryLog::default()),
         }
+    }
+
+    /// Records a key a keyboard-reading `poll_input` call returned, at the current poll number.
+    pub fn record_poll_key(&self, key: Key, frame: Option<usize>) {
+        self.deliveries.borrow_mut().record_poll(
+            key,
+            self.start.get().elapsed(),
+            self.poll_number.get(),
+            frame,
+        );
+    }
+
+    /// Records a key an any-key `user_input` call returned.
+    pub fn record_read_key(&self, key: Key, frame: Option<usize>) {
+        self.deliveries
+            .borrow_mut()
+            .record_read(key, self.start.get().elapsed(), frame);
+    }
+
+    pub fn format_deliveries(&self) -> Option<String> {
+        self.deliveries.borrow().format()
     }
 
     pub fn start_now(&self) {
@@ -67,6 +105,44 @@ impl ProgramInput {
 
     pub fn start(&self) -> Instant {
         self.start.get()
+    }
+
+    /// Records that the runtime started the program, after it prepared the world and wrote the assets.
+    pub fn report_program_start(&self) {
+        self.program_start.set(Some(Instant::now()));
+        self.start_now();
+    }
+
+    pub fn program_start(&self) -> Option<Instant> {
+        self.program_start.get()
+    }
+
+    /// Starts the key clock at the program's first output, or the first after which `terminal_text` contains the
+    /// start text, when key times count from it.
+    pub fn report_output(&self, terminal_text: impl FnOnce() -> String) {
+        if self.is_clock_running.get() {
+            return;
+        }
+
+        if let Some(text) = &self.clock_start_text
+            && !terminal_text().contains(text.as_str())
+        {
+            return;
+        }
+
+        self.is_clock_running.set(true);
+        self.start_now();
+        self.output_start.notify_waiters();
+    }
+
+    pub fn is_clock_running(&self) -> bool {
+        self.is_clock_running.get()
+    }
+
+    pub async fn await_clock_start(&self) {
+        if !self.is_clock_running.get() {
+            self.output_start.notified().await;
+        }
     }
 
     pub fn add_lines(&self, lines: impl IntoIterator<Item = String>) {
@@ -87,6 +163,20 @@ impl ProgramInput {
 
     pub fn next_key(&self) -> Option<KeyPress> {
         self.keys.borrow_mut().pop_front()
+    }
+
+    /// Counts a `poll_input` call that reads the keyboard and returns the key scheduled for it by poll number; a later
+    /// entry wins when several cover the same poll.
+    pub fn read_poll_key(&self) -> Option<Key> {
+        let poll = self.poll_number.get() + 1;
+
+        self.poll_number.set(poll);
+
+        self.poll_keys
+            .iter()
+            .rev()
+            .find(|press| press.contains(poll))
+            .map(|press| press.key)
     }
 
     pub fn drain_due_keys(&self, elapsed: Duration) -> Vec<KeyPress> {

@@ -63,7 +63,7 @@ export function TransformPanel({ builder, editor, files, projects, onFailure }: 
       const manifestEntries = projects.currentProject?.manifest.entries ?? [];
       const entries = manifestEntries.length === 0 ? [files.entry] : manifestEntries.map(normalizeArchivePath);
       const result: BuildResult = await builder.build(files, entries, await projects.read(entries[0]!));
-      const outputFiles = [...result.files, ...result.installer];
+      const outputFiles = [...result.files, ...result.installer, ...(result.assets ?? [])];
 
       setOutput({ kind: 'build', files: outputFiles });
       setVisiblePath(outputFiles[0]?.path);

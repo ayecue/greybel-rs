@@ -1,11 +1,27 @@
 use std::time::Duration;
 
 use greybel_io::{Key, Side};
+use greybel_project::LaunchTarget;
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer};
 
 use super::RequestError;
-use crate::server::program::KeyPress;
+use crate::server::program::{KeyClockStart, KeyPress, KeySchedule, PollKeyPress};
+
+/// What the `at_seconds` times of key presses count from.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum KeyClock {
+    /// The program's start.
+    #[default]
+    Start,
+    /// The program's first output on the terminal, its first frame; no key is pressed before it. For programs whose
+    /// start-up time varies, such as in Grey Hack.
+    FirstOutput,
+    /// `{"output": "Ready"}`: the first output after which the terminal shows this text, such as a line printed when
+    /// loading ends.
+    Output(String),
+}
 
 /// A key press for `poll_input` and any-key `user_input`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -27,6 +43,13 @@ pub struct KeyInput {
     pub repeat_seconds: Option<f64>,
     /// With `repeat_seconds`: the time of the last possible press, in seconds since the program started.
     pub until_seconds: Option<f64>,
+    /// Instead of a time: the number of the `poll_input` call that reads the keyboard and returns the key, from 1.
+    /// Calls within 250 ms of the previous reading call return "" without reading it and are not counted, so a test
+    /// gets the same key on the same frame whatever the program's frame pacing. Only for `poll_input` in simulated
+    /// runs.
+    pub at_poll: Option<u32>,
+    /// With `at_poll`: the number of consecutive reading calls that return the key, as for a key that stays down; default 1.
+    pub polls: Option<u32>,
 }
 
 impl KeyInput {
@@ -40,21 +63,70 @@ impl KeyInput {
         Option::<String>::deserialize(deserializer).map(|key| key.filter(|key| !key.is_empty()))
     }
 
-    pub fn parse_key_presses(inputs: &[Self]) -> Result<Vec<KeyPress>, RequestError> {
-        let mut presses = Vec::new();
+    /// Grey Hack's polls aren't counted, so `at_poll` is refused for an in-game run.
+    pub fn parse_key_presses(
+        inputs: &[Self],
+        target: LaunchTarget,
+        clock: KeyClock,
+    ) -> Result<KeySchedule, RequestError> {
+        let mut schedule = KeySchedule {
+            clock_start: match clock {
+                KeyClock::Start => KeyClockStart::ProgramStart,
+                KeyClock::FirstOutput => KeyClockStart::FirstOutput,
+                KeyClock::Output(text) => KeyClockStart::OutputText(text),
+            },
+            ..KeySchedule::default()
+        };
 
         for input in inputs {
-            input.append_presses(&mut presses)?;
+            let key = Self::parse_key(&input.key)
+                .ok_or_else(|| RequestError::UnknownKey(input.key.clone()))?;
+
+            if input.at_poll.is_some() && matches!(target, LaunchTarget::Game { .. }) {
+                return Err(RequestError::GameKeyPoll {
+                    key: input.key.clone(),
+                });
+            }
+
+            match input.at_poll {
+                Some(first_poll) => schedule
+                    .poll_presses
+                    .push(input.create_poll_press(first_poll, key)?),
+                None if input.polls.is_some() => return Err(input.create_poll_error()),
+                None => input.append_presses(key, &mut schedule.presses)?,
+            }
         }
 
-        presses.sort_by_key(|press| press.time);
+        schedule.presses.sort_by_key(|press| press.time);
 
-        Ok(presses)
+        Ok(schedule)
     }
 
-    fn append_presses(&self, presses: &mut Vec<KeyPress>) -> Result<(), RequestError> {
-        let key =
-            Self::parse_key(&self.key).ok_or_else(|| RequestError::UnknownKey(self.key.clone()))?;
+    fn create_poll_press(&self, first_poll: u32, key: Key) -> Result<PollKeyPress, RequestError> {
+        let poll_count = self.polls.unwrap_or(1);
+        let has_time = self.at_seconds != 0.0
+            || self.duration_seconds != 0.0
+            || self.repeat_seconds.is_some()
+            || self.until_seconds.is_some();
+
+        if first_poll == 0 || poll_count == 0 || has_time {
+            return Err(self.create_poll_error());
+        }
+
+        Ok(PollKeyPress {
+            first_poll,
+            poll_count,
+            key,
+        })
+    }
+
+    fn create_poll_error(&self) -> RequestError {
+        RequestError::KeyPoll {
+            key: self.key.clone(),
+        }
+    }
+
+    fn append_presses(&self, key: Key, presses: &mut Vec<KeyPress>) -> Result<(), RequestError> {
         let duration = Self::to_duration(self.duration_seconds);
         let start = Self::to_duration(self.at_seconds);
         let repeat_error = || RequestError::KeyRepeat {

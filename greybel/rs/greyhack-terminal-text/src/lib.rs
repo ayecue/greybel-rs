@@ -9,7 +9,7 @@ mod view;
 #[cfg(feature = "image")]
 pub use image::TerminalImage;
 pub use renderer::Renderer;
-pub use report::TerminalReport;
+pub use report::{OverlapExemption, TerminalReport};
 pub use text::{render_ansi_text, render_plain_text};
 pub use text_mesh_core::{LineLimits, LineSplitRule};
 #[cfg(feature = "image")]

@@ -8,8 +8,8 @@ use super::command::SessionKind;
 use super::{SessionError, SessionId};
 use crate::server::program::{Program, WatchOptions};
 use crate::server::request::{
-    BreakpointRequest, FramesRequest, InspectionRequest, KeyInput, OptionalText, ProgramSelection,
-    TerminalRequest,
+    BreakpointRequest, FramesRequest, InspectionRequest, KeyClock, KeyInput, OptionalText,
+    ProgramSelection, TerminalRequest,
 };
 
 /// How a session runs its program.
@@ -56,6 +56,10 @@ pub struct SessionStartRequest {
     /// Timed key presses for `poll_input` and any-key `user_input`, as for `run`.
     #[serde(default)]
     pub keys: Vec<KeyInput>,
+    /// What `keys` times count from: `start` (default), `first_output`, the program's first frame, or
+    /// `{"output": "text"}`, the first output after which the terminal shows that text.
+    #[serde(default)]
+    pub keys_from: KeyClock,
     /// Where a `debug` session stops; a breakpoint without `path` is in the session's program file. It also stops
     /// at `debugger` statements.
     #[serde(default)]

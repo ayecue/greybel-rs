@@ -2,7 +2,7 @@
 
 ## `run_tests`
 
-`run_tests` runs one program (`code` or `path`) once per case, from 1 to 50 cases, and reports `2 of 2 cases passed.` with `PASS`/`FAIL` per case; a failing case says why and shows the last 20 lines of its terminal. `terminal: "text"` shows only lines with letters or digits, useful for programs that draw with block characters; `terminal: "none"` leaves the terminal out. Each case has its own `params`, `input` and `keys`, and checks the terminal at exit. The top-level `timeout_seconds` applies to every case by default; a case's own `timeout_seconds` overrides it.
+`run_tests` runs one program (`code` or `path`) once per case, from 1 to 50 cases, and reports `2 of 2 cases passed.` with `PASS`/`FAIL` per case; a failing case says why and shows the last 20 lines of its terminal. `terminal: "text"` shows only lines with letters or digits, useful for programs that draw with block characters; `terminal: "none"` leaves the terminal out. Each case has its own `params`, `input` and `keys`, and checks the terminal at exit. For key-driven `poll_input` cases, `at_poll` (with `polls` for a held key) makes a key arrive on a numbered poll rather than at a time, so the result does not depend on frame phase. The top-level `timeout_seconds` applies to every case by default; a case's own `timeout_seconds` overrides it. `in_game: true` runs every case in Grey Hack one after another (needs `greybel mcp --allow-game` and a single-player game); since start-up time varies there, give key-driven cases `keys_from: "first_output"` or `{"output": "Ready"}`, and `at_poll` is refused in the game.
 
 - `expected_output`: the complete terminal text (trailing spaces and final empty lines are ignored),
 - `contains` / `excludes`: texts that must or must not appear,

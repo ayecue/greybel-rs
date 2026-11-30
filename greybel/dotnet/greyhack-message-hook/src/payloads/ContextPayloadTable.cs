@@ -48,6 +48,15 @@ public static class ContextPayloadTable
         new JsonCodec<DebugValue>((writer, item) => item.WriteJson(writer), DebugValue.ReadJson)
     );
 
+    public static readonly PayloadCodec<IReadOnlyList<LineProfileEntry>> LineProfileEntries = new(
+        JsonValue.CreateList(
+            new JsonCodec<LineProfileEntry>(
+                (writer, item) => item.WriteJson(writer),
+                LineProfileEntry.ReadJson
+            )
+        )
+    );
+
     public static readonly PayloadCodec<IReadOnlyList<ProfileEntry>> ProfileEntries = new(
         JsonValue.CreateList(
             new JsonCodec<ProfileEntry>(

@@ -9,3 +9,4 @@
 # 1.1 (open)
 
 ~ protocol settings protocol
++ field provider.FindFiles.folder

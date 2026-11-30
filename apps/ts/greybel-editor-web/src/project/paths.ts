@@ -1,9 +1,18 @@
+import { ManifestText } from 'greybel-project';
+import picomatch from 'picomatch';
 import { URI } from 'vscode-uri';
 
 import { MANIFEST_PATH } from './content.js';
 
+interface AssetPattern {
+  readonly includes: (path: string) => boolean;
+  readonly excludes: (path: string) => boolean;
+}
+
+/** Asset patterns come from each `greybel.json`'s `build.assets` and apply to paths within its folder. */
 export class PathResolver {
   readonly #root = URI.file('/');
+  readonly #assetPatterns = new Map<string, AssetPattern>();
 
   get rootUri(): string {
     return this.#root.toString();
@@ -40,7 +49,7 @@ export class PathResolver {
     }
 
     if (!this.isProjectFile(path)) {
-      return `${path} isn't a script: scripts end in .src, .gs or .ms; other files are ${MANIFEST_PATH} and .env files.`;
+      return `${path} isn't a script: scripts end in .src, .gs or .ms; other files are ${MANIFEST_PATH}, .env files and assets matching build.assets.files of ${MANIFEST_PATH}.`;
     }
 
     return undefined;
@@ -51,7 +60,53 @@ export class PathResolver {
   }
 
   isProjectFile(path: string): boolean {
-    return /\.(src|gs|ms|env)$/.test(path) || this.isManifest(path);
+    return /\.(src|gs|ms|env)$/.test(path) || this.isManifest(path) || this.isAsset(path);
+  }
+
+  isScript(path: string): boolean {
+    return /\.(src|gs|ms)$/.test(path);
+  }
+
+  isAsset(path: string): boolean {
+    for (const [folder, pattern] of this.#assetPatterns) {
+      if (!path.startsWith(folder)) continue;
+
+      const relative = path.slice(folder.length);
+
+      if (pattern.includes(relative) && !pattern.excludes(relative)) return true;
+    }
+
+    return false;
+  }
+
+  /** An unreadable manifest retains the previous patterns; `text` undefined removes them. */
+  updateAssetPatterns(manifestPath: string, text: string | undefined): void {
+    const folder = manifestPath.slice(0, manifestPath.length - MANIFEST_PATH.length);
+
+    if (text === undefined) {
+      this.#assetPatterns.delete(folder);
+
+      return;
+    }
+
+    let assets;
+
+    try {
+      assets = new ManifestText(text).read().build.assets;
+    } catch {
+      return;
+    }
+
+    if (assets.files.length === 0) {
+      this.#assetPatterns.delete(folder);
+
+      return;
+    }
+
+    this.#assetPatterns.set(folder, {
+      includes: picomatch([...assets.files]),
+      excludes: assets.exclude.length === 0 ? () => false : picomatch([...assets.exclude])
+    });
   }
 
   /** Also matches the `greybel.json` of a nested folder. */

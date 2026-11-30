@@ -2,6 +2,7 @@ use std::fmt::Write as _;
 
 use fancy_regex::Captures;
 
+use super::capture::CaptureSet;
 use super::cursor::{Cursor, is_word_character};
 use super::error::{PatternError, Reason};
 use super::groups::GroupTable;
@@ -92,6 +93,21 @@ impl Replacement {
                 Piece::Template(template) => captures.expand(template, &mut output),
                 Piece::PreMatch => output.push_str(&input[..full_match.start()]),
                 Piece::PostMatch => output.push_str(&input[full_match.end()..]),
+            }
+        }
+
+        output
+    }
+
+    pub fn expand_captures(&self, captures: &CaptureSet, input: &str) -> String {
+        let (match_start, match_end) = captures.span(0).expect("group 0 is the match");
+        let mut output = String::new();
+
+        for piece in &self.pieces {
+            match piece {
+                Piece::Template(template) => captures.expand(template, input, &mut output),
+                Piece::PreMatch => output.push_str(&input[..match_start]),
+                Piece::PostMatch => output.push_str(&input[match_end..]),
             }
         }
 

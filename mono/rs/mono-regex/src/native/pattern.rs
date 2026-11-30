@@ -1,3 +1,4 @@
+use super::ast::Node;
 use super::emit::emit;
 use super::error::PatternError;
 use super::groups::{GroupTable, SlotTable};
@@ -9,6 +10,7 @@ use crate::RegexOptions;
 pub struct Pattern {
     pub source: String,
     pub groups: GroupTable,
+    pub node: Node,
 }
 
 pub fn translate(pattern: &str, options: RegexOptions) -> Result<Pattern, PatternError> {
@@ -19,7 +21,11 @@ pub fn translate(pattern: &str, options: RegexOptions) -> Result<Pattern, Patter
     let groups = GroupTable::new(&node, slots).map_err(to_pattern_error)?;
     let source = emit(&node, &groups, options.ignores_case).map_err(to_pattern_error)?;
 
-    Ok(Pattern { source, groups })
+    Ok(Pattern {
+        source,
+        groups,
+        node,
+    })
 }
 
 #[cfg(test)]

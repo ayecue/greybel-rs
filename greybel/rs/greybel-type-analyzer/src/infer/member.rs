@@ -1,3 +1,4 @@
+use greybel_core::NodeId;
 use greybel_symbols::names::SELF;
 
 use super::Inference;
@@ -102,13 +103,21 @@ impl Inference<'_> {
         }
     }
 
-    pub(crate) fn assign_dynamic_entry(&mut self, base: TypeId, key: TypeId, value: TypeId) {
+    pub(crate) fn assign_dynamic_entry(
+        &mut self,
+        node: NodeId,
+        base: TypeId,
+        key: TypeId,
+        value: TypeId,
+    ) {
         let maps: Vec<MapId> = self.types.object_maps(base).collect();
+        let site = self.site(node);
 
         for map in maps {
             let data = self.model.map(map);
             let (key_slot, value_slot) = (data.dynamic_key, data.dynamic_value);
 
+            self.model.add_dynamic_write(map, site);
             self.widen(key_slot, key);
             self.widen(value_slot, value);
         }

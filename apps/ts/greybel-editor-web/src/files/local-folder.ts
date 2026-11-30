@@ -80,12 +80,17 @@ export class LocalFolder {
 
   static async readFiles(files: Iterable<File>, paths: PathResolver): Promise<ProjectContent> {
     const texts = new Map<string, string>();
+    const candidates = [...files]
+      .map((file): [string, File] => [file.webkitRelativePath.split('/').slice(1).join('/') || file.name, file])
+      .filter(([path]) => !LocalFolder.#matchesFolderExclusion(path));
     let size = 0;
 
-    for (const file of files) {
-      const path = file.webkitRelativePath.split('/').slice(1).join('/') || file.name;
+    for (const [path, file] of candidates.filter(([path]) => paths.isManifest(path))) {
+      paths.updateAssetPatterns(path, await file.text());
+    }
 
-      if (!paths.isProjectFile(path) || LocalFolder.#matchesFolderExclusion(path)) continue;
+    for (const [path, file] of candidates) {
+      if (!paths.isProjectFile(path)) continue;
       size += file.size;
       LocalFolder.#checkLimits(texts.size + 1, size);
       texts.set(path, await file.text());
@@ -239,14 +244,21 @@ export class LocalFolder {
 
         if (handle.kind === 'directory' && !LocalFolder.#matchesFolderExclusion(`${path}/`)) {
           folders.push([`${path}/`, handle as FileSystemDirectoryHandle]);
-        } else if (handle.kind === 'file' && this.#paths.isProjectFile(path)) {
+        } else if (handle.kind === 'file') {
           files.set(path, handle as FileSystemFileHandle);
-          LocalFolder.#checkLimits(files.size, 0);
         }
       }
     }
 
-    return files;
+    for (const [path, handle] of [...files].filter(([path]) => this.#paths.isManifest(path))) {
+      this.#paths.updateAssetPatterns(path, await (await handle.getFile()).text());
+    }
+
+    const projectFiles = new Map([...files].filter(([path]) => this.#paths.isProjectFile(path)));
+
+    LocalFolder.#checkLimits(projectFiles.size, 0);
+
+    return projectFiles;
   }
 
   async #getFile(path: string): Promise<File | undefined> {
@@ -286,8 +298,8 @@ export class LocalFolder {
   }
 
   static #checkLimits(count: number, size: number): void {
-    if (count > MAX_FILES) throw new Error(`The folder has more than ${MAX_FILES} script files.`);
-    if (size > MAX_SIZE) throw new Error(`The folder's script files have more than ${MAX_SIZE / 1024 / 1024} MB.`);
+    if (count > MAX_FILES) throw new Error(`The folder has more than ${MAX_FILES} project files.`);
+    if (size > MAX_SIZE) throw new Error(`The folder's project files have more than ${MAX_SIZE / 1024 / 1024} MB.`);
   }
 
   /** 32-bit FNV-1a of `text`'s UTF-16 code units. */

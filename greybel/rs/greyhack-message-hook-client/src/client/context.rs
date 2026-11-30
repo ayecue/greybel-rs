@@ -30,6 +30,17 @@ pub struct ContextOptions {
     pub debug_mode: bool,
     pub breakpoints: Vec<Breakpoint>,
     pub is_profile_enabled: bool,
+    /// With `is_profile_enabled`, also times each source line.
+    pub is_line_profile_enabled: bool,
+    /// Terminal images to draw from the program's first output, so a program that ends at once still has one.
+    pub capture: Option<CaptureOptions>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CaptureOptions {
+    pub width: u32,
+    pub height: u32,
+    pub is_frame_enabled: bool,
 }
 
 impl ContextOptions {
@@ -50,6 +61,8 @@ impl ContextOptions {
             debug_mode: true,
             breakpoints: Vec::new(),
             is_profile_enabled: false,
+            is_line_profile_enabled: false,
+            capture: None,
         }
     }
 }
@@ -103,6 +116,16 @@ impl Context {
             debug_mode: options.debug_mode,
             breakpoints: Bytes::from_json(&options.breakpoints),
             profile: options.is_profile_enabled,
+            profile_lines: options.is_profile_enabled && options.is_line_profile_enabled,
+            capture_width: options.capture.map_or(0, |capture| {
+                i32::try_from(capture.width).unwrap_or(i32::MAX)
+            }),
+            capture_height: options.capture.map_or(0, |capture| {
+                i32::try_from(capture.height).unwrap_or(i32::MAX)
+            }),
+            capture_frames: options
+                .capture
+                .is_some_and(|capture| capture.is_frame_enabled),
         };
 
         let initial_events = {

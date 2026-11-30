@@ -13,47 +13,78 @@ pub struct ImageRegion {
     pub height: u32,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ImageTransform {
     pub region: Option<ImageRegion>,
-    pub scale: u32,
+    /// Zoom factor: above 1 repeats pixels (nearest neighbour), below 1 averages the pixels each output pixel covers.
+    pub scale: f32,
 }
 
 impl Default for ImageTransform {
     fn default() -> Self {
         Self {
             region: None,
-            scale: 1,
+            scale: 1.0,
         }
     }
 }
 
 impl ImageTransform {
-    pub const MAX_SCALE: u32 = 16;
+    pub const MAX_SCALE: f32 = 16.0;
+    pub const MIN_SCALE: f32 = 0.1;
 
     #[must_use]
-    pub fn new(region: Option<ImageRegion>, scale: u32) -> Self {
+    pub fn new(region: Option<ImageRegion>, scale: f32) -> Self {
         Self {
             region,
-            scale: scale.clamp(1, Self::MAX_SCALE),
+            scale: if scale.is_finite() {
+                scale.clamp(Self::MIN_SCALE, Self::MAX_SCALE)
+            } else {
+                1.0
+            },
         }
     }
 
     #[must_use]
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        clippy::cast_precision_loss,
+        reason = "image dimensions and the clamped scale keep every value within u32 and f32 precision"
+    )]
     pub fn apply(self, image: &RgbaImage) -> RgbaImage {
         let region = self.resolve_region(image);
-        let width = region.width * self.scale;
-        let height = region.height * self.scale;
+        let width = ((region.width as f32 * self.scale).round() as u32).max(1);
+        let height = ((region.height as f32 * self.scale).round() as u32).max(1);
         let mut rgba = Vec::with_capacity((width * height * 4) as usize);
+        let source_span = |output: u32, size: u32| {
+            let start = ((output as f32 / self.scale) as u32).min(size - 1);
+            let end = (((output + 1) as f32 / self.scale).ceil() as u32).clamp(start + 1, size);
+
+            (start, if self.scale >= 1.0 { start + 1 } else { end })
+        };
 
         for y in 0..height {
-            let source_y = region.y + y / self.scale;
+            let (top, bottom) = source_span(y, region.height);
 
             for x in 0..width {
-                let source_x = region.x + x / self.scale;
-                let source = ((source_y * image.width + source_x) * 4) as usize;
+                let (left, right) = source_span(x, region.width);
+                let mut sum = [0u32; 4];
 
-                rgba.extend_from_slice(&image.rgba[source..source + 4]);
+                for source_y in top..bottom {
+                    for source_x in left..right {
+                        let source = (((region.y + source_y) * image.width + region.x + source_x)
+                            * 4) as usize;
+
+                        for (total, value) in sum.iter_mut().zip(&image.rgba[source..source + 4]) {
+                            *total += u32::from(*value);
+                        }
+                    }
+                }
+
+                let count = (bottom - top) * (right - left);
+
+                rgba.extend(sum.iter().map(|total| ((total + count / 2) / count) as u8));
             }
         }
 

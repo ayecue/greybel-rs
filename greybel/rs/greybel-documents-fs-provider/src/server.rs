@@ -26,11 +26,20 @@ impl DocumentServer {
             }
         });
         channel.handle(move |request: FindFiles<'static>, response, _next| {
-            let uris = provider
-                .find(&request.include, request.exclude.as_deref())
-                .iter()
-                .map(ToString::to_string)
-                .collect();
+            let uris = match request.folder.as_deref().map(Uri::parse) {
+                Some(Ok(folder)) => FsProvider::path(&folder).map_or_else(Vec::new, |folder| {
+                    FsProvider::find_within_folder(
+                        &folder,
+                        &request.include,
+                        request.exclude.as_deref(),
+                    )
+                }),
+                Some(Err(_)) => Vec::new(),
+                None => provider.find(&request.include, request.exclude.as_deref()),
+            }
+            .iter()
+            .map(ToString::to_string)
+            .collect();
 
             response.respond(uris);
         });

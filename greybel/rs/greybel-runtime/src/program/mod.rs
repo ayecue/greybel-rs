@@ -1,5 +1,6 @@
 use std::fmt::Write as _;
 
+mod assets;
 mod binary;
 #[cfg(feature = "game")]
 mod game;

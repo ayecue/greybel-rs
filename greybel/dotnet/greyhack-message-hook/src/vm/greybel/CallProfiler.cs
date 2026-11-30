@@ -14,14 +14,16 @@ namespace GreyHackMessageHook.Greybel
     {
         private readonly struct FunctionKey : IEquatable<FunctionKey>
         {
+            public readonly string Source;
             public readonly int LineNum;
             public readonly int ColumnNum;
             public readonly string NativeName;
 
             public bool IsNative => NativeName != null;
 
-            public FunctionKey(int lineNum, int columnNum)
+            public FunctionKey(string source, int lineNum, int columnNum)
             {
+                Source = source;
                 LineNum = lineNum;
                 ColumnNum = columnNum;
                 NativeName = null;
@@ -29,6 +31,7 @@ namespace GreyHackMessageHook.Greybel
 
             public FunctionKey(string nativeName)
             {
+                Source = null;
                 LineNum = 0;
                 ColumnNum = 0;
                 NativeName = nativeName;
@@ -38,7 +41,8 @@ namespace GreyHackMessageHook.Greybel
             {
                 return LineNum == other.LineNum
                     && ColumnNum == other.ColumnNum
-                    && NativeName == other.NativeName;
+                    && NativeName == other.NativeName
+                    && Source == other.Source;
             }
 
             public override bool Equals(object obj)
@@ -50,7 +54,7 @@ namespace GreyHackMessageHook.Greybel
             {
                 unchecked
                 {
-                    int hash = LineNum * 397 ^ ColumnNum;
+                    int hash = LineNum * 397 ^ ColumnNum ^ (Source?.GetHashCode() ?? 0);
                     return NativeName == null ? hash : hash ^ (NativeName.GetHashCode() * 31) ^ 1;
                 }
             }
@@ -86,18 +90,22 @@ namespace GreyHackMessageHook.Greybel
 
         internal int IntrinsicLineNum { get; private set; }
 
-        public CallProfiler()
-            : this(GetTimeMicroseconds) { }
+        /// <summary>The program's line profile, when it was requested.</summary>
+        public LineProfiler Lines { get; }
 
-        public CallProfiler(Func<long> clock)
+        public CallProfiler(bool isLineProfileEnabled = false)
+            : this(GetTimeMicroseconds, isLineProfileEnabled) { }
+
+        public CallProfiler(Func<long> clock, bool isLineProfileEnabled = false)
         {
             this.clock = clock;
             start = clock();
+            Lines = isLineProfileEnabled ? new LineProfiler(clock) : null;
         }
 
-        public void PushScript(int lineNum, int columnNum = 1)
+        public void PushScript(string source, int lineNum, int columnNum = 1)
         {
-            Push(new FunctionKey(lineNum, columnNum));
+            Push(new FunctionKey(source, lineNum, columnNum));
         }
 
         public void PushNative(string name)
@@ -135,11 +143,13 @@ namespace GreyHackMessageHook.Greybel
             return functions
                 .OrderByDescending(pair => pair.Value.Self)
                 .ThenBy(pair => pair.Key.NativeName, StringComparer.Ordinal)
+                .ThenBy(pair => pair.Key.Source, StringComparer.Ordinal)
                 .ThenBy(pair => pair.Key.LineNum)
                 .ThenBy(pair => pair.Key.ColumnNum)
                 .Select(pair => new ProfileEntry(
                     pair.Key.LineNum,
                     pair.Key.ColumnNum,
+                    pair.Key.Source,
                     pair.Key.NativeName,
                     pair.Value.Calls,
                     pair.Value.Total,
@@ -150,24 +160,50 @@ namespace GreyHackMessageHook.Greybel
                 .ToArray();
         }
 
-        internal void StartStep(Stack<TAC.Context> contexts)
+        /// Called before every interpreter step: reads the clock only when the call stack changed since the previous
+        /// step, charging the elapsed time to the function that was on top.
+        internal void Step(Stack<TAC.Context> contexts)
         {
-            long now = clock();
-            UpdateContexts(contexts, now);
-            if (!waitStart.HasValue && stack.Count > 0)
+            Lines?.Step(contexts);
+            if (
+                contextCount == contexts.Count
+                && (contextCount == 0 || ReferenceEquals(topContext, contexts.Peek()))
+            )
             {
-                stack[stack.Count - 1].ResumeTime = now;
+                return;
             }
-        }
 
-        internal void FinishStep(Stack<TAC.Context> contexts)
-        {
             long now = clock();
             if (!waitStart.HasValue)
             {
                 AddTopSelfTime(now);
             }
             UpdateContexts(contexts, now);
+        }
+
+        /// Grey Hack runs a program in time slices; the gaps between them aren't anyone's self time.
+        internal void ResumeSlice()
+        {
+            if (waitStart.HasValue)
+            {
+                return;
+            }
+            long now = clock();
+            if (stack.Count > 0)
+            {
+                stack[stack.Count - 1].ResumeTime = now;
+            }
+            Lines?.Resume(now);
+        }
+
+        internal void PauseSlice()
+        {
+            if (!waitStart.HasValue)
+            {
+                long now = clock();
+                AddTopSelfTime(now);
+                Lines?.Pause(now);
+            }
         }
 
         internal void StartIntrinsic(string name, int lineNum)
@@ -279,6 +315,7 @@ namespace GreyHackMessageHook.Greybel
         private void StartWaitAt(long now)
         {
             AddTopSelfTime(now);
+            Lines?.Pause(now);
             waitStart = now;
         }
 
@@ -291,6 +328,7 @@ namespace GreyHackMessageHook.Greybel
 
             long start = waitStart.Value;
             waitStart = null;
+            Lines?.Resume(now);
             ulong elapsed = GetDuration(now, start);
             ActiveCall native = stack.LastOrDefault(call => call.Key.IsNative);
             ActiveCall script = stack.LastOrDefault(call => !call.Key.IsNative);
@@ -326,14 +364,6 @@ namespace GreyHackMessageHook.Greybel
 
         private void UpdateContexts(Stack<TAC.Context> gameContexts, long now)
         {
-            if (
-                contextCount == gameContexts.Count
-                && (contextCount == 0 || ReferenceEquals(topContext, gameContexts.Peek()))
-            )
-            {
-                return;
-            }
-
             contextCount = gameContexts.Count;
             topContext = contextCount == 0 ? null : gameContexts.Peek();
             TAC.Context[] contexts = gameContexts.Where(context => !IsIntrinsic(context)).ToArray();
@@ -359,9 +389,10 @@ namespace GreyHackMessageHook.Greybel
             for (int index = contexts.Length - scriptDepth - 1; index >= 0; index--)
             {
                 TAC.Context context = contexts[index];
-                TAC.Line first = context.code.FirstOrDefault(line => line.location != null);
-                int lineNum = first?.location?.lineNum ?? 0;
-                PushAt(new FunctionKey(lineNum, 1), now);
+                SourceLoc location = context
+                    .code.FirstOrDefault(line => line.location != null)
+                    ?.location;
+                PushAt(new FunctionKey(location?.context, location?.lineNum ?? 0, 1), now);
             }
         }
 
@@ -389,8 +420,12 @@ namespace GreyHackMessageHook.Greybel
             new ConcurrentDictionary<TAC.Machine, CallProfiler>();
         private static readonly object Sync = new object();
         private static int count;
+        private static int generation;
 
         public static bool Active => Volatile.Read(ref count) > 0;
+
+        /// Changes on every registration change, so cached lookups know to repeat.
+        public static int Generation => Volatile.Read(ref generation);
 
         public static void Register(TAC.Machine vm, CallProfiler profiler)
         {
@@ -406,6 +441,7 @@ namespace GreyHackMessageHook.Greybel
                     Interlocked.Increment(ref count);
                 }
                 Entries[vm] = profiler;
+                Interlocked.Increment(ref generation);
             }
         }
 
@@ -425,6 +461,7 @@ namespace GreyHackMessageHook.Greybel
                 )
                 {
                     Interlocked.Decrement(ref count);
+                    Interlocked.Increment(ref generation);
                 }
             }
         }
@@ -439,35 +476,37 @@ namespace GreyHackMessageHook.Greybel
     [HarmonyPatch(typeof(TAC.Machine))]
     public static class MiniscriptTacMachineProfilePatch
     {
+        private static readonly AccessTools.FieldRef<TAC.Machine, Stack<TAC.Context>> StackField =
+            AccessTools.FieldRefAccess<TAC.Machine, Stack<TAC.Context>>("stack");
+
+        // Each program runs on its own thread, so the last machine and its profiler are cached per thread.
+        [ThreadStatic]
+        private static TAC.Machine cachedMachine;
+
+        [ThreadStatic]
+        private static CallProfiler cachedProfiler;
+
+        [ThreadStatic]
+        private static int cachedGeneration;
+
         [HarmonyPrefix]
         [HarmonyPatch("Step")]
-        private static void StepPrefix(TAC.Machine __instance, ref CallProfiler __state)
+        private static void StepPrefix(TAC.Machine __instance)
         {
-            __state = null;
             if (!CallProfilerRegistry.Active)
             {
                 return;
             }
 
-            __state = CallProfilerRegistry.Get(__instance);
-            __state?.StartStep(GetStack(__instance));
-        }
-
-        [HarmonyPostfix]
-        [HarmonyPatch("Step")]
-        private static void StepPostfix(TAC.Machine __instance, CallProfiler __state)
-        {
-            if (__state == null)
+            int generation = CallProfilerRegistry.Generation;
+            if (!ReferenceEquals(cachedMachine, __instance) || cachedGeneration != generation)
             {
-                return;
+                cachedMachine = __instance;
+                cachedGeneration = generation;
+                cachedProfiler = CallProfilerRegistry.Get(__instance);
             }
 
-            __state.FinishStep(GetStack(__instance));
-        }
-
-        private static Stack<TAC.Context> GetStack(TAC.Machine vm)
-        {
-            return RelevantGameMemberTable.MachineStack.GetValue(vm) as Stack<TAC.Context>;
+            cachedProfiler?.Step(StackField(__instance));
         }
     }
 }

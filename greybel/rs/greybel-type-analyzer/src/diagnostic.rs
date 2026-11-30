@@ -114,6 +114,10 @@ diagnostic_kinds! {
     DuplicateDeclaration => "duplicate-declaration", Error;
     MissingLet => "missing-let", Warning, off;
     ImplicitAny => "implicit-any", Warning, off;
+    DynamicReference => "dynamic-reference", Information;
+    InactiveCode => "inactive-code", Hint;
+    UnknownEnvar => "unknown-envar", Warning;
+    CrossFileShadow => "shadowing-across-files", Hint;
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

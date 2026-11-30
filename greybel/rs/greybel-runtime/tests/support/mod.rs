@@ -268,28 +268,41 @@ impl Harness {
         debug: bool,
         game_capture: Option<editor::GameCapture>,
     ) -> impl Future<Output = Result<Exit, duplex_core::Error<LaunchFailure>>> + use<> {
-        self.launch_in_game_with_options(port, debug, false, game_capture, false)
+        self.launch_in_game_with_options(port, debug, None, game_capture, false)
     }
 
     pub fn launch_in_game_with_profile(
         &mut self,
         port: u16,
     ) -> impl Future<Output = Result<Exit, duplex_core::Error<LaunchFailure>>> + use<> {
-        self.launch_in_game_with_options(port, false, true, None, false)
+        self.launch_in_game_with_options(port, false, Some(editor::PROFILE_FUNCTIONS), None, false)
+    }
+
+    pub fn launch_in_game_with_line_profile(
+        &mut self,
+        port: u16,
+    ) -> impl Future<Output = Result<Exit, duplex_core::Error<LaunchFailure>>> + use<> {
+        self.launch_in_game_with_options(
+            port,
+            false,
+            Some(editor::PROFILE_FUNCTIONS | editor::PROFILE_LINES),
+            None,
+            false,
+        )
     }
 
     pub fn launch_in_game_pausable(
         &mut self,
         port: u16,
     ) -> impl Future<Output = Result<Exit, duplex_core::Error<LaunchFailure>>> + use<> {
-        self.launch_in_game_with_options(port, false, false, None, true)
+        self.launch_in_game_with_options(port, false, None, None, true)
     }
 
     fn launch_in_game_with_options(
         &mut self,
         port: u16,
         debug: bool,
-        profile: bool,
+        profile: Option<u8>,
         game_capture: Option<editor::GameCapture>,
         pausable: bool,
     ) -> impl Future<Output = Result<Exit, duplex_core::Error<LaunchFailure>>> + use<> {
@@ -307,9 +320,10 @@ impl Harness {
                 program_name: "runtime".into(),
                 disabled_syntax: None,
                 multiline_strings: None,
-                profile: Some(profile),
+                profile,
                 game_capture,
                 pausable: pausable.then_some(true),
+                assets: None,
             })
             .expect("the launch is sent")
     }
@@ -433,6 +447,7 @@ pub fn create_mock_launch(debug: bool, stop_on_entry: bool) -> Launch<'static> {
         profile: None,
         game_capture: None,
         pausable: None,
+        assets: None,
     }
 }
 

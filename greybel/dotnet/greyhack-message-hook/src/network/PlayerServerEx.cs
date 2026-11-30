@@ -148,9 +148,13 @@ namespace GreyHackMessageHook
 
             Logger.Log("PlayerServerEx - ProcessReceivedData: " + raw);
 
+            Message decoded = null;
+
             try
             {
-                switch (Proxy.Converter.Decode(raw, Role.Client))
+                decoded = Proxy.Converter.Decode(raw, Role.Client);
+
+                switch (decoded)
                 {
                     case CreateContextRpc request:
                     {
@@ -187,7 +191,13 @@ namespace GreyHackMessageHook
                             parameters,
                             computer,
                             breakpoints,
-                            profile: request.Profile
+                            profile: request.Profile,
+                            profileLines: request.ProfileLines,
+                            capture: (
+                                request.CaptureWidth,
+                                request.CaptureHeight,
+                                request.CaptureFrames
+                            )
                         );
                         ContextRegistry.ContextProcess process = ContextRegistry.GetContext(
                             request.ContextId
@@ -454,6 +464,10 @@ namespace GreyHackMessageHook
                         break;
                     }
                 }
+            }
+            catch (ModeRefusal refusal)
+            {
+                SendData(RequestPolicy.CreateRefusal(decoded, refusal.Message), server);
             }
             catch (Exception ex)
             {

@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Reflection;
 using GreyHackTestSupport.Game;
 using GreyHackTestSupport.Platform;
+using GreyHackTestSupport.Setup;
 
 namespace GreyHackTestSupport.Session;
 
@@ -17,6 +18,11 @@ internal static class GameSession
         using WorkFolderLock sessionLock = options.WorkFolder.LockSession();
         var session = new SessionFile(options.WorkFolder);
         SessionRecord? record = session.ReadLive();
+        if (record is not null && record.SourceHash != PluginBuildTable.ComputeSourceHash())
+        {
+            StopHost(session);
+            record = null;
+        }
         if (record is null)
         {
             session.Clear();
@@ -30,7 +36,12 @@ internal static class GameSession
     public static int Stop(WorkFolder folder)
     {
         using WorkFolderLock sessionLock = folder.LockSession();
-        var session = new SessionFile(folder);
+        StopHost(new SessionFile(folder));
+        return 0;
+    }
+
+    private static void StopHost(SessionFile session)
+    {
         session.RequestStop();
         if (session.Read() is { } record)
         {
@@ -42,7 +53,6 @@ internal static class GameSession
             catch (ArgumentException) { }
         }
         session.Clear();
-        return 0;
     }
 
     private static SessionRecord StartHost(

@@ -5,6 +5,7 @@ use rustc_hash::FxHashMap;
 use scheduler::Clock;
 
 use super::Vm;
+use super::line_profiler::{LineProfile, LineProfiler};
 use crate::bytecode::{CodeId, Location};
 
 impl Vm {
@@ -64,11 +65,29 @@ impl Vm {
         if let Some(profiler) = &mut self.profiler {
             profiler.start_wait();
         }
+
+        if let Some(profiler) = &mut self.line_profiler {
+            profiler.start_wait();
+        }
     }
 
     pub(super) fn finish_profile_wait(&mut self) {
         if let Some(profiler) = &mut self.profiler {
             profiler.finish_wait();
+        }
+
+        if let Some(profiler) = &mut self.line_profiler {
+            profiler.finish_wait();
+        }
+    }
+
+    /// Starts the per-frame part of the profile once the program has shown output.
+    pub(super) fn mark_profile_output(&mut self) {
+        if let Some(profiler) = &mut self.profiler
+            && !profiler.has_output_mark()
+            && self.host.stdout.has_shown_output()
+        {
+            profiler.mark_output();
         }
     }
 
@@ -82,14 +101,66 @@ impl Vm {
         }
     }
 
+    /// The profile of the run, once: the functions and lines `VmOptions::profile` requests.
     pub fn take_profile(&mut self) -> Option<Profile> {
-        self.profiler.take().map(CallProfiler::take)
+        let functions = self.profiler.take().map(CallProfiler::take);
+        let lines = self.line_profiler.take().map(LineProfiler::take);
+
+        match (functions, lines) {
+            (None, None) => None,
+            (functions, lines) => Some(
+                functions
+                    .unwrap_or_else(|| Profile::new(Vec::new()))
+                    .with_lines(lines.unwrap_or_default()),
+            ),
+        }
+    }
+}
+
+/// What a run profiles, as bits: function calls, source lines, or both.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ProfileFlags(u8);
+
+impl ProfileFlags {
+    pub const FUNCTIONS: Self = Self(1);
+    pub const LINES: Self = Self(1 << 1);
+    pub const NONE: Self = Self(0);
+
+    /// Unknown bits are ignored.
+    #[must_use]
+    pub const fn from_bits(bits: u8) -> Self {
+        Self(bits & (Self::FUNCTIONS.0 | Self::LINES.0))
+    }
+
+    #[must_use]
+    pub const fn bits(self) -> u8 {
+        self.0
+    }
+
+    #[must_use]
+    pub const fn contains(self, other: Self) -> bool {
+        self.0 & other.0 == other.0 && other.0 != 0
+    }
+
+    #[must_use]
+    pub const fn is_empty(self) -> bool {
+        self.0 == 0
+    }
+}
+
+impl std::ops::BitOr for ProfileFlags {
+    type Output = Self;
+
+    fn bitor(self, other: Self) -> Self {
+        Self(self.0 | other.0)
     }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Profile {
     pub functions: Vec<FunctionProfile>,
+    /// Empty unless line profiling was enabled.
+    pub lines: Vec<LineProfile>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -122,6 +193,36 @@ pub struct FunctionProfile {
     pub total: Duration,
     pub self_time: Duration,
     pub wait_time: Duration,
+    /// The calls and times after the program first showed output; absent when it never did.
+    pub after_first_output: Option<CallMeasurement>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct CallMeasurement {
+    pub calls: u32,
+    pub total: Duration,
+    pub self_time: Duration,
+    pub wait_time: Duration,
+}
+
+impl CallMeasurement {
+    fn from_profile(profile: &FunctionProfile) -> Self {
+        Self {
+            calls: profile.calls,
+            total: profile.total,
+            self_time: profile.self_time,
+            wait_time: profile.wait_time,
+        }
+    }
+
+    fn subtract(self, earlier: Self) -> Self {
+        Self {
+            calls: self.calls.saturating_sub(earlier.calls),
+            total: self.total.saturating_sub(earlier.total),
+            self_time: self.self_time.saturating_sub(earlier.self_time),
+            wait_time: self.wait_time.saturating_sub(earlier.wait_time),
+        }
+    }
 }
 
 impl Profile {
@@ -136,7 +237,17 @@ impl Profile {
                 .then_with(|| left.location_order().cmp(&right.location_order()))
         });
 
-        Self { functions }
+        Self {
+            functions,
+            lines: Vec::new(),
+        }
+    }
+
+    #[must_use]
+    pub fn with_lines(mut self, lines: Vec<LineProfile>) -> Self {
+        self.lines = lines;
+
+        self
     }
 }
 
@@ -173,6 +284,7 @@ pub(crate) struct CallProfiler {
     functions: FxHashMap<FunctionKey, ProfileEntry>,
     stack: Vec<ActiveCall>,
     wait_start: Option<Duration>,
+    output_mark: Option<FxHashMap<FunctionKey, CallMeasurement>>,
 }
 
 impl CallProfiler {
@@ -185,7 +297,27 @@ impl CallProfiler {
             functions: FxHashMap::default(),
             stack: Vec::new(),
             wait_start: None,
+            output_mark: None,
         }
+    }
+
+    pub const fn has_output_mark(&self) -> bool {
+        self.output_mark.is_some()
+    }
+
+    pub fn mark_output(&mut self) {
+        if self.wait_start.is_none() {
+            let now = self.clock.now();
+
+            self.add_top_self_time(now);
+        }
+
+        self.output_mark = Some(
+            self.functions
+                .iter()
+                .map(|(key, entry)| (*key, CallMeasurement::from_profile(&entry.profile)))
+                .collect(),
+        );
     }
 
     pub fn depth(&self) -> usize {
@@ -211,6 +343,7 @@ impl CallProfiler {
                     total: Duration::ZERO,
                     self_time: Duration::ZERO,
                     wait_time: Duration::ZERO,
+                    after_first_output: None,
                 },
                 active_call_count: 0,
             }
@@ -331,10 +464,21 @@ impl CallProfiler {
     pub fn take(mut self) -> Profile {
         self.truncate(0);
 
+        let mark = self.output_mark.take();
+
         Profile::new(
             self.functions
-                .into_values()
-                .map(|entry| entry.profile)
+                .into_iter()
+                .map(|(key, entry)| {
+                    let mut profile = entry.profile;
+
+                    profile.after_first_output = mark.as_ref().map(|mark| {
+                        CallMeasurement::from_profile(&profile)
+                            .subtract(mark.get(&key).copied().unwrap_or_default())
+                    });
+
+                    profile
+                })
                 .collect(),
         )
     }

@@ -36,6 +36,10 @@ pub trait Stdout {
 
     fn flush_if_due(&self) {}
 
+    fn has_shown_output(&self) -> bool {
+        false
+    }
+
     /// Describes the terminal update carried by the following flush.
     fn report_output_batch(&self, _summary: BatchSummary) {}
 

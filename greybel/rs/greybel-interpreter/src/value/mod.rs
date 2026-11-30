@@ -21,7 +21,7 @@ pub use heap::{Heap, HeapRef, ItemsMut, MapLabel};
 pub use key::Key;
 use mono_dictionary::Dictionary;
 pub use number::Number;
-pub use text::{EncodedText, Text, TextUnitView};
+pub use text::{EncodedText, Text, TextUnitView, UnitIndexCache};
 
 pub type ValueMap = Dictionary<Value, Value>;
 

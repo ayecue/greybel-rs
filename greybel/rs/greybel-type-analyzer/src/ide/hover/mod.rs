@@ -29,6 +29,10 @@ impl Analyzer<'_> {
             return Some(hover);
         }
 
+        if let Some(hover) = self.envar_hover(uri, position) {
+            return Some(hover);
+        }
+
         if let Some(hover) = self.type_hover(uri, position) {
             return Some(hover);
         }

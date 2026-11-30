@@ -61,22 +61,36 @@ export class FindFiles extends Message<DocumentsPeer.Server, FindFiles.Fields, V
   }
   static override readonly limit = 16777216;
   static override readonly tags: ReadonlyArray<Tag> = [];
-  static override readonly fields: ReadonlyArray<FieldMetadata> = [{
-    name: "include",
-    property: "include",
-    type: { kind: "string" },
-    tags: []
-  }, {
-    name: "exclude",
-    property: "exclude",
-    type: { kind: "string" },
-    tags: []
-  }];
+  static override readonly fields: ReadonlyArray<FieldMetadata> = [
+    {
+      name: "include",
+      property: "include",
+      type: { kind: "string" },
+      tags: []
+    },
+    {
+      name: "exclude",
+      property: "exclude",
+      type: { kind: "string" },
+      tags: []
+    },
+    {
+      name: "folder",
+      property: "folder",
+      type: { kind: "string" },
+      docs: "Searches within this folder with patterns relative to it; absent searches the editor's folders.",
+      tags: []
+    }
+  ];
   get include(): string {
     return this[BODY].include;
   }
   get exclude(): string | undefined {
     return this[BODY].exclude;
+  }
+  /** Searches within this folder with patterns relative to it; absent searches the editor's folders. */
+  get folder(): string | undefined {
+    return this[BODY].folder;
   }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
@@ -85,14 +99,27 @@ export class FindFiles extends Message<DocumentsPeer.Server, FindFiles.Fields, V
     if (body.exclude !== undefined) {
       writer.writeString(body.exclude);
     }
+    if (writer.minor >= 1) {
+      writer.writeByte(body.folder !== undefined ? 1 : 0);
+      if (body.folder !== undefined) {
+        writer.writeString(body.folder);
+      }
+    }
   }
   static read(reader: BinaryReader): FindFiles {
     const flags0 = reader.readFlags(1);
     const fieldInclude = reader.readString();
     const fieldExclude = (flags0 & 1) !== 0 ? reader.readString() : undefined;
+    let fieldFolder: string | undefined = undefined;
+    if (reader.minor >= 1) {
+      const flags1 = reader.readFlags(1);
+      const value2 = (flags1 & 1) !== 0 ? reader.readString() : undefined;
+      fieldFolder = value2;
+    }
     return new FindFiles({
       include: fieldInclude,
-      exclude: fieldExclude
+      exclude: fieldExclude,
+      folder: fieldFolder
     });
   }
   static override readonly hasResponse = true;
@@ -115,6 +142,7 @@ export namespace FindFiles {
   export interface Fields {
     include: string;
     exclude?: string;
+    folder?: string;
   }
 }
 export const Documents = {
@@ -128,7 +156,7 @@ export const Documents = {
     major: 1,
     minor: 0
   },
-  versions: [{ fingerprint: 1080597822 }, { fingerprint: 1080597822 }],
+  versions: [{ fingerprint: 1080597822 }, { fingerprint: 3497681049 }],
   peers: [DocumentsPeer.Server, DocumentsPeer.Editor],
   messages: [[], [ReadFile, FindFiles]],
   tags: []

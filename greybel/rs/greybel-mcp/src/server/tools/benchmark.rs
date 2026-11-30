@@ -1,0 +1,256 @@
+use std::collections::BTreeMap;
+use std::time::Duration;
+
+use greybel_runtime::protocol::LaunchFailure;
+use rmcp::handler::server::wrapper::Parameters;
+use rmcp::{tool, tool_router};
+use schemars::JsonSchema;
+use serde::Deserialize;
+
+use super::run::GameEstimate;
+use crate::server::Server;
+use crate::server::program::Program;
+use crate::server::request::{
+    LaunchFailureText, RequestError, RequestProject, SourceDocument, into_tool_contents,
+};
+
+#[derive(Debug, thiserror::Error)]
+enum BenchmarkError {
+    #[error(transparent)]
+    Request(#[from] RequestError),
+    #[error("{}", LaunchFailureText(failure))]
+    Launch { failure: LaunchFailure },
+    #[error("`iterations` takes from 1 to {}.", BenchmarkRequest::MAX_ITERATIONS)]
+    Iterations,
+    #[error(
+        "The benchmark didn't finish, so nothing was measured.\n{summary}\n\nTerminal:\n{screen}"
+    )]
+    MissingMeasurement { summary: String, screen: String },
+}
+
+into_tool_contents!(BenchmarkError);
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct BenchmarkRequest {
+    /// Code run once before timing, such as data the body reads. It may `import_code` project files by their path
+    /// from the project folder of the current folder's `greybel.json`, such as `import_code("/src/gfx.src")`, to
+    /// call their functions.
+    #[serde(default)]
+    pub setup: String,
+    /// Code timed per iteration, at the top level of the program, with `i` counting iterations from 1. It must not
+    /// print in every iteration: Grey Hack sends at most 160,000 characters of output at once.
+    pub body: String,
+    /// Iterations to time, from 1 to 10,000,000. By default the count grows ten-fold from 1,000 until the body
+    /// takes at least 0.2 s (1 s in the game) or reaches the maximum.
+    pub iterations: Option<u64>,
+    /// Times the snippet in Grey Hack through the message hook instead of the simulator; needs `--allow-game`.
+    #[serde(default)]
+    pub in_game: bool,
+    /// Execution timeout in seconds: default 60, maximum 120.
+    pub timeout_seconds: Option<f64>,
+}
+
+impl BenchmarkRequest {
+    const MARKER: &str = "greybel-benchmark ";
+    const MAX_ITERATIONS: u64 = 10_000_000;
+    const START_ITERATIONS: u64 = 1_000;
+    const TIMEOUT: Duration = Duration::from_secs(60);
+
+    fn generate_code(&self) -> Result<String, BenchmarkError> {
+        let (start, is_fixed) = match self.iterations {
+            Some(count) if (1..=Self::MAX_ITERATIONS).contains(&count) => (count, 1),
+            Some(_) => return Err(BenchmarkError::Iterations),
+            None => (Self::START_ITERATIONS, 0),
+        };
+        let target = if self.in_game { 1.0 } else { 0.2 };
+
+        Ok(format!(
+            "{setup}\n\
+             __benchmark_n = {start}\n\
+             while true\n\
+             __benchmark_t = time\n\
+             i = 0\n\
+             while i < __benchmark_n\n\
+             i = i + 1\n\
+             end while\n\
+             __benchmark_empty = time - __benchmark_t\n\
+             __benchmark_t = time\n\
+             i = 0\n\
+             while i < __benchmark_n\n\
+             i = i + 1\n\
+             {body}\n\
+             end while\n\
+             __benchmark_body = time - __benchmark_t\n\
+             if {is_fixed} or __benchmark_body >= {target} or __benchmark_n >= {max} then break\n\
+             __benchmark_n = __benchmark_n * 10\n\
+             end while\n\
+             print(\"{marker}\" + __benchmark_n + \" \" + __benchmark_empty + \" \" + __benchmark_body)",
+            setup = self.setup,
+            body = self.body,
+            max = Self::MAX_ITERATIONS,
+            marker = Self::MARKER,
+        ))
+    }
+}
+
+/// Where `setup` and `body` sit in the generated program, to name their own lines in errors.
+struct SnippetLayout {
+    setup_count: usize,
+    body_start: usize,
+    body_count: usize,
+}
+
+impl SnippetLayout {
+    /// The generated loop's lines from the end of `setup` to the start of `body`.
+    const BODY_OFFSET: usize = 13;
+    const PROGRAM_NAME: &str = "code.src:";
+
+    fn new(setup: &str, body: &str) -> Self {
+        let setup_count = setup.split('\n').count();
+
+        Self {
+            setup_count,
+            body_start: setup_count + Self::BODY_OFFSET,
+            body_count: body.split('\n').count(),
+        }
+    }
+
+    fn describe(&self, line: usize) -> String {
+        if line <= self.setup_count {
+            format!("`setup` line {line}")
+        } else if (self.body_start..self.body_start + self.body_count).contains(&line) {
+            format!("`body` line {}", line - self.body_start + 1)
+        } else {
+            "the benchmark loop".to_owned()
+        }
+    }
+
+    /// Replaces each position in the generated program, such as `/folder/code.src:33:1`, with the snippet line.
+    fn relabel(&self, text: &str) -> String {
+        let mut result = String::new();
+        let mut remainder = text;
+
+        while let Some(index) = remainder.find(Self::PROGRAM_NAME) {
+            let path_start = remainder[..index]
+                .rfind(char::is_whitespace)
+                .map_or(0, |separator| separator + 1);
+            let after = &remainder[index + Self::PROGRAM_NAME.len()..];
+            let digit_count = after.chars().take_while(char::is_ascii_digit).count();
+
+            let Ok(line) = after[..digit_count].parse::<usize>() else {
+                result.push_str(&remainder[..index + Self::PROGRAM_NAME.len()]);
+                remainder = after;
+
+                continue;
+            };
+            let column_count = after[digit_count..].strip_prefix(':').map_or(0, |column| {
+                1 + column.chars().take_while(char::is_ascii_digit).count()
+            });
+
+            result.push_str(&remainder[..path_start]);
+            result.push_str(&self.describe(line));
+            remainder = &after[digit_count + column_count..];
+        }
+
+        result.push_str(remainder);
+
+        result
+    }
+}
+
+/// Seconds of the empty and the timed loop for a count of iterations.
+struct Measurement {
+    iterations: u64,
+    empty: f64,
+    body: f64,
+}
+
+impl Measurement {
+    fn parse(lines: &[String]) -> Option<Self> {
+        let line = lines
+            .iter()
+            .rev()
+            .find_map(|line| line.trim().strip_prefix(BenchmarkRequest::MARKER))?;
+        let mut parts = line.split_whitespace();
+
+        Some(Self {
+            iterations: parts.next()?.parse().ok()?,
+            empty: parts.next()?.parse().ok()?,
+            body: parts.next()?.parse().ok()?,
+        })
+    }
+
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "iteration counts are at most 10,000,000"
+    )]
+    fn per_iteration(&self) -> Duration {
+        Duration::from_secs_f64(((self.body - self.empty) / self.iterations as f64).max(0.0))
+    }
+
+    fn format(&self, is_game: bool) -> String {
+        let per_iteration = self.per_iteration();
+        let place = if is_game {
+            "measured in Grey Hack"
+        } else {
+            "in the simulator"
+        };
+        let mut text = format!(
+            "Benchmark: {} iterations; timed loop {:.2} ms, empty loop {:.2} ms.\nPer iteration: {:.3} µs {place}, \
+             the empty loop's cost removed.",
+            self.iterations,
+            self.body * 1000.0,
+            self.empty * 1000.0,
+            per_iteration.as_secs_f64() * 1_000_000.0
+        );
+
+        if !is_game {
+            text.push_str(
+                "\nGrey Hack estimate per iteration, simulated time × the slowdown measured for each workload (not \
+                 a game measurement):",
+            );
+            text.push_str(&GameEstimate::format_time_estimates(per_iteration));
+        }
+
+        text
+    }
+}
+
+#[tool_router(router = benchmark_router, vis = "pub(in crate::server)")]
+impl Server {
+    #[tool(
+        description = "Times a GreyScript snippet: runs `setup` once, then `body` in a loop and the same loop empty, and reports the time per iteration with the loop's own cost removed. Simulated runs add the Grey Hack estimate per workload; `in_game` measures in Grey Hack. Use it to compare ways of writing hot code, such as string building against list joins."
+    )]
+    async fn benchmark(
+        &self,
+        Parameters(params): Parameters<BenchmarkRequest>,
+    ) -> Result<String, BenchmarkError> {
+        let code = params.generate_code()?;
+        let source = SourceDocument::Code(code).into_documents();
+        let project = RequestProject::open(&source.0, None)?;
+        let place = self.resolve_place(params.in_game)?;
+        let timeout = params
+            .timeout_seconds
+            .map_or(BenchmarkRequest::TIMEOUT, |seconds| {
+                Program::resolve_timeout(Some(seconds))
+            });
+        let program = Program::new(&project, source, place, BTreeMap::new(), Vec::new(), false);
+        let outcome = program.run(&self.runtime, timeout).await;
+        let summary =
+            outcome
+                .format_summary(timeout)
+                .map_err(|failure| BenchmarkError::Launch {
+                    failure: failure.clone(),
+                })?;
+
+        let lines = SnippetLayout::new(&params.setup, &params.body);
+
+        Measurement::parse(&outcome.rich_lines)
+            .map(|measurement| measurement.format(params.in_game))
+            .ok_or(BenchmarkError::MissingMeasurement {
+                summary: lines.relabel(&summary),
+                screen: outcome.screen,
+            })
+    }
+}

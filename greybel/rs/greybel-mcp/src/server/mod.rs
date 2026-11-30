@@ -1,3 +1,4 @@
+mod game_queue;
 mod program;
 mod request;
 mod tools;
@@ -5,13 +6,14 @@ mod tools;
 use std::rc::Rc;
 use std::sync::Arc;
 
+use game_queue::GameQueue;
 use greybel_builder::protocol::BuildFailure;
 use greybel_builder_client::{BuilderClient, DeployReport};
 use greybel_documents::{PathResolution, Uri};
 use greybel_documents_fs_provider::FsProvider;
 use greybel_project::LaunchTarget;
 pub use program::RuntimeEnvironment;
-use request::{ArgumentCheck, RequestError};
+use request::{ArgumentCheck, EnumSchema, RequestError};
 use rmcp::handler::server::router::tool::ToolRouter;
 use rmcp::handler::server::tool::ToolCallContext;
 use rmcp::model::{
@@ -56,6 +58,7 @@ pub struct Server {
     options: ServerOptions,
     runtime: Rc<RuntimeEnvironment>,
     sessions: SessionTable,
+    game_queue: GameQueue,
     tool_router: ToolRouter<Self>,
 }
 
@@ -69,6 +72,7 @@ impl Server {
             + Self::build_router()
             + Self::source_position_router()
             + Self::run_router()
+            + Self::benchmark_router()
             + Self::session_router()
             + Self::guide_router()
             + Self::world_router()
@@ -83,10 +87,18 @@ impl Server {
             tool_router += Self::update_router();
         }
 
+        for route in tool_router.map.values_mut() {
+            let mut schema = (*route.attr.input_schema).clone();
+
+            EnumSchema::rewrite(&mut schema);
+            route.attr.input_schema = std::sync::Arc::new(schema);
+        }
+
         Self {
             runtime: Rc::new(options.runtime.clone()),
             options,
             sessions: SessionTable::default(),
+            game_queue: GameQueue::default(),
             tool_router,
         }
     }
@@ -161,9 +173,21 @@ impl ServerHandler for Server {
                 .map_err(|message| ErrorData::invalid_params(message, None))?;
         }
 
-        self.tool_router
+        let turn = if GameQueue::is_queued(&request.name, request.arguments.as_ref()) {
+            Some(self.game_queue.enter().await)
+        } else {
+            None
+        };
+        let mut response = self
+            .tool_router
             .call(ToolCallContext::new(self, request, context))
-            .await
+            .await?;
+
+        if let Some(turn) = turn {
+            turn.annotate(&mut response);
+        }
+
+        Ok(response)
     }
 
     fn get_info(&self) -> ServerConfig {

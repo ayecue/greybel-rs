@@ -469,20 +469,21 @@ public sealed class DebugValue
 }
 
 /// <summary>
-/// Script entries use a compiled source position; native entries use an intrinsic name.
+/// Script entries use the function's original source file and line; native entries use an intrinsic name.
 /// </summary>
 public sealed class ProfileEntry
 {
     public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
         "ProfileEntry",
         global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
-        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("line_num", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ProfileEntry)instance).LineNum), new global::Typedef.Core.Tags.FieldType("column_num", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ProfileEntry)instance).ColumnNum), new global::Typedef.Core.Tags.FieldType("native_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ProfileEntry)instance).NativeName), new global::Typedef.Core.Tags.FieldType("calls", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ProfileEntry)instance).Calls), new global::Typedef.Core.Tags.FieldType("total_microseconds", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ProfileEntry)instance).TotalMicroseconds), new global::Typedef.Core.Tags.FieldType("self_microseconds", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ProfileEntry)instance).SelfMicroseconds), new global::Typedef.Core.Tags.FieldType("wait_microseconds", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ProfileEntry)instance).WaitMicroseconds), new global::Typedef.Core.Tags.FieldType("last_call_microseconds", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ProfileEntry)instance).LastCallMicroseconds) },
-        values => new ProfileEntry((int)values[0]!, (int)values[1]!, (string?)values[2], (uint)values[3]!, (ulong)values[4]!, (ulong)values[5]!, (ulong)values[6]!, (ulong)values[7]!));
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("line_num", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ProfileEntry)instance).LineNum), new global::Typedef.Core.Tags.FieldType("column_num", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ProfileEntry)instance).ColumnNum), new global::Typedef.Core.Tags.FieldType("source", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ProfileEntry)instance).Source), new global::Typedef.Core.Tags.FieldType("native_name", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ProfileEntry)instance).NativeName), new global::Typedef.Core.Tags.FieldType("calls", typeof(uint), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ProfileEntry)instance).Calls), new global::Typedef.Core.Tags.FieldType("total_microseconds", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ProfileEntry)instance).TotalMicroseconds), new global::Typedef.Core.Tags.FieldType("self_microseconds", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ProfileEntry)instance).SelfMicroseconds), new global::Typedef.Core.Tags.FieldType("wait_microseconds", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ProfileEntry)instance).WaitMicroseconds), new global::Typedef.Core.Tags.FieldType("last_call_microseconds", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((ProfileEntry)instance).LastCallMicroseconds) },
+        values => new ProfileEntry((int)values[0]!, (int)values[1]!, (string?)values[2], (string?)values[3], (uint)values[4]!, (ulong)values[5]!, (ulong)values[6]!, (ulong)values[7]!, (ulong)values[8]!));
 
-    public ProfileEntry(int lineNum = 0, int columnNum = 1, string? nativeName = null, uint calls = 0u, ulong totalMicroseconds = 0ul, ulong selfMicroseconds = 0ul, ulong waitMicroseconds = 0ul, ulong lastCallMicroseconds = 0ul)
+    public ProfileEntry(int lineNum = 0, int columnNum = 1, string? source = null, string? nativeName = null, uint calls = 0u, ulong totalMicroseconds = 0ul, ulong selfMicroseconds = 0ul, ulong waitMicroseconds = 0ul, ulong lastCallMicroseconds = 0ul)
     {
         LineNum = lineNum;
         ColumnNum = columnNum;
+        Source = source;
         NativeName = nativeName;
         Calls = calls;
         TotalMicroseconds = totalMicroseconds;
@@ -494,6 +495,11 @@ public sealed class ProfileEntry
     public int LineNum { get; }
 
     public int ColumnNum { get; }
+
+    /// <summary>
+    /// The original source file of a script entry, as the program's source map names it.
+    /// </summary>
+    public string? Source { get; }
 
     public string? NativeName { get; }
 
@@ -512,6 +518,7 @@ public sealed class ProfileEntry
 
     private static readonly global::Typecast.Json.Values.IJsonCodec<int> JsonLineNumCodec = global::Typecast.Json.Values.JsonValue.I32;
     private static readonly global::Typecast.Json.Values.IJsonCodec<int> JsonColumnNumCodec = global::Typecast.Json.Values.JsonValue.I32;
+    private static readonly global::Typecast.Json.Values.IJsonCodec<string?> JsonSourceCodec = global::Typecast.Json.Values.JsonValue.CreateNullableReference(global::Typecast.Json.Values.JsonValue.String);
     private static readonly global::Typecast.Json.Values.IJsonCodec<string?> JsonNativeNameCodec = global::Typecast.Json.Values.JsonValue.CreateNullableReference(global::Typecast.Json.Values.JsonValue.String);
     private static readonly global::Typecast.Json.Values.IJsonCodec<uint> JsonCallsCodec = global::Typecast.Json.Values.JsonValue.U32;
     private static readonly global::Typecast.Json.Values.IJsonCodec<ulong> JsonTotalMicrosecondsCodec = global::Typecast.Json.Values.JsonValue.U64;
@@ -526,6 +533,8 @@ public sealed class ProfileEntry
         JsonLineNumCodec.Write(writer, this.LineNum);
         writer.WriteKey("columnNum");
         JsonColumnNumCodec.Write(writer, this.ColumnNum);
+        writer.WriteKey("source");
+        JsonSourceCodec.Write(writer, this.Source);
         writer.WriteKey("nativeName");
         JsonNativeNameCodec.Write(writer, this.NativeName);
         writer.WriteKey("calls");
@@ -548,6 +557,8 @@ public sealed class ProfileEntry
         var hasfieldLineNum = false;
         int fieldColumnNum = default!;
         var hasfieldColumnNum = false;
+        string? fieldSource = default!;
+        var hasfieldSource = false;
         string? fieldNativeName = default!;
         var hasfieldNativeName = false;
         uint fieldCalls = default!;
@@ -574,6 +585,12 @@ public sealed class ProfileEntry
                 {
                     fieldColumnNum = JsonColumnNumCodec.Read(reader);
                     hasfieldColumnNum = true;
+                    break;
+                }
+                case "source":
+                {
+                    fieldSource = JsonSourceCodec.Read(reader);
+                    hasfieldSource = true;
                     break;
                 }
                 case "nativeName":
@@ -623,6 +640,109 @@ public sealed class ProfileEntry
                 }
             }
         }
-        return new ProfileEntry(hasfieldLineNum ? fieldLineNum : 0, hasfieldColumnNum ? fieldColumnNum : 1, hasfieldNativeName ? fieldNativeName : null, hasfieldCalls ? fieldCalls : 0u, hasfieldTotalMicroseconds ? fieldTotalMicroseconds : 0ul, hasfieldSelfMicroseconds ? fieldSelfMicroseconds : 0ul, hasfieldWaitMicroseconds ? fieldWaitMicroseconds : 0ul, hasfieldLastCallMicroseconds ? fieldLastCallMicroseconds : 0ul);
+        return new ProfileEntry(hasfieldLineNum ? fieldLineNum : 0, hasfieldColumnNum ? fieldColumnNum : 1, hasfieldSource ? fieldSource : null, hasfieldNativeName ? fieldNativeName : null, hasfieldCalls ? fieldCalls : 0u, hasfieldTotalMicroseconds ? fieldTotalMicroseconds : 0ul, hasfieldSelfMicroseconds ? fieldSelfMicroseconds : 0ul, hasfieldWaitMicroseconds ? fieldWaitMicroseconds : 0ul, hasfieldLastCallMicroseconds ? fieldLastCallMicroseconds : 0ul);
+    }
+}
+
+/// <summary>
+/// One source line of a line profile: how often execution entered it and the time spent on it, waits excluded.
+/// </summary>
+public sealed class LineProfileEntry
+{
+    public static readonly global::Typedef.Core.Tags.StructType StructType = new global::Typedef.Core.Tags.StructType(
+        "LineProfileEntry",
+        global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(),
+        new global::Typedef.Core.Tags.FieldType[] { new global::Typedef.Core.Tags.FieldType("source", typeof(string), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LineProfileEntry)instance).Source), new global::Typedef.Core.Tags.FieldType("line_num", typeof(int), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LineProfileEntry)instance).LineNum), new global::Typedef.Core.Tags.FieldType("hits", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LineProfileEntry)instance).Hits), new global::Typedef.Core.Tags.FieldType("self_microseconds", typeof(ulong), global::System.Array.Empty<global::Typedef.Core.Tags.Tag>(), instance => ((LineProfileEntry)instance).SelfMicroseconds) },
+        values => new LineProfileEntry((string)values[0]!, (int)values[1]!, (ulong)values[2]!, (ulong)values[3]!));
+
+    public LineProfileEntry(string source = "", int lineNum = 0, ulong hits = 0ul, ulong selfMicroseconds = 0ul)
+    {
+        Source = source;
+        LineNum = lineNum;
+        Hits = hits;
+        SelfMicroseconds = selfMicroseconds;
+    }
+
+    /// <summary>
+    /// The original source file, as the program's source map names it.
+    /// </summary>
+    public string Source { get; }
+
+    public int LineNum { get; }
+
+    public ulong Hits { get; }
+
+    public ulong SelfMicroseconds { get; }
+
+    private static readonly global::Typecast.Json.Values.IJsonCodec<string> JsonSourceCodec = global::Typecast.Json.Values.JsonValue.String;
+    private static readonly global::Typecast.Json.Values.IJsonCodec<int> JsonLineNumCodec = global::Typecast.Json.Values.JsonValue.I32;
+    private static readonly global::Typecast.Json.Values.IJsonCodec<ulong> JsonHitsCodec = global::Typecast.Json.Values.JsonValue.U64;
+    private static readonly global::Typecast.Json.Values.IJsonCodec<ulong> JsonSelfMicrosecondsCodec = global::Typecast.Json.Values.JsonValue.U64;
+
+    public void WriteJson(global::Typecast.Json.Write.JsonWriter writer)
+    {
+        writer.BeginObject();
+        writer.WriteKey("source");
+        JsonSourceCodec.Write(writer, this.Source);
+        writer.WriteKey("lineNum");
+        JsonLineNumCodec.Write(writer, this.LineNum);
+        writer.WriteKey("hits");
+        JsonHitsCodec.Write(writer, this.Hits);
+        writer.WriteKey("selfMicroseconds");
+        JsonSelfMicrosecondsCodec.Write(writer, this.SelfMicroseconds);
+        writer.EndObject();
+    }
+
+    public static LineProfileEntry ReadJson(global::Typecast.Json.Read.JsonReader reader)
+    {
+        var scope = reader.BeginObject();
+        string fieldSource = default!;
+        var hasfieldSource = false;
+        int fieldLineNum = default!;
+        var hasfieldLineNum = false;
+        ulong fieldHits = default!;
+        var hasfieldHits = false;
+        ulong fieldSelfMicroseconds = default!;
+        var hasfieldSelfMicroseconds = false;
+        while (reader.ReadNextKey(ref scope, out var key))
+        {
+            switch (key)
+            {
+                case "source":
+                {
+                    fieldSource = JsonSourceCodec.Read(reader);
+                    hasfieldSource = true;
+                    break;
+                }
+                case "lineNum":
+                {
+                    fieldLineNum = JsonLineNumCodec.Read(reader);
+                    hasfieldLineNum = true;
+                    break;
+                }
+                case "hits":
+                {
+                    fieldHits = JsonHitsCodec.Read(reader);
+                    hasfieldHits = true;
+                    break;
+                }
+                case "selfMicroseconds":
+                {
+                    fieldSelfMicroseconds = JsonSelfMicrosecondsCodec.Read(reader);
+                    hasfieldSelfMicroseconds = true;
+                    break;
+                }
+                default:
+                {
+                    if (reader.RejectsUnknownFields)
+                    {
+                        throw reader.FailUnknownField(key, "LineProfileEntry");
+                    }
+                    reader.Skip();
+                    break;
+                }
+            }
+        }
+        return new LineProfileEntry(hasfieldSource ? fieldSource : "", hasfieldLineNum ? fieldLineNum : 0, hasfieldHits ? fieldHits : 0ul, hasfieldSelfMicroseconds ? fieldSelfMicroseconds : 0ul);
     }
 }

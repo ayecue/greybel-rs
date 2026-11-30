@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use super::BepInExMajor;
 use crate::error::{SetupError, SetupResult};
 use crate::game::GameLayout;
+use crate::platform::Platform;
 
 pub struct BepInExLauncher<'a> {
     game: &'a GameLayout,
@@ -72,8 +73,19 @@ impl<'a> BepInExLauncher<'a> {
         std::fs::write(&path, lines.concat()).map_err(SetupError::map_io(&path))
     }
 
+    /// Steam starts the launcher as an Intel program on Apple Silicon and the game inherits that, so the option
+    /// starts the shell as arm64 unless the installed BepInEx is Intel only.
     #[must_use]
-    pub fn steam_launch_option(&self) -> String {
-        format!("\"{}\" %command%", self.path().display())
+    pub fn steam_launch_option(&self, major: BepInExMajor, platform: Platform) -> String {
+        let option = format!("\"{}\" %command%", self.path().display());
+
+        if platform == Platform::MacOS
+            && cfg!(target_arch = "aarch64")
+            && Self::select_architectures(major).is_none()
+        {
+            format!("/usr/bin/arch -arm64 /bin/sh {option}")
+        } else {
+            option
+        }
     }
 }

@@ -7,6 +7,11 @@
       "buildVariables": {},
       "manifest": {
         "build": {
+          "assets": {
+            "exclude": [],
+            "files": [],
+            "ingameFolder": "assets"
+          },
           "autoCompile": true,
           "deploy": {
             "allowImport": false
@@ -81,6 +86,11 @@
       "buildVariables": {},
       "manifest": {
         "build": {
+          "assets": {
+            "exclude": [],
+            "files": [],
+            "ingameFolder": "assets"
+          },
           "autoCompile": true,
           "deploy": {
             "allowImport": false
@@ -156,6 +166,11 @@
       "manifest": {
         "$schema": "./greybel.schema.json",
         "build": {
+          "assets": {
+            "exclude": [],
+            "files": [],
+            "ingameFolder": "assets"
+          },
           "autoCompile": true,
           "deploy": {
             "allowImport": false
@@ -230,6 +245,11 @@
       "buildVariables": {},
       "manifest": {
         "build": {
+          "assets": {
+            "exclude": [],
+            "files": [],
+            "ingameFolder": "assets"
+          },
           "autoCompile": true,
           "deploy": {
             "allowImport": false
@@ -303,6 +323,11 @@
       "buildVariables": {},
       "manifest": {
         "build": {
+          "assets": {
+            "exclude": [],
+            "files": [],
+            "ingameFolder": "assets"
+          },
           "autoCompile": true,
           "deploy": {
             "allowImport": false
@@ -389,6 +414,11 @@
       "buildVariables": {},
       "manifest": {
         "build": {
+          "assets": {
+            "exclude": [],
+            "files": [],
+            "ingameFolder": "assets"
+          },
           "autoCompile": true,
           "deploy": {
             "allowImport": false
@@ -495,6 +525,11 @@
       },
       "manifest": {
         "build": {
+          "assets": {
+            "exclude": [],
+            "files": [],
+            "ingameFolder": "assets"
+          },
           "autoCompile": true,
           "deploy": {
             "allowImport": false
@@ -644,6 +679,11 @@
       "buildVariables": {},
       "manifest": {
         "build": {
+          "assets": {
+            "exclude": [],
+            "files": [],
+            "ingameFolder": "assets"
+          },
           "autoCompile": true,
           "deploy": {
             "allowImport": false

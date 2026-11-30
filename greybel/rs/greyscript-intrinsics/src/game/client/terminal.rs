@@ -133,6 +133,10 @@ impl Stdout for TerminalOutput {
         self.stdout.flush_if_due();
     }
 
+    fn has_shown_output(&self) -> bool {
+        self.stdout.has_shown_output()
+    }
+
     fn start_wait(&self) {
         self.stdout.start_wait();
     }

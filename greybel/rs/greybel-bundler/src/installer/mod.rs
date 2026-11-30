@@ -2,6 +2,7 @@ mod content;
 
 use content::InstallerContent;
 
+use crate::assets::AssetBundle;
 use crate::error::{BuildError, Result};
 use crate::game_text::{GameText, GameTextList};
 use crate::output::BuildOutput;
@@ -16,6 +17,7 @@ pub struct InstallerScript {
 #[derive(Debug, Clone, Copy)]
 pub struct Installer<'a> {
     output: &'a BuildOutput,
+    assets: Option<&'a AssetBundle>,
     max_chars: usize,
 }
 
@@ -25,7 +27,19 @@ impl<'a> Installer<'a> {
 
     #[must_use]
     pub const fn new(output: &'a BuildOutput, max_chars: usize) -> Self {
-        Self { output, max_chars }
+        Self {
+            output,
+            assets: None,
+            max_chars,
+        }
+    }
+
+    /// The installer also writes these assets to their in-game paths.
+    #[must_use]
+    pub const fn with_assets(mut self, assets: &'a AssetBundle) -> Self {
+        self.assets = Some(assets);
+
+        self
     }
 
     pub fn scripts(&self) -> Result<Vec<InstallerScript>> {
@@ -33,9 +47,30 @@ impl<'a> Installer<'a> {
         let mut chunks: Vec<String> = Vec::new();
         let mut current = header.clone();
 
-        for file in &self.output.files {
-            let path = GameText(&self.output.ingame_path(file)).to_string();
-            let content = InstallerContent::new(&file.code);
+        let build_files = self
+            .output
+            .files
+            .iter()
+            .map(|file| (self.output.ingame_path(file), file.code.as_str()));
+        let asset_files = self.assets.into_iter().flat_map(|assets| {
+            assets
+                .files
+                .iter()
+                .map(|file| (assets.ingame_path(file), file.content.as_str()))
+        });
+        let record = self.assets.map(|assets| {
+            (
+                assets.record_path(),
+                assets.plan_upload(None).record.format(),
+            )
+        });
+        let record_file = record
+            .iter()
+            .map(|(path, content)| (path.clone(), content.as_str()));
+
+        for (ingame_path, code) in build_files.chain(asset_files).chain(record_file) {
+            let path = GameText(&ingame_path).to_string();
+            let content = InstallerContent::new(code);
             let mut position = 0;
             let mut new = true;
 

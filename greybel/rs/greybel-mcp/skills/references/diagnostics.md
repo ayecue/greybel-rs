@@ -9,7 +9,7 @@ main.src:2:18: error: Cannot find "nme".
 main.src:1:18: warning: Unused parameter "name".
 ```
 
-Errors are syntax errors, unresolved names, wrong argument counts or types and similar; the program would fail or misbehave. Warnings flag likely mistakes, such as unused names, unreachable code or reading a key a map doesn't have. A shadow warning names the outer variable's defining file and line, including when `import_code` brings that global from another file. Run `check` after every change and before running the program; `No problems found.` means it found none.
+Errors are syntax errors, unresolved names, wrong argument counts or types and similar; the program would fail or misbehave. Warnings flag likely mistakes, such as unused names, unreachable code or reading a key a map doesn't have. A shadow warning names the outer variable's defining file and line. A function local named like a global of another file is a hint (`shadowing-across-files`), since locals never change globals; `check` counts hints and lists them with `hints: true`. Run `check` after every change and before running the program; `No problems found.` means it found none.
 
 The analyzer infers types from the code and from documentation comments. It doesn't report every misuse: an API call that can return `null` or an error string, such as `get_shell` with wrong credentials, isn't flagged when its result is used directly. A clean `check` doesn't prove the program works, so run it too.
 

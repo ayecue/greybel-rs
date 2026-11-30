@@ -7,8 +7,8 @@ use duplex_core::Error;
 use greybel_runtime::Yielder;
 
 use crate::support::editor::{
-    Continue, Environment, Evaluate, EvaluationFailure, Exit, InspectionFailure, Launch,
-    LaunchFailure, Pause, Scopes, SetVariable, StackTrace, StepMode, StopReason, Terminate,
+    AssetSettings, Continue, Environment, Evaluate, EvaluationFailure, Exit, InspectionFailure,
+    Launch, LaunchFailure, Pause, Scopes, SetVariable, StackTrace, StepMode, StopReason, Terminate,
     Variables,
 };
 use crate::support::runtime::{
@@ -570,6 +570,51 @@ fn should_read_environment_variables_the_editor_gives() {
 
     assert_eq!(exit, Ok(Exit::Completion));
     assert_eq!(*harness.terminal.print_log.borrow(), ["neo"]);
+}
+
+#[test]
+fn should_write_assets_into_the_simulated_world_before_the_program_starts() {
+    let mut harness = Harness::new(&[
+        (
+            MAIN,
+            "print(get_shell.host_computer.File(\"/home/assets/maps/e1m1.txt\").get_content)",
+        ),
+        ("file:///project/maps/e1m1.txt", "#..#\n#..#"),
+        ("file:///project/maps/draft.txt", "unused"),
+    ]);
+    let launch = harness.send_launch(&Launch {
+        root: Some("file:///project".into()),
+        assets: Some(AssetSettings {
+            files: vec!["maps/*.txt".to_owned()],
+            exclude: vec!["maps/draft.txt".to_owned()],
+            ingame_folder: "/home/assets".to_owned(),
+        }),
+        ..create_mock_launch(false, false)
+    });
+    let exit = harness.wait(launch);
+
+    assert_eq!(exit, Ok(Exit::Completion));
+    assert_eq!(*harness.terminal.print_log.borrow(), ["#..#\n#..#"]);
+}
+
+#[test]
+fn should_refuse_an_asset_pattern_without_a_match() {
+    let mut harness = Harness::new(&[(MAIN, "print(1)")]);
+    let launch = harness.send_launch(&Launch {
+        root: Some("file:///project".into()),
+        assets: Some(AssetSettings {
+            files: vec!["maps/*.txt".to_owned()],
+            exclude: Vec::new(),
+            ingame_folder: "/root/assets".to_owned(),
+        }),
+        ..create_mock_launch(false, false)
+    });
+    let exit = harness.wait(launch);
+
+    assert!(
+        format!("{exit:?}").contains("The asset pattern `maps/*.txt` matches no file."),
+        "{exit:?}"
+    );
 }
 
 #[test]

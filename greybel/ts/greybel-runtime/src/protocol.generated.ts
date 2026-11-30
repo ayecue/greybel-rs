@@ -2,6 +2,13 @@
 import { Message, type ValueResponse, Capabilities } from "duplex-core";
 import { BinaryReader, BinaryWriter } from "typecast-binary";
 import { type Tag, BODY, type FieldMetadata, type MemberMetadata } from "typedef-core";
+/**
+* Line and character are one-based.
+* `Launch.profile` bit: times each function's calls.
+*/
+export const PROFILE_FUNCTIONS = 1;
+/** `Launch.profile` bit: times each source line. Simulated runs only. */
+export const PROFILE_LINES = 2;
 /** Capture size and whether each output batch produces a frame notification. */
 export class GameCapture {
   static readonly docs: string = "Capture size and whether each output batch produces a frame notification.";
@@ -647,9 +654,7 @@ export namespace EvaluationFailure {
     }
   }
 }
-/** Line and character are one-based. */
 export class SourceLocation {
-  static readonly docs: string = "Line and character are one-based.";
   static readonly tags: ReadonlyArray<Tag> = [];
   static readonly fields: ReadonlyArray<FieldMetadata> = [
     {
@@ -756,6 +761,16 @@ export class FunctionProfile {
       type: { kind: "number" },
       docs: "Microseconds from profiling start to this function's latest call.",
       tags: []
+    },
+    {
+      name: "after_first_output",
+      property: "afterFirstOutput",
+      type: {
+        kind: "struct",
+        resolve: () => CallMeasurement
+      },
+      docs: "The calls and times after the program first showed output.",
+      tags: []
     }
   ];
   protected readonly [BODY]: FunctionProfile.Fields;
@@ -784,9 +799,13 @@ export class FunctionProfile {
   get lastCallMicroseconds(): bigint {
     return this[BODY].lastCallMicroseconds;
   }
+  /** The calls and times after the program first showed output. */
+  get afterFirstOutput(): CallMeasurement | undefined {
+    return this[BODY].afterFirstOutput;
+  }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
-    writer.writeByte(body.location !== undefined ? 1 : 0);
+    writer.writeByte((body.location !== undefined ? 1 : 0) | (body.afterFirstOutput !== undefined ? 2 : 0));
     writer.writeString(body.name);
     if (body.location !== undefined) {
       body.location.write(writer);
@@ -796,9 +815,12 @@ export class FunctionProfile {
     writer.writeU64(body.selfMicroseconds);
     writer.writeU64(body.waitMicroseconds);
     writer.writeU64(body.lastCallMicroseconds);
+    if (body.afterFirstOutput !== undefined) {
+      body.afterFirstOutput.write(writer);
+    }
   }
   static read(reader: BinaryReader): FunctionProfile {
-    const flags0 = reader.readFlags(1);
+    const flags0 = reader.readFlags(3);
     const fieldName = reader.readString();
     const fieldLocation = (flags0 & 1) !== 0 ? SourceLocation.read(reader) : undefined;
     const fieldCalls = reader.readU32();
@@ -806,6 +828,7 @@ export class FunctionProfile {
     const fieldSelfMicroseconds = reader.readU64();
     const fieldWaitMicroseconds = reader.readU64();
     const fieldLastCallMicroseconds = reader.readU64();
+    const fieldAfterFirstOutput = (flags0 & 2) !== 0 ? CallMeasurement.read(reader) : undefined;
     return new FunctionProfile({
       name: fieldName,
       location: fieldLocation,
@@ -813,7 +836,8 @@ export class FunctionProfile {
       totalMicroseconds: fieldTotalMicroseconds,
       selfMicroseconds: fieldSelfMicroseconds,
       waitMicroseconds: fieldWaitMicroseconds,
-      lastCallMicroseconds: fieldLastCallMicroseconds
+      lastCallMicroseconds: fieldLastCallMicroseconds,
+      afterFirstOutput: fieldAfterFirstOutput
     });
   }
 }
@@ -826,6 +850,240 @@ export namespace FunctionProfile {
     selfMicroseconds: bigint;
     waitMicroseconds: bigint;
     lastCallMicroseconds: bigint;
+    afterFirstOutput?: CallMeasurement;
+  }
+}
+export class CallMeasurement {
+  static readonly tags: ReadonlyArray<Tag> = [];
+  static readonly fields: ReadonlyArray<FieldMetadata> = [
+    {
+      name: "calls",
+      property: "calls",
+      type: { kind: "number" },
+      tags: []
+    },
+    {
+      name: "total_microseconds",
+      property: "totalMicroseconds",
+      type: { kind: "number" },
+      tags: []
+    },
+    {
+      name: "self_microseconds",
+      property: "selfMicroseconds",
+      type: { kind: "number" },
+      tags: []
+    },
+    {
+      name: "wait_microseconds",
+      property: "waitMicroseconds",
+      type: { kind: "number" },
+      tags: []
+    }
+  ];
+  protected readonly [BODY]: CallMeasurement.Fields;
+  constructor(body: CallMeasurement.Fields) {
+    this[BODY] = body;
+  }
+  get calls(): number {
+    return this[BODY].calls;
+  }
+  get totalMicroseconds(): bigint {
+    return this[BODY].totalMicroseconds;
+  }
+  get selfMicroseconds(): bigint {
+    return this[BODY].selfMicroseconds;
+  }
+  get waitMicroseconds(): bigint {
+    return this[BODY].waitMicroseconds;
+  }
+  write(writer: BinaryWriter): void {
+    const body = this[BODY];
+    writer.writeU32(body.calls);
+    writer.writeU64(body.totalMicroseconds);
+    writer.writeU64(body.selfMicroseconds);
+    writer.writeU64(body.waitMicroseconds);
+  }
+  static read(reader: BinaryReader): CallMeasurement {
+    const fieldCalls = reader.readU32();
+    const fieldTotalMicroseconds = reader.readU64();
+    const fieldSelfMicroseconds = reader.readU64();
+    const fieldWaitMicroseconds = reader.readU64();
+    return new CallMeasurement({
+      calls: fieldCalls,
+      totalMicroseconds: fieldTotalMicroseconds,
+      selfMicroseconds: fieldSelfMicroseconds,
+      waitMicroseconds: fieldWaitMicroseconds
+    });
+  }
+}
+export namespace CallMeasurement {
+  export interface Fields {
+    calls: number;
+    totalMicroseconds: bigint;
+    selfMicroseconds: bigint;
+    waitMicroseconds: bigint;
+  }
+}
+/** Time spent executing one source line, without the waits of `wait`, input and similar calls. */
+export class AssetSettings {
+  static readonly docs: string = "Time spent executing one source line, without the waits of `wait`, input and similar calls.";
+  static readonly tags: ReadonlyArray<Tag> = [];
+  static readonly fields: ReadonlyArray<FieldMetadata> = [
+    {
+      name: "files",
+      property: "files",
+      type: {
+        kind: "list",
+        item: { kind: "string" }
+      },
+      docs: "Glob patterns relative to the launch's root folder.",
+      tags: []
+    },
+    {
+      name: "exclude",
+      property: "exclude",
+      type: {
+        kind: "list",
+        item: { kind: "string" }
+      },
+      tags: []
+    },
+    {
+      name: "ingame_folder",
+      property: "ingameFolder",
+      type: { kind: "string" },
+      docs: "Absolute in-game folder; each asset keeps its path relative to the root folder within it.",
+      tags: []
+    }
+  ];
+  protected readonly [BODY]: AssetSettings.Fields;
+  constructor(body: AssetSettings.Fields) {
+    this[BODY] = body;
+  }
+  /** Glob patterns relative to the launch's root folder. */
+  get files(): string[] {
+    return this[BODY].files;
+  }
+  get exclude(): string[] {
+    return this[BODY].exclude;
+  }
+  /** Absolute in-game folder; each asset keeps its path relative to the root folder within it. */
+  get ingameFolder(): string {
+    return this[BODY].ingameFolder;
+  }
+  write(writer: BinaryWriter): void {
+    const body = this[BODY];
+    const items0 = body.files;
+    writer.writeLength(items0.length);
+    for (const item1 of items0) {
+      writer.writeString(item1);
+    }
+    const items2 = body.exclude;
+    writer.writeLength(items2.length);
+    for (const item3 of items2) {
+      writer.writeString(item3);
+    }
+    writer.writeString(body.ingameFolder);
+  }
+  static read(reader: BinaryReader): AssetSettings {
+    const fieldFiles: string[] = [];
+    for (let count0 = reader.readLength(); count0 > 0; count0--) {
+      fieldFiles.push(reader.readString());
+    }
+    const fieldExclude: string[] = [];
+    for (let count1 = reader.readLength(); count1 > 0; count1--) {
+      fieldExclude.push(reader.readString());
+    }
+    const fieldIngameFolder = reader.readString();
+    return new AssetSettings({
+      files: fieldFiles,
+      exclude: fieldExclude,
+      ingameFolder: fieldIngameFolder
+    });
+  }
+}
+export namespace AssetSettings {
+  export interface Fields {
+    files: string[];
+    exclude: string[];
+    ingameFolder: string;
+  }
+}
+export class LineProfile {
+  static readonly tags: ReadonlyArray<Tag> = [];
+  static readonly fields: ReadonlyArray<FieldMetadata> = [
+    {
+      name: "uri",
+      property: "uri",
+      type: { kind: "string" },
+      tags: []
+    },
+    {
+      name: "line",
+      property: "line",
+      type: { kind: "number" },
+      docs: "Numbered from 1.",
+      tags: []
+    },
+    {
+      name: "hits",
+      property: "hits",
+      type: { kind: "number" },
+      docs: "Times execution entered the line from another line.",
+      tags: []
+    },
+    {
+      name: "self_microseconds",
+      property: "selfMicroseconds",
+      type: { kind: "number" },
+      tags: []
+    }
+  ];
+  protected readonly [BODY]: LineProfile.Fields;
+  constructor(body: LineProfile.Fields) {
+    this[BODY] = body;
+  }
+  get uri(): string {
+    return this[BODY].uri;
+  }
+  /** Numbered from 1. */
+  get line(): number {
+    return this[BODY].line;
+  }
+  /** Times execution entered the line from another line. */
+  get hits(): bigint {
+    return this[BODY].hits;
+  }
+  get selfMicroseconds(): bigint {
+    return this[BODY].selfMicroseconds;
+  }
+  write(writer: BinaryWriter): void {
+    const body = this[BODY];
+    writer.writeString(body.uri);
+    writer.writeU32(body.line);
+    writer.writeU64(body.hits);
+    writer.writeU64(body.selfMicroseconds);
+  }
+  static read(reader: BinaryReader): LineProfile {
+    const fieldUri = reader.readString();
+    const fieldLine = reader.readU32();
+    const fieldHits = reader.readU64();
+    const fieldSelfMicroseconds = reader.readU64();
+    return new LineProfile({
+      uri: fieldUri,
+      line: fieldLine,
+      hits: fieldHits,
+      selfMicroseconds: fieldSelfMicroseconds
+    });
+  }
+}
+export namespace LineProfile {
+  export interface Fields {
+    uri: string;
+    line: number;
+    hits: bigint;
+    selfMicroseconds: bigint;
   }
 }
 export class SourceBreakpoint {
@@ -1458,8 +1716,8 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
     {
       name: "profile",
       property: "profile",
-      type: { kind: "bool" },
-      docs: "Absent turns function profiling off.",
+      type: { kind: "number" },
+      docs: "What to profile, as `PROFILE_FUNCTIONS` and `PROFILE_LINES` bits; absent or 0 profiles nothing.",
       tags: []
     },
     {
@@ -1477,6 +1735,16 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
       property: "pausable",
       type: { kind: "bool" },
       docs: "Attaches pause control without statement breakpoints or debugger statements.",
+      tags: []
+    },
+    {
+      name: "assets",
+      property: "assets",
+      type: {
+        kind: "struct",
+        resolve: () => AssetSettings
+      },
+      docs: "Project files written into the world, or imported into the game, before the program starts.",
       tags: []
     }
   ];
@@ -1522,8 +1790,8 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
   get multilineStrings(): MultilineStringStyle | undefined {
     return this[BODY].multilineStrings;
   }
-  /** Absent turns function profiling off. */
-  get profile(): boolean | undefined {
+  /** What to profile, as `PROFILE_FUNCTIONS` and `PROFILE_LINES` bits; absent or 0 profiles nothing. */
+  get profile(): number | undefined {
     return this[BODY].profile;
   }
   /** Grey Hack draws terminal images. Simulated runs ignore this option. */
@@ -1533,6 +1801,10 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
   /** Attaches pause control without statement breakpoints or debugger statements. */
   get pausable(): boolean | undefined {
     return this[BODY].pausable;
+  }
+  /** Project files written into the world, or imported into the game, before the program starts. */
+  get assets(): AssetSettings | undefined {
+    return this[BODY].assets;
   }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
@@ -1572,9 +1844,15 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
       MultilineStringStyle.write(writer, body.multilineStrings);
     }
     if (writer.minor >= 1) {
-      writer.writeByte((body.profile !== undefined ? 1 : 0) | (body.profile === true ? 2 : 0) | (body.gameCapture !== undefined ? 4 : 0) | (body.pausable !== undefined ? 8 : 0) | (body.pausable === true ? 16 : 0));
+      writer.writeByte((body.profile !== undefined ? 1 : 0) | (body.gameCapture !== undefined ? 2 : 0) | (body.pausable !== undefined ? 4 : 0) | (body.pausable === true ? 8 : 0) | (body.assets !== undefined ? 16 : 0));
+      if (body.profile !== undefined) {
+        writer.writeU8(body.profile);
+      }
       if (body.gameCapture !== undefined) {
         body.gameCapture.write(writer);
+      }
+      if (body.assets !== undefined) {
+        body.assets.write(writer);
       }
     }
   }
@@ -1610,17 +1888,20 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
       fieldDisabledSyntax = value6;
     }
     const fieldMultilineStrings = (flags0 & 32) !== 0 ? MultilineStringStyle.read(reader) : undefined;
-    let fieldProfile: boolean | undefined = undefined;
+    let fieldProfile: number | undefined = undefined;
     let fieldGameCapture: GameCapture | undefined = undefined;
     let fieldPausable: boolean | undefined = undefined;
+    let fieldAssets: AssetSettings | undefined = undefined;
     if (reader.minor >= 1) {
       const flags8 = reader.readFlags(31);
-      const value9 = (flags8 & 1) !== 0 ? (flags8 & 2) !== 0 : undefined;
+      const value9 = (flags8 & 1) !== 0 ? reader.readU8() : undefined;
       fieldProfile = value9;
-      const value10 = (flags8 & 4) !== 0 ? GameCapture.read(reader) : undefined;
+      const value10 = (flags8 & 2) !== 0 ? GameCapture.read(reader) : undefined;
       fieldGameCapture = value10;
-      const value11 = (flags8 & 8) !== 0 ? (flags8 & 16) !== 0 : undefined;
+      const value11 = (flags8 & 4) !== 0 ? (flags8 & 8) !== 0 : undefined;
       fieldPausable = value11;
+      const value12 = (flags8 & 16) !== 0 ? AssetSettings.read(reader) : undefined;
+      fieldAssets = value12;
     }
     return new Launch({
       entry: fieldEntry,
@@ -1637,7 +1918,8 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
       multilineStrings: fieldMultilineStrings,
       profile: fieldProfile,
       gameCapture: fieldGameCapture,
-      pausable: fieldPausable
+      pausable: fieldPausable,
+      assets: fieldAssets
     });
   }
   static override readonly hasResponse = true;
@@ -1670,9 +1952,10 @@ export namespace Launch {
     programName: string;
     disabledSyntax?: string[];
     multilineStrings?: MultilineStringStyle;
-    profile?: boolean;
+    profile?: number;
     gameCapture?: GameCapture;
     pausable?: boolean;
+    assets?: AssetSettings;
   }
 }
 /** Replaces all breakpoints in `uri`; results are in the same order. */
@@ -2339,29 +2622,66 @@ export class ProfileReport extends Message<RuntimePeer.Runner, ProfileReport.Fie
       }
     },
     tags: []
+  }, {
+    name: "lines",
+    property: "lines",
+    type: {
+      kind: "list",
+      item: {
+        kind: "struct",
+        resolve: () => LineProfile
+      }
+    },
+    docs: "Present when `PROFILE_LINES` was requested and the run measured lines.",
+    tags: []
   }];
   get functions(): FunctionProfile[] {
     return this[BODY].functions;
   }
+  /** Present when `PROFILE_LINES` was requested and the run measured lines. */
+  get lines(): LineProfile[] | undefined {
+    return this[BODY].lines;
+  }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
+    writer.writeByte(body.lines !== undefined ? 1 : 0);
     const items0 = body.functions;
     writer.writeLength(items0.length);
     for (const item1 of items0) {
       item1.write(writer);
     }
+    if (body.lines !== undefined) {
+      const items2 = body.lines;
+      writer.writeLength(items2.length);
+      for (const item3 of items2) {
+        item3.write(writer);
+      }
+    }
   }
   static read(reader: BinaryReader): ProfileReport {
+    const flags0 = reader.readFlags(1);
     const fieldFunctions: FunctionProfile[] = [];
-    for (let count0 = reader.readLength(); count0 > 0; count0--) {
+    for (let count1 = reader.readLength(); count1 > 0; count1--) {
       fieldFunctions.push(FunctionProfile.read(reader));
     }
-    return new ProfileReport({ functions: fieldFunctions });
+    let fieldLines: LineProfile[] | undefined = undefined;
+    if ((flags0 & 1) !== 0) {
+      const value2: LineProfile[] = [];
+      for (let count3 = reader.readLength(); count3 > 0; count3--) {
+        value2.push(LineProfile.read(reader));
+      }
+      fieldLines = value2;
+    }
+    return new ProfileReport({
+      functions: fieldFunctions,
+      lines: fieldLines
+    });
   }
 }
 export namespace ProfileReport {
   export interface Fields {
     functions: FunctionProfile[];
+    lines?: LineProfile[];
   }
 }
 /** The breakpoints of one file checked against the compiled program, sent after it compiles. */
@@ -2434,34 +2754,55 @@ export class GameFrame extends Message<RuntimePeer.Runner, GameFrame.Fields> {
   }
   static override readonly docs: string = "Grey Hack drew this frame after one output batch.";
   static override readonly tags: ReadonlyArray<Tag> = [];
-  static override readonly fields: ReadonlyArray<FieldMetadata> = [{
-    name: "time_microseconds",
-    property: "timeMicroseconds",
-    type: { kind: "number" },
-    tags: []
-  }, {
-    name: "png",
-    property: "png",
-    type: { kind: "bytes" },
-    tags: []
-  }];
+  static override readonly fields: ReadonlyArray<FieldMetadata> = [
+    {
+      name: "time_microseconds",
+      property: "timeMicroseconds",
+      type: { kind: "number" },
+      tags: []
+    },
+    {
+      name: "png",
+      property: "png",
+      type: { kind: "bytes" },
+      tags: []
+    },
+    {
+      name: "print_count",
+      property: "printCount",
+      type: { kind: "number" },
+      docs: "Prints of the program the image shows; absent from older message hooks.",
+      tags: []
+    }
+  ];
   get timeMicroseconds(): bigint {
     return this[BODY].timeMicroseconds;
   }
   get png(): Uint8Array {
     return this[BODY].png;
   }
+  /** Prints of the program the image shows; absent from older message hooks. */
+  get printCount(): number | undefined {
+    return this[BODY].printCount;
+  }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
+    writer.writeByte(body.printCount !== undefined ? 1 : 0);
     writer.writeU64(body.timeMicroseconds);
     writer.writeBytes(body.png);
+    if (body.printCount !== undefined) {
+      writer.writeU32(body.printCount);
+    }
   }
   static read(reader: BinaryReader): GameFrame {
+    const flags0 = reader.readFlags(1);
     const fieldTimeMicroseconds = reader.readU64();
     const fieldPng = reader.readBytes();
+    const fieldPrintCount = (flags0 & 1) !== 0 ? reader.readU32() : undefined;
     return new GameFrame({
       timeMicroseconds: fieldTimeMicroseconds,
-      png: fieldPng
+      png: fieldPng,
+      printCount: fieldPrintCount
     });
   }
 }
@@ -2469,6 +2810,7 @@ export namespace GameFrame {
   export interface Fields {
     timeMicroseconds: bigint;
     png: Uint8Array;
+    printCount?: number;
   }
 }
 /** Uses the io protocol for stdin/stdout and the documents protocol for files on the same transport. */
@@ -2483,7 +2825,7 @@ export const Runtime = {
     major: 1,
     minor: 0
   },
-  versions: [{ fingerprint: 2198439289 }, { fingerprint: 1269954092 }],
+  versions: [{ fingerprint: 2198439289 }, { fingerprint: 446275904 }],
   peers: [RuntimePeer.Editor, RuntimePeer.Runner],
   messages: [[
     StopNotice,

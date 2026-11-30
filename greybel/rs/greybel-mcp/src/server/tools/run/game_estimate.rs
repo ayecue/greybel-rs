@@ -4,6 +4,7 @@ use std::time::Duration;
 use greyhack_terminal_video::FrameLog;
 
 /// Interpreter work per frame of a simulated run and the Grey Hack time it suggests per measured workload.
+#[derive(Debug, Clone, Copy)]
 pub struct GameEstimate {
     median: Duration,
     percentile_90: Duration,
@@ -22,30 +23,33 @@ impl GameEstimate {
     const WORKLOADS: [Workload; 5] = [
         Workload {
             name: "String building",
-            min_factor: 62.0,
-            max_factor: 72.0,
+            min_factor: 31.0,
+            max_factor: 51.0,
         },
         Workload {
             name: "List/map access",
-            min_factor: 79.0,
-            max_factor: 82.0,
+            min_factor: 42.0,
+            max_factor: 46.0,
         },
         Workload {
             name: "Drawing one frame of a raycast 3D game",
-            min_factor: 94.0,
-            max_factor: 99.0,
+            min_factor: 40.0,
+            max_factor: 45.0,
         },
         Workload {
             name: "Numeric loop",
-            min_factor: 202.0,
-            max_factor: 218.0,
+            min_factor: 110.0,
+            max_factor: 129.0,
         },
         Workload {
             name: "Recursive calls",
-            min_factor: 236.0,
-            max_factor: 254.0,
+            min_factor: 43.0,
+            max_factor: 59.0,
         },
     ];
+    const WORKLOAD_NOTE: &str = "\n  The ratio depends on what the code spends its time on: built-in calls such as `join`, `split` and \
+                                 slicing cost relatively less in Grey Hack, so a program dominated by them runs faster \
+                                 than these lines (one raycaster measured 8×). `in_game: true` measures the real time.";
 
     /// The program's first frame is left out: it also carries compilation and setup before the first output.
     pub fn new(frames: &FrameLog) -> Option<Self> {
@@ -74,7 +78,8 @@ impl GameEstimate {
 
     pub fn format_multipliers() -> String {
         let mut text = format!(
-            "\nGrey Hack slowdown measured per workload (simulated time × factor; not a game measurement):{}",
+            "\nGrey Hack slowdown measured per workload (simulated time × factor; not a game measurement):{}{}",
+            Self::WORKLOAD_NOTE,
             Self::format_build_note()
         );
 
@@ -95,12 +100,13 @@ impl GameEstimate {
             "\nWork per frame (interpreter time without `wait`, input and other awaited calls), {} frames after the \
              first: median {:.2} ms, 90th percentile {:.2} ms, max {:.2} ms (frame #{max_number}, shown at {:.2} s; \
              a frame after loading or setup also carries that work).\nGrey Hack estimate per frame, simulated work × \
-             the slowdown measured for each workload (not a game measurement):",
+             the slowdown measured for each workload (not a game measurement):{}",
             self.frame_count,
             Self::to_milliseconds(self.median),
             Self::to_milliseconds(self.percentile_90),
             Self::to_milliseconds(self.max),
-            max_time.as_secs_f64()
+            max_time.as_secs_f64(),
+            Self::WORKLOAD_NOTE
         );
 
         text.push_str(Self::format_build_note());
@@ -124,6 +130,26 @@ impl GameEstimate {
         text
     }
 
+    /// Grey Hack time of `time` in the simulator, one line per measured workload, in microseconds.
+    pub fn format_time_estimates(time: Duration) -> String {
+        let microseconds = time.as_secs_f64() * 1_000_000.0;
+        let mut text = Self::format_build_note().to_owned();
+
+        for workload in &Self::WORKLOADS {
+            let _ = write!(
+                text,
+                "\n  {} ({}–{}×): {:.2}–{:.2} µs",
+                workload.name,
+                workload.min_factor,
+                workload.max_factor,
+                microseconds * workload.min_factor,
+                microseconds * workload.max_factor,
+            );
+        }
+
+        text
+    }
+
     /// The factors compare Grey Hack with an optimized simulator; unoptimized builds run about 16 times slower.
     fn format_build_note() -> &'static str {
         if cfg!(debug_assertions) {
@@ -134,7 +160,12 @@ impl GameEstimate {
         }
     }
 
-    fn to_milliseconds(duration: Duration) -> f64 {
+    /// Median, 90th percentile and maximum work per frame.
+    pub const fn figures(&self) -> [Duration; 3] {
+        [self.median, self.percentile_90, self.max]
+    }
+
+    pub(super) fn to_milliseconds(duration: Duration) -> f64 {
         duration.as_secs_f64() * 1000.0
     }
 }

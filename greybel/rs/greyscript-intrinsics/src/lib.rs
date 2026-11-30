@@ -9,4 +9,5 @@ pub use game::{GAME_API, Game, Session};
 pub use natives::API;
 pub use runtime::{
     ChildRunner, GreyHackError, GreyHackInterpreter, ProgramBinary, ServerConnection,
+    WorldFileWriter,
 };

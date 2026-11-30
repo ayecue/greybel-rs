@@ -35,6 +35,8 @@ pub enum RegexError {
     Timeout,
     #[error("{0}")]
     Failure(String),
+    #[error("{0}")]
+    NativeLimit(String),
 }
 
 pub trait RegexEngine {

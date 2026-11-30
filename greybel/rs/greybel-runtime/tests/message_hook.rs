@@ -4,7 +4,8 @@ use greybel_runtime::Runtime;
 use greybel_runtime::protocol::{Environment, Exit, Launch, LaunchFailure};
 use greybel_test_support::game::message_hook::MockMessageHook;
 use greyhack_message_hook_client::protocol::provider::{
-    CreatedContextRpc, FinishedContextRpc, MessageHookNotification, StatusRpc,
+    CreateContextRpc, CreatedContextRpc, FinishedContextRpc, MessageHookNotification,
+    RefusedRequestRpc, StatusRpc,
 };
 
 use crate::support::host::{create_setup, launch, run};
@@ -27,7 +28,7 @@ fn should_report_a_message_hook_of_another_version_and_continue() {
             .await;
 
         assert!(
-            matches!(&exit, Err(LaunchFailure::Unreachable { message }) if message.contains("single-player")),
+            matches!(&exit, Err(LaunchFailure::Invalid { message, .. }) if message.contains("needs a single-player game")),
             "{exit:?}"
         );
 
@@ -76,7 +77,7 @@ fn should_run_without_a_profile_when_the_hook_has_no_profile_capability() {
         let exit = controller
             .launch(Launch {
                 environment: Environment::Game { port: hook.port },
-                profile: Some(true),
+                profile: Some(crate::support::editor::PROFILE_FUNCTIONS),
                 ..launch(false, &[])
             })
             .await;
@@ -95,5 +96,51 @@ fn should_run_without_a_profile_when_the_hook_has_no_profile_capability() {
                 assert!(!create.profile);
             }
         }
+    });
+}
+
+#[test]
+fn should_report_the_reason_of_a_refused_request() {
+    let setup = create_setup("print(1)", Vec::new());
+    let hook = MockMessageHook::start(
+        Arc::new(|request| match request {
+            MessageHookNotification::HealthCheckRpc(_) => {
+                vec![MockMessageHook::create_reply(StatusRpc {
+                    status: true,
+                    has_player_client: true,
+                    is_single_player: true,
+                    plugin_version: "1.2.3".into(),
+                    game_version: "0.9".into(),
+                })]
+            }
+            MessageHookNotification::CreateContextRpc(create) => {
+                vec![MockMessageHook::create_reply(RefusedRequestRpc {
+                    request: i32::try_from(<CreateContextRpc as duplex_core::Message>::ID)
+                        .expect("a message id"),
+                    key: create.context_id.clone(),
+                    reason: "This needs a single-player game.".into(),
+                })]
+            }
+            _ => Vec::new(),
+        }),
+        None,
+    );
+
+    run(async move {
+        let (runtime, controller) = Runtime::with_host(setup.host);
+
+        tokio::task::spawn_local(runtime.serve());
+
+        let exit = controller
+            .launch(Launch {
+                environment: Environment::Game { port: hook.port },
+                ..launch(false, &[])
+            })
+            .await;
+
+        assert!(
+            matches!(&exit, Err(LaunchFailure::Unreachable { message }) if message.ends_with("This needs a single-player game.")),
+            "{exit:?}"
+        );
     });
 }

@@ -21,4 +21,16 @@ pub trait AsyncResourceProvider {
     -> impl Future<Output = io::Result<Uri>>;
 
     fn read(&self, uri: &Uri) -> impl Future<Output = io::Result<Option<String>>>;
+
+    /// Files within `folder` whose path relative to it matches `include` and not `exclude`.
+    fn find_files(
+        &self,
+        folder: &Uri,
+        include: &str,
+        exclude: Option<&str>,
+    ) -> impl Future<Output = io::Result<Vec<Uri>>> {
+        let _ = (folder, include, exclude);
+
+        async { Ok(Vec::new()) }
+    }
 }

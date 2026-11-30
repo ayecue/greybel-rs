@@ -83,6 +83,8 @@ pub struct MapData {
     pub entries: IndexMap<Key, SlotId, FxBuildHasher>,
     pub dynamic_key: SlotId,
     pub dynamic_value: SlotId,
+    /// The first write under a computed key.
+    pub dynamic_write: Option<Site>,
 }
 
 impl MapData {

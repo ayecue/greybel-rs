@@ -215,3 +215,115 @@ fn should_warn_about_files_longer_than_the_game_saves() {
         );
     });
 }
+
+#[test]
+fn should_write_a_large_build_without_output_to_a_temporary_folder() {
+    let folder = std::env::temp_dir().join(format!("greybel-mcp-large-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+
+    std::fs::create_dir_all(&folder).expect("creates the folder");
+    std::fs::write(
+        folder.join("main.src"),
+        format!("print(\"{}\")", "a".repeat(30_000)),
+    )
+    .expect("writes");
+
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+
+        let (text, is_error) = client
+            .call(
+                "build",
+                json!({ "path": folder.join("main.src").display().to_string() }),
+            )
+            .await;
+
+        assert!(!is_error, "{text}");
+        assert!(text.contains("so it went to a temporary folder"), "{text}");
+        assert!(!text.contains(&"a".repeat(100)), "{text}");
+    });
+}
+
+#[test]
+fn should_sum_up_assets_and_installers_unless_asked_to_list_them() {
+    let folder =
+        std::env::temp_dir().join(format!("greybel-mcp-asset-summary-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+
+    for (path, text) in [
+        ("main.src", "print(1)"),
+        ("data/a.txt", "aaa"),
+        ("data/b.txt", "bbbbb"),
+        (
+            "greybel.json",
+            r#"{ "entries": ["main.src"], "build": { "assets": { "files": ["data/*.txt"] } } }"#,
+        ),
+    ] {
+        let file = folder.join(path);
+
+        std::fs::create_dir_all(file.parent().expect("a folder")).expect("creates the folder");
+        std::fs::write(file, text).expect("writes");
+    }
+
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let output = folder.join("out").display().to_string();
+        let (summary, _) = client
+            .call(
+                "build",
+                json!({ "project": folder.display().to_string(), "output": output }),
+            )
+            .await;
+        let (listing, _) = client
+            .call(
+                "build",
+                json!({ "project": folder.display().to_string(), "output": output, "list_files": true }),
+            )
+            .await;
+
+        assert!(
+            summary.contains(
+                "Assets: 2 file(s), 8 characters, copied unchanged to /root/assets/, keeping their paths relative to \
+                 the project. For example data/a.txt is /root/assets/data/a.txt"
+            ),
+            "{summary}"
+        );
+        assert!(
+            summary.contains("The largest is data/b.txt with 5 of 160,000 characters"),
+            "{summary}"
+        );
+        assert!(summary.contains("installer script(s) to"), "{summary}");
+        assert!(
+            summary.contains(
+                "Environment (build values of #envar and #if): ASSET_FOLDER = \"/root/assets/\"."
+            ),
+            "{summary}"
+        );
+        assert!(!summary.contains("\n  data/a.txt"), "{summary}");
+        assert!(
+            listing.contains("\n  data/a.txt (3 of 160,000 characters)"),
+            "{listing}"
+        );
+    });
+}
+
+#[test]
+fn should_build_the_project_of_the_current_folder_without_a_source() {
+    let folder = crate::support::code::create_project_from_files(
+        "current-folder",
+        &[
+            ("greybel.json", r#"{ "entries": ["main.src"] }"#),
+            ("main.src", "print(\"current\")"),
+        ],
+    );
+
+    std::env::set_current_dir(&folder).expect("enters the project folder");
+
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let (text, is_error) = client.call("build", json!({})).await;
+
+        assert!(!is_error, "{text}");
+        assert!(text.contains("print(\"current\")"), "{text}");
+    });
+}

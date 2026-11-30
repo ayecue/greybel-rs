@@ -17,6 +17,7 @@
 # 1.1 (open)
 
 + field provider.Build.split
++ field provider.Build.assets
 + message provider.CheckGame
 + message settings provider.CheckGame
 + field provider.CheckGame.port
@@ -42,6 +43,11 @@
 + field BuildResult.source_map_index
 + field BuildResult.oversized_files
 + field BuildResult.split_parts
++ field BuildResult.assets
++ struct AssetSettings
++ field AssetSettings.files
++ field AssetSettings.exclude
++ field AssetSettings.ingame_folder
 + struct GameSession
 + field GameSession.hook_version
 + field GameSession.target_hook_version

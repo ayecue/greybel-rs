@@ -1,4 +1,5 @@
 use std::any::Any;
+use std::cell::OnceCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -12,7 +13,7 @@ mod objects;
 pub use self::collect::HeapRef;
 pub use self::lists::ItemsMut;
 use self::objects::ObjectTable;
-use super::{Closure, Function, Map, Text, TextUnitView, Value, ValueMap};
+use super::{Closure, Function, Map, Text, TextUnitView, UnitIndexCache, Value, ValueMap};
 
 pub type MapLabel = fn(&Heap, Map) -> Option<String>;
 
@@ -42,11 +43,8 @@ impl AllocationSize for Closure {
 pub struct Heap {
     lists: ObjectTable<Vec<Value>>,
     maps: ObjectTable<ValueMap>,
-    #[expect(
-        clippy::box_collection,
-        reason = "a larger heap shifts the VM's hot fields and costs 2% on map-heavy benchmarks"
-    )]
-    hosts: Option<Box<HashMap<u32, Rc<dyn Any>>>>,
+    /// Boxed, since a larger heap shifts the VM's hot fields and costs 2% to 3% on call-heavy benchmarks.
+    cold_storage: OnceCell<Box<ColdHeapStorage>>,
     functions: ObjectTable<Closure>,
     last_allocation_size: usize,
     current_allocation_size: usize,
@@ -54,6 +52,13 @@ pub struct Heap {
     map_insertions: Vec<u32>,
     map_label: Option<MapLabel>,
     string_encoding: PositionEncoding,
+}
+
+/// Heap data most programs never use: host objects and unit indexes of long non-ASCII texts.
+#[derive(Debug, Default)]
+struct ColdHeapStorage {
+    hosts: HashMap<u32, Rc<dyn Any>>,
+    unit_indexes: UnitIndexCache,
 }
 
 impl Heap {
@@ -86,9 +91,39 @@ impl Heap {
         self.string_encoding.count(text)
     }
 
+    /// Positions in `text`, through a cached unit index for long non-ASCII texts so indexing them doesn't scan
+    /// from the start, as Grey Hack's UTF-16 strings don't.
     #[must_use]
     pub fn text_units<'t>(&self, text: &'t Text) -> TextUnitView<'t> {
-        text.units(self.string_encoding)
+        if !UnitIndexCache::is_indexable(text) {
+            return text.units(self.string_encoding);
+        }
+
+        match self
+            .cold_storage
+            .get_or_init(Box::default)
+            .unit_indexes
+            .find_index(text, self.string_encoding)
+        {
+            Some(index) => TextUnitView::with_index(text, self.string_encoding, index),
+            None => text.units(self.string_encoding),
+        }
+    }
+
+    fn hosts(&self) -> Option<&HashMap<u32, Rc<dyn Any>>> {
+        self.cold_storage
+            .get()
+            .map(|cold_storage| &cold_storage.hosts)
+    }
+
+    fn cold_storage_mut(&mut self) -> &mut ColdHeapStorage {
+        if self.cold_storage.get().is_none() {
+            let _ = self.cold_storage.set(Box::default());
+        }
+
+        self.cold_storage
+            .get_mut()
+            .expect("the cold storage was just set")
     }
 
     pub fn add_function(&mut self, function: Closure) -> Function {

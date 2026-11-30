@@ -1228,6 +1228,14 @@ fn should_read_dynamic_scope_values_without_named_entries() {
     assert!(analysis.global_type("test").is_none());
     assert_eq!(global(analysis, "read"), "number");
     assert_eq!(reference_messages, to_owned_messages(&[]));
+    assert_eq!(
+        messages_of_kind(&workspace, DiagnosticKind::DynamicReference),
+        to_owned_messages(&[(
+            4,
+            "\"missing\" is not assigned anywhere; it can only be an entry written under a computed key into globals \
+             at /main.src:2, of type number."
+        )])
+    );
 
     let workspace = with_document(Dialect::MiniScript, "read = missing");
     let reference_messages = messages_of_kind(&workspace, DiagnosticKind::UnresolvedReference);
@@ -1240,10 +1248,47 @@ fn should_read_dynamic_scope_values_without_named_entries() {
 
 #[test]
 fn should_reject_keys_with_multiple_or_compound_writes() {
-    let source = "x = \"a\"\nx = \"b\"\nm = {}\nm[x] = 1\na = m[\"a\"]\ny = \"a\"\ny += \"b\"\nn = {}\nn[y] = 2\nb = n[\"ab\"]\nfor z in [\"z\"]\n  p = {}\n  p[z] = 3\n  c = p[\"z\"]\nend for";
+    let source = "x = \"a\"\nx = \"b\"\nm = {}\nm[x] = 1\na = m[\"a\"]\ny = \"a\"\ny += \"b\"\nn = {}\nn[y] = 2\nb = n[\"ab\"]\nfor z in range(1, 3)\n  p = {}\n  p[z] = 3\n  c = p[1]\nend for";
     let types = globals(Dialect::Greybel, source, &["a", "b", "c"]);
 
     assert_eq!(types, ["unknown", "unknown", "unknown"]);
+}
+
+#[test]
+fn should_write_each_key_of_a_loop_over_literals() {
+    let source = "for name in [\"GRID\", \"TEX\"]\n  globals[name] = []\nend for\nfor part in [\"a\", \"b\"]\n  globals[\"x_\" + part] = 1\nend for\nread = TEX";
+    let workspace = with_document(Dialect::MiniScript, source);
+    let analysis = Analyzer::new(&workspace)
+        .analysis(&uri(PATH))
+        .expect("added");
+    let reference_messages = messages_of_kind(&workspace, DiagnosticKind::UnresolvedReference);
+
+    assert_eq!(global(analysis, "GRID"), "list<unknown>");
+    assert_eq!(global(analysis, "TEX"), "list<unknown>");
+    assert_eq!(global(analysis, "x_a"), "number");
+    assert_eq!(global(analysis, "x_b"), "number");
+    assert_eq!(global(analysis, "read"), "list<unknown>");
+    assert!(reference_messages.is_empty(), "{reference_messages:?}");
+
+    let reassigned = "for other in [\"c\"]\n  other = \"d\"\n  globals[other] = 2\nend for";
+    let workspace = with_document(Dialect::MiniScript, reassigned);
+    let analysis = Analyzer::new(&workspace)
+        .analysis(&uri(PATH))
+        .expect("added");
+
+    assert!(analysis.global_type("c").is_none());
+    assert!(analysis.global_type("d").is_none());
+
+    let workspace = with_document(
+        Dialect::MiniScript,
+        "reset = function(lookup)\n  for name in [\"GRID\", \"TEX\"]\n    globals[name] = []\n  end for\n  return lookup(1)\nend function\nfixed = function(id)\n  return id\nend function\nrun = function\n  reset(@fixed)\nend function\nrun\nread = missing",
+    );
+    let reference_messages = messages_of_kind(&workspace, DiagnosticKind::UnresolvedReference);
+
+    assert_eq!(
+        reference_messages,
+        to_owned_messages(&[(14, "Cannot find \"missing\".")])
+    );
 }
 
 #[test]

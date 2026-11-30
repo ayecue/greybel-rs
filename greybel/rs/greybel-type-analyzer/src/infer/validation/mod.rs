@@ -30,7 +30,7 @@ pub(crate) struct DeferredDiagnostic {
     message: Vec<MessagePart>,
 }
 
-enum MessagePart {
+pub(super) enum MessagePart {
     Text(String),
     Type(TypeId),
 }
@@ -55,7 +55,12 @@ impl DeferredDiagnostic {
 }
 
 impl Inference<'_> {
-    fn defer_diagnostic(&mut self, kind: DiagnosticKind, node: NodeId, message: Vec<MessagePart>) {
+    pub(super) fn defer_diagnostic(
+        &mut self,
+        kind: DiagnosticKind,
+        node: NodeId,
+        message: Vec<MessagePart>,
+    ) {
         if self.context.current.is_none() {
             self.pass.deferred_diagnostics.push(DeferredDiagnostic {
                 document: self.current_document,
@@ -477,8 +482,14 @@ impl Inference<'_> {
                         .lines()
                         .line(document.ast.span(outer.node).start);
 
+                    let kind = if outer.document == first.document {
+                        DiagnosticKind::Shadow
+                    } else {
+                        DiagnosticKind::CrossFileShadow
+                    };
+
                     unused_diagnostics.push((
-                        DiagnosticKind::Shadow,
+                        kind,
                         first,
                         format!(
                             "\"{name}\" shadows the variable from {}:{line}.",

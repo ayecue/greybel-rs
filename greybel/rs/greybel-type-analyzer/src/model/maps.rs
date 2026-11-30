@@ -3,7 +3,7 @@ use meta_utils::BaseType;
 use rustc_hash::FxHashSet;
 
 use super::{
-    CallContextId, CustomType, Key, KeyRef, MapData, MapId, MapOrigin, SemanticModel, SlotId,
+    CallContextId, CustomType, Key, KeyRef, MapData, MapId, MapOrigin, SemanticModel, Site, SlotId,
     SlotList,
 };
 use crate::types::{ApiFunction, TypeId, TypeTable};
@@ -12,6 +12,10 @@ impl SemanticModel {
     #[must_use]
     pub fn map(&self, id: MapId) -> &MapData {
         &self.maps[id.index()]
+    }
+
+    pub(crate) fn add_dynamic_write(&mut self, id: MapId, site: Site) {
+        self.maps[id.index()].dynamic_write.get_or_insert(site);
     }
 
     pub(crate) fn map_count(&self) -> usize {
@@ -53,6 +57,7 @@ impl SemanticModel {
             entries: IndexMap::default(),
             dynamic_key,
             dynamic_value,
+            dynamic_write: None,
         });
         self.map_ids.insert((origin, context), id);
 

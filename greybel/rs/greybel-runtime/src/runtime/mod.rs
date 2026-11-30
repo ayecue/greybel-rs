@@ -70,7 +70,7 @@ impl<H: Host> Runtime<H> {
             };
 
             match command {
-                Command::Launch(launch, reply) => reply(self.launch(launch).await),
+                Command::Launch(launch, reply) => reply(self.launch(*launch).await),
                 Command::CaptureGameTerminal(width, height, reply) => {
                     let result = if width == 0 || height == 0 {
                         Err("Terminal image width and height must be positive.".to_owned())

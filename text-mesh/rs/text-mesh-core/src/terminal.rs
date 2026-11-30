@@ -26,6 +26,13 @@ impl LineLimits {
     }
 }
 
+/// UTF-16 units of one line as Grey Hack counts them for its split limits: everything between `<` and `>` is a tag.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct LineUnitCount {
+    pub visible: usize,
+    pub tags: usize,
+}
+
 #[derive(Debug, Clone, Copy)]
 pub struct TerminalOutput<'a> {
     text: &'a str,
@@ -66,6 +73,24 @@ impl<'a> TerminalOutput<'a> {
         }
 
         lines
+    }
+
+    /// Each line of the text before Grey Hack splits it.
+    #[must_use]
+    pub fn measure_lines(&self) -> Vec<LineUnitCount> {
+        self.text
+            .replace("\r\n", "\n")
+            .replace('\r', "\n")
+            .split('\n')
+            .map(|line| {
+                let visible = Self::count_visible_units(line);
+
+                LineUnitCount {
+                    visible,
+                    tags: line.encode_utf16().count() - visible,
+                }
+            })
+            .collect()
     }
 
     fn push_line(line: &str, lines: &mut Vec<String>) {

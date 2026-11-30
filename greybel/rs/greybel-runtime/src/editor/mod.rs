@@ -82,9 +82,12 @@ impl<D: Driver> Host for EditorHost<D> {
             self.program.driver().scheduler().clone(),
         ));
         let stdin = Rc::new(PageStdin::new(&self.program, Rc::clone(&stdout)));
-        let _ = self.program.send(&ProgramStart {});
 
         Io { stdout, stdin }
+    }
+
+    fn report_program_start(&self) {
+        let _ = self.program.send(&ProgramStart {});
     }
 
     fn clock(&self) -> Rc<dyn Clock> {

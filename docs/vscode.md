@@ -218,6 +218,8 @@ Uglify settings include `disableLiteralsOptimization`, `disableNamespacesOptimiz
 
 Both builds and runs read `#envar` values from `variables.files` first and `variables.values` second. Later values override earlier values. Variable files contain `NAME=value` lines and are relative to the project folder; missing files are ignored.
 
+The language server analyses each project with its build values: hovering `#envar NAME` shows the value, the branch of `#if` the values exclude is drawn faded (`inactive-code`), and an `#envar` or `#if` name the project doesn't set is reported as `unknown-envar`. Editing a variable file updates the analysis. Files outside every project use no values.
+
 ### Build a project
 
 **Build file from context** starts at the selected file. **Build root file** starts at the first configured entry. A build saves open files, resolves dependencies, and writes the result to `build.output` (default: `build`). The output folder is replaced on each build.

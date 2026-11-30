@@ -32,6 +32,38 @@ fn should_measure_the_mean_difference_after_resampling_the_reference() {
 }
 
 #[test]
+fn should_compare_mean_colors_per_tile_and_color_distributions() {
+    let reference = create_image(40, 40, [200, 40, 40, 255]);
+    let mut image = create_image(80, 80, [200, 40, 40, 255]);
+
+    for y in 0..20_usize {
+        for x in 0..20_usize {
+            let index = (y * 80 + x) * 4;
+
+            image.rgba[index..index + 4].copy_from_slice(&[100, 20, 20, 255]);
+        }
+    }
+
+    let colors = ImageComparison::new(&reference, &image).compare_colors();
+
+    assert_eq!(colors.tiles.len(), 16);
+    assert_eq!(colors.tiles[0].reference, [200, 40, 40]);
+    assert_eq!(colors.tiles[0].image, [100, 20, 20]);
+    assert_eq!(colors.tiles[1].image, [200, 40, 40]);
+    assert!((colors.tiles[0].compute_luma_change() + 50.0).abs() < 0.5);
+    assert!(
+        (colors.histogram_overlap - 15.0 / 16.0).abs() < 1e-9,
+        "{}",
+        colors.histogram_overlap
+    );
+    assert_eq!(&colors.image.rgba[0..4], &[200, 40, 40, 255]);
+    assert_eq!(
+        &colors.image.rgba[15 * 80 * 4..15 * 80 * 4 + 4],
+        &[100, 20, 20, 255]
+    );
+}
+
+#[test]
 fn should_read_png_and_jpeg_references() {
     let folder = std::env::temp_dir().join(format!("greyhack-comparison-{}", std::process::id()));
     let image = create_image(16, 8, [200, 40, 40, 255]);
