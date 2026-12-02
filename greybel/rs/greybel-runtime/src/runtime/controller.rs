@@ -1,6 +1,7 @@
 use std::future::Future;
 use std::rc::Rc;
 
+use greybel_terminal_extension::TerminalSize;
 use tokio::sync::mpsc::UnboundedSender;
 use tokio::sync::oneshot;
 
@@ -78,6 +79,13 @@ impl<H: Host> Controller<H> {
 
     pub fn pause(&self) {
         self.queue(Command::Pause);
+    }
+
+    /// Resizes the running simulated program's terminal; nothing happens without one.
+    pub fn resize_terminal(&self, size: TerminalSize) {
+        if let Some(terminal) = self.state.terminal.borrow().as_ref() {
+            terminal.resize(size);
+        }
     }
 
     pub fn terminate(&self) {

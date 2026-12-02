@@ -49,6 +49,10 @@ pub async fn user_input(
 
     terminal.send();
 
+    if let Some(response) = stdin.take_response() {
+        return Ok(response);
+    }
+
     let read = if any_key == 0.0 {
         stdin.read_line(message, echo).await
     } else {

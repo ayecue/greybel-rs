@@ -60,6 +60,48 @@ describe('the editor', () => {
     ).toBe(1);
   });
 
+  it('should jump to a definition in another project file and in a module Greybel ships', async () => {
+    const editor = await EditorPage.open(
+      EditorPage.encodeProject('main.src', {
+        'main.src': '#include "lib.src"\n#import greybel from "greybel:util"\nprint(double(greybel.is_available))',
+        'lib.src': 'double = function(value)\n  return value * 2\nend function'
+      })
+    );
+    const { page } = editor;
+    const jumpTo = async (text: string) => {
+      await page.locator('.cm-content').click();
+      await editor.hoverCode(text);
+      await page.mouse.down();
+      await page.mouse.up();
+      await page.keyboard.press('F12');
+    };
+
+    await expect
+      .poll(
+        async () => {
+          await page.mouse.move(0, 0);
+          await editor.hoverCode('is_available');
+
+          return page
+            .locator('.cm-lsp-hover-tooltip')
+            .textContent({ timeout: 2_000 })
+            .catch(() => '');
+        },
+        { timeout: 30_000 }
+      )
+      .toContain('function(): number');
+
+    await jumpTo('double');
+    await expect.poll(() => editor.getTabPaths()).toContain('lib.src');
+    expect(await page.locator('.tab.active').getAttribute('data-path')).toBe('lib.src');
+
+    await editor.getTab('main.src').click();
+    await jumpTo('is_available');
+    await expect.poll(() => page.locator('.tab.active').getAttribute('data-path')).toBe('greybel:util');
+    await expect.poll(() => page.locator('.cm-content').textContent()).toContain('greybel.is_available = function');
+    expect(await page.locator('.cm-content').getAttribute('aria-readonly')).toBe('true');
+  });
+
   it('should run a program and show its output', async () => {
     const editor = await EditorPage.open(
       EditorPage.encodeProject('main.src', {
@@ -232,5 +274,31 @@ describe('the editor', () => {
     await hostComputer.locator('button', { hasText: 'Open in editor' }).click();
 
     await expect.poll(() => page.locator('.cm-content').textContent()).toContain('host_computer');
+  });
+
+  it("should show the Greybel libraries in the reference and insert a module's import", async () => {
+    const editor = await EditorPage.open('');
+    const { page } = editor;
+
+    await page.locator('button.reference-toggle').click();
+    await page.locator('.reference-panel article.member').first().waitFor();
+
+    const tab = page.locator('.reference-panel .tab', { hasText: 'Greybel libraries' });
+
+    if (await tab.isVisible()) {
+      await tab.click();
+    } else {
+      await page.locator('.reference-panel button.menu-toggle').click();
+      await page.locator('.reference-panel .tab-choice', { hasText: 'Greybel libraries' }).click();
+    }
+
+    const canvas = page.locator('.reference-panel section.section', {
+      has: page.locator('h2', { hasText: /^greybel:canvas$/ })
+    });
+
+    await canvas.waitFor();
+    await canvas.locator('.example-box button', { hasText: 'Open in editor' }).first().click();
+
+    await expect.poll(() => page.locator('.cm-content').textContent()).toContain('#import gfx from "greybel:canvas"');
   });
 });

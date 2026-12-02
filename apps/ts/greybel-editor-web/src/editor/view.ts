@@ -10,6 +10,7 @@ import { MANIFEST_PATH } from '../project/content.js';
 import type { ManifestProblem } from '../project/manifest-problem.js';
 import type { PathResolver } from '../project/paths.js';
 import { BreakpointGutter } from './breakpoints.js';
+import type { FileDisplay } from './project-workspace.js';
 import type { ManifestLanguageSupport } from './manifest-language-support.js';
 import { SemanticTokenHighlighter } from './semantic-tokens.js';
 import { editorHighlightStyle, editorTheme } from './theme.js';
@@ -27,10 +28,14 @@ export interface SourcePosition {
   readonly line: number;
 }
 
-export class ProjectEditor {
+/** Modules Greybel ships, such as `greybel:util`, open read-only in tabs named by their URI. */
+const LIBRARY_SCHEME = 'greybel:';
+
+export class ProjectEditor implements FileDisplay {
   readonly view: EditorView;
   readonly #options: ProjectEditorOptions;
   readonly #states = new Map<string, EditorState>();
+  readonly #libraryModules = new Map<string, string>();
   readonly #breakpoints = new BreakpointGutter();
   readonly #semanticTokens = new SemanticTokenHighlighter();
   readonly #extensions: Extension;
@@ -73,7 +78,11 @@ export class ProjectEditor {
   }
 
   open(path: string): void {
-    if (path === this.#path || (!this.#options.files.has(path) && path !== MANIFEST_PATH)) return;
+    if (
+      path === this.#path ||
+      (!this.#options.files.has(path) && path !== MANIFEST_PATH && !this.#libraryModules.has(path))
+    )
+      return;
     if (!this.#tabs.includes(path)) {
       const selectedIndex = this.#path === undefined ? this.#tabs.length - 1 : this.#tabs.indexOf(this.#path);
 
@@ -91,6 +100,25 @@ export class ProjectEditor {
 
     this.view.dispatch({ selection: { anchor: target.from }, scrollIntoView: true });
     this.view.focus();
+  }
+
+  /** Shows a project file or a module Greybel ships that the language server points to. */
+  async display(uri: string): Promise<EditorView | null> {
+    if (uri.startsWith(LIBRARY_SCHEME) && !this.#libraryModules.has(uri)) {
+      const source = await this.#options.client.request<{ uri: string }, string | null>('custom/library-module', {
+        uri
+      });
+
+      if (source === null) return null;
+      this.#libraryModules.set(uri, source);
+    }
+
+    const path = this.#libraryModules.has(uri) ? uri : this.#paths.resolvePath(uri);
+
+    if (path === undefined) return null;
+    this.open(path);
+
+    return this.#path === path ? this.view : null;
   }
 
   close(path: string): void {
@@ -275,6 +303,20 @@ export class ProjectEditor {
             if (files.has(path)) files.write(path, code);
             else files.create(path, code);
           })
+        ]
+      });
+    }
+
+    const librarySource = this.#libraryModules.get(path);
+
+    if (librarySource !== undefined) {
+      return EditorState.create({
+        doc: librarySource,
+        extensions: [
+          this.#extensions,
+          EditorState.readOnly.of(true),
+          client.plugin(path, 'greyscript'),
+          this.#semanticTokens.createExtension()
         ]
       });
     }

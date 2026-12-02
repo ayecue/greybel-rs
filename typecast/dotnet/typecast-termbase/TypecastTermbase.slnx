@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/TypecastTermbase.csproj" />
+  <Project Path="tests/TypecastTermbase.Tests.csproj" />
+</Solution>

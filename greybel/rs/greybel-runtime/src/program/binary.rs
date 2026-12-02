@@ -8,10 +8,19 @@ use greyscript_intrinsics::ProgramBinary;
 use crate::protocol::{Launch, LaunchFailure, MultilineStringStyle};
 use crate::uri::EditorUri as _;
 
+/// Where a program binary runs: the game retains `debugger` statements for its debugger, and only the simulator has
+/// modules such as `greybel:admin`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum BinaryTarget {
+    Simulator,
+    #[cfg(feature = "game")]
+    Game,
+}
+
 pub(crate) async fn build(
     launch: &Launch<'static>,
     provider: &impl AsyncResourceProvider,
-    retain_debugger: bool,
+    target: BinaryTarget,
 ) -> Result<ProgramBinary, LaunchFailure> {
     let entry = provider
         .resolve(&launch.entry.to_canonical())
@@ -33,7 +42,8 @@ pub(crate) async fn build(
                 .map(String::as_str),
         ),
         obfuscation: false,
-        retain_debugger,
+        retain_debugger: target != BinaryTarget::Simulator,
+        simulation: target == BinaryTarget::Simulator,
         multiline_string_style: match launch.multiline_strings {
             Some(MultilineStringStyle::Join) => TranspiledStyle::Join,
             Some(MultilineStringStyle::Concatenation) => TranspiledStyle::Concatenation,

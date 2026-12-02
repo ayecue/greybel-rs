@@ -99,6 +99,28 @@ fn should_note_only_characters_from_unavailable_fonts() {
 }
 
 #[test]
+fn should_explain_glyphs_over_other_terminal_lines_once() {
+    let lines = [
+        "<#a00>██████████",
+        "<line-height=10px><#00a>██████████<br><pos=0px><voffset=30px><#f0f>RAISED",
+        "<#a00>██████████",
+        "<line-height=10px><#00a>██████████<br><pos=0px><voffset=30px><#0f0>LIFTED",
+    ];
+    let diagnostics = create_report(&lines, 600.0).diagnostics();
+    let explanation_count = diagnostics
+        .iter()
+        .filter(|diagnostic| diagnostic.contains("Grey Hack stacks separate terminal lines"))
+        .count();
+    let overlap_count = diagnostics
+        .iter()
+        .filter(|diagnostic| diagnostic.contains(": glyphs over line"))
+        .count();
+
+    assert_eq!(explanation_count, 1, "{diagnostics:?}");
+    assert_eq!(overlap_count, 2, "{diagnostics:?}");
+}
+
+#[test]
 fn should_note_text_raised_over_an_earlier_terminal_line() {
     let lines = [
         "<#a00>██████████",

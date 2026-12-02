@@ -31,6 +31,7 @@ pub enum TypeLiteral {
 pub struct FunctionTypeParameter {
     pub name: Option<String>,
     pub ty: TypeExpr,
+    pub optional: bool,
 }
 
 const MAX_DEPTH: usize = 32;
@@ -93,9 +94,10 @@ impl fmt::Display for TypeExpr {
             } => {
                 let parameters: Vec<String> = parameters
                     .iter()
-                    .map(|parameter| match &parameter.name {
-                        Some(name) => format!("{name}: {}", parameter.ty),
-                        None => parameter.ty.to_string(),
+                    .map(|parameter| match (&parameter.name, parameter.optional) {
+                        (Some(name), true) => format!("{name}?: {}", parameter.ty),
+                        (Some(name), false) => format!("{name}: {}", parameter.ty),
+                        (None, _) => parameter.ty.to_string(),
                     })
                     .collect();
 
@@ -248,10 +250,10 @@ impl Parser<'_> {
         }
 
         loop {
-            let name = self.parameter_name();
+            let (name, optional) = self.parameter_name();
             let ty = self.parse_union(depth + 1)?;
 
-            parameters.push(FunctionTypeParameter { name, ty });
+            parameters.push(FunctionTypeParameter { name, ty, optional });
 
             if self.consume(b')') {
                 return Some(parameters);
@@ -263,7 +265,8 @@ impl Parser<'_> {
         }
     }
 
-    fn parameter_name(&mut self) -> Option<String> {
+    /// The `name:` or `name?:` before a parameter type, with whether it is optional.
+    fn parameter_name(&mut self) -> (Option<String>, bool) {
         self.skip_whitespace();
 
         let start = self.at;
@@ -277,14 +280,18 @@ impl Parser<'_> {
         }
 
         let end = self.at;
+        let optional = end > start && self.consume(b'?');
 
         if end > start && self.consume(b':') {
-            return String::from_utf8(self.text[start..end].to_vec()).ok();
+            return (
+                String::from_utf8(self.text[start..end].to_vec()).ok(),
+                optional,
+            );
         }
 
         self.at = start;
 
-        None
+        (None, false)
     }
 
     fn parse_string(&mut self) -> Option<String> {

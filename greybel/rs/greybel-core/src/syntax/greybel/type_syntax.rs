@@ -206,7 +206,7 @@ impl<'s> TypeScan<'s> {
         loop {
             let checkpoint = self.at;
 
-            if self.name().is_none() || !self.consume(b":") {
+            if self.name().is_none() || !(self.consume(b"?:") || self.consume(b":")) {
                 self.at = checkpoint;
             }
 
@@ -369,7 +369,11 @@ impl Ast {
                             for member in members {
                                 spans.extend(member.ty.iter().copied());
                                 spans.extend(
-                                    member.parameters.iter().flatten().filter_map(|&(_, ty)| ty),
+                                    member
+                                        .parameters
+                                        .iter()
+                                        .flatten()
+                                        .filter_map(|parameter| parameter.ty),
                                 );
                             }
                         }

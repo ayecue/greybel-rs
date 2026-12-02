@@ -18,7 +18,8 @@ quote.workspace = true
 syn = { workspace = true, features = ["full"] }
 typedef-rs.workspace = true
 typecast-binary-layout.workspace = true
-typecast-rs.workspace = true
+typecast-binary-layout-rs.workspace = true
+typecast-binary-rs.workspace = true
 typedef-schema.workspace = true
 
 [lints]

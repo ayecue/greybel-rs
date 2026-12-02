@@ -1,8 +1,12 @@
+use std::cell::RefCell;
+
 use duplex_core::{Channel, ChannelOptions, Driver, NextMessage, Responder, Transport};
+use greybel_io::{PrintOptions, ShownChange, TextScreen};
 use text_mesh_core::LineSplitRule;
 
 use crate::protocol::{
     AnsiOutput, LineLimits, Render, Renderer as RendererRole, RendererRouter, RichText,
+    ScreenOutput, ScreenUpdate, ShowOutput,
 };
 
 pub struct Renderer<D: Driver> {
@@ -14,7 +18,7 @@ impl<D: Driver> Renderer<D> {
     pub fn new(transport: &Transport<D>) -> Self {
         let channel = Channel::new(transport, ChannelOptions::default());
 
-        RenderHandler.attach(&channel);
+        RenderHandler::default().attach(&channel);
 
         Self { channel }
     }
@@ -24,7 +28,62 @@ impl<D: Driver> Renderer<D> {
     }
 }
 
-struct RenderHandler;
+/// One terminal screen per connection.
+#[derive(Default)]
+struct RenderHandler {
+    screen: RefCell<TextScreen>,
+}
+
+impl RenderHandler {
+    fn show(&self, entries: &[ScreenOutput]) -> ScreenUpdate {
+        let mut screen = self.screen.borrow_mut();
+        let mut changes = Vec::new();
+        let mut has_line_edits = false;
+
+        for entry in entries {
+            match entry {
+                ScreenOutput::Print {
+                    text,
+                    new_line,
+                    replace,
+                } => {
+                    for change in screen.print(
+                        text,
+                        PrintOptions {
+                            new_line: *new_line,
+                            replace: *replace,
+                        },
+                    ) {
+                        match change {
+                            ShownChange::Text { text, options } => {
+                                changes.push(ScreenOutput::Print {
+                                    text,
+                                    new_line: options.new_line,
+                                    replace: options.replace,
+                                });
+                            }
+                            ShownChange::RemoveLines { .. } | ShownChange::ReplaceLine { .. } => {
+                                has_line_edits = true;
+                            }
+                        }
+                    }
+                }
+                ScreenOutput::Clear => {
+                    screen.clear();
+                    changes.push(ScreenOutput::Clear);
+                }
+            }
+        }
+
+        if has_line_edits {
+            ScreenUpdate::Redraw {
+                text: screen.text(),
+            }
+        } else {
+            ScreenUpdate::Append { changes }
+        }
+    }
+}
 
 impl RendererRouter for RenderHandler {
     fn handle_render(
@@ -49,5 +108,14 @@ impl RendererRouter for RenderHandler {
                 })
                 .collect(),
         });
+    }
+
+    fn handle_show_output(
+        &self,
+        message: ShowOutput<'static>,
+        responder: Responder<ScreenUpdate>,
+        _next: NextMessage<ShowOutput<'static>>,
+    ) {
+        responder.respond(self.show(&message.entries));
     }
 }

@@ -34,7 +34,11 @@ impl Element {
             ElementKind::Sprite { color, .. } => color,
         };
 
-        color.a == 0 && self.style.highlight.is_none_or(|highlight| highlight.a == 0)
+        color.a == 0
+            && self
+                .style
+                .highlight
+                .is_none_or(|highlight| highlight.a == 0)
     }
 }
 

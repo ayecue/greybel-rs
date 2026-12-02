@@ -19,6 +19,7 @@ greybel-documents = { workspace = true, optional = true }
 greybel-documents-host-provider = { workspace = true, optional = true, features = ["program"] }
 greybel-interpreter = { workspace = true, optional = true }
 greybel-io = { workspace = true, optional = true }
+greybel-terminal-extension = { workspace = true, optional = true }
 greybel-io-web = { workspace = true, optional = true, features = ["program"] }
 greybel-source-map = { workspace = true, optional = true }
 greybel-transpiler = { workspace = true, optional = true }
@@ -51,6 +52,7 @@ program = [
     "dep:greybel-documents-host-provider",
     "dep:greybel-interpreter",
     "dep:greybel-io",
+    "dep:greybel-terminal-extension",
     "dep:greybel-io-web",
     "dep:greybel-source-map",
     "dep:greybel-transpiler",

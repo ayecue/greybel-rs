@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { KeyboardInput, KeyMap, ScreenOutput } from '../src/index.js';
+import { KeyboardInput, KeyMap } from '../src/index.js';
 import { Echo, ReadKey, ReadLine } from '../src/program.generated.js';
 import {
   connect,
@@ -14,11 +14,12 @@ import {
   createRenderObserver,
   typeKeys
 } from './support/protocol.js';
+import { RecordedPage } from './support/recorded-page.js';
 
 describe('the Io protocol', () => {
   it('should show the output batch of the fixture', async () => {
     const { render, shownPromise } = createRenderObserver(['name: ']);
-    const program = connect(new ScreenOutput(render));
+    const program = connect(new RecordedPage(render));
 
     program.send(messages.output);
     await expect(shownPromise).resolves.toBeUndefined();
@@ -81,7 +82,7 @@ describe('the page routers', () => {
   it('should read the next key and prevent the page from handling it', async () => {
     const keyboard = new EventTarget();
     const promptRender = createRenderObserver(['> ']);
-    const program = connect(new ScreenOutput(promptRender.render), new KeyboardInput(keyboard));
+    const program = connect(new RecordedPage(promptRender.render), new KeyboardInput(keyboard));
     const key = program.send(new ReadKey({ prompt: '> ' }));
 
     await promptRender.shownPromise;

@@ -691,17 +691,18 @@
         "string"
       ]
     },
-    "get_greybel_util": {
-      "id": "get_greybel_util",
+    "__get_internal_greybel": {
+      "id": "__get_internal_greybel",
       "type": "function",
       "tags": [
         "function",
         "general",
-        "greybel"
+        "greybel",
+        "internal"
       ],
       "arguments": [],
       "returnVariations": [
-        "get_greybel_util() is disabled by the host"
+        "the host disables Greybel's admin object"
       ],
       "returns": [
         "admin",

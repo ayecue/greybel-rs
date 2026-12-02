@@ -61,6 +61,7 @@ impl Project {
                     exclude: self.manifest.build.assets.exclude.clone(),
                     ingame_folder,
                 }),
+            terminal_size: None,
         }
     }
 }

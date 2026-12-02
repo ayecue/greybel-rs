@@ -2,8 +2,10 @@
 
 use greybel_test_support::definition::protocols::{create_app_typescript, create_csharp};
 use oxc_allocator::Allocator;
-use typecast_cs::{CsRequirementBuilder, JsonCodec as CsJsonCodec};
-use typecast_ts::{JsonCodec as TsJsonCodec, TsRequirementBuilder};
+use typecast_cs::CsRequirementBuilder;
+use typecast_json_cs::JsonCodec as CsJsonCodec;
+use typecast_json_ts::JsonCodec as TsJsonCodec;
+use typecast_ts::TsRequirementBuilder;
 use typedef_cs::{CsCode, CsDeclarationBuilder};
 use typedef_schema::RequirementTable;
 use typedef_ts::{Ts, TsDeclarationBuilder, TsTypeMapper};

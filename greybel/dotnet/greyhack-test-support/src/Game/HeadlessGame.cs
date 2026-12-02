@@ -56,13 +56,14 @@ internal sealed class HeadlessGame : IDisposable
         return new HeadlessGame(process);
     }
 
-    /// BepInEx's doorstop loads with the game through winhttp.dll on Windows, and through run_bepinex.sh elsewhere.
+    /// <summary>
+    /// BepInEx's doorstop loads with the game through winhttp.dll on Windows, and through run_bepinex.sh elsewhere,
+    /// started by nohup so the hangup of the terminal that started the session doesn't end the game.
+    /// </summary>
     private static ProcessStartInfo CreateStartInfo(GameLayout game)
     {
         var start = new ProcessStartInfo(
-            OperatingSystem.IsWindows()
-                ? game.Executable
-                : Path.Combine(game.Folder, "run_bepinex.sh")
+            OperatingSystem.IsWindows() ? game.Executable : "/usr/bin/nohup"
         )
         {
             WorkingDirectory = game.Folder,
@@ -71,6 +72,7 @@ internal sealed class HeadlessGame : IDisposable
         };
         if (!OperatingSystem.IsWindows())
         {
+            start.ArgumentList.Add(Path.Combine(game.Folder, "run_bepinex.sh"));
             start.ArgumentList.Add(game.Executable);
         }
         return start;

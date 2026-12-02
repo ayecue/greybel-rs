@@ -54,7 +54,7 @@ print typeof(get_ctf({creator}, "newpass2", {event}))"#
     // The game has no `rate_ctf_event` intrinsic, so use `CTF_Event.AddScore` through the bridge.
     let completed_snapshot = client.network_state().await.unwrap();
     let rating = format!(
-        r#"admin = get_greybel_util()
+        r#"admin = __get_internal_greybel()
 print admin.rate_ctf_event({event}, 5, 4)
 print admin.rate_ctf_event({event}, 5, 4)"#
     );

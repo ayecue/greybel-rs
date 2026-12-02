@@ -11,14 +11,27 @@ repository = "https://github.com/ayecue/greybel-rs"
 
 [workspace.dependencies]
 typecast-binary = { path = "typecast-binary" }
+typecast-binary-cs = { path = "typecast-binary-cs" }
 typecast-binary-layout = { path = "typecast-binary-layout" }
+typecast-binary-layout-cs = { path = "typecast-binary-layout-cs" }
+typecast-binary-layout-rs = { path = "typecast-binary-layout-rs" }
+typecast-binary-layout-ts = { path = "typecast-binary-layout-ts" }
+typecast-binary-rs = { path = "typecast-binary-rs" }
+typecast-binary-ts = { path = "typecast-binary-ts" }
 typecast-core = { path = "typecast-core" }
 typecast-json = { path = "typecast-json" }
+typecast-json-cs = { path = "typecast-json-cs" }
+typecast-json-rs = { path = "typecast-json-rs" }
+typecast-json-ts = { path = "typecast-json-ts" }
 typecast-macros = { path = "typecast-macros" }
 typecast-cs = { path = "typecast-cs" }
 typecast-rs = { path = "typecast-rs" }
 typecast-stream = { path = "typecast-stream" }
 typecast-ts = { path = "typecast-ts" }
+typecast-termbase = { path = "typecast-termbase" }
+typecast-termbase-cs = { path = "typecast-termbase-cs" }
+typecast-termbase-rs = { path = "typecast-termbase-rs" }
+typecast-termbase-greyscript = { path = "typecast-termbase-greyscript" }
 typedef-core = { path = "../../typedef/rs/typedef-core" }
 typedef-cs = { path = "../../typedef/rs/typedef-cs" }
 typedef-rs = { path = "../../typedef/rs/typedef-rs" }

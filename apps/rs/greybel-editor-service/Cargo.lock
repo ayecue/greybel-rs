@@ -527,6 +527,7 @@ dependencies = [
  "tracing-subscriber",
  "typecast-core",
  "typecast-json",
+ "typecast-json-ts",
  "typecast-macros",
  "typecast-ts",
  "typedef-core",
@@ -2337,6 +2338,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "typecast-binary-layout-rs"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+ "typecast-binary-layout",
+ "typecast-rs",
+ "typedef-rs",
+ "typedef-schema",
+]
+
+[[package]]
+name = "typecast-binary-rs"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "typecast-binary-layout",
+ "typecast-binary-layout-rs",
+]
+
+[[package]]
 name = "typecast-core"
 version = "0.1.0"
 dependencies = [
@@ -2357,6 +2381,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "typecast-json-rs"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+ "typecast-rs",
+ "typedef-rs",
+ "typedef-schema",
+]
+
+[[package]]
+name = "typecast-json-ts"
+version = "0.1.0"
+dependencies = [
+ "oxc_ast",
+ "oxc_span",
+ "typecast-ts",
+ "typedef-schema",
+ "typedef-ts",
+]
+
+[[package]]
 name = "typecast-macros"
 version = "0.1.0"
 dependencies = [
@@ -2364,7 +2411,10 @@ dependencies = [
  "quote",
  "syn 2.0.119",
  "typecast-binary-layout",
- "typecast-rs",
+ "typecast-binary-layout-rs",
+ "typecast-binary-rs",
+ "typecast-json-rs",
+ "typecast-termbase-rs",
  "typedef-rs",
  "typedef-schema",
 ]
@@ -2375,10 +2425,17 @@ version = "0.1.0"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 2.0.119",
- "typecast-binary-layout",
- "typedef-rs",
  "typedef-schema",
+]
+
+[[package]]
+name = "typecast-termbase-rs"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "typecast-binary-layout",
+ "typecast-binary-layout-rs",
 ]
 
 [[package]]
@@ -2386,8 +2443,6 @@ name = "typecast-ts"
 version = "0.1.0"
 dependencies = [
  "oxc_ast",
- "oxc_span",
- "typecast-binary-layout",
  "typedef-schema",
  "typedef-ts",
 ]

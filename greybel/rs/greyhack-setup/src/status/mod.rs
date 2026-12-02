@@ -109,14 +109,16 @@ impl GameStatus {
                 major.number()
             ),
             Readiness::Ready { port } => {
-                format!("Setup is done. The message hook connects on port {port}.")
+                format!(
+                    "Setup is done. The message hook installed in the game listens on port {port}."
+                )
             }
             Readiness::OtherHookVersion {
                 version,
                 target_version,
                 port,
             } => format!(
-                "The message hook connects on port {port}, but it is version {version} and this Greybel uses {target_version}. Install the message hook again to update it."
+                "The message hook installed in the game listens on port {port}, but it is version {version} and this Greybel uses {target_version}. Install the message hook again to update it."
             ),
         }
     }

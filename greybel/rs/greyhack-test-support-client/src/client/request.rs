@@ -263,6 +263,21 @@ pub(super) enum RequestKind {
         local_ip: String,
         fixture: String,
     },
+    RunInPlayerTerminal {
+        source: String,
+        program_name: String,
+    },
+    CapturePlayerTerminal {
+        pid: i32,
+        title: String,
+    },
+    PressPlayerTerminalKey {
+        pid: i32,
+        key: String,
+    },
+    ClosePlayerTerminal {
+        pid: i32,
+    },
 }
 
 #[derive(Debug, Clone, Default)]

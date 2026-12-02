@@ -89,8 +89,11 @@ pub enum ComparisonDetail {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum TerminalDetail {
-    /// The full terminal text.
+    /// The full terminal text, unless more than 8 lines have no letter or digit, as a picture drawn with glyphs
+    /// does: then as `text`.
     #[default]
+    Auto,
+    /// The full terminal text.
     Full,
     /// Only the lines that contain a letter or digit, without lines drawn only with block, box or punctuation
     /// characters, and a count of the omitted lines.
@@ -100,37 +103,52 @@ pub enum TerminalDetail {
 }
 
 impl TerminalDetail {
+    const AUTO_DRAWN_LINE_LIMIT: usize = 8;
+
     pub fn select_text(self, screen: &str) -> Option<String> {
         match self {
             Self::Full => Some(screen.to_owned()),
             Self::None => None,
-            Self::Text => {
-                let mut omitted_count = 0;
-                let mut lines: Vec<&str> = screen
-                    .lines()
-                    .filter(|line| {
-                        let is_readable = line.chars().any(char::is_alphanumeric);
+            Self::Text => Some(Self::select_readable_lines(screen, "")),
+            Self::Auto => {
+                let drawn_count = screen.lines().filter(|line| Self::is_drawn(line)).count();
 
-                        omitted_count += usize::from(!is_readable && !line.trim().is_empty());
-
-                        is_readable
-                    })
-                    .collect();
-                let note = format!("({omitted_count} lines without letters or digits left out)");
-
-                if omitted_count > 0 {
-                    lines.push(&note);
+                if drawn_count > Self::AUTO_DRAWN_LINE_LIMIT {
+                    Some(Self::select_readable_lines(
+                        screen,
+                        "; `terminal: \"full\"` shows them",
+                    ))
+                } else {
+                    Some(screen.to_owned())
                 }
-
-                Some(lines.join("\n"))
             }
         }
+    }
+
+    fn is_drawn(line: &str) -> bool {
+        !line.trim().is_empty() && !line.chars().any(char::is_alphanumeric)
+    }
+
+    fn select_readable_lines(screen: &str, hint: &str) -> String {
+        let omitted_count = screen.lines().filter(|line| Self::is_drawn(line)).count();
+        let mut lines: Vec<&str> = screen
+            .lines()
+            .filter(|line| line.chars().any(char::is_alphanumeric))
+            .collect();
+        let note = format!("({omitted_count} lines without letters or digits left out{hint})");
+
+        if omitted_count > 0 {
+            lines.push(&note);
+        }
+
+        lines.join("\n")
     }
 }
 
 #[derive(Debug, Default, Deserialize, JsonSchema)]
 pub struct TerminalRequest {
-    /// Terminal text in the result: `full` (default), `text` for only the lines with letters or digits, or `none`.
+    /// Terminal text in the result: `auto` (default: `full`, or `text` when more than 8 lines have no letter or digit,
+    /// as glyph pictures do), `full`, `text` for only the lines with letters or digits, or `none`.
     /// Reports, screenshots, frames and performance are unaffected; `text` and `none` avoid large rich-text frames
     /// when only those results are wanted.
     #[serde(default)]
@@ -196,7 +214,9 @@ pub struct InspectionRequest {
     /// With `compare_image`: crops the picture to this rectangle in its own pixels before comparing, such as to cut
     /// off borders the screenshot doesn't have.
     pub compare_region: Option<ImageRegionRequest>,
-    /// With `compare_image`: saves the comparison image as a PNG file at this path, relative to the current folder.
+    /// With `compare_image`: where to save the comparison image this run creates (the picture beside, or the
+    /// difference with, the screenshot) as a PNG file, relative to the current folder. Not the picture to compare
+    /// with; that is `compare_image`.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub compare_path: Option<String>,
     /// Omits diagnostics on glyphs drawn over other glyphs and gap hints for overlay lines, those with negative

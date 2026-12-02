@@ -8,6 +8,7 @@ use greybel_symbols::types;
 use super::Inference;
 use crate::annotation::{DocComment, ParamDoc, TemplateDoc, TextPosition, TypeExpr, TypeLiteral};
 use crate::diagnostic::DiagnosticKind;
+use crate::model::DeclaredParameter;
 use crate::types::{FunctionRef, LiteralType, Type, TypeId};
 
 impl Inference<'_> {
@@ -218,16 +219,17 @@ impl Inference<'_> {
                 parameters,
                 returns,
             } => {
-                let parameters: Vec<(String, TypeId)> = parameters
+                let parameters: Vec<DeclaredParameter> = parameters
                     .iter()
                     .enumerate()
-                    .map(|(index, parameter)| {
-                        let name = parameter
+                    .map(|(index, parameter)| DeclaredParameter {
+                        name: parameter
                             .name
                             .clone()
-                            .unwrap_or_else(|| format!("arg{}", index + 1));
-
-                        (name, self.resolve_type(&parameter.ty))
+                            .unwrap_or_else(|| format!("arg{}", index + 1)),
+                        ty: self.resolve_type(&parameter.ty),
+                        optional: parameter.optional,
+                        description: None,
                     })
                     .collect();
                 let return_type = match returns {

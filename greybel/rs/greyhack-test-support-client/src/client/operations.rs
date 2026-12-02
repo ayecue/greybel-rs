@@ -6,8 +6,8 @@ use crate::protocol::test_support::{
     FixtureTarget, FixtureWeakness, GameEndedReply, GuildsReply, KernelReplacedReply,
     LibraryReleasedReply, LibraryReportedReply, MissionReply, NetworkConnectionReply,
     NetworkCreatedReply, NetworkSnapshot, NetworkStateReply, PairExecutionResultReply,
-    PlayerReadyReply, PlayerStateReply, Reply, TracesReply, TrafficReadyReply, WordListsReply,
-    ZeroDayRumorReply, ZeroDayStateReply,
+    PlayerReadyReply, PlayerStateReply, PlayerTerminalReply, Reply, TracesReply, TrafficReadyReply,
+    WindowImageReply, WordListsReply, ZeroDayRumorReply, ZeroDayStateReply,
 };
 
 impl TestClient {
@@ -193,6 +193,70 @@ impl TestClient {
         {
             Reply::ExecutionResult(result) => Ok(result),
             _ => Err(TestClientError::UnexpectedResponse("ExecutionResult")),
+        }
+    }
+
+    /// Opens a Terminal window, builds `source` into `program_name` in its home folder and types the program's path
+    /// into it.
+    pub async fn run_in_player_terminal(
+        &self,
+        source: &str,
+        program_name: &str,
+    ) -> Result<PlayerTerminalReply, TestClientError> {
+        match self
+            .request(RequestKind::RunInPlayerTerminal {
+                source: source.to_owned(),
+                program_name: program_name.to_owned(),
+            })
+            .await?
+        {
+            Reply::PlayerTerminal(result) => Ok(result),
+            _ => Err(TestClientError::UnexpectedResponse("PlayerTerminal")),
+        }
+    }
+
+    /// The window as the game's UI renders it once its title is `title`.
+    pub async fn capture_player_terminal(
+        &self,
+        pid: i32,
+        title: &str,
+    ) -> Result<WindowImageReply, TestClientError> {
+        match self
+            .request(RequestKind::CapturePlayerTerminal {
+                pid,
+                title: title.to_owned(),
+            })
+            .await?
+        {
+            Reply::WindowImage(result) => Ok(result),
+            _ => Err(TestClientError::UnexpectedResponse("WindowImage")),
+        }
+    }
+
+    pub async fn press_player_terminal_key(
+        &self,
+        pid: i32,
+        key: &str,
+    ) -> Result<(), TestClientError> {
+        match self
+            .request(RequestKind::PressPlayerTerminalKey {
+                pid,
+                key: key.to_owned(),
+            })
+            .await?
+        {
+            Reply::Applied => Ok(()),
+            _ => Err(TestClientError::UnexpectedResponse("Applied")),
+        }
+    }
+
+    pub async fn close_player_terminal(&self, pid: i32) -> Result<(), TestClientError> {
+        match self
+            .request(RequestKind::ClosePlayerTerminal { pid })
+            .await?
+        {
+            Reply::Applied => Ok(()),
+            _ => Err(TestClientError::UnexpectedResponse("Applied")),
         }
     }
 

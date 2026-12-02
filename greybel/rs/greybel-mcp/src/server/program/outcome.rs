@@ -2,15 +2,18 @@ use std::fmt::Write as _;
 use std::time::Duration;
 
 use greybel_runtime::protocol::{Exit, LaunchFailure};
-use greyhack_terminal_video::FrameLog;
+use greyhack_terminal_video::{CanvasScene, FrameLog};
 
-use super::{FunctionProfileTable, LineProfileTable};
+use super::command_log::CommandLog;
+use super::{ExtensionUse, FunctionProfileTable, LayoutTimeList, LineProfileTable};
 use crate::server::request::{HookVersionWarning, Location};
 
 pub struct Outcome {
     pub screen: String,
     pub rich_lines: Vec<String>,
+    pub canvas_scene: CanvasScene,
     pub excess_units: usize,
+    pub extension_use: ExtensionUse,
     pub exit: Result<Exit, LaunchFailure>,
     pub is_timeout: bool,
     pub hook_version_warning: Option<HookVersionWarning>,
@@ -19,6 +22,8 @@ pub struct Outcome {
     pub game_image: Option<Box<Result<Vec<u8>, String>>>,
     pub function_profile: Option<FunctionProfileTable>,
     pub line_profile: Option<LineProfileTable>,
+    /// Grey Hack's drawing times of in-game output batches.
+    pub layout_times: LayoutTimeList,
     /// The keys the program read, when the run sent keys.
     pub key_deliveries: Option<String>,
 }
@@ -28,7 +33,14 @@ impl Outcome {
         Self {
             screen: String::new(),
             rich_lines: Vec::new(),
+            canvas_scene: CanvasScene::new(),
             excess_units: 0,
+            extension_use: ExtensionUse {
+                has_command_lines: false,
+                memory: 0,
+                overfull_update_count: 0,
+                command_log: CommandLog::new(),
+            },
             exit: Err(failure),
             is_timeout: false,
             hook_version_warning: None,
@@ -37,6 +49,7 @@ impl Outcome {
             game_image: None,
             function_profile: None,
             line_profile: None,
+            layout_times: LayoutTimeList::new(),
             key_deliveries: None,
         }
     }

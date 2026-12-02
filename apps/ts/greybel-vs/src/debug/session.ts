@@ -24,6 +24,7 @@ import {
   LogMessage,
   Pause,
   ProfileReport,
+  ResizeTerminal,
   Scopes,
   PROFILE_FUNCTIONS,
   SetBreakpoints,
@@ -34,6 +35,7 @@ import {
   Step,
   StepMode,
   StopReason,
+  TerminalArea,
   Terminate,
   Variables,
   type StopNotice
@@ -203,6 +205,10 @@ export class RuntimeDebugSession extends LoggingDebugSession {
     const stopListener = job.cancellation.onCancellationRequested(
       () => void this.#connection.runtime.send(new Terminate())
     );
+    const terminalSize = await this.#preview.waitForTerminalSize();
+    const resizeListener = this.#preview.onDidResizeTerminal(
+      (size) => void this.#connection.runtime.send(new ResizeTerminal({ size: new TerminalArea(size) }))
+    );
 
     try {
       const exit = await this.#connection.runtime.send(
@@ -210,7 +216,8 @@ export class RuntimeDebugSession extends LoggingDebugSession {
           debug: !args.noDebug,
           stopOnEntry: args.stopOnEntry ?? false,
           profileFlags: args.profile ? PROFILE_FUNCTIONS : undefined,
-          params
+          params,
+          terminalSize
         })
       );
 
@@ -234,6 +241,7 @@ export class RuntimeDebugSession extends LoggingDebugSession {
       this.#job = undefined;
       this.#previewSource.end();
       stopListener.dispose();
+      resizeListener.dispose();
     }
 
     this.#isOver = true;

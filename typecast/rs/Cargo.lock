@@ -814,10 +814,83 @@ dependencies = [
 ]
 
 [[package]]
+name = "typecast-binary-cs"
+version = "0.1.0"
+dependencies = [
+ "typecast-binary-layout",
+ "typecast-binary-layout-cs",
+ "typedef-cs",
+ "typedef-schema",
+ "typedef-test-support",
+]
+
+[[package]]
 name = "typecast-binary-layout"
 version = "0.1.0"
 dependencies = [
  "typedef-schema",
+]
+
+[[package]]
+name = "typecast-binary-layout-cs"
+version = "0.1.0"
+dependencies = [
+ "typecast-binary-layout",
+ "typecast-cs",
+ "typedef-cs",
+ "typedef-schema",
+]
+
+[[package]]
+name = "typecast-binary-layout-rs"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+ "typecast-binary-layout",
+ "typecast-rs",
+ "typedef-rs",
+ "typedef-schema",
+]
+
+[[package]]
+name = "typecast-binary-layout-ts"
+version = "0.1.0"
+dependencies = [
+ "oxc_ast",
+ "oxc_span",
+ "typecast-binary-layout",
+ "typecast-ts",
+ "typedef-schema",
+ "typedef-ts",
+]
+
+[[package]]
+name = "typecast-binary-rs"
+version = "0.1.0"
+dependencies = [
+ "prettyplease",
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+ "typecast-binary-layout",
+ "typecast-binary-layout-rs",
+ "typedef-rs",
+ "typedef-schema",
+ "typedef-test-support",
+]
+
+[[package]]
+name = "typecast-binary-ts"
+version = "0.1.0"
+dependencies = [
+ "oxc_allocator",
+ "typecast-binary-layout",
+ "typecast-binary-layout-ts",
+ "typedef-schema",
+ "typedef-test-support",
+ "typedef-ts",
 ]
 
 [[package]]
@@ -832,10 +905,8 @@ dependencies = [
 name = "typecast-cs"
 version = "0.1.0"
 dependencies = [
- "typecast-binary-layout",
  "typedef-cs",
  "typedef-schema",
- "typedef-test-support",
 ]
 
 [[package]]
@@ -851,6 +922,43 @@ dependencies = [
 ]
 
 [[package]]
+name = "typecast-json-cs"
+version = "0.1.0"
+dependencies = [
+ "typecast-cs",
+ "typedef-cs",
+ "typedef-schema",
+ "typedef-test-support",
+]
+
+[[package]]
+name = "typecast-json-rs"
+version = "0.1.0"
+dependencies = [
+ "prettyplease",
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+ "typecast-rs",
+ "typedef-rs",
+ "typedef-schema",
+ "typedef-test-support",
+]
+
+[[package]]
+name = "typecast-json-ts"
+version = "0.1.0"
+dependencies = [
+ "oxc_allocator",
+ "oxc_ast",
+ "oxc_span",
+ "typecast-ts",
+ "typedef-schema",
+ "typedef-test-support",
+ "typedef-ts",
+]
+
+[[package]]
 name = "typecast-macros"
 version = "0.1.0"
 dependencies = [
@@ -859,9 +967,13 @@ dependencies = [
  "syn 2.0.119",
  "typecast-binary",
  "typecast-binary-layout",
+ "typecast-binary-layout-rs",
+ "typecast-binary-rs",
  "typecast-core",
  "typecast-json",
- "typecast-rs",
+ "typecast-json-rs",
+ "typecast-termbase",
+ "typecast-termbase-rs",
  "typedef-core",
  "typedef-rs",
  "typedef-schema",
@@ -871,14 +983,9 @@ dependencies = [
 name = "typecast-rs"
 version = "0.1.0"
 dependencies = [
- "prettyplease",
  "proc-macro2",
  "quote",
- "syn 2.0.119",
- "typecast-binary-layout",
- "typedef-rs",
  "typedef-schema",
- "typedef-test-support",
 ]
 
 [[package]]
@@ -890,15 +997,51 @@ dependencies = [
 ]
 
 [[package]]
+name = "typecast-termbase"
+version = "0.1.0"
+dependencies = [
+ "typecast-binary",
+ "typecast-core",
+ "typecast-macros",
+ "typedef-core",
+ "typedef-test-support",
+]
+
+[[package]]
+name = "typecast-termbase-cs"
+version = "0.1.0"
+dependencies = [
+ "typecast-binary-layout",
+ "typecast-binary-layout-cs",
+ "typedef-cs",
+ "typedef-schema",
+ "typedef-test-support",
+]
+
+[[package]]
+name = "typecast-termbase-greyscript"
+version = "0.1.0"
+dependencies = [
+ "typecast-binary-layout",
+ "typedef-schema",
+]
+
+[[package]]
+name = "typecast-termbase-rs"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "typecast-binary-layout",
+ "typecast-binary-layout-rs",
+]
+
+[[package]]
 name = "typecast-ts"
 version = "0.1.0"
 dependencies = [
- "oxc_allocator",
  "oxc_ast",
- "oxc_span",
- "typecast-binary-layout",
  "typedef-schema",
- "typedef-test-support",
  "typedef-ts",
 ]
 

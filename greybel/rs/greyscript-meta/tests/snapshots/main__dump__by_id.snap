@@ -6,6 +6,8 @@ File:
   - general
   - computer
   - ftpComputer
+__get_internal_greybel:
+  - general
 abs:
   - general
 accept_mission:
@@ -292,8 +294,6 @@ get_folders:
 get_global_offers:
   - general
   - wallet
-get_greybel_util:
-  - general
 get_info:
   - general
   - subWallet

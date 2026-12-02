@@ -65,7 +65,7 @@ function InstallRows({ game }: { game: GameState }) {
       <ListRow
         icon={game.installFailure === null ? 'search' : 'error'}
         iconClass={game.installFailure === null ? 'muted' : 'failure'}
-        label={game.installFailure === null ? 'Searching for Grey Hack…' : "Grey Hack wasn't found"}
+        label={game.installFailure === null ? 'Searching for Grey Hack...' : "Grey Hack wasn't found"}
         title={game.installFailure ?? undefined}
       />
     );
@@ -143,7 +143,7 @@ export function GameSection({
       </ul>
       <div class="pane-buttons">
         <button class="wide" onClick={onSetup}>
-          Set Up or Update Grey Hack…
+          Set Up or Update Grey Hack...
         </button>
       </div>
     </Pane>

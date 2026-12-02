@@ -14,6 +14,7 @@ fn should_list_every_type_with_its_members_before_the_sections() {
     let contents: Vec<&str> = overview
         .contents
         .iter()
+        .chain(&overview.libraries)
         .map(|entry| entry.name.as_str())
         .collect();
     let names: Vec<&str> = sections
@@ -22,7 +23,7 @@ fn should_list_every_type_with_its_members_before_the_sections() {
         .collect();
 
     assert_eq!(contents, names);
-    assert_eq!(&names[..3], ["admin", "adminComputer", "adminNetwork"]);
+    assert_eq!(names[0], "aptClient");
     assert!(!names.contains(&"any") && !names.contains(&"class"));
 
     let shell = overview

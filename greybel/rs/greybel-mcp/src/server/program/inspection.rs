@@ -7,7 +7,7 @@ use greyhack_terminal_text::{
     ImageRegion, ImageTransform, LineSplitRule, OverlapExemption, RgbaImage, TerminalImage,
     TerminalReport,
 };
-use greyhack_terminal_video::{ColorComparison, ImageComparison, TileColorPair};
+use greyhack_terminal_video::{CanvasScene, ColorComparison, ImageComparison, TileColorPair};
 use rmcp::model::ContentBlock;
 
 use super::PngFile;
@@ -63,6 +63,7 @@ impl TerminalInspection {
     pub fn create_contents(
         &self,
         rich_lines: &[String],
+        canvas_scene: &CanvasScene,
         split_rule: LineSplitRule,
         excess_units: usize,
         game_image: Option<&Result<Vec<u8>, String>>,
@@ -137,13 +138,17 @@ impl TerminalInspection {
                 Some(Err(reason)) => {
                     notes.push(format!("Screenshot drawn by the simulator: {reason}"));
 
-                    Ok(self
-                        .image_transform
-                        .apply(&TerminalImage::draw(report.view(), 1.0)))
+                    Ok(self.image_transform.apply(&TerminalImage::draw_with_scene(
+                        report.view(),
+                        1.0,
+                        canvas_scene,
+                    )))
                 }
-                None => Ok(self
-                    .image_transform
-                    .apply(&TerminalImage::draw(report.view(), 1.0))),
+                None => Ok(self.image_transform.apply(&TerminalImage::draw_with_scene(
+                    report.view(),
+                    1.0,
+                    canvas_scene,
+                ))),
             };
             let png = match &screenshot {
                 Ok(image) => image.encode_png(),

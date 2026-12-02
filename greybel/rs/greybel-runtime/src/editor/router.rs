@@ -1,11 +1,12 @@
 use duplex_core::{Driver, NextMessage, NextNotification, Responder};
+use greybel_terminal_extension::TerminalSize;
 
 use super::EditorHost;
 use crate::protocol::{
     Breakpoint, CaptureGameTerminal, Continue, Evaluate, Evaluation, EvaluationFailure, Exit,
-    GameCaptureFailure, GameImage, InspectionFailure, Launch, LaunchFailure, Pause, RunnerRouter,
-    Scope, Scopes, SetBreakpoints, SetVariable, StackFrame, StackTrace, Step, Terminate, Variable,
-    Variables,
+    GameCaptureFailure, GameImage, InspectionFailure, Launch, LaunchFailure, Pause, ResizeTerminal,
+    RunnerRouter, Scope, Scopes, SetBreakpoints, SetVariable, StackFrame, StackTrace, Step,
+    Terminate, Variable, Variables,
 };
 use crate::runtime::{Command, Controller, Reply};
 
@@ -75,6 +76,15 @@ impl<D: Driver> RunnerRouter for RunnerHandler<D> {
 
     fn handle_pause(&self, _message: Pause, _next: NextNotification<Pause>) {
         self.0.pause();
+    }
+
+    fn handle_resize_terminal(
+        &self,
+        message: ResizeTerminal,
+        _next: NextNotification<ResizeTerminal>,
+    ) {
+        self.0
+            .resize_terminal(TerminalSize::new(message.size.width, message.size.height));
     }
 
     fn handle_terminate(&self, _message: Terminate, _next: NextNotification<Terminate>) {

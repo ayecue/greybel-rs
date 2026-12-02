@@ -7,6 +7,8 @@ import spriteVertex from 'text-mesh-shaders/sprite.vert?raw';
 
 import {
   Material,
+  type CanvasPlacement,
+  type CanvasRegion,
   type DistanceField,
   type Frame,
   type Mesh,
@@ -21,6 +23,11 @@ import { TextureFormat, createTexture, type TextureImage } from './texture.js';
 const STRIDE = 24;
 const VERTICES_PER_QUAD = 4;
 const INDICES_PER_QUAD = 6;
+
+interface CanvasTexture {
+  readonly version: bigint;
+  readonly texture: WebGLTexture;
+}
 
 const DISTANCE_FIELD_FLOATS = [
   ['u_gradient_scale', 'gradientScale'],
@@ -43,6 +50,7 @@ export class WebGlRenderer {
   readonly #indices: WebGLBuffer;
   readonly #targets: SampleTargetContainer;
   readonly #atlases = new Map<string, WebGLTexture>();
+  readonly #textures = new Map<number, CanvasTexture>();
   #spriteSheet: WebGLTexture | undefined;
 
   constructor(gl: WebGL2RenderingContext) {
@@ -70,7 +78,7 @@ export class WebGlRenderer {
     this.#spriteSheet = createTexture(this.#gl, TextureFormat.Color, pixels);
   }
 
-  draw({ frame, meshes }: Scene): void {
+  draw({ frame, meshes, placements, region }: Scene): void {
     const gl = this.#gl;
     const samples = frame.samples;
 
@@ -98,18 +106,110 @@ export class WebGlRenderer {
     gl.uniform1i(this.#resolve.getUniformLocation('u_samples'), 0);
     gl.uniform1i(this.#resolve.getUniformLocation('u_count'), samples.length);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    this.#drawPlacements(frame, placements, region);
   }
 
   delete(): void {
     const gl = this.#gl;
 
     for (const texture of this.#atlases.values()) gl.deleteTexture(texture);
+    for (const { texture } of this.#textures.values()) gl.deleteTexture(texture);
     if (this.#spriteSheet !== undefined) gl.deleteTexture(this.#spriteSheet);
     this.#targets.delete();
     gl.deleteBuffer(this.#vertices);
     gl.deleteBuffer(this.#indices);
     gl.deleteVertexArray(this.#vertexArray);
     for (const program of [this.#sdf, this.#sprite, this.#resolve]) program.delete();
+  }
+
+  #drawPlacements(frame: Frame, placements: readonly CanvasPlacement[], region: CanvasRegion | undefined): void {
+    const gl = this.#gl;
+    const visible = new Set(placements.map((canvas) => canvas.id));
+
+    for (const [id, { texture }] of this.#textures) {
+      if (visible.has(id)) continue;
+      gl.deleteTexture(texture);
+      this.#textures.delete(id);
+    }
+
+    if (placements.length === 0) return;
+
+    if (region !== undefined) {
+      const ratio = frame.width / region.width;
+      const bottom = Math.round((region.y + region.height) * ratio);
+
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(0, frame.height - bottom, frame.width, Math.round(region.height * ratio));
+    }
+
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(this.#sprite.program);
+    gl.uniformMatrix4fv(this.#sprite.getUniformLocation('u_projection'), false, frame.projection);
+    gl.uniform2f(this.#sprite.getUniformLocation('u_screen'), frame.width, frame.height);
+    gl.uniform2f(this.#sprite.getUniformLocation('u_sample_offset'), 0, 0);
+    gl.uniform4f(this.#sprite.getUniformLocation('u_color'), 1, 1, 1, 1);
+    gl.uniform4f(this.#sprite.getUniformLocation('u_texture_sample_add'), 0, 0, 0, 0);
+    gl.uniform1i(this.#sprite.getUniformLocation('u_sprites'), 0);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindVertexArray(this.#vertexArray);
+
+    for (const canvas of placements) {
+      let entry = this.#textures.get(canvas.id);
+
+      if (entry?.version !== canvas.version) {
+        if (entry !== undefined) gl.deleteTexture(entry.texture);
+        entry = {
+          version: canvas.version,
+          texture: createTexture(
+            gl,
+            TextureFormat.Color,
+            { width: canvas.width, height: canvas.height, data: canvas.rgba },
+            gl.NEAREST,
+            false
+          )
+        };
+        this.#textures.set(canvas.id, entry);
+      }
+
+      gl.bindTexture(gl.TEXTURE_2D, entry.texture);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.#vertices);
+      gl.bufferData(gl.ARRAY_BUFFER, WebGlRenderer.#createCanvasVertices(canvas, region?.y ?? 0), gl.STREAM_DRAW);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.#indices);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, WebGlRenderer.#createQuadIndices(1), gl.STREAM_DRAW);
+      gl.drawElements(gl.TRIANGLES, INDICES_PER_QUAD, gl.UNSIGNED_INT, 0);
+    }
+
+    gl.bindVertexArray(null);
+    gl.disable(gl.SCISSOR_TEST);
+  }
+
+  static #createCanvasVertices(canvas: CanvasPlacement, regionY: number): Uint8Array {
+    const bytes = new Uint8Array(STRIDE * VERTICES_PER_QUAD);
+    const view = new DataView(bytes.buffer);
+    const left = canvas.x;
+    const top = regionY + canvas.y;
+    const right = left + canvas.width * canvas.scale;
+    const bottom = top + canvas.height * canvas.scale;
+    const corners = [
+      [left, bottom, 0, 1],
+      [left, top, 0, 0],
+      [right, top, 1, 0],
+      [right, bottom, 1, 1]
+    ] as const;
+
+    corners.forEach(([x, y, u, v], index) => {
+      const offset = index * STRIDE;
+
+      view.setFloat32(offset, x, true);
+      view.setFloat32(offset + 4, y, true);
+      view.setFloat32(offset + 8, u, true);
+      view.setFloat32(offset + 12, v, true);
+      view.setFloat32(offset + 16, 0, true);
+      bytes.fill(255, offset + 20, offset + 24);
+    });
+
+    return bytes;
   }
 
   #drawMesh(frame: Frame, [sampleX, sampleY]: readonly [number, number], { material, vertices }: Mesh): void {

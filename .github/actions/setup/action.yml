@@ -22,6 +22,9 @@ inputs:
   dotnet:
     description: Install the .NET SDK and the repository's .NET tools.
     default: 'false'
+  ultralight:
+    description: Extract the pinned Ultralight SDK for Linux to ULTRALIGHT_SDK, for the browser bridge's tests.
+    default: 'false'
   cache-key:
     description: Extra key of the Rust cache, for jobs that build different targets.
     default: ''
@@ -95,6 +98,23 @@ runs:
           | tar -xz -C "$folder" --strip-components=1
         echo "WASM_OPT=$folder/bin/wasm-opt" >> "$GITHUB_ENV"
         "$folder/bin/wasm-opt" --version
+
+    - if: inputs.ultralight == 'true'
+      id: ultralight
+      uses: actions/cache@v4
+      with:
+        path: ${{ runner.temp }}/ultralight
+        key: ultralight-linux-x64-${{ hashFiles('.github/scripts/download-ultralight.sh') }}
+
+    - name: Ultralight
+      if: inputs.ultralight == 'true'
+      shell: bash
+      run: |
+        if [ "${{ steps.ultralight.outputs.cache-hit }}" != true ]; then
+          sudo apt-get install -y -qq 7zip
+          bash .github/scripts/download-ultralight.sh linux-x64 "$RUNNER_TEMP/ultralight"
+        fi
+        echo "ULTRALIGHT_SDK=$RUNNER_TEMP/ultralight" >> "$GITHUB_ENV"
 
     - if: inputs.node == 'true'
       uses: pnpm/action-setup@v4

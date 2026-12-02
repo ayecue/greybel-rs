@@ -65,6 +65,13 @@ Runs when a push to `main` changes `.changes/release.toml`, which `cargo reman r
    | greybel-lsp-stdio | `greybel-lsp-<version>-<rust target>.tar.gz`, `.zip` for Windows |
    | greyhack-setup-wizard | `greyhack-setup-wizard-<version>-<rust target>.tar.gz`, `.zip` for Windows, with `greyhack-setup`; on macOS in `Grey Hack Setup.app`; for musl without its window |
    | greyhack-message-hook | `GreyHackMessageHook5.dll` (BepInEx 5) and `GreyHackMessageHook.dll` (BepInEx 6) |
+   | greyhack-browser | `greyhack-browser-<version>-<windows-x64\|linux-x64\|macos>-bepinex<5\|6>.zip`, each with the plugin, the bridge, Ultralight's libraries (universal on macOS), its resources and licences |
+
+   The plugins compile against Grey Hack's `Assembly-CSharp.dll`, `OSA.dll`, `Unity.TextMeshPro.dll` and
+   `UnityEngine.UI.dll`, which `.github/scripts/download-game-assemblies.sh` decrypts from Spaces with the
+   `GREY_HACK_ASSEMBLY_KEY` secret; `.github/scripts/upload-game-assemblies.sh` uploads them after a game update. The
+   browser plugin's **browser-native** job builds the bridge per platform and adds the Ultralight SDK that
+   `.github/scripts/download-ultralight.sh` pins.
 
 4. **marketplaces:** once approved (environment `marketplaces`), and after **finish** has uploaded greybel's release to
    Spaces, publishes the VSIX to the Visual Studio Marketplace and Open VSX.

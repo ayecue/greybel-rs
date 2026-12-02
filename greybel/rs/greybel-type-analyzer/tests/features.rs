@@ -460,6 +460,19 @@ fn should_complete_what_is_in_scope() {
 }
 
 #[test]
+fn should_leave_internal_globals_out_of_completion() {
+    let workspace = with_document(Dialect::GreyScript, "x = ");
+
+    let labels = completion_labels(&workspace, PATH, Position::new(1, 5));
+
+    assert!(labels.iter().any(|name| name == "get_shell"), "{labels:?}");
+    assert!(
+        !labels.iter().any(|name| name == "__get_internal_greybel"),
+        "{labels:?}"
+    );
+}
+
+#[test]
 fn should_complete_map_functions_not_custom_methods_on_an_unknown_value() {
     let (workspace, positions) = with_in_scope_and_unknown_members();
 

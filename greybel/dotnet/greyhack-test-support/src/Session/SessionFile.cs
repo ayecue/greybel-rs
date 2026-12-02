@@ -31,6 +31,11 @@ internal sealed class SessionFile(WorkFolder folder)
 
     public void RequestStop() => File.WriteAllText(folder.StopFile, "");
 
+    public void WriteExit(SessionExit exit) => File.WriteAllText(folder.ExitFile, exit.ToJson());
+
+    public SessionExit? ReadExit() =>
+        File.Exists(folder.ExitFile) ? SessionExit.Parse(File.ReadAllText(folder.ExitFile)) : null;
+
     public bool HasStopRequest => File.Exists(folder.StopFile);
 
     public void Clear()
@@ -39,7 +44,7 @@ internal sealed class SessionFile(WorkFolder folder)
         File.Delete(folder.StopFile);
     }
 
-    private static bool IsProcessActive(int pid)
+    public static bool IsProcessActive(int pid)
     {
         try
         {

@@ -20,11 +20,11 @@ const CONTENT_RIGHT_MARGIN: u32 = 10;
 
 #[derive(Debug)]
 pub(super) struct InkRow {
-    top: u32,
+    pub(super) top: u32,
     height: u32,
-    left: u32,
+    pub(super) left: u32,
     right: u32,
-    color: [u8; 3],
+    pub(super) color: [u8; 3],
 }
 
 #[test]
@@ -327,7 +327,7 @@ pub(super) fn decode_png(bytes: &[u8]) -> RgbaImage {
     }
 }
 
-fn pixel(image: &RgbaImage, x: u32, y: u32) -> [u8; 4] {
+pub(super) fn pixel(image: &RgbaImage, x: u32, y: u32) -> [u8; 4] {
     let offset = ((y * image.width + x) * 4) as usize;
 
     image.rgba[offset..offset + 4].try_into().unwrap()

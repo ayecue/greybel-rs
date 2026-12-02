@@ -1,0 +1,14 @@
+[project]
+kind = "app"
+tag = "greyhack-browser/v{version}"
+uses = ["rs/greyhack-browser-bridge"]
+
+# Calls the Rust bridge; skipped without ULTRALIGHT_SDK, which .github/scripts/download-ultralight.sh extracts.
+[tasks.bridge]
+suite = "unit"
+run = "dotnet test --solution GreyHackBrowser.slnx"
+
+# Patches the installed game's assemblies: needs GREY_HACK_PATH or GREY_HACK_MANAGED_PATH.
+[tasks.game]
+suite = "game"
+run = "dotnet test --project game-tests"

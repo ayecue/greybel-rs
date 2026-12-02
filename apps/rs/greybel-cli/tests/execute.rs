@@ -31,6 +31,33 @@ fn should_run_a_program_with_its_params_imports_and_variables() {
 }
 
 #[test]
+fn should_execute_terminal_extension_lines_instead_of_printing_them() {
+    let project = Project::new(&[(
+        "main.src",
+        "#import term from \"greybel:terminal\"\n#import gfx from \"greybel:canvas\"\nprint(\"one\")\nprint(\"two\")\nterm.replace_line(0, \"done\")\ngfx.canvas(1, 0, 0, 1, 1)\ngfx.flush",
+    )]);
+
+    let run = project.run(&["execute", "main.src"], "");
+
+    assert!(run.success(), "{run:?}");
+    assert!(!run.stdout().contains("\u{1b}]gb;"), "{run:?}");
+    assert!(run.stdout().ends_with("one\ndone\n\n"), "{run:?}");
+}
+
+#[test]
+fn should_give_the_admin_object_through_greybel_admin() {
+    let project = Project::new(&[(
+        "main.src",
+        "#import admin from \"greybel:admin\"\nprint(typeof(admin) + \" \" + typeof(admin.networks))",
+    )]);
+
+    let run = project.run(&["execute", "main.src"], "");
+
+    assert!(run.success(), "{run:?}");
+    assert_eq!(run.stdout(), "admin list\n");
+}
+
+#[test]
 fn should_run_the_first_entry_of_greybel_json_with_its_settings() {
     let project = Project::new(&[
         (
@@ -335,6 +362,51 @@ fn should_refuse_to_run_in_a_multiplayer_game() {
     assert!(
         run.stderr()
             .contains("Running programs in Grey Hack needs a single-player game"),
+        "{run:?}"
+    );
+}
+
+#[test]
+fn should_refuse_greybel_admin_in_the_game() {
+    let hook = MockMessageHook::start(
+        Arc::new(|request| match request {
+            MessageHookNotification::HealthCheckRpc(_) => {
+                vec![MockMessageHook::create_reply(StatusRpc {
+                    status: true,
+                    has_player_client: true,
+                    is_single_player: true,
+                    plugin_version: PLUGIN_VERSION.into(),
+                    game_version: "0.9".into(),
+                })]
+            }
+            _ => Vec::new(),
+        }),
+        None,
+    );
+    let port = hook.port.to_string();
+    let project = Project::new(&[(
+        "main.src",
+        "#import admin from \"greybel:admin\"\nprint(admin.seed)",
+    )]);
+
+    let run = project.run(
+        &[
+            "execute",
+            "main.src",
+            "--env-type",
+            "in-game",
+            "--port",
+            &port,
+        ],
+        "",
+    );
+
+    assert!(!run.success(), "{run:?}");
+    assert!(
+        run.stderr().contains(
+            "`greybel:admin` exists only in Greybel's simulator; a build for Grey Hack or a run in the game can't \
+             import it."
+        ),
         "{run:?}"
     );
 }

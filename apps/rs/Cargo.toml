@@ -19,6 +19,7 @@ typecast-macros = { path = "../../typecast/rs/typecast-macros" }
 typedef-core = { path = "../../typedef/rs/typedef-core" }
 typedef-schema = { path = "../../typedef/rs/typedef-schema" }
 typedef-ts = { path = "../../typedef/rs/typedef-ts" }
+typecast-json-ts = { path = "../../typecast/rs/typecast-json-ts" }
 typecast-ts = { path = "../../typecast/rs/typecast-ts" }
 greybel-builder = { path = "../../greybel/rs/greybel-builder", default-features = false }
 greybel-core = { path = "../../greybel/rs/greybel-core" }
@@ -50,6 +51,7 @@ scheduler = { path = "../../common/rs/scheduler" }
 duplex-core = { path = "../../duplex/rs/duplex-core" }
 duplex-driver-stdio = { path = "../../duplex/rs/duplex-driver-stdio" }
 duplex-test-support = { path = "../../duplex/rs/duplex-test-support" }
+duplex-ts = { path = "../../duplex/rs/duplex-ts" }
 greyhack-world-assets = { path = "../../assets/rs/greyhack-world-assets" }
 
 base64 = "0.22"

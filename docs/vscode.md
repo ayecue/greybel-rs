@@ -142,7 +142,7 @@ Every field is optional. VS Code provides validation and completion for this fil
 
 ### Diagnostics
 
-Each diagnostic has a code, shown in the Problems panel, and a default severity. Outside `strictMode`, `call-signature-mismatch` is off unless `diagnostics` sets it.
+Each diagnostic has a code, shown in the Problems panel, and a default severity.
 
 | Code | Default | Reports |
 |---|---|---|
@@ -170,7 +170,7 @@ Each diagnostic has a code, shown in the Problems panel, and a default severity.
 | `ignored-import-code` | warning | `import_code` in a comment or string, which Grey Hack still imports. |
 | `misplaced-import-code` | warning | `import_code` after code in a file the build moves it out of. |
 | `native-override` | warning | Assigning a name of a native function, such as `print`. |
-| `unknown-member` | warning | Reading a member that a map never has: the map is made in the script by a map literal or `new`, its keys are only set by name, and it is never passed to a function the analyzer can't see into. |
+| `unknown-member` | warning | Reading a member that a map never has: the map is made in the script by a map literal or `new`, or is a value of a declared type (`type` statement or `@type`/`@vtype` comment), its keys are only set by name, and it is never passed to a function the analyzer can't see into. A declared type's members are its declared ones, those of the type it extends, and those the program assigns on its values; `extends map<K, V>` with a value type leaves its keys open. |
 | `private-member` | warning | Reading or assigning a `private` class member outside the methods of its class and of the classes extending it. |
 | `missing-implementation` | warning | A class's `implements` type has a member the class (or a class it extends) doesn't define, defines with another type, or isn't a known type. |
 | `missing-case` | warning | A `switch` without `else` whose subject is a union of literal types (such as an `enum` type) has no case for some of them. |
@@ -313,7 +313,7 @@ With `greybel.profiler.codeLens` enabled by default, the latest profile adds sel
 
 Program input and output use the `greybel` pseudo-terminal. TextMesh Pro rich text is converted to ANSI where possible, so some formatting can be lost.
 
-Open **Greybel: Preview output** before a run to see the same output rendered with TextMesh Pro formatting in a webview. Each run or debug job also stores its final screen—the output after the last clear, capped at 2,000 entries—so **Open output** can show it as a read-only source after the live source was evicted or the window reloaded.
+Open **Greybel: Preview output** before a run to see the same output rendered with TextMesh Pro formatting in a webview. Each run or debug job also stores its final screen (the output after the last clear, capped at 2,000 entries), so **Open output** can show it as a read-only source after the live source was evicted or the window reloaded.
 
 ![TextMesh Pro output preview](../apps/ts/greybel-vs/assets/preview.gif)
 

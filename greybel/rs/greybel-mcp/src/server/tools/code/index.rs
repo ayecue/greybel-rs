@@ -1,5 +1,6 @@
 use greybel_core::{Position, Range};
 use greybel_documents::Uri;
+use greybel_library::Library;
 use greybel_type_analyzer::{DocumentSymbol, SymbolKind};
 
 use super::{CodeError, CodeProject};
@@ -47,9 +48,12 @@ impl SymbolScope {
     fn contains(&self, uri: &Uri) -> bool {
         match self {
             Self::File(files) => files.contains(uri),
-            Self::Folder(folder) => uri
-                .to_string()
-                .starts_with(&format!("{}/", folder.to_string().trim_end_matches('/'))),
+            Self::Folder(folder) => {
+                Library::is_module(uri)
+                    || uri
+                        .to_string()
+                        .starts_with(&format!("{}/", folder.to_string().trim_end_matches('/')))
+            }
             Self::Project => true,
         }
     }
@@ -68,7 +72,7 @@ impl SymbolIndex {
         let mut symbols = Vec::new();
         let mut modules = Vec::new();
 
-        for uri in project.files() {
+        for uri in project.files().iter().chain(project.library_files()) {
             Self::add(uri, None, analyzer.document_symbols(uri), &mut symbols);
             modules.extend(
                 analyzer
@@ -110,8 +114,10 @@ impl SymbolIndex {
             .collect()
     }
 
-    pub fn resolve(&self, name: &str, file: Option<&Uri>) -> Result<&IndexedSymbol, CodeError> {
-        let is_in_file = |symbol: &&IndexedSymbol| file.is_none_or(|file| symbol.uri == *file);
+    /// Resolves a symbol among the symbols of `files`, or of every project file when absent.
+    pub fn resolve(&self, name: &str, files: Option<&[Uri]>) -> Result<&IndexedSymbol, CodeError> {
+        let is_in_file =
+            |symbol: &&IndexedSymbol| files.is_none_or(|files| files.contains(&symbol.uri));
 
         if let Some(symbol) = self
             .symbols
@@ -132,7 +138,7 @@ impl SymbolIndex {
 
         match matches.as_slice() {
             [] => self
-                .resolve_in_module(name, file)
+                .resolve_in_module(name, files)
                 .ok_or_else(|| CodeError::UnknownSymbol(name.to_owned())),
             [first, others @ ..]
                 if others
@@ -164,18 +170,19 @@ impl SymbolIndex {
         }
     }
 
-    fn resolve_in_module(&self, name: &str, file: Option<&Uri>) -> Option<&IndexedSymbol> {
+    fn resolve_in_module(&self, name: &str, files: Option<&[Uri]>) -> Option<&IndexedSymbol> {
         let (module, remainder) = name.split_once('.')?;
         let targets: Vec<&Uri> = self
             .modules
             .iter()
             .filter(|binding| binding.name == module)
-            .filter(|binding| file.is_none_or(|file| binding.file == *file))
+            .filter(|binding| files.is_none_or(|files| files.contains(&binding.file)))
             .map(|binding| &binding.target)
             .collect();
-        let mut symbols = targets
-            .into_iter()
-            .filter_map(|target| self.resolve(remainder, Some(target)).ok());
+        let mut symbols = targets.into_iter().filter_map(|target| {
+            self.resolve(remainder, Some(std::slice::from_ref(target)))
+                .ok()
+        });
         let first = symbols.next()?;
 
         symbols

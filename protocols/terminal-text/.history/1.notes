@@ -8,3 +8,20 @@
 + struct RichText
 + struct AnsiOutput
 + struct LineLimits
+
+# 1.1 (open)
+
++ message provider.ShowOutput
++ message settings provider.ShowOutput
++ field provider.ShowOutput.entries
++ union ScreenOutput
++ variant ScreenOutput.Print
++ field ScreenOutput.Print.text
++ field ScreenOutput.Print.new_line
++ field ScreenOutput.Print.replace
++ variant ScreenOutput.Clear
++ union ScreenUpdate
++ variant ScreenUpdate.Append
++ field ScreenUpdate.Append.changes
++ variant ScreenUpdate.Redraw
++ field ScreenUpdate.Redraw.text

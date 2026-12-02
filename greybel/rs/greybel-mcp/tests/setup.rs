@@ -4,7 +4,7 @@ use greybel_mcp::ServerOptions;
 use serde_json::{Value, json};
 
 use crate::support::setup::{FakeGame, StaticRelease};
-use crate::support::{Client, create_options, run};
+use crate::support::{Client, create_options, find_available_port, run};
 
 #[test]
 fn should_report_the_setup_of_a_game_without_changing_it() {
@@ -34,6 +34,38 @@ fn should_report_the_setup_of_a_game_without_changing_it() {
             report["mcpGameAccessText"],
             "This MCP server runs programs only in the simulated world: `run` with `in_game` and `import` need a server started with `greybel mcp --allow-game`."
         );
+    });
+}
+
+#[test]
+fn should_name_the_port_in_game_runs_use_and_whether_it_answers() {
+    let game = FakeGame::new(&["BepInEx/core/BepInEx.dll"]);
+    let port = find_available_port();
+
+    run(async {
+        let mut client = Client::connect(ServerOptions {
+            allow_game: true,
+            port,
+            ..create_options()
+        })
+        .await;
+        let (text, _) = client
+            .call(
+                "game_setup_status",
+                json!({ "game": game.path().to_string_lossy() }),
+            )
+            .await;
+        let report: Value = serde_json::from_str(&text).expect("JSON");
+        let game_text = report["mcpGameText"].as_str().unwrap_or_default();
+
+        assert!(
+            game_text.starts_with(&format!(
+                "In-game runs connect to the message hook on port {port}, the port this server was started with \
+                 (`--port`); nothing answers there:"
+            )),
+            "{text}"
+        );
+        assert!(report.get("mcpGameAccessText").is_none(), "{text}");
     });
 }
 

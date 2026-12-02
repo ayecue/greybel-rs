@@ -1,4 +1,5 @@
 mod guide;
+mod library;
 mod markdown;
 mod reference;
 mod search;

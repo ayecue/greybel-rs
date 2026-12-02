@@ -3,6 +3,7 @@
 | Project | Purpose |
 |---|---|
 | [`greyhack-message-hook`](greyhack-message-hook/README.md) | BepInEx 5/6 plugin for in-game builds, imports, contexts and debugging. |
+| [`greyhack-browser`](greyhack-browser/README.md) | BepInEx 5/6 plugin that renders the in-game browser's pages with Ultralight. |
 | [`greyhack-message-hook-proxy`](greyhack-message-hook-proxy/README.md) | Game-independent duplex listener and `RpcMessage` converter compiled into the plugin. |
 | [`greyhack-test-support`](greyhack-test-support/README.md) | Headless game runner, shared sessions and stdio proxy bridge. |
 | [`greyhack-util`](greyhack-util/README.md) | Contract extraction, protocol generation and game asset extraction. |
@@ -24,6 +25,7 @@ From this directory:
 ```sh
 make message-hook       # Release plugin for BepInEx 5 and 6
 make message-hook-debug # Debug plugin for both majors
+make browser            # Release browser plugin for BepInEx 5 and 6
 make contracts          # Extract contracts and generate protocols/greyhack
 make assets             # Extract world and terminal-text bundles
 make test               # Utility and test-support tests

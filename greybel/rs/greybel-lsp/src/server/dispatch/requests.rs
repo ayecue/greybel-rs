@@ -1,6 +1,6 @@
 use gen_lsp_types::{self as lsp, ErrorCodes, LspRequestMethod, Request as LspRequest};
 
-use crate::client_requests::ImportSearch;
+use crate::client_requests::{ImportSearch, LibraryModuleRead};
 use crate::error::{ResponseError, Result};
 use crate::message::{Request, Response};
 use crate::server::{Server, State};
@@ -55,6 +55,12 @@ impl Server {
         route!(lsp::DocumentColorRequest => document_colors),
         route!(lsp::ColorPresentationRequest => color_presentations),
         route!(lsp::DocumentFormattingRequest => format_document),
+        Route {
+            method: LibraryModuleRead::METHOD,
+            handle: |server, request| {
+                server.respond::<LibraryModuleRead>(request, |_, params| Ok(params.read_source()))
+            },
+        },
     ];
 
     pub(in crate::server) fn dispatch_request(&mut self, request: Request) -> Option<Response> {

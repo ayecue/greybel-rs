@@ -1,0 +1,6 @@
+// Greybel's administration of the simulated world: the admin object that sets the clock, creates networks and
+// computers and inspects them, or null when the host turns it off. Only Greybel's simulator has it; builds and runs in
+// Grey Hack refuse this module.
+let admin: admin|null = __get_internal_greybel
+
+module.exports = admin

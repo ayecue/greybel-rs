@@ -421,7 +421,7 @@ impl SetupWindow {
                     action = Some(false);
                 }
 
-                if ui.button("Choose folder…").clicked() {
+                if ui.button("Choose folder...").clicked() {
                     action = Some(true);
                 }
             },
@@ -592,7 +592,7 @@ impl SetupWindow {
                     matches!(self.bepinex, BepInExChoice::Zip(_)),
                     "Install from a zip file",
                     |ui| {
-                        if ui.button("Choose file…").clicked() {
+                        if ui.button("Choose file...").clicked() {
                             file_choice = rfd::FileDialog::new()
                                 .set_title("Choose a BepInEx zip file")
                                 .add_filter("Zip files", &["zip"])
@@ -670,7 +670,7 @@ impl SetupWindow {
                     matches!(self.hook, HookChoice::File(_)),
                     "Install from a file",
                     |ui| {
-                        if ui.button("Choose file…").clicked() {
+                        if ui.button("Choose file...").clicked() {
                             file_choice = rfd::FileDialog::new()
                                 .set_title("Choose the message hook's file")
                                 .add_filter("Plugin files", &["dll"])
@@ -774,7 +774,7 @@ impl SetupWindow {
 
         ui.horizontal(|ui| {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let apply = egui::Button::new(RichText::new("Apply…").strong())
+                let apply = egui::Button::new(RichText::new("Apply...").strong())
                     .min_size(egui::vec2(96.0, 28.0));
 
                 if ui.add_enabled(can_apply, apply).clicked() {
@@ -784,7 +784,7 @@ impl SetupWindow {
                 ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                     if self.setup_events.is_some() {
                         ui.spinner();
-                        ui.label("Applying the changes…");
+                        ui.label("Applying the changes...");
                     } else {
                         match &changes {
                             Err(problem) => {

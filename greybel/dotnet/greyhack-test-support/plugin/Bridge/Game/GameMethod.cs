@@ -44,4 +44,16 @@ internal static class GameMethod
             "CheckUpdatePrograms",
             BindingFlags.Instance | BindingFlags.NonPublic
         );
+
+    /// <summary>A key press in a terminal whose program polls input (<c>Terminal.OnGUI</c>).</summary>
+    public static readonly MethodInfo TerminalUpdatePollInput = typeof(Terminal).GetMethod(
+        "UpdatePollInput",
+        BindingFlags.Instance | BindingFlags.NonPublic
+    );
+
+    /// <summary>The key's release (<c>Terminal.OnGUI</c>).</summary>
+    public static readonly MethodInfo TerminalResetPollInput = typeof(Terminal).GetMethod(
+        "ResetPollInput",
+        BindingFlags.Instance | BindingFlags.NonPublic
+    );
 }

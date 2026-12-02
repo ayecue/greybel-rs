@@ -14,6 +14,7 @@ doctest = false
 [dependencies]
 greybel-core.workspace = true
 greybel-documents.workspace = true
+greybel-library.workspace = true
 greybel-project.workspace = true
 greybel-type-analyzer.workspace = true
 greyscript-meta.workspace = true
@@ -34,6 +35,7 @@ greybel-documents-fs-provider.workspace = true
 [dev-dependencies]
 greybel-test-support = { workspace = true, features = ["lsp"] }
 oxc_allocator.workspace = true
+typecast-json-ts.workspace = true
 typecast-ts.workspace = true
 typedef-schema.workspace = true
 typedef-ts.workspace = true

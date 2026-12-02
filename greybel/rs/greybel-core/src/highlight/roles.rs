@@ -95,8 +95,9 @@ impl Visitor for IdentifierRoles<'_> {
 
                         self.kinds.insert(member.name.start, kind);
 
-                        for &(parameter, _) in member.parameters.iter().flatten() {
-                            self.kinds.insert(parameter.start, HighlightKind::Parameter);
+                        for parameter in member.parameters.iter().flatten() {
+                            self.kinds
+                                .insert(parameter.name.start, HighlightKind::Parameter);
                         }
                     }
                 }

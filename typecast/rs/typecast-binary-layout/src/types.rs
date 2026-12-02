@@ -2,7 +2,7 @@ use typedef_schema::{
     AdditionTable, Member, Payload, Schema, TypeDeclaration, TypeKind, TypeShape, Variant,
 };
 
-use super::FieldsPlan;
+use super::{FieldsPlan, FlagWidth};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct TypePlan<'d> {
@@ -45,12 +45,14 @@ impl<'d> TypePlan<'d> {
     pub(crate) fn new(
         schema: &'d Schema,
         additions: &AdditionTable,
+        flag_width: FlagWidth,
         declaration: &'d TypeDeclaration,
     ) -> Self {
         let content = match &declaration.kind {
             TypeKind::Struct { .. } => TypeContent::Struct(FieldsPlan::new(
                 schema,
                 additions,
+                flag_width,
                 &schema.resolve_struct_fields(declaration),
             )),
             TypeKind::Union(variants) => TypeContent::Union(
@@ -68,7 +70,9 @@ impl<'d> TypePlan<'d> {
 
                                 fields.sort_by_key(|field| field.order);
 
-                                PayloadPlan::Fields(FieldsPlan::new(schema, additions, &fields))
+                                PayloadPlan::Fields(FieldsPlan::new(
+                                    schema, additions, flag_width, &fields,
+                                ))
                             }
                         },
                     })

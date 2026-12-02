@@ -1,6 +1,7 @@
 use typecast_binary::Binary;
 use typecast_core::Codec;
 use typecast_json::Json;
+use typecast_termbase::Termbase;
 
 use crate::support::migration::{both, create_daemon, json};
 
@@ -13,9 +14,11 @@ fn should_read_back_what_each_codec_writes() {
             .expect("decodes"),
         Json::from_bytes::<both::Daemon>(&Json::to_bytes(&value).expect("encodes"))
             .expect("decodes"),
+        Termbase::from_bytes::<both::Daemon>(&Termbase::to_bytes(&value).expect("encodes"))
+            .expect("decodes"),
     ];
 
-    assert_eq!(decoded_daemons, [value.clone(), value]);
+    assert_eq!(decoded_daemons, [value.clone(), value.clone(), value]);
 }
 
 #[test]

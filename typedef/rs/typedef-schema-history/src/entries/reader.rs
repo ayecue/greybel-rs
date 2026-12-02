@@ -115,7 +115,7 @@ impl<'e> SchemaEntryReader<'e> {
     ) -> Result<Field, HistoryError> {
         let (optional, flatten) = super::SchemaEntryWriter::read_field_flags(entry);
         let default = Self::read_optional_literal(entry, 2)?;
-        let order = Self::read_slot(entry, 3, fallback_order)?;
+        let order = Self::read_position(entry, 3, fallback_order)?;
 
         Ok(Field {
             id: self.builder.allocate_field_id(),
@@ -309,7 +309,7 @@ impl<'e> SchemaEntryReader<'e> {
                 _ => None,
             })
             .ok_or_else(|| HistoryError::reject_entry(&entry.path, "a missing union"))?;
-        let index = Self::read_slot(entry, 1, index)?;
+        let index = Self::read_position(entry, 1, index)?;
         let variant = Variant {
             id: self.builder.allocate_variant_id(),
             docs: self.docs(&entry.path),
@@ -349,7 +349,7 @@ impl<'e> SchemaEntryReader<'e> {
                 _ => None,
             })
             .ok_or_else(|| HistoryError::reject_entry(&entry.path, "a missing enumeration"))?;
-        let value = Self::read_slot(entry, 0, position)?;
+        let value = Self::read_position(entry, 0, position)?;
         let member = Member {
             id: self.builder.allocate_member_id(),
             docs: self.docs(&entry.path),
@@ -534,10 +534,10 @@ impl<'e> SchemaEntryReader<'e> {
         }
     }
 
-    fn read_slot(entry: &Entry, index: usize, fallback: u32) -> Result<u32, HistoryError> {
+    fn read_position(entry: &Entry, index: usize, fallback: u32) -> Result<u32, HistoryError> {
         match entry.attribute(index).as_u64() {
             Some(value) => u32::try_from(value)
-                .map_err(|_| HistoryError::reject_entry(&entry.path, "a codec slot exceeds u32")),
+                .map_err(|_| HistoryError::reject_entry(&entry.path, "a recorded position exceeds u32")),
             None => Ok(fallback),
         }
     }

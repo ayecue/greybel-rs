@@ -15,6 +15,7 @@ doctest = false
 rustc-hash.workspace = true
 globset.workspace = true
 greybel-core.workspace = true
+greybel-library.workspace = true
 thiserror.workspace = true
 salsa.workspace = true
 vscode-uri.workspace = true

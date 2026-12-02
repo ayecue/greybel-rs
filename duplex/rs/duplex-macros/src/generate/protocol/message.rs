@@ -1,7 +1,7 @@
 use duplex_protocol::{MessagePlan, Protocol, ResponseBodyPlan, StreamPlan};
 use proc_macro2::TokenStream as TokenStream2;
 use quote::quote;
-use typecast_rs::{BinaryCodec, BinaryTypeMapper, Form, RefIdent};
+use typecast_binary_layout_rs::{BinaryCodec, BinaryTypeMapper, Form, RefIdent};
 use typedef_rs::{RustDeclarationBuilder, RustIdent, RustValidation, StructItem};
 use typedef_schema::TypeShape;
 
@@ -156,7 +156,7 @@ impl<'a> ProtocolBuilder<'a> {
 
             builder.generate_reference(&plan.message.name, &plan.body, &owned_ty, form)
         } else {
-            BinaryCodec::generate_borrow_decode(&owned_ty)
+            builder.generate_borrow_decode(&owned_ty)
         };
         let ty = Self::generate_body(plan, &quote!('_));
         let notification = self.generate_notification_ref(plan, &quote!('a));

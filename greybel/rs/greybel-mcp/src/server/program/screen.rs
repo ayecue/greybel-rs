@@ -4,20 +4,25 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use greybel_io::{BatchSummary, Echo, InputFuture, Key, PrintOptions, Stdin, Stdout, TextScreen};
+use greybel_io::{
+    BatchSummary, Echo, InputFuture, Key, PrintOptions, PrintedLineTable, ShownChange, Stdin,
+    Stdout, TextScreen,
+};
 use greybel_runtime::protocol::GameFrame;
 use greyhack_terminal_text::{LineSplitRule, RgbaImage, render_plain_text};
-use greyhack_terminal_video::{Frame, FrameFeed, FrameLog};
+use greyhack_terminal_video::{CanvasScene, Frame, FrameFeed, FrameLog};
 use tokio::sync::Notify;
 
 use super::KeyPress;
+use super::extension_use::ExtensionUse;
 use super::input::{InputKind, InputReply, ProgramInput};
 
 pub struct ScreenCapture {
-    pub plain: TextScreen,
+    pub plain: PrintedLineTable,
     pub rich: TextScreen,
     split_rule: LineSplitRule,
     pub excess_units: usize,
+    pub extension_use: ExtensionUse,
     pub line_offset: usize,
     /// Counts clears and line replacements, after which earlier positions no longer address the text.
     revision: u64,
@@ -33,6 +38,8 @@ pub struct ScreenCapture {
     batch_prints: usize,
     has_batch_replacement: bool,
     batch_work_time: Option<Duration>,
+    batch_excess_units: usize,
+    has_batch_command_lines: bool,
     start: Instant,
 }
 
@@ -49,10 +56,11 @@ impl ScreenCapture {
 
     pub fn new(split_rule: LineSplitRule) -> Self {
         Self {
-            plain: TextScreen::default(),
+            plain: PrintedLineTable::default(),
             rich: TextScreen::default(),
             split_rule,
             excess_units: 0,
+            extension_use: ExtensionUse::default(),
             line_offset: 0,
             revision: 0,
             changes: None,
@@ -65,6 +73,8 @@ impl ScreenCapture {
             batch_prints: 0,
             has_batch_replacement: false,
             batch_work_time: None,
+            batch_excess_units: 0,
+            has_batch_command_lines: false,
             start: Instant::now(),
         }
     }
@@ -128,6 +138,7 @@ impl ScreenCapture {
                 has_replace: false,
                 work_time: None,
                 image: Some(image.clone()),
+                canvas_scene: CanvasScene::default(),
             });
         }
 
@@ -159,6 +170,12 @@ impl ScreenCapture {
         let has_replacement = std::mem::take(&mut self.has_batch_replacement);
         let work_time = self.batch_work_time.take();
 
+        let has_command_lines = std::mem::take(&mut self.has_batch_command_lines);
+
+        if std::mem::take(&mut self.batch_excess_units) > 0 && has_command_lines {
+            self.extension_use.overfull_update_count += 1;
+        }
+
         self.print_total += prints;
 
         if self.frames.is_none() && self.feed.is_none() {
@@ -173,6 +190,7 @@ impl ScreenCapture {
             has_replace: has_replacement,
             work_time,
             image: None,
+            canvas_scene: self.rich.canvas_layer().scene(),
         };
 
         if let Some(feed) = &self.feed {
@@ -240,28 +258,48 @@ impl ScreenCapture {
     }
 
     fn print(&mut self, text: &str, options: PrintOptions) {
-        if options.replace {
-            self.revision += 1;
-        }
+        let split_rule = self.split_rule;
 
         self.batch_units += text.encode_utf16().count();
         self.batch_prints += 1;
         self.has_batch_replacement |= options.replace;
 
-        self.plain
-            .print(&render_plain_text(text, self.split_rule), options);
-        self.rich.print(text, options);
-        self.limit_lines();
+        if TextScreen::has_command_lines(text) {
+            self.has_batch_command_lines = true;
+            self.extension_use.has_command_lines = true;
+            self.extension_use.command_log.record_text(text);
+        }
+
+        self.show(text, options, |line| render_plain_text(line, split_rule));
     }
 
     fn print_echo(&mut self, text: &str) {
-        let options = PrintOptions {
-            new_line: true,
-            replace: false,
-        };
+        self.show(
+            text,
+            PrintOptions {
+                new_line: true,
+                replace: false,
+            },
+            str::to_owned,
+        );
+    }
 
-        self.plain.print(text, options);
-        self.rich.print(text, options);
+    /// The rich screen parses the print once; the plain screen follows the lines it changed.
+    fn show(&mut self, text: &str, options: PrintOptions, convert: impl Fn(&str) -> String) {
+        let changes = self.rich.print(text, options);
+
+        if options.replace
+            || changes
+                .iter()
+                .any(|change| !matches!(change, ShownChange::Text { .. }))
+        {
+            self.revision += 1;
+        }
+
+        for change in &changes {
+            self.plain.apply(change, &convert);
+        }
+
         self.limit_lines();
     }
 
@@ -307,7 +345,10 @@ impl Stdout for ScreenStdout {
     }
 
     fn report_output_limit(&self, excess_units: usize) {
-        self.screen.borrow_mut().excess_units += excess_units;
+        let mut screen = self.screen.borrow_mut();
+
+        screen.excess_units += excess_units;
+        screen.batch_excess_units += excess_units;
     }
 
     fn flush(&self) {

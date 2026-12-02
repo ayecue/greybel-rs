@@ -1,3 +1,5 @@
+#[cfg(feature = "image")]
+use greybel_terminal_extension::CanvasRegion;
 use greyhack_text_mesh_assets::{TERMINAL_TEXT, TERMINAL_THEME, TEXT_ASSETS};
 use text_mesh_core::LineSplitRule;
 use text_mesh_layout::{Layout, LayoutGeometry, TerminalLayout, TextLayout};
@@ -15,6 +17,8 @@ pub struct ViewLine {
 pub struct TerminalView {
     width: f32,
     height: f32,
+    window_height: f32,
+    offset_y: f32,
     scroll: f32,
     is_following: bool,
     lines: Vec<ViewLine>,
@@ -31,6 +35,8 @@ impl TerminalView {
         Self {
             width,
             height,
+            window_height: height,
+            offset_y: 0.0,
             scroll: 0.0,
             is_following: true,
             lines: Vec::new(),
@@ -47,6 +53,11 @@ impl TerminalView {
     #[must_use]
     pub const fn height(&self) -> f32 {
         self.height
+    }
+
+    #[must_use]
+    pub const fn window_height(&self) -> f32 {
+        self.window_height
     }
 
     #[must_use]
@@ -82,6 +93,11 @@ impl TerminalView {
         self.split_rule = split_rule;
     }
 
+    pub fn set_follow(&mut self, follow: bool) {
+        self.is_following = follow;
+        self.clamp_scroll();
+    }
+
     pub fn set_text(&mut self, text: &str) {
         let terminal = Self::create_terminal().with_split_rule(self.split_rule);
         let frame = terminal.frame();
@@ -110,12 +126,23 @@ impl TerminalView {
         self.clamp_scroll();
     }
 
+    pub fn resize(&mut self, width: f32, height: f32) {
+        self.resize_at(width, height, height, 0.0);
+    }
+
+    #[cfg(feature = "image")]
+    pub fn resize_region(&mut self, width: f32, window_height: f32, region: &CanvasRegion) {
+        self.resize_at(width, region.text_height, window_height, region.text_y);
+    }
+
     #[expect(
         clippy::float_cmp,
         reason = "An exact width comparison avoids relayout only when the viewport value is unchanged"
     )]
-    pub fn resize(&mut self, width: f32, height: f32) {
+    fn resize_at(&mut self, width: f32, height: f32, window_height: f32, offset_y: f32) {
         self.height = height;
+        self.window_height = window_height;
+        self.offset_y = offset_y;
         if width != self.width {
             self.width = width;
 
@@ -148,7 +175,7 @@ impl TerminalView {
                 builder.build(
                     &line.layout,
                     &line.geometry,
-                    [padding, line.top - self.scroll],
+                    [padding, line.top - self.scroll + self.offset_y],
                 )
             })
             .collect()

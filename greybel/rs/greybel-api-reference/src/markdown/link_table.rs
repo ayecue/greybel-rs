@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use meta_utils::Container;
 
-use crate::protocol::Link;
+use crate::protocol::{Entry, Link};
 
 /// Resolves description links to type or member anchors, page anchors, or external pages. Type anchors use uppercase
 /// names (`#SHELL`); member anchors use `#SHELL_HOST_COMPUTER`.
@@ -35,6 +35,29 @@ impl LinkTable {
         }
 
         Self { links }
+    }
+
+    /// Adds the libraries tab's sections: `#GREYBEL:CANVAS`, `#GREYBEL:CANVAS_BLIT` and `#CANVASCOLUMN`.
+    pub(crate) fn with_entries(mut self, entries: &[Entry]) -> Self {
+        for entry in entries {
+            self.links.insert(
+                entry.name.to_uppercase(),
+                Link::Type {
+                    name: entry.name.clone(),
+                },
+            );
+            for name in &entry.members {
+                self.links.insert(
+                    format!("{}_{}", entry.name.to_uppercase(), name.to_uppercase()),
+                    Link::Member {
+                        owner: entry.name.clone(),
+                        name: name.clone(),
+                    },
+                );
+            }
+        }
+
+        self
     }
 
     pub(crate) fn resolve(&self, url: &str) -> Option<Link> {

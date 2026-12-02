@@ -15,7 +15,8 @@ doctest = false
 duplex-protocol.workspace = true
 typedef-cs.workspace = true
 typecast-binary-layout.workspace = true
-typecast-cs.workspace = true
+typecast-binary-cs.workspace = true
+typecast-binary-layout-cs.workspace = true
 typedef-schema.workspace = true
 
 [dev-dependencies]

@@ -43,10 +43,30 @@ pub struct GuideReadRequest {
     /// are listed.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub chapter: Option<String>,
-    /// Section heading, such as `Destructuring`; without it, the entire chapter is returned. Without `chapter`, the
-    /// section is found in whichever chapter has it.
+    /// Section heading, such as `Destructuring`, or guide_search's `chapter > section` form; without it, the entire
+    /// chapter is returned. Without `chapter`, the section is found in whichever chapter has it.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub section: Option<String>,
+}
+
+impl GuideReadRequest {
+    const PATH_SEPARATOR: &str = " > ";
+
+    /// Reads guide_search's `chapter > section` form from either field.
+    fn split_section_path(self) -> Self {
+        let path = match (&self.chapter, &self.section) {
+            (None, Some(path)) | (Some(path), None) => path.split_once(Self::PATH_SEPARATOR),
+            _ => None,
+        };
+
+        match path {
+            Some((chapter, section)) => Self {
+                chapter: Some(chapter.trim().to_owned()),
+                section: Some(section.trim().to_owned()),
+            },
+            None => self,
+        }
+    }
 }
 
 impl GuideSearchRequest {
@@ -159,6 +179,7 @@ impl Server {
         &self,
         Parameters(params): Parameters<GuideReadRequest>,
     ) -> Result<String, GuideError> {
+        let params = params.split_section_path();
         let book = GuideBook::new();
 
         if let (None, Some(heading)) = (&params.chapter, &params.section) {

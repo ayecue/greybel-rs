@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { WIDTH, openPage, readRecordedCase, takeScreenshot } from './support/browser.js';
-import { CASE_INDICES, MEAN, OVER_LIMIT } from './support/terminal.js';
+import { CANVAS_COMMANDS, CASE_INDICES, DOCK_AT_BOTTOM, MEAN, OVER_LIMIT } from './support/terminal.js';
 
 describe('the terminal', () => {
   it.each(CASE_INDICES)('should draw recorded case %i the way Unity draws it', async (index) => {
@@ -35,6 +35,69 @@ describe('the terminal', () => {
 
     expect(difference.mean, JSON.stringify(difference)).toBeLessThan(MEAN);
     expect(difference.overLimit, JSON.stringify(difference)).toBeLessThan(OVER_LIMIT);
+  });
+
+  it.each([true, false])('should carry and draw canvas placements beside text (WebGL: %s)', async (webgl) => {
+    const page = await openPage(20, 40, { webgl, pixelRatio: 2 });
+
+    await page.evaluate((source) => terminalPage.drawOutput(source), CANVAS_COMMANDS);
+
+    await expect
+      .poll(() => page.evaluate(() => terminalPage.getCanvasDescription()))
+      .toEqual({
+        id: 7,
+        version: 2,
+        x: 3,
+        y: 4,
+        width: 2,
+        height: 1,
+        scale: 1.5,
+        rgba: [255, 0, 0, 255, 0, 255, 0, 255]
+      });
+    await expect
+      .poll(() => page.evaluate(() => terminalPage.getRegionDescription()))
+      .toEqual({
+        y: 0,
+        width: 20,
+        height: 5.5,
+        textY: 5.5,
+        textHeight: 34.5
+      });
+
+    if (webgl) {
+      const shot = await takeScreenshot(page);
+
+      expect(await page.evaluate((image) => terminalPage.readScreenshotPixel(image, 6, 8), shot)).toEqual([
+        255, 0, 0, 255
+      ]);
+      expect(await page.evaluate((image) => terminalPage.readScreenshotPixel(image, 9, 8), shot)).toEqual([
+        0, 255, 0, 255
+      ]);
+    } else {
+      expect(await page.evaluate(() => terminalPage.readPixel(6, 8))).toEqual([255, 0, 0, 255]);
+      expect(await page.evaluate(() => terminalPage.readPixel(9, 8))).toEqual([0, 255, 0, 255]);
+    }
+
+    await page.evaluate((source) => terminalPage.drawOutput(source), DOCK_AT_BOTTOM);
+    await expect
+      .poll(() => page.evaluate(() => terminalPage.getRegionDescription()))
+      .toEqual({
+        y: 34.5,
+        width: 20,
+        height: 5.5,
+        textY: 0,
+        textHeight: 34.5
+      });
+
+    if (webgl) {
+      const shot = await takeScreenshot(page);
+
+      expect(await page.evaluate((image) => terminalPage.readScreenshotPixel(image, 6, 77), shot)).toEqual([
+        255, 0, 0, 255
+      ]);
+    } else {
+      expect(await page.evaluate(() => terminalPage.readPixel(6, 77))).toEqual([255, 0, 0, 255]);
+    }
   });
 
   it('should cut long lines by the line limits set', async () => {

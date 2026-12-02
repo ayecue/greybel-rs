@@ -99,7 +99,7 @@ fn should_report_a_hook_of_another_version_as_connecting() {
     assert_eq!(
         status.readiness_text(),
         format!(
-            "The message hook connects on port 7777, but it is version 1.2.6 and this Greybel uses {}. Install the message hook again to update it.",
+            "The message hook installed in the game listens on port 7777, but it is version 1.2.6 and this Greybel uses {}. Install the message hook again to update it.",
             MessageHook::VERSION
         )
     );

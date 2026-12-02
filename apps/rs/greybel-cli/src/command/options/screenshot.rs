@@ -40,14 +40,16 @@ impl ScreenshotOptions {
         let png = match game_image {
             Some(Ok(png)) => png.clone(),
             _ => {
+                let screen = capture.borrow();
                 let report = TerminalReport::new(
-                    capture.borrow().lines(),
+                    screen.lines(),
                     split_rule,
                     f32::from(self.window_width),
                     f32::from(self.window_height),
                 );
 
-                TerminalImage::draw(report.view(), 1.0).encode_png()
+                TerminalImage::draw_with_scene(report.view(), 1.0, &screen.canvas_layer().scene())
+                    .encode_png()
             }
         };
 

@@ -31,6 +31,18 @@ File:
       origin: general
       search:
         - general
+__get_internal_greybel:
+  all:
+    origin: ~
+    search: []
+  any:
+    origin: ~
+    search: []
+  each:
+    general:
+      origin: general
+      search:
+        - general
 abs:
   all:
     origin: ~
@@ -2130,18 +2142,6 @@ get_global_offers:
       origin: wallet
       search:
         - wallet
-get_greybel_util:
-  all:
-    origin: ~
-    search: []
-  any:
-    origin: ~
-    search: []
-  each:
-    general:
-      origin: general
-      search:
-        - general
 get_info:
   all:
     origin: subWallet

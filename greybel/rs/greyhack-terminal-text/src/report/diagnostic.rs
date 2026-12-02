@@ -94,6 +94,10 @@ impl LineDiagnostic {
         result
     }
 
+    pub(crate) fn is_line_overlap(&self) -> bool {
+        matches!(self.kind, DiagnosticKind::LineOverlap { .. })
+    }
+
     fn write_subject(
         formatter: &mut fmt::Formatter<'_>,
         lines: &[RangeInclusive<usize>],
@@ -219,9 +223,7 @@ impl fmt::Display for LineDiagnostic {
                 pairs,
             } => write!(
                 formatter,
-                ": glyphs over line {earlier_line}; overlapping glyph pairs {pairs}. Grey Hack stacks separate \
-                 terminal lines in the order its terminal list created or reused them, which changes between \
-                 frames, so either line can be on top; keep overlapping text in one printed line."
+                ": glyphs over line {earlier_line}; overlapping glyph pairs {pairs}."
             ),
         }
     }

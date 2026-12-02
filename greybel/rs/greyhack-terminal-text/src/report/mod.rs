@@ -93,6 +93,11 @@ impl LineMeasurement {
 impl TerminalReport {
     const DIAGNOSTIC_LIMIT: usize = 60;
     const GEOMETRY_LINE_LIMIT: usize = 80;
+    /// Explains once why glyphs over another terminal line are a problem, before the lines that have them.
+    const LINE_OVERLAP_EXPLANATION: &str = "Glyphs over another terminal line: Grey Hack stacks separate terminal \
+                                            lines in the order its terminal list created or reused them, which \
+                                            changes between frames, so either line can be on top; put overlapping \
+                                            text in one printed line.";
     const OVERFLOW_TOLERANCE: f32 = 0.05;
     const STYLE_LINE_LIMIT: usize = 150;
 
@@ -572,9 +577,19 @@ impl TerminalReport {
     }
 
     fn format_diagnostics(diagnostics: Vec<LineDiagnostic>) -> Vec<String> {
-        LineDiagnostic::merge_all(diagnostics)
+        let diagnostic_list = LineDiagnostic::merge_all(diagnostics);
+        let explanation = diagnostic_list
+            .iter()
+            .any(LineDiagnostic::is_line_overlap)
+            .then(|| Self::LINE_OVERLAP_EXPLANATION.to_owned());
+
+        explanation
             .into_iter()
-            .map(|diagnostic| diagnostic.to_string())
+            .chain(
+                diagnostic_list
+                    .into_iter()
+                    .map(|diagnostic| diagnostic.to_string()),
+            )
             .collect()
     }
 

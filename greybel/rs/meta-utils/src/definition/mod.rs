@@ -23,6 +23,9 @@ pub struct Definition {
 
 impl Definition {
     pub const DETACHED_TAG: &'static str = "detached";
+    /// Marks a global that only Greybel's own modules use, such as `__get_internal_greybel` behind `greybel:admin`:
+    /// checks and hover know it, while completion and the API reference omit it.
+    pub const INTERNAL_TAG: &'static str = "internal";
 
     #[must_use]
     pub fn type_meta(&self) -> &TypeMeta {
@@ -60,6 +63,11 @@ impl Definition {
     #[must_use]
     pub fn is_detached(&self) -> bool {
         self.has_tag(Self::DETACHED_TAG)
+    }
+
+    #[must_use]
+    pub fn is_internal(&self) -> bool {
+        self.has_tag(Self::INTERNAL_TAG)
     }
 
     #[must_use]

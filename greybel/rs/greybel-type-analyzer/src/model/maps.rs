@@ -4,7 +4,7 @@ use rustc_hash::FxHashSet;
 
 use super::{
     CallContextId, CustomType, Key, KeyRef, MapData, MapId, MapOrigin, SemanticModel, Site, SlotId,
-    SlotList,
+    SlotList, TypeDefinition,
 };
 use crate::types::{ApiFunction, TypeId, TypeTable};
 
@@ -197,5 +197,15 @@ impl SemanticModel {
 
     pub(crate) fn add_custom_type(&mut self, ty: CustomType) {
         self.custom_types.insert(ty.name.clone(), ty);
+    }
+
+    /// The `type` statements of every analyzed document, in document and source order.
+    #[must_use]
+    pub fn type_definitions(&self) -> &[TypeDefinition] {
+        &self.type_definitions
+    }
+
+    pub(crate) fn add_type_definition(&mut self, definition: TypeDefinition) {
+        self.type_definitions.push(definition);
     }
 }

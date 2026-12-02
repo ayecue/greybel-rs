@@ -26,11 +26,12 @@ function getConnection(): NonNullable<typeof openedConnection> {
 }
 
 let lastScene: Scene | undefined;
+let lastFrame: Scene | Image | undefined;
 
-function showsText(drawing: Scene | Image): boolean {
-  if ('meshes' in drawing) return drawing.meshes.length > 0;
+function showsText(frame: Scene | Image): boolean {
+  if ('meshes' in frame) return frame.meshes.length > 0;
 
-  const { rgba } = drawing;
+  const { rgba } = frame;
 
   for (let index = 4; index < rgba.length; index += 4) {
     if (rgba[index] !== rgba[0] || rgba[index + 1] !== rgba[1] || rgba[index + 2] !== rgba[2]) return true;
@@ -41,14 +42,62 @@ function showsText(drawing: Scene | Image): boolean {
 
 async function waitForTextDraw(): Promise<Scene | Image> {
   for (;;) {
-    const drawing = await getConnection().terminal.waitForDraw();
+    const frame = await getConnection().terminal.waitForDraw();
 
-    if (showsText(drawing)) return drawing;
+    if (showsText(frame)) return frame;
   }
 }
 
 export function getVertexBytes(): number {
   return lastScene?.meshes.reduce((sum, mesh) => sum + mesh.vertices.length, 0) ?? 0;
+}
+
+export function getCanvasDescription(): Record<string, number | number[]> | undefined {
+  const canvas = lastFrame?.placements[0];
+
+  if (canvas === undefined) return undefined;
+
+  return {
+    id: canvas.id,
+    version: Number(canvas.version),
+    x: canvas.x,
+    y: canvas.y,
+    width: canvas.width,
+    height: canvas.height,
+    scale: canvas.scale,
+    rgba: Array.from(canvas.rgba)
+  };
+}
+
+export function getRegionDescription(): Record<string, number> | undefined {
+  const region = lastFrame?.region;
+
+  if (region === undefined || region === null) return undefined;
+
+  return {
+    y: region.y,
+    width: region.width,
+    height: region.height,
+    textY: region.textY,
+    textHeight: region.textHeight
+  };
+}
+
+export function readPixel(x: number, y: number): number[] {
+  const canvas = document.getElementById('terminal') as HTMLCanvasElement;
+  const gl = canvas.getContext('webgl2');
+
+  if (gl !== null) {
+    const pixel = new Uint8Array(4);
+
+    gl.readPixels(x, canvas.height - y - 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+
+    return Array.from(pixel);
+  }
+
+  const context = canvas.getContext('2d')!;
+
+  return Array.from(context.getImageData(x, y, 1, 1).data);
 }
 
 export function expectDraw(): void {
@@ -67,8 +116,9 @@ export async function open(wasm: string): Promise<void> {
 
   const page = greyhackTerminalWeb.openTerminal(document.getElementById('terminal') as HTMLCanvasElement, port1, bytes);
   const recordDraws = (): void => {
-    void page.waitForDraw().then((drawing) => {
-      if ('meshes' in drawing) lastScene = drawing;
+    void page.waitForDraw().then((frame) => {
+      lastFrame = frame;
+      if ('meshes' in frame) lastScene = frame;
       recordDraws();
     });
   };
@@ -91,6 +141,16 @@ export async function print(text: string): Promise<void> {
   await awaitFrame();
 }
 
+export async function drawOutput(text: string): Promise<void> {
+  const draw = getConnection().terminal.waitForDraw();
+
+  await getConnection().program.send(
+    new OutputBatch({ entries: [new Output.Print({ text, newLine: false, replace: false })] })
+  );
+  await draw;
+  await awaitFrame();
+}
+
 async function decodePixels(image: string): Promise<Uint8ClampedArray> {
   const imageElement = document.createElement('img');
 
@@ -102,6 +162,19 @@ async function decodePixels(image: string): Promise<Uint8ClampedArray> {
   context.drawImage(imageElement, 0, 0);
 
   return context.getImageData(0, 0, imageElement.width, imageElement.height).data;
+}
+
+export async function readScreenshotPixel(image: string, x: number, y: number): Promise<number[]> {
+  const imageElement = document.createElement('img');
+
+  imageElement.src = `data:image/png;base64,${image}`;
+  await imageElement.decode();
+
+  const context = new OffscreenCanvas(imageElement.width, imageElement.height).getContext('2d')!;
+
+  context.drawImage(imageElement, 0, 0);
+
+  return Array.from(context.getImageData(x, y, 1, 1).data);
 }
 
 export function setLineLimits(limits: LineLimits.Fields | undefined): void {

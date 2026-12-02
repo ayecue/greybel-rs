@@ -255,7 +255,7 @@
     ]
   },
   "include_lib": {
-    "description": "Loads a library binary and returns its library object, or `null` when it cannot be loaded. An empty or non-string path returns `\"include_lib: Invalid arguments\"`. The chat service and `libchat.so` are no longer available. Greybel's admin object is available through `get_greybel_util()`, not through `include_lib`.",
+    "description": "Loads a library binary and returns its library object, or `null` when it cannot be loaded. An empty or non-string path returns `\"include_lib: Invalid arguments\"`. The chat service and `libchat.so` are no longer available. Greybel's admin object comes from `#import admin from \"greybel:admin\"` in the simulator, not from `include_lib`.",
     "example": [
       "crypto = include_lib(\"/lib/crypto.so\")",
       "if crypto == null then",
@@ -265,14 +265,8 @@
       "end if"
     ]
   },
-  "get_greybel_util": {
-    "description": "Returns Greybel's sandbox admin object, or `null` when the host disables this utility. The object is shared by repeated calls and is available only in Greybel, not in Grey Hack.",
-    "example": [
-      "admin = get_greybel_util()",
-      "if admin != null then",
-      "   print(admin.networks)",
-      "end if"
-    ]
+  "__get_internal_greybel": {
+    "description": "Internal to `greybel:admin`, which exports its result: Greybel's admin object, or `null` when the host disables it. Programs import `greybel:admin` instead."
   },
   "import_code": {
     "description": "Enables to import code from different sources into one file. This is useful in case you want to split code into different files and also to avoid any limitation in regards to text file character limits. Note that `import_code` requires an absolute path and is called while compiling the file into a binary instead of during runtime. Additionally `import_code` cannot be nested. Code can be either imported from plain text files or binaries that have `\"allow import\"` enabled. `import_code` is also parsed wherever it is found, not even a `//` comment will prevent it being evaluated.",

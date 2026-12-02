@@ -10,7 +10,8 @@ import {
   SetLineLimits,
   type Image,
   type Redraw,
-  type Scene
+  type Scene,
+  type ScreenText
 } from './page.generated.js';
 import { CanvasPainter } from './painter/canvas.js';
 import type { TerminalPainter } from './painter/terminal.js';
@@ -24,8 +25,10 @@ export class TerminalPage {
   readonly #resizeObserver: ResizeObserver;
 
   #drawListeners: ((frame: Scene | Image) => void)[] = [];
+  #textListeners: ((text: string) => void)[] = [];
 
   #frame: number | undefined;
+  #lastFrame: Scene | Image | undefined;
   #isDrawing = false;
 
   #isStale = false;
@@ -42,7 +45,19 @@ export class TerminalPage {
     this.#canvas = canvas;
     this.#host = new WorkerHost(
       worker,
-      { view: { channelClass: PageChannel, routers: [new RedrawRouter(() => this.#requestDraw())] } },
+      {
+        view: {
+          channelClass: PageChannel,
+          routers: [
+            new ViewEventRouter(
+              () => this.#requestDraw(),
+              (text) => {
+                for (const listener of this.#textListeners) listener(text);
+              }
+            )
+          ]
+        }
+      },
       { relays: [{ transport: program, protocol: Io, peer: IoPeer.Page }] }
     );
 
@@ -67,8 +82,27 @@ export class TerminalPage {
     );
   }
 
+  /** Calls `listener` with the shown text after each output batch, without the terminal extension's command lines. */
+  addTextListener(listener: (text: string) => void): void {
+    this.#textListeners.push(listener);
+  }
+
+  /** Resolves with the next draw that starts after this call, so it shows everything shown so far. */
   waitForDraw(): Promise<Scene | Image> {
     return new Promise((resolve) => this.#drawListeners.push(resolve));
+  }
+
+  /** Draws the current screen now rather than on its next change, and resolves with that draw. */
+  redraw(): Promise<Scene | Image> {
+    const draw = this.waitForDraw();
+
+    this.#requestDraw();
+
+    return draw;
+  }
+
+  getFrame(): Scene | Image | undefined {
+    return this.#lastFrame;
   }
 
   close(): void {
@@ -96,6 +130,9 @@ export class TerminalPage {
   }
 
   async #draw(): Promise<void> {
+    const listeners = this.#drawListeners;
+
+    this.#drawListeners = [];
     this.#isDrawing = true;
     try {
       const frame = await this.#painter.paint(this.#host.channels.view, {
@@ -106,9 +143,7 @@ export class TerminalPage {
 
       if (this.#isClosed) return;
 
-      const listeners = this.#drawListeners;
-
-      this.#drawListeners = [];
+      this.#lastFrame = frame;
       for (const listener of listeners) listener(frame);
     } catch (error) {
       if (this.#isClosed) return;
@@ -123,15 +158,21 @@ export class TerminalPage {
   }
 }
 
-class RedrawRouter extends PageRouter {
+class ViewEventRouter extends PageRouter {
   readonly #redraw: () => void;
+  readonly #showText: (text: string) => void;
 
-  constructor(redraw: () => void) {
+  constructor(redraw: () => void, showText: (text: string) => void) {
     super();
     this.#redraw = redraw;
+    this.#showText = showText;
   }
 
   override handleRedraw(_message: Redraw): void {
     this.#redraw();
+  }
+
+  override handleScreenText(message: ScreenText): void {
+    this.#showText(message.text);
   }
 }

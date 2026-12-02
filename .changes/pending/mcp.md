@@ -143,3 +143,18 @@ rs/greybel-io-terminal: patch
 - Run results separate problems (`Diagnostics:`) from notes on where images came from and what was saved (`Notes:`); `frames.count` explains that in-game runs have images only of frames Grey Hack drew.
 - `frames.changes` lists the changed pixels and pixel rows between selected frames and marks two Grey Hack images of the same printed text that differ as flicker; with `images: "saved"` it can report only these figures.
 - `run_tests` runs its cases in Grey Hack with `in_game: true`, one after another, and each case takes `keys_from`.
+- `find_references`, `describe`, `call_hierarchy` and `rename` with a file `path` find a symbol defined in a file it includes or imports.
+- Glyphs over another terminal line are explained once, followed by the line pairs, instead of with every pair.
+- Run results name one asset's in-game path, and when a program's `File` finds nothing where an asset with the same file name lies at another path, they say where that asset is. `code` snippet runs write the project's assets only with `assets: true`.
+- `world` takes `path` to list the files below one folder, on a network computer or the player's.
+- `run_tests` cases take `terminal` to show or omit their own terminal text.
+- `game_setup_status` with `--allow-game` adds `mcpGameText`: the port in-game runs use and whether the message hook answers there.
+- When the message hook stops responding, in-game `run`, `benchmark` and `run_tests` results say when it last responded and for which tool.
+- In-game `performance` reports how long Grey Hack's terminal took to draw the output batches (greyhack 1.1 `TerminalLayoutRpc`, runtime 1.1 `GameLayout`).
+- `keys_from: {"output": …}` says it matches the visible text without rich-text tags; `compare_path` says it is where the comparison image is saved, not the picture to compare with; the setup status says the message hook installed in the game listens on its port, beside `mcpGameText`'s port of this server.
+- A single-line `if` followed by `else if` (`if a then b else if c then d`), which Grey Hack rejects, reports `a single-line 'if' can't continue with 'else if'` with a hint to write a block, instead of an error about `then`.
+- The Grey Hack estimate adds a canvas workload, a raycast frame drawn on a terminal extension canvas, at 13–16× (a Doom-style canvas renderer measured 26 ms of work per terminal update in the game against 1.6 to 2.0 ms per frame in the simulator); the guide notes that encoding commands call by call, such as `gfx.blit`, measured 30–40×.
+- `run` with `in_game: true` and `performance` reports the work Grey Hack measured per terminal update (the time it ran the program since the previous update, without waits), and `frame_work` lists it.
+- `run`, sessions and `run_tests` default to `terminal: "auto"`: the full text unless more than 8 lines have no letter or digit, as a picture drawn with glyphs does, which then shows only the lines with letters or digits and how to see the rest.
+- `find_symbol` and `document_symbols` cover Greybel's library modules (`greybel:util`, `greybel:canvas`, `greybel:terminal`); `include_code` shows a library function's code.
+- `guide_read` accepts the `chapter > section` form `guide_search` lists, and the key `at_seconds` description points to `keys_from` for programs that load before their first frame.

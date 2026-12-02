@@ -97,7 +97,7 @@ export function SetupPage({ channel, onClose }: { channel: SetupChannel; onClose
       <p class="note intro">Installs the message hook, the BepInEx plugin that connects Greybel to Grey Hack.</p>
       <main>
         {state === null ? (
-          <p class="note">Searching for Grey Hack…</p>
+          <p class="note">Searching for Grey Hack...</p>
         ) : (
           <GameCard state={state} report={report} channel={channel} />
         )}

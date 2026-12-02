@@ -1,4 +1,4 @@
-//! The declarations of major 2 of `typedef/fixtures/migration` with both codecs, and with the JSON codec only.
+//! The declarations of major 2 of `typedef/fixtures/migration` with every codec, and with the JSON codec only.
 
 use std::collections::BTreeMap;
 
@@ -6,7 +6,7 @@ pub mod both {
     typecast_macros::include_schema!(
         "$TYPEDEF/fixtures/migration",
         major = 2,
-        codecs = [binary, json]
+        codecs = [binary, json, termbase]
     );
 }
 

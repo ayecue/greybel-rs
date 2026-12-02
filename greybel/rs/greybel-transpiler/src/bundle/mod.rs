@@ -4,6 +4,7 @@ mod template;
 
 use bundler::Bundler;
 use greybel_documents::{AsyncResourceProvider, ModuleGraph, ResourceProvider, Uri};
+use greybel_library::Library;
 pub use output::Output;
 pub(crate) use template::{
     REQUIRE, RUNTIME_NAMES, emit_multiline_string_function, multiline_string_helper,
@@ -51,6 +52,10 @@ impl Transpiler<'_> {
             });
         }
 
+        if !options.simulation {
+            Self::refuse_simulator_modules(graph)?;
+        }
+
         match &options.mode {
             BuildMode::Default => {
                 Bundler::new(DefaultEmitter, graph, options)?.build_outputs(entry_module)
@@ -68,5 +73,22 @@ impl Transpiler<'_> {
                 Bundler::new(emitter, graph, options)?.build_outputs(entry_module)
             }
         }
+    }
+
+    fn refuse_simulator_modules(graph: &ModuleGraph) -> Result<()> {
+        for importer in graph.ids().map(|id| graph.module(id)) {
+            if let Some(edge) = importer
+                .dependencies()
+                .iter()
+                .find(|edge| Library::is_simulator_only(&graph.module(edge.module).uri))
+            {
+                return Err(TranspileError::SimulatorModule {
+                    importer: importer.uri.clone(),
+                    module: graph.module(edge.module).uri.clone(),
+                });
+            }
+        }
+
+        Ok(())
     }
 }

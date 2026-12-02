@@ -56,13 +56,49 @@ internal sealed class GameInstance : IDisposable
     {
         var session = new SessionFile(folder);
         session.Write(SessionRecord.Create(Environment.ProcessId, Connection, sourceHash));
+        foreach (PosixSignal signal in new[] { PosixSignal.SIGTERM, PosixSignal.SIGINT })
+        {
+            signals.Add(
+                PosixSignalRegistration.Create(
+                    signal,
+                    _ =>
+                    {
+                        session.WriteExit(
+                            SessionExit.Create(
+                                $"the session host received {signal} and stopped the game",
+                                null,
+                                Connection.Log
+                            )
+                        );
+                        session.Clear();
+                    }
+                )
+            );
+        }
         while (!Headless.IsExitComplete && !session.HasStopRequest && !session.IsIdle(idleTimeout))
         {
             Thread.Sleep(SessionPollInterval);
         }
+        session.WriteExit(DescribeSessionEnd(session, idleTimeout));
         Headless.Dispose();
         session.Clear();
         return 0;
+    }
+
+    private SessionExit DescribeSessionEnd(SessionFile session, TimeSpan idleTimeout)
+    {
+        if (Headless.IsExitComplete)
+        {
+            return SessionExit.Create(
+                "the game exited on its own",
+                Headless.ExitCode,
+                Connection.Log
+            );
+        }
+        string reason = session.HasStopRequest
+            ? "a stop request (game stop, or game start after the plugins changed)"
+            : $"no game start for {idleTimeout.TotalSeconds} s (the idle timeout)";
+        return SessionExit.Create(reason, null, Connection.Log);
     }
 
     public void Dispose()
@@ -102,6 +138,9 @@ internal sealed class GameInstance : IDisposable
         {
             signals.Add(PosixSignalRegistration.Create(signal, _ => headless.Dispose()));
         }
+        signals.Add(
+            PosixSignalRegistration.Create(PosixSignal.SIGHUP, context => context.Cancel = true)
+        );
         WaitForStartup(options.Timeout);
         timer.Finish("desktop-ready");
         timer.FinishTotal();

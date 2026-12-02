@@ -11,17 +11,64 @@ use crate::types::{Type, TypeId};
 
 impl Inference<'_> {
     pub(crate) fn validate_member(&mut self, node: NodeId, base: TypeId, key: KeyRef<'_>) {
-        if self.is_missing_member(base, key) {
-            let name = match key {
-                KeyRef::String(name) => name.to_owned(),
-                KeyRef::Number(bits) => f64::from_bits(bits).to_string(),
-            };
+        if !self.is_missing_member(base, key) {
+            return;
+        }
 
-            self.report(
-                DiagnosticKind::UnknownMember,
-                node,
-                format!("Cannot find \"{name}\" in this map."),
-            );
+        let message = match (key, self.find_declared_type_name(base)) {
+            (KeyRef::String(name), Some(type_name)) => format!(
+                "Cannot find \"{name}\" in \"{type_name}\"{}",
+                self.format_suggestion(base, name)
+            ),
+            (KeyRef::String(name), None) => format!("Cannot find \"{name}\" in this map."),
+            (KeyRef::Number(bits), _) => {
+                format!("Cannot find \"{}\" in this map.", f64::from_bits(bits))
+            }
+        };
+
+        self.report(DiagnosticKind::UnknownMember, node, message);
+    }
+
+    fn find_declared_type_name(&self, ty: TypeId) -> Option<String> {
+        let mut variants = self.types.variants(ty);
+        let (Some(variant), None) = (variants.next(), variants.next()) else {
+            return None;
+        };
+        let Type::Object(map) = *self.types.get(variant) else {
+            return None;
+        };
+        let type_map = match self.model.map(map).origin {
+            MapOrigin::Custom(_) => map,
+            MapOrigin::GenericInstance(id) => self.model.generic_instance(id).generic,
+            _ => return None,
+        };
+
+        self.model
+            .custom_type_of(type_map)
+            .map(|declared_type| declared_type.name.clone())
+    }
+
+    fn format_suggestion(&mut self, base: TypeId, name: &str) -> String {
+        let members: Vec<String> = self
+            .lookup()
+            .members(base)
+            .into_iter()
+            .map(|member| member.name)
+            .collect();
+
+        match NameComparison::new(name)
+            .closest(members.iter().map(String::as_str))
+            .as_slice()
+        {
+            [] => ".".to_owned(),
+            names => format!(
+                "; did you mean {}?",
+                names
+                    .iter()
+                    .map(|name| format!("`{name}`"))
+                    .collect::<Vec<_>>()
+                    .join(" or ")
+            ),
         }
     }
 
@@ -50,24 +97,7 @@ impl Inference<'_> {
         }
 
         let kinds: Vec<&str> = bases.iter().map(|base| base.as_str()).collect();
-        let members: Vec<String> = self
-            .lookup()
-            .members(base)
-            .into_iter()
-            .map(|member| member.name)
-            .collect();
-        let suggestions = NameComparison::new(name).closest(members.iter().map(String::as_str));
-        let suggestion = match suggestions.as_slice() {
-            [] => ".".to_owned(),
-            names => format!(
-                "; did you mean {}?",
-                names
-                    .iter()
-                    .map(|name| format!("`{name}`"))
-                    .collect::<Vec<_>>()
-                    .join(" or ")
-            ),
-        };
+        let suggestion = self.format_suggestion(base, name);
 
         self.report(
             DiagnosticKind::UnknownMember,
@@ -171,16 +201,27 @@ impl Inference<'_> {
             .all(|map| self.is_closed(map) && self.model.map(map).own_entry(key).is_none())
     }
 
+    /// Declared types are closed like map literals; `extends map` names their kind, not an open key set.
     fn is_closed(&self, map: MapId) -> bool {
         let data = self.model.map(map);
+        let is_declared = matches!(
+            data.origin,
+            MapOrigin::Custom(_) | MapOrigin::GenericInstance(_)
+        );
 
-        matches!(data.origin, MapOrigin::Literal(_) | MapOrigin::New(_))
+        (is_declared || matches!(data.origin, MapOrigin::Literal(_) | MapOrigin::New(_)))
             && self.model.known_slot_type(data.dynamic_value).is_none()
             && !self.opaque_call_maps.contains(&map)
             && self.model.known_slot_type(data.isa).is_none_or(|isa| {
                 self.types
                     .variants(isa)
-                    .all(|parent| matches!(self.types.get(parent), Type::Object(_)))
+                    .all(|parent| match *self.types.get(parent) {
+                        Type::Object(_) => true,
+                        Type::Map { value, .. } => {
+                            is_declared && matches!(value, TypeId::ANY | TypeId::UNKNOWN)
+                        }
+                        _ => false,
+                    })
             })
     }
 

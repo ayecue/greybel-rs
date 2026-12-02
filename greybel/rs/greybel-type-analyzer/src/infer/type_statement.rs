@@ -3,8 +3,9 @@ use greybel_core::{Ast, NodeKind, Span};
 
 use super::Inference;
 use crate::annotation::{
-    AliasDoc, FunctionDoc, ParamDoc, PropertyDoc, TextPosition, TypeDoc, TypeExpr,
+    AliasDoc, CommentTable, FunctionDoc, ParamDoc, PropertyDoc, TextPosition, TypeDoc, TypeExpr,
 };
+use crate::model::{DocumentIndex, TypeDefinition, TypeDefinitionBody};
 use crate::types::TypeId;
 
 #[derive(Debug, Clone)]
@@ -16,6 +17,8 @@ pub(super) struct TypeAlias {
 impl Inference<'_> {
     pub(super) fn type_statement_docs(&mut self, document: usize) -> Vec<(Span, TypeDoc)> {
         let ast = self.documents[document].ast;
+        let comments = self.documents[document].comments;
+        let index = DocumentIndex::try_from(document).expect("value fits the target integer type");
         let mut docs = Vec::new();
         let comment_aliases: Vec<AliasDoc> = self.documents[document]
             .comments
@@ -44,18 +47,31 @@ impl Inference<'_> {
                 .iter()
                 .map(|&parameter| ast.slice(parameter).to_owned())
                 .collect();
+            let description = Self::describe_line(ast, comments, ast.span(node));
 
             match &statement.body {
                 TypeBody::Alias(ty) => {
                     if let Some(ty) = TypeExpr::parse(ast.slice(*ty)) {
+                        self.model.add_type_definition(TypeDefinition {
+                            name: name.clone(),
+                            document: index,
+                            description,
+                            body: TypeDefinitionBody::Alias(ty.clone()),
+                        });
                         self.type_aliases.insert(name, TypeAlias { parameters, ty });
                     }
                 }
                 TypeBody::Members { base, members } => {
-                    docs.push((
-                        ast.span(node),
-                        Self::type_doc(ast, name, parameters, *base, members),
-                    ));
+                    let mut doc = Self::type_doc(ast, comments, name, parameters, *base, members);
+
+                    doc.description = description;
+                    self.model.add_type_definition(TypeDefinition {
+                        name: doc.name.clone(),
+                        document: index,
+                        description: doc.description.clone(),
+                        body: TypeDefinitionBody::Members(doc.clone()),
+                    });
+                    docs.push((ast.span(node), doc));
                 }
             }
         }
@@ -63,8 +79,16 @@ impl Inference<'_> {
         docs
     }
 
+    /// The description of the doc comment right above the code at `span`.
+    fn describe_line(ast: &Ast, comments: &CommentTable, span: Span) -> Option<String> {
+        comments
+            .doc_at(ast.lines().line(span.start))
+            .and_then(|doc| doc.description.clone())
+    }
+
     fn type_doc(
         ast: &Ast,
+        comments: &CommentTable,
         name: String,
         type_parameters: Vec<String>,
         extends: Option<Span>,
@@ -84,6 +108,7 @@ impl Inference<'_> {
 
         for member in members {
             let member_name = ast.slice(member.name).to_owned();
+            let description = Self::describe_line(ast, comments, member.name);
 
             match &member.parameters {
                 Some(parameters) => doc.functions.push(FunctionDoc {
@@ -91,17 +116,17 @@ impl Inference<'_> {
                     name: member_name,
                     params: parameters
                         .iter()
-                        .map(|&(name, ty)| ParamDoc {
-                            name: ast.slice(name).to_owned(),
+                        .map(|parameter| ParamDoc {
+                            name: ast.slice(parameter.name).to_owned(),
                             name_position: TextPosition::default(),
-                            ty: parse(ty),
+                            ty: parse(parameter.ty),
                             description: None,
-                            optional: false,
+                            optional: parameter.optional,
                         })
                         .collect(),
                     returns: parse(member.ty),
                     mutated_parameter: None,
-                    description: None,
+                    description,
                     examples: Vec::new(),
                 }),
                 None => {
@@ -110,7 +135,7 @@ impl Inference<'_> {
                             line: 0,
                             path: vec![member_name],
                             ty,
-                            description: None,
+                            description,
                             optional: member.optional,
                             readonly: member.readonly,
                         });

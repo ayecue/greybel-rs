@@ -220,6 +220,21 @@ fn should_show_optional_parameters_in_signature_help() {
 }
 
 #[test]
+fn should_show_optional_method_parameters_of_a_type_statement_in_signature_help() {
+    let source =
+        "type Store\n  put(id: number, count?: number): null\nend type\nlet s: Store = {}\ns.put(";
+    let workspace = with_document(Dialect::Greybel, source);
+
+    let help = Analyzer::new(&workspace).signature_help(&uri(PATH), Position::new(5, 7));
+
+    let [help] = help.as_slice() else {
+        panic!("one signature inside a call: {help:?}");
+    };
+
+    assert_eq!(help.label, "put(id: number, count: number?): null");
+}
+
+#[test]
 fn should_keep_the_lines_of_descriptions() {
     let workspace = with_document(
         Dialect::MiniScript,

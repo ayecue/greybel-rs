@@ -18,6 +18,10 @@ internal static class GameSession
         using WorkFolderLock sessionLock = options.WorkFolder.LockSession();
         var session = new SessionFile(options.WorkFolder);
         SessionRecord? record = session.ReadLive();
+        if (record is null)
+        {
+            ReportPreviousEnd(session);
+        }
         if (record is not null && record.SourceHash != PluginBuildTable.ComputeSourceHash())
         {
             StopHost(session);
@@ -38,6 +42,28 @@ internal static class GameSession
         using WorkFolderLock sessionLock = folder.LockSession();
         StopHost(new SessionFile(folder));
         return 0;
+    }
+
+    /// <summary>
+    /// Reports how the previous session ended; a session file of a host that is gone means the host was killed
+    /// without cleanup, such as by SIGKILL.
+    /// </summary>
+    private static void ReportPreviousEnd(SessionFile session)
+    {
+        if (session.Read() is { } stale && !SessionFile.IsProcessActive(stale.Pid))
+        {
+            session.WriteExit(
+                SessionExit.Create(
+                    $"the session host (process {stale.Pid}) ended without cleanup, killed by a signal it can't handle",
+                    null,
+                    stale.Log
+                )
+            );
+        }
+        if (session.ReadExit() is { } exit)
+        {
+            Console.Error.WriteLine($"[greyhack-test-support] {exit.Describe()}");
+        }
     }
 
     private static void StopHost(SessionFile session)

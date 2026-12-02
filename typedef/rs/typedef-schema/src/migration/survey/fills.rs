@@ -35,7 +35,7 @@ impl<D: VersionedDefinition> MigrationSurvey<'_, D> {
                 options: vec![
                     "constant <value>".to_owned(),
                     format!("copy <field of {parent}>"),
-                    format!("map <field of {parent}> <value>=<value>,…"),
+                    format!("map <field of {parent}> <value>=<value>,..."),
                     MAJOR.to_owned(),
                 ],
             };

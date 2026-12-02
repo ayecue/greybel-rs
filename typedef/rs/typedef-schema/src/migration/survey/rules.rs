@@ -144,7 +144,7 @@ impl<D: VersionedDefinition> MigrationSurvey<'_, D> {
                 options: vec![
                     "constant <value>".to_owned(),
                     format!("copy <field of {from_path}>"),
-                    format!("map <field of {from_path}> <value>=<value>,…"),
+                    format!("map <field of {from_path}> <value>=<value>,..."),
                     MANUAL.to_owned(),
                     UNAVAILABLE.to_owned(),
                 ],

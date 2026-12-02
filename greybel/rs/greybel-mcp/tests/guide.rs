@@ -136,3 +136,19 @@ fn should_read_a_section_without_its_chapter() {
         assert!(missing.starts_with("No chapter has a section"), "{missing}");
     });
 }
+
+#[test]
+fn should_read_a_section_named_as_guide_search_lists_it() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let (section, is_error) = client
+            .call(
+                "guide_read",
+                json!({ "section": "greyscript > Terminal output" }),
+            )
+            .await;
+
+        assert!(!is_error, "{section}");
+        assert!(section.starts_with("## Terminal output"), "{section}");
+    });
+}

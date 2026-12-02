@@ -465,7 +465,7 @@ pub fn create_client_with_edit_during_read() -> Client {
 
     client.open("main.src", MAIN);
 
-    let edited_text = format!("{MAIN}print greet(1)\n");
+    let edited_text = format!("{MAIN}print greet(\"again\")\n");
 
     client.change("main.src", 2, &json!([{ "text": edited_text }]));
     client.automatic_read_responses = true;

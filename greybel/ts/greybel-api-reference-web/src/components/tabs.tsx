@@ -1,11 +1,13 @@
 export enum ReferenceTab {
   Api = 'api',
-  Guide = 'guide'
+  Guide = 'guide',
+  Libraries = 'libraries'
 }
 
 const TITLES: Record<ReferenceTab, string> = {
   [ReferenceTab.Api]: 'API reference',
-  [ReferenceTab.Guide]: 'Guide'
+  [ReferenceTab.Guide]: 'Guide',
+  [ReferenceTab.Libraries]: 'Greybel libraries'
 };
 
 export function Tabs({ tab, onSelect }: { tab: ReferenceTab; onSelect: (tab: ReferenceTab) => void }) {

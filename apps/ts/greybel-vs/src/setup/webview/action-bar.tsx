@@ -38,10 +38,10 @@ export function ActionBar({
       )}
       <div class="bar">
         <span class={!isInProgress && result?.kind === 'problem' ? 'summary failure' : 'summary'} role="status">
-          {isInProgress ? 'Applying the changes…' : describeResult(result)}
+          {isInProgress ? 'Applying the changes...' : describeResult(result)}
         </span>
         <button class="apply" disabled={!canApply} onClick={onReview}>
-          Apply…
+          Apply...
         </button>
       </div>
     </footer>

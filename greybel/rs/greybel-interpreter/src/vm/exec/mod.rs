@@ -233,7 +233,7 @@ impl Vm {
     #[inline(always)]
     #[expect(
         clippy::too_many_lines,
-        reason = "The hot dispatch match stays in one forced-inline function; extracting arm groups adds call boundaries"
+        reason = "The hot dispatch match stays in one forced-inline function; extracting groups of cases adds call boundaries"
     )]
     fn step(&mut self, op: &Op) -> Result<(), RuntimeError> {
         match op {

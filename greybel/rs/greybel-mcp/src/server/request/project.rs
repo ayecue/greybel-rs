@@ -87,6 +87,17 @@ impl RequestProject {
         }
     }
 
+    /// Drops the project's `build.assets` for `code` runs, unless requested, so a snippet doesn't write them.
+    pub fn select_assets(
+        &mut self,
+        (entry, memory): &(Uri, BTreeMap<Uri, String>),
+        is_requested: bool,
+    ) {
+        if memory.contains_key(entry) && !is_requested {
+            self.0.manifest.build.assets.files.clear();
+        }
+    }
+
     pub fn set_run(&mut self, seed: Option<String>, params: Option<Vec<String>>) {
         let run = &mut self.0.manifest.run;
 

@@ -56,6 +56,41 @@ fn should_capture_screenshots_and_frames_from_the_game() {
 }
 
 #[test]
+fn should_report_how_long_the_terminal_took_to_draw_each_output_batch() {
+    run_game_image_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+        let mut harness = Harness::new(&[(
+            MAIN,
+            "print(\"first\")\nwait(0.3)\nprint(\"<mark=#f00>\" + \"second \" * 30)\nwait(0.3)",
+        )]);
+        let launch = harness.launch_in_game_with_capture(
+            port,
+            false,
+            Some(GameCapture {
+                width: WIDTH,
+                height: HEIGHT,
+                frames: false,
+            }),
+        );
+
+        let exit = harness.wait_on_io(launch, super::RUN_TIME).await;
+
+        assert_eq!(exit, Ok(Exit::Completion));
+
+        let layouts = harness.game_layouts.borrow();
+        let character_counts: Vec<u32> = layouts
+            .iter()
+            .map(|layout| layout.character_count)
+            .collect();
+
+        assert_eq!(character_counts, [5, 221], "{layouts:?}");
+        assert!(
+            layouts.iter().all(|layout| layout.layout_microseconds > 0),
+            "{layouts:?}"
+        );
+    });
+}
+
+#[test]
 fn should_capture_a_screenshot_of_a_program_that_ends_at_once() {
     run_game_image_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let mut harness = Harness::new(&[(MAIN, "print(\"only\")")]);

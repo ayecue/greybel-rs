@@ -9,13 +9,21 @@ namespace GreyHackMessageHook.Tests;
 public class ConverterTests
 {
     [Fact]
+    public void ShouldGiveEveryProtocolMessageItsOwnGameId()
+    {
+        Exception? error = Record.Exception(() => new GreyHackMessageHook.Protocol.Converter());
+
+        Assert.Null(error);
+    }
+
+    [Fact]
     public void ShouldPreserveJsonParameterKinds()
     {
-        var nested = new MessageClient(IdClient.SendTerminalWaitingClientRpc, "nested", 42);
+        var inner = new MessageClient(IdClient.SendTerminalWaitingClientRpc, "inner", 42);
         var raw = new RawMessage(15);
         raw.Add(IngenieriaSocial.MailType.Normal);
         raw.Add(new List<string> { "one", "two" });
-        raw.Add(nested);
+        raw.Add(inner);
         raw.Add((byte[]?)null);
 
         MessageServer game = raw.ToGameMessage<MessageServer>();
@@ -24,13 +32,13 @@ public class ConverterTests
         Assert.Equal(["one", "two"], game.GetParam<List<string>>());
         MessageClient read = game.GetParam<MessageClient>();
         Assert.Equal(IdClient.SendTerminalWaitingClientRpc, read.Method);
-        Assert.Equal("nested", read.GetParam<string>());
+        Assert.Equal("inner", read.GetParam<string>());
         Assert.Equal(42, read.GetParam<int>());
         Assert.Null(game.GetParam<byte[]>());
     }
 
     [Fact]
-    public void ShouldKeepNullableAndAbsentParametersDistinct()
+    public void ShouldDistinguishNullableAndAbsentParameters()
     {
         var remote = new GreyHackMessageHook.Protocol.UpdateTerminalRemoteClientRpc(
             "user",

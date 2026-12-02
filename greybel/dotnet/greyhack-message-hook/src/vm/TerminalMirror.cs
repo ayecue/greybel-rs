@@ -1,4 +1,5 @@
 using System;
+using GreyHackMessageHook.TerminalExtension;
 using TerminalPoolSystem;
 using TMPro;
 using UnityEngine;
@@ -16,7 +17,9 @@ namespace GreyHackMessageHook
         private readonly RenderTexture target;
         private readonly Texture2D pixels;
         private readonly TerminalListAdapter adapter;
+        private readonly TerminalLines lines;
         private readonly bool defaultTheme;
+        private bool isScrollLocked;
 
         public TerminalMirror(int width, int height, bool defaultTheme)
         {
@@ -38,6 +41,7 @@ namespace GreyHackMessageHook
             camera = CreateCamera(owner, width, height, defaultTheme);
             canvas.worldCamera = camera;
             adapter = CreateAdapter(canvas, defaultTheme);
+            lines = new TerminalLines(adapter);
             Canvas.ForceUpdateCanvases();
             ApplyTextColor(adapter, defaultTheme);
             Canvas.ForceUpdateCanvases();
@@ -53,18 +57,56 @@ namespace GreyHackMessageHook
 
         public void AddText(string text, bool replace)
         {
+            int previous = adapter.Data.Count;
+            double position = adapter.GetNormalizedPosition();
             adapter.AddText(text, false, false, false, -1, replace, true);
-            UpdateScroll();
+            lines.Add(text, replace, previous);
+            if (isScrollLocked)
+            {
+                Canvas.ForceUpdateCanvases();
+                adapter.SetNormalizedPosition(position);
+                Canvas.ForceUpdateCanvases();
+            }
+            else
+            {
+                UpdateScroll();
+            }
         }
 
         public void ClearScreen()
         {
             adapter.ClearScreen();
+            lines.Clear();
             UpdateScroll();
+        }
+
+        public void RemoveLines(int count)
+        {
+            double position = adapter.GetNormalizedPosition();
+            lines.Remove(count);
+            UpdateAfterEdit(position);
+        }
+
+        public void ReplaceLine(int index, string text)
+        {
+            double position = adapter.GetNormalizedPosition();
+            lines.Replace(index, text);
+            UpdateAfterEdit(position);
+        }
+
+        public void SetScrollLock(bool isLocked)
+        {
+            isScrollLocked = isLocked;
         }
 
         public byte[] Capture()
         {
+            return Capture(CanvasScene.Empty);
+        }
+
+        public byte[] Capture(CanvasScene scene)
+        {
+            PlaceRegion(scene);
             ApplyTextColor(adapter, defaultTheme);
             Canvas.ForceUpdateCanvases();
             camera.Render();
@@ -80,6 +122,13 @@ namespace GreyHackMessageHook
                 RenderTexture.active = previous;
             }
 
+            if (!scene.IsEmpty())
+            {
+                byte[] rgba = pixels.GetRawTextureData();
+                scene.Compose(rgba, target.width, target.height, 1f, true);
+                pixels.LoadRawTextureData(rgba);
+                pixels.Apply(false, false);
+            }
             return pixels.EncodeToPNG();
         }
 
@@ -199,6 +248,38 @@ namespace GreyHackMessageHook
                     text.color = color;
                 }
             }
+        }
+
+        /// <summary>Shrinks the text list by the canvas region, as the hook does in the player's window.</summary>
+        private void PlaceRegion(CanvasScene scene)
+        {
+            var text = (RectTransform)adapter.transform;
+            float height = scene.GetRegionHeight(target.height);
+            Vector2 offsetMin =
+                scene.Dock == DockSide.Bottom ? new Vector2(0f, height) : Vector2.zero;
+            Vector2 offsetMax =
+                scene.Dock == DockSide.Top ? new Vector2(0f, -height) : Vector2.zero;
+            if (text.offsetMin == offsetMin && text.offsetMax == offsetMax)
+            {
+                return;
+            }
+            text.offsetMin = offsetMin;
+            text.offsetMax = offsetMax;
+            UpdateAfterEdit(adapter.GetNormalizedPosition());
+        }
+
+        private void UpdateAfterEdit(double position)
+        {
+            Canvas.ForceUpdateCanvases();
+            if (isScrollLocked)
+            {
+                adapter.SetNormalizedPosition(position);
+            }
+            else if (adapter.Data.Count > 0)
+            {
+                adapter.ScrollTo(adapter.Data.Count - 1, 1f, 1f);
+            }
+            Canvas.ForceUpdateCanvases();
         }
 
         private void UpdateScroll()

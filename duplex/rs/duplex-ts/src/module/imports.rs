@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use duplex_protocol::{MessagePlan, MessageSegment, Plan, Role, RolePlan, Symbol};
 use oxc_ast::ast::Statement;
 use typecast_binary_layout::TypeContent;
-use typecast_ts::{ENCODE_ERROR, ENCODE_FAILURE};
+use typecast_binary_layout_ts::{ENCODE_ERROR, ENCODE_FAILURE};
 use typedef_schema::TypeShape;
 use typedef_ts::{BODY_KEY, FIELD_METADATA_TYPE, Import, MEMBER_METADATA_TYPE, TAG_TYPE, Ts};
 

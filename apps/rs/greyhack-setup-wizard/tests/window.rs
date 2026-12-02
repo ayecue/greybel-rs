@@ -12,7 +12,7 @@ fn should_offer_bepinex_5_and_the_hook_for_a_game_without_them() {
 
     window.run();
     window.get_by_label("Not ready: BepInEx isn't installed.");
-    window.get_by_label("Apply…").click();
+    window.get_by_label("Apply...").click();
     window.run();
 
     window.get_by_label_contains("Download BepInEx 5.4.23.6 from https://github.com/BepInEx/");
@@ -33,10 +33,17 @@ fn should_have_nothing_to_change_once_set_up() {
     let mut window = game.window();
 
     window.run();
-    window.get_by_label("Setup is done. The message hook connects on port 7777.");
+    window.get_by_label(
+        "Setup is done. The message hook installed in the game listens on port 7777.",
+    );
     window.get_by_label("Nothing to change.");
 
-    assert!(window.get_by_label("Apply…").accesskit_node().is_disabled());
+    assert!(
+        window
+            .get_by_label("Apply...")
+            .accesskit_node()
+            .is_disabled()
+    );
 }
 
 #[test]
@@ -51,7 +58,7 @@ fn should_remove_the_hook_after_the_review() {
     window.run();
     window.get_by_label("Remove the message hook").click();
     window.run();
-    window.get_by_label("Apply…").click();
+    window.get_by_label("Apply...").click();
     window.run();
     window.get_by_role_and_label(Role::Label, "Remove the message hook");
     window.get_by_label("Apply").click();

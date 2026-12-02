@@ -4,7 +4,8 @@ use duplex_protocol::{
 use proc_macro2::TokenStream as TokenStream2;
 use quote::{format_ident, quote};
 use syn::Path;
-use typecast_rs::BinaryTypeMapper;
+use typecast_binary_layout_rs::BinaryTypeMapper;
+use typecast_binary_rs::Binary;
 use typedef_rs::{ImportModuleTable, RustIdent, RustMigrationBuilder};
 use typedef_schema::{Direction, Rewrite, TypeShape};
 
@@ -21,7 +22,7 @@ impl<'a> Side<'a> {
         Some(Self {
             protocol: plan.protocol.as_ref()?,
             path,
-            types: BinaryTypeMapper::new(&plan.layout, Some(path)).with_imports(imports),
+            types: BinaryTypeMapper::new(&Binary, &plan.layout, Some(path)).with_imports(imports),
         })
     }
 

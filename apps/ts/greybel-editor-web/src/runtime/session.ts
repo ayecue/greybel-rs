@@ -12,6 +12,7 @@ import {
   LaunchFailure,
   Pause,
   ProfileReport,
+  ResizeTerminal,
   Runtime,
   Scopes,
   SetBreakpoints,
@@ -20,6 +21,7 @@ import {
   PROFILE_FUNCTIONS,
   StackTrace,
   Step,
+  TerminalArea,
   Terminate,
   Variables,
   type Evaluation,
@@ -90,6 +92,7 @@ export class RuntimeSession {
   readonly #channels: Promise<RuntimeConnection>;
   readonly #documents = new MemoryEditor();
   readonly #paths: PathResolver;
+  readonly #terminal: Terminal;
 
   #lineLimits: TerminalLineLimits | undefined;
 
@@ -101,6 +104,7 @@ export class RuntimeSession {
     paths: PathResolver
   ) {
     this.#paths = paths;
+    this.#terminal = terminal;
     this.#channels = daemon
       .start({
         program: 'greybel-runtime',
@@ -135,17 +139,25 @@ export class RuntimeSession {
     for (const [uri, code] of options.documents) this.#documents.files.set(uri, code);
 
     const { project } = options;
-
-    return runtime.send(
-      project.createLaunch(
-        URI.parse(this.#paths.resolveUri(options.entry)),
-        project.createEnvironment(undefined, options.seed),
-        {
-          debug: options.isDebug,
-          profileFlags: options.isProfileEnabled ? PROFILE_FUNCTIONS : undefined
-        }
-      )
+    const removeResizeListener = this.#terminal.onResize(
+      (size) => void runtime.send(new ResizeTerminal({ size: new TerminalArea(size) }))
     );
+
+    try {
+      return await runtime.send(
+        project.createLaunch(
+          URI.parse(this.#paths.resolveUri(options.entry)),
+          project.createEnvironment(undefined, options.seed),
+          {
+            debug: options.isDebug,
+            profileFlags: options.isProfileEnabled ? PROFILE_FUNCTIONS : undefined,
+            terminalSize: this.#terminal.getSize()
+          }
+        )
+      );
+    } finally {
+      removeResizeListener();
+    }
   }
 
   async renderPlainText(text: string): Promise<string> {

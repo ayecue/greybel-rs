@@ -3,22 +3,25 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use greybel_core::{Dialect, ParserOptions, SyntaxFeatures, parse_unsafe};
-use greybel_documents::{AsyncResourceProvider, Uri};
+use greybel_documents::{AsyncResourceProvider, ResourceRequest, ResourceResponse, Uri};
 use greybel_interpreter::compiler::name::FunctionNameTable;
 use greybel_interpreter::{FunctionProfile, LineProfile, Location, Profile, ProfileCodeKind};
 use greybel_source_map::SourceMap;
 use greyhack_message_hook_client::{LineProfileEntry, ProfileEntry};
 
+use super::files::GameSourceTable;
 use crate::protocol::Launch;
 
 pub(crate) struct GameProfile {
     source_map: SourceMap,
     names: HashMap<String, FunctionNameTable>,
+    sources: GameSourceTable,
 }
 
 impl GameProfile {
     pub async fn new(
         source_map: SourceMap,
+        sources: GameSourceTable,
         provider: &impl AsyncResourceProvider,
         launch: &Launch<'static>,
     ) -> Self {
@@ -28,7 +31,9 @@ impl GameProfile {
             let Ok(uri) = Uri::parse(source) else {
                 continue;
             };
-            let Ok(Some(source)) = provider.read(&uri).await else {
+            let Ok(ResourceResponse::Content(Some(source))) =
+                ResourceRequest::Read(uri.clone()).run_async(provider).await
+            else {
                 continue;
             };
             let ast = parse_unsafe(
@@ -57,7 +62,11 @@ impl GameProfile {
             names.insert(uri.to_string(), FunctionNameTable::new(&ast));
         }
 
-        Self { source_map, names }
+        Self {
+            source_map,
+            names,
+            sources,
+        }
     }
 
     pub fn create(&self, entries: Vec<ProfileEntry>, lines: Vec<LineProfileEntry>) -> Profile {
@@ -84,7 +93,7 @@ impl GameProfile {
         profile.lines = lines
             .into_iter()
             .map(|entry| {
-                let uri = Rc::<str>::from(Uri::file(&entry.source).to_string());
+                let uri = Rc::<str>::from(self.sources.find_uri(&entry.source));
 
                 LineProfile {
                     location: Location {
@@ -108,7 +117,7 @@ impl GameProfile {
         let line = u32::try_from(entry.line_num).unwrap_or(0);
 
         match &entry.source {
-            Some(source) => Some((Uri::file(source).to_string(), line)),
+            Some(source) => Some((self.sources.find_uri(source), line)),
             None => self
                 .source_map
                 .locate(line)

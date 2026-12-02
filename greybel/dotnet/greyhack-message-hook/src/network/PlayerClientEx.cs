@@ -89,7 +89,7 @@ namespace GreyHackMessageHook
                 {
                     try
                     {
-                        Logger.Log("PlayerClientEx - Received message: " + line);
+                        Logger.LogMessage("PlayerClientEx - Received message: ", line);
                         ProcessReceivedData(RawMessage.Parse(line), playerClient);
                     }
                     catch (Exception error)
@@ -146,6 +146,21 @@ namespace GreyHackMessageHook
 
         public static void ProcessReceivedData(RawMessage raw, PlayerClient playerClient)
         {
+            Duplex.Message message = Proxy.Decode(raw);
+            if (message is GreyHackMessageHook.Protocol.ClearScreenClientRpc clear)
+            {
+                TerminalExtension.TerminalExtensionHost.ProcessClear(clear.TerminalPid);
+            }
+
+            if (
+                message is GreyHackMessageHook.Protocol.PrintSentClientRpc print
+                && TerminalExtension.TerminalExtensionHost.ProcessPrint(print, playerClient)
+            )
+            {
+                Proxy.Deliver(message);
+                return;
+            }
+
             if (!Proxy.Converter.IsExtension(raw, Duplex.Role.Provider))
             {
                 MessageClient gameMessage = raw.ToGameMessage<MessageClient>();
@@ -158,7 +173,10 @@ namespace GreyHackMessageHook
                 });
             }
 
-            Proxy.ProcessReceivedData(raw);
+            if (message != null)
+            {
+                Proxy.Deliver(message);
+            }
         }
     }
 }

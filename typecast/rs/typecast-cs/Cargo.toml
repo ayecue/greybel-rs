@@ -1,28 +1,18 @@
 [package]
 name = "typecast-cs"
-description = "C# code generator of typecast-binary and typecast-json codecs for typedef declarations"
+description = "Codec-neutral parts of typecast's C# code generators for typedef declarations: requirement arguments and patterns"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 repository.workspace = true
 
-autotests = false
-
 [lib]
 doctest = false
 
 [dependencies]
-typecast-binary-layout.workspace = true
 typedef-cs.workspace = true
 typedef-schema.workspace = true
 
-[dev-dependencies]
-typedef-test-support.workspace = true
-
 [lints]
 workspace = true
-
-[[test]]
-name = "main"
-path = "tests/main.rs"

@@ -16,6 +16,8 @@ image = ["dep:text-mesh-raster"]
 
 [dependencies]
 duplex-core.workspace = true
+greybel-io.workspace = true
+greybel-terminal-extension.workspace = true
 greyhack-text-mesh-assets.workspace = true
 text-mesh-ansi.workspace = true
 text-mesh-core.workspace = true

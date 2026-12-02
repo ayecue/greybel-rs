@@ -15,7 +15,9 @@ use tokio::time::Instant;
 const PREPARATION_TIME: Duration = Duration::from_mins(2);
 const PREPARATION_POLL: Duration = Duration::from_millis(100);
 
+use super::extension_use::ExtensionUse;
 use super::input::{InputRequest, ProgramInput};
+use super::layout_times::LayoutTimeList;
 use super::notices::NoticeContainer;
 use super::outcome::Outcome;
 use super::screen::ScreenCapture;
@@ -178,6 +180,7 @@ impl ProgramRun {
         outcome.frames = self.screen.borrow_mut().take_frames();
         outcome.function_profile = self.notices.borrow_mut().function_profile.take();
         outcome.line_profile = self.notices.borrow_mut().line_profile.take();
+        outcome.layout_times = std::mem::take(&mut self.notices.borrow_mut().layout_times);
 
         outcome
     }
@@ -221,7 +224,12 @@ impl ProgramRun {
         Outcome {
             screen: screen.plain.text(),
             rich_lines: screen.rich.lines().to_vec(),
+            canvas_scene: screen.rich.canvas_layer().scene(),
             excess_units: screen.excess_units,
+            extension_use: ExtensionUse {
+                memory: screen.rich.canvas_layer().memory(),
+                ..screen.extension_use.clone()
+            },
             exit,
             is_timeout,
             hook_version_warning: notices.hook_version_warning.take(),
@@ -236,6 +244,7 @@ impl ProgramRun {
             frames: None,
             game_image: None,
             function_profile: None,
+            layout_times: LayoutTimeList::new(),
             line_profile: None,
             key_deliveries: self.input.format_deliveries(),
         }

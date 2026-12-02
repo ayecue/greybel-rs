@@ -42,7 +42,7 @@ describe('setting up Grey Hack', function () {
       await recorder.session.receive({ type: 'ready' });
 
       assert.strictEqual(recorder.report?.status.hook, 'GreyHackMessageHook5');
-      assert.strictEqual(recorder.report?.readinessText, 'Setup is done. The message hook connects on port 7777.');
+      assert.strictEqual(recorder.report?.readinessText, 'Setup is done. The message hook installed in the game listens on port 7777.');
 
       await recorder.session.receive({
         type: 'apply',

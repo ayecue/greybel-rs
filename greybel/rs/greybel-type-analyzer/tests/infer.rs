@@ -1,7 +1,7 @@
 use std::fmt::Write as _;
 
 use greybel_core::Position;
-use greybel_type_analyzer::{Analyzer, DiagnosticKind, Dialect};
+use greybel_type_analyzer::{Analyzer, DiagnosticKind, Dialect, TypeDefinitionBody};
 
 use crate::support::diagnostics::{messages_of_kind, to_owned_messages};
 use crate::support::infer::FUNCTION_LOCALS;
@@ -1114,6 +1114,61 @@ fn should_declare_types_and_aliases_with_type_statements() {
             "map<any,any> or null",
             "string",
             "list<string>"
+        ]
+    );
+}
+
+#[test]
+fn should_describe_type_statements_and_their_members_with_their_doc_comments() {
+    let (source, positions) = parse_markers(
+        "// Two coordinates.\ntype Pa|ir = [number, number]\n\n// A window's size.\ntype Si|ze\n\t// Pixels.\n\twidth: number\n\theight: number\nend type",
+    );
+    let workspace = with_document(Dialect::Greybel, &source);
+    let analyzer = Analyzer::new(&workspace);
+    let describe = |position| {
+        analyzer
+            .hover(&uri(PATH), position)
+            .and_then(|hover| hover.documentation)
+            .and_then(|documentation| documentation.description)
+    };
+    let analysis = analyzer
+        .analysis(&uri(PATH))
+        .expect("the document is analyzed");
+    let definitions: Vec<(&str, Option<&str>)> = analysis
+        .model()
+        .type_definitions()
+        .iter()
+        .map(|definition| (definition.name.as_str(), definition.description.as_deref()))
+        .collect();
+    let Some(TypeDefinitionBody::Members(size)) = analysis
+        .model()
+        .type_definitions()
+        .iter()
+        .find(|definition| definition.name == "Size")
+        .map(|definition| &definition.body)
+    else {
+        panic!("Size has members");
+    };
+    let properties: Vec<(String, Option<&str>)> = size
+        .properties
+        .iter()
+        .map(|property| (property.path.join("."), property.description.as_deref()))
+        .collect();
+
+    assert_eq!(describe(positions[0]).as_deref(), Some("Two coordinates."));
+    assert_eq!(describe(positions[1]).as_deref(), Some("A window's size."));
+    assert_eq!(
+        definitions,
+        [
+            ("Pair", Some("Two coordinates.")),
+            ("Size", Some("A window's size."))
+        ]
+    );
+    assert_eq!(
+        properties,
+        [
+            ("width".to_owned(), Some("Pixels.")),
+            ("height".to_owned(), None)
         ]
     );
 }

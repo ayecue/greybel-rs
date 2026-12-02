@@ -58,7 +58,7 @@ export function BepInExCard({
           disabled={isInactive}
           onClick={() => channel.post({ type: 'chooseFile', target: 'bepinexZip' })}
         >
-          Choose file…
+          Choose file...
         </button>
         {zip === null ? null : <PathLabel path={zip} />}
       </Option>
@@ -120,7 +120,7 @@ export function HookCard({
           disabled={isInactive}
           onClick={() => channel.post({ type: 'chooseFile', target: 'hookAssembly' })}
         >
-          Choose file…
+          Choose file...
         </button>
         {file === null ? null : <PathLabel path={file} />}
       </Option>

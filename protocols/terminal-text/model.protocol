@@ -6,6 +6,12 @@ protocol TerminalText = "greybel-terminal-text" {
         message Render {
             texts: list<RichText>,
         } -> AnsiOutput limit 16MiB
+        /// Applies a program's output to this connection's terminal screen, which executes Greybel's terminal
+        /// extension commands like the game: command lines are not shown and a failing command shows its error as a
+        /// line.
+        message ShowOutput {
+            entries: list<ScreenOutput>,
+        } -> ScreenUpdate limit 16MiB
     }
 
     client Terminal {}
@@ -17,6 +23,27 @@ struct RichText {
     columns: u16,
     /// Absent splits lines as the game does.
     line_limits?: LineLimits,
+}
+
+/// Output of a program, or what a terminal shows of it.
+union ScreenOutput {
+    Print {
+        text: string,
+        new_line: bool,
+        replace: bool,
+    },
+    Clear,
+}
+
+union ScreenUpdate {
+    /// Shows these after what is shown.
+    Append {
+        changes: list<ScreenOutput>,
+    },
+    /// A command removed or replaced shown lines: everything shown becomes `text`.
+    Redraw {
+        text: string,
+    },
 }
 
 /// `\n` between lines.

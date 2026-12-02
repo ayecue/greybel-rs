@@ -511,6 +511,10 @@ namespace GreyHackMessageHook.Greybel
                 Logger.Log("Writer is inactive. Therefore blocking any communication");
                 return false;
             }
+            if (messageProcess.Method == IdProcess.Print && __instance is Interpreter interpreter)
+            {
+                interpreter.PublishWork();
+            }
             return true;
         }
     }
@@ -530,6 +534,7 @@ namespace GreyHackMessageHook.Greybel
         public bool PrintsCallStack;
 
         private CallProfiler profiler;
+        private long workTicks;
 
         public Interpreter(
             string contextId,
@@ -560,6 +565,25 @@ namespace GreyHackMessageHook.Greybel
             this.ContextId = contextId;
         }
 
+        /// <summary>
+        /// Publishes the time the program ran since its previous terminal update: the slices it executed, which end at
+        /// a waiting call such as <c>wait</c>, so waiting isn't counted.
+        /// </summary>
+        public void PublishWork()
+        {
+            long ticks = workTicks;
+            workTicks = 0;
+            if (ContextId != null)
+            {
+                Proxy.Publish(
+                    new ContextWorkRpc(
+                        ContextId,
+                        ticks * 1000000L / System.Diagnostics.Stopwatch.Frequency
+                    )
+                );
+            }
+        }
+
         public override void RunUntilDone(double timeLimit, bool returnEarly)
         {
             try
@@ -584,6 +608,7 @@ namespace GreyHackMessageHook.Greybel
                 vm.yielding = false;
                 profiler = CallProfilerRegistry.Active ? CallProfilerRegistry.Get(vm) : null;
                 profiler?.ResumeSlice();
+                long sliceStart = System.Diagnostics.Stopwatch.GetTimestamp();
                 while (!vm.done && !vm.yielding && !vm.pause && !(vm.runTime - runTime > timeLimit))
                 {
                     vm.Step();
@@ -592,6 +617,7 @@ namespace GreyHackMessageHook.Greybel
                         break;
                     }
                 }
+                workTicks += System.Diagnostics.Stopwatch.GetTimestamp() - sliceStart;
                 profiler?.PauseSlice();
             }
             catch (Exception ex)

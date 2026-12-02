@@ -16,6 +16,7 @@ rustc-hash.workspace = true
 greybel-core.workspace = true
 greybel-symbols.workspace = true
 greybel-documents.workspace = true
+greybel-library.workspace = true
 greybel-source-map.workspace = true
 thiserror.workspace = true
 

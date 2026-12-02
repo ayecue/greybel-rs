@@ -17,17 +17,13 @@ namespace GreyHackMessageHook
         private const string ListName = "Scroll View";
         private static readonly Vector2 MaximizedShare = new Vector2(0.99f, 0.92f);
 
+        private static Vector2 defaultArea;
+        private static Vector2 maximizedArea;
+
         public static TerminalSizeReportRpc Measure()
         {
-            GameObject prefab = Object.FindObjectOfType<PoolPrefabs>().GetPrefab("Terminal");
-            Vector2 defaultSize = ((RectTransform)prefab.transform).sizeDelta;
-            Vector2 defaultArea = MeasureList(prefab, defaultSize);
-            Vector2 maximizedArea = Vector2.zero;
-            uDialog_TaskBar taskBar = Object.FindObjectOfType<uDialog_TaskBar>();
-            if (taskBar != null && taskBar.transform.parent is RectTransform desktop)
-            {
-                maximizedArea = MeasureList(prefab, Vector2.Scale(desktop.rect.size, MaximizedShare));
-            }
+            Vector2 defaultArea = MeasureDefaultArea();
+            Vector2 maximizedArea = MeasureMaximumArea();
             Vector2 openArea = Vector2.zero;
             foreach (Terminal terminal in Object.FindObjectsOfType<Terminal>())
             {
@@ -52,6 +48,36 @@ namespace GreyHackMessageHook
             );
         }
 
+        /// <summary>The text area of a new window. Measured once.</summary>
+        public static Vector2 MeasureDefaultArea()
+        {
+            if (defaultArea == Vector2.zero)
+            {
+                GameObject prefab = Object.FindObjectOfType<PoolPrefabs>().GetPrefab("Terminal");
+                defaultArea = MeasureList(prefab, ((RectTransform)prefab.transform).sizeDelta);
+            }
+            return defaultArea;
+        }
+
+        /// <summary>The text area of a maximised window; zero without a desktop. Measured once.</summary>
+        public static Vector2 MeasureMaximumArea()
+        {
+            if (maximizedArea != Vector2.zero)
+            {
+                return maximizedArea;
+            }
+            uDialog_TaskBar taskBar = Object.FindObjectOfType<uDialog_TaskBar>();
+            if (taskBar != null && taskBar.transform.parent is RectTransform desktop)
+            {
+                GameObject prefab = Object.FindObjectOfType<PoolPrefabs>().GetPrefab("Terminal");
+                maximizedArea = MeasureList(
+                    prefab,
+                    Vector2.Scale(desktop.rect.size, MaximizedShare)
+                );
+            }
+            return maximizedArea;
+        }
+
         /// <summary>
         /// Lays out a copy of the Terminal prefab at <paramref name="windowSize"/> with only Unity's UI components, so
         /// none of the game's scripts run, and returns its text list's size.
@@ -66,7 +92,9 @@ namespace GreyHackMessageHook
             try
             {
                 GameObject window = Object.Instantiate(prefab, owner.transform, false);
-                foreach (MonoBehaviour behaviour in window.GetComponentsInChildren<MonoBehaviour>(true))
+                foreach (
+                    MonoBehaviour behaviour in window.GetComponentsInChildren<MonoBehaviour>(true)
+                )
                 {
                     string namespaceName = behaviour.GetType().Namespace ?? "";
                     if (!namespaceName.StartsWith("UnityEngine"))

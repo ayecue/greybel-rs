@@ -1,0 +1,111 @@
+// Replaces termbase.U and termbase.Z with their tables.
+create_tables = function()
+	units = []
+	for value in range(0, 16383)
+		units.push(char(16384 + value))
+	end for
+	signed = []
+	for value in range(0, 8191)
+		signed.push(units[value * 2])
+	end for
+	for value in range(8192, 1, -1)
+		signed.push(units[value * 2 - 1])
+	end for
+	termbase.U = units
+	termbase.Z = signed
+end function
+
+// U[v] is the character of an unsigned value below 16384, Z[v] the character of a signed value from -8192 to 8191
+// (negative indexes count from the end of Z). Until the first read they are functions that create both tables.
+termbase.U = function()
+	create_tables
+	return termbase.U
+end function
+
+termbase.Z = function()
+	create_tables
+	return termbase.Z
+end function
+
+// An unsigned integer: 14 bits per character, low first, bit 14 set on every character but the last.
+termbase.uint = function(value)
+	if value < 16384 then return termbase.U[value]
+	text = ""
+	while value >= 16384
+		text = text + char(32768 + value % 16384)
+		value = floor(value / 16384)
+	end while
+	return text + termbase.U[value]
+end function
+
+// A signed integer: zigzag (0, -1, 1, -2, ...), then as termbase.uint.
+termbase.int = function(value)
+	if value >= -8192 and value < 8192 then return termbase.Z[value]
+	if value < 0 then return termbase.uint(-2 * value - 1)
+	return termbase.uint(2 * value)
+end function
+
+// Text: its length in characters, then the text unchanged.
+termbase.text = function(value)
+	return termbase.uint(value.len) + value
+end function
+
+// A reader over `text` from character 0; is_valid becomes false when a read runs past the end or meets a character
+// outside the alphabet.
+termbase.reader = function(text)
+	return {"text": text, "position": 0, "is_valid": true}
+end function
+
+termbase.read_uint = function(reader)
+	value = 0
+	scale = 1
+	while reader.position < reader.text.len
+		unit = code(reader.text[reader.position]) - 16384
+		reader.position = reader.position + 1
+		if unit < 0 or unit >= 32768 then break
+		if unit < 16384 then return value + unit * scale
+		value = value + (unit - 16384) * scale
+		scale = scale * 16384
+	end while
+	reader.is_valid = false
+	return 0
+end function
+
+termbase.read_int = function(reader)
+	value = termbase.read_uint(reader)
+	if value % 2 == 0 then return value / 2
+	return -(value + 1) / 2
+end function
+
+// A flag unit: up to 15 presence and Boolean bits.
+termbase.read_unit = function(reader)
+	if reader.position >= reader.text.len then
+		reader.is_valid = false
+		return 0
+	end if
+	value = code(reader.text[reader.position]) - 16384
+	reader.position = reader.position + 1
+	if value < 0 or value >= 32768 then reader.is_valid = false
+	return value
+end function
+
+termbase.read_byte = function(reader)
+	if reader.position >= reader.text.len then
+		reader.is_valid = false
+		return 0
+	end if
+	value = code(reader.text[reader.position]) - 16384
+	reader.position = reader.position + 1
+	if value < 0 or value > 255 then reader.is_valid = false
+	return value
+end function
+
+termbase.read_text = function(reader)
+	length = termbase.read_uint(reader)
+	if reader.position + length > reader.text.len then
+		reader.is_valid = false
+		return ""
+	end if
+	reader.position = reader.position + length
+	return reader.text[reader.position - length : reader.position]
+end function

@@ -103,9 +103,9 @@ Duplex multiplexes versioned request/response and streaming protocols over a tra
 |---|---|
 | `duplex-protocol` | Parse protocols on top of typedef-schema, check the compatibility of their messages and handshake on top of typedef's type comparison, and build generator plans. |
 | `duplex-core` | Channels, messages, streams, batching, routing, security, and connection lifetime. Frames are duplex's own binary layout; the payloads in them (messages, responses, stream items, failures, open/acknowledgement/refusal values) are written with the codec a channel is created with, `Channel<P, D, C = Binary>`, so duplex works with any typecast `Codec`. TypeScript and C# channels take a `PayloadCodec` (`IPayloadCodec` in C#) in their options, `BinaryPayloadCodec` by default. |
-| `duplex-macros` | Generate Rust bindings: typedef-rs declarations with typecast-rs's binary codec, then message bodies, peers and migrations. |
-| `duplex-ts` | Generate TypeScript bindings: typedef-ts declarations with typecast-ts's binary codec, then message bodies and protocol APIs. |
-| `duplex-cs` | Generate C# bindings: typedef-cs declarations with typecast-cs's binary codec, then message bodies and protocol APIs. |
+| `duplex-macros` | Generate Rust bindings: typedef-rs declarations with typecast-binary-layout-rs's codec for `Binary`, then message bodies, peers and migrations. |
+| `duplex-ts` | Generate TypeScript bindings: typedef-ts declarations with typecast-binary-layout-ts's codec for `Binary`, then message bodies and protocol APIs. |
+| `duplex-cs` | Generate C# bindings: typedef-cs declarations with typecast-binary-layout-cs's codec for `Binary`, then message bodies and protocol APIs. |
 | `duplex-driver-*` | In-memory, worker, stdio/TCP, HTTP, and WebSocket transports. |
 | `duplex-tokio` | Shared Tokio scheduling, acceptance, and read gating. |
 | `duplex-test-support` | Manual scheduling, in-memory transports, fixtures, and conformance services. |
@@ -137,11 +137,24 @@ Typecast turns typedef values into raw form and back.
 | `typecast-stream` (Rust, TypeScript, C#) | Records of byte streams for any envelope: `RecordStream` reads records from reads of any size and retains an incomplete record until its remainder arrives, and `ChunkAssembler` joins the chunks of a record split for transmission, dropping records refused or over their limit. In Rust, `Record` is a range of a shared read buffer, `BufferPool` reuses read buffers and `OutboundRecord` reserves room for its envelope. Duplex drivers read and write batches with it, and duplex channels join fragments with it. |
 | `typecast-binary` (Rust, TypeScript, C#) | Binary encoding: fields after their flags in declaration order, varints, zigzag integers, version-gated variants and members, validation while reading, and in Rust reads that borrow their input. `LengthEnvelope` separates binary records with a varuint of their length. `BinaryReader`, `BinaryWriter` and in Rust the `Binary` codec. Duplex frames and generated codecs use it; packages with generated bindings depend on it. |
 | `typecast-json` (Rust, TypeScript, C#) | JSON encoding: the `Json` codec with `JsonWriter` and `JsonReader`. Fields are camelCase and absent when optional and unset, nullable values are `null`, 64-bit integers are strings, bytes are base64, members and variants are their names, a union value is an object with one entry named after its variant, and records are objects. Reads report the path, line and column of a value that fails, such as `` `lineLimits.textPerLine` at line 3, column 20 ``. `JsonStruct` writes and reads the fields of a struct into an object, for `flatten` fields; `NewlineEnvelope` separates JSON records with a newline. |
-| `typecast-binary-layout` | The binary layout of a schema's types for the code generators: field blocks by the minor that introduced them, flag bits, variant and member numbers. |
-| `typecast-rs` | Generate the Rust codecs as typedef-rs `RustCodec`s: `BinaryCodec` (`Encode<Binary>`, `Decode<Binary>`, `ValidatedDecode<Binary>`, `BorrowDecode<Binary>` of the `Ref` types) and `JsonCodec` (`Encode<Json>`, `Decode<Json>`, `ValidatedDecode<Json>`, `JsonStruct` for structs). |
-| `typecast-macros` | `include_schema!("$SCHEMAS/name", major = 1, codecs = [binary, json])`: the declarations of typedef-macros with typecast-rs's codecs; greybel-project declares `greybel.json`'s types with it. |
-| `typecast-ts` | Generate TypeScript codecs as typedef-ts `TsCodec`s: the binary `write`/`read` members of classes (`BinaryCodec`) and the JSON `writeJson`/`readJson` members with `jsonFields` (`JsonCodec`); `TsRequirementBuilder` writes the requirement arguments and pattern constants both share. |
-| `typecast-cs` | Generate C# codecs as typedef-cs `CsCodec`s: the binary `Write`/`Read` members of classes (`BinaryCodec`) and the JSON `WriteJson`/`ReadJson` members (`JsonCodec`); `CsRequirementBuilder` writes the requirement arguments and `Patterns` class both share. |
+| `typecast-termbase` (Rust, C#) | Termbase encoding: typedef values as text of characters U+4000 to U+BFFF, 15 bits each, for channels that carry only printable text such as a Grey Hack print. Values follow the binary layout: varints in 14-bit groups, so values below 16,384 take one character, presence and Boolean bits 15 per character, strings as their UTF-16 length and their text. `TermbaseReader`, `TermbaseWriter` and in Rust the `Termbase` codec; Greybel's terminal extension prints its commands with it. |
+| `typecast-binary-layout` | The binary layout of a schema's types for the code generators: field blocks by the minor that introduced them, flag bits in units of a codec's flag width (`FlagWidth`: 8 for binary's bytes, 15 for termbase's characters), variant and member numbers. |
+| `typecast-rs` | What the Rust codec generators share: `RustImportMinorBuilder` writes imported types at their own schema's minor. |
+| `typecast-binary-layout-rs` | Generate the Rust codec of a binary-layout codec as a typedef-rs `RustCodec`: `BinaryCodec` (`Encode<C>`, `Decode<C>`, `ValidatedDecode<C>`, `BorrowDecode<C>` of the `Ref` types), from `BinaryTypeMapper`, for the reader, writer and flag units of a `BinaryLayoutCodec`. |
+| `typecast-binary-rs` | Binary's `BinaryLayoutCodec` for Rust (`Binary`): `typecast_binary`'s reader and writer, flags in bytes. |
+| `typecast-termbase-rs` | Termbase's `BinaryLayoutCodec` for Rust (`Termbase`): `typecast_termbase`'s reader and writer, flags in 15-bit units. |
+| `typecast-json-rs` | Generate the Rust JSON codec as a typedef-rs `RustCodec`: `JsonCodec` (`Encode<Json>`, `Decode<Json>`, `ValidatedDecode<Json>`, `JsonStruct` for structs). |
+| `typecast-macros` | `include_schema!("$SCHEMAS/name", major = 1, codecs = [binary, json])`, or `termbase` among the codecs: the declarations of typedef-macros with typecast-binary-rs's, typecast-termbase-rs's and typecast-json-rs's codecs; greybel-project declares `greybel.json`'s types with it. |
+| `typecast-ts` | What the TypeScript codec generators share: `TsRequirementBuilder` writes the requirement arguments and pattern constants. |
+| `typecast-binary-layout-ts` | Generate the TypeScript codec of a binary-layout codec as a typedef-ts `TsCodec`: the `write`/`read` members of classes (`BinaryCodec`), for the reader, writer and flag units of a `BinaryLayoutCodec`. |
+| `typecast-binary-ts` | Binary's `BinaryLayoutCodec` for TypeScript (`Binary`): `BinaryReader` and `BinaryWriter`, flags in bytes. |
+| `typecast-json-ts` | Generate the TypeScript JSON codec as a typedef-ts `TsCodec`: the JSON `writeJson`/`readJson` members with `jsonFields` (`JsonCodec`). |
+| `typecast-cs` | What the C# codec generators share: `CsRequirementBuilder` writes the requirement arguments and `Patterns` class. |
+| `typecast-binary-layout-cs` | Generate the C# codec of a binary-layout codec as a typedef-cs `CsCodec`: the `Write`/`Read` members of classes (`BinaryCodec`), for the reader, writer and flag units of a `BinaryLayoutCodec`. |
+| `typecast-binary-cs` | Binary's `BinaryLayoutCodec` for C# (`Binary`): `Typecast.Binary`'s reader and writer, flags in bytes. |
+| `typecast-termbase-cs` | Termbase's `BinaryLayoutCodec` for C# (`Termbase`): `Typecast.Termbase`'s reader and writer, flags in 15-bit units. |
+| `typecast-termbase-greyscript` | Generate GreyScript encoders and decoders of chosen unions in the termbase codec from a layout of 15-bit flag units (`GreyScriptCodec`); greybel-library's `greybel:codec` is its output. |
+| `typecast-json-cs` | Generate the C# JSON codec as a typedef-cs `CsCodec`: the JSON `WriteJson`/`ReadJson` members (`JsonCodec`). |
 
 ## Rendering and assets
 
@@ -165,6 +178,6 @@ Typecast turns typedef values into raw form and back.
 
 ## Protocol and generated-code boundaries
 
-Application protocols are declared in `protocols/<name>/model.protocol`, with their versions recorded in `protocols/<name>/.history`. Duplex's own wire layout is the schema `duplex/core` (`model.schema`), which `duplex-core` declares with typecast-macros' `include_schema!` and whose TypeScript and C# bindings typecast-ts and typecast-cs write; `use core M.m;` in a protocol names the core version it is written for.
+Application protocols are declared in `protocols/<name>/model.protocol`, with their versions recorded in `protocols/<name>/.history`. Duplex's own frame layout is the schema `duplex/core` (`model.schema`), which `duplex-core` declares with typecast-macros' `include_schema!` and whose TypeScript and C# bindings typecast-binary-layout-ts and typecast-binary-layout-cs write with binary's `BinaryLayoutCodec`; `use core M.m;` in a protocol names the core version it is written for.
 
 The definitions are the source of truth. Rust, TypeScript, and C# generators produce their types and codecs from the same versioned plans. Generated files are refreshed by their owning tests or build commands rather than edited independently.

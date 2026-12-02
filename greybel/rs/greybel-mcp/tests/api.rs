@@ -74,3 +74,32 @@ fn should_rank_api_names_and_say_when_none_equals_the_query() {
         assert!(print.starts_with("general.print\n"), "{print}");
     });
 }
+
+#[test]
+fn should_leave_internal_globals_out_of_the_api_reference() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+
+        let (matches, _) = client
+            .call("api_search", json!({ "query": "internal_greybel" }))
+            .await;
+        let (admin_matches, _) = client.call("api_search", json!({ "query": "admin" })).await;
+        let (global_text, is_global_error) = client
+            .call("api_reference", json!({ "name": "__get_internal_greybel" }))
+            .await;
+        let (general, _) = client
+            .call("api_reference", json!({ "name": "general" }))
+            .await;
+
+        assert_eq!(matches, "No API types or members match.");
+        assert!(
+            admin_matches
+                .lines()
+                .any(|line| line == "type adminNetwork"),
+            "{admin_matches}"
+        );
+        assert!(is_global_error, "{global_text}");
+        assert!(!general.contains("__get_internal_greybel"), "{general}");
+        assert!(general.contains("greybel:admin"), "{general}");
+    });
+}

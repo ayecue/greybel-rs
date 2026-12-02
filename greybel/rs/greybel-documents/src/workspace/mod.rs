@@ -4,6 +4,8 @@ mod resolver;
 use std::sync::Arc;
 
 use check::Check;
+use greybel_core::{Dialect, ParserOptions, SyntaxFeatures};
+use greybel_library::Library;
 pub use resolver::{DependencyResolver, Resolution};
 use rustc_hash::FxHashMap;
 use salsa::Setter;
@@ -61,10 +63,41 @@ impl<DB: Db> Workspace<DB> {
     pub fn set_options(&mut self, options: DocumentOptions) {
         if *self.options() != options {
             self.project.set_options(&mut self.db).to(options);
+
+            let modules: Vec<Uri> = self
+                .file_projects
+                .keys()
+                .filter(|uri| Library::is_module(uri))
+                .cloned()
+                .collect();
+
+            for uri in modules {
+                self.set_file_options(&uri, self.options().clone());
+            }
         }
     }
 
+    /// `greybel:` modules are Greybel source with every syntax feature, whatever the project allows its own files.
+    fn create_library_options(options: DocumentOptions) -> DocumentOptions {
+        DocumentOptions {
+            parser: ParserOptions {
+                dialect: Dialect::Greybel,
+                strict_mode: false,
+                syntax_features: SyntaxFeatures::ALL,
+                ..options.parser
+            },
+            ..options
+        }
+    }
+
+    /// Sets a file's options; a `greybel:` module takes them with its own parser options.
     pub fn set_file_options(&mut self, uri: &Uri, options: DocumentOptions) {
+        let options = if Library::is_module(uri) {
+            Self::create_library_options(options)
+        } else {
+            options
+        };
+
         if let Some(file) = self.file(uri)
             && file.project(&self.db).options(&self.db) == &options
         {
@@ -185,6 +218,10 @@ impl<DB: Db> Workspace<DB> {
     }
 
     fn store(&mut self, uri: &Uri, text: Option<Arc<str>>) -> SourceFile {
+        if Library::is_module(uri) && !self.file_projects.contains_key(uri) {
+            self.set_file_options(uri, self.options().clone());
+        }
+
         let project = self.file_projects.get(uri).copied().unwrap_or(self.project);
 
         self.files.store(&mut self.db, project, uri, text)

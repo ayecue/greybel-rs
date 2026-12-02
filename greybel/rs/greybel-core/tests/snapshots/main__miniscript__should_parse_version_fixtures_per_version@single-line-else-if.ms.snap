@@ -5,7 +5,8 @@ input_file: greybel-core/tests/fixtures/miniscript/versions/single-line-else-if.
 ---
 === 1.6
 --- strict
-1:27 - 1:31 ExpectedExpression(3002): got Keyword(then) where number, string, or identifier is required
+1:17 - 1:24 UnexpectedKeyword(2002): a single-line 'if' can't continue with 'else if'
+    hint: Write the 'if' as a block, with 'else if' starting its own line and 'end if' after the last clause
 --- tree
 Chunk[1:1-2:1][
 	IfStatement[1:1-1:24][
@@ -15,7 +16,8 @@ Chunk[1:1-2:1][
 	]
 ]
 --- errors
-1:27 - 1:31 ExpectedExpression(3002): got Keyword(then) where number, string, or identifier is required
+1:17 - 1:24 UnexpectedKeyword(2002): a single-line 'if' can't continue with 'else if'
+    hint: Write the 'if' as a block, with 'else if' starting its own line and 'end if' after the last clause
 === latest
 --- strict: ok
 --- tree

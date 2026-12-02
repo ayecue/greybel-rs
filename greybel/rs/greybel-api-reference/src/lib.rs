@@ -1,6 +1,7 @@
 mod catalog;
 mod code_highlighter;
 mod documentation;
+mod library;
 mod markdown;
 pub mod protocol;
 mod reference;

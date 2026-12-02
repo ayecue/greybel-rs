@@ -8,7 +8,8 @@ mod settings;
 mod to_lsp;
 
 pub use client_requests::{
-    FileRead, FileSearch, FindFilesRequest, ImportSearch, ImportSearchRequest, ReadFileRequest,
+    FileRead, FileSearch, FindFilesRequest, ImportSearch, ImportSearchRequest, LibraryModuleRead,
+    LibraryModuleRequest, ReadFileRequest,
 };
 pub use error::{ResponseError, Result};
 pub use gen_lsp_types as types;

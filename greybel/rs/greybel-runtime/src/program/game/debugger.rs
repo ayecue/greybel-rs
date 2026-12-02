@@ -6,14 +6,14 @@ use super::inspection::GameInspection;
 use crate::breakpoints::BreakpointAction;
 use crate::program::{EvaluatedText, Evaluator};
 use crate::protocol::{
-    Evaluation as ProtocolEvaluation, EvaluationFailure, Exit, InspectionFailure, SourceLocation,
-    StopNotice, StopReason, Variable,
+    Evaluation as ProtocolEvaluation, EvaluationFailure, Exit, InspectionFailure, StopNotice,
+    StopReason, Variable,
 };
 use crate::runtime::{Command, Host};
 
 impl<H: Host> GameProgram<'_, H> {
     pub(super) async fn stop(&mut self, context: &Context, stop: &ContextBreakpointRpc<'_>) {
-        let location = SourceLocation::from_game_path(&stop.filepath, stop.line_num);
+        let location = self.sources.locate(&stop.filepath, stop.line_num);
         let reason = if stop.breakpoint {
             let mut evaluator = GameEvaluator(context);
             let action = self
@@ -40,6 +40,7 @@ impl<H: Host> GameProgram<'_, H> {
         self.inspection = Some(GameInspection::new(
             stop.frames.decode_json().unwrap_or_default(),
             stop.globals.decode_json().unwrap_or_default(),
+            self.sources.clone(),
         ));
 
         self.state.host.report_stop(&StopNotice {

@@ -1,31 +1,19 @@
 [package]
 name = "typecast-ts"
-description = "TypeScript code generator of typecast-binary and typecast-json codecs for typedef declarations"
+description = "Codec-neutral parts of typecast's TypeScript code generators for typedef declarations: requirement arguments and patterns"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 repository.workspace = true
 
-autotests = false
-
 [lib]
 doctest = false
 
 [dependencies]
 oxc_ast.workspace = true
-oxc_span.workspace = true
-typecast-binary-layout.workspace = true
 typedef-schema.workspace = true
 typedef-ts.workspace = true
 
-[dev-dependencies]
-oxc_allocator.workspace = true
-typedef-test-support.workspace = true
-
 [lints]
 workspace = true
-
-[[test]]
-name = "main"
-path = "tests/main.rs"

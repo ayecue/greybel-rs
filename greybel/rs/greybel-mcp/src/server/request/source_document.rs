@@ -52,7 +52,7 @@ impl SourceDocument {
         let mut start: String = first_line.chars().take(Self::PREVIEW_LENGTH).collect();
 
         if start.len() < path.len() {
-            start.push('…');
+            start.push_str("...");
         }
 
         start

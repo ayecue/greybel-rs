@@ -6,18 +6,9 @@ import { inject, onTestFinished } from 'vitest';
 import { MessageTargetDriver } from 'duplex-driver-worker';
 import { BinaryReader } from 'typecast-binary';
 
-import {
-  Echo,
-  Key,
-  KeyboardInput,
-  PageChannel,
-  PageRouter,
-  ReadKey,
-  ReadLine,
-  ScreenOutput,
-  type TextScreen
-} from '../../src/index.js';
+import { Echo, Key, KeyboardInput, PageChannel, PageRouter, ReadKey, ReadLine } from '../../src/index.js';
 import * as programProtocol from '../../src/program.generated.js';
+import { RecordedPage } from './recorded-page.js';
 
 interface FixtureSet {
   output: string;
@@ -66,13 +57,13 @@ export function createKeydownEvent(key: string, code = key): Event {
 }
 
 export function createRenderObserver(lines: string[]): {
-  render: (screen: TextScreen) => void;
+  render: (lines: readonly string[]) => void;
   shownPromise: Promise<void>;
 } {
   let resolve!: () => void;
   const shownPromise = new Promise<void>((resolvePromise) => (resolve = resolvePromise));
-  const render = (screen: TextScreen) => {
-    if (JSON.stringify(screen.lines) !== JSON.stringify(lines)) return;
+  const render = (shownLines: readonly string[]) => {
+    if (JSON.stringify(shownLines) !== JSON.stringify(lines)) return;
     resolve();
   };
 
@@ -102,9 +93,9 @@ export function createPasswordFixture() {
   const promptRender = createRenderObserver(['password: ']);
   const maskedRender = createRenderObserver(['password: **', '']);
   const program = connect(
-    new ScreenOutput((screen) => {
-      promptRender.render(screen);
-      maskedRender.render(screen);
+    new RecordedPage((lines) => {
+      promptRender.render(lines);
+      maskedRender.render(lines);
     }),
     new KeyboardInput(keyboard)
   );

@@ -268,7 +268,7 @@ impl Uri {
         }
     }
 
-    /// Windows paths with `/` separators, and extended-length paths (`\\?\C:\…`, `\\?\UNC\…`) in their plain form.
+    /// Windows paths with `/` separators, and extended-length paths (`\\?\C:\...`, `\\?\UNC\...`) in their plain form.
     fn to_file_path(path: &str) -> String {
         if !cfg!(windows) {
             return path.to_owned();

@@ -1,0 +1,95 @@
+/// A rectangle in pixels of a canvas, an image or the terminal's text area.
+struct Area {
+    x: i32,
+    y: i32,
+    width: u32,
+    height: u32,
+}
+
+/// One vertical strip of a column batch: image column `source_x` stretched over `height` canvas pixels from `top`.
+struct Column {
+    x: i32,
+    top: i32,
+    height: u32,
+    source_x: u32,
+    shade: u8,
+}
+
+/// One affine horizontal image span: `y`, `x1` inclusive, `x2` exclusive, then the texture position at `x1` and its
+/// step per pixel. `u`, `v`, `du` and `dv` are 16.16 fixed point: 65536 is one image pixel.
+struct Span {
+    y: i32,
+    x1: i32,
+    x2: i32,
+    u: i32,
+    v: i32,
+    du: i32,
+    dv: i32,
+    shade: u8,
+}
+
+/// One canvas line, including both endpoints.
+struct Line {
+    x0: i32,
+    y0: i32,
+    x1: i32,
+    y1: i32,
+    color: u16,
+}
+
+enum DockSide {
+    Top,
+    Bottom,
+}
+
+/// A command of Greybel's terminal extension. A program prints a batch of them as one line:
+/// `ESC ] gb ;`, the minor of this schema the batch is written with, the batch, then BEL, all in the termbase codec.
+union Command {
+    /// Asks for the extension's version; the response is `Version`.
+    Hello { request: u32, version: u32 },
+    /// Asks for the terminal window's size in UI pixels; the response is `Size`.
+    Size { request: u32 },
+    /// Asks for the size of the text area below or above the canvas region; the response is `Size`.
+    TextSize { request: u32 },
+    /// Sets the terminal window's size in UI pixels.
+    Resize { width: u32, height: u32 },
+    Maximize,
+    Restore,
+    /// Moves the terminal window to this screen position in UI pixels.
+    Move { x: i32, y: i32 },
+    Title { text: string },
+    /// The terminal edge the canvas region is docked to.
+    Dock { side: DockSide },
+    /// Removes the last `count` printed lines.
+    RemoveLines { count: u32 },
+    /// Replaces printed line `index`, counted from the end: 0 is the last line.
+    ReplaceLine { index: u32, text: string },
+    /// While locked the terminal doesn't scroll to the newest line.
+    ScrollLock { is_locked: bool },
+    /// The colors pixels refer to by index, each `0xRRGGBBAA`; at most 4096.
+    Palette { colors: list<u32> },
+    /// Creates or replaces canvas `canvas` at `area`, each canvas pixel drawn as `scale` / 256 UI pixels square.
+    Canvas { canvas: u32, area: Area, scale: u32 },
+    /// Replaces every pixel of the canvas's back buffer, row by row, as palette indices.
+    Frame { canvas: u32, pixels: list<u16> },
+    /// Replaces the pixels of `area` of the canvas's back buffer, row by row, as palette indices.
+    Patch { canvas: u32, area: Area, pixels: list<u16> },
+    Fill { canvas: u32, area: Area, color: u16 },
+    /// Stores an image of `width` × `height` palette indices for blits, column batches and span batches.
+    Image { image: u32, width: u32, height: u32, pixels: list<u16> },
+    /// Draws image area `source` stretched over canvas area `target`, its colors multiplied by `shade` / 255.
+    Blit { canvas: u32, image: u32, target: Area, source: Area, shade: u8 },
+    ColumnBatch { canvas: u32, image: u32, columns: list<Column> },
+    SpanBatch { canvas: u32, image: u32, spans: list<Span> },
+    LineBatch { canvas: u32, lines: list<Line> },
+    /// Shows the canvas's back buffer.
+    Present { canvas: u32 },
+    Destroy { canvas: u32 },
+}
+
+/// The response to a request, delivered as one input text of the program's terminal, framed like a command batch.
+union Response {
+    Version { request: u32, version: u32 },
+    /// A size in UI pixels.
+    Size { request: u32, width: u32, height: u32 },
+}

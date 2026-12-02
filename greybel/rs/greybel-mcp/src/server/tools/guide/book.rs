@@ -39,6 +39,7 @@ impl GuideBook {
         chapter!("classes", "chapters/classes.md"),
         chapter!("errors", "chapters/errors.md"),
         chapter!("greybel", "chapters/greybel.md"),
+        chapter!("greybel-libraries", "chapters/greybel-libraries.md"),
         chapter!("syntax-features", "chapters/syntax-features.md"),
         chapter!(
             "documentation-comments",

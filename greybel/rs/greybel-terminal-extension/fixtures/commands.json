@@ -1,0 +1,504 @@
+{
+  "batches": [
+    {
+      "commands": [
+        {
+          "Hello": {
+            "request": 1,
+            "version": 1
+          }
+        },
+        {
+          "Hello": {
+            "request": 2,
+            "version": 1
+          }
+        },
+        {
+          "Size": {
+            "request": 7
+          }
+        },
+        {
+          "TextSize": {
+            "request": 8
+          }
+        },
+        {
+          "Resize": {
+            "height": 800,
+            "width": 1200
+          }
+        },
+        {
+          "Maximize": {}
+        },
+        {
+          "Restore": {}
+        },
+        {
+          "Move": {
+            "x": -10,
+            "y": 20
+          }
+        },
+        {
+          "Title": {
+            "text": "Doom; E1M1"
+          }
+        },
+        {
+          "Dock": {
+            "side": "Top"
+          }
+        },
+        {
+          "Dock": {
+            "side": "Bottom"
+          }
+        },
+        {
+          "RemoveLines": {
+            "count": 3
+          }
+        },
+        {
+          "ReplaceLine": {
+            "index": 0,
+            "text": "<b>HP</b> 100"
+          }
+        },
+        {
+          "ScrollLock": {
+            "isLocked": true
+          }
+        },
+        {
+          "Palette": {
+            "colors": [
+              4278190335,
+              16711808
+            ]
+          }
+        },
+        {
+          "Canvas": {
+            "area": {
+              "height": 128,
+              "width": 256,
+              "x": 0,
+              "y": 10
+            },
+            "canvas": 1,
+            "scale": 640
+          }
+        },
+        {
+          "Frame": {
+            "canvas": 1,
+            "pixels": [
+              0,
+              1,
+              1,
+              0
+            ]
+          }
+        },
+        {
+          "Patch": {
+            "area": {
+              "height": 1,
+              "width": 2,
+              "x": 2,
+              "y": 3
+            },
+            "canvas": 1,
+            "pixels": [
+              0,
+              1
+            ]
+          }
+        },
+        {
+          "Fill": {
+            "area": {
+              "height": 4,
+              "width": 4,
+              "x": 0,
+              "y": 0
+            },
+            "canvas": 1,
+            "color": 2
+          }
+        },
+        {
+          "Image": {
+            "height": 1,
+            "image": 5,
+            "pixels": [
+              0,
+              1
+            ],
+            "width": 2
+          }
+        },
+        {
+          "Blit": {
+            "canvas": 1,
+            "image": 5,
+            "shade": 200,
+            "source": {
+              "height": 16,
+              "width": 16,
+              "x": 0,
+              "y": 0
+            },
+            "target": {
+              "height": 32,
+              "width": 32,
+              "x": -4,
+              "y": 8
+            }
+          }
+        },
+        {
+          "ColumnBatch": {
+            "canvas": 1,
+            "columns": [
+              {
+                "height": 120,
+                "shade": 255,
+                "sourceX": 3,
+                "top": -10,
+                "x": 0
+              },
+              {
+                "height": 40,
+                "shade": 128,
+                "sourceX": 7,
+                "top": 20,
+                "x": 1
+              }
+            ],
+            "image": 5
+          }
+        },
+        {
+          "ColumnBatch": {
+            "canvas": 1,
+            "columns": [],
+            "image": 5
+          }
+        },
+        {
+          "SpanBatch": {
+            "canvas": 1,
+            "image": 5,
+            "spans": [
+              {
+                "du": 49152,
+                "dv": 8192,
+                "shade": 200,
+                "u": 32768,
+                "v": -81920,
+                "x1": -4,
+                "x2": 32,
+                "y": 2
+              },
+              {
+                "du": 65536,
+                "dv": 0,
+                "shade": 255,
+                "u": 0,
+                "v": 0,
+                "x1": 0,
+                "x2": 0,
+                "y": 3
+              }
+            ]
+          }
+        },
+        {
+          "SpanBatch": {
+            "canvas": 1,
+            "image": 5,
+            "spans": []
+          }
+        },
+        {
+          "LineBatch": {
+            "canvas": 1,
+            "lines": [
+              {
+                "color": 2,
+                "x0": -2,
+                "x1": 8,
+                "y0": 3,
+                "y1": -4
+              },
+              {
+                "color": 1,
+                "x0": 0,
+                "x1": 0,
+                "y0": 0,
+                "y1": 0
+              }
+            ]
+          }
+        },
+        {
+          "LineBatch": {
+            "canvas": 1,
+            "lines": []
+          }
+        },
+        {
+          "Present": {
+            "canvas": 1
+          }
+        },
+        {
+          "Destroy": {
+            "canvas": 1
+          }
+        }
+      ],
+      "line": "\u001b]gb;䀀䀝䀀䀁䀁䀀䀂䀁䀁䀇䀂䀈䀃䒰䌠䀄䀅䀆䀓䀨䀇䀊Doom; E1M1䀈䀀䀈䀁䀉䀃䀊䀀䀍<b>HP</b> 100䀋䀁䀌䀂胿밀䀏肀䏼䀍䀁䀀䀔䄀䂀䊀䀎䀁䀄䀀䀁䀁䀀䀏䀁䀄䀆䀂䀁䀂䀀䀁䀐䀁䀀䀀䀄䀄䀂䀑䀅䀂䀁䀂䀀䀁䀒䀁䀅䀇䀐䀠䀠䀀䀀䀐䀐䃈䀓䀁䀅䀂䀀䀓䁸䀃䃿䀂䀨䀨䀇䂀䀓䀁䀅䀀䀔䀁䀅䀂䀄䀇䁀耀䀄뿿䀉耀䀆耀䀁䃈䀆䀀䀀䀀䀀耀䀈䀀䃿䀔䀁䀅䀀䀕䀁䀂䀃䀆䀐䀇䀂䀀䀀䀀䀀䀁䀕䀁䀀䀖䀁䀗䀁\u0007",
+      "name": "every command"
+    },
+    {
+      "commands": [
+        {
+          "Title": {
+            "text": "Doom; E1M1 \u001b]gb;x\u0007 😀"
+          }
+        },
+        {
+          "ReplaceLine": {
+            "index": 40000,
+            "text": ""
+          }
+        }
+      ],
+      "line": "\u001b]gb;䀀䀂䀇䀕Doom; E1M1 \u001b]gb;x\u0007 😀䀊鱀䀂䀀\u0007",
+      "name": "text with separators, escapes and non-BMP characters"
+    },
+    {
+      "commands": [
+        {
+          "Move": {
+            "x": -2147483648,
+            "y": 2147483647
+          }
+        },
+        {
+          "Palette": {
+            "colors": [
+              0,
+              4294967295,
+              16383,
+              16384
+            ]
+          }
+        },
+        {
+          "LineBatch": {
+            "canvas": 4294967295,
+            "lines": [
+              {
+                "color": 65535,
+                "x0": -1999999998,
+                "x1": 2000000002,
+                "y0": -999999998,
+                "y1": 1000000002
+              }
+            ]
+          }
+        }
+      ],
+      "line": "\u001b]gb;䀀䀃䀆뿿뿿䀏뿾뿿䀏䀌䀄䀀뿿뿿䀏翿耀䀁䀕뿿뿿䀏䀁ꟻ리䀎鏻鳖䀇ꠄ리䀎鐄鳖䀇뿿䀃\u0007",
+      "name": "extreme numbers"
+    },
+    {
+      "commands": [],
+      "line": "\u001b]gb;䀀䀀\u0007",
+      "name": "an empty batch"
+    },
+    {
+      "commands": [
+        {
+          "Palette": {
+            "colors": [
+              4278190335,
+              16711935
+            ]
+          }
+        },
+        {
+          "Canvas": {
+            "area": {
+              "height": 1,
+              "width": 2,
+              "x": 3,
+              "y": 4
+            },
+            "canvas": 7,
+            "scale": 384
+          }
+        },
+        {
+          "Frame": {
+            "canvas": 7,
+            "pixels": [
+              0,
+              1
+            ]
+          }
+        },
+        {
+          "Present": {
+            "canvas": 7
+          }
+        }
+      ],
+      "line": "\u001b]gb;䀀䀄䀌䀂胿밀䀏胿䏼䀍䀇䀆䀈䀂䀁䆀䀎䀇䀂䀀䀁䀖䀇\u0007",
+      "name": "a red and a green pixel at 1.5 UI pixels each"
+    },
+    {
+      "commands": [
+        {
+          "Dock": {
+            "side": "Bottom"
+          }
+        }
+      ],
+      "line": "\u001b]gb;䀀䀁䀈䀁\u0007",
+      "name": "dock at the bottom"
+    },
+    {
+      "commands": [
+        {
+          "Canvas": {
+            "area": {
+              "height": 1,
+              "width": 1,
+              "x": 0,
+              "y": 0
+            },
+            "canvas": 1,
+            "scale": 256
+          }
+        }
+      ],
+      "line": "\u001b]gb;䀀䀁䀍䀁䀀䀀䀁䀁䄀\u0007",
+      "name": "an empty canvas"
+    },
+    {
+      "commands": [
+        {
+          "ReplaceLine": {
+            "index": 0,
+            "text": "done"
+          }
+        }
+      ],
+      "line": "\u001b]gb;䀀䀁䀊䀀䀄done\u0007",
+      "name": "replace the last line with done"
+    },
+    {
+      "commands": [
+        {
+          "Present": {
+            "canvas": 3
+          }
+        }
+      ],
+      "line": "\u001b]gb;䀀䀁䀖䀃\u0007",
+      "name": "present the missing canvas 3"
+    }
+  ],
+  "invalid_lines": [
+    {
+      "commands": 1,
+      "error": "the line isn't valid termbase text: no variant 99 of `Command`",
+      "name": "an unknown command",
+      "units": [
+        0,
+        2,
+        0,
+        7,
+        9,
+        99
+      ]
+    },
+    {
+      "commands": 0,
+      "error": "the line is written with terminal-extension 1.1; this terminal reads up to 1.0",
+      "name": "a newer minor",
+      "units": [
+        1,
+        0
+      ]
+    },
+    {
+      "commands": 1,
+      "error": "the line isn't valid termbase text: unexpected end of input",
+      "name": "a count larger than the line",
+      "units": [
+        0,
+        5,
+        23,
+        1
+      ]
+    },
+    {
+      "commands": 1,
+      "error": "the line isn't valid termbase text: trailing input",
+      "name": "text after the batch",
+      "units": [
+        0,
+        1,
+        4,
+        0
+      ]
+    },
+    {
+      "commands": 0,
+      "error": "the line isn't valid termbase text: unexpected end of input",
+      "name": "no units at all",
+      "units": []
+    },
+    {
+      "commands": 0,
+      "error": "the line isn't valid termbase text: an invalid character",
+      "name": "a character below the alphabet",
+      "text": "A"
+    }
+  ],
+  "not_lines": [
+    "plain text",
+    "\u001b]gb;",
+    "\u001b]gb;䀀䀀"
+  ],
+  "responses": [
+    {
+      "line": "\u001b]gb;䀀䀀䀁䀁\u0007",
+      "response": {
+        "Version": {
+          "request": 1,
+          "version": 1
+        }
+      }
+    },
+    {
+      "line": "\u001b]gb;䀀䀁耀䀁䜁䏡\u0007",
+      "response": {
+        "Size": {
+          "height": 993,
+          "request": 16384,
+          "width": 1793
+        }
+      }
+    }
+  ]
+}

@@ -1473,7 +1473,8 @@ dependencies = [
  "quote",
  "syn 2.0.119",
  "typecast-binary-layout",
- "typecast-rs",
+ "typecast-binary-layout-rs",
+ "typecast-binary-rs",
  "typedef-rs",
  "typedef-schema",
 ]
@@ -1511,6 +1512,22 @@ version = "0.1.0"
 dependencies = [
  "fastrand",
  "tokio",
+]
+
+[[package]]
+name = "duplex-ts"
+version = "0.1.0"
+dependencies = [
+ "duplex-protocol",
+ "oxc_allocator",
+ "oxc_ast",
+ "oxc_codegen",
+ "oxc_span",
+ "typecast-binary-layout",
+ "typecast-binary-layout-ts",
+ "typecast-binary-ts",
+ "typedef-schema",
+ "typedef-ts",
 ]
 
 [[package]]
@@ -2356,6 +2373,10 @@ dependencies = [
  "duplex-core",
  "futures-util",
  "greybel-core",
+ "greybel-documents",
+ "greybel-documents-memory-provider",
+ "greybel-library",
+ "greybel-type-analyzer",
  "greyscript-meta",
  "meta-utils",
  "pulldown-cmark",
@@ -2547,6 +2568,7 @@ version = "0.1.1"
 dependencies = [
  "globset",
  "greybel-core",
+ "greybel-library",
  "rustc-hash 2.1.3",
  "salsa",
  "thiserror 2.0.21",
@@ -2619,6 +2641,7 @@ name = "greybel-io"
 version = "0.1.0"
 dependencies = [
  "duplex-core",
+ "greybel-terminal-extension",
  "scheduler",
  "typecast-binary",
  "typecast-core",
@@ -2648,6 +2671,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "greybel-library"
+version = "0.1.0"
+dependencies = [
+ "vscode-uri",
+]
+
+[[package]]
 name = "greybel-lsp"
 version = "0.1.1"
 dependencies = [
@@ -2655,6 +2685,7 @@ dependencies = [
  "greybel-core",
  "greybel-documents",
  "greybel-documents-fs-provider",
+ "greybel-library",
  "greybel-project",
  "greybel-transpiler",
  "greybel-type-analyzer",
@@ -2691,9 +2722,11 @@ dependencies = [
  "greybel-documents",
  "greybel-documents-fs-provider",
  "greybel-io",
+ "greybel-library",
  "greybel-project",
  "greybel-runtime",
  "greybel-runtime-client",
+ "greybel-terminal-extension",
  "greybel-type-analyzer",
  "greyhack-behaviour",
  "greyhack-message-hook-client",
@@ -2758,6 +2791,7 @@ dependencies = [
  "greybel-io",
  "greybel-io-web",
  "greybel-source-map",
+ "greybel-terminal-extension",
  "greybel-transpiler",
  "greyhack-behaviour",
  "greyhack-message-hook-client",
@@ -2817,6 +2851,19 @@ name = "greybel-symbols"
 version = "0.1.0"
 
 [[package]]
+name = "greybel-terminal-extension"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "thiserror 2.0.21",
+ "typecast-core",
+ "typecast-json",
+ "typecast-macros",
+ "typecast-termbase",
+ "typedef-core",
+]
+
+[[package]]
 name = "greybel-test-support"
 version = "0.1.0"
 dependencies = [
@@ -2860,6 +2907,7 @@ version = "0.1.1"
 dependencies = [
  "greybel-core",
  "greybel-documents",
+ "greybel-library",
  "greybel-source-map",
  "greybel-symbols",
  "rustc-hash 2.1.3",
@@ -2886,12 +2934,15 @@ dependencies = [
 name = "greybel-vs-assets"
 version = "0.1.0"
 dependencies = [
+ "duplex-test-support",
+ "duplex-ts",
  "greybel-test-support",
  "greyhack-world-assets",
  "indexmap",
  "oxc_allocator",
  "serde",
  "serde_json",
+ "typecast-json-ts",
  "typecast-ts",
  "typedef-schema",
  "typedef-ts",
@@ -2966,6 +3017,8 @@ name = "greyhack-terminal-text"
 version = "0.1.0"
 dependencies = [
  "duplex-core",
+ "greybel-io",
+ "greybel-terminal-extension",
  "greyhack-text-mesh-assets",
  "text-mesh-ansi",
  "text-mesh-core",
@@ -2981,6 +3034,7 @@ dependencies = [
 name = "greyhack-terminal-video"
 version = "0.1.0"
 dependencies = [
+ "greybel-terminal-extension",
  "greyhack-terminal-text",
  "jpeg-encoder",
  "png",
@@ -7280,6 +7334,49 @@ dependencies = [
 ]
 
 [[package]]
+name = "typecast-binary-layout-rs"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+ "typecast-binary-layout",
+ "typecast-rs",
+ "typedef-rs",
+ "typedef-schema",
+]
+
+[[package]]
+name = "typecast-binary-layout-ts"
+version = "0.1.0"
+dependencies = [
+ "oxc_ast",
+ "oxc_span",
+ "typecast-binary-layout",
+ "typecast-ts",
+ "typedef-schema",
+ "typedef-ts",
+]
+
+[[package]]
+name = "typecast-binary-rs"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "typecast-binary-layout",
+ "typecast-binary-layout-rs",
+]
+
+[[package]]
+name = "typecast-binary-ts"
+version = "0.1.0"
+dependencies = [
+ "typecast-binary-layout",
+ "typecast-binary-layout-ts",
+]
+
+[[package]]
 name = "typecast-core"
 version = "0.1.0"
 dependencies = [
@@ -7300,6 +7397,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "typecast-json-rs"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+ "typecast-rs",
+ "typedef-rs",
+ "typedef-schema",
+]
+
+[[package]]
+name = "typecast-json-ts"
+version = "0.1.0"
+dependencies = [
+ "oxc_ast",
+ "oxc_span",
+ "typecast-ts",
+ "typedef-schema",
+ "typedef-ts",
+]
+
+[[package]]
 name = "typecast-macros"
 version = "0.1.0"
 dependencies = [
@@ -7307,7 +7427,10 @@ dependencies = [
  "quote",
  "syn 2.0.119",
  "typecast-binary-layout",
- "typecast-rs",
+ "typecast-binary-layout-rs",
+ "typecast-binary-rs",
+ "typecast-json-rs",
+ "typecast-termbase-rs",
  "typedef-rs",
  "typedef-schema",
 ]
@@ -7318,9 +7441,6 @@ version = "0.1.0"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 2.0.119",
- "typecast-binary-layout",
- "typedef-rs",
  "typedef-schema",
 ]
 
@@ -7332,12 +7452,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "typecast-termbase"
+version = "0.1.0"
+dependencies = [
+ "typecast-binary",
+ "typecast-core",
+ "typedef-core",
+]
+
+[[package]]
+name = "typecast-termbase-rs"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "typecast-binary-layout",
+ "typecast-binary-layout-rs",
+]
+
+[[package]]
 name = "typecast-ts"
 version = "0.1.0"
 dependencies = [
  "oxc_ast",
- "oxc_span",
- "typecast-binary-layout",
  "typedef-schema",
  "typedef-ts",
 ]

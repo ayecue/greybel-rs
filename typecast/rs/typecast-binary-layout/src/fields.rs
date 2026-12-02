@@ -1,11 +1,35 @@
 use typedef_schema::{AdditionTable, Field, Schema, TypeRef, TypeShape, Value};
 
-const BYTE_BITS: usize = 8;
+/// How many presence and Boolean bits a codec packs into one flag unit: 8 in a binary flag byte.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FlagWidth {
+    bits: u8,
+}
 
+impl FlagWidth {
+    pub const BYTE: Self = Self::new(8);
+
+    /// # Panics
+    ///
+    /// When `bits` is 0 or more than the 16 a `u16` mask carries.
+    #[must_use]
+    pub const fn new(bits: u8) -> Self {
+        assert!(bits > 0 && bits <= 16, "a flag unit carries 1 to 16 bits");
+
+        Self { bits }
+    }
+
+    #[must_use]
+    pub const fn bits(self) -> u8 {
+        self.bits
+    }
+}
+
+/// A flag bit: the flag unit of its block and the bit's mask in it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Bit {
-    pub byte: usize,
-    pub mask: u8,
+    pub unit: usize,
+    pub mask: u16,
 }
 
 /// One block per minor that introduced fields, in encoding order.
@@ -18,8 +42,8 @@ pub struct FieldsPlan<'d> {
 pub struct BlockPlan<'d> {
     pub since: u16,
     pub fields: Vec<FieldPlan<'d>>,
-    /// Readers reject bits outside these masks.
-    pub flags: Vec<u8>,
+    /// One mask per flag unit; readers reject bits outside them.
+    pub flags: Vec<u16>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -57,7 +81,7 @@ impl Presence {
 pub enum FieldValue<'d> {
     /// Boolean in a flag bit.
     Flag(Bit),
-    /// Non-Boolean value after flag bytes.
+    /// Non-Boolean value after the flag units.
     Value(TypeShape<'d>),
     Flatten {
         name: &'d str,
@@ -66,7 +90,12 @@ pub enum FieldValue<'d> {
 }
 
 impl<'d> FieldsPlan<'d> {
-    pub(crate) fn new(schema: &'d Schema, additions: &AdditionTable, fields: &[&'d Field]) -> Self {
+    pub(crate) fn new(
+        schema: &'d Schema,
+        additions: &AdditionTable,
+        flag_width: FlagWidth,
+        fields: &[&'d Field],
+    ) -> Self {
         let mut blocks: Vec<BlockPlan<'d>> = Vec::new();
         let mut start = 0;
 
@@ -80,6 +109,7 @@ impl<'d> FieldsPlan<'d> {
             blocks.push(BlockPlan::new(
                 schema,
                 additions,
+                flag_width,
                 since,
                 &fields[start..end],
                 start,
@@ -90,7 +120,12 @@ impl<'d> FieldsPlan<'d> {
         Self { blocks }
     }
 
-    fn flatten(schema: &'d Schema, additions: &AdditionTable, ty: &'d TypeRef) -> FieldValue<'d> {
+    fn flatten(
+        schema: &'d Schema,
+        additions: &AdditionTable,
+        flag_width: FlagWidth,
+        ty: &'d TypeRef,
+    ) -> FieldValue<'d> {
         let TypeRef::Declaration(name) = ty else {
             unreachable!("the schema check flattens only structs");
         };
@@ -103,6 +138,7 @@ impl<'d> FieldsPlan<'d> {
             fields: Self::new(
                 schema,
                 additions,
+                flag_width,
                 &schema.resolve_struct_fields(declaration),
             ),
         }
@@ -136,15 +172,17 @@ impl<'d> BlockPlan<'d> {
     fn new(
         schema: &'d Schema,
         additions: &AdditionTable,
+        flag_width: FlagWidth,
         since: u16,
         fields: &[&'d Field],
         first: usize,
     ) -> Self {
+        let unit_bits = usize::from(flag_width.bits());
         let mut bits = 0;
         let mut next = || {
             let bit = Bit {
-                byte: bits / BYTE_BITS,
-                mask: 1 << (bits % BYTE_BITS),
+                unit: bits / unit_bits,
+                mask: 1 << (bits % unit_bits),
             };
 
             bits += 1;
@@ -164,7 +202,7 @@ impl<'d> BlockPlan<'d> {
                         field,
                         position,
                         presence: Presence::default(),
-                        value: FieldsPlan::flatten(schema, additions, &field.ty),
+                        value: FieldsPlan::flatten(schema, additions, flag_width, &field.ty),
                         ty,
                         default: None,
                     };
@@ -189,7 +227,7 @@ impl<'d> BlockPlan<'d> {
                 }
             })
             .collect();
-        let mut flags = vec![0; bits.div_ceil(BYTE_BITS)];
+        let mut flags = vec![0; bits.div_ceil(unit_bits)];
 
         for field in &fields {
             let flag = match field.value {
@@ -201,7 +239,7 @@ impl<'d> BlockPlan<'d> {
                 .into_iter()
                 .flatten()
             {
-                flags[bit.byte] |= bit.mask;
+                flags[bit.unit] |= bit.mask;
             }
         }
 

@@ -1,13 +1,13 @@
 mod game;
-mod terminal_area;
+mod game_probe;
 
 use game::GameTarget;
+use game_probe::GameProbe;
 use greyhack_setup::SetupError;
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::{tool, tool_router};
 use schemars::JsonSchema;
 use serde::Deserialize;
-use terminal_area::TerminalAreaQuery;
 
 use crate::server::Server;
 use crate::server::request::{OptionalText, into_tool_contents};
@@ -71,25 +71,27 @@ pub struct GameSetupRequest {
 #[tool_router(router = setup_status_router, vis = "pub(in crate::server)")]
 impl Server {
     #[tool(
-        description = "Reports Grey Hack's setup for Greybel as JSON, changing nothing: the game folder, BepInEx, the message hook and its version, the port, `readinessText` (whether the hook connects, or what is missing), the Steam launch option macOS and Linux need, and the BepInEx and hook releases an installation would download. With `--allow-game` and a running game, `terminalAreaText` gives the terminal's text area for a new and a maximised window, for `window_width` and `window_height`. `mcpGameAccessText` appears when this server was started without `--allow-game` and runs programs only in the simulated world."
+        description = "Reports Grey Hack's setup for Greybel as JSON, changing nothing: the game folder, BepInEx, the message hook and its version, the port, `readinessText` (whether the hook connects, or what is missing), the Steam launch option macOS and Linux need, and the BepInEx and hook releases an installation would download. With `--allow-game`, `mcpGameText` names the port in-game runs use and whether the message hook answers there (the status above describes the Steam installation, whose port can differ from a test copy's), and with a running game `terminalAreaText` gives the terminal's text area for a new and a maximised window, for `window_width` and `window_height`. `mcpGameAccessText` appears when this server was started without `--allow-game` and runs programs only in the simulated world."
     )]
     async fn game_setup_status(
         &self,
         Parameters(params): Parameters<SetupStatusRequest>,
     ) -> Result<String, SetupToolError> {
         let has_game_access = self.options.allow_game;
-        let terminal_area = if has_game_access {
-            TerminalAreaQuery {
-                port: self.options.port,
-            }
-            .describe()
-            .await
+        let probe = if has_game_access {
+            Some(
+                GameProbe {
+                    port: self.options.port,
+                }
+                .probe()
+                .await,
+            )
         } else {
             None
         };
 
         tokio::task::spawn_blocking(move || {
-            Ok(GameTarget::locate(params.game.as_deref())?.report(has_game_access, terminal_area))
+            Ok(GameTarget::locate(params.game.as_deref())?.report(probe))
         })
         .await
         .map_err(|error| SetupToolError::Task(error.to_string()))?

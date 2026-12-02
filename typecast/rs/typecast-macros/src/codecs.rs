@@ -4,11 +4,13 @@ use syn::{Ident, Token, bracketed};
 
 const BINARY: &str = "binary";
 const JSON: &str = "json";
+const TERMBASE: &str = "termbase";
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct CodecSet {
     pub binary: bool,
     pub json: bool,
+    pub termbase: bool,
 }
 
 impl Parse for CodecSet {
@@ -22,10 +24,11 @@ impl Parse for CodecSet {
             let codec = match name.to_string().as_str() {
                 BINARY => &mut codecs.binary,
                 JSON => &mut codecs.json,
+                TERMBASE => &mut codecs.termbase,
                 _ => {
                     return Err(syn::Error::new(
                         name.span(),
-                        format!("expected `{BINARY}` or `{JSON}`"),
+                        format!("expected `{BINARY}`, `{JSON}` or `{TERMBASE}`"),
                     ));
                 }
             };

@@ -52,7 +52,7 @@ impl<'a> ApiNameIndex<'a> {
                     .members
                     .iter()
                     .find(|candidate| candidate.name == member)
-                    .map(|member| member.to_markdown(&section.name, LANGUAGE))
+                    .map(|member| member.to_markdown(section.member_owner(), LANGUAGE))
                     .ok_or_else(|| ApiError::UnknownMember {
                         suggestion: Self::format_name_suggestion(
                             member,
@@ -71,10 +71,10 @@ impl<'a> ApiNameIndex<'a> {
             .iter()
             .find(|section| section.name.eq_ignore_ascii_case(owner))
         {
-            return Ok(section.to_markdown(LANGUAGE));
+            return Ok(Self::write_page(section));
         }
 
-        let matches: Vec<_> = self
+        let mut matches: Vec<_> = self
             .sections
             .iter()
             .flat_map(|section| {
@@ -85,9 +85,17 @@ impl<'a> ApiNameIndex<'a> {
                     .map(move |member| (section, member))
             })
             .collect();
+        let libraries = &ApiReference::instance().overview().libraries;
+        let is_library =
+            |section: &Section| libraries.iter().any(|entry| entry.name == section.name);
+
+        // A bare name is a global first, such as `poll_input` rather than `greybel.poll_input`.
+        if matches.iter().any(|(section, _)| !is_library(section)) {
+            matches.retain(|(section, _)| !is_library(section));
+        }
 
         if let [(section, member)] = matches.as_slice() {
-            return Ok(member.to_markdown(&section.name, LANGUAGE));
+            return Ok(member.to_markdown(section.member_owner(), LANGUAGE));
         }
 
         let suggestion = if matches.is_empty() {
@@ -111,10 +119,28 @@ impl<'a> ApiNameIndex<'a> {
         })
     }
 
+    /// A section, and for a library module the types its page shows, such as `CanvasColumn` for `greybel:canvas`.
+    fn write_page(section: &Section) -> String {
+        let mut text = section.to_markdown(LANGUAGE);
+
+        for type_section in ApiReference::instance().module_sections(&section.name) {
+            text.push('\n');
+            text.push_str(&type_section.to_markdown(LANGUAGE));
+        }
+
+        text
+    }
+
+    /// A section by name, or a library module by the name its code gives it, such as `gfx` for `greybel:canvas`.
     fn section(&self, owner: &str) -> Result<&Section, ApiError> {
         self.sections
             .iter()
             .find(|section| section.name.eq_ignore_ascii_case(owner))
+            .or_else(|| {
+                self.sections
+                    .iter()
+                    .find(|section| section.binding.as_deref() == Some(owner))
+            })
             .ok_or_else(|| ApiError::UnknownType {
                 suggestion: Self::format_name_suggestion(
                     owner,
@@ -190,13 +216,15 @@ impl<'a> ApiNameIndex<'a> {
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct ApiSearchRequest {
-    /// Case-insensitive text filter for type names or member `type.member` names.
+    /// Case-insensitive text filter for type names or member `type.member` names; library modules match by their
+    /// name, such as `greybel:canvas.blit`, and by the name their code gives them, such as `gfx.blit`.
     pub query: String,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct ApiReferenceRequest {
-    /// Type name such as `shell`, or member name such as `shell.host_computer`.
+    /// Type name such as `shell`, or member name such as `shell.host_computer`; a Greybel library module such as
+    /// `greybel:canvas`, its function such as `gfx.blit`, or its type such as `CanvasColumn`.
     pub name: String,
 }
 
@@ -235,7 +263,7 @@ impl NameRank {
 #[tool_router(router = api_router, vis = "pub(in crate::server)")]
 impl Server {
     #[tool(
-        description = "Finds types and members of the GreyScript API whose names contain the query: an exact name first, then names with the query as a separate word, then the others; says so when no name equals the query. Read one with api_reference."
+        description = "Finds types and members of the GreyScript API and of Greybel's library modules (`greybel:util`, `greybel:canvas`, `greybel:terminal`, `greybel:admin`) whose names contain the query: an exact name first, then names with the query as a separate word, then the others; says so when no name equals the query. Read one with api_reference."
     )]
     async fn api_search(&self, Parameters(params): Parameters<ApiSearchRequest>) -> String {
         let result = ApiReference::instance().search(&Search {
@@ -279,7 +307,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Returns Markdown reference for a GreyScript API type (such as `shell`) or member (such as `shell.host_computer`), including signatures, descriptions, and examples."
+        description = "Returns Markdown reference for a GreyScript API type (such as `shell`) or member (such as `shell.host_computer`), or for a Greybel library module (such as `greybel:canvas`, with the types it declares), its function (such as `gfx.blit`) or type (such as `CanvasColumn`), including signatures, descriptions, and examples."
     )]
     async fn api_reference(
         &self,

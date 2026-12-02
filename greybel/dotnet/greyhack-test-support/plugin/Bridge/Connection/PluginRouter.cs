@@ -2,6 +2,7 @@ using GreyHackTestSupport.Plugin.Bridge.Fixtures;
 using GreyHackTestSupport.Plugin.Bridge.Scripts;
 using GreyHackTestSupport.Plugin.Bridge.Setup;
 using GreyHackTestSupport.Plugin.Bridge.State;
+using GreyHackTestSupport.Plugin.Bridge.Windows;
 using GreyHackTestSupport.Protocol;
 
 namespace GreyHackTestSupport.Plugin.Bridge.Connection;
@@ -27,7 +28,8 @@ internal sealed class PluginRouter(
     BankFixture bank,
     MissionFixture missions,
     GuildFixture guilds,
-    ZeroDayFixture zeroDay
+    ZeroDayFixture zeroDay,
+    PlayerTerminalManager terminals
 ) : TestSupportPluginRouter
 {
     public override void HandleSetupPlayerRpc(SetupPlayerRpc message) =>
@@ -47,6 +49,18 @@ internal sealed class PluginRouter(
 
     public override void HandleCaptureMirrorRpc(CaptureMirrorRpc message) =>
         scripts.CaptureMirror(CreateRequester(message.Request, message), message);
+
+    public override void HandleRunInPlayerTerminalRpc(RunInPlayerTerminalRpc message) =>
+        terminals.Run(CreateRequester(message.Request, message), message);
+
+    public override void HandleCapturePlayerTerminalRpc(CapturePlayerTerminalRpc message) =>
+        terminals.Capture(CreateRequester(message.Request, message), message);
+
+    public override void HandlePressPlayerTerminalKeyRpc(PressPlayerTerminalKeyRpc message) =>
+        terminals.SendKey(CreateRequester(message.Request, message), message);
+
+    public override void HandleClosePlayerTerminalRpc(ClosePlayerTerminalRpc message) =>
+        terminals.Close(CreateRequester(message.Request, message), message);
 
     public override void HandleExecuteInteractiveRpc(ExecuteInteractiveRpc message) =>
         scripts.ExecuteInteractive(CreateRequester(message.Request, message), message);

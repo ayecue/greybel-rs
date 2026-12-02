@@ -65,6 +65,11 @@
       LinkBase="typecast"
     />
     <Compile
+      Include="$(TypecastDotnet)typecast-termbase/src/**/*.cs"
+      Exclude="$(TypecastDotnet)typecast-termbase/src/obj/**;$(TypecastDotnet)typecast-termbase/src/bin/**"
+      LinkBase="typecast"
+    />
+    <Compile
       Include="$(TypecastDotnet)typecast-core/src/**/*.cs"
       Exclude="$(TypecastDotnet)typecast-core/src/obj/**;$(TypecastDotnet)typecast-core/src/bin/**"
       LinkBase="typecast"

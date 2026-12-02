@@ -3,7 +3,10 @@ use quote::quote;
 use syn::parse::{Parse, ParseStream};
 use syn::{Ident, LitInt, Token};
 use typecast_binary_layout::BinaryLayout;
-use typecast_rs::{BinaryCodec, BinaryTypeMapper, JsonCodec};
+use typecast_binary_layout_rs::{BinaryCodec, BinaryLayoutCodec, BinaryTypeMapper};
+use typecast_binary_rs::Binary;
+use typecast_json_rs::JsonCodec;
+use typecast_termbase_rs::Termbase;
 use typedef_rs::{
     DefinitionFolder, ImportModuleTable, RustCodec, RustDeclarationBuilder, RustTypeMapper,
     RustValidation,
@@ -79,28 +82,45 @@ impl SchemaInput {
             .verify(&version.definition, Span::call_site())?;
 
         let file_dependencies = folder.generate_file_dependencies();
-        let code = if self.codecs.binary {
-            let layout = BinaryLayout::at_revision(
-                &version.definition,
-                &version.additions,
-                version.encoding_revision,
-            )
-            .expect("the history's encoding revision is supported");
-            let types = BinaryTypeMapper::new(&layout, None).with_imports(&self.imports);
+        let code = if self.codecs.binary || self.codecs.termbase {
+            let plan_layout = |codec: &dyn BinaryLayoutCodec| {
+                BinaryLayout::with_flag_width(
+                    &version.definition,
+                    &version.additions,
+                    version.encoding_revision,
+                    codec.flag_width(),
+                )
+                .expect("the history's encoding revision is supported")
+            };
+            let binary_layout = plan_layout(&Binary);
+            let termbase_layout = plan_layout(&Termbase);
+            let types =
+                BinaryTypeMapper::new(&Binary, &binary_layout, None).with_imports(&self.imports);
+            let termbase_types = BinaryTypeMapper::new(&Termbase, &termbase_layout, None)
+                .with_imports(&self.imports);
             let binary = BinaryCodec::new(&types);
+            let termbase = if self.codecs.binary {
+                BinaryCodec::new(&termbase_types).without_reference_types()
+            } else {
+                BinaryCodec::new(&termbase_types)
+            };
+            let terminal_codecs = [
+                self.codecs.binary.then_some(&binary as &dyn RustCodec),
+                self.codecs.termbase.then_some(&termbase as &dyn RustCodec),
+            ];
 
             self.generate(
                 types.rust(),
                 types.validation(),
                 &version.additions,
-                Some(&binary),
+                terminal_codecs.into_iter().flatten(),
             )
         } else {
             let requirements = RequirementTable::new(&version.definition);
             let rust = RustTypeMapper::new(&version.definition, None).with_imports(&self.imports);
             let validation = RustValidation::new(&version.definition, &requirements);
 
-            self.generate(&rust, &validation, &version.additions, None)
+            self.generate(&rust, &validation, &version.additions, std::iter::empty())
         };
 
         Ok(quote! {
@@ -114,7 +134,7 @@ impl SchemaInput {
         rust: &'a RustTypeMapper<'a>,
         validation: &'a RustValidation<'a>,
         additions: &'a AdditionTable,
-        binary: Option<&'a dyn RustCodec>,
+        terminal_codecs: impl Iterator<Item = &'a dyn RustCodec>,
     ) -> TokenStream {
         let json = self
             .codecs
@@ -122,11 +142,12 @@ impl SchemaInput {
             .then(|| JsonCodec::new(rust, validation, additions));
         let mut builder = RustDeclarationBuilder::new(rust, validation);
 
-        for codec in binary
-            .into_iter()
-            .chain(json.as_ref().map(|json| json as &dyn RustCodec))
-        {
+        for codec in terminal_codecs {
             builder = builder.with_codec(codec);
+        }
+
+        if let Some(json) = &json {
+            builder = builder.with_codec(json);
         }
 
         let patterns = validation.generate_pattern_tables();

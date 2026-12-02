@@ -1,7 +1,8 @@
 use duplex_protocol::{
     HealthCheckSetting, MessagePlan, Plan, ProtocolPlan, Role, SecurityLevel, Status, Symbol,
 };
-use typecast_cs::{BinaryStatementBuilder, READER_PARAMETER, WRITER_PARAMETER};
+use typecast_binary_cs::Binary;
+use typecast_binary_layout_cs::{BinaryLayoutCodec, BinaryStatementBuilder};
 use typedef_cs::{CsCode, CsDeclarationBuilder, CsMetadata, CsText};
 
 pub(crate) struct DeclarationBuilder<'p, 'd> {
@@ -54,12 +55,12 @@ impl<'p, 'd> DeclarationBuilder<'p, 'd> {
             code.write_line("");
             code.write_line("public override global::Duplex.MessageType GetMessageType() => MessageType;");
             code.write_line("");
-            code.write_block(format!("public override void Write({WRITER_PARAMETER})"), |code| {
+            code.write_block(format!("public override void Write({})", Binary.writer_parameter()), |code| {
                 self.codec.reset_locals();
                 self.codec.write_fields(code, &message.body, &owner, "this");
             });
             code.write_line("");
-            code.write_block(format!("public static {name} Read({READER_PARAMETER})"), |code| {
+            code.write_block(format!("public static {name} Read({})", Binary.reader_parameter()), |code| {
                 self.codec.reset_locals();
 
                 let locals = self.codec.read_fields(code, &message.body, &owner);

@@ -79,6 +79,7 @@ namespace GreyHackMessageHook
         [HarmonyPatch("Disconnect")]
         static bool DisconnectPrefix(PlayerClient __instance)
         {
+            TerminalExtension.TerminalExtensionHost.Clear();
             Proxy.ResetPlayerClient();
             return true;
         }

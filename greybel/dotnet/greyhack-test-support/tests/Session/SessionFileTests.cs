@@ -12,7 +12,7 @@ public class SessionFileTests
     {
         using var folder = new TemporaryFolder();
         var session = new SessionFile(new WorkFolder(folder.Path));
-        session.Write(new SessionRecord(int.MaxValue, 4100, 4200, "player.log"));
+        session.Write(new SessionRecord(int.MaxValue, 4100, 4200, "player.log", "hash"));
 
         SessionRecord? live = session.ReadLive();
 
@@ -26,7 +26,7 @@ public class SessionFileTests
         using var folder = new TemporaryFolder();
         var session = new SessionFile(new WorkFolder(folder.Path));
         int port = LocalPort.Resolve(0);
-        session.Write(new SessionRecord(Environment.ProcessId, port, port, "player.log"));
+        session.Write(new SessionRecord(Environment.ProcessId, port, port, "player.log", "hash"));
 
         SessionRecord? live = session.ReadLive();
 
@@ -38,7 +38,7 @@ public class SessionFileTests
     {
         using var folder = new TemporaryFolder();
         var session = new SessionFile(new WorkFolder(folder.Path));
-        session.Write(new SessionRecord(Environment.ProcessId, 4100, 4200, "player.log"));
+        session.Write(new SessionRecord(Environment.ProcessId, 4100, 4200, "player.log", "hash"));
         session.UpdateLastUse();
 
         bool idleNow = session.IsIdle(TimeSpan.FromMinutes(1));
@@ -53,7 +53,7 @@ public class SessionFileTests
     {
         using var folder = new TemporaryFolder();
         var session = new SessionFile(new WorkFolder(folder.Path));
-        session.Write(new SessionRecord(Environment.ProcessId, 4100, 4200, "player.log"));
+        session.Write(new SessionRecord(Environment.ProcessId, 4100, 4200, "player.log", "hash"));
         session.RequestStop();
 
         bool hasStopRequest = session.HasStopRequest;
@@ -62,5 +62,27 @@ public class SessionFileTests
         Assert.True(hasStopRequest);
         Assert.False(session.HasStopRequest);
         Assert.Null(session.Read());
+    }
+
+    [Fact]
+    public void ShouldReadBackHowTheSessionEnded()
+    {
+        using var folder = new TemporaryFolder();
+        var session = new SessionFile(new WorkFolder(folder.Path));
+        File.WriteAllText(Path.Combine(folder.Path, "player.log"), "first\nlast");
+        var exit = SessionExit.Create(
+            "the game exited on its own",
+            137,
+            Path.Combine(folder.Path, "player.log")
+        );
+
+        session.WriteExit(exit);
+        SessionExit? readExit = session.ReadExit();
+
+        Assert.NotNull(readExit);
+        Assert.Equal(exit.Reason, readExit.Reason);
+        Assert.Equal(137, readExit.GameExitCode);
+        Assert.Equal(["first", "last"], readExit.LogTail);
+        Assert.EndsWith(": the game exited on its own, game exit code 137", readExit.Describe());
     }
 }

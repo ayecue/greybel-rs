@@ -3,7 +3,7 @@ mod segments;
 use duplex_protocol::{MessagePlan, MessageSegment, Protocol, ProtocolPlan, Symbol};
 use oxc_ast::ast::{ClassElement, Statement};
 use oxc_span::SPAN;
-use typecast_ts::{BinaryMemberBuilder, BinaryStatementBuilder};
+use typecast_binary_layout_ts::{BinaryMemberBuilder, BinaryStatementBuilder};
 use typedef_ts::{ClassMemberModifiers, Parameter, Ts, TsFieldMemberBuilder, TsMetadata};
 
 const MESSAGE: &str = "Message";

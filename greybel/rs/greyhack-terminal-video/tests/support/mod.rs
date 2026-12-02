@@ -2,6 +2,7 @@ pub mod comparison;
 
 use std::time::Duration;
 
+use greybel_terminal_extension::CanvasScene;
 use greyhack_terminal_video::{Frame, FrameLog};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
@@ -15,6 +16,7 @@ pub fn create_frame(milliseconds: u64, text: &str) -> Frame {
         has_replace: false,
         work_time: None,
         image: None,
+        canvas_scene: CanvasScene::default(),
     }
 }
 

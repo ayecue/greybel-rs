@@ -13,6 +13,11 @@ const TAB_METADATA: Readonly<Record<ReferenceTab, { readonly title: string; read
     title: 'GreyScript Scripting Guide – Grey Hack Scripting Documentation',
     description:
       'A GreyScript guide for Grey Hack: values, functions, maps and lists, classes, types and the Greybel syntax features, with runnable examples.'
+  },
+  [ReferenceTab.Libraries]: {
+    title: 'Greybel Libraries – Grey Hack Scripting Documentation',
+    description:
+      "The GreyScript modules Greybel ships: greybel:util, greybel:terminal, greybel:canvas and greybel:admin, with every function and type read from the modules' code."
   }
 };
 
@@ -27,7 +32,8 @@ class ReferencePage {
     const address = new URL(this.#document.location.href);
     const root = this.#document.getElementById('reference')!;
     const excludedTagsJson = window.localStorage.getItem(EXCLUDED_TAGS);
-    const tab = address.searchParams.get('tab') === ReferenceTab.Guide ? ReferenceTab.Guide : ReferenceTab.Api;
+    const tab =
+      Object.values(ReferenceTab).find((each) => each === address.searchParams.get('tab')) ?? ReferenceTab.Api;
 
     this.#showMetadata(tab);
     root.replaceChildren();
@@ -48,8 +54,8 @@ class ReferencePage {
   #showTab(tab: ReferenceTab): void {
     const url = new URL(this.#document.location.href);
 
-    if (tab === ReferenceTab.Guide) url.searchParams.set('tab', tab);
-    else url.searchParams.delete('tab');
+    if (tab === ReferenceTab.Api) url.searchParams.delete('tab');
+    else url.searchParams.set('tab', tab);
     window.history.replaceState(null, '', url);
     this.#showMetadata(tab);
   }
@@ -58,7 +64,7 @@ class ReferencePage {
     const { title, description } = TAB_METADATA[tab];
     const canonical = new URL(this.#document.location.origin);
 
-    if (tab === ReferenceTab.Guide) canonical.searchParams.set('tab', tab);
+    if (tab !== ReferenceTab.Api) canonical.searchParams.set('tab', tab);
 
     this.#document.title = title;
     this.#document.querySelector('meta[name="description"]')?.setAttribute('content', description);

@@ -94,7 +94,7 @@ class ApiReferenceView implements ApiReference {
               : (content) => void editorChannel.send(new OpenDocument({ content }))
           }
           anchor={options.anchor}
-          copyLink={documentationUrl === undefined ? undefined : (link) => this.#copyLink(link)}
+          copyLink={documentationUrl === undefined ? undefined : (link, tab) => this.#copyLink(link, tab)}
         />,
         root
       )
@@ -107,13 +107,14 @@ class ApiReferenceView implements ApiReference {
     this.#host.close();
   }
 
-  #copyLink(link: Link): void {
+  #copyLink(link: Link, tab: ReferenceTab): void {
     if (this.#documentationUrl === undefined) return;
 
     const url = new URL(this.#documentationUrl);
 
     if (link instanceof Link.Member) {
       url.searchParams.set('filter', `${link.owner}.${link.name}`);
+      if (tab === ReferenceTab.Libraries) url.searchParams.set('tab', tab);
     } else if (link instanceof Link.Page) {
       url.searchParams.set('tab', ReferenceTab.Guide);
       url.hash = link.anchor;

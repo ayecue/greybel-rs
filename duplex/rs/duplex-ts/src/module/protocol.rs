@@ -1,7 +1,7 @@
 use duplex_protocol::{Flavour, HealthCheckSetting, ProtocolPlan, Role, Status, Symbol};
 use oxc_ast::ast::{Expression, Statement};
 use oxc_span::SPAN;
-use typecast_ts::BinaryStatementBuilder;
+use typecast_binary_layout_ts::BinaryStatementBuilder;
 use typedef_ts::{EnumMember, Ts, TsMetadata};
 
 use super::Module;

@@ -4,7 +4,7 @@ use greyhack_terminal_video::FrameLog;
 
 use super::GameEstimate;
 
-/// Each frame's interpreter work in a simulated run, as a bar chart and in rows of numbers.
+/// Each frame's interpreter work, as a bar chart and in rows of numbers.
 pub struct FrameWorkList<'a> {
     frames: &'a FrameLog,
 }

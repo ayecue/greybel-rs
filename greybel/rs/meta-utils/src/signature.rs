@@ -63,6 +63,13 @@ impl Signature {
         &self.definitions
     }
 
+    /// The definitions without internal ones, for listings such as completion and the API reference.
+    pub fn public_definitions(&self) -> impl Iterator<Item = (&String, &Definition)> {
+        self.definitions
+            .iter()
+            .filter(|(_, definition)| !definition.is_internal())
+    }
+
     #[must_use]
     pub fn definition(&self, property: &str, language: &str) -> Option<LocalizedDefinition<'_>> {
         let (name, definition) = self.definitions.get_key_value(property)?;

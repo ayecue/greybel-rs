@@ -1,4 +1,4 @@
-// Replays text-mesh-canvas' drawing commands on 2D canvases once the
+// Replays text-mesh-canvas' drawing commands on 2D canvas elements once the
 // embedded fonts are loaded.
 const families = new Set();
 const pages = [...document.querySelectorAll('canvas[data-commands]')].map((canvas) => {

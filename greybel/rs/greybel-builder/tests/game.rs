@@ -1,3 +1,5 @@
+use std::fmt::Write as _;
+
 use crate::support::editor::{
     AssetSettings, AutoCompile, Build, DeployStage, Import, SplitSettings,
 };
@@ -72,7 +74,7 @@ fn should_run_a_split_build_and_locate_an_error_inside_a_part() {
         let mut main = String::new();
 
         for index in 0..4_100 {
-            main.push_str(&format!("value{index} = \"{}\"\n", "a".repeat(90)));
+            let _ = writeln!(main, "value{index} = \"{}\"", "a".repeat(90));
         }
 
         main.push_str("print \"split-done\"\nprint [1][8]");
@@ -111,7 +113,7 @@ fn should_run_a_split_build_cut_inside_functions_loops_and_literals() {
         let mut main = String::from("total = function(values)\n  sum = 0\n");
 
         for index in 0..120 {
-            main.push_str(&format!("  padding{index} = \"{index}\"\n"));
+            let _ = writeln!(main, "  padding{index} = \"{index}\"");
         }
 
         main.push_str(
@@ -119,7 +121,7 @@ fn should_run_a_split_build_cut_inside_functions_loops_and_literals() {
         );
 
         for index in 0..60 {
-            main.push_str(&format!("      sum = sum + 0 * {index}\n"));
+            let _ = writeln!(main, "      sum = sum + 0 * {index}");
         }
 
         main.push_str(
@@ -127,7 +129,7 @@ fn should_run_a_split_build_cut_inside_functions_loops_and_literals() {
         );
 
         for index in 1..=150 {
-            main.push_str(&format!("  {index},\n"));
+            let _ = writeln!(main, "  {index},");
         }
 
         main.push_str("]\nprint \"split-total=\" + total(values)");

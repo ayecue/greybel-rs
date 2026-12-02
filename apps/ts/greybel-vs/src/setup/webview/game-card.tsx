@@ -19,7 +19,7 @@ export function GameCard({
       <IconButton icon="search" label="Search for Grey Hack again" onClick={() => channel.post({ type: 'locate' })} />
       <IconButton
         icon="folder-opened"
-        label="Choose the game's folder…"
+        label="Choose the game's folder..."
         onClick={() => channel.post({ type: 'chooseFolder' })}
       />
     </>

@@ -107,7 +107,7 @@ impl SemanticModel {
                         name: &parameter.name,
                         ty: SignatureType::Value(parameter.ty),
                         default: None,
-                        optional: false,
+                        optional: parameter.optional,
                         has_annotation: true,
                         description: parameter.description.as_deref(),
                     })

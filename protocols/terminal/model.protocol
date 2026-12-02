@@ -23,6 +23,11 @@ protocol Terminal = "greyhack-terminal" {
 
     client Page {
         message Redraw {}
+        /// The shown text after each output batch: printed lines with their tags, without the terminal extension's
+        /// command lines.
+        message ScreenText {
+            text: string,
+        }
     }
 }
 
@@ -59,12 +64,39 @@ struct Image {
     width: u32,
     height: u32,
     rgba: bytes,
+    /// Empty for texture assets. Software terminal images are already composed with these placements.
+    placements: list<CanvasPlacement>,
+    region?: CanvasRegion,
 }
 
-/// Meshes are in drawing order.
+/// A shown canvas, positioned in UI pixels from the canvas region's top left. Each canvas pixel covers `scale` ×
+/// `scale` UI pixels. `version` changes when its pixels or placement change.
+struct CanvasPlacement {
+    id: u32,
+    version: u64,
+    x: i32,
+    y: i32,
+    width: u32,
+    height: u32,
+    scale: f32,
+    rgba: bytes,
+}
+
+/// The docked full-width region and reduced text rectangle in UI pixels.
+struct CanvasRegion {
+    y: f32,
+    width: f32,
+    height: f32,
+    text_y: f32,
+    text_height: f32,
+}
+
+/// Meshes are in text drawing order; the docked region follows them.
 struct Scene {
     frame: Frame,
     meshes: list<Mesh>,
+    placements: list<CanvasPlacement>,
+    region?: CanvasRegion,
 }
 
 struct Frame {

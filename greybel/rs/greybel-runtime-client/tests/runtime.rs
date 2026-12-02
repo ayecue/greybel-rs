@@ -86,6 +86,7 @@ fn should_receive_a_profile_from_a_real_runtime() {
                 game_capture: None,
                 pausable: None,
                 assets: None,
+                terminal_size: None,
             })
             .await
             .expect("a launched program");

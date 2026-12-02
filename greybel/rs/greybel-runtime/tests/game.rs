@@ -1,5 +1,7 @@
 mod images;
 mod parity;
+mod player_window;
+mod terminal_extension;
 
 use greybel_test_support::game::headless::RUN_TIME;
 
@@ -634,6 +636,34 @@ fn should_profile_functions_of_imported_files_at_their_own_lines_in_the_game() {
 }
 
 #[test]
+fn should_profile_functions_of_greybel_library_modules_by_name_in_the_game() {
+    run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+        let main =
+            "#import greybel from \"greybel:util\"\nfor i in range(1, 5)\n  greybel.flush\nend for";
+        let mut harness = Harness::new(&[(MAIN, main)]);
+
+        let launch = harness.launch_in_game_with_profile(port);
+        let exit = harness.wait_on_io(launch, RUN_TIME).await;
+
+        assert_eq!(exit, Ok(Exit::Completion));
+
+        let profiles = harness.profiles.borrow();
+        let profile = profiles.first().expect("a profile");
+        let flush = profile
+            .functions
+            .iter()
+            .find(|function| function.name == "greybel.flush")
+            .unwrap_or_else(|| panic!("no profile for greybel.flush: {:?}", profile.functions));
+
+        assert_eq!(flush.calls, 5);
+        assert_eq!(
+            flush.location.as_ref().map(|location| &*location.uri),
+            Some("greybel:util")
+        );
+    });
+}
+
+#[test]
 fn should_profile_source_lines_in_the_game_without_waits() {
     run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
         let source = "total = 0\nfor i in range(1, 2000)\n  total = total + i\nend for\nwait(0.2)\nprint(total)";
@@ -714,5 +744,23 @@ fn should_profile_functions_recursion_and_waits_in_the_game() {
                 .iter()
                 .any(|log| log.text.contains("self time excludes"))
         );
+    });
+}
+
+#[test]
+fn should_respond_once_to_the_terminal_extension_hello_in_the_game() {
+    run_game_test(env!("CARGO_TARGET_TMPDIR"), |port| async move {
+        let mut harness = Harness::new(&[(
+            MAIN,
+            "#import greybel from \"greybel:util\"\nprint(\"available \" + greybel.is_available)\nwait(0.3)\nprint(\"next [\" + poll_input + \"]\")",
+        )]);
+
+        let launch = harness.launch_in_game(port, false);
+        let exit = harness.wait_on_io(launch, RUN_TIME).await;
+        let output = harness.terminal.print_log.borrow().join("\n");
+
+        assert_eq!(exit, Ok(Exit::Completion));
+        assert!(output.contains("available 1"), "{output:?}");
+        assert!(output.contains("next []"), "{output:?}");
     });
 }

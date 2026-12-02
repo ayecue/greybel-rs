@@ -5,7 +5,8 @@ use std::fmt::{self, Display, Formatter};
 
 use duplex_protocol::{Definition, MigrationPlan, Plan, Role, Status};
 use oxc_allocator::Allocator;
-use typecast_ts::{BinaryCodec, BinaryStatementBuilder};
+use typecast_binary_layout_ts::{BinaryCodec, BinaryStatementBuilder};
+use typecast_binary_ts::Binary;
 use typedef_schema::MinorVersionTable;
 use typedef_ts::{Ts, TsDeclarationBuilder, TsImportTable};
 
@@ -192,7 +193,7 @@ impl Display for Module<'_> {
         let plan = self.plan();
         let allocator = Allocator::default();
         let ts = Ts::new(&allocator);
-        let codec = BinaryStatementBuilder::new(&ts, &plan.layout);
+        let codec = BinaryStatementBuilder::new(&ts, &Binary, &plan.layout);
 
         ts.add_header(&self.header());
 

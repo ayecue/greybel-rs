@@ -28,6 +28,7 @@ typedef-core.workspace = true
 [dev-dependencies]
 greybel-test-support.workspace = true
 oxc_allocator.workspace = true
+typecast-json-ts.workspace = true
 typecast-ts.workspace = true
 typedef-schema.workspace = true
 typedef-ts.workspace = true

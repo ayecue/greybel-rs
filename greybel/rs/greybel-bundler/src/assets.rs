@@ -292,6 +292,46 @@ impl AssetUpload<'_> {
 }
 
 impl AssetBundle {
+    const MISPLACEMENT_LIMIT: usize = 5;
+
+    /// The upload's counts with the folder and the in-game path of the first asset, since each asset has its
+    /// project-relative path below the folder.
+    #[must_use]
+    pub fn summarize(&self, upload: &AssetUpload<'_>) -> String {
+        match self.files.first() {
+            Some(first) => format!(
+                "{} They are in {}/: {} is {}.",
+                upload.describe(),
+                self.ingame_folder,
+                first.path,
+                self.ingame_path(first)
+            ),
+            None => upload.describe(),
+        }
+    }
+
+    /// For each path a program found no file at, the asset with the same file name at another path.
+    #[must_use]
+    pub fn find_misplacements(&self, missing_paths: &[String]) -> Vec<String> {
+        missing_paths
+            .iter()
+            .filter_map(|absent_path| {
+                let name = absent_path.rsplit('/').next()?;
+
+                self.files
+                    .iter()
+                    .map(|file| self.ingame_path(file))
+                    .find(|ingame_path| {
+                        ingame_path.rsplit('/').next() == Some(name) && ingame_path != absent_path
+                    })
+                    .map(|ingame_path| {
+                        format!("File(\"{absent_path}\") found no file; the asset {name} is at {ingame_path}.")
+                    })
+            })
+            .take(Self::MISPLACEMENT_LIMIT)
+            .collect()
+    }
+
     #[must_use]
     pub fn record_path(&self) -> String {
         format!("{}/{}", self.ingame_folder, AssetRecord::FILE_NAME)

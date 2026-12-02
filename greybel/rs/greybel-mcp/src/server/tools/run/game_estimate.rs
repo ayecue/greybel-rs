@@ -3,7 +3,8 @@ use std::time::Duration;
 
 use greyhack_terminal_video::FrameLog;
 
-/// Interpreter work per frame of a simulated run and the Grey Hack time it suggests per measured workload.
+/// Interpreter work per frame of a run: in a simulated run with the Grey Hack time it suggests per measured
+/// workload, in a game run as Grey Hack measured it.
 #[derive(Debug, Clone, Copy)]
 pub struct GameEstimate {
     median: Duration,
@@ -20,7 +21,7 @@ struct Workload {
 }
 
 impl GameEstimate {
-    const WORKLOADS: [Workload; 5] = [
+    const WORKLOADS: [Workload; 6] = [
         Workload {
             name: "String building",
             min_factor: 31.0,
@@ -35,6 +36,11 @@ impl GameEstimate {
             name: "Drawing one frame of a raycast 3D game",
             min_factor: 40.0,
             max_factor: 45.0,
+        },
+        Workload {
+            name: "Drawing one frame of a raycast 3D game on a terminal extension canvas",
+            min_factor: 13.0,
+            max_factor: 16.0,
         },
         Workload {
             name: "Numeric loop",
@@ -74,6 +80,24 @@ impl GameEstimate {
             max_frame: (max_number, max_time),
             frame_count: work_times.len(),
         })
+    }
+
+    /// Grey Hack sends output at most every 200 ms or at a `wait`, so one terminal update can carry several of the
+    /// program's frames.
+    pub fn format_game_work(&self) -> String {
+        let (max_number, max_time) = self.max_frame;
+
+        format!(
+            "\nWork per terminal update measured in Grey Hack (time the game ran the program since the previous update, \
+             without `wait`, input and other awaited calls), {} updates after the first: median {:.2} ms, 90th \
+             percentile {:.2} ms, max {:.2} ms (update #{max_number}, at {:.2} s). Grey Hack sends output at most \
+             every 200 ms or at a `wait`, so an update carries every frame the program printed since the previous one.",
+            self.frame_count,
+            Self::to_milliseconds(self.median),
+            Self::to_milliseconds(self.percentile_90),
+            Self::to_milliseconds(self.max),
+            max_time.as_secs_f64(),
+        )
     }
 
     pub fn format_multipliers() -> String {

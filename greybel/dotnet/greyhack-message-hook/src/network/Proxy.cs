@@ -107,25 +107,19 @@ namespace GreyHackMessageHook
             }
         }
 
-        public static void ProcessReceivedData(RawMessage raw)
+        /// <summary>The game message as a protocol message; null when it doesn't convert.</summary>
+        public static Message Decode(RawMessage raw)
         {
-            Message message;
             try
             {
-                message = Converter.Decode(raw, Role.Provider);
+                return Converter.Decode(raw, Role.Provider);
             }
             catch (Exception error)
             {
                 Logger.Log("Proxy - game message " + raw.Id + " doesn't convert");
                 Logger.LogError(error);
-                return;
+                return null;
             }
-            if (message == null)
-            {
-                return;
-            }
-            ReceiveMessage?.Invoke(message);
-            Publish(message);
         }
 
         private static void ProcessPendingWaits(Message message)

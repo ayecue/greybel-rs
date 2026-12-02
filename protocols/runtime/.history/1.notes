@@ -28,6 +28,10 @@
 + field provider.Launch.game_capture
 + field provider.Launch.pausable
 + field provider.Launch.assets
++ field provider.Launch.terminal_size
++ message provider.ResizeTerminal
++ message settings provider.ResizeTerminal
++ field provider.ResizeTerminal.size
 + message provider.CaptureGameTerminal
 + message settings provider.CaptureGameTerminal
 + field provider.CaptureGameTerminal.width
@@ -49,8 +53,16 @@
 + field client.GameFrame.time_microseconds
 + field client.GameFrame.png
 + field client.GameFrame.print_count
++ message client.GameLayout
++ message settings client.GameLayout
++ field client.GameLayout.time_microseconds
++ field client.GameLayout.layout_microseconds
++ field client.GameLayout.character_count
 + const PROFILE_FUNCTIONS
 + const PROFILE_LINES
++ struct TerminalArea
++ field TerminalArea.width
++ field TerminalArea.height
 + struct GameCapture
 + field GameCapture.width
 + field GameCapture.height

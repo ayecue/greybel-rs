@@ -24,6 +24,7 @@ greybel-documents-memory-provider = { path = "greybel-documents-memory-provider"
 greybel-interpreter = { path = "greybel-interpreter" }
 greybel-interpreter-macros = { path = "greybel-interpreter-macros" }
 greybel-io = { path = "greybel-io" }
+greybel-library = { path = "greybel-library" }
 greybel-io-terminal = { path = "greybel-io-terminal" }
 greybel-io-web = { path = "greybel-io-web", default-features = false }
 greybel-lsp = { path = "greybel-lsp" }
@@ -42,9 +43,11 @@ greybel-runtime = { path = "greybel-runtime", default-features = false }
 greybel-runtime-web = { path = "greybel-runtime-web" }
 greybel-symbols = { path = "greybel-symbols" }
 greybel-source-map = { path = "greybel-source-map" }
+greybel-terminal-extension = { path = "greybel-terminal-extension" }
 greybel-test-support = { path = "greybel-test-support" }
 greybel-transpiler = { path = "greybel-transpiler" }
 greybel-type-analyzer = { path = "greybel-type-analyzer" }
+greyhack-browser-bridge = { path = "greyhack-browser-bridge" }
 greyhack-message-hook-client = { path = "greyhack-message-hook-client" }
 greyhack-setup = { path = "greyhack-setup" }
 greyhack-terminal-text = { path = "greyhack-terminal-text" }
@@ -63,12 +66,19 @@ duplex-core = { path = "../../duplex/rs/duplex-core" }
 typecast-binary = { path = "../../typecast/rs/typecast-binary" }
 typecast-core = { path = "../../typecast/rs/typecast-core" }
 typecast-json = { path = "../../typecast/rs/typecast-json" }
+typecast-termbase = { path = "../../typecast/rs/typecast-termbase" }
+typecast-termbase-greyscript = { path = "../../typecast/rs/typecast-termbase-greyscript" }
+typecast-binary-layout = { path = "../../typecast/rs/typecast-binary-layout" }
 typecast-macros = { path = "../../typecast/rs/typecast-macros" }
 typecast-ts = { path = "../../typecast/rs/typecast-ts" }
+typecast-json-ts = { path = "../../typecast/rs/typecast-json-ts" }
 typedef-core = { path = "../../typedef/rs/typedef-core" }
 typedef-ts = { path = "../../typedef/rs/typedef-ts" }
 typedef-cs = { path = "../../typedef/rs/typedef-cs" }
 typecast-cs = { path = "../../typecast/rs/typecast-cs" }
+typecast-binary-layout-cs = { path = "../../typecast/rs/typecast-binary-layout-cs" }
+typecast-json-cs = { path = "../../typecast/rs/typecast-json-cs" }
+typecast-termbase-cs = { path = "../../typecast/rs/typecast-termbase-cs" }
 typedef-schema = { path = "../../typedef/rs/typedef-schema" }
 duplex-cs = { path = "../../duplex/rs/duplex-cs" }
 duplex-driver-memory = { path = "../../duplex/rs/duplex-driver-memory" }
@@ -123,6 +133,7 @@ text-mesh-webgl = { path = "../../text-mesh/rs/text-mesh-webgl" }
 base64 = "0.22"
 clap = { version = "4.6", features = ["derive"] }
 const-fnv1a-hash = "1"
+csbindgen = "1.9"
 criterion = { version = "0.7", default-features = false, features = ["cargo_bench_support"] }
 crossterm = { version = "0.29", default-features = false, features = ["events", "windows"] }
 fastrand = "2"
@@ -130,12 +141,14 @@ flate2 = "1"
 futures-channel = { version = "0.3", default-features = false, features = ["alloc"] }
 futures-core = { version = "0.3", default-features = false }
 futures-util = { version = "0.3", default-features = false }
+getrandom = "0.3"
 gen-lsp-types = "0.11"
 globset = "0.4"
 indexmap = { version = "2", features = ["serde"] }
 insta = { version = "1.48", features = ["glob", "yaml"] }
 itoa = "1"
 js-sys = "0.3"
+libloading = "0.8"
 jpeg-encoder = "0.7"
 zune-core = "0.5"
 zune-jpeg = "0.5"

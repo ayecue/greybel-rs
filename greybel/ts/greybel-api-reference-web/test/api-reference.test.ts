@@ -11,7 +11,7 @@ describe('the API reference', () => {
     const reference = await ReferencePage.open();
     const page = reference.page;
 
-    const sections = await page.locator('section.section h2').count();
+    const sections = await page.locator('#panel-api section.section h2').count();
     const entries = await page.locator('#panel-api nav.contents > ul > li').count();
 
     expect(sections).toBeGreaterThan(25);
@@ -59,15 +59,18 @@ describe('the API reference', () => {
     const reference = await ReferencePage.open();
     const page = reference.page;
     const admin = reference.getSection('admin');
-    const contentsEntry = page.locator('#panel-api nav.contents > ul > li', { hasText: /^adminComputer/ });
+    const contentsEntry = page.locator('#panel-libraries nav.contents .declared-types > li', {
+      hasText: /^adminComputer/
+    });
 
+    await reference.openLibraries();
     expect(await admin.isVisible()).toBe(true);
     await page.locator('.tag-filter button', { hasText: /^greybel$/ }).click();
 
     await expect.poll(() => admin.isVisible()).toBe(false);
     expect(await reference.getSection('adminNetwork').isVisible()).toBe(false);
     expect(await contentsEntry.isVisible()).toBe(false);
-    expect(await reference.getSection('shell').isVisible()).toBe(true);
+    expect(await reference.getSection('greybel:canvas').isVisible()).toBe(true);
   });
 
   it('should scroll to the member a description links to', async () => {
@@ -245,7 +248,7 @@ describe('the API reference', () => {
 
     const chapters = page.locator('#panel-guide nav.contents > ul > li');
 
-    await expect.poll(() => chapters.count()).toBe(15);
+    await expect.poll(() => chapters.count()).toBe(16);
     expect(await chapters.first().locator('a.entry').textContent()).toBe('Syntax');
     expect(await chapters.nth(1).locator('ul a').allTextContents()).toEqual([
       'Numbers',
@@ -257,10 +260,11 @@ describe('the API reference', () => {
       'Functions'
     ]);
 
-    expect(await chapters.nth(10).locator('a.entry').textContent()).toBe('Syntax features');
-    expect(await chapters.nth(10).locator('ul a').allTextContents()).toContain('Classes');
-    expect(await chapters.nth(11).locator('a.entry').textContent()).toBe('Documentation comments');
-    expect(await chapters.nth(13).locator('a.entry').textContent()).toBe('Exploits');
+    expect(await chapters.nth(10).locator('a.entry').textContent()).toBe('Greybel libraries');
+    expect(await chapters.nth(11).locator('a.entry').textContent()).toBe('Syntax features');
+    expect(await chapters.nth(11).locator('ul a').allTextContents()).toContain('Classes');
+    expect(await chapters.nth(12).locator('a.entry').textContent()).toBe('Documentation comments');
+    expect(await chapters.nth(14).locator('a.entry').textContent()).toBe('Exploits');
 
     const lists = page.locator('#guide-values-lists');
 
@@ -434,5 +438,65 @@ describe('the API reference', () => {
     expect(await search.inputValue()).toBe('');
     expect(await clear.count()).toBe(0);
     await expect.poll(() => reference.getSection('general').isVisible()).toBe(true);
+  });
+  it('should show each Greybel library module with its functions and types in its own tab', async () => {
+    const reference = await ReferencePage.open();
+    const page = reference.page;
+    const canvas = reference.getSection('greybel:canvas');
+
+    expect(await canvas.isVisible()).toBe(false);
+    expect(await page.locator('#panel-api section.section', { hasText: /^admin/ }).count()).toBe(0);
+
+    await reference.openLibraries();
+
+    expect(await page.locator('.tab[aria-selected="true"]').textContent()).toBe('Greybel libraries');
+    expect(await canvas.isVisible()).toBe(true);
+    expect(await canvas.locator('.example').first().textContent()).toContain('#import gfx from "greybel:canvas"');
+    expect(await reference.getMember('greybel:canvas', 'columns').locator('h3').textContent()).toBe(
+      'columns(canvas: number, image: number, columns: list<CanvasColumn> or list<string>): null'
+    );
+    expect(await reference.getSection('CanvasColumn').locator('h2').textContent()).toBe(
+      'CanvasColumn = [number, number, number, number, number]'
+    );
+    expect(await reference.getMember('TerminalSize', 'width').locator('.description').textContent()).toBe('Pixels.');
+    expect(await reference.getSection('greybel:admin').locator('.exports').textContent()).toBe('Exports admin or null');
+    expect(await reference.getSection('admin').isVisible()).toBe(true);
+    expect(await page.locator('#panel-libraries section.section h2', { hasText: /codec/ }).count()).toBe(0);
+    expect(await page.locator('#panel-libraries nav.contents > ul > li > a.entry').allTextContents()).toEqual([
+      'greybel:admin',
+      'greybel:canvas',
+      'greybel:terminal',
+      'greybel:util'
+    ]);
+  });
+
+  it('should search the API and the libraries with one search', async () => {
+    const reference = await ReferencePage.open();
+    const page = reference.page;
+
+    await page.locator('input[aria-label="Search the API"]').fill('gfx.blit');
+    await reference.openLibraries();
+
+    expect(await page.locator('input[aria-label="Search the libraries"]').inputValue()).toBe('gfx.blit');
+    await expect.poll(() => page.locator('#panel-libraries article.member:visible').count()).toBe(1);
+    expect(await reference.getMember('greybel:canvas', 'blit').isVisible()).toBe(true);
+    expect(await reference.getSection('greybel:terminal').isVisible()).toBe(false);
+  });
+
+  it('should open the libraries tab for a guide link to a library function', async () => {
+    const reference = await ReferencePage.open();
+    const page = reference.page;
+    const columns = reference.getMember('greybel:canvas', 'columns');
+
+    await reference.openGuide();
+    await reference
+      .getChapter('Greybel libraries')
+      .locator('.description a', { hasText: /^gfx\.columns$/ })
+      .first()
+      .click();
+
+    await expect.poll(() => columns.isVisible()).toBe(true);
+    expect(await page.locator('.tab[aria-selected="true"]').textContent()).toBe('Greybel libraries');
+    expect((await columns.boundingBox())!.y).toBeLessThan(200);
   });
 });

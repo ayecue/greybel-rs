@@ -13,6 +13,7 @@ doctest = false
 
 [dependencies]
 duplex-core.workspace = true
+greybel-terminal-extension.workspace = true
 scheduler.workspace = true
 typecast-binary.workspace = true
 typecast-core.workspace = true

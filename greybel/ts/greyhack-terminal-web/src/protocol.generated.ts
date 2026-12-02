@@ -289,6 +289,28 @@ export class Image {
       property: "rgba",
       type: { kind: "bytes" },
       tags: []
+    },
+    {
+      name: "placements",
+      property: "placements",
+      type: {
+        kind: "list",
+        item: {
+          kind: "struct",
+          resolve: () => CanvasPlacement
+        }
+      },
+      docs: "Empty for texture assets. Software terminal images are already composed with these placements.",
+      tags: []
+    },
+    {
+      name: "region",
+      property: "region",
+      type: {
+        kind: "struct",
+        resolve: () => CanvasRegion
+      },
+      tags: []
     }
   ];
   protected readonly [BODY]: Image.Fields;
@@ -304,20 +326,52 @@ export class Image {
   get rgba(): Uint8Array {
     return this[BODY].rgba;
   }
+  /** Empty for texture assets. Software terminal images are already composed with these placements. */
+  get placements(): CanvasPlacement[] {
+    return this[BODY].placements;
+  }
+  get region(): CanvasRegion | undefined {
+    return this[BODY].region;
+  }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
     writer.writeU32(body.width);
     writer.writeU32(body.height);
     writer.writeBytes(body.rgba);
+    if (writer.minor >= 1) {
+      writer.writeByte(body.region !== undefined ? 1 : 0);
+      const items0 = body.placements;
+      writer.writeLength(items0.length);
+      for (const item1 of items0) {
+        item1.write(writer);
+      }
+      if (body.region !== undefined) {
+        body.region.write(writer);
+      }
+    }
   }
   static read(reader: BinaryReader): Image {
     const fieldWidth = reader.readU32();
     const fieldHeight = reader.readU32();
     const fieldRgba = reader.readBytes();
+    let fieldPlacements: CanvasPlacement[] = [];
+    let fieldRegion: CanvasRegion | undefined = undefined;
+    if (reader.minor >= 1) {
+      const flags0 = reader.readFlags(1);
+      const value1: CanvasPlacement[] = [];
+      for (let count2 = reader.readLength(); count2 > 0; count2--) {
+        value1.push(CanvasPlacement.read(reader));
+      }
+      fieldPlacements = value1;
+      const value3 = (flags0 & 1) !== 0 ? CanvasRegion.read(reader) : undefined;
+      fieldRegion = value3;
+    }
     return new Image({
       width: fieldWidth,
       height: fieldHeight,
-      rgba: fieldRgba
+      rgba: fieldRgba,
+      placements: fieldPlacements,
+      region: fieldRegion
     });
   }
 }
@@ -326,32 +380,274 @@ export namespace Image {
     width: number;
     height: number;
     rgba: Uint8Array;
+    placements: CanvasPlacement[];
+    region?: CanvasRegion;
   }
 }
-/** Meshes are in drawing order. */
-export class Scene {
-  static readonly docs: string = "Meshes are in drawing order.";
+/**
+* A shown canvas, positioned in UI pixels from the canvas region's top left. Each canvas pixel covers `scale` ×
+* `scale` UI pixels. `version` changes when its pixels or placement change.
+*/
+export class CanvasPlacement {
+  static readonly docs: string = "A shown canvas, positioned in UI pixels from the canvas region's top left. Each canvas pixel covers `scale` ×\n`scale` UI pixels. `version` changes when its pixels or placement change.";
   static readonly tags: ReadonlyArray<Tag> = [];
-  static readonly fields: ReadonlyArray<FieldMetadata> = [{
-    name: "frame",
-    property: "frame",
-    type: {
-      kind: "struct",
-      resolve: () => Frame
+  static readonly fields: ReadonlyArray<FieldMetadata> = [
+    {
+      name: "id",
+      property: "id",
+      type: { kind: "number" },
+      tags: []
     },
-    tags: []
-  }, {
-    name: "meshes",
-    property: "meshes",
-    type: {
-      kind: "list",
-      item: {
+    {
+      name: "version",
+      property: "version",
+      type: { kind: "number" },
+      tags: []
+    },
+    {
+      name: "x",
+      property: "x",
+      type: { kind: "number" },
+      tags: []
+    },
+    {
+      name: "y",
+      property: "y",
+      type: { kind: "number" },
+      tags: []
+    },
+    {
+      name: "width",
+      property: "width",
+      type: { kind: "number" },
+      tags: []
+    },
+    {
+      name: "height",
+      property: "height",
+      type: { kind: "number" },
+      tags: []
+    },
+    {
+      name: "scale",
+      property: "scale",
+      type: { kind: "number" },
+      tags: []
+    },
+    {
+      name: "rgba",
+      property: "rgba",
+      type: { kind: "bytes" },
+      tags: []
+    }
+  ];
+  protected readonly [BODY]: CanvasPlacement.Fields;
+  constructor(body: CanvasPlacement.Fields) {
+    this[BODY] = body;
+  }
+  get id(): number {
+    return this[BODY].id;
+  }
+  get version(): bigint {
+    return this[BODY].version;
+  }
+  get x(): number {
+    return this[BODY].x;
+  }
+  get y(): number {
+    return this[BODY].y;
+  }
+  get width(): number {
+    return this[BODY].width;
+  }
+  get height(): number {
+    return this[BODY].height;
+  }
+  get scale(): number {
+    return this[BODY].scale;
+  }
+  get rgba(): Uint8Array {
+    return this[BODY].rgba;
+  }
+  write(writer: BinaryWriter): void {
+    const body = this[BODY];
+    writer.writeU32(body.id);
+    writer.writeU64(body.version);
+    writer.writeI32(body.x);
+    writer.writeI32(body.y);
+    writer.writeU32(body.width);
+    writer.writeU32(body.height);
+    writer.writeF32(body.scale);
+    writer.writeBytes(body.rgba);
+  }
+  static read(reader: BinaryReader): CanvasPlacement {
+    const fieldId = reader.readU32();
+    const fieldVersion = reader.readU64();
+    const fieldX = reader.readI32();
+    const fieldY = reader.readI32();
+    const fieldWidth = reader.readU32();
+    const fieldHeight = reader.readU32();
+    const fieldScale = reader.readF32();
+    const fieldRgba = reader.readBytes();
+    return new CanvasPlacement({
+      id: fieldId,
+      version: fieldVersion,
+      x: fieldX,
+      y: fieldY,
+      width: fieldWidth,
+      height: fieldHeight,
+      scale: fieldScale,
+      rgba: fieldRgba
+    });
+  }
+}
+export namespace CanvasPlacement {
+  export interface Fields {
+    id: number;
+    version: bigint;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    scale: number;
+    rgba: Uint8Array;
+  }
+}
+/** The docked full-width region and reduced text rectangle in UI pixels. */
+export class CanvasRegion {
+  static readonly docs: string = "The docked full-width region and reduced text rectangle in UI pixels.";
+  static readonly tags: ReadonlyArray<Tag> = [];
+  static readonly fields: ReadonlyArray<FieldMetadata> = [
+    {
+      name: "y",
+      property: "y",
+      type: { kind: "number" },
+      tags: []
+    },
+    {
+      name: "width",
+      property: "width",
+      type: { kind: "number" },
+      tags: []
+    },
+    {
+      name: "height",
+      property: "height",
+      type: { kind: "number" },
+      tags: []
+    },
+    {
+      name: "text_y",
+      property: "textY",
+      type: { kind: "number" },
+      tags: []
+    },
+    {
+      name: "text_height",
+      property: "textHeight",
+      type: { kind: "number" },
+      tags: []
+    }
+  ];
+  protected readonly [BODY]: CanvasRegion.Fields;
+  constructor(body: CanvasRegion.Fields) {
+    this[BODY] = body;
+  }
+  get y(): number {
+    return this[BODY].y;
+  }
+  get width(): number {
+    return this[BODY].width;
+  }
+  get height(): number {
+    return this[BODY].height;
+  }
+  get textY(): number {
+    return this[BODY].textY;
+  }
+  get textHeight(): number {
+    return this[BODY].textHeight;
+  }
+  write(writer: BinaryWriter): void {
+    const body = this[BODY];
+    writer.writeF32(body.y);
+    writer.writeF32(body.width);
+    writer.writeF32(body.height);
+    writer.writeF32(body.textY);
+    writer.writeF32(body.textHeight);
+  }
+  static read(reader: BinaryReader): CanvasRegion {
+    const fieldY = reader.readF32();
+    const fieldWidth = reader.readF32();
+    const fieldHeight = reader.readF32();
+    const fieldTextY = reader.readF32();
+    const fieldTextHeight = reader.readF32();
+    return new CanvasRegion({
+      y: fieldY,
+      width: fieldWidth,
+      height: fieldHeight,
+      textY: fieldTextY,
+      textHeight: fieldTextHeight
+    });
+  }
+}
+export namespace CanvasRegion {
+  export interface Fields {
+    y: number;
+    width: number;
+    height: number;
+    textY: number;
+    textHeight: number;
+  }
+}
+/** Meshes are in text drawing order; the docked region follows them. */
+export class Scene {
+  static readonly docs: string = "Meshes are in text drawing order; the docked region follows them.";
+  static readonly tags: ReadonlyArray<Tag> = [];
+  static readonly fields: ReadonlyArray<FieldMetadata> = [
+    {
+      name: "frame",
+      property: "frame",
+      type: {
         kind: "struct",
-        resolve: () => Mesh
-      }
+        resolve: () => Frame
+      },
+      tags: []
     },
-    tags: []
-  }];
+    {
+      name: "meshes",
+      property: "meshes",
+      type: {
+        kind: "list",
+        item: {
+          kind: "struct",
+          resolve: () => Mesh
+        }
+      },
+      tags: []
+    },
+    {
+      name: "placements",
+      property: "placements",
+      type: {
+        kind: "list",
+        item: {
+          kind: "struct",
+          resolve: () => CanvasPlacement
+        }
+      },
+      tags: []
+    },
+    {
+      name: "region",
+      property: "region",
+      type: {
+        kind: "struct",
+        resolve: () => CanvasRegion
+      },
+      tags: []
+    }
+  ];
   protected readonly [BODY]: Scene.Fields;
   constructor(body: Scene.Fields) {
     this[BODY] = body;
@@ -361,6 +657,12 @@ export class Scene {
   }
   get meshes(): Mesh[] {
     return this[BODY].meshes;
+  }
+  get placements(): CanvasPlacement[] {
+    return this[BODY].placements;
+  }
+  get region(): CanvasRegion | undefined {
+    return this[BODY].region;
   }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
@@ -372,6 +674,17 @@ export class Scene {
     for (const item1 of items0) {
       item1.write(writer);
     }
+    if (writer.minor >= 1) {
+      writer.writeByte(body.region !== undefined ? 1 : 0);
+      const items2 = body.placements;
+      writer.writeLength(items2.length);
+      for (const item3 of items2) {
+        item3.write(writer);
+      }
+      if (body.region !== undefined) {
+        body.region.write(writer);
+      }
+    }
   }
   static read(reader: BinaryReader): Scene {
     reader.enter(0);
@@ -381,9 +694,23 @@ export class Scene {
     for (let count0 = reader.readLength(); count0 > 0; count0--) {
       fieldMeshes.push(Mesh.read(reader));
     }
+    let fieldPlacements: CanvasPlacement[] = [];
+    let fieldRegion: CanvasRegion | undefined = undefined;
+    if (reader.minor >= 1) {
+      const flags1 = reader.readFlags(1);
+      const value2: CanvasPlacement[] = [];
+      for (let count3 = reader.readLength(); count3 > 0; count3--) {
+        value2.push(CanvasPlacement.read(reader));
+      }
+      fieldPlacements = value2;
+      const value4 = (flags1 & 1) !== 0 ? CanvasRegion.read(reader) : undefined;
+      fieldRegion = value4;
+    }
     return new Scene({
       frame: fieldFrame,
-      meshes: fieldMeshes
+      meshes: fieldMeshes,
+      placements: fieldPlacements,
+      region: fieldRegion
     });
   }
 }
@@ -391,6 +718,8 @@ export namespace Scene {
   export interface Fields {
     frame: Frame;
     meshes: Mesh[];
+    placements: CanvasPlacement[];
+    region?: CanvasRegion;
   }
 }
 export class Frame {
@@ -1381,6 +1710,42 @@ export class Redraw extends Message<TerminalPeer.View, object> {
     return new Redraw();
   }
 }
+/**
+* The shown text after each output batch: printed lines with their tags, without the terminal extension's
+* command lines.
+*/
+export class ScreenText extends Message<TerminalPeer.View, ScreenText.Fields> {
+  static readonly id = 1;
+  static readonly since = 1;
+  static readonly sender = TerminalPeer.View;
+  constructor(body: ScreenText.Fields) {
+    super(body);
+  }
+  static override readonly docs: string = "The shown text after each output batch: printed lines with their tags, without the terminal extension's\ncommand lines.";
+  static override readonly tags: ReadonlyArray<Tag> = [];
+  static override readonly fields: ReadonlyArray<FieldMetadata> = [{
+    name: "text",
+    property: "text",
+    type: { kind: "string" },
+    tags: []
+  }];
+  get text(): string {
+    return this[BODY].text;
+  }
+  write(writer: BinaryWriter): void {
+    const body = this[BODY];
+    writer.writeString(body.text);
+  }
+  static read(reader: BinaryReader): ScreenText {
+    const fieldText = reader.readString();
+    return new ScreenText({ text: fieldText });
+  }
+}
+export namespace ScreenText {
+  export interface Fields {
+    text: string;
+  }
+}
 /** Rendering is compatible with TextMesh Pro drawing. */
 export const Terminal = {
   channel: "greyhack-terminal",
@@ -1393,9 +1758,9 @@ export const Terminal = {
     major: 1,
     minor: 0
   },
-  versions: [{ fingerprint: 1777722814 }, { fingerprint: 1918317377 }],
+  versions: [{ fingerprint: 1777722814 }, { fingerprint: 1754733090 }],
   peers: [TerminalPeer.Page, TerminalPeer.View],
-  messages: [[Redraw], [
+  messages: [[Redraw, ScreenText], [
     Textures,
     Draw,
     Scroll,

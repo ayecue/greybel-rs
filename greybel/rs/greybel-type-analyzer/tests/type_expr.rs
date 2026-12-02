@@ -55,6 +55,16 @@ fn should_parse_function_types() {
 }
 
 #[test]
+fn should_parse_optional_function_type_parameters() {
+    let arrow = round_trip("(item: string, count?: number) => null");
+
+    assert_eq!(
+        arrow.as_deref(),
+        Some("function(item: string, count?: number): null")
+    );
+}
+
+#[test]
 fn should_parse_literal_tuple_and_guard_types() {
     let literals = "\"tcp\" | \"say \"\"hi\"\"\" | -1.5 | 22";
     let tuple = "[string, list<number>]";

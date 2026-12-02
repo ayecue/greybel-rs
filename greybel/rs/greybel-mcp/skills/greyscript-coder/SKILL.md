@@ -33,5 +33,5 @@ For tests of the finished change, use the `greyscript-qa` workflow; for project 
 - [Greybel MCP basics](references/mcp-basics.md): `code` or `path`, projects, seeds, game access
 - [API reference and scripting guide](references/api-and-guide.md): looking things up, Greybel syntax versus Grey Hack
 - [Checking and fixing code](references/diagnostics.md): `check`, quick fixes, `@ignore`, strict mode
-- [Running programs](references/running.md): `run`, `params`, `input`, `keys`, rich text, terminal limits
+- [Running programs](references/running.md): `run`, `params`, `input`, `keys`, rich text, terminal limits, Greybel's terminal extension modules
 - [Interactive sessions](references/sessions.md): `repl` sessions, input on request

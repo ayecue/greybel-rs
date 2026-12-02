@@ -130,6 +130,12 @@ impl<'w> Analyzer<'w> {
         Some(path.span())
     }
 
+    /// The description of the doc comment that starts the file, such as a module's summary.
+    #[must_use]
+    pub fn file_description(&self, uri: &Uri) -> Option<String> {
+        self.file_header(self.workspace().file(uri)?)
+    }
+
     fn file_header(self, target: SourceFile) -> Option<String> {
         let db = self.workspace().db();
         let ast = target.parse(db).ast()?;

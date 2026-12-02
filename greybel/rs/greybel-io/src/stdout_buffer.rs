@@ -12,6 +12,14 @@ use crate::types::{Output, PrintOptions};
 pub const DEFAULT_INTERVAL: Duration = Duration::from_millis(16);
 pub const DEFAULT_CAPACITY: usize = 64 * 1024;
 
+/// Where an update's work time comes from: this buffer's clock without waits, or work measured outside and given
+/// to `report_work` since the previous update.
+#[derive(Debug, Clone, Copy)]
+enum WorkSource {
+    Clock,
+    External(Option<Duration>),
+}
+
 pub struct BufferedStdout<S: Screen, W: Clock> {
     screen: S,
     clock: W,
@@ -21,6 +29,7 @@ pub struct BufferedStdout<S: Screen, W: Clock> {
     last_batch: Cell<Option<Duration>>,
     work_time: Cell<Duration>,
     work_start: Cell<Option<Duration>>,
+    work_source: Cell<WorkSource>,
     interval: Duration,
     capacity: usize,
 }
@@ -38,6 +47,7 @@ impl<S: Screen, W: Clock> BufferedStdout<S, W> {
             last_batch: Cell::new(None),
             work_time: Cell::new(Duration::ZERO),
             work_start: Cell::new(Some(work_start)),
+            work_source: Cell::new(WorkSource::Clock),
             interval: DEFAULT_INTERVAL,
             capacity: DEFAULT_CAPACITY,
         }
@@ -156,7 +166,14 @@ impl<S: Screen, W: Clock> Stdout for BufferedStdout<S, W> {
             BatchSummary {
                 prints,
                 is_replacement,
-                work_time: Some(self.take_work_time()),
+                work_time: match self.work_source.get() {
+                    WorkSource::Clock => Some(self.take_work_time()),
+                    WorkSource::External(work) => {
+                        self.work_source.set(WorkSource::External(None));
+
+                        work
+                    }
+                },
             },
         );
         self.last_batch.set(Some(self.clock.now()));
@@ -186,6 +203,17 @@ impl<S: Screen, W: Clock> Stdout for BufferedStdout<S, W> {
     fn finish_wait(&self) {
         if self.work_start.get().is_none() {
             self.work_start.set(Some(self.clock.now()));
+        }
+    }
+
+    fn use_reported_work(&self) {
+        self.work_source.set(WorkSource::External(None));
+    }
+
+    fn report_work(&self, work: Duration) {
+        if let WorkSource::External(total) = self.work_source.get() {
+            self.work_source
+                .set(WorkSource::External(Some(total.unwrap_or_default() + work)));
         }
     }
 }

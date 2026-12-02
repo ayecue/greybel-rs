@@ -84,7 +84,7 @@ export function HomePage({ feed }: { feed: ReleaseFeed }) {
 }
 
 function ReleaseList({ state }: { state: ReleaseState }) {
-  if (state.kind === 'request') return <p class="note">Reading the latest releases from GitHub…</p>;
+  if (state.kind === 'request') return <p class="note">Reading the latest releases from GitHub...</p>;
 
   const releases = state.kind === 'ready' ? state.releases : [];
 

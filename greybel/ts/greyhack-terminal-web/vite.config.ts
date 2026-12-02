@@ -17,9 +17,12 @@ export default defineConfig(({ mode }) => ({
     sourcemap: true,
     lib: {
       entry: 'src/index.ts',
-      formats: ['es', 'iife'],
+      // The tests load one script into a page; packages import the module and share its dependencies, so a page
+      // that passes its own duplex transport to `openTerminal` uses the same duplex classes.
+      formats: mode === 'test' ? ['iife'] : ['es'],
       name: 'greyhackTerminalWeb',
       fileName: (format) => (format === 'es' ? 'index.js' : `index.${format}.js`)
-    }
+    },
+    rollupOptions: mode === 'test' ? {} : { external: [/^duplex-/, /^greybel-io-web/, /^typecast-/, /^typedef-/] }
   }
 }));

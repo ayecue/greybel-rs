@@ -153,6 +153,7 @@ pub fn launch(debug: bool, params: &[&str]) -> Launch<'static> {
         game_capture: None,
         pausable: None,
         assets: None,
+        terminal_size: None,
     }
 }
 

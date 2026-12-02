@@ -1,4 +1,4 @@
-use typecast_binary_layout::{BinaryLayout, FieldValue, PayloadPlan, TypeContent};
+use typecast_binary_layout::{BinaryLayout, FieldValue, FlagWidth, PayloadPlan, TypeContent};
 use typedef_schema::{
     AdditionTable, Length, Schema, StringRequirements, TypeShape, Version, VersionHistory,
 };
@@ -35,13 +35,36 @@ fn should_continue_the_flags_in_another_byte() {
 }
 
 #[test]
+fn should_pack_the_flags_into_units_of_the_flag_width() {
+    let schema = parse_schema(
+        "struct S { a: bool, b: bool, c: bool, d: bool, e: bool, f: bool, g: bool, h: bool?, i: bool, j: bool, k: bool, l: bool, m: bool, n: bool, o: bool, p: bool }",
+    );
+    let additions = AdditionTable::default();
+    let layout = BinaryLayout::with_flag_width(&schema, &additions, 0, FlagWidth::new(15))
+        .expect("revision 0 is supported");
+
+    let fields = find_struct_fields_plan(&layout, 0);
+
+    assert_eq!(
+        fields.blocks[0].fields[7].value,
+        FieldValue::Flag(create_bit(0, 0x100))
+    );
+    assert_eq!(
+        fields.blocks[0].fields[14].value,
+        FieldValue::Flag(create_bit(1, 1))
+    );
+    assert_eq!(fields.blocks[0].flags, [0x7fff, 0b11]);
+    assert_eq!(layout.flag_width(), FlagWidth::new(15));
+}
+
+#[test]
 fn should_lay_out_no_flags_without_booleans_or_presences() {
     let schema = parse_schema("struct S { a: string, b: list<bool> }");
     let layout = create_layout(&schema);
 
     assert_eq!(
         find_struct_fields_plan(&layout, 0).blocks[0].flags,
-        Vec::<u8>::new()
+        Vec::<u16>::new()
     );
 }
 
@@ -147,7 +170,7 @@ fn should_put_the_fields_of_each_minor_in_their_own_block() {
 
     let layout = BinaryLayout::new(&latest.definition, &latest.additions);
 
-    let blocks: Vec<(u16, usize, Vec<u8>)> = find_struct_fields_plan(&layout, 0)
+    let blocks: Vec<(u16, usize, Vec<u16>)> = find_struct_fields_plan(&layout, 0)
         .blocks
         .iter()
         .map(|block| (block.since, block.fields.len(), block.flags.clone()))

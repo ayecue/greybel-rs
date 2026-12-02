@@ -9,7 +9,6 @@ import {
   Output,
   PageRouter,
   ReadFailure,
-  TextScreen,
   type OutputBatch as PageOutputBatch,
   type PollKey,
   type ReadKey,
@@ -17,6 +16,7 @@ import {
 } from 'greybel-io-web';
 import { OutputBatch, ProgramChannel } from 'greybel-io-web/program';
 import { openTerminal, type TerminalPage } from 'greyhack-terminal-web';
+import type { TerminalArea } from 'greybel-runtime';
 import terminalWasm from 'greyhack-terminal-web/greyhack-terminal-web.wasm?url';
 
 import type { TerminalLineLimits } from '../project/manifest.js';
@@ -30,8 +30,6 @@ interface PendingRead {
 export class Terminal extends PageRouter {
   readonly #canvas: HTMLCanvasElement;
   readonly #screen: Promise<{ readonly page: TerminalPage; readonly channel: ProgramChannel }>;
-  readonly #text = new TextScreen();
-  readonly #onText: (text: string) => void;
 
   #pendingRead: PendingRead | undefined;
   /** Set by the program's first `poll_input` until its input ends; key presses count for polls only then. */
@@ -68,11 +66,13 @@ export class Terminal extends PageRouter {
     const { port1, port2 } = new MessageChannel();
 
     this.#canvas = canvas;
-    this.#onText = onText;
-    this.#screen = wasm.load('terminal', terminalWasm).then((module) => ({
-      page: openTerminal(canvas, port1, module),
-      channel: new ProgramChannel(new MessageTargetDriver(port2))
-    }));
+    this.#screen = wasm.load('terminal', terminalWasm).then((module) => {
+      const page = openTerminal(canvas, port1, module);
+
+      page.addTextListener(onText);
+
+      return { page, channel: new ProgramChannel(new MessageTargetDriver(port2)) };
+    });
     canvas.tabIndex = 0;
     canvas.addEventListener('keydown', this.#onKeyDown);
     canvas.addEventListener('keyup', this.#onKeyUp);
@@ -81,6 +81,27 @@ export class Terminal extends PageRouter {
 
   get hasPendingRead(): boolean {
     return this.#pendingRead !== undefined;
+  }
+
+  /** The canvas's size; `undefined` while it measures 0, before layout or while hidden. */
+  getSize(): TerminalArea.Fields | undefined {
+    const { clientWidth: width, clientHeight: height } = this.#canvas;
+
+    return width === 0 || height === 0 ? undefined : { width, height };
+  }
+
+  /** Calls `listener` with each new measured size until the returned function is called. */
+  onResize(listener: (size: TerminalArea.Fields) => void): () => void {
+    const observer = new ResizeObserver(() => {
+      const size = this.getSize();
+
+      if (size === undefined) return;
+      listener(size);
+    });
+
+    observer.observe(this.#canvas);
+
+    return () => observer.disconnect();
   }
 
   override handleOutputBatch(message: PageOutputBatch): void {
@@ -186,7 +207,5 @@ export class Terminal extends PageRouter {
 
   #show(entries: Output[]): void {
     void this.#screen.then(({ channel }) => channel.send(new OutputBatch({ entries })));
-    this.#text.apply(entries);
-    this.#onText(this.#text.text);
   }
 }

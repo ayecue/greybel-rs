@@ -1,4 +1,6 @@
 use gen_lsp_types::{LspRequestMethod, MessageDirection, Request};
+use greybel_documents::Uri;
+use greybel_library::Library;
 use serde::{Deserialize, Serialize};
 
 pub enum FileRead {}
@@ -49,4 +51,31 @@ impl Request for ImportSearch {
 
     const MESSAGE_DIRECTION: MessageDirection = MessageDirection::ClientToServer;
     const METHOD: LspRequestMethod<'static> = LspRequestMethod::new("custom/imported-files");
+}
+
+/// Client request for the source of a module Greybel ships, such as `greybel:util`, so an editor can show the file a
+/// definition or reference points into; `null` for other URIs.
+pub enum LibraryModuleRead {}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LibraryModuleRequest {
+    pub uri: String,
+}
+
+impl LibraryModuleRequest {
+    #[must_use]
+    pub fn read_source(&self) -> Option<String> {
+        Uri::parse(&self.uri)
+            .ok()
+            .and_then(|uri| Library::read(&uri))
+            .map(str::to_owned)
+    }
+}
+
+impl Request for LibraryModuleRead {
+    type Params = LibraryModuleRequest;
+    type Result = Option<String>;
+
+    const MESSAGE_DIRECTION: MessageDirection = MessageDirection::ClientToServer;
+    const METHOD: LspRequestMethod<'static> = LspRequestMethod::new("custom/library-module");
 }

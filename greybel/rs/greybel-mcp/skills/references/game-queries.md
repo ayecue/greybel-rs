@@ -52,7 +52,7 @@ for port in ports
 end for
 ```
 
-`device_ports` lists only the ports of one computer; an empty list means it serves nothing. It returns `null` or an `… is unreachable` text instead of a list when the computer can't be reached.
+`device_ports` lists only the ports of one computer; an empty list means it serves nothing. It returns `null` or an `... is unreachable` text instead of a list when the computer can't be reached.
 
 ## The player's own computer
 
@@ -73,7 +73,7 @@ for item in folder.get_folders + folder.get_files
 end for
 ```
 
-`get_folders` and `get_files` return `Permission denied: …` instead of a list for a folder the user can't read, so check `typeof` before iterating when walking deeper.
+`get_folders` and `get_files` return `Permission denied: ...` instead of a list for a folder the user can't read, so check `typeof` before iterating when walking deeper.
 
 ## Rules
 

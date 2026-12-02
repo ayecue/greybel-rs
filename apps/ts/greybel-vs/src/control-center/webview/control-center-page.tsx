@@ -54,7 +54,7 @@ export function ControlCenterPage({ channel }: { channel: ControlCenterChannel }
 
   if (isSetupOpen) return <SetupPage channel={setupChannel} onClose={() => setIsSetupOpen(false)} />;
 
-  if (state === null) return <p class="empty">Loading…</p>;
+  if (state === null) return <p class="empty">Loading...</p>;
 
   return (
     <div class="control-center">

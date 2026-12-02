@@ -32,15 +32,18 @@ impl<'a> SectionWriter<'a> {
             .collect()
     }
 
-    fn parse_blocks(&self, text: &str) -> Vec<Block> {
+    pub(super) fn parse_blocks(&self, text: &str) -> Vec<Block> {
         MarkdownReader::new(self.links, self.highlighter).read(text)
     }
 
-    fn write_section(&self, signature: &Signature) -> Section {
+    pub(super) fn write_section(&self, signature: &Signature) -> Section {
         let type_description = signature
             .descriptions(DEFAULT_LANGUAGE)
             .and_then(|table| table.type_description());
-        let mut names: Vec<&String> = signature.definitions().keys().collect();
+        let mut names: Vec<&String> = signature
+            .public_definitions()
+            .map(|(name, _)| name)
+            .collect();
 
         names.sort();
 
@@ -59,6 +62,9 @@ impl<'a> SectionWriter<'a> {
                 .filter_map(|name| signature.definition(name, DEFAULT_LANGUAGE))
                 .map(|member| self.write_member(&member))
                 .collect(),
+            alias: None,
+            binding: None,
+            exports: Vec::new(),
         }
     }
 

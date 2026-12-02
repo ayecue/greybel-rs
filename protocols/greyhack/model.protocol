@@ -2263,12 +2263,28 @@ protocol GreyHack = "greyhack" {
             @game_param_type("System.Int32") open_width: i32,
             @game_param_type("System.Int32") open_height: i32,
         }
+        /// Time the off-screen terminal, built from Grey Hack's own terminal components, took to add one output batch
+        /// of a context: the time Grey Hack's terminal spends drawing that output.
+        @plugin_message_id(1209)
+        message TerminalLayoutRpc {
+            @game_param_type("System.String") context_id: string,
+            @game_param_type("System.Int64") time_microseconds: i64,
+            @game_param_type("System.Int64") layout_microseconds: i64,
+            @game_param_type("System.Int32") character_count: i32,
+        }
         @plugin_message_id(1021)
         message ContextProfileRpc {
             @game_param_type("System.String") context_id: string,
             @game_param_type("System.Byte[]") entries: bytes,
             /// Line profile entries when the context was created with `profile_lines`.
             @game_param_type("System.Byte[]") @game_param_optional lines: bytes?,
+        }
+        /// Interpreter time of a context since its previous terminal update, without time spent in waiting calls such
+        /// as `wait` and input; sent before the update's `PrintSentClientRpc`.
+        @plugin_message_id(1023)
+        message ContextWorkRpc {
+            @game_param_type("System.String") context_id: string,
+            @game_param_type("System.Int64") work_microseconds: i64,
         }
         /// The error that ended a context, at its original file and line; sent before `FinishedContextRpc`.
         @plugin_message_id(1022)

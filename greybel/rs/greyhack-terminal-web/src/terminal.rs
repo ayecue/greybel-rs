@@ -6,8 +6,8 @@ use text_mesh_webgl::{MeshMaterial, Projection, SamplePattern, SdfUniforms};
 use typedef_core::Bytes;
 
 use crate::protocol::terminal::{
-    Atlas, Color, DistanceField, Frame, Image, Material, Mesh, Scene, TextureFailure, TextureSet,
-    Vector2, Vector4, Viewport,
+    Atlas, CanvasPlacement, CanvasRegion, Color, DistanceField, Frame, Image, Material, Mesh,
+    Scene, TextureFailure, TextureSet, Vector2, Vector4, Viewport,
 };
 
 #[derive(Debug, Clone)]
@@ -36,9 +36,25 @@ impl Terminal {
         &self.view
     }
 
-    pub fn show(&mut self, output: &[Output]) {
+    /// Returns the shown text.
+    pub fn show(&mut self, output: &[Output]) -> String {
+        let was_locked = self.screen.is_scroll_locked();
+
         self.screen.apply(output);
-        self.view.set_text(&self.screen.text());
+
+        let is_locked = self.screen.is_scroll_locked();
+
+        if is_locked {
+            self.view.set_follow(false);
+        } else if was_locked {
+            self.view.set_follow(true);
+        }
+
+        let text = self.screen.text();
+
+        self.view.set_text(&text);
+
+        text
     }
 
     pub fn set_split_rule(&mut self, split_rule: LineSplitRule) {
@@ -57,8 +73,10 @@ impl Terminal {
     )]
     pub fn draw(&mut self, viewport: &Viewport) -> Scene {
         let (width, height) = (viewport.width.max(1.0), viewport.height.max(1.0));
+        let canvas_scene = self.screen.canvas_layer().scene();
+        let region = canvas_scene.region_for(width, height);
 
-        self.view.resize(width, height);
+        self.view.resize_region(width, height, &region);
 
         let projection = Projection {
             width,
@@ -97,19 +115,75 @@ impl Terminal {
             })
             .collect();
 
-        Scene { frame, meshes }
+        Scene {
+            frame,
+            meshes,
+            placements: self.convert_placements(),
+            region: Some(CanvasRegion {
+                y: region.y,
+                width: region.width,
+                height: region.height,
+                text_y: region.text_y,
+                text_height: region.text_height,
+            }),
+        }
+    }
+
+    fn convert_placements(&self) -> Vec<CanvasPlacement> {
+        self.screen
+            .canvas_layer()
+            .scene()
+            .placements
+            .into_iter()
+            .map(|canvas| {
+                let mut rgba = Vec::with_capacity(canvas.pixels.len() * 4);
+
+                for color in canvas.pixels.iter() {
+                    rgba.extend_from_slice(&[color.r, color.g, color.b, color.a]);
+                }
+
+                CanvasPlacement {
+                    id: canvas.id,
+                    version: canvas.version,
+                    x: canvas.area.x,
+                    y: canvas.area.y,
+                    width: canvas.area.width,
+                    height: canvas.area.height,
+                    scale: canvas.scale,
+                    rgba: Bytes(rgba),
+                }
+            })
+            .collect()
     }
 
     pub fn paint(&mut self, viewport: &Viewport) -> Image {
-        self.view
-            .resize(viewport.width.max(1.0), viewport.height.max(1.0));
+        let (width, height) = (viewport.width.max(1.0), viewport.height.max(1.0));
+        let canvas_scene = self.screen.canvas_layer().scene();
+        let region = canvas_scene.region_for(width, height);
 
-        let image = TerminalImage::draw(&self.view, viewport.pixel_ratio);
+        self.view.resize_region(width, height, &region);
+
+        let mut image = TerminalImage::draw(&self.view, viewport.pixel_ratio);
+
+        canvas_scene.compose(
+            &mut image.rgba,
+            image.width,
+            image.height,
+            viewport.pixel_ratio,
+        );
 
         Image {
             width: image.width,
             height: image.height,
             rgba: Bytes(image.rgba),
+            placements: self.convert_placements(),
+            region: Some(CanvasRegion {
+                y: region.y,
+                width: region.width,
+                height: region.height,
+                text_y: region.text_y,
+                text_height: region.text_height,
+            }),
         }
     }
 
@@ -143,6 +217,8 @@ impl Terminal {
                 width: u32::from(sheet.width),
                 height: u32::from(sheet.height),
                 rgba: Bytes::from(sheet.rgba),
+                placements: Vec::new(),
+                region: None,
             },
         })
     }

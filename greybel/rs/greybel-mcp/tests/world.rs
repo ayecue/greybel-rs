@@ -29,7 +29,31 @@ fn should_describe_the_world_its_networks_and_computers() {
             computer.starts_with("Computer test at 192.168.0.2 in 1.1.1.1\nUsers: root, "),
             "{computer}"
         );
-        assert!(computer.contains("Files (at most 5):\n  /"), "{computer}");
+        assert!(
+            computer.contains("Files below / (at most 5):\n  /"),
+            "{computer}"
+        );
+    });
+}
+
+#[test]
+fn should_list_the_files_below_a_folder_of_the_players_computer() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let (files, is_error) = client.call("world", json!({ "path": "/etc" })).await;
+        let (missing, _) = client
+            .call("world", json!({ "path": "/nothing/here" }))
+            .await;
+
+        assert!(!is_error, "{files}");
+        assert!(
+            files.starts_with("Files below /etc (at most 30):\n  /etc/"),
+            "{files}"
+        );
+        assert!(
+            missing.contains("There is no file or folder at /nothing/here."),
+            "{missing}"
+        );
     });
 }
 

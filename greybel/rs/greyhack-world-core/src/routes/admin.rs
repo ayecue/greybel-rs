@@ -1,4 +1,4 @@
-//! Grey Hack `get_greybel_util()` operations.
+//! Operations of Greybel's admin object, which `greybel:admin` exports (native `__get_internal_greybel`).
 
 use greyhack_world_programs::protocol::{
     AdminAddNetCard, AdminDisableNetwork, AdminLogin, AdminNetworks, AdminRegisterPassword,

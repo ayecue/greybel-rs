@@ -3,8 +3,8 @@ use typedef_schema::{AdditionTable, Schema};
 
 static ADDITIONS: AdditionTable = AdditionTable::EMPTY;
 
-pub const fn create_bit(byte: usize, mask: u8) -> Bit {
-    Bit { byte, mask }
+pub const fn create_bit(unit: usize, mask: u16) -> Bit {
+    Bit { unit, mask }
 }
 
 pub fn parse_schema(source: &str) -> Schema {

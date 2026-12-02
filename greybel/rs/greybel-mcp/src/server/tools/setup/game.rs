@@ -9,6 +9,7 @@ use greyhack_setup::{
 use typecast_core::Codec;
 use typecast_json::Json;
 
+use super::game_probe::GameProbeReport;
 use super::{GameSetupRequest, SetupAction, SetupToolError};
 
 pub struct GameTarget {
@@ -26,22 +27,33 @@ impl GameTarget {
         Ok(Self { platform, layout })
     }
 
-    pub fn report(&self, has_game_access: bool, terminal_area: Option<String>) -> String {
-        let report = GameStatus::read(&self.layout, self.platform).create_report(self.platform);
-        let text = Json::to_bytes(&report).unwrap_or_default();
-        let mut value: serde_json::Value = serde_json::from_slice(&text).unwrap_or_default();
+    /// The setup report; with game access, `probe` is the message hook that in-game runs use.
+    pub fn report(&self, probe: Option<GameProbeReport>) -> String {
+        let mut value = self.read_status();
 
         if let Some(fields) = value.as_object_mut() {
-            if !has_game_access {
-                fields.insert("mcpGameAccessText".to_owned(), Self::NO_GAME_ACCESS.into());
-            }
+            match probe {
+                None => {
+                    fields.insert("mcpGameAccessText".to_owned(), Self::NO_GAME_ACCESS.into());
+                }
+                Some(probe) => {
+                    fields.insert("mcpGameText".to_owned(), probe.connection_text.into());
 
-            if let Some(text) = terminal_area {
-                fields.insert("terminalAreaText".to_owned(), text.into());
+                    if let Some(text) = probe.terminal_area_text {
+                        fields.insert("terminalAreaText".to_owned(), text.into());
+                    }
+                }
             }
         }
 
         serde_json::to_string_pretty(&value).unwrap_or_default()
+    }
+
+    fn read_status(&self) -> serde_json::Value {
+        let report = GameStatus::read(&self.layout, self.platform).create_report(self.platform);
+        let text = Json::to_bytes(&report).unwrap_or_default();
+
+        serde_json::from_slice(&text).unwrap_or_default()
     }
 
     pub fn apply(&self, request: &GameSetupRequest) -> Result<String, SetupToolError> {
@@ -83,7 +95,7 @@ impl GameTarget {
             }
         }
 
-        lines.push(self.report(true, None));
+        lines.push(serde_json::to_string_pretty(&self.read_status()).unwrap_or_default());
 
         Ok(lines.join("\n"))
     }

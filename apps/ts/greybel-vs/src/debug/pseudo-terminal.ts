@@ -226,13 +226,14 @@ export default class PseudoTerminal {
   }
 
   replacePrintedText(message: string) {
-    this.outputEmitter.fire(ansiEscapes.eraseLines(this.#lineCount));
+    if (this.#lineCount > 0) this.outputEmitter.fire(ansiEscapes.eraseLines(this.#lineCount));
     this.#lineCount = 0;
-    this.print(message);
+    this.print(message, false);
   }
 
   clear() {
     this.outputEmitter.fire(CLEAR);
+    this.#lineCount = 0;
   }
 
   dispose() {

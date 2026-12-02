@@ -1,0 +1,9 @@
+# 1.0 (open)
+
++ struct Area
++ struct Column
++ struct Span
++ struct Line
++ enum DockSide
++ union Command
++ union Response

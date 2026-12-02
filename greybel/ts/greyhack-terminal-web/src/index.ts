@@ -1,6 +1,8 @@
 export type { WasmSource } from 'wasm-host/worker';
 export { openTerminal } from './open-terminal.js';
 export {
+  CanvasPlacement,
+  CanvasRegion,
   Color,
   DistanceField,
   Frame,

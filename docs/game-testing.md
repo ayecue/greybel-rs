@@ -91,6 +91,14 @@ the same connection JSON. `game stop` stops the session in the selected work
 folder. An idle session stops after 15 minutes unless `--idle-timeout` says
 otherwise.
 
+Every session end is recorded in the work folder's `headless-exit.json`: the
+time, the reason (the game exited on its own with its exit code, a stop
+request, the idle timeout, or a signal the host received) and the end of
+`player.log`. On macOS and Linux an exit code of 128 + N means signal N. When
+the host itself was killed, the next `game start` records that and prints how
+the previous session ended. The host ignores SIGHUP and starts the game through
+`nohup`, so closing the terminal that started a session doesn't end it.
+
 The Rust `greybel-test-support::game::Game` harness uses shared sessions by
 default. It maintains up to `GREYHACK_TEST_COPIES` copies (default 4), named
 `greyhack-game-<major>-<n>` below the test target folder. A cross-process

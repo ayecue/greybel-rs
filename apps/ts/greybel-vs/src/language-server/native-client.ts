@@ -36,7 +36,10 @@ export class LanguageServer implements LanguageServerHost, Disposable {
             );
 
     const clientOptions: LanguageClientOptions = {
-      documentSelector: [{ scheme: 'file', language: 'greyscript' }],
+      documentSelector: [
+        { scheme: 'file', language: 'greyscript' },
+        { scheme: 'greybel', language: 'greyscript' }
+      ],
       diagnosticCollectionName: 'greyscript',
       // The server validates all documents in this dialect (greybel-lsp's InitializationOptions).
       initializationOptions: { dialect: 'greyscript' },

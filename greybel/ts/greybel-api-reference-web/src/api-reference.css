@@ -348,6 +348,31 @@
   font-weight: normal;
 }
 
+.api-reference .section h2 .alias {
+  font-size: 0.8em;
+  font-weight: normal;
+}
+
+.api-reference .section .exports {
+  color: var(--reference-muted);
+  font-family: var(--vscode-editor-font-family, ui-monospace, monospace);
+}
+
+/* A library module's page: the module, then the types it declares, set in under it. */
+.api-reference .library-page + .library-page {
+  margin-top: 1.5em;
+  border-top: 1px solid var(--reference-border);
+}
+
+.api-reference .library-page > .section + .section {
+  margin-left: 1em;
+  border-top-style: dashed;
+}
+
+.api-reference .library-page > .section + .section h2 {
+  font-size: 1.15em;
+}
+
 .api-reference .member {
   margin: 1.25em 0;
   padding: 0.1em 0 0.1em 1em;

@@ -3,7 +3,7 @@ use std::io::{self, IsTerminal};
 use std::rc::Rc;
 use std::time::Instant;
 
-use greybel_io::{Output, Screen, TextScreen};
+use greybel_io::{Output, PrintOptions, Screen, TextScreen};
 use greybel_io_terminal::TerminalScreen;
 use greybel_project::LineLimits as ProjectLineLimits;
 use greyhack_terminal_text::{LineLimits, LineSplitRule, render_ansi_text, render_plain_text};
@@ -11,15 +11,15 @@ use greyhack_terminal_video::{Frame, FrameFeed};
 
 pub struct RichTextScreen {
     screen: TerminalScreen,
+    /// Shared with the screenshot capture, so each batch is parsed once.
+    text: Rc<RefCell<TextScreen>>,
     is_styled: bool,
     split_rule: LineSplitRule,
-    capture: Option<Rc<RefCell<TextScreen>>>,
     stream: Option<FrameStream>,
 }
 
 struct FrameStream {
     feed: FrameFeed,
-    screen: RefCell<TextScreen>,
     start: Instant,
 }
 
@@ -27,9 +27,9 @@ impl RichTextScreen {
     pub fn new(split_rule: LineSplitRule, capture: Option<Rc<RefCell<TextScreen>>>) -> Self {
         Self {
             screen: TerminalScreen::default(),
+            text: capture.unwrap_or_default(),
             is_styled: io::stdout().is_terminal(),
             split_rule,
-            capture,
             stream: None,
         }
     }
@@ -38,7 +38,6 @@ impl RichTextScreen {
     pub fn with_feed(mut self, feed: Option<FrameFeed>) -> Self {
         self.stream = feed.map(|feed| FrameStream {
             feed,
-            screen: RefCell::default(),
             start: Instant::now(),
         });
 
@@ -64,14 +63,14 @@ impl Screen for RichTextScreen {
     }
 
     fn show(&self, batch: &[Output]) {
-        if let Some(capture) = &self.capture {
-            capture.borrow_mut().apply(batch);
-        }
+        let has_commands = TextScreen::has_commands(batch);
+        let previous = self.text.borrow().text();
+
+        self.text.borrow_mut().apply(batch);
 
         if let Some(stream) = &self.stream {
-            let mut screen = stream.screen.borrow_mut();
+            let screen = self.text.borrow();
 
-            screen.apply(batch);
             stream.feed.publish(Frame {
                 time: stream.start.elapsed(),
                 rich_lines: screen.lines().to_vec(),
@@ -91,6 +90,7 @@ impl Screen for RichTextScreen {
                 ),
                 work_time: None,
                 image: None,
+                canvas_scene: screen.canvas_layer().scene(),
             });
         }
 
@@ -99,6 +99,31 @@ impl Screen for RichTextScreen {
         } else {
             0
         };
+
+        if has_commands {
+            let text = self.text.borrow().text();
+
+            if text == previous {
+                return;
+            }
+
+            let text = if self.is_styled {
+                render_ansi_text(&text, columns, self.split_rule)
+            } else {
+                render_plain_text(&text, self.split_rule)
+            };
+
+            self.screen.show(&[
+                Output::Clear,
+                Output::Print {
+                    text,
+                    options: PrintOptions::default(),
+                },
+            ]);
+
+            return;
+        }
+
         let batch: Vec<Output> = batch
             .iter()
             .map(|output| match output {

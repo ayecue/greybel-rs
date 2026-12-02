@@ -28,7 +28,7 @@ export class ApiSearch {
     const hiddenTypes = new Set<string>();
     const hiddenMembers = new Map<string, Set<string>>();
 
-    for (const entry of this.#overview.contents) {
+    for (const entry of [...this.#overview.contents, ...this.#overview.libraries]) {
       const entryMatches = memberMatches.get(entry.name);
 
       hiddenMembers.set(entry.name, new Set(entry.members.filter((name) => !(entryMatches?.has(name) ?? false))));

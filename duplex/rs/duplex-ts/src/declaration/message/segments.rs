@@ -1,7 +1,6 @@
 use duplex_protocol::{MessagePlan, MessageSegment, ResponseBodyPlan};
 use oxc_ast::ast::{ClassElement, TSType};
 use oxc_span::SPAN;
-use typecast_ts::BinaryMemberBuilder;
 use typedef_schema::TypeShape;
 use typedef_ts::{ClassMemberModifiers, Parameter, Ts, TsTypeMapper};
 
@@ -85,7 +84,7 @@ impl<'p, 't, 'a> MessageClass<'p, 't, 'a> {
                 SPAN,
                 &format!("write{name}"),
                 vec![
-                    BinaryMemberBuilder::create_writer_parameter(ts),
+                    self.codec.create_writer_parameter(),
                     Parameter::new(VALUE, types.map_type(shape)),
                 ],
                 ts.create_void_type(),
@@ -95,7 +94,7 @@ impl<'p, 't, 'a> MessageClass<'p, 't, 'a> {
             ts.create_method(
                 SPAN,
                 &format!("read{name}"),
-                vec![BinaryMemberBuilder::create_reader_parameter(ts)],
+                vec![self.codec.create_reader_parameter()],
                 types.map_type(shape),
                 read,
                 ClassMemberModifiers::STATIC,

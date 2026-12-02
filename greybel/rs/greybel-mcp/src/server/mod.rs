@@ -174,7 +174,7 @@ impl ServerHandler for Server {
         }
 
         let turn = if GameQueue::is_queued(&request.name, request.arguments.as_ref()) {
-            Some(self.game_queue.enter().await)
+            Some(self.game_queue.enter(&request.name).await)
         } else {
             None
         };
@@ -184,7 +184,7 @@ impl ServerHandler for Server {
             .await?;
 
         if let Some(turn) = turn {
-            turn.annotate(&mut response);
+            turn.complete(&mut response);
         }
 
         Ok(response)

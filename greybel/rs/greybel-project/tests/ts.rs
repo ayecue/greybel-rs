@@ -5,7 +5,8 @@ use std::path::Path;
 use greybel_test_support::definition::protocols::create_typescript;
 use oxc_allocator::Allocator;
 use serde_json::{Value, json};
-use typecast_ts::{JsonCodec, TsRequirementBuilder};
+use typecast_json_ts::JsonCodec;
+use typecast_ts::TsRequirementBuilder;
 use typedef_schema::{RequirementTable, Schema, VersionHistory};
 use typedef_ts::{Ts, TsDeclarationBuilder, TsTypeMapper};
 

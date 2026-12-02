@@ -44,6 +44,8 @@ pub struct TestCase {
     /// How the program must end: `completion` (default), `crash`, or `any`.
     #[serde(default)]
     pub expected_exit: ExitExpectation,
+    /// This case's terminal text in the results, overriding the request's `terminal`: `full`, `text` or `none`.
+    pub terminal: Option<TerminalDetail>,
 }
 
 #[derive(Debug, Clone, Copy, Default, Deserialize, JsonSchema)]
@@ -59,6 +61,7 @@ pub struct CaseResult {
     label: String,
     problems: Vec<String>,
     screen: String,
+    terminal: Option<TerminalDetail>,
 }
 
 #[derive(Deserialize)]
@@ -124,6 +127,7 @@ impl TestCase {
             label,
             problems,
             screen: outcome.screen.clone(),
+            terminal: self.terminal,
         }
     }
 
@@ -153,7 +157,10 @@ impl TestCase {
             }
 
             if !is_pass || terminal_on_pass {
-                text.push_str(&Self::format_screen(&result.screen, terminal));
+                text.push_str(&Self::format_screen(
+                    &result.screen,
+                    result.terminal.unwrap_or(terminal),
+                ));
             }
         }
 

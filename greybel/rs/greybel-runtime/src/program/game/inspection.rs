@@ -1,13 +1,15 @@
 use greyhack_message_hook_client::{DebugEntry, DebugFrame, DebugValue};
 
+use super::files::GameSourceTable;
 use crate::protocol::{
-    Evaluation, EvaluationFailure, InspectionFailure, Scope, SourceLocation, StackFrame, Variable,
+    Evaluation, EvaluationFailure, InspectionFailure, Scope, StackFrame, Variable,
 };
 
 pub(super) struct GameInspection {
     frames: Vec<DebugFrame>,
     globals: Vec<DebugEntry>,
     references: Vec<Reference>,
+    sources: GameSourceTable,
 }
 
 enum Reference {
@@ -20,11 +22,16 @@ enum Reference {
 }
 
 impl GameInspection {
-    pub(super) fn new(frames: Vec<DebugFrame>, globals: Vec<DebugEntry>) -> Self {
+    pub(super) fn new(
+        frames: Vec<DebugFrame>,
+        globals: Vec<DebugEntry>,
+        sources: GameSourceTable,
+    ) -> Self {
         Self {
             frames,
             globals,
             references: Vec::new(),
+            sources,
         }
     }
 
@@ -35,10 +42,7 @@ impl GameInspection {
             .map(|(index, frame)| StackFrame {
                 id: u32::try_from(index).unwrap_or(u32::MAX),
                 name: frame.name.clone(),
-                location: Some(SourceLocation::from_game_path(
-                    &frame.filepath,
-                    frame.line_num,
-                )),
+                location: Some(self.sources.locate(&frame.filepath, frame.line_num)),
             })
             .collect()
     }

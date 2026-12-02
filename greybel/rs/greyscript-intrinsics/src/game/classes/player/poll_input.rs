@@ -22,6 +22,10 @@ fn call(vm: &mut Vm, _args: &ArgContainer) -> NativeFuture {
 
     let stdin = Rc::clone(vm.stdin());
 
+    if let Some(response) = stdin.take_response() {
+        return NativeOutput::ready(response);
+    }
+
     Box::pin(async move {
         let result = stdin
             .try_read_key("")

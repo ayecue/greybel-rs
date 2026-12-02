@@ -13,7 +13,8 @@ fn should_read_the_major_and_the_codecs() {
             1,
             CodecSet {
                 binary: true,
-                json: true
+                json: true,
+                termbase: false
             }
         )
     );
@@ -37,7 +38,7 @@ fn should_reject_unknown_repeated_or_missing_codecs() {
     assert_eq!(
         errors,
         [
-            Some("expected `binary` or `json`".to_owned()),
+            Some("expected `binary`, `json` or `termbase`".to_owned()),
             Some("duplicate codec `json`".to_owned()),
             Some(
                 "expected at least one codec, such as `[json]`; typedef-macros declares types without codecs"

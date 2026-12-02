@@ -1,0 +1,137 @@
+// Greybel's terminal extension: detection and the command channel the other greybel: modules use.
+// Commands are encoded by greybel:codec and printed in batches, one line each: ESC ] gb ;, the codec's minor, the
+// number of commands, the commands, BEL. A terminal with the extension (Greybel's simulator, or Grey Hack with
+// Greybel's message hook) executes them instead of showing the line, and responds to requests through the
+// terminal's input with a line framed the same way.
+#import termbase from "greybel:codec"
+
+type GreybelUtil
+	readonly PREFIX: string
+	readonly SUFFIX: string
+	// Printed before requests so a terminal without the extension shows an empty line.
+	readonly PROBE: string
+	// The extension version this module speaks.
+	readonly VERSION: number
+	// Seconds a request waits for its response. In Grey Hack a response usually takes about 0.25 s and has taken
+	// over 0.6 s, as output reaches the terminal at most every 0.2 s and poll_input reads keys every 0.25 s.
+	TIMEOUT: number
+	// Characters of command lines printed per terminal update, below Grey Hack's 160,000 so the program's own text
+	// fits beside them.
+	readonly UPDATE_LIMIT: number
+	request_count: number
+	// The terminal's extension version: null before is_available, 0 without the extension.
+	version: number|null
+	// Keys pressed while a request waited, returned first by greybel.poll_input.
+	keys: list<string>
+	// Encoded commands waiting for greybel.flush.
+	queue: list<string>
+	// Characters of the queued commands.
+	queue_length: number
+end type
+
+let greybel: GreybelUtil = {
+	"PREFIX": char(27) + "]gb;",
+	"SUFFIX": char(7),
+	"PROBE": "<alpha=#00>",
+	"VERSION": 1,
+	"TIMEOUT": 2,
+	"UPDATE_LIMIT": 140000,
+	"request_count": 0,
+	"version": null,
+	"keys": [],
+	"queue": [],
+	"queue_length": 0,
+}
+
+// Queues a command encoded by a termbase.encode_ function for the next greybel.flush.
+greybel.queue_command = function(command: string): null
+	greybel.queue.push(command)
+	greybel.queue_length = greybel.queue_length + command.len
+end function
+
+// The command line of `commands`, encoded commands.
+greybel.create_line = function(commands: list<string>): string
+	return greybel.PREFIX + termbase.uint(termbase.MINOR) + termbase.uint(commands.len) + commands.join("") + greybel.SUFFIX
+end function
+
+// Prints the queued commands as one line, or as several lines with a short wait between them when they pass
+// greybel.UPDATE_LIMIT characters. A command is never split, so one larger than the limit is a line of its own.
+greybel.flush = function(): null
+	commands = greybel.queue
+	if commands.len == 0 then return
+	length = greybel.queue_length
+	greybel.queue = []
+	greybel.queue_length = 0
+	if length <= greybel.UPDATE_LIMIT then
+		print(greybel.create_line(commands))
+		return
+	end if
+	part = []
+	length = 0
+	for command in commands
+		if length + command.len > greybel.UPDATE_LIMIT and part.len > 0 then
+			print(greybel.create_line(part))
+			wait(0.01)
+			part = []
+			length = 0
+		end if
+		part.push(command)
+		length = length + command.len
+	end for
+	print(greybel.create_line(part))
+end function
+
+// Prints an encoded command after the queued ones, so it keeps its order with the program's text.
+greybel.send = function(command: string): null
+	greybel.queue_command(command)
+	greybel.flush
+end function
+
+// The next request id, for a termbase.encode_ function of a request.
+greybel.create_request_id = function(): number
+	greybel.request_count = greybel.request_count + 1
+	return greybel.request_count
+end function
+
+// Prints the encoded request `command` with id `id` invisibly and waits up to `timeout` seconds for its response:
+// a map from termbase.decode_response, or null without one. Keys pressed meanwhile are stored for
+// greybel.poll_input.
+greybel.request = function(id: number, command: string, timeout: number): map|null
+	greybel.flush
+	print(greybel.PROBE + greybel.create_line([command]))
+	start = time
+	while time - start < timeout
+		input = poll_input
+		if input.indexOf(greybel.PREFIX) == 0 then
+			response = termbase.decode_response(input[greybel.PREFIX.len + 1 : -1])
+			if response != null and response.request == id then return response
+		else if input != "" then
+			greybel.keys.push(input)
+		end if
+		wait(0.01)
+	end while
+	return null
+end function
+
+// Whether the terminal has the extension: 1 or 0. The first call asks it and takes up to greybel.TIMEOUT seconds
+// without one; later calls reuse the result. Without the extension the request prints one empty line.
+greybel.is_available = function(): number
+	if greybel.version == null then
+		termbase.prepare
+		id = greybel.create_request_id
+		response = greybel.request(id, termbase.encode_hello(id, greybel.VERSION), greybel.TIMEOUT)
+		greybel.version = 0
+		if response != null and response.kind == "version" then greybel.version = response.version
+	end if
+	return greybel.version > 0
+end function
+
+// poll_input that first returns keys pressed while a request waited and never returns a response.
+greybel.poll_input = function(): string
+	if greybel.keys.len > 0 then return greybel.keys.pull
+	input = poll_input
+	if input.indexOf(greybel.PREFIX) == 0 then return ""
+	return input
+end function
+
+module.exports = greybel

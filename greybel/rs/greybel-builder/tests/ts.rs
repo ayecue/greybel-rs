@@ -5,7 +5,8 @@ use std::path::Path;
 use duplex_ts::{Module, Role};
 use greybel_test_support::definition::protocols::{PROTOCOL, create_typescript, load_major};
 use oxc_allocator::Allocator;
-use typecast_ts::{JsonCodec, TsRequirementBuilder};
+use typecast_json_ts::JsonCodec;
+use typecast_ts::TsRequirementBuilder;
 use typedef_schema::{RequirementTable, Schema, SchemaLibrary, VersionHistory};
 use typedef_ts::{Ts, TsDeclarationBuilder, TsImportTable, TsTypeMapper};
 

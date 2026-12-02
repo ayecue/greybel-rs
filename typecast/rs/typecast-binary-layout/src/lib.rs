@@ -1,7 +1,7 @@
 mod fields;
 mod types;
 
-pub use fields::{Bit, BlockPlan, FieldPlan, FieldValue, FieldsPlan, Presence};
+pub use fields::{Bit, BlockPlan, FieldPlan, FieldValue, FieldsPlan, FlagWidth, Presence};
 use typedef_schema::{AdditionTable, Field, RequirementTable, Schema, TypeRef};
 pub use types::{MemberPlan, PayloadPlan, TypeContent, TypePlan, VariantPlan};
 
@@ -26,6 +26,7 @@ impl std::error::Error for EncodingRevisionError {}
 pub struct BinaryLayout<'s> {
     schema: &'s Schema,
     additions: &'s AdditionTable,
+    flag_width: FlagWidth,
     types: Vec<TypePlan<'s>>,
     requirements: RequirementTable<'s>,
 }
@@ -36,10 +37,21 @@ impl<'s> BinaryLayout<'s> {
         Self::at_revision(schema, additions, 0).expect("revision 0 is supported")
     }
 
+    /// With binary's flag bytes.
     pub fn at_revision(
         schema: &'s Schema,
         additions: &'s AdditionTable,
         revision: u32,
+    ) -> Result<Self, EncodingRevisionError> {
+        Self::with_flag_width(schema, additions, revision, FlagWidth::BYTE)
+    }
+
+    /// With flag units of `flag_width` bits, such as termbase's 15-bit units.
+    pub fn with_flag_width(
+        schema: &'s Schema,
+        additions: &'s AdditionTable,
+        revision: u32,
+        flag_width: FlagWidth,
     ) -> Result<Self, EncodingRevisionError> {
         if revision != 0 {
             return Err(EncodingRevisionError { revision });
@@ -48,10 +60,11 @@ impl<'s> BinaryLayout<'s> {
         Ok(Self {
             schema,
             additions,
+            flag_width,
             types: schema
                 .types()
                 .iter()
-                .map(|declaration| TypePlan::new(schema, additions, declaration))
+                .map(|declaration| TypePlan::new(schema, additions, flag_width, declaration))
                 .collect(),
             requirements: RequirementTable::new(schema),
         })
@@ -65,6 +78,11 @@ impl<'s> BinaryLayout<'s> {
     #[must_use]
     pub fn additions(&self) -> &'s AdditionTable {
         self.additions
+    }
+
+    #[must_use]
+    pub fn flag_width(&self) -> FlagWidth {
+        self.flag_width
     }
 
     #[must_use]
@@ -89,7 +107,7 @@ impl<'s> BinaryLayout<'s> {
 
         fields.sort_by_key(|field| field.order);
 
-        FieldsPlan::new(self.schema, self.additions, &fields)
+        FieldsPlan::new(self.schema, self.additions, self.flag_width, &fields)
     }
 
     pub fn add_patterns_of(&mut self, ty: &'s TypeRef) {

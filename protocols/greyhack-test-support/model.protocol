@@ -431,6 +431,32 @@ protocol TestSupport = "greyhack_test_support" {
             height: u32,
             captures: u32,
         }
+        /// Opens a Terminal window as the start menu's Terminal entry does, builds `source` into `program_name` in
+        /// the window's home folder with the code editor's build, and types the program's path into the window's input
+        /// line with Enter. Replies `Reply.PlayerTerminal` once the line is submitted.
+        message RunInPlayerTerminalRpc {
+            request: u32,
+            source: string,
+            program_name: string,
+        }
+        /// Waits until the window's title starts with `title`, then renders the game's UI and replies
+        /// `Reply.WindowImage` with the window's pixels.
+        message CapturePlayerTerminalRpc {
+            request: u32,
+            pid: i32,
+            title: string,
+        }
+        /// Presses and releases a key in the window while its program reads `poll_input`; replies `Reply.Applied`.
+        message PressPlayerTerminalKeyRpc {
+            request: u32,
+            pid: i32,
+            key: string,
+        }
+        /// Closes the window as its close button does; replies `Reply.Applied`.
+        message ClosePlayerTerminalRpc {
+            request: u32,
+            pid: i32,
+        }
     }
 
     client TestClient {
@@ -477,6 +503,28 @@ union Reply {
     ZeroDayRumor(ZeroDayRumorReply),
     ZeroDayUnlocked(bool),
     ZeroDayState(ZeroDayStateReply),
+    PlayerTerminal(PlayerTerminalReply),
+    WindowImage(WindowImageReply),
+}
+
+struct PlayerTerminalReply {
+    pid: i32,
+}
+
+/// A window as the game's UI renders it, cropped to the window, one image pixel per UI pixel.
+struct WindowImageReply {
+    png: bytes,
+    title: string,
+    /// The terminal's text area and canvas region together.
+    content: ImageArea,
+}
+
+/// Image pixels from the top left.
+struct ImageArea {
+    x: u32,
+    y: u32,
+    width: u32,
+    height: u32,
 }
 
 struct NetworkConnectionReply {

@@ -10,7 +10,10 @@ fn should_read_the_same_sections_the_search_finds() {
         excluded_tags: Vec::new().into(),
     });
 
-    assert_eq!(overview.contents.len(), sections.len());
+    assert_eq!(
+        overview.contents.len() + overview.libraries.len(),
+        sections.len()
+    );
     assert!(
         matches
             .members

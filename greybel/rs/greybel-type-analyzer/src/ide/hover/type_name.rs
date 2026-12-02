@@ -56,7 +56,16 @@ impl Analyzer<'_> {
         }
 
         if let Some(ty) = analysis.named_type(name) {
-            return Some((format!("type {name} = {}", notation.display(ty)), None));
+            let description = model
+                .type_definitions()
+                .iter()
+                .find(|definition| definition.name == name)
+                .and_then(|definition| definition.description.clone());
+
+            return Some((
+                format!("type {name} = {}", notation.display(ty)),
+                description,
+            ));
         }
 
         let is_known_type = !matches!(analysis.api().lookup_type(name), TypeLookup::Unknown)

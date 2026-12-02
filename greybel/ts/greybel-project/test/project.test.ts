@@ -1,5 +1,5 @@
 import { Build, TranspileMode } from 'greybel-builder';
-import { Environment, Launch, PROFILE_FUNCTIONS } from 'greybel-runtime';
+import { Environment, Launch, PROFILE_FUNCTIONS, TerminalArea } from 'greybel-runtime';
 import { describe, expect, test } from 'vitest';
 import { URI, Utils } from 'vscode-uri';
 
@@ -65,13 +65,15 @@ describe('Project', () => {
     );
     const launch = subject.createLaunch(Utils.joinPath(root, 'main.src'), subject.createEnvironment(), {
       debug: true,
-      profileFlags: PROFILE_FUNCTIONS
+      profileFlags: PROFILE_FUNCTIONS,
+      terminalSize: { width: 640, height: 360 }
     });
 
     expect(launch).toBeInstanceOf(Launch);
     expect(launch.params).toEqual(['a']);
     expect(launch.debug).toBe(true);
     expect(launch.profile).toBe(PROFILE_FUNCTIONS);
+    expect(launch.terminalSize).toEqual(new TerminalArea({ width: 640, height: 360 }));
     expect(launch.programName).toBe('myprogram');
     expect(launch.environment).toBeInstanceOf(Environment.Mock);
     expect((launch.environment as Environment.Mock).seed).toBe('s');

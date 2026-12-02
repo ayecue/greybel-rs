@@ -37,7 +37,7 @@ namespace GreyHackMessageHook
                 {
                     try
                     {
-                        Logger.Log("PlayerServerEx - Received message: " + line);
+                        Logger.LogMessage("PlayerServerEx - Received message: ", line);
                         RawMessage message = RawMessage.Parse(line);
 
                         // Asynchronous processing makes saves contend for the computer lock in 100 ms intervals.

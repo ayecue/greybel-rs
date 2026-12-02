@@ -36,6 +36,8 @@ jobs:
       wizard-version: ${{ steps.publish.outputs.wizard-version }}
       hook: ${{ steps.publish.outputs.hook }}
       hook-version: ${{ steps.publish.outputs.hook-version }}
+      browser: ${{ steps.publish.outputs.browser }}
+      browser-version: ${{ steps.publish.outputs.browser-version }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -51,7 +53,7 @@ jobs:
           jq . "$RUNNER_TEMP/publications.json"
           echo "publications=$(jq -c . "$RUNNER_TEMP/publications.json")" >> "$GITHUB_OUTPUT"
           for pair in vs=ts/greybel-vs cli=rs/greybel-cli lsp=rs/greybel-lsp-stdio \
-            wizard=rs/greyhack-setup-wizard hook=dotnet/GreyHackMessageHook; do
+            wizard=rs/greyhack-setup-wizard hook=dotnet/GreyHackMessageHook browser=dotnet/GreyHackBrowser; do
             key=${pair%%=*}
             id=${pair#*=}
             echo "$key=$(jq -r --arg id "$id" '.[] | select(.id == $id) | .tag' "$RUNNER_TEMP/publications.json")" >> "$GITHUB_OUTPUT"
@@ -226,17 +228,13 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
-      # Grey Hack's assembly is stored encrypted on Spaces, never in the repository.
-      - name: Grey Hack's Assembly-CSharp.dll
+      # Grey Hack's assemblies are stored encrypted on Spaces, never in the repository.
+      - name: Grey Hack's assemblies
         env:
           GREY_HACK_ASSEMBLY_KEY: ${{ secrets.GREY_HACK_ASSEMBLY_KEY }}
         run: |
           echo "GREY_HACK_MANAGED_PATH=$RUNNER_TEMP/managed" >> "$GITHUB_ENV"
-          mkdir -p "$RUNNER_TEMP/managed"
-          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/message-hook-assembly.enc" \
-            https://greybel-assets.fra1.digitaloceanspaces.com/ci/message-hook-assembly.enc
-          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:GREY_HACK_ASSEMBLY_KEY \
-            -in "$RUNNER_TEMP/message-hook-assembly.enc" -out "$RUNNER_TEMP/managed/Assembly-CSharp.dll"
+          bash .github/scripts/download-game-assemblies.sh "$RUNNER_TEMP/managed"
       - name: Build for BepInEx 5 and 6
         working-directory: greybel/dotnet/greyhack-message-hook
         run: |
@@ -249,8 +247,125 @@ jobs:
           Release-BepInEx5/BepInEx5/netstandard2.1/GreyHackMessageHook5.dll
           Release-BepInEx6/BepInEx6/netstandard2.1/GreyHackMessageHook.dll
 
+  # Ultralight's libraries and the bridge per platform; the macOS libraries are universal.
+  browser-native:
+    needs: publish
+    if: needs.publish.outputs.browser != ''
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: windows-x64, runner: windows-2025 }
+          - { platform: linux-x64, runner: ubuntu-24.04 }
+          - { platform: macos, runner: macos-15 }
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+        with:
+          reman: 'false'
+          rust-targets: ${{ matrix.platform == 'macos' && 'x86_64-apple-darwin' || '' }}
+          cache-key: browser-${{ matrix.platform }}
+      - if: matrix.platform == 'linux-x64'
+        uses: mlugg/setup-zig@v2
+      - if: matrix.platform == 'linux-x64'
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-zigbuild
+      - name: 7-Zip for Ultralight's archives
+        run: |
+          case "${{ matrix.platform }}" in
+            linux-x64) sudo apt-get install -y -qq 7zip ;;
+            macos) brew install sevenzip ;;
+          esac
+      - name: Bridge and Ultralight
+        working-directory: greybel/rs
+        run: |
+          native="$GITHUB_WORKSPACE/out/native"
+          sdk="$RUNNER_TEMP/ultralight"
+          mkdir -p "$native"
+          download() { bash "$GITHUB_WORKSPACE/.github/scripts/download-ultralight.sh" "$1" "$sdk/$1"; }
+          case "${{ matrix.platform }}" in
+            windows-x64)
+              cargo build --release --locked -p greyhack-browser-bridge
+              cp ../../target/release/greyhack_browser_bridge.dll "$native/"
+              download windows-x64
+              cp "$sdk/windows-x64/bin/"*.dll "$native/"
+              first=windows-x64
+              ;;
+            linux-x64)
+              # Grey Hack's Linux build runs on glibc 2.28 and later.
+              cargo zigbuild --release --locked -p greyhack-browser-bridge --target x86_64-unknown-linux-gnu.2.28
+              cp ../../target/x86_64-unknown-linux-gnu/release/libgreyhack_browser_bridge.so "$native/"
+              download linux-x64
+              cp "$sdk/linux-x64/bin/"*.so "$native/"
+              first=linux-x64
+              ;;
+            macos)
+              cargo build --release --locked -p greyhack-browser-bridge --target aarch64-apple-darwin
+              cargo build --release --locked -p greyhack-browser-bridge --target x86_64-apple-darwin
+              lipo -create -output "$native/libgreyhack_browser_bridge.dylib" \
+                ../../target/aarch64-apple-darwin/release/libgreyhack_browser_bridge.dylib \
+                ../../target/x86_64-apple-darwin/release/libgreyhack_browser_bridge.dylib
+              download macos-arm64
+              download macos-x64
+              for library in "$sdk/macos-arm64/bin/"*.dylib; do
+                name=$(basename "$library")
+                lipo -create -output "$native/$name" "$library" "$sdk/macos-x64/bin/$name"
+              done
+              first=macos-arm64
+              ;;
+          esac
+          cp -R "$sdk/$first/resources" "$native/resources"
+          cp -R "$sdk/$first/license" "$native/ultralight-licenses"
+          ls -lR "$native"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: browser-native-${{ matrix.platform }}
+          path: out/native
+          retention-days: 7
+
+  browser:
+    needs: [publish, browser-native]
+    if: needs.publish.outputs.browser != ''
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      # Grey Hack's assemblies are stored encrypted on Spaces, never in the repository.
+      - name: Grey Hack's assemblies
+        env:
+          GREY_HACK_ASSEMBLY_KEY: ${{ secrets.GREY_HACK_ASSEMBLY_KEY }}
+        run: |
+          echo "GREY_HACK_MANAGED_PATH=$RUNNER_TEMP/managed" >> "$GITHUB_ENV"
+          bash .github/scripts/download-game-assemblies.sh "$RUNNER_TEMP/managed"
+      - name: Build for BepInEx 5 and 6
+        working-directory: greybel/dotnet/greyhack-browser
+        run: |
+          dotnet build src -c Release-BepInEx5
+          dotnet build src -c Release-BepInEx6
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: browser-native-*
+          path: out/native
+      - name: Attach
+        run: |
+          for native in out/native/browser-native-*; do
+            platform=${native##*/browser-native-}
+            bash .github/scripts/package-browser-plugin.sh "${{ needs.publish.outputs.browser-version }}" \
+              "$platform" "$native" out/browser
+          done
+          gh release upload "${{ needs.publish.outputs.browser }}" out/browser/*.zip --clobber
+
   finish:
-    needs: [publish, native, vscode, hook]
+    needs: [publish, native, vscode, hook, browser]
     if: >-
       !cancelled() && needs.publish.result == 'success' && !contains(needs.*.result, 'failure')
       && needs.publish.outputs.publications != '[]'

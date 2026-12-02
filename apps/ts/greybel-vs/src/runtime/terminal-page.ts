@@ -10,7 +10,15 @@ import {
   type ReadKey,
   type ReadLine
 } from 'greybel-io-web';
-import { LineLimits, Render, RichText, type TerminalChannel } from 'greyhack-terminal-text';
+import {
+  LineLimits,
+  Render,
+  RichText,
+  ScreenOutput,
+  ScreenUpdate,
+  ShowOutput,
+  type TerminalChannel
+} from 'greyhack-terminal-text';
 import { type Disposable, EventEmitter } from 'vscode';
 
 import PseudoTerminal from '../debug/pseudo-terminal';
@@ -113,34 +121,67 @@ export class TerminalPage extends PageRouter {
     return this.#show([entry]);
   }
 
+  /** The runtime's screen executes terminal extension commands; the terminal shows what it returns. */
   #show(entries: Output[]): Promise<void> {
-    const prints = entries.filter((entry) => entry instanceof Output.Print);
-
     const columns = this.terminal.dimensions?.columns ?? 0;
-    const ansiTexts = this.#render(
-      prints.map(
-        (print) =>
-          new RichText({ text: print.text, columns: print.newLine ? columns : 0, lineLimits: this.#lineLimits })
-      )
-    );
+    const display = this.#showOutput(entries).then(async (update) => {
+      if (update instanceof ScreenUpdate.Redraw) {
+        return {
+          update,
+          texts: await this.#render([new RichText({ text: update.text, columns, lineLimits: this.#lineLimits })])
+        };
+      }
+
+      const changes = update instanceof ScreenUpdate.Append ? update.changes : [];
+      const prints = changes.filter((change) => change instanceof ScreenOutput.Print);
+      const texts = await this.#render(
+        prints.map(
+          (print) =>
+            new RichText({ text: print.text, columns: print.newLine ? columns : 0, lineLimits: this.#lineLimits })
+        )
+      );
+
+      return { update, texts };
+    });
 
     this.#printQueue = this.#printQueue.then(async () => {
-      const texts = await ansiTexts;
+      const { update, texts } = await display;
+
+      if (update instanceof ScreenUpdate.Redraw) {
+        this.terminal.replacePrintedText(texts[0] ?? '');
+
+        return;
+      }
+
       let index = 0;
 
-      for (const entry of entries) {
-        if (entry instanceof Output.Clear) {
+      for (const change of update instanceof ScreenUpdate.Append ? update.changes : []) {
+        if (change instanceof ScreenOutput.Clear) {
           this.terminal.clear();
-        } else if (entry instanceof Output.Print) {
+        } else if (change instanceof ScreenOutput.Print) {
           const text = texts[index++]!;
 
-          if (entry.replace) this.terminal.replaceLastLine(text);
-          else this.terminal.print(text, entry.newLine);
+          if (change.replace) this.terminal.replaceLastLine(text);
+          else this.terminal.print(text, change.newLine);
         }
       }
     });
 
     return this.#printQueue;
+  }
+
+  async #showOutput(entries: Output[]): Promise<ScreenUpdate> {
+    const changes = entries.map((entry) =>
+      entry instanceof Output.Print
+        ? new ScreenOutput.Print({ text: entry.text, newLine: entry.newLine, replace: entry.replace })
+        : new ScreenOutput.Clear()
+    );
+
+    try {
+      return await this.#channel.send(new ShowOutput({ entries: changes }));
+    } catch {
+      return new ScreenUpdate.Append({ changes });
+    }
   }
 
   async #render(texts: RichText[]): Promise<string[]> {

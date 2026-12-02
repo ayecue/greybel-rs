@@ -32,6 +32,29 @@ fn should_report_work_time_without_waits_since_the_previous_batch() {
 }
 
 #[test]
+fn should_report_only_reported_work_once_switched() {
+    let (stdout, time) = create_stdout();
+
+    stdout.use_reported_work();
+    time.advance(Duration::from_millis(40));
+    print(&stdout, "first");
+    stdout.flush();
+    stdout.report_work(Duration::from_millis(2));
+    stdout.report_work(Duration::from_millis(3));
+    time.advance(Duration::from_millis(250));
+    print(&stdout, "second");
+    stdout.flush();
+    time.advance(Duration::from_millis(250));
+    print(&stdout, "third");
+    stdout.flush();
+
+    assert_eq!(
+        read_work_times(&stdout),
+        [None, Some(Duration::from_millis(5)), None]
+    );
+}
+
+#[test]
 fn should_show_only_the_first_print_before_the_interval() {
     let (stdout, _time) = create_stdout();
 

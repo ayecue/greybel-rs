@@ -71,6 +71,10 @@ impl Server {
     }
 
     fn resolve_resource(&mut self, request: &ResourceRequest) -> Option<ResourceResponse> {
+        if let Some(response) = request.respond_from_library() {
+            return Some(response);
+        }
+
         match request {
             ResourceRequest::RelativeTo { source, target } => {
                 Some(ResourceResponse::Uri(self.resolve_relative(source, target)))

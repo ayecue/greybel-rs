@@ -5,5 +5,6 @@ mod host;
 mod message_hook;
 mod runtime;
 mod support;
+mod terminal_extension;
 mod time;
 mod ts;

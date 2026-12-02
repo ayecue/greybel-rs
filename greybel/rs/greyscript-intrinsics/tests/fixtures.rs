@@ -84,8 +84,8 @@ fn should_not_see_the_saved_changes_in_a_fresh_world() {
             &database,
             r#"
                 print get_shell.host_computer.File(home_dir + "/kept.txt") != null
-                print get_greybel_util().networks.indexOf("5.5.5.5") == null
-                print get_greybel_util().networks.len
+                print __get_internal_greybel().networks.indexOf("5.5.5.5") == null
+                print __get_internal_greybel().networks.len
             "#,
         );
 
@@ -98,7 +98,11 @@ fn should_print_success_of_an_admin_snapshot() {
     block_on(async {
         let options = create_world_options(4, 2);
         let database = Database::open_in_memory().await.expect("database");
-        let output = run_generated(&options, &database, "print get_greybel_util().snapshot");
+        let output = run_generated(
+            &options,
+            &database,
+            "print __get_internal_greybel().snapshot",
+        );
 
         assert_eq!(output, "1");
     });
@@ -119,7 +123,7 @@ fn should_load_what_an_admin_snapshot_wrote() {
         .expect("the world is written to the database");
         let (_, options) = create_snapshot_options();
         let user = PlayerOptions::default().user;
-        let code = "print get_greybel_util().snapshot";
+        let code = "print __get_internal_greybel().snapshot";
 
         greyhack::run_in_server(&server, code, &user, true, options).await;
 
@@ -137,9 +141,9 @@ fn should_load_what_an_admin_snapshot_wrote() {
 }
 
 #[test]
-fn should_turn_greybel_util_off() {
+fn should_turn_the_admin_object_off() {
     let world = block_on(World::new(&PlayerOptions::default())).expect("a world");
-    let (output, _, _) = run_on_host("print get_greybel_util()", world, false);
+    let (output, _, _) = run_on_host("print __get_internal_greybel()", world, false);
 
     assert_eq!(output, "null");
 }
@@ -148,7 +152,7 @@ fn should_turn_greybel_util_off() {
 fn should_share_the_utility_and_leave_admin_so_unavailable() {
     let world = block_on(World::new(&PlayerOptions::default())).expect("a world");
     let (output, error, _) = run_on_host(
-        "print [get_greybel_util() == get_greybel_util(), include_lib(\"admin.so\")]",
+        "print [__get_internal_greybel() == __get_internal_greybel(), include_lib(\"admin.so\")]",
         world,
         true,
     );

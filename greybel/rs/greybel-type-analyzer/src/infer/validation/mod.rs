@@ -194,6 +194,9 @@ impl Inference<'_> {
             .parameters
             .iter()
             .map(|parameter| match parameter.ty {
+                SignatureType::Value(ty) if parameter.has_annotation && parameter.optional => {
+                    Some(self.types.union_all([ty, TypeId::NULL]))
+                }
                 SignatureType::Value(ty) if parameter.has_annotation => Some(ty),
                 _ => None,
             })

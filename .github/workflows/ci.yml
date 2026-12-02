@@ -115,6 +115,7 @@ jobs:
           wasm: 'true'
           node: 'true'
           dotnet: 'true'
+          ultralight: 'true'
       - name: Unit and integration tests
         env:
           NEXTEST_FAILURE_OUTPUT: immediate-final
@@ -133,6 +134,7 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           dotnet: 'true'
+          ultralight: 'true'
       - name: Unit tests
         run: >-
           cargo reman test unit --language dotnet --no-fail-fast

@@ -14,7 +14,7 @@ flowchart LR
   subgraph "Guest (Windows)"
     D["guest/windows/run.ps1<br/>or guest/linux/run.sh"] --> E["fetch the bundle into its own clone,<br/>check out the snapshot"]
     E --> F["the build environment<br/>(MSVC, LLVM, Node, .NET, Git's sh)"]
-    F --> G["cargo reman test …"]
+    F --> G["cargo reman test ..."]
   end
   C -- "shared folder \\Mac\greybel-rs" --> D
   A -- "prlctl exec" --> D
@@ -49,7 +49,7 @@ debug info, which is most of a build folder's size (the Windows suite's took 73 
 | --- | --- |
 | `cargo vm sync <machine>` | Copies the working tree into the guest's clone. |
 | `cargo vm run <machine> [--directory DIR] -- <command>` | Syncs, then runs `<command>` in the clone or its folder `DIR`. |
-| `cargo vm test <machine> [suites and options]` | Syncs, then runs `cargo reman test …`, for example `install build unit integration --no-fail-fast`. |
+| `cargo vm test <machine> [suites and options]` | Syncs, then runs `cargo reman test ...`, for example `install build unit integration --no-fail-fast`. |
 | `cargo vm clean <machine>` | Ends the test processes a run left behind: the repository's programs, the game, `dotnet`, Node, VS Code and browsers. |
 | `cargo vm scan windows <paths>` | Scans executables with Windows Defender (exit code 2 when it finds threats); Windows only. |
 | `cargo vm provision <machine>` | Installs or updates the toolchains, then syncs. |
@@ -73,6 +73,6 @@ during it. `cargo vm scan` checks executables outside the exclusion, for example
 
 ## Troubleshooting
 
-- `PrlJob_…: Invalid argument`: Parallels failed to start the script or to report its end; `vm` tries again up to
+- `PrlJob_<id>: Invalid argument`: Parallels failed to start the script or to report its end; `vm` tries again up to
   three times when the script wrote no status.
 - A run fails with files in use: `cargo vm clean <machine>` ends what an earlier run left behind.

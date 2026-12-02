@@ -5,6 +5,7 @@ using System.Reflection;
 using HarmonyLib;
 using Miniscript;
 using NetworkMessages;
+using UI.Dialogs;
 using Util;
 
 namespace GreyHackMessageHook
@@ -46,6 +47,10 @@ namespace GreyHackMessageHook
             typeof(PlayerClient),
             "ProcessReceivedData",
             new[] { typeof(MessageClient) }
+        );
+        public static readonly FieldInfo DialogMaximizeState = AccessTools.Field(
+            typeof(uDialog),
+            "isMaximized"
         );
 
         public static readonly FieldInfo MachineStack = AccessTools.Field(

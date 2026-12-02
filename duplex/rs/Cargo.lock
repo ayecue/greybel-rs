@@ -508,12 +508,14 @@ dependencies = [
  "snow",
  "thiserror",
  "typecast-binary",
+ "typecast-binary-cs",
  "typecast-binary-layout",
+ "typecast-binary-layout-cs",
+ "typecast-binary-layout-ts",
+ "typecast-binary-ts",
  "typecast-core",
- "typecast-cs",
  "typecast-macros",
  "typecast-stream",
- "typecast-ts",
  "typedef-core",
  "typedef-cs",
  "typedef-schema",
@@ -527,8 +529,9 @@ version = "0.1.0"
 dependencies = [
  "duplex-protocol",
  "duplex-test-support",
+ "typecast-binary-cs",
  "typecast-binary-layout",
- "typecast-cs",
+ "typecast-binary-layout-cs",
  "typedef-cs",
  "typedef-schema",
 ]
@@ -621,7 +624,8 @@ dependencies = [
  "quote",
  "syn 2.0.119",
  "typecast-binary-layout",
- "typecast-rs",
+ "typecast-binary-layout-rs",
+ "typecast-binary-rs",
  "typedef-rs",
  "typedef-schema",
 ]
@@ -674,7 +678,8 @@ dependencies = [
  "oxc_codegen",
  "oxc_span",
  "typecast-binary-layout",
- "typecast-ts",
+ "typecast-binary-layout-ts",
+ "typecast-binary-ts",
  "typedef-schema",
  "typedef-ts",
 ]
@@ -2049,10 +2054,71 @@ dependencies = [
 ]
 
 [[package]]
+name = "typecast-binary-cs"
+version = "0.1.0"
+dependencies = [
+ "typecast-binary-layout",
+ "typecast-binary-layout-cs",
+]
+
+[[package]]
 name = "typecast-binary-layout"
 version = "0.1.0"
 dependencies = [
  "typedef-schema",
+]
+
+[[package]]
+name = "typecast-binary-layout-cs"
+version = "0.1.0"
+dependencies = [
+ "typecast-binary-layout",
+ "typecast-cs",
+ "typedef-cs",
+ "typedef-schema",
+]
+
+[[package]]
+name = "typecast-binary-layout-rs"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+ "typecast-binary-layout",
+ "typecast-rs",
+ "typedef-rs",
+ "typedef-schema",
+]
+
+[[package]]
+name = "typecast-binary-layout-ts"
+version = "0.1.0"
+dependencies = [
+ "oxc_ast",
+ "oxc_span",
+ "typecast-binary-layout",
+ "typecast-ts",
+ "typedef-schema",
+ "typedef-ts",
+]
+
+[[package]]
+name = "typecast-binary-rs"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "typecast-binary-layout",
+ "typecast-binary-layout-rs",
+]
+
+[[package]]
+name = "typecast-binary-ts"
+version = "0.1.0"
+dependencies = [
+ "typecast-binary-layout",
+ "typecast-binary-layout-ts",
 ]
 
 [[package]]
@@ -2067,8 +2133,19 @@ dependencies = [
 name = "typecast-cs"
 version = "0.1.0"
 dependencies = [
- "typecast-binary-layout",
  "typedef-cs",
+ "typedef-schema",
+]
+
+[[package]]
+name = "typecast-json-rs"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+ "typecast-rs",
+ "typedef-rs",
  "typedef-schema",
 ]
 
@@ -2080,7 +2157,10 @@ dependencies = [
  "quote",
  "syn 2.0.119",
  "typecast-binary-layout",
- "typecast-rs",
+ "typecast-binary-layout-rs",
+ "typecast-binary-rs",
+ "typecast-json-rs",
+ "typecast-termbase-rs",
  "typedef-rs",
  "typedef-schema",
 ]
@@ -2091,9 +2171,6 @@ version = "0.1.0"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 2.0.119",
- "typecast-binary-layout",
- "typedef-rs",
  "typedef-schema",
 ]
 
@@ -2105,12 +2182,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "typecast-termbase-rs"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "typecast-binary-layout",
+ "typecast-binary-layout-rs",
+]
+
+[[package]]
 name = "typecast-ts"
 version = "0.1.0"
 dependencies = [
  "oxc_ast",
- "oxc_span",
- "typecast-binary-layout",
  "typedef-schema",
  "typedef-ts",
 ]

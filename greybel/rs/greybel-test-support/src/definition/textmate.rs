@@ -36,8 +36,7 @@ fn inject_api_into_grammar(grammar: &str, container: &Container) -> String {
 
         names.extend(
             signature
-                .definitions()
-                .iter()
+                .public_definitions()
                 .filter(|(_, definition)| definition.as_function().is_some())
                 .map(|(name, _)| name.as_str()),
         );

@@ -33,6 +33,7 @@ text-mesh-font.workspace = true
 duplex-test-support.workspace = true
 duplex-ts.workspace = true
 greybel-io-web = { workspace = true, features = ["protocol"] }
+greybel-terminal-extension.workspace = true
 greybel-test-support.workspace = true
 base64.workspace = true
 png.workspace = true

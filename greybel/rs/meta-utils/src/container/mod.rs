@@ -105,8 +105,8 @@ impl Container {
     pub fn available_tags(&self) -> Vec<&str> {
         let tags: IndexSet<&str> = self
             .signatures()
-            .flat_map(|signature| signature.definitions().values())
-            .flat_map(|definition| definition.tags().iter().map(String::as_str))
+            .flat_map(Signature::public_definitions)
+            .flat_map(|(_, definition)| definition.tags().iter().map(String::as_str))
             .collect();
 
         tags.into_iter().collect()

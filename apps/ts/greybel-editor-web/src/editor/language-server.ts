@@ -7,6 +7,7 @@ import serverWasm from 'greybel-lsp-web/greybel-lsp-web.wasm?url';
 import type { ProjectFiles } from '../project-files.js';
 import type { FileChange } from '../project/event.js';
 import type { WasmLoader } from '../wasm.js';
+import { ProjectWorkspace } from './project-workspace.js';
 import { ServerTransport } from './server-transport.js';
 import type { TooltipHighlighter } from './tooltip/highlighter.js';
 
@@ -17,6 +18,7 @@ const FILE_CHANGE_TYPES: Readonly<Record<FileChange['kind'], number>> = { creati
 
 export class LanguageServer {
   readonly client: LSPClient;
+  readonly workspace: ProjectWorkspace;
 
   readonly #host: Promise<WorkerHost<{ server: ClientChannel }>>;
   readonly #unsubscribe: () => void;
@@ -29,8 +31,10 @@ export class LanguageServer {
       timeout: REQUEST_TIMEOUT,
       initializationOptions: { dialect: 'greyscript' },
       extensions: languageServerExtensions(),
-      highlightLanguage: (name) => highlighter.findLanguage(name)
+      highlightLanguage: (name) => highlighter.findLanguage(name),
+      workspace: (client) => new ProjectWorkspace(client)
     });
+    this.workspace = this.client.workspace as ProjectWorkspace;
     this.#host = wasm
       .startWorker('language server', serverScript, serverWasm)
       .then((worker) => new WorkerHost(worker, { server: { channelClass: ClientChannel } }));

@@ -27,6 +27,7 @@ Promise.all([
       './test/e2e/setup.test.ts',
       './test/e2e/share.test.ts',
       './test/e2e/terminal.test.ts',
+      './test/e2e/terminal-extension.test.ts',
       './test/e2e/toolchain.test.ts',
       './test/e2e/world.test.ts'
     ],

@@ -1,13 +1,13 @@
 use duplex_protocol::{ProtocolPlan, Symbol};
 use oxc_ast::ast::{ClassElement, Statement, TSType};
 use oxc_span::SPAN;
-use typecast_ts::{BinaryMemberBuilder, READER_TYPE, WRITER_TYPE};
+use typecast_binary_ts::{READER_TYPE, WRITER_TYPE};
 use typedef_schema::TypeShape;
 
 const UNUSED_WRITER: &str = "_writer";
 const UNUSED_READER: &str = "_reader";
 
-use typecast_ts::BinaryStatementBuilder;
+use typecast_binary_layout_ts::BinaryStatementBuilder;
 use typedef_ts::{ClassMemberModifiers, Parameter, Ts, TsTypeMapper};
 
 pub(crate) struct HandshakeClass<'p, 't, 'a> {
@@ -77,8 +77,8 @@ impl<'p, 't, 'a> HandshakeClass<'p, 't, 'a> {
                 (
                     write_statements,
                     read_statements,
-                    BinaryMemberBuilder::create_writer_parameter(ts),
-                    BinaryMemberBuilder::create_reader_parameter(ts),
+                    self.codec.create_writer_parameter(),
+                    self.codec.create_reader_parameter(),
                     value,
                 )
             }

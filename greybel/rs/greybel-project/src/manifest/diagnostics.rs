@@ -17,14 +17,8 @@ impl<'l> DiagnosticSettings<'l> {
     }
 
     #[must_use]
-    pub fn options(&self, strict_mode: bool) -> DiagnosticOptions {
+    pub fn options(&self) -> DiagnosticOptions {
         let mut options = DiagnosticOptions::default();
-
-        if !strict_mode {
-            options
-                .disabled_kinds
-                .insert(DiagnosticKind::CallSignatureMismatch);
-        }
 
         for (code, &level) in self.levels {
             let kind = DiagnosticKind::from_code(code.as_key())

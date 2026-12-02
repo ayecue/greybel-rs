@@ -286,10 +286,10 @@ print retries       // 3
 
 - **Annotations:** `name: Type` on parameters and `let` variables, `): Type` for the return type and `function<T>` for type parameters. They count like `@param`, `@returns`, `@template` and `@define` in doc comments; a type written both ways is reported.
 - **Assertions:** `value as Type` tells the analyzer the value's type, and `value!` that it isn't `null`.
-- **Type statements:** `type Id = string|number` and `type Pair<T> = [T, T]` declare aliases. `type Repository extends map` up to `end type` declares a type with members, like `@vtype`: `name: string`, an optional member `timeout?: number`, a `readonly id: Id` and methods such as `find(id: Id): map|null`. A type statement writes no code.
+- **Type statements:** `type Id = string|number` and `type Pair<T> = [T, T]` declare aliases. `type Repository extends map` up to `end type` declares a type with members, like `@vtype`: `name: string`, an optional member `timeout?: number`, a `readonly id: Id` and methods such as `find(id: Id, limit?: number): map|null`, where `limit?` may be left out or `null`. Reading a member a declared type doesn't have, such as `repo.nmae`, is reported with close names; members the program assigns on its values count as its members. A type statement writes no code.
 - **Literal types:** `"tcp"|"udp"` or `22|80` accept only those values; comparisons and `switch` cases narrow them, and a `switch` that misses one of them without `else` is reported.
 - **Tuple types:** `[string, number]` is a list with those item types.
-- **Function types:** `(name: string, count: number) => string`.
+- **Function types:** `(name: string, count?: number) => string`, where `count?` may be left out or `null`.
 - **Type guards:** a function with the return type `value is Dog` narrows its argument where it's called in a condition, such as `if isDog(pet) then`.
 
 An `enum` name used as a type means the union of its values.

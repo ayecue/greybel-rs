@@ -1,7 +1,7 @@
 use proc_macro2::TokenStream as TokenStream2;
 use quote::quote;
 use typecast_binary_layout::FieldsPlan;
-use typecast_rs::{BinaryTypeMapper, Form};
+use typecast_binary_layout_rs::{BinaryTypeMapper, Form};
 use typedef_rs::{FieldTypeMapper, RustTypeMapper};
 use typedef_schema::Field;
 

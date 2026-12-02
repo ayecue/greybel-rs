@@ -25,3 +25,31 @@
 + message provider.Paint
 + message settings provider.Paint
 + field provider.Paint.viewport
++ message client.ScreenText
++ message settings client.ScreenText
++ field client.ScreenText.text
++ field Image.placements
++ field Image.region
++ struct CanvasPlacement
++ field CanvasPlacement.id
++ field CanvasPlacement.version
++ field CanvasPlacement.x
++ field CanvasPlacement.y
++ field CanvasPlacement.width
++ field CanvasPlacement.height
++ field CanvasPlacement.scale
++ field CanvasPlacement.rgba
++ struct CanvasRegion
++ field CanvasRegion.y
++ field CanvasRegion.width
++ field CanvasRegion.height
++ field CanvasRegion.text_y
++ field CanvasRegion.text_height
++ field Scene.placements
++ field Scene.region
+
+migration
+up
+  fill Image.placements constant []
+  fill Scene.placements constant []
+down

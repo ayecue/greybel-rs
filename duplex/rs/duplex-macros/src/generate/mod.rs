@@ -8,7 +8,8 @@ use proc_macro2::TokenStream as TokenStream2;
 use protocol::ProtocolBuilder;
 use quote::quote;
 use syn::Path;
-use typecast_rs::{BinaryCodec, BinaryTypeMapper};
+use typecast_binary_layout_rs::{BinaryCodec, BinaryTypeMapper};
+use typecast_binary_rs::Binary;
 use typedef_rs::{DefinitionFolder, FolderHistory, ImportModuleTable, RustDeclarationBuilder};
 use typedef_schema::MinorVersionTable;
 
@@ -63,7 +64,8 @@ impl<'a> Generator<'a> {
 
     pub fn generate_types(&self) -> TokenStream2 {
         let plan = Plan::new(self.major);
-        let type_mapper = BinaryTypeMapper::new(&plan.layout, None).with_imports(self.imports);
+        let type_mapper =
+            BinaryTypeMapper::new(&Binary, &plan.layout, None).with_imports(self.imports);
         let declaration_tokens = Self::generate_declarations(&type_mapper);
         let pattern_tokens = type_mapper.validation().generate_pattern_tables();
         let tracked_file_tokens = self.folder.generate_file_dependencies();
@@ -103,7 +105,7 @@ impl<'a> Generator<'a> {
             .map_err(|error| syn::Error::new(proc_macro2::Span::call_site(), error))?;
 
         let type_mapper =
-            BinaryTypeMapper::new(&plan.layout, types_path).with_imports(self.imports);
+            BinaryTypeMapper::new(&Binary, &plan.layout, types_path).with_imports(self.imports);
         let declaration_tokens = types_path
             .is_none()
             .then(|| Self::generate_declarations(&type_mapper));

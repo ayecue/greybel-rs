@@ -22,7 +22,7 @@ pub fn file(vm: &mut Vm, this: &Value, path: &Value) -> Result<NativeFuture, Int
     let message = ComputerFile {
         program: program(vm)?,
         computer: access.reference(),
-        path: path.into(),
+        path: path.clone().into(),
     };
 
     Ok(respond(
@@ -30,6 +30,8 @@ pub fn file(vm: &mut Vm, this: &Value, path: &Value) -> Result<NativeFuture, Int
         server(vm)?.send_computer_file(&message),
         move |vm, file| {
             let Some(file) = file else {
+                game(vm)?.add_missing_path(&path);
+
                 return Ok(Value::Null);
             };
             let file = FileObject {

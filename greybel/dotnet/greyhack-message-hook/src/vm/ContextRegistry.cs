@@ -488,7 +488,12 @@ namespace GreyHackMessageHook
             {
                 case PrintSentClientRpc print:
                     pid = print.WindowPid;
-                    string text = StringCompressor.Unzip(print.ZipOutput);
+                    if (TerminalExtension.TerminalExtensionHost.HasSession(pid))
+                    {
+                        action = terminal => terminal.CountPrint();
+                        break;
+                    }
+                    string text = TerminalExtension.ReceivedPrint.Read(print).Text;
                     bool replace = print.ReplaceText;
                     action = terminal => terminal.AddOutput(text, replace);
                     break;

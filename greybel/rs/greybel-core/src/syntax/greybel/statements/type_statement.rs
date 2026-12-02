@@ -29,7 +29,14 @@ pub struct TypeMember {
     pub ty: Option<Span>,
     pub optional: bool,
     pub readonly: bool,
-    pub parameters: Option<Vec<(Span, Option<Span>)>>,
+    pub parameters: Option<Vec<MethodParameter>>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MethodParameter {
+    pub name: Span,
+    pub ty: Option<Span>,
+    pub optional: bool,
 }
 
 impl AstNode for TypeStatement {
@@ -137,6 +144,10 @@ impl TypeStatement {
 
         loop {
             while parser.token().is_eol() || parser.token().is_comment() {
+                if parser.token().is_comment() {
+                    parser.register_comment();
+                }
+
                 parser.advance()?;
             }
 
@@ -171,7 +182,7 @@ impl TypeStatement {
         let name = parser.token().span();
 
         if parser.token().as_identifier().is_none() {
-            parser.raise_at(GreybelDiagnostic::TypeMember, name)?;
+            parser.report_at(GreybelDiagnostic::TypeMember, name)?;
 
             return Ok(None);
         }
@@ -180,7 +191,10 @@ impl TypeStatement {
 
         let optional = parser.consume(Expectation::Punct(Punct::Conditional))?;
         let parameters = if parser.token().is_punct(Punct::LParen) {
-            Some(Self::parse_parameters(parser)?)
+            match Self::parse_parameters(parser)? {
+                Some(parameters) => Some(parameters),
+                None => return Ok(None),
+            }
         } else {
             None
         };
@@ -192,7 +206,7 @@ impl TypeStatement {
             if parameters.is_none() {
                 let span = parser.token().span();
 
-                parser.raise_at(GreybelDiagnostic::TypeMember, span)?;
+                parser.report_at(GreybelDiagnostic::TypeMember, span)?;
 
                 return Ok(None);
             }
@@ -209,7 +223,7 @@ impl TypeStatement {
         }))
     }
 
-    fn parse_parameters(parser: &mut Parser<'_>) -> ParseResult<Vec<(Span, Option<Span>)>> {
+    fn parse_parameters(parser: &mut Parser<'_>) -> ParseResult<Option<Vec<MethodParameter>>> {
         parser.advance()?;
 
         let mut parameters = Vec::new();
@@ -218,13 +232,14 @@ impl TypeStatement {
             let name = parser.token().span();
 
             if parser.token().as_identifier().is_none() {
-                parser.raise_at(GreybelDiagnostic::TypeMember, name)?;
+                parser.report_at(GreybelDiagnostic::TypeMember, name)?;
 
-                return Ok(parameters);
+                return Ok(None);
             }
 
             parser.advance()?;
 
+            let optional = parser.consume(Expectation::Punct(Punct::Conditional))?;
             let ty = if parser.token().kind() == TokenKind::SliceOperator {
                 let type_start = parser.token().span().end;
 
@@ -233,16 +248,18 @@ impl TypeStatement {
                 None
             };
 
-            parameters.push((name, ty));
+            parameters.push(MethodParameter { name, ty, optional });
 
             if !parser.consume(Expectation::Punct(Punct::Comma))? {
                 break;
             }
         }
 
-        parser.require(Expectation::Punct(Punct::RParen), None)?;
+        if !parser.require_without_recovery(Expectation::Punct(Punct::RParen))? {
+            return Ok(None);
+        }
 
-        Ok(parameters)
+        Ok(Some(parameters))
     }
 
     fn skip_line(parser: &mut Parser<'_>) -> ParseResult<()> {

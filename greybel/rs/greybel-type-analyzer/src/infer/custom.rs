@@ -148,6 +148,7 @@ impl Inference<'_> {
                         .ty
                         .as_ref()
                         .map_or(TypeId::ANY, |ty| self.resolve_type(ty)),
+                    optional: param.optional,
                     description: param.description.clone(),
                 })
                 .collect();

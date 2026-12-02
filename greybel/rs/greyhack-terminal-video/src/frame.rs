@@ -1,6 +1,7 @@
 use std::fmt::Write as _;
 use std::time::Duration;
 
+use greybel_terminal_extension::CanvasScene;
 use greyhack_terminal_text::RgbaImage;
 use text_mesh_core::TerminalOutput;
 
@@ -17,6 +18,8 @@ pub struct Frame {
     pub work_time: Option<Duration>,
     /// Grey Hack's image; absent uses the simulator renderer.
     pub image: Option<RgbaImage>,
+    /// The canvas scene of Greybel's terminal extension, docked beside the text.
+    pub canvas_scene: CanvasScene,
 }
 
 impl Frame {
@@ -29,6 +32,7 @@ impl Frame {
             has_replace: false,
             work_time: None,
             image: Some(RgbaImage::decode_png(png)?),
+            canvas_scene: CanvasScene::default(),
         })
     }
 }

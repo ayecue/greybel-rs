@@ -12,17 +12,18 @@ use tokio::task::LocalSet;
 use super::request::{Request, RequestKind};
 use crate::protocol::TestClientNotification;
 use crate::protocol::test_support::{
-    AdvanceClockRpc, AllowFirewallRpc, BuyExploitRpc, CaptureMirrorRpc, ConfigZeroDayInfoRpc,
-    ConfigureApplianceRpc, ConfigureComputerRpc, ConfigureEconomyRpc, ConfigureMailRpc,
-    ConnectNetworkRpc, CreateFixtureNetworkRpc, CreateNetworkRpc, CreateProceduralMissionRpc,
-    CreateZeroDayChainRpc, DeleteCtfRpc, DisableNetworkRpc, EndGameRpc, ExecuteInTerminalRpc,
-    ExecuteInteractiveRpc, ExecutePairRpc, ExecuteRpc, ExecuteUntilInputRpc, FireNpcRpc,
-    ForceAdminLoginRpc, ForwardServiceRpc, FreezeClockRpc, HireRentalAdminRpc,
-    InstallFixtureLibraryRpc, InstallLibraryRpc, LockApplianceRpc, MissionRpc, PrimeFloodRpc,
-    PromoteAdminRpc, QueryExploitsRpc, QueryFileRpc, QueryGuildsRpc, QueryNetworkRpc,
-    QueryPlayerRpc, QueryTracesRpc, QueryWordListsRpc, RateCtfRpc, RebootPlayerRpc,
-    RefreshNpcAccountRpc, ReleaseLibraryVersionRpc, RentNetworkRpc, RentalAdminServiceRpc, Reply,
-    ReportLibraryUpdateRpc, ResetTrafficCooldownRpc, RunPaymentRpc, RunPaymentsRpc,
+    AdvanceClockRpc, AllowFirewallRpc, BuyExploitRpc, CaptureMirrorRpc, CapturePlayerTerminalRpc,
+    ClosePlayerTerminalRpc, ConfigZeroDayInfoRpc, ConfigureApplianceRpc, ConfigureComputerRpc,
+    ConfigureEconomyRpc, ConfigureMailRpc, ConnectNetworkRpc, CreateFixtureNetworkRpc,
+    CreateNetworkRpc, CreateProceduralMissionRpc, CreateZeroDayChainRpc, DeleteCtfRpc,
+    DisableNetworkRpc, EndGameRpc, ExecuteInTerminalRpc, ExecuteInteractiveRpc, ExecutePairRpc,
+    ExecuteRpc, ExecuteUntilInputRpc, FireNpcRpc, ForceAdminLoginRpc, ForwardServiceRpc,
+    FreezeClockRpc, HireRentalAdminRpc, InstallFixtureLibraryRpc, InstallLibraryRpc,
+    LockApplianceRpc, MissionRpc, PressPlayerTerminalKeyRpc, PrimeFloodRpc, PromoteAdminRpc,
+    QueryExploitsRpc, QueryFileRpc, QueryGuildsRpc, QueryNetworkRpc, QueryPlayerRpc,
+    QueryTracesRpc, QueryWordListsRpc, RateCtfRpc, RebootPlayerRpc, RefreshNpcAccountRpc,
+    ReleaseLibraryVersionRpc, RentNetworkRpc, RentalAdminServiceRpc, Reply, ReportLibraryUpdateRpc,
+    ResetTrafficCooldownRpc, RunInPlayerTerminalRpc, RunPaymentRpc, RunPaymentsRpc,
     SetPhoneAlarmRpc, SetPlayerMoneyRpc, SetRouterKernelRequirementRpc, SetupBlockchainRpc,
     SetupCtfRpc, SetupDebugRpc, SetupForeignCoinRpc, SetupGuildRpc, SetupMailRpc, SetupPlayerRpc,
     SetupTrafficRpc, SetupWalletRpc, SpawnCtfNetworkRpc, SpawnNetworkRpc,
@@ -166,6 +167,7 @@ impl Connection {
                             RequestKind::RefreshNpcAccount { .. } | RequestKind::ConfigZeroDayInfo { .. } | RequestKind::SetPhoneAlarm { .. } | RequestKind::SetupTraffic | RequestKind::TrafficAccident { .. } | RequestKind::ResetTrafficCooldown | RequestKind::HireRentalAdmin { .. } | RequestKind::SpawnNetwork { .. } | RequestKind::AllowFirewall { .. } | RequestKind::ForceAdminLogin { .. } | RequestKind::AdvanceClock { .. } => send_network_admin(&channel, request, kind),
                             RequestKind::Mission { .. } | RequestKind::ZeroDayRumor | RequestKind::ZeroDayState { .. } | RequestKind::CreateZeroDayChain | RequestKind::CreateProceduralMission | RequestKind::UnlockDebugLibrary { .. } | RequestKind::QueryExploits { .. } | RequestKind::BuyExploit { .. } | RequestKind::RentNetwork { .. } | RequestKind::RentalAdminService { .. } | RequestKind::RunPayments | RequestKind::SetPlayerMoney { .. } | RequestKind::RebootPlayer { .. } | RequestKind::ReportLibraryUpdate { .. } | RequestKind::ReleaseLibraryVersion { .. } | RequestKind::SetupGuild(_) | RequestKind::QueryTraces => send_economy(&channel, request, kind),
                             RequestKind::QueryWordLists | RequestKind::RunPayment { .. } | RequestKind::EndGame { .. } | RequestKind::QueryGuilds { .. } | RequestKind::ExecuteInTerminal { .. } | RequestKind::CaptureMirror { .. } | RequestKind::RateCtf { .. } | RequestKind::SpawnCtfNetwork => send_player(&channel, request, kind),
+                            RequestKind::RunInPlayerTerminal { .. } | RequestKind::CapturePlayerTerminal { .. } | RequestKind::PressPlayerTerminalKey { .. } | RequestKind::ClosePlayerTerminal { .. } => send_window(&channel, request, kind),
                         };
                         if let Err(error) = result
                             && let Some(response) = replies.borrow_mut().remove(&request)
@@ -709,6 +711,42 @@ fn send_player(
             difficulty,
         }),
         RequestKind::SpawnCtfNetwork => channel.send(&SpawnCtfNetworkRpc { request }),
+        _ => unreachable!(),
+    }
+    .map_err(Into::into)
+}
+
+fn send_window(
+    channel: &Channel<TestProtocol, StreamDriver>,
+    request: u32,
+    kind: RequestKind,
+) -> Result<(), TestClientError> {
+    match kind {
+        RequestKind::RunInPlayerTerminal {
+            source,
+            program_name,
+        } => channel.send(&RunInPlayerTerminalRpc {
+            request,
+            source: source.into(),
+            program_name: program_name.into(),
+        }),
+        RequestKind::CapturePlayerTerminal { pid, title } => {
+            channel.send(&CapturePlayerTerminalRpc {
+                request,
+                pid,
+                title: title.into(),
+            })
+        }
+        RequestKind::PressPlayerTerminalKey { pid, key } => {
+            channel.send(&PressPlayerTerminalKeyRpc {
+                request,
+                pid,
+                key: key.into(),
+            })
+        }
+        RequestKind::ClosePlayerTerminal { pid } => {
+            channel.send(&ClosePlayerTerminalRpc { request, pid })
+        }
         _ => unreachable!(),
     }
     .map_err(Into::into)

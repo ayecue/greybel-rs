@@ -40,6 +40,7 @@ pub fn load_major(
 enum Language {
     TypeScript,
     CSharp,
+    GreyScript,
 }
 
 impl Language {
@@ -47,6 +48,7 @@ impl Language {
         match self {
             Self::TypeScript => "UPDATE_TS",
             Self::CSharp => "UPDATE_CS",
+            Self::GreyScript => "UPDATE_GREYSCRIPT",
         }
     }
 }
@@ -73,6 +75,15 @@ impl GeneratedFolder {
             Path::new(env!("DUPLEX_TS")).join(package).join(folder),
             package,
         )
+    }
+
+    #[must_use]
+    pub fn create_greyscript(folder: impl Into<PathBuf>, package: &'static str) -> Self {
+        Self {
+            language: Language::GreyScript,
+            folder: folder.into(),
+            package,
+        }
     }
 
     #[must_use]

@@ -9,6 +9,7 @@ use std::fmt::Write as _;
 
 use edit::EditWriter;
 use fix_list::FixList;
+use greybel_library::Library;
 use index::{SymbolIndex, SymbolScope};
 pub(in crate::server) use project::CodeProject;
 use rmcp::handler::server::wrapper::Parameters;
@@ -47,7 +48,7 @@ into_tool_contents!(CodeError);
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct DocumentSymbolsRequest {
-    /// GreyScript file.
+    /// GreyScript file, or a Greybel library module such as `greybel:canvas`.
     pub path: String,
 }
 
@@ -115,13 +116,15 @@ const REFERENCE_LIMIT: usize = 200;
 #[tool_router(router = code_router, vis = "pub(in crate::server)")]
 impl Server {
     #[tool(
-        description = "Lists the symbols of a GreyScript file as a tree: functions, variables, member assignments such as `App.utils.format`, classes and types, with their types and lines."
+        description = "Lists the symbols of a GreyScript file or of a Greybel library module (`greybel:util`, `greybel:canvas`, `greybel:terminal`) as a tree: functions, variables, member assignments such as `App.utils.format`, classes and types, with their types and lines."
     )]
     async fn document_symbols(
         &self,
         Parameters(params): Parameters<DocumentSymbolsRequest>,
     ) -> Result<String, CodeError> {
-        let project = CodeProject::open(Some(&params.path))?;
+        let project_path =
+            Library::resolve(&params.path).map_or(Some(params.path.as_str()), |_| None);
+        let project = CodeProject::open(project_path)?;
         let uri = project.resolve_file(&params.path)?;
         let symbols = project.analyzer().document_symbols(&uri);
 
@@ -137,7 +140,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Finds GreyScript symbols of a project by name: each with its kind, full name such as `App.utils.format`, type, location and description, and its code with `include_code`."
+        description = "Finds GreyScript symbols of a project and of Greybel's library modules (`greybel:util`, `greybel:canvas`, `greybel:terminal`) by name: each with its kind, full name such as `App.utils.format` or `gfx.blit`, type, location and description, and its code with `include_code`, which shows how a library function formats and queues its command."
     )]
     async fn find_symbol(
         &self,

@@ -1,3 +1,4 @@
+use greybel_terminal_extension::CanvasScene;
 use greyhack_terminal_text::{LineSplitRule, RgbaImage, TerminalImage, TerminalReport};
 
 use crate::Frame;
@@ -24,13 +25,13 @@ impl FrameRenderer {
         frame
             .image
             .clone()
-            .unwrap_or_else(|| self.render(&frame.rich_lines))
+            .unwrap_or_else(|| self.render(&frame.rich_lines, &frame.canvas_scene))
     }
 
     #[must_use]
-    pub fn render(&self, rich_lines: &[String]) -> RgbaImage {
+    pub fn render(&self, rich_lines: &[String], canvas_scene: &CanvasScene) -> RgbaImage {
         let report = TerminalReport::new(rich_lines, self.split_rule, self.width, self.height);
 
-        TerminalImage::draw(report.view(), 1.0)
+        TerminalImage::draw_with_scene(report.view(), 1.0, canvas_scene)
     }
 }

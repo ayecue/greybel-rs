@@ -88,6 +88,30 @@ fn should_report_a_syntax_error_where_it_is() {
 }
 
 #[test]
+fn should_refuse_to_build_a_program_that_imports_greybel_admin() {
+    let project = Project::new(&[
+        ("main.src", "import_code(\"lib/setup.src\")\nprint(1)"),
+        (
+            "lib/setup.src",
+            "#import admin from \"greybel:admin\"\nadmin.tick(60)",
+        ),
+    ]);
+
+    let run = project.run(&["build", "main.src", "--installer"], "");
+
+    assert!(!run.success(), "{run:?}");
+    assert!(run.stderr().starts_with("Build error: "), "{run:?}");
+    assert!(
+        run.stderr().contains(
+            "setup.src: `greybel:admin` exists only in Greybel's simulator; a build for Grey Hack or a run in the \
+             game can't import it."
+        ),
+        "{run:?}"
+    );
+    assert!(!project.path("build").exists(), "{run:?}");
+}
+
+#[test]
 fn should_write_installers_that_compile_the_build_by_default() {
     let project = Project::new(&[("main.src", MAIN), ("lib/util.src", UTIL)]);
 

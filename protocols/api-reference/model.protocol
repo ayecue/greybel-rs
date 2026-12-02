@@ -19,21 +19,35 @@ protocol ApiReference = "greybel-api-reference" {
 
 struct Overview {
     tags: list<string>,
+    /// The game's API.
     contents: list<Entry>,
+    /// Greybel's library modules, each followed by the types it declares, then the classes of Greybel's
+    /// interpreter.
+    libraries: list<Entry> = [],
 }
 
 struct Entry {
     name: string,
     members: list<string>,
+    /// The library module that declares this type, such as `greybel:canvas` for `CanvasColumn`.
+    module?: string,
 }
 
-/// Members sorted by name.
+/// Members sorted by name. A library module's section, named like `greybel:canvas`, has its exported functions as
+/// members.
 struct Section {
     name: string,
     extends?: string,
     description: list<Block>,
     example: list<Token>,
     members: list<Member>,
+    /// The type a library type stands for, such as `[number, number]`.
+    alias?: TypeText,
+    /// The name a library module's code gives the value it exports, such as `gfx`.
+    binding?: string,
+    /// The alternatives of the value's type that a library module without functions of its own exports, such as
+    /// `admin` and `null`.
+    exports: list<TypeText> = [],
 }
 
 struct Member {

@@ -96,9 +96,10 @@ fn should_turn_diagnostic_levels_into_the_analyzers_options() {
             (DiagnosticKind::CallSignatureMismatch, Severity::Warning),
         ])
     );
-    assert_eq!(
-        defaults.disabled_kinds,
-        HashSet::from([DiagnosticKind::CallSignatureMismatch])
+    assert!(
+        defaults.disabled_kinds.is_empty(),
+        "{:?}",
+        defaults.disabled_kinds
     );
 }
 

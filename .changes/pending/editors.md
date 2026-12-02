@@ -1,5 +1,7 @@
 ---
 rs/greybel-type-analyzer: major
+rs/greybel-core: minor
+rs/greybel-project: minor
 rs/greybel-lsp: patch
 rs/greybel-mcp: minor
 rs/greybel-documents: minor
@@ -59,3 +61,7 @@ rs/greyscript-intrinsics: patch
 - The type analyzer widens a list stored under a computed key when an element is assigned through that key (`fr[frame][r] = value`), so a list created as `[null, null]` and filled later is no longer reported as `Cannot index a value of type null`.
 - The guide explains that overlapping printed lines flicker in Grey Hack, that spaces at the end of a printed line aren't highlighted by `<mark>`, and that a key pressed while another is held stops `poll_input` from repeating the held key.
 - The simulator's native regex engine matches .NET variable-length lookbehind with captures and later backreferences, including `replace`, `matches`, `split` and `is_match`; unsupported lookbehind features report an error instead of a non-match. Fixed-width patterns retain the existing engine path.
+- Values of declared types (`type` statements, `@type` and `@vtype` comments) report reading a member the type doesn't have as `unknown-member`, such as `Cannot find "is_avaliable" in "GreybelUtil"; did you mean `is_available`?`. Members the program assigns on the type's values count as members; `extends map<K, V>` with a value type keeps the keys open.
+- Method parameters in type statements and parameters of function types can be optional, `put(id: number, count?: number): null`; an optional parameter accepts `null`.
+- An error inside a type statement no longer drops the whole statement, so its other members stay known and the line is not reported again as code.
+- `call-signature-mismatch` is on by default, not only in strict mode: a call passing a value that an annotated parameter (inline `name: Type` or `@param`) doesn't accept is a warning. Set it to `off` in `diagnostics` to restore the old behaviour.

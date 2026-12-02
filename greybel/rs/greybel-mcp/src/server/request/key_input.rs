@@ -19,7 +19,7 @@ pub enum KeyClock {
     /// start-up time varies, such as in Grey Hack.
     FirstOutput,
     /// `{"output": "Ready"}`: the first output after which the terminal shows this text, such as a line printed when
-    /// loading ends.
+    /// loading ends. It matches the visible text without rich-text tags.
     Output(String),
 }
 
@@ -32,7 +32,8 @@ pub struct KeyInput {
     /// `F12`. `Space` and `Enter` name those keys. `LeftShift`, `RightShift`, `LeftControl`, `RightControl`,
     /// `LeftAlt` and `RightAlt` reach only any-key `user_input`; `poll_input` ignores them, as in Grey Hack.
     pub key: String,
-    /// Seconds after the program starts at which the key is pressed: 0 by default.
+    /// Seconds after the program starts at which the key is pressed: 0 by default. A program that loads for a while
+    /// before its first frame should count from its output instead, with `keys_from`.
     #[serde(default)]
     pub at_seconds: f64,
     /// Seconds the key stays down: 0 by default, a tap. `poll_input` returns a key that is down on every poll.

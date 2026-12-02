@@ -61,6 +61,7 @@ pub struct GreyHackInterpreter<P> {
     server: ServerConnection,
     program: ProgramId,
     launches: Rc<RefCell<Vec<ProgramId>>>,
+    missing_paths: Rc<RefCell<Vec<String>>>,
     clock: Rc<dyn Clock>,
     output: Rc<TerminalOutput>,
 }
@@ -121,6 +122,7 @@ impl<P: AsyncResourceProvider> GreyHackInterpreter<P> {
 
         let game = Game::new(server.clone(), session, Rc::clone(&output));
         let launches = Rc::clone(&game.launches);
+        let missing_paths = Rc::clone(&game.missing_paths);
         let runner = ChildRunner::new(&options);
         let interpreter = register_game(Interpreter::new(options, provider), runner, game);
 
@@ -129,6 +131,7 @@ impl<P: AsyncResourceProvider> GreyHackInterpreter<P> {
             server: server.clone(),
             program,
             launches,
+            missing_paths,
             clock,
             output,
         })
@@ -180,6 +183,12 @@ impl<P: AsyncResourceProvider> GreyHackInterpreter<P> {
         );
 
         Ok(())
+    }
+
+    /// Paths where `File` found no file, in the order the program and its children looked them up.
+    #[must_use]
+    pub fn missing_paths(&self) -> Vec<String> {
+        self.missing_paths.borrow().clone()
     }
 
     #[must_use]

@@ -2,8 +2,19 @@ import * as assert from 'assert';
 import { Key, Output, OutputBatch } from 'greybel-io-web';
 import { Exit } from 'greybel-runtime';
 
+import commands from '../../../../../greybel/rs/greybel-terminal-extension/fixtures/commands.json';
 import { RecordedTerminal } from './support/terminal';
 import { TIMEOUT, fixture } from './support/workspace';
+
+function batchLine(name: string): string {
+  const batch = commands.batches.find((candidate) => candidate.name === name);
+
+  assert.ok(batch, name);
+
+  return batch.line;
+}
+
+const MISSING_CANVAS_ERROR = 'terminal extension: command 0 (present): there is no canvas 3';
 
 describe("the program's terminal", function () {
   this.timeout(TIMEOUT);
@@ -34,6 +45,52 @@ describe("the program's terminal", function () {
       terminal.written.join(''),
       '\x1b[38;2;255;0;0mred\x1b[0m\r\n\x1b[1mbold\x1b[0m\r\n\x1b[31mfailure\x1b[0m\r\n'
     );
+  });
+
+  it('should execute terminal extension commands without writing their lines as text', async () => {
+    terminal.page.handleOutputBatch(
+      new OutputBatch({ entries: [new Output.Print({ text: 'one\ntwo', newLine: true, replace: false })] })
+    );
+    terminal.page.handleOutputBatch(
+      new OutputBatch({
+        entries: [
+          new Output.Print({
+            text: `${batchLine('an empty canvas')}\n${batchLine('replace the last line with done')}`,
+            newLine: true,
+            replace: false
+          })
+        ]
+      })
+    );
+
+    await terminal.sent('done');
+
+    const output = terminal.written.join('');
+
+    assert.ok(!output.includes('\x1b]gb;'), JSON.stringify(output));
+    assert.ok(output.endsWith('one\r\ndone\r\n'), JSON.stringify(output));
+  });
+
+  it('should show a failing terminal extension command as its error line, once', async () => {
+    terminal.page.handleOutputBatch(
+      new OutputBatch({
+        entries: [
+          new Output.Print({
+            text: `before\n${batchLine('present the missing canvas 3')}\nafter`,
+            newLine: true,
+            replace: false
+          })
+        ]
+      })
+    );
+
+    await terminal.sent('after');
+
+    const output = terminal.written.join('');
+
+    assert.ok(!output.includes('\x1b]gb;'), JSON.stringify(output));
+    assert.strictEqual(output.split(MISSING_CANVAS_ERROR).length, 2, JSON.stringify(output));
+    assert.ok(output.endsWith(`before\r\n${MISSING_CANVAS_ERROR}\r\nafter\r\n`), JSON.stringify(output));
   });
 
   it('should poll the latest key typed into the terminal since the previous poll, without a queue', async () => {

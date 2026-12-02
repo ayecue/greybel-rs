@@ -9,6 +9,49 @@ import { type Tag, BODY, type FieldMetadata, type MemberMetadata } from "typedef
 export const PROFILE_FUNCTIONS = 1;
 /** `Launch.profile` bit: times each source line. Simulated runs only. */
 export const PROFILE_LINES = 2;
+export class TerminalArea {
+  static readonly tags: ReadonlyArray<Tag> = [];
+  static readonly fields: ReadonlyArray<FieldMetadata> = [{
+    name: "width",
+    property: "width",
+    type: { kind: "number" },
+    tags: []
+  }, {
+    name: "height",
+    property: "height",
+    type: { kind: "number" },
+    tags: []
+  }];
+  protected readonly [BODY]: TerminalArea.Fields;
+  constructor(body: TerminalArea.Fields) {
+    this[BODY] = body;
+  }
+  get width(): number {
+    return this[BODY].width;
+  }
+  get height(): number {
+    return this[BODY].height;
+  }
+  write(writer: BinaryWriter): void {
+    const body = this[BODY];
+    writer.writeU32(body.width);
+    writer.writeU32(body.height);
+  }
+  static read(reader: BinaryReader): TerminalArea {
+    const fieldWidth = reader.readU32();
+    const fieldHeight = reader.readU32();
+    return new TerminalArea({
+      width: fieldWidth,
+      height: fieldHeight
+    });
+  }
+}
+export namespace TerminalArea {
+  export interface Fields {
+    width: number;
+    height: number;
+  }
+}
 /** Capture size and whether each output batch produces a frame notification. */
 export class GameCapture {
   static readonly docs: string = "Capture size and whether each output batch produces a frame notification.";
@@ -1746,6 +1789,16 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
       },
       docs: "Project files written into the world, or imported into the game, before the program starts.",
       tags: []
+    },
+    {
+      name: "terminal_size",
+      property: "terminalSize",
+      type: {
+        kind: "struct",
+        resolve: () => TerminalArea
+      },
+      docs: "The simulated terminal's text area in UI pixels that `greybel:terminal`'s `size` reports; absent is\n1000 × 600. Runs in Grey Hack report the game's terminal.",
+      tags: []
     }
   ];
   get entry(): string {
@@ -1806,6 +1859,13 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
   get assets(): AssetSettings | undefined {
     return this[BODY].assets;
   }
+  /**
+  * The simulated terminal's text area in UI pixels that `greybel:terminal`'s `size` reports; absent is
+  * 1000 × 600. Runs in Grey Hack report the game's terminal.
+  */
+  get terminalSize(): TerminalArea | undefined {
+    return this[BODY].terminalSize;
+  }
   write(writer: BinaryWriter): void {
     const body = this[BODY];
     writer.writeByte((body.root !== undefined ? 1 : 0) | (body.debug ? 2 : 0) | (body.stopOnEntry ? 4 : 0) | (body.strictMode ? 8 : 0) | (body.disabledSyntax !== undefined ? 16 : 0) | (body.multilineStrings !== undefined ? 32 : 0));
@@ -1844,7 +1904,7 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
       MultilineStringStyle.write(writer, body.multilineStrings);
     }
     if (writer.minor >= 1) {
-      writer.writeByte((body.profile !== undefined ? 1 : 0) | (body.gameCapture !== undefined ? 2 : 0) | (body.pausable !== undefined ? 4 : 0) | (body.pausable === true ? 8 : 0) | (body.assets !== undefined ? 16 : 0));
+      writer.writeByte((body.profile !== undefined ? 1 : 0) | (body.gameCapture !== undefined ? 2 : 0) | (body.pausable !== undefined ? 4 : 0) | (body.pausable === true ? 8 : 0) | (body.assets !== undefined ? 16 : 0) | (body.terminalSize !== undefined ? 32 : 0));
       if (body.profile !== undefined) {
         writer.writeU8(body.profile);
       }
@@ -1853,6 +1913,9 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
       }
       if (body.assets !== undefined) {
         body.assets.write(writer);
+      }
+      if (body.terminalSize !== undefined) {
+        body.terminalSize.write(writer);
       }
     }
   }
@@ -1892,8 +1955,9 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
     let fieldGameCapture: GameCapture | undefined = undefined;
     let fieldPausable: boolean | undefined = undefined;
     let fieldAssets: AssetSettings | undefined = undefined;
+    let fieldTerminalSize: TerminalArea | undefined = undefined;
     if (reader.minor >= 1) {
-      const flags8 = reader.readFlags(31);
+      const flags8 = reader.readFlags(63);
       const value9 = (flags8 & 1) !== 0 ? reader.readU8() : undefined;
       fieldProfile = value9;
       const value10 = (flags8 & 2) !== 0 ? GameCapture.read(reader) : undefined;
@@ -1902,6 +1966,8 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
       fieldPausable = value11;
       const value12 = (flags8 & 16) !== 0 ? AssetSettings.read(reader) : undefined;
       fieldAssets = value12;
+      const value13 = (flags8 & 32) !== 0 ? TerminalArea.read(reader) : undefined;
+      fieldTerminalSize = value13;
     }
     return new Launch({
       entry: fieldEntry,
@@ -1919,7 +1985,8 @@ export class Launch extends Message<RuntimePeer.Editor, Launch.Fields, ValueResp
       profile: fieldProfile,
       gameCapture: fieldGameCapture,
       pausable: fieldPausable,
-      assets: fieldAssets
+      assets: fieldAssets,
+      terminalSize: fieldTerminalSize
     });
   }
   static override readonly hasResponse = true;
@@ -1956,6 +2023,7 @@ export namespace Launch {
     gameCapture?: GameCapture;
     pausable?: boolean;
     assets?: AssetSettings;
+    terminalSize?: TerminalArea;
   }
 }
 /** Replaces all breakpoints in `uri`; results are in the same order. */
@@ -2385,9 +2453,48 @@ export namespace SetVariable {
     value: string;
   }
 }
+/**
+* The editor's terminal window changed size while a simulated program runs: `greybel:terminal`'s `size`
+* reports it from now on, as Grey Hack reports a resized terminal. Runs in Grey Hack ignore it.
+*/
+export class ResizeTerminal extends Message<RuntimePeer.Editor, ResizeTerminal.Fields> {
+  static readonly id = 11;
+  static readonly since = 1;
+  static readonly sender = RuntimePeer.Editor;
+  constructor(body: ResizeTerminal.Fields) {
+    super(body);
+  }
+  static override readonly docs: string = "The editor's terminal window changed size while a simulated program runs: `greybel:terminal`'s `size`\nreports it from now on, as Grey Hack reports a resized terminal. Runs in Grey Hack ignore it.";
+  static override readonly tags: ReadonlyArray<Tag> = [];
+  static override readonly fields: ReadonlyArray<FieldMetadata> = [{
+    name: "size",
+    property: "size",
+    type: {
+      kind: "struct",
+      resolve: () => TerminalArea
+    },
+    tags: []
+  }];
+  get size(): TerminalArea {
+    return this[BODY].size;
+  }
+  write(writer: BinaryWriter): void {
+    const body = this[BODY];
+    body.size.write(writer);
+  }
+  static read(reader: BinaryReader): ResizeTerminal {
+    const fieldSize = TerminalArea.read(reader);
+    return new ResizeTerminal({ size: fieldSize });
+  }
+}
+export namespace ResizeTerminal {
+  export interface Fields {
+    size: TerminalArea;
+  }
+}
 /** Returns the current game terminal, or the final image after the run. */
 export class CaptureGameTerminal extends Message<RuntimePeer.Editor, CaptureGameTerminal.Fields, ValueResponse<GameImage, GameCaptureFailure>> {
-  static readonly id = 11;
+  static readonly id = 12;
   static readonly since = 1;
   static readonly sender = RuntimePeer.Editor;
   constructor(body: CaptureGameTerminal.Fields) {
@@ -2813,6 +2920,69 @@ export namespace GameFrame {
     printCount?: number;
   }
 }
+/** Grey Hack's terminal took `layout_microseconds` to draw one output batch of `character_count` characters. */
+export class GameLayout extends Message<RuntimePeer.Runner, GameLayout.Fields> {
+  static readonly id = 6;
+  static readonly since = 1;
+  static readonly sender = RuntimePeer.Runner;
+  constructor(body: GameLayout.Fields) {
+    super(body);
+  }
+  static override readonly docs: string = "Grey Hack's terminal took `layout_microseconds` to draw one output batch of `character_count` characters.";
+  static override readonly tags: ReadonlyArray<Tag> = [];
+  static override readonly fields: ReadonlyArray<FieldMetadata> = [
+    {
+      name: "time_microseconds",
+      property: "timeMicroseconds",
+      type: { kind: "number" },
+      tags: []
+    },
+    {
+      name: "layout_microseconds",
+      property: "layoutMicroseconds",
+      type: { kind: "number" },
+      tags: []
+    },
+    {
+      name: "character_count",
+      property: "characterCount",
+      type: { kind: "number" },
+      tags: []
+    }
+  ];
+  get timeMicroseconds(): bigint {
+    return this[BODY].timeMicroseconds;
+  }
+  get layoutMicroseconds(): bigint {
+    return this[BODY].layoutMicroseconds;
+  }
+  get characterCount(): number {
+    return this[BODY].characterCount;
+  }
+  write(writer: BinaryWriter): void {
+    const body = this[BODY];
+    writer.writeU64(body.timeMicroseconds);
+    writer.writeU64(body.layoutMicroseconds);
+    writer.writeU32(body.characterCount);
+  }
+  static read(reader: BinaryReader): GameLayout {
+    const fieldTimeMicroseconds = reader.readU64();
+    const fieldLayoutMicroseconds = reader.readU64();
+    const fieldCharacterCount = reader.readU32();
+    return new GameLayout({
+      timeMicroseconds: fieldTimeMicroseconds,
+      layoutMicroseconds: fieldLayoutMicroseconds,
+      characterCount: fieldCharacterCount
+    });
+  }
+}
+export namespace GameLayout {
+  export interface Fields {
+    timeMicroseconds: bigint;
+    layoutMicroseconds: bigint;
+    characterCount: number;
+  }
+}
 /** Uses the io protocol for stdin/stdout and the documents protocol for files on the same transport. */
 export const Runtime = {
   channel: "greybel-runtime",
@@ -2825,7 +2995,7 @@ export const Runtime = {
     major: 1,
     minor: 0
   },
-  versions: [{ fingerprint: 2198439289 }, { fingerprint: 446275904 }],
+  versions: [{ fingerprint: 2198439289 }, { fingerprint: 2797315025 }],
   peers: [RuntimePeer.Editor, RuntimePeer.Runner],
   messages: [[
     StopNotice,
@@ -2833,7 +3003,8 @@ export const Runtime = {
     HookVersionNotice,
     ProfileReport,
     BreakpointResolution,
-    GameFrame
+    GameFrame,
+    GameLayout
   ], [
     Launch,
     SetBreakpoints,
@@ -2846,6 +3017,7 @@ export const Runtime = {
     Variables,
     Evaluate,
     SetVariable,
+    ResizeTerminal,
     CaptureGameTerminal
   ]],
   tags: [],

@@ -10,7 +10,8 @@ use greybel_daemon_server::protocol::client::{ServiceScope, ServiceUse};
 use greybel_runtime_client::{WorldServerCommand, WorldService};
 use greybel_test_support::definition::protocols::{create_typescript, load_major};
 use oxc_allocator::Allocator;
-use typecast_ts::{JsonCodec, TsRequirementBuilder};
+use typecast_json_ts::JsonCodec;
+use typecast_ts::TsRequirementBuilder;
 use typedef_schema::{RequirementTable, Schema, VersionHistory};
 use typedef_ts::{Ts, TsDeclarationBuilder, TsTypeMapper};
 

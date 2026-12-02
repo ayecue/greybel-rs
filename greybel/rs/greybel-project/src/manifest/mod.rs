@@ -65,6 +65,6 @@ impl SourceSettings {
 
     #[must_use]
     pub fn diagnostic_options(&self) -> greybel_type_analyzer::DiagnosticOptions {
-        self.diagnostic_settings().options(self.strict_mode)
+        self.diagnostic_settings().options()
     }
 }

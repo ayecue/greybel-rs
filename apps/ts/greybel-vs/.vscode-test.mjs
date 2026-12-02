@@ -42,7 +42,14 @@ const shared = {
   workspaceFolder: 'test/e2e/fixture',
   // SwiftShader provides WebGL2 on GPU-less CI runners; `=true` stops VS Code from reading the workspace folder as
   // the switch's value.
-  launchArgs: ['--disable-extensions', '--disable-gpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader=true'],
+  launchArgs: [
+    '--disable-extensions',
+    '--disable-gpu',
+    '--use-angle=swiftshader',
+    '--disable-backgrounding-occluded-windows',
+    '--disable-renderer-backgrounding',
+    '--enable-unsafe-swiftshader=true'
+  ],
   mocha: { ui: 'bdd', timeout: 60_000 }
 };
 

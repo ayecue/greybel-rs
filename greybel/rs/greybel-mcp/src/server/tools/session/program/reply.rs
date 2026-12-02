@@ -148,6 +148,7 @@ impl ProgramSession {
             let screen = self.program_run.screen();
             let (sections, image) = inspection.create_contents(
                 screen.rich.lines(),
+                &screen.rich.canvas_layer().scene(),
                 self.split_rule,
                 screen.excess_units,
                 game_image.as_ref(),

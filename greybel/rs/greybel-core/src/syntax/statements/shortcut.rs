@@ -107,6 +107,16 @@ pub(super) fn parse_if_shortcut(
     let (node, mut has_line_continuation) = parse_inner_if_shortcut(parser, condition, start)?;
 
     parser.emit_statement(depth, node, true);
+    if !parser.grammar().single_line_else_if && parser.token().is_keyword(Keyword::ElseIf) {
+        let span = parser.token().span();
+
+        parser.report_at(KeywordDiagnostic::ElseIfInSingleLineIf, span)?;
+
+        while !parser.is_at_any(groups::STATEMENT_END) {
+            parser.advance()?;
+        }
+    }
+
     if !has_line_continuation && is_dropped_keyword_or_literal(parser) {
         parser.advance()?;
         has_line_continuation = true;

@@ -41,6 +41,57 @@ describe('language client', function () {
     );
   });
 
+  it('should open a module Greybel ships from a definition, with hovers inside it', async () => {
+    const main = fixture('library.src');
+
+    await vscode.workspace.fs.writeFile(
+      main,
+      Buffer.from('#import greybel from "greybel:util"\nprint(greybel.is_available)\n')
+    );
+
+    try {
+      const document = await vscode.workspace.openTextDocument(main);
+      const position = new vscode.Position(1, 15);
+
+      await vscode.window.showTextDocument(document);
+      await waitFor(
+        'the type of greybel.is_available',
+        async () => (await hoverAt(document, position)).some((text) => text.includes('function(): number')),
+        async () => JSON.stringify(await hoverAt(document, position))
+      );
+
+      const [definition] = await vscode.commands.executeCommand<(vscode.Location | vscode.LocationLink)[]>(
+        'vscode.executeDefinitionProvider',
+        document.uri,
+        position
+      );
+      const target = definition instanceof vscode.Location ? definition.uri : definition?.targetUri;
+
+      assert.strictEqual(target?.toString(), 'greybel:util');
+
+      const module = await vscode.workspace.openTextDocument(target);
+
+      await vscode.window.showTextDocument(module);
+      await waitFor('the GreyScript language of the module', () => module.languageId === 'greyscript');
+      assert.ok(module.getText().includes('greybel.is_available = function'), module.getText());
+
+      const line = module
+        .getText()
+        .split('\n')
+        .findIndex((text) => text.startsWith('greybel.is_available'));
+
+      await waitFor(
+        'a hover inside the module',
+        async () =>
+          (await hoverAt(module, new vscode.Position(line, 10))).some((text) => text.includes('is_available')),
+        async () => JSON.stringify(await hoverAt(module, new vscode.Position(line, 10)))
+      );
+    } finally {
+      await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+      await vscode.workspace.fs.delete(main);
+    }
+  });
+
   it('should show the signature of a function from an include', async () => {
     const document = await openFixture('main.src');
 

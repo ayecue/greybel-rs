@@ -12,7 +12,8 @@ import {
   Environment,
   Launch,
   MultilineStringStyle as LaunchedStyle,
-  RunUser as LaunchedUser
+  RunUser as LaunchedUser,
+  TerminalArea
 } from 'greybel-runtime';
 import { URI, Utils } from 'vscode-uri';
 
@@ -87,6 +88,8 @@ export interface LaunchOptions {
   readonly profileFlags?: number;
   /** Instead of `run.params`. */
   readonly params?: readonly string[];
+  /** The simulated terminal's text area in UI pixels. */
+  readonly terminalSize?: TerminalArea.Fields;
 }
 
 export interface BuildOptions {
@@ -328,6 +331,7 @@ export class Project {
       programName: run.programName,
       disabledSyntax: this.disabledSyntax,
       multilineStrings: LAUNCHED_STYLES[build.multilineStrings],
+      terminalSize: options.terminalSize === undefined ? undefined : new TerminalArea(options.terminalSize),
       assets: this.#mapAssets((body) => new LaunchedAssetSettings(body))
     });
   }

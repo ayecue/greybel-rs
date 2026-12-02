@@ -48,14 +48,14 @@ function bundlePage(): Promise<string> {
 }
 
 /** Without `webgl` the browser has no WebGL, as on machines whose graphics it blocklists. */
-export async function openPage(width: number, height: number, { webgl = true } = {}): Promise<Page> {
+export async function openPage(width: number, height: number, { webgl = true, pixelRatio = 1 } = {}): Promise<Page> {
   const browser = await chromium.launch({
     args: webgl ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--disable-webgl', '--disable-3d-apis']
   });
 
   onTestFinished(() => browser.close());
 
-  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
+  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: pixelRatio });
 
   await page.setContent(
     `<body style="margin:0"><canvas id="terminal" style="display:block;width:${width}px;height:${height}px"></canvas></body>`

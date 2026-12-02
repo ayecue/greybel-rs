@@ -5,7 +5,7 @@ use greybel_documents::Uri;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-use super::index::SymbolIndex;
+use super::index::{IndexedSymbol, SymbolIndex};
 use super::{CodeError, CodeProject};
 use crate::server::request::OptionalText;
 
@@ -40,12 +40,30 @@ impl SymbolTarget {
         match (&self.symbol, file, self.line, self.column) {
             (Some(name), file, None, None) => {
                 let index = SymbolIndex::new(project);
-                let symbol = index.resolve(name, file.as_ref())?;
+                let symbol = match &file {
+                    Some(file) => Self::resolve_from_file(&index, project, name, file)?,
+                    None => index.resolve(name, None)?,
+                };
 
                 Ok((symbol.uri.clone(), symbol.name_position()))
             }
             (None, Some(file), Some(line), Some(column)) => Ok((file, Position::new(line, column))),
             _ => Err(CodeError::Target),
+        }
+    }
+
+    /// Resolves `name` in `file`, then in the files it includes or imports, directly or through others.
+    fn resolve_from_file<'a>(
+        index: &'a SymbolIndex,
+        project: &CodeProject,
+        name: &str,
+        file: &Uri,
+    ) -> Result<&'a IndexedSymbol, CodeError> {
+        match index.resolve(name, Some(std::slice::from_ref(file))) {
+            Err(CodeError::UnknownSymbol(_)) => {
+                index.resolve(name, Some(&project.module_files(file)))
+            }
+            result => result,
         }
     }
 }

@@ -11,6 +11,8 @@ pub enum KeywordDiagnostic {
     UnexpectedKeyword(String),
     #[error("loop is invalid within single-line 'if'")]
     LoopInSingleLineIf,
+    #[error("a single-line 'if' can't continue with 'else if'")]
+    ElseIfInSingleLineIf,
     #[error("unmatched block opener")]
     UnmatchedBreak,
     #[error("found = instead of == in if condition")]
@@ -50,6 +52,7 @@ impl KeywordDiagnostic {
             | Self::Misplacement(_)
             | Self::UnexpectedKeyword(_)
             | Self::LoopInSingleLineIf
+            | Self::ElseIfInSingleLineIf
             | Self::AssignmentInCondition => ErrorCode::UnexpectedKeyword,
         }
     }
@@ -67,6 +70,10 @@ impl KeywordDiagnostic {
                 Some("'break' can only be used inside 'while' or 'for' loops".to_owned())
             }
             Self::AssignmentInCondition => Some("Compare with '==' instead".to_owned()),
+            Self::ElseIfInSingleLineIf => Some(
+                "Write the 'if' as a block, with 'else if' starting its own line and 'end if' after the last clause"
+                    .to_owned(),
+            ),
             Self::UnexpectedKeyword(_) | Self::LoopInSingleLineIf => None,
         }
     }

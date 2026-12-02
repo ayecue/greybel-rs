@@ -1,0 +1,7 @@
+[project]
+kind = "library"
+
+# Needs ULTRALIGHT_SDK: .github/scripts/download-ultralight.sh extracts it.
+[tasks.ultralight]
+suite = "integration"
+run = "cargo nextest run -p greyhack-browser-bridge --features ultralight -E 'test(/^ultralight::/)'"

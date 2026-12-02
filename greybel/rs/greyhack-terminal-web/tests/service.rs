@@ -1,9 +1,10 @@
+use greybel_terminal_extension::{Command, CommandLine, DockSide};
 use greyhack_text_mesh_assets::{TERMINAL_TEXT, TERMINAL_THEME};
 use text_mesh_webgl::Vertex;
 
 use crate::support::create_output;
-use crate::support::service::TerminalHarness;
 use crate::support::service::page::{LineLimits, Material, Scene, Scroll, Textures};
+use crate::support::service::{TerminalHarness, create_canvas_commands};
 
 #[test]
 fn should_give_the_page_every_atlas_of_the_fonts_and_the_sprite_sheet() {
@@ -40,6 +41,25 @@ fn should_request_the_page_to_draw_again_when_the_output_changes() {
     harness.print("hello");
 
     assert_eq!(harness.redraws.get(), 1);
+}
+
+#[test]
+fn should_send_the_shown_text_without_command_lines_after_each_output_batch() {
+    let harness = TerminalHarness::new();
+
+    harness.print("one");
+    harness.print(&format!(
+        "{}\ntwo",
+        CommandLine::write_commands(&[Command::Present { canvas: 3 }])
+    ));
+
+    assert_eq!(
+        *harness.screen_texts.borrow(),
+        [
+            "one\n",
+            "one\nterminal extension: command 0 (present): there is no canvas 3\ntwo\n"
+        ]
+    );
 }
 
 #[test]
@@ -84,6 +104,112 @@ fn should_draw_the_output_in_device_pixels_with_the_games_sampling() {
         assert!(!mesh.vertices.is_empty());
         assert_eq!(mesh.vertices.len() % (4 * Vertex::STRIDE), 0);
     }
+}
+
+#[test]
+fn should_carry_and_compose_the_shown_placements() {
+    let harness = TerminalHarness::new();
+
+    harness.print(&create_canvas_commands());
+
+    let scene = harness.draw();
+    let canvas = &scene.placements[0];
+
+    assert_eq!(scene.placements.len(), 1);
+    assert_eq!(
+        (
+            canvas.id,
+            canvas.version,
+            canvas.x,
+            canvas.y,
+            canvas.width,
+            canvas.height,
+            canvas.scale,
+            canvas.rgba.as_ref(),
+        ),
+        (
+            7,
+            2,
+            3,
+            4,
+            2,
+            1,
+            1.5,
+            [255, 0, 0, 255, 0, 255, 0, 255].as_slice(),
+        )
+    );
+
+    let image = harness.paint();
+    let pixel = |x, y| {
+        let offset = (y * image.width as usize + x) * 4;
+
+        &image.rgba[offset..offset + 4]
+    };
+
+    assert_eq!(image.placements, scene.placements);
+    assert_eq!(pixel(6, 8), [255, 0, 0, 255]);
+    assert_eq!(pixel(9, 8), [0, 255, 0, 255]);
+
+    let region = scene.region.expect("a region");
+
+    assert_eq!(
+        (
+            region.y,
+            region.width,
+            region.height,
+            region.text_y,
+            region.text_height
+        ),
+        (0.0, 1000.0, 5.5, 5.5, 294.5)
+    );
+}
+
+#[test]
+fn should_offset_the_region_to_the_bottom() {
+    let harness = TerminalHarness::new();
+
+    harness.print(&format!(
+        "{}\n{}",
+        CommandLine::write_commands(&[Command::Dock {
+            side: DockSide::Bottom
+        }]),
+        create_canvas_commands()
+    ));
+
+    let scene = harness.draw();
+    let region = scene.region.expect("a region");
+
+    assert_eq!(
+        (region.y, region.height, region.text_y, region.text_height),
+        (294.5, 5.5, 0.0, 294.5)
+    );
+
+    let image = harness.paint();
+    let offset = (597 * image.width as usize + 6) * 4;
+
+    assert_eq!(&image.rgba[offset..offset + 4], [255, 0, 0, 255]);
+}
+
+#[test]
+fn should_not_follow_new_output_while_scroll_is_locked() {
+    let harness = TerminalHarness::new();
+
+    harness.print(&create_output(40));
+
+    let before = harness.draw();
+
+    harness.print(&CommandLine::write_commands(&[Command::ScrollLock {
+        is_locked: true,
+    }]));
+    harness.print(&create_output(40));
+
+    let locked = harness.draw();
+
+    assert_eq!(locked.meshes, before.meshes);
+
+    harness.page.send(&Scroll { delta: -200.0 }).expect("sent");
+
+    assert_ne!(harness.draw().meshes, locked.meshes);
 }
 
 #[test]

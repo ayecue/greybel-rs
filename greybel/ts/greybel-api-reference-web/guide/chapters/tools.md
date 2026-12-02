@@ -63,14 +63,14 @@ A run builds the program, with the files it includes, imports, and loads through
 
 ## Simulated world administration
 
-The simulated host provides `get_greybel_util()`, which returns Greybel's `admin` object.
+The simulator provides the module `greybel:admin`, which exports Greybel's `admin` object, or `null` when the host turns it off. Only the simulator has it: a build, its installer and a run in the game refuse a program that imports it, with an error such as ``main.src: `greybel:admin` exists only in Greybel's simulator; a build for Grey Hack or a run in the game can't import it.``
 
 The utility is for setting up and inspecting the simulated world. `admin` controls the clock, tick and date, creates and lists networks, takes snapshots, changes economy state, and performs zero-day and debug-offer actions that are interface-only in the game. `admin.network(public_ip)` returns an `adminNetwork` for adding or removing computers, managing NPCs and administrators, and changing network settings, shares and library reports. Its `computer(lan_ip)` returns an `adminComputer` for shells and logins, NPC sessions, devices, services, ports and library versions.
 
 For example, set the date and advance the world clock:
 
 ```
-admin = get_greybel_util()
+#import admin from "greybel:admin"
 admin.set_date("01/Jan/2004 - 00:00")
 print current_date
 admin.tick(60)
@@ -80,7 +80,7 @@ print current_date
 Or obtain a shell on the current computer through its administrative handle:
 
 ```
-admin = get_greybel_util()
+#import admin from "greybel:admin"
 computer = admin.network(get_router.public_ip).computer(get_shell.host_computer.local_ip)
 shell = computer.shell(active_user)
 print shell.host_computer.local_ip

@@ -68,6 +68,7 @@ greybel-runtime = { workspace = true, features = ["game"] }
 greybel-test-support = { workspace = true, features = ["file-editor", "game", "message-hook", "runtime-world", "terminal"] }
 oxc_allocator.workspace = true
 tokio = { workspace = true, features = ["rt", "time", "macros"] }
+typecast-json-ts.workspace = true
 typecast-ts.workspace = true
 typedef-schema.workspace = true
 typedef-ts.workspace = true

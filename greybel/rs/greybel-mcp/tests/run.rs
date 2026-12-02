@@ -110,6 +110,46 @@ fn should_upload_only_changed_assets_and_delete_removed_ones() {
 }
 
 #[test]
+fn should_name_the_asset_a_program_looked_for_at_another_path() {
+    let folder = create_project_from_files(
+        "asset-misplacement",
+        &[
+            (
+                "greybel.json",
+                r#"{"entries": ["main.src"], "build": {"assets": {"files": ["data/*.txt"], "ingameFolder": "/home/game"}}}"#,
+            ),
+            (
+                "main.src",
+                "print(typeof(get_shell.host_computer.File(\"/home/game/pal.txt\")))",
+            ),
+            ("data/pal.txt", "ff0000"),
+        ],
+    );
+
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let (text, is_error) = client
+            .call(
+                "run",
+                json!({ "path": folder.join("main.src").display().to_string() }),
+            )
+            .await;
+
+        assert!(!is_error, "{text}");
+        assert!(
+            text.contains("They are in /home/game/: data/pal.txt is /home/game/data/pal.txt."),
+            "{text}"
+        );
+        assert!(
+            text.contains(
+                "File(\"/home/game/pal.txt\") found no file; the asset pal.txt is at /home/game/data/pal.txt."
+            ),
+            "{text}"
+        );
+    });
+}
+
+#[test]
 fn should_read_rewritten_imports_on_every_run() {
     let folder = create_project_from_files(
         "rewritten-imports",
@@ -328,6 +368,178 @@ fn should_add_a_screenshot_of_the_terminal_window() {
                 120
             )
         );
+    });
+}
+
+#[test]
+fn should_draw_the_canvas_scene_of_the_terminal_extension_into_the_screenshot() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let code = [
+            "#import greybel from \"greybel:util\"",
+            "#import gfx from \"greybel:canvas\"",
+            "#import term from \"greybel:terminal\"",
+            "print(\"available \" + greybel.is_available)",
+            "size = term.size",
+            "print(\"size \" + size.width + \"x\" + size.height)",
+            "gfx.palette([\"ff0000\"])",
+            "gfx.canvas(1, 100, 20, 10, 5, 2)",
+            "gfx.fill(1, 0, 0, 10, 5, 0)",
+            "gfx.present(1)",
+        ]
+        .join("\n");
+
+        let result = client
+            .call_for_result(
+                "run",
+                json!({ "code": code, "screenshot": true, "window_width": 400, "window_height": 120 }),
+            )
+            .await;
+        let text = result["content"][0]["text"].as_str().expect("text");
+        let png = STANDARD
+            .decode(result["content"][1]["data"].as_str().expect("image data"))
+            .expect("base64");
+        let image = greyhack_terminal_text::RgbaImage::decode_png(&png).expect("a PNG");
+        let pixel = |x: u32, y: u32| {
+            let offset = ((y * image.width + x) * 4) as usize;
+
+            image.rgba[offset..offset + 4].to_vec()
+        };
+
+        assert!(text.contains("available 1\nsize 400x120"), "{text}");
+        assert_eq!(pixel(100, 20), [255, 0, 0, 255]);
+        assert_eq!(pixel(119, 29), [255, 0, 0, 255]);
+        assert_ne!(pixel(120, 30), [255, 0, 0, 255]);
+    });
+}
+
+#[test]
+fn should_show_the_terminal_without_the_text_of_long_command_lines() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let code = [
+            "#import gfx from \"greybel:canvas\"",
+            "gfx.palette([\"ff0000\"])",
+            "px = gfx.encode([0]) * 65536",
+            "for i in range(1, 80)",
+            "\tgfx.image(i, 256, 256, px)",
+            "\tif i % 20 == 0 then wait(0.01)",
+            "end for",
+            "gfx.present(99)",
+            "print(\"done\")",
+        ]
+        .join("\n");
+
+        let (text, _) = client
+            .call("run", json!({ "code": code, "terminal": "full" }))
+            .await;
+
+        assert!(!text.contains("AAAA"), "{text}");
+        assert!(
+            text.contains("(image): canvas and image buffers would use more than 16777216 bytes\n"),
+            "{text}"
+        );
+        assert_eq!(text.matches("there is no canvas 99").count(), 1, "{text}");
+        assert!(text.ends_with("there is no canvas 99\ndone\n"), "{text}");
+    });
+}
+
+#[test]
+fn should_report_the_buffer_use_and_overfull_updates_with_command_lines() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let code = [
+            "#import gfx from \"greybel:canvas\"",
+            "gfx.palette([\"ff0000\"])",
+            "gfx.canvas(1, 0, 0, 500, 300, 1)",
+            "wait(0.3)",
+            "print(\"x\" * 170000)",
+            "gfx.present(1)",
+        ]
+        .join("\n");
+
+        let (text, _) = client
+            .call(
+                "run",
+                json!({ "code": code, "terminal": "none", "performance": true }),
+            )
+            .await;
+
+        assert!(
+            text.contains("\nCanvas and image buffers: 1.2 MB of 16.8 MB at the end"),
+            "{text}"
+        );
+        assert!(
+            text.contains(
+                "\nTerminal updates over Grey Hack's 160,000 characters that contained command lines: 1."
+            ),
+            "{text}"
+        );
+    });
+}
+
+#[test]
+fn should_list_the_terminal_extension_commands_the_program_printed() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let code = [
+            "#import gfx from \"greybel:canvas\"",
+            "gfx.palette([\"ff0000\", \"00ff00\"])",
+            "gfx.canvas(1, 0, 0, 4, 4, 2)",
+            "gfx.frame(1, [0] * 16)",
+            "gfx.blit(1, 9, 0, 0, 1, 1, 0, 0, 1, 1)",
+            "gfx.present(1)",
+            "print(\"shown\")",
+        ]
+        .join("\n");
+
+        let (text, _) = client
+            .call("run", json!({ "code": code, "commands": true }))
+            .await;
+
+        assert!(
+            text.contains(
+                "Terminal-extension commands: 1 line of 55 characters; blit 1, canvas 1, frame 1, palette 1, present 1."
+            ),
+            "{text}"
+        );
+        assert!(
+            text.contains(
+                "\n- canvas canvas: 1, area: Area { x: 0, y: 0, width: 4, height: 4 }, scale: 512\n"
+            ),
+            "{text}"
+        );
+        assert!(
+            text.contains("\n- frame canvas=1 pixels=<16 items>"),
+            "{text}"
+        );
+        assert!(
+            text.contains("command 3 (blit): there is no image 9"),
+            "{text}"
+        );
+    });
+}
+
+#[test]
+fn should_remove_and_replace_lines_of_the_terminal_text() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let code = [
+            "#import term from \"greybel:terminal\"",
+            "print(\"one\")",
+            "print(\"two\")",
+            "print(\"three\")",
+            "term.remove_lines(1)",
+            "term.replace_line(0, \"<b>TWO</b>\")",
+            "print(\"four\")",
+        ]
+        .join("\n");
+
+        let (text, _) = client
+            .call("run", json!({ "code": code, "terminal": "full" }))
+            .await;
+
+        assert!(text.ends_with("Terminal:\none\nTWO\nfour\n"), "{text}");
     });
 }
 
@@ -714,6 +926,128 @@ fn should_terminal_on_pass_cases_terminal_text_on_request() {
 }
 
 #[test]
+fn should_say_when_the_game_last_responded_after_it_stops_responding() {
+    run(async {
+        let mut hook = MockMessageHook::start(
+            Arc::new(|request| match request {
+                MessageHookNotification::HealthCheckRpc(_) => {
+                    vec![MockMessageHook::create_reply(StatusRpc {
+                        status: true,
+                        has_player_client: true,
+                        is_single_player: true,
+                        plugin_version: PLUGIN_VERSION.into(),
+                        game_version: "0.9".into(),
+                    })]
+                }
+                MessageHookNotification::CreateContextRpc(request) => {
+                    let context_id = request.context_id.to_string();
+
+                    vec![
+                        MockMessageHook::create_reply(CreatedContextRpc {
+                            context_id: context_id.clone().into(),
+                            terminal_pid: 42,
+                        }),
+                        MockMessageHook::create_reply(FinishedContextRpc {
+                            context_id: context_id.into(),
+                            failed: false,
+                        }),
+                    ]
+                }
+                _ => Vec::new(),
+            }),
+            None,
+        );
+        let mut client = Client::connect(ServerOptions {
+            allow_game: true,
+            port: hook.port,
+            ..create_options()
+        })
+        .await;
+        let (first_response, is_first_error) = client
+            .call("run", json!({ "code": "print(1)", "in_game": true }))
+            .await;
+
+        hook.close_event().await;
+
+        let result = client
+            .call_for_result("run", json!({ "code": "print(1)", "in_game": true }))
+            .await;
+        let second_response = result["content"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|content| content["text"].as_str())
+            .collect::<Vec<_>>()
+            .join("\n");
+
+        assert!(!is_first_error, "{first_response}");
+        assert_eq!(result["isError"], true, "{second_response}");
+        assert!(
+            second_response.contains("The message hook last responded to this server 0 min "),
+            "{second_response}"
+        );
+        assert!(second_response.contains("for `run`"), "{second_response}");
+    });
+}
+
+#[test]
+fn should_show_a_cases_terminal_text_as_the_case_asks() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+
+        let (text, _) = client
+            .call(
+                "run_tests",
+                json!({
+                    "code": "print(\"hi \" + params[0])",
+                    "cases": [
+                        { "params": ["a"], "contains": ["nope"], "terminal": "none" },
+                        { "params": ["b"], "contains": ["nope"] },
+                    ],
+                }),
+            )
+            .await;
+
+        assert!(!text.contains("hi a"), "{text}");
+        assert!(text.contains("  Terminal:\n  hi b"), "{text}");
+    });
+}
+
+#[test]
+fn should_write_project_assets_for_code_only_on_request() {
+    let folder = create_project_from_files(
+        "snippet-assets",
+        &[
+            (
+                "greybel.json",
+                r#"{"entries": ["main.src"], "build": {"assets": {"files": ["data/*.txt"], "ingameFolder": "/home/snippet"}}}"#,
+            ),
+            ("main.src", "print(1)"),
+            ("data/a.txt", "a"),
+        ],
+    );
+    let code = "print(typeof(get_shell.host_computer.File(\"/home/snippet\")))";
+    let working_folder = std::env::current_dir().expect("a folder");
+
+    std::env::set_current_dir(&folder).expect("enters the project");
+
+    let (without, with) = run(async {
+        let mut client = Client::connect(create_options()).await;
+        let (without, _) = client.call("run", json!({ "code": code })).await;
+        let (with, _) = client
+            .call("run", json!({ "code": code, "assets": true }))
+            .await;
+
+        (without, with)
+    });
+
+    std::env::set_current_dir(working_folder).expect("leaves the project");
+
+    assert!(!without.contains("Assets: "), "{without}");
+    assert!(with.contains("Assets: 1 written"), "{with}");
+}
+
+#[test]
 fn should_save_the_printed_text_and_reduce_screenshots() {
     let folder = std::env::temp_dir().join(format!("greybel-mcp-text-{}", std::process::id()));
 
@@ -770,6 +1104,37 @@ fn should_show_the_terminal_tail_of_a_failing_case() {
         assert!(text.contains("  line 20"), "{text}");
         assert!(text.contains("  line 30"), "{text}");
         assert!(!text.contains("  line 9\n"), "{text}");
+    });
+}
+
+#[test]
+fn should_leave_out_a_picture_drawn_with_glyphs_by_default() {
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let (picture, is_picture_error) = client
+            .call(
+                "run",
+                json!({ "code": "for i in range(1, 10)\n  print(\"██▓▓\")\nend for\nprint(\"score 7\")" }),
+            )
+            .await;
+        let (art, is_art_error) = client
+            .call(
+                "run",
+                json!({ "code": "print(\"/\\\")\nprint(\"\\/\")\nprint(\"done\")" }),
+            )
+            .await;
+
+        assert!(!is_picture_error, "{picture}");
+        assert!(picture.contains("score 7"), "{picture}");
+        assert!(!picture.contains("██▓▓"), "{picture}");
+        assert!(
+            picture.contains(
+                "(10 lines without letters or digits left out; `terminal: \"full\"` shows them)"
+            ),
+            "{picture}"
+        );
+        assert!(!is_art_error, "{art}");
+        assert!(art.contains("/\\\n\\/\ndone"), "{art}");
     });
 }
 
@@ -1176,7 +1541,7 @@ fn should_treat_blank_optional_fields_as_absent_and_report_source_in_path() {
                     true
                 ),
                 (
-                    "There is no file at `print(\"hi\")…`. Source code goes in `code`; `path` names a file."
+                    "There is no file at `print(\"hi\")...`. Source code goes in `code`; `path` names a file."
                         .to_owned(),
                     true
                 ),

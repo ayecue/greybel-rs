@@ -57,7 +57,8 @@ pub struct SessionStartRequest {
     #[serde(default)]
     pub keys: Vec<KeyInput>,
     /// What `keys` times count from: `start` (default), `first_output`, the program's first frame, or
-    /// `{"output": "text"}`, the first output after which the terminal shows that text.
+    /// `{"output": "text"}`, the first output after which the terminal shows that text, matched against the visible
+    /// text without rich-text tags.
     #[serde(default)]
     pub keys_from: KeyClock,
     /// Where a `debug` session stops; a breakpoint without `path` is in the session's program file. It also stops

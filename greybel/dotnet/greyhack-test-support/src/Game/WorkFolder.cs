@@ -20,6 +20,8 @@ internal sealed class WorkFolder(string folder)
 
     public string StopFile => GetPath("headless.stop");
 
+    public string ExitFile => GetPath("headless-exit.json");
+
     public static WorkFolder CreateFromOption(DirectoryInfo? folder, BepInExMajor major) =>
         new(folder?.FullName ?? Path.Combine(Repository.Target, $"greyhack-game-{(int)major}"));
 

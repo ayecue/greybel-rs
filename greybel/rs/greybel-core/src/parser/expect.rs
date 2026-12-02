@@ -123,6 +123,26 @@ impl Parser<'_> {
         Ok(false)
     }
 
+    /// Like `require`, but the error doesn't fail the enclosing statement, so a block such as a type statement retains
+    /// its other lines.
+    pub fn require_without_recovery(&mut self, expect: Expectation) -> ParseResult<bool> {
+        if expect.matches(self.token()) {
+            self.advance()?;
+
+            return Ok(true);
+        }
+
+        let diagnostic = ExpectationDiagnostic::Token {
+            actual: self.token().describe(self.source()),
+            expectation: expect.describe(),
+        };
+        let span = self.require_span(None);
+
+        self.report_at(diagnostic, span)?;
+
+        Ok(false)
+    }
+
     pub fn require_any(&mut self, group: &[Expectation], from: Option<u32>) -> ParseResult<bool> {
         if self.is_at_any(group) {
             self.advance()?;

@@ -144,6 +144,14 @@ impl Stdout for TerminalOutput {
     fn finish_wait(&self) {
         self.stdout.finish_wait();
     }
+
+    fn use_reported_work(&self) {
+        self.stdout.use_reported_work();
+    }
+
+    fn report_work(&self, work: std::time::Duration) {
+        self.stdout.report_work(work);
+    }
 }
 
 pub(crate) struct Terminal {

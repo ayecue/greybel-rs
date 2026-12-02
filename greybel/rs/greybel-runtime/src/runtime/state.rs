@@ -3,6 +3,7 @@ use std::rc::Rc;
 
 use greybel_documents::{PathResolution, Uri};
 use greybel_interpreter::{DebugControl, StopLineIndex};
+use greybel_io::TerminalExtension;
 
 use super::host::Host;
 use super::yielder::Yielder;
@@ -17,6 +18,8 @@ pub(crate) struct RuntimeState<H: Host> {
     pub stop_reason: Cell<Option<StopReason>>,
     pub yielder: RefCell<Option<Yielder>>,
     pub game_image: RefCell<Option<Result<Vec<u8>, String>>>,
+    /// The running simulated program's terminal, which the editor's window resizes.
+    pub terminal: RefCell<Option<Rc<TerminalExtension>>>,
 }
 
 impl<H: Host> RuntimeState<H> {
@@ -52,6 +55,7 @@ impl<H: Host> RuntimeState<H> {
             stop_reason: Cell::new(None),
             yielder: RefCell::new(None),
             game_image: RefCell::new(None),
+            terminal: RefCell::new(None),
         }
     }
 

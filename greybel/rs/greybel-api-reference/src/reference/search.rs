@@ -12,8 +12,7 @@ impl SearchResult {
         for signature in catalog.reference_types() {
             let owner = signature.type_name();
             let mut names: Vec<&String> = signature
-                .definitions()
-                .iter()
+                .public_definitions()
                 .filter(|(_, definition)| !Self::has_excluded_tag(search, definition.tags()))
                 .map(|(name, _)| name)
                 .collect();

@@ -7,8 +7,8 @@ use text_mesh_core::LineSplitRule;
 
 use crate::protocol::io::{self, OutputBatch, OutputBatchRef, PageRouter};
 use crate::protocol::terminal::{
-    Draw, Image, Paint, Redraw, Scene, Scroll, SetLineLimits, TextureFailure, TextureSet, Textures,
-    View, ViewRouter,
+    Draw, Image, Paint, Redraw, Scene, ScreenText, Scroll, SetLineLimits, TextureFailure,
+    TextureSet, Textures, View, ViewRouter,
 };
 use crate::terminal::Terminal;
 
@@ -85,8 +85,9 @@ impl<D: Driver> PageRouter for PageHandler<D> {
             .map(OutputRef::into_owned)
             .collect();
 
-        self.0.terminal.borrow_mut().show(&output);
+        let text = self.0.terminal.borrow_mut().show(&output);
 
         let _ = self.0.view.send(&Redraw {});
+        let _ = self.0.view.send(&ScreenText { text: text.into() });
     }
 }

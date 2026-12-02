@@ -5,6 +5,7 @@ use greybel_builder::SourceMapIndex;
 use greybel_core::{ColumnSettings, LineIndex, Position};
 use greybel_documents::{PathResolution, ResourceProvider, Uri, Workspace};
 use greybel_documents_fs_provider::FsProvider;
+use greybel_library::Library;
 use greybel_project::Manifest;
 use greybel_type_analyzer::{Analyzer, Database, Dialect};
 
@@ -14,6 +15,7 @@ use crate::server::request::{Location, RequestError, RequestProject};
 pub struct CodeProject {
     workspace: Workspace<Database>,
     files: Vec<Uri>,
+    library_files: Vec<Uri>,
 }
 
 impl CodeProject {
@@ -57,7 +59,16 @@ impl CodeProject {
             }
         }
 
-        Ok(Self { workspace, files })
+        let library_files = Library::public_names()
+            .filter_map(|name| Library::resolve(&format!("{}:{name}", Library::SCHEME)))
+            .filter(|uri| workspace.load(uri, &provider).is_ok())
+            .collect();
+
+        Ok(Self {
+            workspace,
+            files,
+            library_files,
+        })
     }
 
     /// The project's source files below `root`, without `source.exclude` matches and build folders.
@@ -106,6 +117,11 @@ impl CodeProject {
         &self.files
     }
 
+    /// Greybel's `greybel:` modules, which every project can import.
+    pub fn library_files(&self) -> &[Uri] {
+        &self.library_files
+    }
+
     pub fn module_files(&self, entry: &Uri) -> Vec<Uri> {
         self.workspace.module_graph(entry).map_or_else(
             |_| vec![entry.clone()],
@@ -117,8 +133,9 @@ impl CodeProject {
         FsProvider::create_uri(Path::new(path))
     }
 
+    /// A project file, or a `greybel:` module such as `greybel:canvas`.
     pub fn resolve_file(&self, path: &str) -> Result<Uri, CodeError> {
-        let uri = FsProvider::create_uri(Path::new(path));
+        let uri = Library::resolve(path).unwrap_or_else(|| FsProvider::create_uri(Path::new(path)));
 
         if self.workspace.file(&uri).is_some() {
             Ok(uri)

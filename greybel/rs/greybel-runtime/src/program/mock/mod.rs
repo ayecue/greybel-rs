@@ -14,12 +14,13 @@ use greybel_interpreter::{
     InterpreterError, InterpreterOptions, Param, Pin, ProfileFlags, RunResult, StopLineIndex,
     Value, Vm,
 };
-use greybel_io::Io;
+use greybel_io::{Io, TerminalExtension};
+use greybel_terminal_extension::TerminalSize;
 use greyhack_behaviour::{ROOT_USER, path};
 use greyscript_intrinsics::protocol::ClientEnd;
 use greyscript_intrinsics::{GreyHackInterpreter, ServerConnection, WorldFileWriter};
 
-use super::binary;
+use super::binary::{self, BinaryTarget};
 use crate::protocol::{
     Exit, Launch, LaunchFailure, LogMessage, ProfileReport, RunUser, SourceLocation, StopReason,
 };
@@ -78,7 +79,7 @@ impl<'r, H: Host> MockProgram<'r, H> {
             RunUser::Root => ROOT_USER,
         };
 
-        program.write_assets(launch, &world).await?;
+        let assets = program.write_assets(launch, &world).await?;
 
         let mut game = program.start(launch, &world, user).await?;
         let control = &state.control;
@@ -115,6 +116,15 @@ impl<'r, H: Host> MockProgram<'r, H> {
             }
         };
 
+        if let Some(assets) = &assets {
+            for misplacement in assets.find_misplacements(&game.missing_paths()) {
+                state.host.report_log(&LogMessage {
+                    text: misplacement.into(),
+                    location: None,
+                });
+            }
+        }
+
         let profile = game.interpreter_mut().take_profile();
 
         game.end(end).await;
@@ -124,23 +134,25 @@ impl<'r, H: Host> MockProgram<'r, H> {
         }
 
         state.detach_breakpoints();
+        state.terminal.take();
         state.stop_reason.set(None);
         control.resume();
 
         Ok(exit)
     }
 
+    /// Writes the project's assets into the world; returns them when the project has any.
     async fn write_assets(
         &self,
         launch: &Launch<'static>,
         world: &ServerConnection,
-    ) -> Result<(), LaunchFailure> {
+    ) -> Result<Option<AssetBundle>, LaunchFailure> {
         let Some(assets) = launch
             .collect_assets(&self.state.provider(launch))
             .await?
             .filter(|assets| !assets.files.is_empty())
         else {
-            return Ok(());
+            return Ok(None);
         };
         let writer = WorldFileWriter::start(world, ROOT_USER)
             .await
@@ -156,7 +168,7 @@ impl<'r, H: Host> MockProgram<'r, H> {
             location: None,
         });
 
-        Ok(())
+        Ok(Some(assets))
     }
 
     /// Writes the assets the folder's record lists with other content, deletes those the project no longer has, and
@@ -175,7 +187,7 @@ impl<'r, H: Host> MockProgram<'r, H> {
         let upload = assets.plan_upload(previous.as_ref());
 
         if upload.is_record_current {
-            return Ok(upload.describe());
+            return Ok(assets.summarize(&upload));
         }
 
         for file in &upload.writes {
@@ -211,7 +223,7 @@ impl<'r, H: Host> MockProgram<'r, H> {
                 ))
             })?;
 
-        Ok(upload.describe())
+        Ok(assets.summarize(&upload))
     }
 
     async fn start(
@@ -220,7 +232,16 @@ impl<'r, H: Host> MockProgram<'r, H> {
         world: &ServerConnection,
         user: &str,
     ) -> Result<MockGame<H>, LaunchFailure> {
-        let Io { stdout, stdin } = self.state.host.io();
+        let size = launch
+            .terminal_size
+            .as_ref()
+            .map_or(TerminalSize::DEFAULT, |area| {
+                TerminalSize::new(area.width, area.height)
+            });
+        let terminal = TerminalExtension::new(size);
+        let Io { stdout, stdin } = Rc::clone(&terminal).wrap(self.state.host.io());
+
+        self.state.terminal.replace(Some(terminal));
 
         self.state.host.report_program_start();
 
@@ -279,7 +300,7 @@ impl<'r, H: Host> MockProgram<'r, H> {
 
         let provider = self.state.provider(launch);
         let binary = binary::name_sources(
-            binary::build(launch, &provider, false).await?,
+            binary::build(launch, &provider, BinaryTarget::Simulator).await?,
             Uri::slash_label,
         );
 

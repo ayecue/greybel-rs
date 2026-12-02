@@ -59,6 +59,10 @@ pub struct WorldRequest {
     pub lan_ip: Option<String>,
     /// Maximum number of networks or files to list: default 30, range 1–500.
     pub limit: Option<u32>,
+    /// Folder or file to list, to a depth of three folders: on the computer `ip` and `lan_ip` name, else on the
+    /// player's computer, such as the folder a program wrote to or an asset folder.
+    #[serde(default, deserialize_with = "OptionalText::deserialize")]
+    pub path: Option<String>,
     /// For `delete`, stops the seed's running world server first, interrupting programs running in it.
     #[serde(default)]
     pub stop: bool,
@@ -73,7 +77,7 @@ impl WorldRequest {
 #[tool_router(router = world_router, vis = "pub(in crate::server)")]
 impl Server {
     #[tool(
-        description = "With the default `action: \"inspect\"`, describes the simulated Grey Hack world that `run` uses for a seed: without `ip`, the player's computer and the networks generated so far (as in Grey Hack, every valid public IP has a network, generated when first reached) with their open ports and services; with `ip`, that network's router, firewall rules, ports with their service versions and LAN devices; with `ip` and `lan_ip`, that computer's users, ports, processes and files. Use it to find targets and check what a script changed. Without `seed`, it uses the current folder's project `run.seed`, or `test` when there is no project; the overview's `Seed` value is the game's numeric seed derived from that text. `action: \"list\"` lists saved worlds and running servers. `action: \"delete\"` deletes `seed`; a running server is refused unless `stop: true`, which interrupts its programs."
+        description = "With the default `action: \"inspect\"`, describes the simulated Grey Hack world that `run` uses for a seed: without `ip`, the player's computer and the networks generated so far (as in Grey Hack, every valid public IP has a network, generated when first reached) with their open ports and services; with `ip`, that network's router, firewall rules, ports with their service versions and LAN devices; with `ip` and `lan_ip`, that computer's users, ports, processes and files. `path` lists the files below a folder instead, on that computer or else on the player's. Use it to find targets and check what a script changed. Without `seed`, it uses the current folder's project `run.seed`, or `test` when there is no project; the overview's `Seed` value is the game's numeric seed derived from that text. `action: \"list\"` lists saved worlds and running servers. `action: \"delete\"` deletes `seed`; a running server is refused unless `stop: true`, which interrupts its programs."
     )]
     async fn world(
         &self,
@@ -86,6 +90,7 @@ impl Server {
         }
 
         let mode = match (&params.ip, &params.lan_ip) {
+            (None, None) if params.path.is_some() => "files",
             (None, None) => "overview",
             (Some(_), None) => "network",
             (Some(_), Some(_)) => "computer",
@@ -105,6 +110,7 @@ impl Server {
                 params.ip.unwrap_or_default(),
                 params.lan_ip.unwrap_or_default(),
                 limit.to_string(),
+                params.path.unwrap_or_default(),
             ]),
         );
 

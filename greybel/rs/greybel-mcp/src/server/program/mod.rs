@@ -1,10 +1,13 @@
+mod command_log;
 mod environment;
+mod extension_use;
 mod frame_sheet;
 mod function_profile;
 mod image_file;
 mod input;
 mod inspection;
 mod key_delivery;
+mod layout_times;
 mod line_profile;
 mod notices;
 mod outcome;
@@ -20,6 +23,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 pub use environment::RuntimeEnvironment;
+pub use extension_use::ExtensionUse;
 pub use frame_sheet::{FrameSheet, FrameSheetConfig};
 pub use function_profile::FunctionProfileTable;
 use greybel_documents::{PathResolution, Uri};
@@ -27,7 +31,7 @@ use greybel_documents_fs_provider::FsProvider;
 use greybel_io::{Io, Key};
 use greybel_project::LaunchTarget;
 use greybel_runtime::protocol::{
-    Environment, GameCapture, Launch, LaunchFailure, PROFILE_FUNCTIONS, PROFILE_LINES,
+    Environment, GameCapture, Launch, LaunchFailure, PROFILE_FUNCTIONS, PROFILE_LINES, TerminalArea,
 };
 use greybel_runtime_client::{RuntimeClient, RuntimeWorld};
 use greyhack_terminal_text::{LineLimits, LineSplitRule};
@@ -35,6 +39,7 @@ use image_file::PngFile;
 pub use input::{InputKind, InputReply, InputRequest, ProgramInput};
 pub use inspection::{ImageComparisonRequest, TerminalInspection};
 pub use key_delivery::KeyDeliveryLog;
+pub use layout_times::LayoutTimeList;
 pub use line_profile::LineProfileTable;
 use notices::NoticeContainer;
 pub use outcome::Outcome;
@@ -163,6 +168,14 @@ impl Program {
     #[must_use]
     pub const fn with_pause_control(mut self) -> Self {
         self.launch.pausable = Some(true);
+
+        self
+    }
+
+    /// The simulated terminal's text area that `greybel:terminal`'s `size` reports.
+    #[must_use]
+    pub fn with_terminal_size(mut self, width: u32, height: u32) -> Self {
+        self.launch.terminal_size = Some(TerminalArea { width, height });
 
         self
     }

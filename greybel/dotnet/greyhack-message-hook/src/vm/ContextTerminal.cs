@@ -5,6 +5,7 @@ using System.Diagnostics;
 using BepInEx;
 using GreyHackMessageHook.Game;
 using GreyHackMessageHook.Protocol;
+using GreyHackMessageHook.TerminalExtension;
 using NetworkMessages;
 using UnityEngine;
 #if BEPINEX6
@@ -16,7 +17,7 @@ namespace GreyHackMessageHook
     /// <summary>
     /// Stands in for the game <c>Terminal</c> for a windowless program, sending the same server responses.
     /// </summary>
-    public class ContextTerminal
+    public class ContextTerminal : ITerminalDisplay
     {
         private const int BytesPerSpeed = 125000;
 
@@ -32,9 +33,13 @@ namespace GreyHackMessageHook
         private TerminalMirror mirror;
         private int mirrorWidth;
         private int mirrorHeight;
+        private Vector2Int programSize;
+        private Vector2Int? restoredSize;
         private bool frames;
         private bool framePending;
         private int printCount;
+        private bool isScrollLocked;
+        private CanvasScene canvasScene = CanvasScene.Empty;
 
         public ContextTerminal(int pid, string contextId, string currentFolder, string activeUser)
         {
@@ -270,12 +275,129 @@ namespace GreyHackMessageHook
             }
         }
 
-        public void AddOutput(string text, bool replace)
+        /// <summary>Text of a print the terminal extension split; the print is counted by <see cref="CountPrint"/>.</summary>
+        public void AddText(string text, bool replace)
         {
-            output.Add(new OutputEvent { Text = text, Replace = replace });
-            mirror?.AddText(text, replace);
+            AppendOutput(text, replace);
+            RequestFrame();
+        }
+
+        /// <summary>Counts a print the terminal extension handled, with or without text, as one frame.</summary>
+        public void CountPrint()
+        {
             System.Threading.Interlocked.Increment(ref printCount);
             RequestFrame();
+        }
+
+        public void RemoveLines(int count)
+        {
+            AddLineCommand(new Command.RemoveLines((uint)Math.Max(0, count)));
+        }
+
+        public void ReplaceLine(int index, string text)
+        {
+            AddLineCommand(new Command.ReplaceLine((uint)Math.Max(0, index), text));
+        }
+
+        public void ClearLines() { }
+
+        public void ShowScene(CanvasScene scene)
+        {
+            canvasScene = scene;
+            RequestFrame();
+        }
+
+        public void SetScrollLock(bool isLocked)
+        {
+            isScrollLocked = isLocked;
+            mirror?.SetScrollLock(isLocked);
+        }
+
+        /// <summary>The size images use, or a new player window's before any image was requested.</summary>
+        public Vector2Int GetSize()
+        {
+            if (mirrorWidth == 0 || mirrorHeight == 0)
+            {
+                return Vector2Int.RoundToInt(TerminalArea.MeasureDefaultArea());
+            }
+            return new Vector2Int(mirrorWidth, mirrorHeight);
+        }
+
+        public Vector2Int GetTextSize()
+        {
+            Vector2Int size = GetSize();
+            int regionHeight = Mathf.RoundToInt(canvasScene.GetRegionHeight(size.y));
+            return new Vector2Int(size.x, Math.Max(0, size.y - regionHeight));
+        }
+
+        /// <summary>
+        /// Sets the text area the program requests; images then use it instead of the size their request names.
+        /// </summary>
+        public void Resize(int width, int height)
+        {
+            restoredSize = null;
+            ApplyProgramSize(
+                new Vector2Int(
+                    Math.Max(1, Math.Min(width, 4000)),
+                    Math.Max(1, Math.Min(height, 4000))
+                )
+            );
+        }
+
+        /// <summary>Uses the text area of a maximised player window; restoring returns to the previous size.</summary>
+        public void SetMaximized(bool isMaximized)
+        {
+            if (isMaximized && restoredSize == null)
+            {
+                Vector2Int area = Vector2Int.RoundToInt(TerminalArea.MeasureMaximumArea());
+                if (area == Vector2Int.zero)
+                {
+                    return;
+                }
+                restoredSize = GetSize();
+                ApplyProgramSize(area);
+            }
+            else if (!isMaximized && restoredSize != null)
+            {
+                Vector2Int previous = restoredSize.Value;
+                restoredSize = null;
+                ApplyProgramSize(previous);
+            }
+        }
+
+        public void Move(int x, int y) { }
+
+        public void SetTitle(string text) { }
+
+        public void Release()
+        {
+            ShowScene(CanvasScene.Empty);
+        }
+
+        public void AddOutput(string text, bool replace)
+        {
+            AppendOutput(text, replace);
+            CountPrint();
+        }
+
+        private void AppendOutput(string text, bool replace)
+        {
+            output.Add(new OutputEvent { Text = text, Replace = replace });
+            if (mirror != null)
+            {
+                long start = Stopwatch.GetTimestamp();
+                mirror.AddText(text, replace);
+                long layoutMicroseconds =
+                    (Stopwatch.GetTimestamp() - start) * 1000000L / Stopwatch.Frequency;
+                Proxy.Publish(
+                    new TerminalLayoutRpc(
+                        contextId,
+                        GetTimeMicroseconds(),
+                        layoutMicroseconds,
+                        text.Length
+                    )
+                );
+            }
         }
 
         public void ClearOutput()
@@ -295,8 +417,15 @@ namespace GreyHackMessageHook
 
         public byte[] Capture(int width, int height)
         {
-            EnsureMirror(width, height);
-            return mirror.Capture();
+            if (programSize == Vector2Int.zero)
+            {
+                EnsureMirror(width, height);
+            }
+            else
+            {
+                EnsureMirror(programSize.x, programSize.y);
+            }
+            return mirror.Capture(canvasScene);
         }
 
         public long GetTimeMicroseconds()
@@ -319,7 +448,7 @@ namespace GreyHackMessageHook
             try
             {
                 int capturedPrints = System.Threading.Volatile.Read(ref printCount);
-                byte[] png = mirror.Capture();
+                byte[] png = mirror.Capture(canvasScene);
 
                 if (frames && framePending)
                 {
@@ -341,6 +470,49 @@ namespace GreyHackMessageHook
             frames = false;
             mirror?.Dispose();
             mirror = null;
+            TerminalExtensionHost.Remove(pid);
+        }
+
+        private void AddLineCommand(Command command)
+        {
+            output.Add(new OutputEvent { Command = command });
+            ExecuteLineCommand(command);
+            RequestFrame();
+        }
+
+        private void ExecuteLineCommand(Command command)
+        {
+            if (mirror == null)
+            {
+                return;
+            }
+            switch (command)
+            {
+                case Command.RemoveLines remove:
+                    mirror.RemoveLines((int)Math.Min(remove.Count, int.MaxValue));
+                    break;
+                case Command.ReplaceLine replace:
+                    mirror.ReplaceLine((int)Math.Min(replace.Index, int.MaxValue), replace.Text);
+                    break;
+            }
+        }
+
+        /// <summary>A zero size returns images to the size their requests name.</summary>
+        private void ApplyProgramSize(Vector2Int size)
+        {
+            programSize = size;
+            if (size == Vector2Int.zero)
+            {
+                return;
+            }
+            if (mirror == null)
+            {
+                mirrorWidth = size.x;
+                mirrorHeight = size.y;
+                return;
+            }
+            EnsureMirror(size.x, size.y);
+            RequestFrame();
         }
 
         private void EnsureMirror(int width, int height)
@@ -352,11 +524,16 @@ namespace GreyHackMessageHook
 
             mirror?.Dispose();
             mirror = new TerminalMirror(width, height, false);
+            mirror.SetScrollLock(isScrollLocked);
             mirrorWidth = width;
             mirrorHeight = height;
             foreach (OutputEvent item in output)
             {
-                if (item.Clear)
+                if (item.Command != null)
+                {
+                    ExecuteLineCommand(item.Command);
+                }
+                else if (item.Clear)
                 {
                     mirror.ClearScreen();
                 }
@@ -395,7 +572,7 @@ namespace GreyHackMessageHook
                     new TerminalFrameRpc(
                         contextId,
                         GetTimeMicroseconds(),
-                        mirror.Capture(),
+                        mirror.Capture(canvasScene),
                         capturedPrints
                     )
                 );
@@ -434,6 +611,7 @@ namespace GreyHackMessageHook
             public string Text;
             public bool Replace;
             public bool Clear;
+            public Command Command;
         }
 
         private sealed class Aireplay

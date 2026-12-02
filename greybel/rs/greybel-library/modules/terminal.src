@@ -1,0 +1,74 @@
+// Controls the program's terminal window and its printed lines. Use after greybel.is_available.
+#import greybel from "greybel:util"
+#import termbase from "greybel:codec"
+
+type TerminalSize
+	// Pixels.
+	width: number
+	// Pixels.
+	height: number
+end type
+
+term = {}
+
+// The whole usable terminal size, or null when the terminal doesn't respond.
+term.size = function(): TerminalSize|null
+	id = greybel.create_request_id
+	response = greybel.request(id, termbase.encode_size(id), greybel.TIMEOUT)
+	if response == null or response.kind != "size" then return null
+	return {"width": response.width, "height": response.height}
+end function
+
+// The text area left after the docked region, or null when the terminal doesn't respond.
+term.text_size = function(): TerminalSize|null
+	id = greybel.create_request_id
+	response = greybel.request(id, termbase.encode_text_size(id), greybel.TIMEOUT)
+	if response == null or response.kind != "size" then return null
+	return {"width": response.width, "height": response.height}
+end function
+
+// Resizes the window so its text area is width × height pixels, limited to the screen.
+term.resize = function(width: number, height: number): null
+	greybel.send(termbase.encode_resize(width, height))
+end function
+
+// Maximizes the window as its maximize button does.
+term.maximize = function(): null
+	greybel.send(termbase.encode_maximize)
+end function
+
+// Restores a maximized window.
+term.restore = function(): null
+	greybel.send(termbase.encode_restore)
+end function
+
+// Moves the window to x, y pixels from the desktop's top left.
+term.move = function(x: number, y: number): null
+	greybel.send(termbase.encode_move(x, y))
+end function
+
+term.title = function(text: string): null
+	greybel.send(termbase.encode_title(text))
+end function
+
+// Docks the region at the top or bottom of the terminal: "top" or "bottom".
+term.dock = function(side: string): null
+	greybel.send(termbase.encode_dock(side))
+end function
+
+// Removes the last `count` printed lines.
+term.remove_lines = function(count: number): null
+	greybel.send(termbase.encode_remove_lines(count))
+end function
+
+// Replaces a printed line counted from the end: 0 is the last line.
+term.replace_line = function(index: number, text: string): null
+	greybel.send(termbase.encode_replace_line(index, text))
+end function
+
+// 1 keeps the scroll position, 0 follows new output.
+term.scroll_lock = function(is_locked: number): null
+	greybel.send(termbase.encode_scroll_lock(is_locked))
+end function
+
+module.exports = term

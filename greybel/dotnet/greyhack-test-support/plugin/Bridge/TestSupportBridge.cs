@@ -8,6 +8,7 @@ using GreyHackTestSupport.Plugin.Bridge.Game;
 using GreyHackTestSupport.Plugin.Bridge.Scripts;
 using GreyHackTestSupport.Plugin.Bridge.Setup;
 using GreyHackTestSupport.Plugin.Bridge.State;
+using GreyHackTestSupport.Plugin.Bridge.Windows;
 
 namespace GreyHackTestSupport.Plugin.Bridge;
 
@@ -72,7 +73,8 @@ internal sealed class TestSupportBridge : IDisposable
                 bank,
                 missions,
                 guilds,
-                new ZeroDayFixture(player, clock, missions)
+                new ZeroDayFixture(player, clock, missions),
+                new PlayerTerminalManager(main)
             )
         );
     }

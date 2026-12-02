@@ -67,6 +67,11 @@ export class ReferencePage {
     await this.page.locator('section.chapter').first().waitFor();
   }
 
+  async openLibraries(): Promise<void> {
+    await this.page.locator('.tab', { hasText: 'Greybel libraries' }).click();
+    await this.page.locator('#panel-libraries').waitFor();
+  }
+
   getOpenedDocument(): Promise<{ content: string }> {
     return this.page.evaluate(() => referencePage.client.getOpenedDocument());
   }

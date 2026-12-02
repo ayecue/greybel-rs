@@ -1324,3 +1324,61 @@ print(show("a", "A", 1))"#;
 
     assert_eq!(reported_messages, []);
 }
+
+#[test]
+fn should_report_members_a_declared_type_does_not_have() {
+    let source = "type Base\n  a: number\nend type\ntype Sub extends Base\n  b: number\n  size: number\nend type\nf = function(s: Sub)\n  print s.a + s.b + s.added\n  print s.sise\n  print s.hasIndex(\"a\") + s.len\nend function\nlet x: Sub = {\"a\": 1, \"b\": 2, \"size\": 3}\nx.added = 4";
+    let workspace = with_document(Dialect::Greybel, source);
+
+    let reported_messages = messages_of_kind(&workspace, DiagnosticKind::UnknownMember);
+
+    assert_eq!(
+        reported_messages,
+        to_owned_messages(&[(10, "Cannot find \"sise\" in \"Sub\"; did you mean `size`?")])
+    );
+}
+
+#[test]
+fn should_report_members_missing_from_declared_types_that_extend_map_and_generic_types() {
+    let source = "type Options extends map\n  name: string\nend type\ntype Pair<V>\n  first: V\nend type\nf = function(o: Options, p: Pair<number>)\n  print o.nme\n  print p.second\nend function";
+    let workspace = with_document(Dialect::Greybel, source);
+
+    let reported_messages = messages_of_kind(&workspace, DiagnosticKind::UnknownMember);
+
+    assert_eq!(
+        reported_messages,
+        to_owned_messages(&[
+            (
+                8,
+                "Cannot find \"nme\" in \"Options\"; did you mean `name`?"
+            ),
+            (9, "Cannot find \"second\" in \"Pair\".")
+        ])
+    );
+}
+
+#[test]
+fn should_not_report_members_of_declared_types_with_open_keys() {
+    let source = "type Table extends map<string, number>\n  size: number\nend type\ntype Point\n  x: number\nend type\nf = function(t: Table, p: Point|map)\n  print t.anything\n  print p.anything\nend function";
+    let workspace = with_document(Dialect::Greybel, source);
+
+    let reported_messages = messages_of_kind(&workspace, DiagnosticKind::UnknownMember);
+
+    assert_eq!(reported_messages, to_owned_messages(&[]));
+}
+
+#[test]
+fn should_accept_omitted_and_null_optional_method_parameters() {
+    let source = "type Store\n  put(id: number, count?: number): null\nend type\nlet s: Store = {}\ns.put(1)\ns.put(1, null)\ns.put(1, 2)\ns.put(1, \"two\")\napply = function(g: (item: string, count?: number) => null)\n  g(\"a\")\n  g(\"a\", \"b\")\nend function";
+    let workspace = with_document(Dialect::Greybel, source);
+
+    let reported_messages = messages_of_kind(&workspace, DiagnosticKind::CallSignatureMismatch);
+
+    assert_eq!(
+        reported_messages,
+        to_owned_messages(&[
+            (8, "Argument 2 expects null or number but got string."),
+            (11, "Argument 2 expects null or number but got string.")
+        ])
+    );
+}

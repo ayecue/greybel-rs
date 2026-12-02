@@ -21,7 +21,7 @@ fn should_name_grey_hacks_api_without_miniscript_intrinsics() {
         "time",
         "number",
         "map",
-        "get_greybel_util",
+        "__get_internal_greybel",
         "x",
     ] {
         assert!(!greyscript_meta::is_api_function(name), "{name}");

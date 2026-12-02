@@ -97,5 +97,37 @@
 + field provider.CaptureMirrorRpc.width
 + field provider.CaptureMirrorRpc.height
 + field provider.CaptureMirrorRpc.captures
++ message provider.RunInPlayerTerminalRpc
++ message settings provider.RunInPlayerTerminalRpc
++ field provider.RunInPlayerTerminalRpc.request
++ field provider.RunInPlayerTerminalRpc.source
++ field provider.RunInPlayerTerminalRpc.program_name
++ message provider.CapturePlayerTerminalRpc
++ message settings provider.CapturePlayerTerminalRpc
++ field provider.CapturePlayerTerminalRpc.request
++ field provider.CapturePlayerTerminalRpc.pid
++ field provider.CapturePlayerTerminalRpc.title
++ message provider.PressPlayerTerminalKeyRpc
++ message settings provider.PressPlayerTerminalKeyRpc
++ field provider.PressPlayerTerminalKeyRpc.request
++ field provider.PressPlayerTerminalKeyRpc.pid
++ field provider.PressPlayerTerminalKeyRpc.key
++ message provider.ClosePlayerTerminalRpc
++ message settings provider.ClosePlayerTerminalRpc
++ field provider.ClosePlayerTerminalRpc.request
++ field provider.ClosePlayerTerminalRpc.pid
++ variant Reply.PlayerTerminal
++ variant Reply.WindowImage
++ struct PlayerTerminalReply
++ field PlayerTerminalReply.pid
++ struct WindowImageReply
++ field WindowImageReply.png
++ field WindowImageReply.title
++ field WindowImageReply.content
++ struct ImageArea
++ field ImageArea.x
++ field ImageArea.y
++ field ImageArea.width
++ field ImageArea.height
 + field ExecutionResultReply.png
 + field ExecutionResultReply.capture_microseconds

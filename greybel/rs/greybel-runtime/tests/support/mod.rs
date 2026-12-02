@@ -16,7 +16,7 @@ use duplex_core::{Channel, ChannelOptions, Exchange, Message};
 use duplex_test_support::future::poll;
 use duplex_test_support::{Memory, MemoryQueue};
 use editor::{
-    BreakpointResolution, Editor, EditorRouter, Exit, GameFrame, Launch, LaunchFailure,
+    BreakpointResolution, Editor, EditorRouter, Exit, GameFrame, GameLayout, Launch, LaunchFailure,
     ProfileReport, Scopes, Step, StepMode, StopNotice, StopReason, Variable, Variables,
 };
 use greybel_documents_host_provider::protocol::Editor as DocumentsEditor;
@@ -52,6 +52,7 @@ pub struct Harness {
     pub stops: Rc<RefCell<Vec<Stop>>>,
     pub logs: Rc<RefCell<Vec<Log>>>,
     pub game_frames: Rc<RefCell<Vec<GameFrame>>>,
+    pub game_layouts: Rc<RefCell<Vec<GameLayout>>>,
     pub profiles: Rc<RefCell<Vec<ProfileReport<'static>>>>,
     pub breakpoint_resolutions: Rc<RefCell<Vec<BreakpointResolution<'static>>>>,
     pub terminal: Rc<TerminalRecorder>,
@@ -83,6 +84,7 @@ impl Harness {
         let stops = Rc::default();
         let logs = Rc::default();
         let game_frames = Rc::default();
+        let game_layouts = Rc::default();
         let profiles = Rc::default();
         let breakpoint_resolutions = Rc::default();
 
@@ -90,6 +92,7 @@ impl Harness {
             stops: Rc::clone(&stops),
             logs: Rc::clone(&logs),
             game_frames: Rc::clone(&game_frames),
+            game_layouts: Rc::clone(&game_layouts),
             profiles: Rc::clone(&profiles),
             breakpoint_resolutions: Rc::clone(&breakpoint_resolutions),
         }
@@ -105,6 +108,7 @@ impl Harness {
             stops,
             logs,
             game_frames,
+            game_layouts,
             profiles,
             breakpoint_resolutions,
             terminal: recorder,
@@ -324,6 +328,7 @@ impl Harness {
                 game_capture,
                 pausable: pausable.then_some(true),
                 assets: None,
+                terminal_size: None,
             })
             .expect("the launch is sent")
     }
@@ -372,6 +377,7 @@ struct StopRecorder {
     stops: Rc<RefCell<Vec<Stop>>>,
     logs: Rc<RefCell<Vec<Log>>>,
     game_frames: Rc<RefCell<Vec<GameFrame>>>,
+    game_layouts: Rc<RefCell<Vec<GameLayout>>>,
     profiles: Rc<RefCell<Vec<ProfileReport<'static>>>>,
     breakpoint_resolutions: Rc<RefCell<Vec<BreakpointResolution<'static>>>>,
 }
@@ -405,6 +411,14 @@ impl EditorRouter for StopRecorder {
         _next: duplex_core::NextNotification<GameFrame>,
     ) {
         self.game_frames.borrow_mut().push(message.into_owned());
+    }
+
+    fn handle_game_layout(
+        &self,
+        message: GameLayout,
+        _next: duplex_core::NextNotification<GameLayout>,
+    ) {
+        self.game_layouts.borrow_mut().push(message);
     }
 
     fn handle_profile_report(
@@ -448,6 +462,7 @@ pub fn create_mock_launch(debug: bool, stop_on_entry: bool) -> Launch<'static> {
         game_capture: None,
         pausable: None,
         assets: None,
+        terminal_size: None,
     }
 }
 

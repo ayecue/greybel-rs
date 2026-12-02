@@ -53,6 +53,9 @@ pub struct TranspileOptions {
     pub retain_debugger: bool,
     pub retain_multiline_strings: bool,
     pub multiline_string_style: MultilineStringStyle,
+    /// The output runs in Greybel's simulator, which provides modules such as `greybel:admin`; builds for Grey Hack
+    /// refuse them.
+    pub simulation: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -125,6 +128,7 @@ impl Default for TranspileOptions {
             retain_debugger: false,
             retain_multiline_strings: false,
             multiline_string_style: MultilineStringStyle::Replace,
+            simulation: false,
         }
     }
 }

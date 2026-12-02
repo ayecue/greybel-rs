@@ -27,13 +27,13 @@ before you confirm:
 - **VS Code:** run **Greybel: Set up Grey Hack**. It opens a page laid out
   like the window below: the game's setup, with BepInEx, the message hook and
   the port preselected to complete it (the port from
-  `greybel.createIngame.port`), then **Apply…** and review the changes. A port
+  `greybel.createIngame.port`), then **Apply...** and review the changes. A port
   change also updates `greybel.createIngame.port`. The page loads Preact from
   `cdn.jsdelivr.net`. An import, build or run that can't reach the game offers
   the same command.
 - **Window:** open `greyhack-setup` (`Grey Hack Setup.app` on macOS) from a
   `greyhack-setup-wizard` release, or run `make setup-wizard` in this
-  repository. Choose BepInEx, the message hook and the port, then **Apply…**
+  repository. Choose BepInEx, the message hook and the port, then **Apply...**
   and review the changes.
 - **Command line:** `greybel setup`, or `greyhack-setup` with a command:
 
@@ -54,9 +54,9 @@ continue with a warning (in VS Code with a **Set up Grey Hack** button, once
 per window); installing the message hook again updates it.
 Each download is confirmed in the terminal; `--yes` downloads without
 confirmation, and without a terminal nothing is downloaded. `--json` writes one
-JSON object per line, named after the event: `{"progress":{"message":…}}`, then
-`{"status":{…}}` or `{"done":{…}}` with the status report, or
-`{"error":{"message":…}}`. The format is the typedef schema
+JSON object per line, named after the event: `{"progress":{"message":...}}`, then
+`{"status":{...}}` or `{"done":{...}}` with the status report, or
+`{"error":{"message":...}}`. The format is the typedef schema
 [schemas/greyhack-setup/model.schema](../schemas/greyhack-setup/model.schema).
 `greybel setup remove-duplicate-steam-api` removes a `libsteam_api.dylib` in the
 macOS game folder, which crashes the game under BepInEx.

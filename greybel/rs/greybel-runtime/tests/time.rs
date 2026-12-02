@@ -64,3 +64,19 @@ fn should_terminate_a_program_while_it_waits() {
         assert!(setup.print_log.borrow().is_empty());
     });
 }
+
+#[test]
+fn should_respond_once_to_the_terminal_extension_hello() {
+    let mut harness = Harness::new(&[(
+        MAIN,
+        "#import greybel from \"greybel:util\"\nprint(\"available \" + greybel.is_available)\nwait(0.3)\nprint(\"next [\" + poll_input + \"]\")",
+    )]);
+
+    let launch = harness.launch(false, false);
+    let exit = harness.wait_with_advance(launch, Duration::from_millis(50));
+    let output = harness.terminal.print_log.borrow().join("\n");
+
+    assert_eq!(exit, Ok(EditorExit::Completion));
+    assert!(output.contains("available 1\n"), "{output:?}");
+    assert!(output.contains("next []"), "{output:?}");
+}

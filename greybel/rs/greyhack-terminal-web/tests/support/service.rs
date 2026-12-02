@@ -1,5 +1,5 @@
 use std::borrow::Cow;
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::future::Future;
 use std::rc::Rc;
 
@@ -7,9 +7,37 @@ use duplex_core::{Channel, ChannelOptions, NextNotification};
 use duplex_test_support::{Memory, MemoryQueue};
 use greybel_io::{Output, PrintOptions};
 use greybel_io_web::protocol::{OutputBatch, Program};
+use greybel_terminal_extension::{Area, Command, CommandLine};
 use greyhack_terminal_web::TerminalService;
 use greyhack_terminal_web::protocol::{io, terminal};
-use page::{Draw, LineLimits, Page, PageRouter, Redraw, Scene, SetLineLimits, Viewport};
+use page::{
+    Draw, Image, LineLimits, Page, PageRouter, Paint, Redraw, Scene, ScreenText, ScreenTextRef,
+    SetLineLimits, Viewport,
+};
+
+/// A red and green pixel at 1.5 × 1.5 UI pixels each, drawn at 3, 4.
+pub fn create_canvas_commands() -> String {
+    CommandLine::write_commands(&[
+        Command::Palette {
+            colors: vec![0xff00_00ff, 0x00ff_00ff],
+        },
+        Command::Canvas {
+            canvas: 7,
+            area: Area {
+                x: 3,
+                y: 4,
+                width: 2,
+                height: 1,
+            },
+            scale: 384,
+        },
+        Command::Frame {
+            canvas: 7,
+            pixels: vec![0, 1],
+        },
+        Command::Present { canvas: 7 },
+    ])
+}
 
 pub mod page {
     duplex_core::include_protocol!("$PROTOCOLS/terminal", major = 1, role = client);
@@ -26,6 +54,7 @@ pub struct TerminalHarness {
     pub page: Channel<Page, Memory>,
     pub program: Channel<Program, Memory>,
     pub redraws: Rc<Cell<usize>>,
+    pub screen_texts: Rc<RefCell<Vec<String>>>,
     _terminal: (Channel<terminal::View, Memory>, Channel<io::Page, Memory>),
 }
 
@@ -40,8 +69,13 @@ impl TerminalHarness {
         let page = Channel::new(&page_transport, ChannelOptions::default());
         let program = Channel::new(&page_transport, ChannelOptions::default());
         let redraws = Rc::default();
+        let screen_texts = Rc::default();
 
-        RedrawCounter(Rc::clone(&redraws)).attach(&page);
+        PageRecorder {
+            redraws: Rc::clone(&redraws),
+            screen_texts: Rc::clone(&screen_texts),
+        }
+        .attach(&page);
         queue.deliver();
 
         Self {
@@ -49,6 +83,7 @@ impl TerminalHarness {
             page,
             program,
             redraws,
+            screen_texts,
             _terminal: (view, io_page),
         }
     }
@@ -84,15 +119,32 @@ impl TerminalHarness {
         self.wait(response_future).expect("drawn")
     }
 
+    pub fn paint(&self) -> Image {
+        let response_future = self.page.send(&Paint { viewport: VIEWPORT }).expect("sent");
+
+        self.wait(response_future).expect("painted")
+    }
+
     pub fn wait<F: Future>(&self, future: F) -> F::Output {
         self.queue.drive(future)
     }
 }
 
-struct RedrawCounter(Rc<Cell<usize>>);
+struct PageRecorder {
+    redraws: Rc<Cell<usize>>,
+    screen_texts: Rc<RefCell<Vec<String>>>,
+}
 
-impl PageRouter for RedrawCounter {
+impl PageRouter for PageRecorder {
     fn handle_redraw(&self, _message: Redraw, _next: NextNotification<Redraw>) {
-        self.0.set(self.0.get() + 1);
+        self.redraws.set(self.redraws.get() + 1);
+    }
+
+    fn handle_screen_text(
+        &self,
+        message: ScreenTextRef<'_>,
+        _next: NextNotification<ScreenText<'static>>,
+    ) {
+        self.screen_texts.borrow_mut().push(message.text.to_owned());
     }
 }

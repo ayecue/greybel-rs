@@ -6,14 +6,17 @@ mod profile;
 
 use std::pin::pin;
 use std::rc::Rc;
+use std::time::Duration;
 
-use files::GameFile;
+use files::{GameFile, GameSourceTable};
 use futures_util::future::{Either, select};
 use greybel_bundler::AssetRecord;
 use greybel_documents::Uri;
 use greybel_interpreter::ProfileFlags;
 use greybel_io::{Echo, Io, Key, PrintOptions};
-use greyhack_message_hook_client::protocol::greyhack::{TerminalFrameRpc, TerminalImageRpc};
+use greyhack_message_hook_client::protocol::greyhack::{
+    ContextProfileRpc, TerminalFrameRpc, TerminalImageRpc, TerminalLayoutRpc,
+};
 use greyhack_message_hook_client::protocol::{PLUGIN_VERSION, PROFILE_CAPABILITY_VERSION};
 use greyhack_message_hook_client::{
     Breakpoint, BuildState, CaptureOptions, Client, ClientOptions, Context, ContextOptions,
@@ -24,10 +27,10 @@ use keys::{GameKey as _, PollKeyRelay};
 use profile::GameProfile;
 use typedef_core::Bytes;
 
-use super::binary;
+use super::binary::{self, BinaryTarget};
 use crate::protocol::{
-    Exit, GameCaptureFailure, GameFrame, GameImage, HookVersionNotice, Launch, LaunchFailure,
-    LogMessage, ProfileReport, SourceLocation, StopReason,
+    Exit, GameCaptureFailure, GameFrame, GameImage, GameLayout, HookVersionNotice, Launch,
+    LaunchFailure, LogMessage, ProfileReport, SourceLocation, StopReason,
 };
 use crate::runtime::{CommandQueue, Host, RuntimeState};
 use crate::uri::EditorUri as _;
@@ -41,6 +44,7 @@ pub(crate) struct GameProgram<'r, H: Host> {
     inspection: Option<GameInspection>,
     is_profile_enabled: bool,
     profile: Option<GameProfile>,
+    sources: GameSourceTable,
     error: Option<(String, SourceLocation)>,
 }
 
@@ -68,8 +72,12 @@ impl<'r, H: Host> GameProgram<'r, H> {
             inspection: None,
             is_profile_enabled: false,
             profile: None,
+            sources: GameSourceTable::default(),
             error: None,
         };
+
+        program.io.stdout.use_reported_work();
+
         let outcome = program.start(&client, program_name).await;
 
         client.shutdown().await;
@@ -266,9 +274,10 @@ impl<'r, H: Host> GameProgram<'r, H> {
             .flatten()
             .and_then(|text| AssetRecord::parse(&text));
         let upload = assets.plan_upload(previous.as_ref());
+        let summary = assets.summarize(&upload);
 
         if upload.is_record_current {
-            self.report_message(upload.describe());
+            self.report_message(summary);
 
             return Ok(());
         }
@@ -305,7 +314,7 @@ impl<'r, H: Host> GameProgram<'r, H> {
             })?;
         }
 
-        self.report_message(upload.describe());
+        self.report_message(summary);
 
         Ok(())
     }
@@ -317,11 +326,20 @@ impl<'r, H: Host> GameProgram<'r, H> {
         let launch = self.launch;
         let entry = Uri::parse(&launch.entry.to_canonical())
             .map_err(|error| LaunchFailure::create_invalid(error.to_string()))?;
-        let binary = binary::build(launch, &self.provider, true).await?;
+        let binary = binary::build(launch, &self.provider, BinaryTarget::Game).await?;
+
+        self.sources = GameSourceTable::new(&binary.source_map);
 
         if self.is_profile_enabled {
-            self.profile =
-                Some(GameProfile::new(binary.source_map.clone(), &self.provider, launch).await);
+            self.profile = Some(
+                GameProfile::new(
+                    binary.source_map.clone(),
+                    self.sources.clone(),
+                    &self.provider,
+                    launch,
+                )
+                .await,
+            );
         }
 
         let binary = binary::name_sources(binary, GameFile::to_game_path);
@@ -421,6 +439,39 @@ impl<'r, H: Host> GameProgram<'r, H> {
         });
     }
 
+    fn report_layout(&self, layout: &TerminalLayoutRpc<'_>) {
+        self.state.host.report_game_layout(&GameLayout {
+            time_microseconds: u64::try_from(layout.time_microseconds).unwrap_or(0),
+            layout_microseconds: u64::try_from(layout.layout_microseconds).unwrap_or(0),
+            character_count: u32::try_from(layout.character_count).unwrap_or(0),
+        });
+    }
+
+    fn report_profile(&self, report: &ContextProfileRpc<'_>) {
+        let lines = report
+            .lines
+            .as_ref()
+            .and_then(|lines| lines.decode_json::<Vec<LineProfileEntry>>())
+            .unwrap_or_default();
+
+        match report.entries.decode_json::<Vec<ProfileEntry>>() {
+            Some(entries) => {
+                if let Some(profile) = &self.profile {
+                    self.state
+                        .host
+                        .report_profile(&ProfileReport::from(profile.create(entries, lines)));
+                    self.report_message(
+                        "In-game profile self time excludes Grey Hack's pauses between execution slices; total and wait include them."
+                            .to_owned(),
+                    );
+                }
+            }
+            None => {
+                self.report_message("Grey Hack returned an invalid in-game profile.".to_owned())
+            }
+        }
+    }
+
     async fn handle_event(
         &mut self,
         context: &Context,
@@ -467,34 +518,15 @@ impl<'r, H: Host> GameProgram<'r, H> {
                 let _ = self.store_image(&image);
             }
             GreybelNotification::TerminalFrameRpc(frame) => self.report_frame(frame),
-            GreybelNotification::ContextProfileRpc(report) => {
-                let lines = report
-                    .lines
-                    .as_ref()
-                    .and_then(|lines| lines.decode_json::<Vec<LineProfileEntry>>())
-                    .unwrap_or_default();
-
-                match report.entries.decode_json::<Vec<ProfileEntry>>() {
-                    Some(entries) => {
-                        if let Some(profile) = &self.profile {
-                            self.state.host.report_profile(&ProfileReport::from(
-                                profile.create(entries, lines),
-                            ));
-                            self.report_message(
-                                "In-game profile self time excludes Grey Hack's pauses between execution slices; total and wait include them."
-                                    .to_owned(),
-                            );
-                        }
-                    }
-                    None => self.report_message(
-                        "Grey Hack returned an invalid in-game profile.".to_owned(),
-                    ),
-                }
-            }
+            GreybelNotification::TerminalLayoutRpc(layout) => self.report_layout(&layout),
+            GreybelNotification::ContextWorkRpc(work) => self.io.stdout.report_work(
+                Duration::from_micros(u64::try_from(work.work_microseconds).unwrap_or(0)),
+            ),
+            GreybelNotification::ContextProfileRpc(report) => self.report_profile(&report),
             GreybelNotification::ContextErrorRpc(error) => {
                 self.error = Some((
                     error.message.into_owned(),
-                    SourceLocation::from_game_path(&error.filepath, error.line_num),
+                    self.sources.locate(&error.filepath, error.line_num),
                 ));
             }
             GreybelNotification::FinishedContextRpc(outcome) => {

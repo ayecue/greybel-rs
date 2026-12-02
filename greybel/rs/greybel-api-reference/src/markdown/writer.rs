@@ -9,6 +9,12 @@ impl Section {
     pub fn to_markdown(&self, language: &str) -> String {
         MarkdownWriter::new(language).write_section(self)
     }
+
+    /// The name code writes before a member: a library module's binding, such as `gfx`, or the section's name.
+    #[must_use]
+    pub fn member_owner(&self) -> &str {
+        self.binding.as_deref().unwrap_or(&self.name)
+    }
 }
 
 impl Member {
@@ -80,12 +86,24 @@ impl<'a> MarkdownWriter<'a> {
             let _ = writeln!(self.text, "\nExtends `{extends}`.");
         }
 
+        if let Some(alias) = &section.alias {
+            let _ = writeln!(self.text, "\n`type {} = {}`", section.name, alias.to_text());
+        }
+
+        if !section.exports.is_empty() {
+            let _ = writeln!(
+                self.text,
+                "\nExports `{}`.",
+                TypeText::format_union(&section.exports)
+            );
+        }
+
         self.write_description(&section.description, &section.example);
 
         for member in &section.members {
             self.text.push('\n');
             self.text
-                .push_str(&member.to_markdown(&section.name, self.language));
+                .push_str(&member.to_markdown(section.member_owner(), self.language));
         }
 
         self.text

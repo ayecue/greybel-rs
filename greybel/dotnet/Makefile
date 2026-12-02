@@ -5,6 +5,7 @@ ASSETS_RUST := $(abspath ../../assets/rs)
 UTIL_CACHE := $(abspath ../../target/greyhack-util)
 
 MESSAGE_HOOK = greyhack-message-hook/src
+BROWSER = greyhack-browser/src
 MESSAGE_HOOK_PROXY = greyhack-message-hook-proxy
 UTIL = $(DOTNET) run --project greyhack-util/src --
 
@@ -27,6 +28,16 @@ message-hook-bepinex5:
 .PHONY: message-hook-bepinex6
 message-hook-bepinex6:
 	$(DOTNET) build $(MESSAGE_HOOK) --configuration Release-BepInEx6
+
+.PHONY: browser
+browser:
+	$(DOTNET) build $(BROWSER) --configuration Release-BepInEx5
+	$(DOTNET) build $(BROWSER) --configuration Release-BepInEx6
+
+.PHONY: browser-debug
+browser-debug:
+	$(DOTNET) build $(BROWSER) --configuration Debug-BepInEx5
+	$(DOTNET) build $(BROWSER) --configuration Debug-BepInEx6
 
 .PHONY: message-hook-debug
 message-hook-debug:
@@ -73,6 +84,8 @@ test-message-hook:
 clean:
 	$(DOTNET) clean $(MESSAGE_HOOK) --configuration Release-BepInEx5
 	$(DOTNET) clean $(MESSAGE_HOOK) --configuration Release-BepInEx6
+	$(DOTNET) clean $(BROWSER) --configuration Release-BepInEx5
+	$(DOTNET) clean $(BROWSER) --configuration Release-BepInEx6
 	$(DOTNET) clean greyhack-util/GreyHackUtil.slnx
 	$(DOTNET) clean $(MESSAGE_HOOK_PROXY)/src
 	$(DOTNET) clean greyhack-test-support/GreyHackTestSupport.slnx
@@ -84,6 +97,8 @@ help:
 	@echo "  message-hook-bepinex5  - GreyHackMessageHook5.dll"
 	@echo "  message-hook-bepinex6  - GreyHackMessageHook.dll"
 	@echo "  message-hook-debug     - Debug builds for BepInEx 5 and 6"
+	@echo "  browser                - Release builds of the browser plugin for BepInEx 5 and 6"
+	@echo "  browser-debug          - Debug builds of the browser plugin"
 	@echo "  contracts              - extract + generate (after a game update)"
 	@echo "  extract                - Read $(CONTRACTS)/game.bundle from the game's Assembly-CSharp.dll"
 	@echo "  assets                 - Read the game's world data and terminal text assets into the assets crates' bundles"

@@ -71,8 +71,8 @@ sources rather than placeholders for every file. Service installation uses the
 extracted service table, SSH encode/decode sources, default and type-specific
 websites, repository packages, and record-viewer launchers. `include_lib`
 requires a file whose stored kind and metadata identify a library; a text file
-named `*.so` is not enough. `get_greybel_util()` is a separate sandbox exception described
-below.
+named `*.so` is not enough. Greybel's admin object (`greybel:admin`) is a separate sandbox
+exception described below.
 
 ## World clock, ticks, and scheduled work
 
@@ -330,12 +330,16 @@ game's lists, weighting, guest override, and .NET random stream. Differential
 coverage is fixture-based; it does not establish equality for every generated
 challenge or every remote credential flow.
 
-## `get_greybel_util()`: sandbox-only helpers
+## `greybel:admin`: sandbox-only helpers
 
-`get_greybel_util()` is not a Grey Hack library. It is enabled by default in
-`GreyHackInterpreter`, and `with_admin(false)` removes it to approximate a
-normal game. Its methods exist to construct, inspect, and drive worlds from
-tests and sandboxes; they must not be cited as game-intrinsic parity.
+`#import admin from "greybel:admin"` gives Greybel's admin object, which is not
+a Grey Hack library. The module exports the result of the internal global
+`__get_internal_greybel`, which completion and the API reference omit;
+builds for Grey Hack and runs in the game refuse the module. The object is
+enabled by default in `GreyHackInterpreter`, and `with_admin(false)` makes the
+global return `null` to approximate a normal game. Its methods exist to
+construct, inspect, and drive worlds from tests and sandboxes; they must not be
+cited as game-intrinsic parity.
 
 World-level helpers are `seed`, `snapshot`, `tick`, `set_date`,
 `traffic_accident`, `networks`, `network`, `create_network`, `sudo`,

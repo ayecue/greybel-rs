@@ -31,6 +31,9 @@ protocol Runtime = "greybel-runtime" {
             pausable?: bool,
             /// Project files written into the world, or imported into the game, before the program starts.
             assets?: AssetSettings,
+            /// The simulated terminal's text area in UI pixels that `greybel:terminal`'s `size` reports; absent is
+            /// 1000 × 600. Runs in Grey Hack report the game's terminal.
+            terminal_size?: TerminalArea,
         } -> Result<Exit, LaunchFailure>
         /// Replaces all breakpoints in `uri`; results are in the same order.
         message SetBreakpoints {
@@ -61,6 +64,11 @@ protocol Runtime = "greybel-runtime" {
             name: string,
             value: string,
         } -> Result<Variable, EvaluationFailure>
+        /// The editor's terminal window changed size while a simulated program runs: `greybel:terminal`'s `size`
+        /// reports it from now on, as Grey Hack reports a resized terminal. Runs in Grey Hack ignore it.
+        message ResizeTerminal {
+            size: TerminalArea,
+        }
         /// Returns the current game terminal, or the final image after the run.
         message CaptureGameTerminal {
             width: u32,
@@ -100,7 +108,18 @@ protocol Runtime = "greybel-runtime" {
             /// Prints of the program the image shows; absent from older message hooks.
             print_count?: u32,
         }
+        /// Grey Hack's terminal took `layout_microseconds` to draw one output batch of `character_count` characters.
+        message GameLayout {
+            time_microseconds: u64,
+            layout_microseconds: u64,
+            character_count: u32,
+        }
     }
+}
+
+struct TerminalArea {
+    width: u32,
+    height: u32,
 }
 
 /// Capture size and whether each output batch produces a frame notification.

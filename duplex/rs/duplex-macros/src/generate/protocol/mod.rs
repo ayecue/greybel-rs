@@ -8,7 +8,7 @@ mod router;
 use duplex_protocol::{Role, RolePlan};
 use proc_macro2::TokenStream as TokenStream2;
 use quote::quote;
-use typecast_rs::BinaryTypeMapper;
+use typecast_binary_layout_rs::BinaryTypeMapper;
 
 pub struct ProtocolBuilder<'a> {
     core: &'a TokenStream2,

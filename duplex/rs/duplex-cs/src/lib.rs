@@ -5,7 +5,8 @@ use std::fmt;
 use declarations::DeclarationBuilder;
 pub use duplex_protocol::Role;
 use duplex_protocol::{Definition, Plan, Status};
-use typecast_cs::{BinaryCodec, BinaryStatementBuilder};
+use typecast_binary_cs::Binary;
+use typecast_binary_layout_cs::{BinaryCodec, BinaryStatementBuilder};
 use typedef_cs::{CsCode, CsDeclarationBuilder, CsNamespaceTable};
 use typedef_schema::MinorVersionTable;
 
@@ -76,7 +77,7 @@ impl fmt::Display for Module<'_> {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         let latest_minor = self.major.latest();
         let plan = Plan::new(self.major);
-        let statement_builder = BinaryStatementBuilder::new(&plan.layout);
+        let statement_builder = BinaryStatementBuilder::new(&Binary, &plan.layout);
         let binary_codec = BinaryCodec::new(&statement_builder);
         let cs_declaration_builder =
             CsDeclarationBuilder::new(plan.definition.schema()).with_codec(&binary_codec);

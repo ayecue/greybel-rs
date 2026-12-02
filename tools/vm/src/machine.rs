@@ -12,7 +12,7 @@ const PARALLELS_APPLICATION_PRLCTL: &str =
 
 const WINDOWS_LAUNCHER: &str = "launch.ps1";
 
-/// `prlctl exec` fails now and then with `PrlJob_…: Invalid argument`, before or after it runs the command.
+/// `prlctl exec` fails now and then with `PrlJob_<id>: Invalid argument`, before or after it runs the command.
 const PARALLELS_JOB_FAILURE: &str = "PrlJob_";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

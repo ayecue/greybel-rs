@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use crate::batch_summary::BatchSummary;
 use crate::types::PrintOptions;
 
@@ -47,6 +49,13 @@ pub trait Stdout {
     fn start_wait(&self) {}
 
     fn finish_wait(&self) {}
+
+    /// From now on, updates carry only the work given to `report_work` instead of the time measured here, such as
+    /// for a program Grey Hack runs.
+    fn use_reported_work(&self) {}
+
+    /// Work measured elsewhere for the next update; see `use_reported_work`.
+    fn report_work(&self, _work: Duration) {}
 
     /// Grey Hack's output limit discards a batch's oldest UTF-16 units before display.
     fn report_output_limit(&self, _discarded_units: usize) {}

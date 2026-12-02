@@ -9,6 +9,7 @@ import { CreateManifestCommand } from './commands/create-manifest';
 import { DebugController } from './debug';
 import { Feature } from './feature';
 import { JobList } from './jobs/job-list';
+import { LibraryDocumentProvider } from './language-server/library-document-provider';
 import type { ProgramSuite } from './launcher';
 import { NextErrorCommand } from './commands/next-error';
 import { Preview } from './preview';
@@ -38,7 +39,10 @@ export class FeatureContainer extends Feature {
   ) {
     super();
     this.jobs = new JobList(state);
-    this.projects = new ProjectReader(programs.languageServer.start(), settings);
+
+    const server = programs.languageServer.start();
+
+    this.projects = new ProjectReader(server, settings);
 
     const hookVersionWarning = new HookVersionWarning();
 
@@ -63,7 +67,8 @@ export class FeatureContainer extends Feature {
       new ApiReference(extensionUri),
       new SnippetCommand(),
       new ShareCommand(this.projects),
-      new CreateManifestCommand(this.projects)
+      new CreateManifestCommand(this.projects),
+      new LibraryDocumentProvider(server)
     );
   }
 

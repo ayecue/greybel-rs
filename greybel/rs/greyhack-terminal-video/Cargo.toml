@@ -12,6 +12,7 @@ autotests = false
 doctest = false
 
 [dependencies]
+greybel-terminal-extension.workspace = true
 greyhack-terminal-text = { workspace = true, features = ["image"] }
 jpeg-encoder.workspace = true
 png.workspace = true
